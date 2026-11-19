@@ -48,7 +48,8 @@ class AppBuilderTest {
             .addPortfolioView()
             .addTradeHistoryView()
             .addAccountStatementView()
-            .addRealizedGainsView();
+            .addRealizedGainsView()
+            .addSearchUseCase();
   }
 
   @Test

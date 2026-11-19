@@ -22,6 +22,8 @@ import org.json.JSONObject;
 import usecase.shared.StockDataGateway;
 import usecase.shared.StockDataUnavailableException;
 
+import static usecase.SearchTicker.getPricePoints;
+
 /**
  * A stock data gateway that serves real responses recorded from Finnhub and Twelve Data, so
  * tests and the app can run without calling the real services. The recorded files are in
@@ -151,13 +153,7 @@ public class FakeStockDataGateway implements StockDataGateway {
     if (history == null) {
       throw new StockDataUnavailableException("No history for ticker: " + ticker);
     }
-    List<PricePoint> inRange = new ArrayList<>();
-    for (PricePoint point : history) {
-      if (!point.date().isBefore(from) && !point.date().isAfter(to)) {
-        inRange.add(point);
-      }
-    }
-    return List.copyOf(inRange);
+    return getPricePoints(from, to, history);
   }
 
   /** Converts a Finnhub {@code /quote} response. */

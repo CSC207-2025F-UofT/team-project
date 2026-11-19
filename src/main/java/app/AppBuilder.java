@@ -1,18 +1,27 @@
 package app;
 
+import dataaccess.FakeStockDataGateway;
 import interfaceadapter.ViewManagerModel;
 import interfaceadapter.ViewNames;
 import interfaceadapter.navigation.NavigationController;
+import interfaceadapter.search.SearchController;
+import interfaceadapter.search.SearchPresenter;
+import interfaceadapter.search.SearchViewModel;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import usecase.search.SearchInputBoundary;
+import usecase.search.SearchInteractor;
+import usecase.search.SearchOutputBoundary;
+import usecase.shared.StockDataGateway;
 import view.DashboardView;
 import view.LoginView;
 import view.NavLink;
 import view.PlaceholderView;
+import view.SearchView;
 import view.ShellView;
 import view.SidebarItem;
 import view.TabBar;
@@ -54,6 +63,10 @@ public class AppBuilder {
   private final ViewManagerModel viewManagerModel = new ViewManagerModel();
   private final NavigationController navigation = new NavigationController(viewManagerModel);
   private final AppConfig config;
+  private StockDataGateway stockDataGateway;
+
+  private SearchViewModel searchViewModel;
+  private SearchView searchView;
 
   /**
    * Starts an empty app.
@@ -87,16 +100,19 @@ public class AppBuilder {
 
   /** Adds the stock search screen. */
   public AppBuilder addSearchView() {
-    return addScreen(
-        ViewNames.SEARCH,
-        SidebarItem.SEARCH,
-        new PlaceholderView(
-            "Search",
-            null,
-            "US-03",
-            "03-search.svg",
-            navigation,
-            List.of(new NavLink("Pick a result", ViewNames.STOCK_DETAIL, true))));
+    searchViewModel = new SearchViewModel();
+    // US-04 replaces this with its controller, so Stock detail loads the chosen ticker.
+    searchView =
+        new SearchView(searchViewModel, ticker -> navigation.navigateTo(ViewNames.STOCK_DETAIL));
+    return addScreen(ViewNames.SEARCH, SidebarItem.SEARCH, searchView);
+  }
+
+  /** Connects the search screen to the search use case. Call after {@link #addSearchView()}. */
+  public AppBuilder addSearchUseCase() {
+    SearchOutputBoundary presenter = new SearchPresenter(searchViewModel);
+    SearchInputBoundary interactor = new SearchInteractor(stockDataGateway(), presenter);
+    searchView.setSearchController(new SearchController(interactor));
+    return this;
   }
 
   // ---- 04 Stock detail (US-04) ----
@@ -243,6 +259,24 @@ public class AppBuilder {
   }
 
   // ---- Helpers ----
+
+  /**
+   * The stock data gateway every feature shares, created on first use: the recorded fake in fake
+   * mode, the real data services in real mode.
+   *
+   * @throws IllegalStateException in real mode, until the real gateway is built
+   */
+  private StockDataGateway stockDataGateway() {
+    if (stockDataGateway == null) {
+      if (config.dataMode() == AppConfig.DataMode.REAL) {
+        throw new IllegalStateException(
+            "data.mode=real needs the real stock data gateway, which isn't built yet."
+                + " Use data.mode=fake for now.");
+      }
+      stockDataGateway = new FakeStockDataGateway();
+    }
+    return stockDataGateway;
+  }
 
   /**
    * Adds a screen that appears after login, with the sidebar around it.

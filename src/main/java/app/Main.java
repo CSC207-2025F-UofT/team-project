@@ -29,6 +29,7 @@ public class Main {
                   .addTradeHistoryView()
                   .addAccountStatementView()
                   .addRealizedGainsView()
+                  .addSearchUseCase()
                   .build();
           app.setVisible(true);
         });
