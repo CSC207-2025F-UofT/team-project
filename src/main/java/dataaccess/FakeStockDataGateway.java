@@ -22,7 +22,7 @@ import org.json.JSONObject;
 import usecase.shared.StockDataGateway;
 import usecase.shared.StockDataUnavailableException;
 
-import static usecase.SearchTicker.getPricePoints;
+import static dataaccess.InMemoryStockDataGateway.getPricePoints;
 
 /**
  * A stock data gateway that serves real responses recorded from Finnhub and Twelve Data, so

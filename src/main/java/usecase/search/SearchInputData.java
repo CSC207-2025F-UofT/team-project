@@ -5,4 +5,5 @@ package usecase.search;
  *
  * @param query the text typed into the search field, exactly as typed (may be blank)
  */
-public record SearchInputData(String query) {}
+public record SearchInputData(String query) {
+}

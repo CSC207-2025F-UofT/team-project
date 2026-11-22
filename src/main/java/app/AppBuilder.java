@@ -1,6 +1,7 @@
 package app;
 
 import dataaccess.FakeStockDataGateway;
+import dataaccess.InMemoryStockDataGateway;
 import interfaceadapter.ViewManagerModel;
 import interfaceadapter.ViewNames;
 import interfaceadapter.navigation.NavigationController;
@@ -269,11 +270,12 @@ public class AppBuilder {
   private StockDataGateway stockDataGateway() {
     if (stockDataGateway == null) {
       if (config.dataMode() == AppConfig.DataMode.REAL) {
-        throw new IllegalStateException(
-            "data.mode=real needs the real stock data gateway, which isn't built yet."
-                + " Use data.mode=fake for now.");
+        stockDataGateway = new InMemoryStockDataGateway();
       }
-      stockDataGateway = new FakeStockDataGateway();
+      else{
+        stockDataGateway = new FakeStockDataGateway();
+      }
+
     }
     return stockDataGateway;
   }

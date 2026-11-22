@@ -1,4 +1,4 @@
-package usecase;
+package dataaccess;
 
 import entity.CompanyProfile;
 import entity.PricePoint;
@@ -10,6 +10,7 @@ import usecase.shared.StockDataUnavailableException;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -21,7 +22,7 @@ import java.util.Map;
  * (for example {@code "AAPL"}) or as its company name (for example {@code "Apple Inc"}), ignoring
  * case.
  */
-public class SearchTicker implements StockDataGateway {
+public class InMemoryStockDataGateway implements StockDataGateway {
     /** The stocks this gateway knows about, in the order they were added. */
     private List<Stock> tickers;
     /** Latest quote for each known stock. */
@@ -42,12 +43,22 @@ public class SearchTicker implements StockDataGateway {
      * @param profiles the company profile for each stock in {@code tickers}
      * @param histories the daily price history for each stock in {@code tickers}, oldest first
      */
-    public SearchTicker(List<Stock> tickers, Map<Stock, Quote> quotes, Map<Stock, CompanyProfile> profiles,
+    public InMemoryStockDataGateway(List<Stock> tickers, Map<Stock, Quote> quotes, Map<Stock, CompanyProfile> profiles,
                         Map<Stock, List<PricePoint>> histories){
         this.tickers = tickers;
         this.quotes = quotes;
         this.profiles = profiles;
         this.histories = histories;
+    }
+
+    /**
+     * Default constructor
+     */
+    public InMemoryStockDataGateway(){
+        this.tickers = new ArrayList<>();
+        this.quotes  = new HashMap<>();
+        this.profiles = new HashMap<>();
+        this.histories = new HashMap<>();
     }
 
     /**
