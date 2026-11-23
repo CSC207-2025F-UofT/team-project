@@ -18,7 +18,7 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
     private final WeatherDataAccessInterface weatherDataAccess;
     private final AlgorithmOutputBoundary presenter;
     private final OutfitSelectionMethod randomMethod;
-    private final OutfitSelectionMethod personalizedStrategy;
+    private final OutfitSelectionMethod personalizedMethod;
 
     /**
      * Constructs an {@code AlgorithmInteractor} with its required dependencies.
@@ -26,8 +26,8 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
      * @param closetDataAccess     data access gateway for closet items
      * @param weatherDataAccess    data access gateway for current weather
      * @param presenter            output boundary for presenting results or errors
-     * @param randomMethod       strategy used in random mode
-     * @param personalizedMethod strategy used in personalized mode
+     * @param randomMethod         method used in random mode
+     * @param personalizedMethod   method used in personalized mode
      */
     public AlgorithmInteractor(AlgorithmDataAccessInterface closetDataAccess,
                                WeatherDataAccessInterface weatherDataAccess,
@@ -38,7 +38,7 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
         this.weatherDataAccess = weatherDataAccess;
         this.presenter = presenter;
         this.randomMethod = randomMethod;
-        this.personalizedStrategy = personalizedMethod;
+        this.personalizedMethod = personalizedMethod;
     }
 
     /**
