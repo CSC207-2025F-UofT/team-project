@@ -1,0 +1,36 @@
+package interface_adapter.open_document;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The ViewModel for the opening a document View.
+ */
+public class OpeningViewModel {
+
+    public static final String TITLE_LABEL = "Opening Document View";
+
+    private final List<OpeningViewModelListener> listeners = new ArrayList<>();
+
+    public static final String VIEW_NAME = "opening document";
+
+    private OpenDocumentState state = new OpenDocumentState();
+
+    public OpenDocumentState getState() {
+        return this.state;
+    }
+
+    public void setState(OpenDocumentState state) {
+        this.state = state;
+    }
+
+    public void addListener(OpeningViewModelListener listener) {
+        listeners.add(listener);
+    }
+
+    public void notifyStateChanged() {
+        for (OpeningViewModelListener listener : listeners) {
+            listener.stateChanged();
+        }
+    }
+}

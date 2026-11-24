@@ -7,4 +7,9 @@ public interface SavingOutputBoundary {
      * @param outputData the output data
      */
     void prepareSuccessView(SavingOutputData outputData);
+
+    /**
+     * Switches to the Save Document View.
+     */
+    void switchToSaveDocumentView();
 }
