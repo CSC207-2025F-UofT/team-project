@@ -45,9 +45,9 @@ public class TheMealDBClient implements ApiAccessBoundary {
                 addDishes(dishes, requestMeals("search.php?s=", target), null);
             }
             else {
-                String area = countries.areaFor(target);
-                if (area != null) {
-                    JSONArray matches = requestMeals("filter.php?a=", area);
+                String countryName = countries.countryNameFor(target);
+                if (countryName != null) {
+                    JSONArray matches = requestMeals("filter.php?a=", countryName);
                     for (int i = 0; i < matches.length(); i++) {
                         String id = matches.getJSONObject(i).getString("idMeal");
                         addDishes(dishes, requestMeals("lookup.php?i=", id), target);
@@ -65,7 +65,6 @@ public class TheMealDBClient implements ApiAccessBoundary {
         for (int i = 0; i < meals.length(); i++) {
             JSONObject meal = meals.getJSONObject(i);
             String countryCode = countries.countryCodeFor(meal.optString("strCountry"), meal.optString("strArea"));
-            // The same area filter may return meals from more than one country.
             if (countryCode != null && (requestedCountryCode == null || requestedCountryCode.equals(countryCode))) {
                 dishes.add(dishFactory.create(meal.getString("idMeal"), meal.getString("strMeal"), countryCode,
                         meal.optString("strCategory", null), meal.optString("strMealThumb", null),
