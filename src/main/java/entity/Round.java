@@ -42,6 +42,8 @@ public class Round {
         return MAX_ATTEMPTS - guesses.size();
     }
 
+    public int attemptsUsed() { return guesses.size();}
+
     public boolean isOver() {
         return status != RoundStatus.IN_PROGRESS;
     }
@@ -61,6 +63,4 @@ public class Round {
     public int getZoomStep() {
         return Math.min(guesses.size() + 1, MAX_ATTEMPTS);
     }
-
-    public int attemptsUsed() { return guesses.size();}
 }

@@ -28,5 +28,12 @@ public class SubmitGuessPresenter implements SubmitGuessOutputBoundary {
     state.setZoomStep(outputData.getZoomStep());
     state.setFailure(null);
     viewModel.notifyStateChanged();
+
+    boolean roundOver = outputData.isCorrectGuess() || outputData.getGuessesRemaining() == 0;
+
+    if (roundOver) {
+      managerModel.setState(ResultsViewModel.VIEW_NAME);
+      managerModel.notifyViewChanged();
+    }
   }
 }
