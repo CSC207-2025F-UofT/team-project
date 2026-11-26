@@ -1,16 +1,18 @@
 package use_case.view_graph;
 import entities.CognitiveData;
 
+import use_case.get_data.get_dataDataAccessInterface;
+
 import java.util.*;
 
 /**
  * The ViewGraph use case interactor
  */
 public class ViewGraphInteractor implements ViewGraphInputBoundry {
-    private final ViewGraphDataAccessInterface dataBaseAccess;
+    private final get_dataDataAccessInterface dataBaseAccess;
     private final ViewGraphOutputBoundry presenter;
 
-    public ViewGraphInteractor(ViewGraphDataAccessInterface dBAccess, ViewGraphOutputBoundry presenter) {
+    public ViewGraphInteractor(get_dataDataAccessInterface dBAccess, ViewGraphOutputBoundry presenter) {
         this.dataBaseAccess = dBAccess;
         this.presenter = presenter;
     }
@@ -23,7 +25,7 @@ public class ViewGraphInteractor implements ViewGraphInputBoundry {
     @Override
     public void execute(ViewGraphInputData inputData) {
         // get an array of CognitiveData from the storage for the current user
-        CognitiveData[] cognitiveData = this.dataBaseAccess.getData(inputData.getUsername());
+        List<CognitiveData> cognitiveData = this.dataBaseAccess.fetchByUsername(inputData.getUsername());
         String choice = inputData.getTypeSelected();
 
         // set the x and y axis titles
@@ -87,7 +89,7 @@ public class ViewGraphInteractor implements ViewGraphInputBoundry {
      * @param cognitiveData array of all this user's CognitiveData
      * @return the average productivity rating of the mood.
      */
-    private double getAverageProductivityMood(String mood, CognitiveData[] cognitiveData) {
+    private double getAverageProductivityMood(String mood, List<CognitiveData> cognitiveData) {
         int amountForMood = 0;
         double sum = 0;
         for (CognitiveData data : cognitiveData) {
@@ -110,7 +112,7 @@ public class ViewGraphInteractor implements ViewGraphInputBoundry {
      * @param cognitiveData array of all this user's CognitiveData
      * @return the average productivity rating of the mood.
      */
-    private double getAverageProductivityScore(double score, CognitiveData[] cognitiveData) {
+    private double getAverageProductivityScore(double score, List<CognitiveData> cognitiveData) {
         int amountForMood = 0;
         double sum = 0;
         for (CognitiveData data : cognitiveData) {

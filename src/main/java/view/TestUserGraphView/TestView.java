@@ -9,12 +9,13 @@ import use_case.view_graph.*;
 import view.UserViewGraphView;
 
 import javax.swing.*;
+import use_case.get_data.get_dataDataAccessInterface;
 
 public class TestView {
     // for testing & temporary viewing of view
     public static void main(String[] args) {
         // faux app builder
-        ViewGraphDataAccessInterface dBAccess = new fauxDB();
+        get_dataDataAccessInterface dBAccess = new fauxDB();
         ViewManagerModel VMM = new ViewManagerModel();
         ViewGraphViewModel ViewGraphVM = new ViewGraphViewModel();
         ViewGraphOutputBoundry presenter = new ViewGraphPresenter(VMM, ViewGraphVM);
