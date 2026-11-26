@@ -45,10 +45,10 @@ public class MoodInputView extends JPanel implements ActionListener{
 
         // The date input part
         final LabelTextPanel dateInfo = new LabelTextPanel(
-                new JLabel("Date (DD/MM/YYYY): "), dateInputField);
+                new JLabel("Date (DD/MM/YYYY): "), dateInput);
 
 
-        // Mood options in the drop down menu
+        // Mood options in the dropdown menu
         this.moodOptions = new JComboBox<>(moods);
 
         // Buttons
