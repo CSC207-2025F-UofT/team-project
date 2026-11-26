@@ -1,5 +1,8 @@
 package view.add_mood_views;
 import interface_adapter.add_mood.*;
+import interface_adapter.add_productivity.AddProductivityState;
+import view.LabelTextPanel;
+
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -15,6 +18,8 @@ public class MoodInputView extends JPanel implements ActionListener{
 
     // The date part of the input and it's error message
     private final JLabel dateError = new JLabel();
+    private final JTextField dateInput = new JTextField(10);
+
 
     // They will be inputting their mood from a dropdown menu
     private final JComboBox<String> moodOptions;
@@ -26,9 +31,22 @@ public class MoodInputView extends JPanel implements ActionListener{
         this.viewModel = moodInputViewModel;
         this.controller = controller;
 
-        // Title and Insrtuctions
+        // Title and instructions
         JLabel title = new JLabel("Mood Selection Page");
-        JLabel instructions = new JLabel("Please select the mood that best describes your overall mood");
+        JLabel mood_instructions = new JLabel(
+                "Please select the mood that best describes your overall for your chosen date"
+        );
+        JLabel date_instructions =  new JLabel(
+                "Please enter in the format of DD/MM/YYYY (e.g. 01/02/2026 for February 1st, 2026)"
+        );
+
+        // Error messages
+        dateError.setForeground(Color.RED);
+
+        // The date input part
+        final LabelTextPanel dateInfo = new LabelTextPanel(
+                new JLabel("Date (DD/MM/YYYY): "), dateInputField);
+
 
         // Mood options in the drop down menu
         this.moodOptions = new JComboBox<>(moods);
@@ -48,7 +66,8 @@ public class MoodInputView extends JPanel implements ActionListener{
 
         // Add the components to the screen
         this.add(title);
-        this.add(instructions);
+        this.add(mood_instructions);
+        this.add(date_instructions);
         this.add(moodOptions);
         this.add(buttons);
     }
@@ -58,18 +77,17 @@ public class MoodInputView extends JPanel implements ActionListener{
 
         if (e.getSource().equals(submit)) {
 
+            // Get the users date
+            String addedDate = dateInput.getText();
+
             // Retrieve the user's selected mood
             String selectedMood =
                     (String) moodOptions.getSelectedItem();
 
-            // Retrieve the username and date from the state
-            AddMoodState currentState = viewModel.getState();
-
-            String username = currentState.getUsername();
-            LocalDate date = currentState.getDate();
-
-            // Pass username, date, and selectedMood to the AddMoodController
-            this.controller.execute(username, date, selectedMood);
+            // Get the username from the state
+            AddMoodState state = this.viewModel.getState();
+            String username = state.getUsername();
+            this.controller.execute(username, addedDate, selectedMood);
 
         } else if (e.getSource().equals(cancel)) {
             // TODO: Connect back to the home view. There are so many classes oh my actual god

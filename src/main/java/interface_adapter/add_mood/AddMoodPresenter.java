@@ -36,13 +36,6 @@ public class AddMoodPresenter implements AddMoodOutputBoundary {
     }
 
     @Override
-    public void prepareAddMoodView(LocalDate date, String username){
-        AddMoodState moodState = viewModel.getState();
-        //TODO: Need to figure this one out
-
-    }
-
-    @Override
     public void prepareSuccessView(AddMoodOutputData moodOutputData){
         AddMoodState moodState = viewModel.getState();
         LocalDate date = moodOutputData.getDate();
