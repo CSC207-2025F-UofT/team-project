@@ -13,7 +13,10 @@ public class MoodInputView extends JPanel implements ActionListener{
     private final MoodInputViewModel viewModel;
     private final AddMoodController controller;
 
-    // They will be inputting their mood from a dropdown menu, so no need for an error message part!!
+    // The date part of the input and it's error message
+    private final JLabel dateError = new JLabel();
+
+    // They will be inputting their mood from a dropdown menu
     private final JComboBox<String> moodOptions;
     private final JButton submit;
     private final JButton cancel;
