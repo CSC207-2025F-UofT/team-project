@@ -52,7 +52,7 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
 
         presenter.updateImportView(new ImportPhotosImportOutputData());
 
-        List<Photo> imported = imageImporter.importImages(paths, new Consumer<ImageImportProgressData>() {
+        return imageImporter.importImages(paths, new Consumer<ImageImportProgressData>() {
             @Override
             public void accept(ImageImportProgressData progressData) {
                 if (progressData.getSuccess()) {
@@ -66,16 +66,10 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
                 ));
             }
         });
-
-        presenter.updateImportView(new ImportPhotosImportOutputData(
-            successes.get(), failedPaths, imported.size()
-        ));
-
-        return imported;
     }
 
     private void reverseGeocodePhotos(List<Photo> photos) {
-        presenter.updateGeocodeView(new ImportPhotosGeocodeOutputData());
+        presenter.updateGeocodeView(new ImportPhotosGeocodeOutputData(photos.size()));
 
         int successes = 0;
         int failures = 0;
@@ -105,7 +99,9 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
                 location.setInfo(locationInfo);
             }
 
-            presenter.updateGeocodeView(new ImportPhotosGeocodeOutputData(successes, failures, skipped));
+            presenter.updateGeocodeView(new ImportPhotosGeocodeOutputData(
+                photos.size(), successes, failures, skipped
+            ));
         }
     }
 

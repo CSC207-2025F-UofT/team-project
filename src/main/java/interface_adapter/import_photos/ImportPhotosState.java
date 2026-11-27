@@ -9,7 +9,8 @@ public class ImportPhotosState {
     private Map<ImportPhotosStage, String> stageErrors;
     private int importSuccesses;
     private List<String> importFailedPaths;
-    private int totalPhotos;
+    private int importTotal;
+    private int geocodeTotal;
     private int geocodeSuccesses;
     private int geocodeFails;
     private int geocodeSkips;
@@ -41,9 +42,11 @@ public class ImportPhotosState {
     public void setImportSuccesses(int count) { importSuccesses = count; }
     public List<String> getImportFailedPaths() { return importFailedPaths; }
     public void setImportFailedPaths(List<String> paths) { importFailedPaths = paths; }
-    public int getTotalPhotos() { return totalPhotos; }
-    public void setTotalPhotos(int total) { totalPhotos = total; }
+    public int getImportTotal() { return importTotal; }
+    public void setImportTotal(int total) { importTotal = total; }
 
+    public int getGeocodeTotal() { return geocodeTotal; }
+    public void setGeocodeTotal(int total) { geocodeTotal = total; }
     public int getGeocodeSuccesses() { return geocodeSuccesses; }
     public void setGeocodeSuccesses(int count) { geocodeSuccesses = count; }
     public int getGeocodeSkips() { return geocodeSkips; }

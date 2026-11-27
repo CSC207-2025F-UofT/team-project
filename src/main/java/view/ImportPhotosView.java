@@ -297,7 +297,7 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
         List<String> failedPaths = state.getImportFailedPaths();
 
         sb.append("Importing:\n");
-        sb.append("    Imported: %d / %d\n".formatted(state.getImportSuccesses(), state.getTotalPhotos()));
+        sb.append("    Imported: %d / %d\n".formatted(state.getImportSuccesses(), state.getImportTotal()));
         sb.append("    Failed: %d\n".formatted(failedPaths.size()));
 
         if (!failedPaths.isEmpty()) {
@@ -309,7 +309,7 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
         }
 
         sb.append("\nReverse Geocoding:\n");
-        sb.append("    Reverse Geocoded: %d\n".formatted(state.getGeocodeSuccesses()));
+        sb.append("    Reverse Geocoded: %d / %d\n".formatted(state.getGeocodeSuccesses(), state.getGeocodeTotal()));
         sb.append("    Skipped: %d\n".formatted(state.getGeocodeSkips()));
         sb.append("    Failed: %d\n".formatted(state.getGeocodeFails()));
         sb.append("\n");
@@ -358,20 +358,20 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
             case IMPORTING -> {
                 updateProgressBar(
                     state.getImportSuccesses() + state.getImportFailedPaths().size(),
-                    state.getTotalPhotos(),
+                    state.getImportTotal(),
                     IMPORT_PROGRESS_STRING.formatted(
                         state.getImportSuccesses() + state.getImportFailedPaths().size(),
-                        state.getTotalPhotos()
+                        state.getImportTotal()
                     )
                 );
             }
             case GEOCODING -> {
                 updateProgressBar(
                     state.getGeocodeSuccesses() + state.getGeocodeFails() + state.getGeocodeSkips(),
-                    state.getTotalPhotos(),
+                    state.getGeocodeTotal(),
                     GEOCODE_PROGRESS_STRING.formatted(
                         state.getGeocodeSuccesses() + state.getGeocodeFails() + state.getGeocodeSkips(),
-                        state.getTotalPhotos()
+                        state.getGeocodeTotal()
                     )
                 );
             }
