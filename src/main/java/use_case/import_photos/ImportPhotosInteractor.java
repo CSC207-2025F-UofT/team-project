@@ -177,8 +177,7 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
                 exLocation = geocoder.getLocation(exLocationDesc);
 
                 if (exLocation == null) {
-                    // TODO: Make this a separate stage and get rid of message here (also consider getting rid of error message logic in custom exceptions)
-                    presenter.prepareInvalidExclusionView("No results found");
+                    presenter.prepareInvalidExclusionView("Location \"" + exLocation + "\" not found");
                     return;
                 }
 
