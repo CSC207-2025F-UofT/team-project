@@ -1,6 +1,6 @@
 /**
  * The Swing screen for showing the closet filtered by category, plus counts and stats.
- * The closet screen: category tabs or a dropdown (All, Tops, Bottoms, Shoes),
+ * The closet screen: category tabs or a dropdown (All, Tops, Bottoms),
  * a grid of item pictures, counts beside each category, and an "Add Item" button.
  * Only shows things and passes clicks to the Controller; no logic here.
  *TODO: for Rie
@@ -21,18 +21,22 @@ import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
 
 import interface_adapter.view_closet.ViewClosetController;
+import use_case.view_closet.ViewClosetFilter;
+
+import entity.ClothingItem;
+import interface_adapter.view_closet.ViewClosetViewModel;
+import java.util.List;
 
 public class ClosetView extends JPanel {
 
     private final JButton allButton = new JButton("All");
     private final JButton topsButton = new JButton("Tops");
     private final JButton bottomsButton = new JButton("Bottoms");
-    private final JButton shoesButton = new JButton("Shoes");
     private final JButton addItemButton = new JButton("Add Item");
 
     private final JPanel itemsPanel = new JPanel();
 
-    public ClosetView() {
+    public ClosetView(ViewClosetViewModel viewModel) {
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
@@ -46,17 +50,19 @@ public class ClosetView extends JPanel {
         categoryPanel.add(allButton);
         categoryPanel.add(topsButton);
         categoryPanel.add(bottomsButton);
-        categoryPanel.add(shoesButton);
+
+        allButton.addActionListener(
+                event -> viewClosetController.execute(ViewClosetFilter.ALL));
+        topsButton.addActionListener(
+                event -> viewClosetController.execute(ViewClosetFilter.TOPS));
+        bottomsButton.addActionListener(
+                event -> viewClosetController.execute(ViewClosetFilter.BOTTOMS));
 
         headerPanel.add(categoryPanel, BorderLayout.CENTER);
         add(headerPanel, BorderLayout.NORTH);
 
         // Scrollable clothing grid.
         itemsPanel.setLayout(new GridLayout(0, 3, 10, 10));
-
-        itemsPanel.add(createItemCard("White T-shirt", "Top", "White"));
-        itemsPanel.add(createItemCard("Blue Jeans", "Bottom", "Blue"));
-        itemsPanel.add(createItemCard("Sneakers", "Shoes", "Black"));
 
         JScrollPane scrollPane = new JScrollPane(itemsPanel);
         scrollPane.setPreferredSize(new Dimension(600, 350));
@@ -66,8 +72,25 @@ public class ClosetView extends JPanel {
         JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         bottomPanel.add(addItemButton);
         add(bottomPanel, BorderLayout.SOUTH);
+
+        viewModel.addPropertyChangeListener(event -> {
+            if ("state".equals(event.getPropertyName())) {
+                updateGrid(viewModel.getState().getItems());
+            }
+        });
     }
 
+    private void updateGrid(List<ClothingItem> items) {
+        itemsPanel.removeAll();
+
+        for (ClothingItem item : items) {
+            itemsPanel.add(createItemCard(
+                    item.getName(),
+                    item.getCategory().toString(),
+                    item.getColor()
+            ));
+        }
+    }
 
     private JPanel createItemCard(String name, String category, String colour) {
         JPanel card = new JPanel(new BorderLayout(5, 5));
