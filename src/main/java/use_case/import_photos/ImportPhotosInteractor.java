@@ -177,7 +177,7 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
                 exLocation = geocoder.getLocation(exLocationDesc);
 
                 if (exLocation == null) {
-                    presenter.prepareInvalidExclusionView("Location \"" + exLocation + "\" not found");
+                    presenter.prepareInvalidExclusionView("Location \"" + exLocationDesc + "\" not found");
                     return;
                 }
 
