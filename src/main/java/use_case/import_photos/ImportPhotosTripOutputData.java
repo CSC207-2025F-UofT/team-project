@@ -13,7 +13,7 @@ public class ImportPhotosTripOutputData {
     }
 
     public ImportPhotosTripOutputData() {
-        this(0,  new ArrayList<>());
+        this(0, new ArrayList<>());
     }
 
     public int getSortedPhotoCount() {

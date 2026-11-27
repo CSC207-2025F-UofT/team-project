@@ -28,7 +28,9 @@ public class ImportPhotosPresenter implements ImportPhotosOutputBoundary {
     public void updateImportView(ImportPhotosImportOutputData outputData) {
         ImportPhotosState state = viewModel.getState();
         state.setStage(ImportPhotosStage.IMPORTING);
-        state.setImportData(outputData);
+        state.setImportSuccesses(outputData.getSuccesses());
+        state.setImportFailedPaths(outputData.getFailedPaths());
+        state.setTotalPhotos(outputData.getTotal());
         viewModel.firePropertyChanged();
     }
 
@@ -36,7 +38,9 @@ public class ImportPhotosPresenter implements ImportPhotosOutputBoundary {
     public void updateGeocodeView(ImportPhotosGeocodeOutputData outputData) {
         ImportPhotosState state = viewModel.getState();
         state.setStage(ImportPhotosStage.GEOCODING);
-        state.setGeocodeData(outputData);
+        state.setGeocodeSuccesses(outputData.getGeocodedCount());
+        state.setGeocodeFails(outputData.getFailCount());
+        state.setGeocodeSkips(outputData.getSkipCount());
         viewModel.firePropertyChanged();
     }
 
@@ -74,7 +78,8 @@ public class ImportPhotosPresenter implements ImportPhotosOutputBoundary {
     public void prepareTripSaveSuccessView(ImportPhotosTripOutputData outputData) {
         ImportPhotosState state = viewModel.getState();
         state.setStage(ImportPhotosStage.TRIP_SAVE_SUCCESS);
-        state.setTripData(outputData);
+        state.setTripNames(outputData.getTripNames());
+        state.setSortedPhotoCount(outputData.getSortedPhotoCount());
         viewModel.firePropertyChanged();
     }
 }
