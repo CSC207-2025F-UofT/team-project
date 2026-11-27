@@ -138,15 +138,13 @@ public class ImageImporter implements ImageImporterInterface {
 
         for (Path imagePath : imagePaths) {
             Optional<Photo> photo = getPhotoFromPath(imagePath);
-            if (photo.isEmpty()) continue;
-
-            boolean successful = saveImage(photo.get(), imagePath);
+            boolean successful = !photo.isEmpty() && saveImage(photo.get(), imagePath);
 
             onImageProcessed.accept(
                 new ImageImportProgressData(imagePath.toString(), successful, imagePaths.size())
             );
 
-            photos.add(photo.get());
+            if (successful) photos.add(photo.get());
         }
 
         return photos;
