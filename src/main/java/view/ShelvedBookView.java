@@ -5,6 +5,9 @@ import interface_adapter.rate_review.ShelvedBookState;
 import interface_adapter.rate_review.ShelvedBookViewModel;
 import interface_adapter.rate_review.ShelvedBookViewModelListener;
 import interface_adapter.remove_book.RemoveBookController;
+import interface_adapter.remove_book.RemoveBookState;
+import interface_adapter.remove_book.RemoveBookViewModel;
+import interface_adapter.remove_book.RemoveBookViewModelListener;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -21,11 +24,12 @@ import java.net.URL;
  * and Remove Book button.
  * It only reads from the view model's state; it does not depend on the Book entity.
  */
-public class ShelvedBookView extends JPanel implements ShelvedBookViewModelListener {
+public class ShelvedBookView extends JPanel implements ShelvedBookViewModelListener, RemoveBookViewModelListener {
 
     private final ShelvedBookViewModel viewModel;
     private RateReviewController rateReviewController;
     private RemoveBookController removeBookController;
+    private RemoveBookViewModel removeBookViewModel;
 
     private final CoverPanel coverPanel = new CoverPanel();
     private final JLabel titleLabel = new JLabel("Book Title");
@@ -105,9 +109,15 @@ public class ShelvedBookView extends JPanel implements ShelvedBookViewModelListe
     public void setRemoveBookController(RemoveBookController controller) {
         this.removeBookController = controller;
     }
+
+    public void setRemoveBookViewModel(RemoveBookViewModel removeBookViewModel) {
+        this.removeBookViewModel = removeBookViewModel;
+        removeBookViewModel.addListener(this);
+    }
+
     // VIEW MODEL LISTENER
 
-    /** Called by the view model whenever its state changes: redraw everything from the state. */
+    /** Called by the Shelved Book view model whenever its state changes: redraw everything from the state. */
     @Override
     public void shelvedBookChanged() {
         final ShelvedBookState state = viewModel.getState();
@@ -134,6 +144,18 @@ public class ShelvedBookView extends JPanel implements ShelvedBookViewModelListe
         } else {
             statusLabel.setForeground(Color.DARK_GRAY);
             statusLabel.setText(state.getMessage().isEmpty() ? " " : state.getMessage());
+        }
+    }
+
+    /** Called by the Remove Book view model when a removal finishes: shows the result in a popup. */
+    @Override
+    public void stateChanged() {
+        final RemoveBookState state = removeBookViewModel.getState();
+        if (state.getError() != null) {
+            JOptionPane.showMessageDialog(this, state.getError(), "Error",
+                    JOptionPane.ERROR_MESSAGE);
+        } else {
+            JOptionPane.showMessageDialog(this, state.getMessage());
         }
     }
 
