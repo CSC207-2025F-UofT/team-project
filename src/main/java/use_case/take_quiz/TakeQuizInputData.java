@@ -4,6 +4,8 @@ import java.util.List;
 
 /**
  * The answers the quiz taker has given so far, in question order.
+ * Each number is the index of the chosen option (0 = first option).
+ * An empty list means the quiz is just starting.
  */
 
 public class TakeQuizInputData {

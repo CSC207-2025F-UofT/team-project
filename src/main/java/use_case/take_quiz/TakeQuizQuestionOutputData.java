@@ -7,6 +7,7 @@ public class TakeQuizQuestionOutputData {
     private final int totalQuestions;
     private final String questionText;
     private final List<String> optionTexts;
+    private final List<Integer> chosenSoFar;
 
     public TakeQuizQuestionOutputData(int questionNumber, int totalQuestions, String questionText,
                                       List<String> optionTexts, List<Integer> chosenSoFar) {
@@ -14,6 +15,7 @@ public class TakeQuizQuestionOutputData {
         this.totalQuestions = totalQuestions;
         this.questionText = questionText;
         this.optionTexts = List.copyOf(optionTexts);
+        this.chosenSoFar = List.copyOf(chosenSoFar);
     }
 
     public int getQuestionNumber() {
@@ -30,5 +32,9 @@ public class TakeQuizQuestionOutputData {
 
     public List<String> getOptionTexts() {
         return optionTexts;
+    }
+
+    public List<Integer> getChosenSoFar() {
+        return chosenSoFar;
     }
 }
