@@ -36,18 +36,21 @@ public class SortBookshelfInteractor implements SortBookshelfInputBoundary {
         }
 
         // Turn the entities into plain data before they leave the use case
-        List<SortedBookData> sortedBooks = new ArrayList<>();
+        final List<String> openLibraryIds = new ArrayList<>();
+        final List<String> titles = new ArrayList<>();
+        final List<String> authors = new ArrayList<>();
+        final List<Integer> coverIds = new ArrayList<>();
+        final List<Integer> ratings = new ArrayList<>();
         for (Book book : books) {
-            sortedBooks.add(new SortedBookData(
-                    book.getOpenLibraryId(),
-                    book.getTitle(),
-                    book.getAuthor(),
-                    book.getCoverID(),
-                    book.getReview() == null ? null : book.getReview().getRating()));
+            openLibraryIds.add(book.getOpenLibraryId());
+            titles.add(book.getTitle());
+            authors.add(book.getAuthor());
+            coverIds.add(book.getCoverID());
+            ratings.add(book.getReview() == null ? null : book.getReview().getRating());
         }
 
-        presenter.prepareSuccessView(
-                new SortBookshelfOutputData(sortedBooks, inputData.getSortOption()));
+        presenter.prepareSuccessView(new SortBookshelfOutputData(
+                openLibraryIds, titles, authors, coverIds, ratings, inputData.getSortOption()));
     }
 
     /**

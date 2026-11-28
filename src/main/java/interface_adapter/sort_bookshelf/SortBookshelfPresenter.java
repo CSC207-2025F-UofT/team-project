@@ -5,7 +5,6 @@ import java.util.List;
 
 import use_case.sort_bookshelf.SortBookshelfOutputBoundary;
 import use_case.sort_bookshelf.SortBookshelfOutputData;
-import use_case.sort_bookshelf.SortedBookData;
 
 /**
  * The Presenter for the Sort Bookshelf use case.
@@ -27,25 +26,21 @@ public class SortBookshelfPresenter implements SortBookshelfOutputBoundary {
 
     @Override
     public void prepareSuccessView(SortBookshelfOutputData outputData) {
-        final List<String> openLibraryIds = new ArrayList<>();
         final List<String> titles = new ArrayList<>();
         final List<String> authors = new ArrayList<>();
-        final List<Integer> coverIds = new ArrayList<>();
-        final List<Integer> ratings = new ArrayList<>();
-        for (SortedBookData book : outputData.getBooks()) {
-            openLibraryIds.add(book.getOpenLibraryId());
-            titles.add(book.getTitle() == null ? UNKNOWN_TITLE : book.getTitle());
-            authors.add(book.getAuthor() == null ? UNKNOWN_AUTHOR : book.getAuthor());
-            coverIds.add(book.getCoverId());
-            ratings.add(book.getRating());
+        for (int i = 0; i < outputData.getTitles().size(); i++) {
+            final String title = outputData.getTitles().get(i);
+            final String author = outputData.getAuthors().get(i);
+            titles.add(title == null ? UNKNOWN_TITLE : title);
+            authors.add(author == null ? UNKNOWN_AUTHOR : author);
         }
 
         final SortBookshelfState state = sortBookshelfViewModel.getState();
-        state.setOpenLibraryIds(openLibraryIds);
+        state.setOpenLibraryIds(outputData.getOpenLibraryIds());
         state.setTitles(titles);
         state.setAuthors(authors);
-        state.setCoverIds(coverIds);
-        state.setRatings(ratings);
+        state.setCoverIds(outputData.getCoverIds());
+        state.setRatings(outputData.getRatings());
         state.setSortOption(outputData.getSortOption());
         state.setError(null);
         sortBookshelfViewModel.notifyStateChanged();

@@ -78,17 +78,6 @@ class SortBookshelfInteractorTest {
     }
 
     /**
-     * Returns the Open Library IDs of the sorted books, in order.
-     */
-    private static List<String> idsOf(List<SortedBookData> books) {
-        List<String> ids = new ArrayList<>();
-        for (SortedBookData book : books) {
-            ids.add(book.getOpenLibraryId());
-        }
-        return ids;
-    }
-
-    /**
      * Returns the Open Library IDs of the books stored on the bookshelf, in stored order.
      */
     private static List<String> storedIdsOf(Bookshelf bookshelf) {
@@ -133,7 +122,7 @@ class SortBookshelfInteractorTest {
         assertNull(recorder.failure);
 
         assertEquals(List.of("OL2W", "OL1W", "OL3W"),
-                idsOf(recorder.success.getBooks()));
+                recorder.success.getOpenLibraryIds());
     }
 
     /**
@@ -156,7 +145,7 @@ class SortBookshelfInteractorTest {
         assertNull(recorder.failure);
 
         assertEquals(List.of("OL3W", "OL2W", "OL1W"),
-                idsOf(recorder.success.getBooks()));
+                recorder.success.getOpenLibraryIds());
     }
 
     /**
@@ -182,7 +171,7 @@ class SortBookshelfInteractorTest {
         assertNull(recorder.failure);
 
         assertEquals(List.of("OL1W", "OL3W", "OL2W", "OL4W", "OL5W"),
-                idsOf(recorder.success.getBooks()));
+                recorder.success.getOpenLibraryIds());
     }
 
     /**
@@ -208,7 +197,7 @@ class SortBookshelfInteractorTest {
         assertNull(recorder.failure);
 
         assertEquals(List.of("OL2W", "OL1W", "OL3W", "OL4W", "OL5W"),
-                idsOf(recorder.success.getBooks()));
+                recorder.success.getOpenLibraryIds());
     }
 
     /**
@@ -232,7 +221,7 @@ class SortBookshelfInteractorTest {
         assertNull(recorder.failure);
 
         assertEquals(List.of("OL3W", "OL2W", "OL1W"),
-                idsOf(recorder.success.getBooks()));
+                recorder.success.getOpenLibraryIds());
     }
 
     /**
@@ -256,7 +245,7 @@ class SortBookshelfInteractorTest {
         assertNull(recorder.failure);
 
         assertEquals(List.of("OL1W", "OL2W", "OL3W"),
-                idsOf(recorder.success.getBooks()));
+                recorder.success.getOpenLibraryIds());
     }
 
     /**
@@ -279,7 +268,7 @@ class SortBookshelfInteractorTest {
         assertNull(recorder.failure);
 
         assertEquals(List.of("OL3W", "OL1W", "OL2W"),
-                idsOf(recorder.success.getBooks()));
+                recorder.success.getOpenLibraryIds());
         assertEquals(SortOption.CUSTOM, recorder.success.getSortOption());
     }
 
@@ -300,7 +289,7 @@ class SortBookshelfInteractorTest {
 
         // Assert: the presented list is sorted, but the bookshelf keeps the user's order
         assertEquals(List.of("OL1W", "OL2W", "OL3W"),
-                idsOf(recorder.success.getBooks()));
+                recorder.success.getOpenLibraryIds());
         assertEquals(List.of("OL3W", "OL1W", "OL2W"), storedIdsOf(bookshelf));
     }
 
@@ -338,6 +327,6 @@ class SortBookshelfInteractorTest {
         assertNotNull(recorder.success);
         assertNull(recorder.failure);
 
-        assertTrue(recorder.success.getBooks().isEmpty());
+        assertTrue(recorder.success.getOpenLibraryIds().isEmpty());
     }
 }
