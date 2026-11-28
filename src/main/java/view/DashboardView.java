@@ -13,11 +13,13 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class DashboardView extends JPanel implements DashboardViewModelListener {
     private final DashboardViewModel dashboardViewModel;
     private final JPanel cardGrid = new JPanel(new GridLayout(0, 2, 12, 12));
     private final JButton addItemButton = new JButton("Add Item");
+    private Consumer<DashboardState.PantryRow> openEditItemDialog;
 
     public DashboardView(DashboardViewModel dashboardViewModel) {
         this.dashboardViewModel = dashboardViewModel;
@@ -42,6 +44,11 @@ public class DashboardView extends JPanel implements DashboardViewModelListener 
     public void setAddItemAction(Runnable openAddItemDialog) {
         addItemButton.addActionListener(event -> openAddItemDialog.run());
         addItemButton.setEnabled(true);
+    }
+
+    public void setEditItemAction(Consumer<DashboardState.PantryRow> openEditItemDialog) {
+        this.openEditItemDialog = openEditItemDialog;
+        stateChanged();
     }
 
     @Override
@@ -79,7 +86,12 @@ public class DashboardView extends JPanel implements DashboardViewModelListener 
         card.add(details, BorderLayout.NORTH);
 
         final JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-        actions.add(createDisabledButton("Edit"));
+        final JButton editButton = new JButton("Edit");
+        editButton.setEnabled(openEditItemDialog != null);
+        if (openEditItemDialog != null) {
+            editButton.addActionListener(event -> openEditItemDialog.accept(row));
+        }
+        actions.add(editButton);
         actions.add(createDisabledButton("Used"));
         actions.add(createDisabledButton("Disposed"));
         actions.add(createDisabledButton("Delete"));
