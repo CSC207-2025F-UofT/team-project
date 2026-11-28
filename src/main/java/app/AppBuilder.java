@@ -37,7 +37,7 @@ public final class AppBuilder implements AutoCloseable {
         // Replace these bindings as the feature owners merge their use cases.
         controller = new GameController(start, new InteractInteractor(context, assembler, output),
                 lockId -> present(context.requireCurrent().useItems(lockId).resultText(), Optional.empty()),
-                trivia, () -> present(context.requireCurrent().move().resultText(), Optional.empty()),
+                trivia, new MoveInteractor(context, assembler, output),
                 () -> present("Saving is unavailable in this build.", Optional.empty()),
                 () -> present("Loading is unavailable in this build.", Optional.empty()), commands);
         view = new GameView(controller, model);

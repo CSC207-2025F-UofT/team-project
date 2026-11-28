@@ -48,6 +48,9 @@ public final class Game {
     public String name() { return name; }
     public String background() { return background; }
     public GameStatus status() { return status; }
+    public String currentRoomId() { return currentRoomId; }
+    /** Read-only room enumeration for other feature packages; never enters rooms. */
+    public List<Room> rooms() { return List.copyOf(rooms.values()); }
     public Room currentRoom() { return rooms.get(currentRoomId); }
     public List<Collectable> inventoryItems() { return inventory.items(); }
     public boolean canMove() { return status == GameStatus.ACTIVE && currentRoom().canLeave(); }
@@ -152,11 +155,12 @@ public final class Game {
         Set<String> visible = destination.visibleCollectables().stream().map(Collectable::id)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         preflightAcquisition(destination, visible);
-        currentRoomId = roomId;
         List<Collectable> obtained = acquireItems(destination, visible);
+        currentRoomId = roomId;
         return new DomainResult(ResultCode.SUCCESS, true, withObtained(destination.describe(), obtained));
     }
 
+    /** Validate the entire batch before any room, item, or inventory mutation. */
     private void preflightAcquisition(Room room, Set<String> itemIds) {
         for (String itemId : itemIds) {
             if (!inventory.contains(itemId) && room.findCollectable(itemId).isEmpty()) {
@@ -165,6 +169,7 @@ public final class Game {
         }
     }
 
+    /** Commit a preflighted batch using the original physical item instances. */
     private List<Collectable> acquireItems(Room room, Set<String> itemIds) {
         List<Collectable> obtained = new ArrayList<>();
         for (String itemId : itemIds) {
