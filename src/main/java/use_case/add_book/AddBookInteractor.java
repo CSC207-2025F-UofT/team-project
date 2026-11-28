@@ -1,7 +1,9 @@
-package use_case.addBook;
+package use_case.add_book;
 
 import entity.Book;
 import entity.Bookshelf;
+
+import java.time.LocalDateTime;
 
 /**
  * Coordinates the process of adding a book to the user's bookshelf.
@@ -60,11 +62,12 @@ public class   AddBookInteractor implements AddBookInputBoundary {
 
         // Add the book to the user's bookshelf.
         book.setShelved(true);
+        book.setDateAdded(LocalDateTime.now());
         bookshelf.addBook(book);
         bookshelfDataAccessObject.saveBookshelf(bookshelf);
 
         // Notify the presenter that the book was successfully added.
-        AddBookOutputData outputData = new AddBookOutputData(book);
+        AddBookOutputData outputData = new AddBookOutputData(book.getTitle(), book.getAuthor());
 
         addBookPresenter.prepareSuccessView(outputData);
     }
