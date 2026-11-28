@@ -38,6 +38,11 @@ import interface_adapter.account_settings.ChangePasswordPresenter;
 import use_case.change_password.ChangePasswordInputBoundary;
 import use_case.change_password.ChangePasswordInteractor;
 import use_case.change_password.ChangePasswordOutputBoundary;
+import interface_adapter.account_settings.ChangeUsernameController;
+import interface_adapter.account_settings.ChangeUsernamePresenter;
+import use_case.change_username.ChangeUsernameInputBoundary;
+import use_case.change_username.ChangeUsernameInteractor;
+import use_case.change_username.ChangeUsernameOutputBoundary;
 
 import javax.swing.*;
 import java.awt.*;
@@ -47,7 +52,7 @@ import java.awt.*;
  * https://github.com/annie-yts/ca-login
  * Changes: uses entities.UserFactory; LoggedIn view replaced by ProfileView;
  * users saved to data/users.json;
- * Account Settings screen with change password;
+ * Account Settings screen with change username and change password;
  * opens on the Log In screen; margin around every screen; Home screen after log in.
  */
 
@@ -187,6 +192,23 @@ public class AppBuilder {
         final ChangePasswordController changePasswordController =
                 new ChangePasswordController(changePasswordInteractor);
         accountSettingsView.setChangePasswordController(changePasswordController);
+        return this;
+    }
+
+    /**
+     * Adds the Change Username Use Case to the application.
+     * @return this builder
+     */
+    public AppBuilder addChangeUsernameUseCase() {
+        final ChangeUsernameOutputBoundary changeUsernameOutputBoundary =
+                new ChangeUsernamePresenter(viewManagerModel, homeViewModel,
+                        profileViewModel, accountSettingsViewModel);
+        final ChangeUsernameInputBoundary changeUsernameInteractor =
+                new ChangeUsernameInteractor(userDataAccessObject, changeUsernameOutputBoundary);
+
+        final ChangeUsernameController changeUsernameController =
+                new ChangeUsernameController(changeUsernameInteractor);
+        accountSettingsView.setChangeUsernameController(changeUsernameController);
         return this;
     }
 
