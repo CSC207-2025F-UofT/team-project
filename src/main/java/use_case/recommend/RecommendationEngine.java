@@ -1,3 +1,4 @@
+
 package use_case.recommend;
 
 import entity.SideQuest;
@@ -28,27 +29,20 @@ public class RecommendationEngine {
         return result;
     }
 
+    /** A quest is possible if its time and cost are no bigger than what the user chose. */
     private boolean isPossible(SideQuest quest, UserPreferences prefs) {
-        return quest.getExpectedTime() <= maxMinutes(prefs.getAvailableTime())
-                && quest.getBudget() <= maxBudget(prefs.getBudget());
+        return fits(UserPreferences.TIME_OPTIONS, quest.getExpectedTime(), prefs.getAvailableTime())
+                && fits(UserPreferences.BUDGET_OPTIONS, quest.getBudget(), prefs.getBudget());
     }
 
-    private double maxMinutes(String category) {
-        switch (category) {
-            case UserPreferences.TIME_UNDER_10:   return 10;
-            case UserPreferences.TIME_UNDER_30:   return 30;
-            case UserPreferences.TIME_UNDER_HOUR: return 60;
-            default:                              return Double.MAX_VALUE;
-        }
-    }
-
-    private double maxBudget(String category) {
-        switch (category) {
-            case UserPreferences.BUDGET_FREE:     return 0;
-            case UserPreferences.BUDGET_UNDER_10: return 10;
-            case UserPreferences.BUDGET_UNDER_50: return 50;
-            default:                              return Double.MAX_VALUE;
-        }
+    /**
+     * The options list runs from smallest to largest, so a quest fits when its option
+     * comes at or before the user's limit. An unknown option never fits.
+     */
+    private boolean fits(List<String> options, String questValue, String limit) {
+        int questRank = options.indexOf(questValue);
+        int limitRank = options.indexOf(limit);
+        return questRank >= 0 && limitRank >= 0 && questRank <= limitRank;
     }
 
     private double score(SideQuest quest, UserPreferences prefs) {
@@ -65,7 +59,7 @@ public class RecommendationEngine {
             }
             points += INTEREST_POINTS * matches / userInterests.size();
         }
-        if (activityMatches(prefs.getActivityType(), quest.isIndoor())) {
+        if (activityMatches(prefs.getActivityType(), quest.getIsIndoor())) {
             points += ACTIVITY_POINTS;
         }
         return points;

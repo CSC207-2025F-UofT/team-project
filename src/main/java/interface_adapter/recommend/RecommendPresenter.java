@@ -1,3 +1,4 @@
+
 package interface_adapter.recommend;
 
 import entity.SideQuest;
@@ -7,7 +8,6 @@ import use_case.recommend.RecommendOutputData;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Turns the interactor's output into view-model state, and decides which
@@ -52,29 +52,10 @@ public class RecommendPresenter implements RecommendOutputBoundary {
         for (SideQuest quest : quests) {
             summaries.add(new QuestSummary(
                     quest.getName(),
-                    quest.getDescription(),
-                    formatTime(quest.getExpectedTime()),
-                    formatCost(quest.getBudget()),
+                    OptionLabels.label(quest.getExpectedTime()),
+                    OptionLabels.label(quest.getBudget()),
                     quest.getExp()));
         }
         return summaries;
-    }
-
-    // expectedTime is in minutes (the RecommendationEngine compares it to 10/30/60)
-    private String formatTime(double minutes) {
-        int total = (int) Math.round(minutes);
-        if (total < 60) {
-            return total + " min";
-        }
-        int hours = total / 60;
-        int mins = total % 60;
-        return mins == 0 ? hours + " h" : hours + " h " + mins + " min";
-    }
-
-    private String formatCost(double budget) {
-        if (budget == 0) {
-            return "Free";
-        }
-        return String.format(Locale.CANADA, "$%.2f CAD", budget);
     }
 }

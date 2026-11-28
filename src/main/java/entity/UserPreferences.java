@@ -12,24 +12,26 @@ public class UserPreferences {
     public static final String OUTDOOR = "outdoor";
     public static final String EITHER = "either";
 
-    // Available time
-    public static final String TIME_UNDER_10 = "less than 10 min";
-    public static final String TIME_UNDER_30 = "less than 30 min";
-    public static final String TIME_UNDER_HOUR = "less than an hour";
-    public static final String TIME_OVER_HOUR = "more than an hour";
+    // Available time (same codes as SideQuest.getExpectedTime())
+    public static final String TIME_UNDER_10 = "under_10_minutes";
+    public static final String TIME_UNDER_30 = "under_30_minutes";
+    public static final String TIME_UNDER_HOUR = "under_60_minutes";
+    public static final String TIME_OVER_HOUR = "over_60_minutes";
 
-    // Budget
+    // Budget (same codes as SideQuest.getBudget())
     public static final String BUDGET_FREE = "free";
-    public static final String BUDGET_UNDER_10 = "less than 10 CAD";
-    public static final String BUDGET_UNDER_50 = "less than 50 CAD";
-    public static final String BUDGET_OVER_50 = "more than 50 CAD";
+    public static final String BUDGET_UNDER_20 = "less_than_twenty";
+    public static final String BUDGET_UNDER_50 = "less_than_fifty";
+    public static final String BUDGET_OVER_50 = "over_fifty";
 
-    // Lists of valid options, in display order (handy for combo boxes and validation)
+    // Lists of valid options, in display order (handy for combo boxes and validation).
+    // IMPORTANT: TIME_OPTIONS and BUDGET_OPTIONS must stay ordered from smallest to largest,
+    // because RecommendationEngine uses the position in the list to compare them.
     public static final List<String> ACTIVITY_OPTIONS = List.of(INDOOR, OUTDOOR, EITHER);
     public static final List<String> TIME_OPTIONS =
             List.of(TIME_UNDER_10, TIME_UNDER_30, TIME_UNDER_HOUR, TIME_OVER_HOUR);
     public static final List<String> BUDGET_OPTIONS =
-            List.of(BUDGET_FREE, BUDGET_UNDER_10, BUDGET_UNDER_50, BUDGET_OVER_50);
+            List.of(BUDGET_FREE, BUDGET_UNDER_20, BUDGET_UNDER_50, BUDGET_OVER_50);
 
     private List<String> interests = new ArrayList<>();
     private String activityType;
