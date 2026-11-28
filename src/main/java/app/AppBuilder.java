@@ -124,9 +124,6 @@ public class AppBuilder {
         mainFrame.showView("Search");
 
         return mainFrame;
-
-
-
         }
         private void showBrowsePage(String name){
         previousBrowsePage = name;
