@@ -6,7 +6,7 @@ import java.sql.Array;
 import java.util.*;
 
 public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
-    private static final String[] NON_VEGETARIAN_INGREDIENTS = {"beef", "pork", "chicken", "turkey", "duck", "lamb", "veal, " +
+    private static final String[] NON_VEGETARIAN_INGREDIENTS = {"beef", "pork", "chicken", "turkey", "duck", "lamb", "veal",
             "meat", "bacon", "ham", "sausage", "salami", "pepperoni", "prosciutto", "pancetta", "lard", "gelatin",
             "fish", "salmon", "tuna", "cod", "trout", "anchovy", "anchovies", "shrimp", "prawn",
     "prawns", "crab", "lobster", "oyster", "oysters", "clam", "clams", "mussel", "mussels",
