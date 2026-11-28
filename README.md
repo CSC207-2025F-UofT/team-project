@@ -299,8 +299,6 @@ Run the unit tests from the repository root:
 mvn clean test
 ```
 
-The current GUI lets the child build a request from the board's pictograms (UC1) and lets the caregiver view sample history (UC4). Help/Stop/Break, speech and PIN access are prototypes; customization/search and suggestion screens are still on feature branches.
-
 ## Notes
 
 - **Clean Architecture:** `entity` holds domain rules; `use_case` defines interactors and boundaries; `interface_adapter` holds controllers, presenters and view models; `data_access` implements gateways; `view` contains Swing screens; `app.Main` wires dependencies. Use-case-specific interfaces support interface segregation and dependency inversion.
