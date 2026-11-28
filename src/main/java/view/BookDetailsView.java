@@ -64,7 +64,7 @@ public class BookDetailsView extends JPanel implements BookViewModelListener, Ad
      * Updates the displayed book details.
      */
     @Override
-    public void shelvedBookChanged() {
+    public void bookChanged() {
         final BookViewState state = viewModel.getState();
 
         titleLabel.setText(
@@ -83,15 +83,6 @@ public class BookDetailsView extends JPanel implements BookViewModelListener, Ad
 
             shownCoverId = state.getCoverId();
             coverPanel.loadCover(shownCoverId);
-        }
-
-        if (!state.getErrorMessage().isEmpty()) {
-            statusLabel.setForeground(Color.RED);
-            statusLabel.setText(state.getErrorMessage());
-        } else {
-            statusLabel.setForeground(Color.DARK_GRAY);
-            statusLabel.setText(
-                    state.getMessage().isEmpty() ? " " : state.getMessage());
         }
     }
 

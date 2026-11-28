@@ -28,7 +28,7 @@ public class BookViewModel {
      */
     public void notifyStateChanged() {
         for (BookViewModelListener listener : listeners) {
-            listener.shelvedBookChanged();
+            listener.bookChanged();
         }
     }
 
