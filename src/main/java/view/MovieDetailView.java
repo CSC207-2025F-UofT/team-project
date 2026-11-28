@@ -14,6 +14,7 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.net.URI;
 import java.net.URL;
+import java.util.Collections;
 import java.util.List;
 
 import javax.imageio.ImageIO;
@@ -30,7 +31,6 @@ import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
-import entity.Movie;
 import interface_adapter.MovieDetail.MovieDetailController;
 import interface_adapter.MovieDetail.MovieDetailState;
 import interface_adapter.MovieDetail.MovieDetailViewModel;
@@ -213,7 +213,11 @@ public class MovieDetailView extends JPanel implements PropertyChangeListener {
             releaseDateLabel.setText("Release Date: -");
             descriptionArea.setText("");
             setPosterImage(mainPosterLabel, null, 160, 240);
-            renderSimilarMovies(null);
+            renderSimilarMovies(
+                    Collections.emptyList(),
+                    Collections.emptyList(),
+                    Collections.emptyList()
+            );
             revalidate();
             repaint();
             return;
@@ -228,18 +232,28 @@ public class MovieDetailView extends JPanel implements PropertyChangeListener {
 
         currentNetflixUrl = state.getNetflixUrl();
         setPosterImage(mainPosterLabel, state.getPosterPath(), 160, 240);
-        renderSimilarMovies(state.getSimilarMovies());
+        renderSimilarMovies(
+                state.getSimilarMovieNames(),
+                state.getSimilarMovieDescriptions(),
+                state.getSimilarMoviePosterPaths()
+        );
 
         revalidate();
         repaint();
     }
 
-    private void renderSimilarMovies(List<Movie> similarMovies) {
+    private void renderSimilarMovies(List<String> names,
+                                     List<String> descriptions,
+                                     List<String> posterPaths) {
         similarMoviesContainer.removeAll();
-        int count = similarMovies == null ? 0 : Math.min(2, similarMovies.size());
+        int available = names == null ? 0 : names.size();
+        int count = Math.min(2, available);
 
         for (int i = 0; i < count; i++) {
-            similarMoviesContainer.add(buildSimilarMovieCard(similarMovies.get(i)));
+            String name = names.get(i);
+            String desc = (descriptions != null && i < descriptions.size()) ? descriptions.get(i) : "";
+            String poster = (posterPaths != null && i < posterPaths.size()) ? posterPaths.get(i) : null;
+            similarMoviesContainer.add(buildSimilarMovieCard(name, desc, poster));
         }
 
         for (int i = count; i < 2; i++) {
@@ -251,7 +265,7 @@ public class MovieDetailView extends JPanel implements PropertyChangeListener {
         }
     }
 
-    private JPanel buildSimilarMovieCard(Movie movie) {
+    private JPanel buildSimilarMovieCard(String name, String description, String posterPath) {
         JPanel card = new JPanel(new BorderLayout(10, 0));
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
@@ -262,17 +276,17 @@ public class MovieDetailView extends JPanel implements PropertyChangeListener {
         JLabel poster = new JLabel("No Poster", SwingConstants.CENTER);
         poster.setPreferredSize(new Dimension(95, 140));
         poster.setBorder(BorderFactory.createLineBorder(new Color(220, 220, 220)));
-        setPosterImage(poster, movie.getPosterPath(), 95, 140);
+        setPosterImage(poster, posterPath, 95, 140);
         card.add(poster, BorderLayout.WEST);
 
         JPanel textPanel = new JPanel(new BorderLayout(0, 4));
         textPanel.setOpaque(false);
 
-        JLabel nameLbl = new JLabel(movie.getName() == null ? "" : movie.getName());
+        JLabel nameLbl = new JLabel(name == null ? "" : name);
         nameLbl.setFont(new Font("SansSerif", Font.BOLD, 14));
         textPanel.add(nameLbl, BorderLayout.NORTH);
 
-        JTextArea descArea = new JTextArea(movie.getDescription() == null ? "" : movie.getDescription());
+        JTextArea descArea = new JTextArea(description == null ? "" : description);
         descArea.setEditable(false);
         descArea.setLineWrap(true);
         descArea.setWrapStyleWord(true);

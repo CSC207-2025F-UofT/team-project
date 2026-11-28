@@ -3,12 +3,8 @@ package interface_adapter.MovieDetail;
 import java.util.Collections;
 import java.util.List;
 
-import entity.Movie;
-
-/**
- * The state for the Movie Detail View Model.
- */
 public class MovieDetailState {
+
     private int movieID;
     private String name = "";
     private String description = "";
@@ -16,7 +12,11 @@ public class MovieDetailState {
     private String releaseDate = "";
     private String posterPath = "";
     private String netflixUrl = "https://www.netflix.com";
-    private List<Movie> similarMovies = Collections.emptyList();
+    private List<String> similarMovieNames = Collections.emptyList();
+    private List<String> similarMovieDescriptions = Collections.emptyList();
+    private List<Integer> similarMovieRatings = Collections.emptyList();
+    private List<String> similarMovieReleaseDates = Collections.emptyList();
+    private List<String> similarMoviePosterPaths = Collections.emptyList();
     private String errorMessage;
 
     public MovieDetailState() {
@@ -78,12 +78,50 @@ public class MovieDetailState {
         this.netflixUrl = netflixUrl;
     }
 
-    public List<Movie> getSimilarMovies() {
-        return similarMovies;
+    public List<String> getSimilarMovieNames() {
+        return similarMovieNames;
     }
 
-    public void setSimilarMovies(List<Movie> similarMovies) {
-        this.similarMovies = similarMovies == null ? Collections.emptyList() : similarMovies;
+    public void setSimilarMovieNames(List<String> similarMovieNames) {
+        this.similarMovieNames = similarMovieNames == null ? Collections.emptyList() : similarMovieNames;
+    }
+
+    public List<String> getSimilarMovieDescriptions() {
+        return similarMovieDescriptions;
+    }
+
+    public void setSimilarMovieDescriptions(List<String> similarMovieDescriptions) {
+        this.similarMovieDescriptions = similarMovieDescriptions == null
+                ? Collections.emptyList()
+                : similarMovieDescriptions;
+    }
+
+    public List<Integer> getSimilarMovieRatings() {
+        return similarMovieRatings;
+    }
+
+    public void setSimilarMovieRatings(List<Integer> similarMovieRatings) {
+        this.similarMovieRatings = similarMovieRatings == null ? Collections.emptyList() : similarMovieRatings;
+    }
+
+    public List<String> getSimilarMovieReleaseDates() {
+        return similarMovieReleaseDates;
+    }
+
+    public void setSimilarMovieReleaseDates(List<String> similarMovieReleaseDates) {
+        this.similarMovieReleaseDates = similarMovieReleaseDates == null
+                ? Collections.emptyList()
+                : similarMovieReleaseDates;
+    }
+
+    public List<String> getSimilarMoviePosterPaths() {
+        return similarMoviePosterPaths;
+    }
+
+    public void setSimilarMoviePosterPaths(List<String> similarMoviePosterPaths) {
+        this.similarMoviePosterPaths = similarMoviePosterPaths == null
+                ? Collections.emptyList()
+                : similarMoviePosterPaths;
     }
 
     public String getErrorMessage() {

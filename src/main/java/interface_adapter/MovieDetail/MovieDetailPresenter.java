@@ -4,13 +4,10 @@ import interface_adapter.ViewManagerModel;
 import user_case.MovieDetail.MovieDetailOutputBoundary;
 import user_case.MovieDetail.MovieDetailOutputData;
 
-/**
- * The Presenter for the Movie Detail Use Case.
- */
 public class MovieDetailPresenter implements MovieDetailOutputBoundary {
 
-    private final MovieDetailViewModel movieDetailViewModel;
     private final ViewManagerModel viewManagerModel;
+    private final MovieDetailViewModel movieDetailViewModel;
 
     public MovieDetailPresenter(ViewManagerModel viewManagerModel,
                                 MovieDetailViewModel movieDetailViewModel) {
@@ -20,7 +17,7 @@ public class MovieDetailPresenter implements MovieDetailOutputBoundary {
 
     @Override
     public void prepareSuccessView(MovieDetailOutputData outputData) {
-        final MovieDetailState state = movieDetailViewModel.getState();
+        MovieDetailState state = movieDetailViewModel.getState();
         state.setMovieID(outputData.getMovieID());
         state.setName(outputData.getName());
         state.setDescription(outputData.getDescription());
@@ -28,17 +25,24 @@ public class MovieDetailPresenter implements MovieDetailOutputBoundary {
         state.setReleaseDate(outputData.getReleaseDate());
         state.setPosterPath(outputData.getPosterPath());
         state.setNetflixUrl(outputData.getNetflixUrl());
-        state.setSimilarMovies(outputData.getSimilarMovies());
+        state.setSimilarMovieNames(outputData.getSimilarMovieNames());
+        state.setSimilarMovieDescriptions(outputData.getSimilarMovieDescriptions());
+        state.setSimilarMovieRatings(outputData.getSimilarMovieRatings());
+        state.setSimilarMovieReleaseDates(outputData.getSimilarMovieReleaseDates());
+        state.setSimilarMoviePosterPaths(outputData.getSimilarMoviePosterPaths());
         state.setErrorMessage(null);
 
-        this.movieDetailViewModel.setState(state);
-        this.movieDetailViewModel.notifyStateChanged();
+        movieDetailViewModel.setState(state);
+        movieDetailViewModel.notifyStateChanged();
+
+        viewManagerModel.setState(MovieDetailViewModel.VIEW_NAME);
     }
 
     @Override
     public void prepareFailView(String errorMessage) {
-        final MovieDetailState state = movieDetailViewModel.getState();
+        MovieDetailState state = movieDetailViewModel.getState();
         state.setErrorMessage(errorMessage);
-        this.movieDetailViewModel.notifyStateChanged();
+        movieDetailViewModel.setState(state);
+        movieDetailViewModel.notifyStateChanged();
     }
 }
