@@ -1,4 +1,4 @@
-package use_case.removeBook;
+package use_case.remove_book;
 
 /**
  * Stores the input data required to remove a book from the user's bookshelf.

@@ -1,4 +1,4 @@
-package use_case.removeBook;
+package use_case.remove_book;
 
 /**
  * Stores the output data produced after a book is removed from the bookshelf.

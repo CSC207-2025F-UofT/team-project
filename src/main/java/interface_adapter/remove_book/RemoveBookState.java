@@ -1,4 +1,4 @@
-package interface_adapter.removeBook;
+package interface_adapter.remove_book;
 
 /**
  * The state for the Remove Book View Model.
