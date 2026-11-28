@@ -81,7 +81,7 @@ public class AppBuilder {
 
     //Use Case 3: Filter
     public AppBuilder addFilterRecipeUseCase() {
-        FilterRecipePresenter presenter = new FilterRecipePresenter(FilterRecipeViewModel);
+        FilterRecipePresenter presenter = new FilterRecipePresenter(filterViewModel);
         FilterRecipeInputBoundary interactor = new FilterRecipeInteractor(recipeDAO, presenter);
         ViewRecipeController controller = new FilterRecipeController(interactor);
         filterView = new FilterView(controller, filterViewModel);
