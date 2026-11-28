@@ -1,40 +1,36 @@
 package view;
 
-import entities.Game.CandleGame;
-import entities.Game.CandleType;
-import entities.Game.GameCondition;
-import entities.Game.Guess;
+
 import interface_adapters.candle_game.CandleGameViewModel;
 import interface_adapters.candle_game.CandleGameViewModelListener;
 import javax.swing.*;
-//import interface_adapters.candle_game.CandleGameController;
+import interface_adapters.candle_game.CandleGameController;
 import interface_adapters.candle_game.EvaluateGuessController;
-import interface_adapters.candle_game.EvaluateGuessPresenter;
-import use_case.use_case_EvaluateGuess.EvaluateGuessInteractor;
-import java.util.List;
-import java.io.File;
-import java.io.IOException;
+import interface_adapters.home.HomeViewModel;
 
-import javax.swing.*;
+import java.awt.event.*;
+import java.util.Arrays;
+import java.util.List;
+
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 
 public class CandleGameView extends JPanel implements ActionListener, CandleGameViewModelListener {
 
     // TODO add home view model
+    private final HomeViewModel homeViewModel;
     private final CandleGameViewModel candleGameViewModel;
-    private final EvaluateGuessController controller;
-    private final CandleGame game;
-
+    private EvaluateGuessController evaluateGuessController;
+    private CandleGameController candleGameController;
     private final JLabel[][] attempts;
     private final JLabel attemptsRemaining;
     private final JLabel background;
     private final JLabel[] candleFlames;
+    private final JLabel message;
     private final JTextField[] numberBoxes;
     private final ImageIcon brightCandle = new ImageIcon("src/images/ORANGE_FLAME.png");
     private final ImageIcon dimCandle = new ImageIcon("src/images/RED_FLAME.png");
-
+    private final ImageIcon winMessage = new ImageIcon("src/images/WIN_MESSAGE.PNG");
+    private final ImageIcon lossMessage = new ImageIcon("src/images/END_MESSAGE.PNG");
     private final JButton quitButton;
     private final JButton instructionsButton;
     private final JButton submitButton;
@@ -42,19 +38,13 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
     /**
      * Constructs the Candle Game View
      * Initializes all it's components, and connects the View to the Controller
-     *
-     * @param controller the Controller for CandleGame
      */
-    public CandleGameView(EvaluateGuessController controller, CandleGameViewModel candleGameViewModel, CandleGame game) {
-        this.controller = controller;
+    public CandleGameView(CandleGameViewModel candleGameViewModel, HomeViewModel homeViewModel) {
+        this.homeViewModel = homeViewModel;
         this.candleGameViewModel = candleGameViewModel;
-        this.game = game;
         this.candleGameViewModel.addListener(this);
 
         this.setLayout(null);
-
-        // TODO call
-//        FontManager.getWinkle(48f)
 
 
         //Attempts Remaining Tracker
@@ -107,6 +97,41 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
             numberBoxes[i].setHorizontalAlignment(JTextField.CENTER);
             this.add(numberBoxes[i]);
         }
+        // Only 1 digit per box and goes to next box after you type
+
+        for (int i =0; i < numberBoxes.length; i++) {
+            final int currentIndex = i;
+            numberBoxes[i].addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyTyped(KeyEvent e) {
+                    char digit = e.getKeyChar();
+                    if (!Character.isDigit(digit) || !numberBoxes[currentIndex].getText().isEmpty()){
+                        e.consume();
+                    }
+
+                }
+
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    int index = Arrays.asList(numberBoxes).indexOf(e.getSource());
+                    if (e.getKeyCode() == KeyEvent.VK_BACK_SPACE) {
+                        if (numberBoxes[index].getText().isEmpty()&& index>0){
+                            numberBoxes[index-1].setText("");
+                            numberBoxes[index-1].requestFocus();
+                        }
+                    }
+                }
+
+
+                @Override
+                public void keyReleased(KeyEvent e) {
+                    if (!numberBoxes[currentIndex].getText().isEmpty() && currentIndex < numberBoxes.length-1) {
+                        numberBoxes[currentIndex+1].requestFocusInWindow();
+                    }
+                }
+            });
+        }
+
 
         // Candle Flames
         candleFlames = new JLabel[5];
@@ -128,28 +153,51 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
             }
         }
         this.setComponentZOrder(background, this.getComponentCount() - 1);
+
+        // Initializes the game as soon as it opens
+        this.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentShown(ComponentEvent e) {
+                if (candleGameController != null) {
+                    candleGameController.initGame();
+                }
+            }
+        });
+
+        // Adds the timer to the view
+        TimerDisplayPanel timerPanel = new TimerDisplayPanel(homeViewModel);
+        timerPanel.setBounds(285, 0, 225, 85);
+        this.add(timerPanel);
+        this.setComponentZOrder(background, this.getComponentCount() - 1);
+
+        // Initialize the message when you win or lose the game
+        message = new JLabel();
+        message.setBounds(20, 30, 700, 500);
+        this.add(message);
+        this.setComponentZOrder(background, this.getComponentCount() - 1);
+
     }
 
     @Override
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == instructionsButton) {
             instructionsOpen();
-        }
-        else if (e.getSource() == quitButton) {
-            if (controller != null){
-//                controller.quitGame();
+        } else if (e.getSource() == quitButton) {
+            if (candleGameController != null) {
+                candleGameController.quitGame();
 
             }
             // Needs to bring back to home view but will implement later
             System.out.println("Quit button clicked!");
-        }
-        else if (e.getSource() == submitButton) {
+        } else if (e.getSource() == submitButton) {
             StringBuilder guess = new StringBuilder();
             for (JTextField box : numberBoxes) {
                 guess.append(box.getText());
             }
             // Needs to keep submission
-            controller.execute(guess.toString(), game);
+            if (evaluateGuessController != null) {
+                evaluateGuessController.execute(guess.toString());
+            }
         }
     }
 
@@ -158,15 +206,59 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
         JFrame instructionsFrame = new JFrame("Instructions for Light it Up!");
         instructionsFrame.setMinimumSize(new java.awt.Dimension(400, 300));
 
-        JLabel instructionsTitle = new JLabel("How to Play Light it Up");
-        JLabel instructions = new JLabel("These are where the instructions will go");
-        instructionsTitle.setFont(FontManager.getWinkle(20f));
-        instructions.setFont(FontManager.getWinkle(10f));
-        instructionsTitle.setBounds(100, 10, 200, 20);
-        instructions.setBounds(10, 0, 100, 20);
+        JLabel instructionsTitle = new JLabel("How to Play Light it Up", JLabel.CENTER);
 
-        instructionsFrame.add(instructionsTitle);
-        instructionsFrame.add(instructions);
+        instructionsFrame.setLayout(new BorderLayout(10, 10));
+        instructionsTitle.setFont(FontManager.getWinkle(20f));
+        instructionsTitle.setForeground(new Color(74, 50, 35));
+        instructionsTitle.setBackground(new Color(90, 27, 27));
+        instructionsTitle.setBounds(100, 10, 200, 20);
+        instructionsTitle.setBorder(
+                BorderFactory.createEmptyBorder(15, 10, 10, 10));
+
+
+        JTextArea instructions = new JTextArea(
+                "GOAL\n" +
+                        "   - You have 10 attempts to guess a 5 digit code on each candle.\n" +
+                        "   - If you can guess the code in 10 attempts, you win the game. \n" +
+                        "   - If you can not guess the code in 10 attempts or the timer ends, you lose the game. \n" +
+                        "\n"+
+
+                "Secret Code\n" +
+                        "   - The code is 5 digits from 0-9. \n" +
+                        "   - More than 2 of the same numbers are possible.\n " +
+                        "       - Examples: 11111, 11222, 11345. \n" +
+                        "\n"+
+
+                "Submitting a Guess \n" +
+                        "   - You can either click each label on the candle and type in a digit, which are numbers from 0-9 ~.\n"+
+                        "       - Once you type a digit in, it automatically moves to the next box. \n" +
+                        "   - You can press the backspace key on the label to delete a digit. \n" +
+                        "   - Click the SUBMIT button to submit a guess\n" +
+                        "\n"+
+
+                "Other information\n" +
+                        "   - Previous guesses appear on the right side of the screen\n" +
+                        "   - The colour of each digit corresponds to the candle feedback\n" +
+                        "   - Your attempts are displayed beside the ? in the game window\n" +
+                        "   - Click ? button to view the instructions again\n" +
+                        "   - Click the navigation bar to return to other windows."
+        );
+
+        instructions.setFont(FontManager.getWinkle(20f));
+        instructions.setEditable(false);
+        instructions.setLineWrap(true);
+        instructions.setWrapStyleWord(true);
+        instructions.setBackground(new Color(218, 172, 99));
+        instructions.setForeground(new Color(54, 37, 20));
+        instructions.setBorder(
+                BorderFactory.createEmptyBorder(15, 15, 15, 15));
+
+        JScrollPane scrollPane = new JScrollPane(instructions);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        instructionsFrame.add(instructionsTitle, BorderLayout.NORTH);
+        instructionsFrame.add(scrollPane, BorderLayout.CENTER);
+
         instructionsFrame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         instructionsFrame.setLocationRelativeTo(this);
         instructionsFrame.setVisible(true);
@@ -176,83 +268,65 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
     public void candleGameStateChanged() {
         updateCandles(candleGameViewModel.getCandleFeedback());
         attemptsRemaining.setText(String.valueOf(candleGameViewModel.getAttemptsRemaining()));
-        if (game.getGameCondition() != GameCondition.WON) {
-            printPastGuesses(candleGameViewModel.getPastGuesses());
-        }
+        printPastGuesses(candleGameViewModel.getPastGuesses(), candleGameViewModel.getPastFeedback());
+        updateGameCondition(candleGameViewModel.getGameCondition());
     }
 
-    private void updateCandles(List<CandleType> feedback) {
+    private void updateCandles(List<String> feedback) {
         for (int i = 0; i < feedback.size(); i++) {
-            if (feedback.get(i) == CandleType.BRIGHT) {
+            if (feedback.get(i).equals("BRIGHT")) {
                 candleFlames[i].setIcon(brightCandle);
-                System.out.println("Setting candle " + i + " to orange");
-            } else if (feedback.get(i) == CandleType.DIM) {
+            } else if (feedback.get(i).equals("DIM")) {
                 candleFlames[i].setIcon(dimCandle);
-                System.out.println("Setting candle " + i + " to red");
             } else {
                 candleFlames[i].setIcon(null);
-                System.out.println("Setting candle " + i + " to snuff");
             }
         }
-        System.out.println(feedback);
     }
 
-    private void printPastGuesses(List<Guess> guesses) {
+    private void printPastGuesses(List<List<String>> guesses, List<List<String>> feedback) {
         for (int i = 0; i < guesses.size(); i++) {
-            String guess = guesses.get(i).getGuessedCode();
-            List<CandleType> feedback = guesses.get(i).getFeedback();
-            for (int c = 0; c < guess.length(); c++) {
-                String character = String.valueOf(guess.charAt(c));
-                if (feedback.get(c) == CandleType.BRIGHT) {
+            for (int c = 0; c < guesses.get(i).size(); c++) {
+                String digit = guesses.get(i).get(c);
+                String candleType = feedback.get(i).get(c);
+
+                if (candleType.equals("BRIGHT")) {
                     attempts[i][c].setForeground(new Color(255, 117, 24));
-                } else if (feedback.get(c) == CandleType.DIM) {
+                } else if (candleType.equals("DIM")) {
                     attempts[i][c].setForeground(new Color(179, 27, 27));
                 } else {
                     attempts[i][c].setForeground(Color.DARK_GRAY);
                 }
-                attempts[i][c].setText(character);
+                attempts[i][c].setText(digit);
             }
         }
-
     }
 
-//    public static void main(String[] args) {
-//        JFrame frame = new JFrame("Light it Up!");
-//
-//        CandleGameView view = new CandleGameView(null, null, null);
-//
-//        frame.setContentPane(view);
-//        frame.setSize(800, 600);
-//        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-//        frame.setLocationRelativeTo(null);
-//        frame.setVisible(true);
-//    }
-
-    public static void main(String[] args) {
-        FontManager.loadFonts();
-        SwingUtilities.invokeLater(() -> {
-
-            // Temporary game for testing 12345
-            // Temporary game 69875
-            CandleGame game = new CandleGame("69875", 10);
-
-            CandleGameViewModel viewModel = new CandleGameViewModel();
-            EvaluateGuessPresenter presenter =
-                    new EvaluateGuessPresenter(viewModel);
-            EvaluateGuessInteractor interactor =
-                    new EvaluateGuessInteractor(presenter);
-            EvaluateGuessController controller =
-                    new EvaluateGuessController(interactor);
-            CandleGameView view =
-                    new CandleGameView(controller, viewModel, game);
-
-            JFrame frame = new JFrame("Light it Up!");
-            frame.setContentPane(view);
-            frame.setSize(800, 600);
-            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setLocationRelativeTo(null);
-            frame.setVisible(true);
-        });
+    private void updateGameCondition(String gameCondition) {
+        if (gameCondition.equals("WON")) {
+            message.setIcon(winMessage);
+            // Handles removing button after condition is reached
+            submitButton.setEnabled(false);
+            submitButton.setVisible(false);
+        }
+        else if (gameCondition.equals("LOSS")) {
+            message.setIcon(lossMessage);
+            // Handles removing button after condition is reached
+            submitButton.setEnabled(false);
+            submitButton.setVisible(false);
+        }
+        else {
+            message.setIcon(null);
+            submitButton.setEnabled(true);
+        }
     }
 
+    public void setEvaluateGuessController(EvaluateGuessController evaluateGuessController) {
+        this.evaluateGuessController = evaluateGuessController;
+    }
+
+    public void setCandleGameController(CandleGameController candleGameController) {
+        this.candleGameController = candleGameController;
+    }
 }
+
