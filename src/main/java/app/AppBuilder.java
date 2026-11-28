@@ -138,10 +138,4 @@ public class AppBuilder {
         mainFrame.showView("Details");
         }
     }
-
-    private void openRecipeDetails(String recipeID){
-        viewRecipeController.execute(recipeID);
-        mainFrame.showView("Details");
-    }
-}
 //TODO: All red-labeled methods are to be implemented, do constantly view the app builder for any methods to be built
