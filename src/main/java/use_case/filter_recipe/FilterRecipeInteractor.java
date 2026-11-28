@@ -127,5 +127,24 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
     private String normalize(String name){
         return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z]+", "").trim();
     }
+    private boolean isPlantBasedAlternative(String name){
+        if (name.contains("vegan") || name.contains("vegetarian") || name.contains("plant based") || name.contains("meat free")){
+            return true;
+        }
+        if (name.contains("soy milk") ||
+                name.contains("almond milk")||
+                        name.contains("oat milk") ||
+                        name.contains("coconut milk") ||
+                        name.contains("rice milk") ||
+                        name.contains("cashew milk")){
+            return true;
+        }
+        if (name.contains("peanut butter") ||
+                name.contains("almond butter") ||
+                name.contains("cashew butter")){
+            return true;
+        }
+        return false;
+    }
 
 }
