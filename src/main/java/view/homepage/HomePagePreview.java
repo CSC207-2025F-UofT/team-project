@@ -7,7 +7,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/** Standalone preview with sample quests and a placeholder page for each navigation bar tab. */
+/** Standalone preview with sample data and a placeholder page for each navigation bar tab. */
 public final class HomePagePreview {
     private final CardLayout screenLayout = new CardLayout();
     private final JPanel screenContainer = new JPanel(screenLayout);
@@ -22,9 +22,15 @@ public final class HomePagePreview {
                 screenContainer.add(createPlaceholderPage(tab), tab.name());
             }
         }
+        homePageView.showUserProfile("Username", 1, 40, 120);
         showSampleCurrentQuests();
-        homePageView.setRecommendedQuestsView(HomePageStyle.label("Recommended quests go here",
-                HomePageStyle.UI_FONT.deriveFont(14f)));
+        homePageView.showRecommendedQuests(Arrays.asList(
+                new HomePageView.RecommendedQuest("Try out a new cafe", () -> { }, null),
+                new HomePageView.RecommendedQuest("Browse a bookshop", () -> { }, null),
+                new HomePageView.RecommendedQuest("Take a sunset walk", () -> { }, null),
+                new HomePageView.RecommendedQuest("Find a new trail", () -> { }, null),
+                new HomePageView.RecommendedQuest("Finish a library book", () -> { }, null),
+                new HomePageView.RecommendedQuest("Visit the night market", () -> { }, null)));
         screenLayout.show(screenContainer, NavigationBar.Tab.HOME.name());
 
         window.add(screenContainer, BorderLayout.CENTER);
