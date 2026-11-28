@@ -1,5 +1,7 @@
 package app;
 
+import interface_adapter.add_to_shortlist.SearchResultPostingLookup;
+import interface_adapter.add_to_shortlist.SearchResultPostingOutputDecorator;
 import interface_adapter.search_jobs.SearchJobsController;
 import interface_adapter.search_jobs.SearchJobsPresenter;
 import interface_adapter.search_jobs.SearchJobsViewModel;
@@ -29,14 +31,43 @@ public final class FinderApplication {
       Executor ui,
       LinkOpener links,
       String sourceLabel) {
+    return createLiveView(
+        boards,
+        jooble,
+        worker,
+        ui,
+        links,
+        sourceLabel,
+        new SearchResultPostingLookup(),
+        new SearchResultPostingLookup());
+  }
+
+  /** Assembles both search panels with their own posting lookups. */
+  public static JTabbedPane createLiveView(
+      JobSource boards,
+      Optional<PagedJobSearchSource> jooble,
+      Executor worker,
+      Executor ui,
+      LinkOpener links,
+      String sourceLabel,
+      SearchResultPostingLookup boardsLookup,
+      SearchResultPostingLookup joobleLookup) {
     JTabbedPane tabs = new JTabbedPane();
-    tabs.addTab("Company boards", createView(boards, worker, ui, links, sourceLabel));
-    tabs.addTab("Jooble Canada", joobleView(jooble, worker, ui, links));
+    tabs.addTab(
+        "Company boards",
+        createView(boards, worker, ui, links, sourceLabel, boardsLookup));
+    tabs.addTab(
+        "Jooble Canada",
+        joobleView(jooble, worker, ui, links, joobleLookup));
     return tabs;
   }
 
   private static JComponent joobleView(
-      Optional<PagedJobSearchSource> source, Executor worker, Executor ui, LinkOpener links) {
+      Optional<PagedJobSearchSource> source,
+      Executor worker,
+      Executor ui,
+      LinkOpener links,
+      SearchResultPostingLookup lookup) {
     if (source.isEmpty()) {
       return new JLabel(
           "<html>To search Jooble Canada, set JOOBLE_API_KEY"
@@ -47,7 +78,12 @@ public final class FinderApplication {
     SearchJobsPresenter presenter = new SearchJobsPresenter(model, ui);
     SearchJobsController controller =
         new SearchJobsController(
-            new SearchJobsInteractor(source.get(), presenter), model, worker, ui);
+            new SearchJobsInteractor(
+                source.get(),
+                new SearchResultPostingOutputDecorator(lookup, presenter)),
+            model,
+            worker,
+            ui);
     return new FinderView(
         controller,
         model,
@@ -68,10 +104,29 @@ public final class FinderApplication {
    * @return assembled Finder panel; construct and use it on the Swing event-dispatch thread
    */
   public static FinderView createView(
-      JobSource source, Executor worker, Executor ui, LinkOpener links, String sourceLabel) {
+      JobSource source,
+      Executor worker,
+      Executor ui,
+      LinkOpener links,
+      String sourceLabel) {
+    return createView(
+        source, worker, ui, links, sourceLabel, new SearchResultPostingLookup());
+  }
+
+  /** Creates a Finder panel with access to its original search-result postings. */
+  public static FinderView createView(
+      JobSource source,
+      Executor worker,
+      Executor ui,
+      LinkOpener links,
+      String sourceLabel,
+      SearchResultPostingLookup lookup) {
     SearchJobsViewModel model = new SearchJobsViewModel();
     SearchJobsPresenter presenter = new SearchJobsPresenter(model, ui);
-    SearchJobsInteractor interactor = new SearchJobsInteractor(source, presenter);
+    SearchJobsInteractor interactor =
+        new SearchJobsInteractor(
+            source,
+            new SearchResultPostingOutputDecorator(lookup, presenter));
     SearchJobsController controller = new SearchJobsController(interactor, model, worker, ui);
     Map<String, String> names =
         source instanceof CompanyBoardSource
