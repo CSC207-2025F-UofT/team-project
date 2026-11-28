@@ -1,5 +1,6 @@
 package interface_adapter.map;
 
+import com.drew.lang.annotations.Nullable;
 import use_case.map.MapInputBoundary;
 import use_case.map.input_data.SelectWaypointInputData;
 import use_case.map.input_data.SelectedTripInputData;
@@ -13,9 +14,16 @@ public class MapController {
         this.interactor = interactor;
     }
 
-    public void execute(String tripId) {
+    public void selectTrip(TripOption tripOption) {
+        if (tripOption == null){
+            interactor.selectTrip(new SelectedTripInputData(null));
+        } else {
+            interactor.selectTrip(new SelectedTripInputData(tripOption.id()));
+        }
+    }
 
-        interactor.selectTrip(new SelectedTripInputData(tripId));
+    public void updateTripOptions() {
+        interactor.updateTripOptions();
     }
 
     public void selectWaypoint(PhotoLocationWaypoint waypoint){

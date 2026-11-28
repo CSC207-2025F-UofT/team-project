@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.event.MouseInputListener;
@@ -26,6 +27,7 @@ import org.jxmapviewer.input.PanMouseInputListener;
 import org.jxmapviewer.input.ZoomMouseWheelListenerCenter;
 import org.jxmapviewer.viewer.*;
 import view.ActivatableView;
+import view.SwingThread;
 import view.components.ThumbnailCache;
 import view.map.waypoints.PhotoLocationWaypoint;
 import view.map.waypoints.PhotoLocationWaypointRenderer;
@@ -50,20 +52,21 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
         viewModel.addPropertyChangeListener(this);
 
         configureMap();
-        controller.execute(null);
+        controller.updateTripOptions();
         configureDropdown();
         configureLayout();
     }
 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
-        onDisplayedWaypointsChange();
-        onTripOptionsChange();
+        switch (evt.getPropertyName()) {
+            case MapViewModel.ERROR_PROPERTY -> SwingThread.runOnEdt(() -> JOptionPane.showMessageDialog(this,
+                    viewModel.getState().getErrorMessage(), "Map error", JOptionPane.ERROR_MESSAGE));
+            case MapViewModel.TRIP_OPTIONS_PROPERTY -> onTripOptionsChange();
+            case MapViewModel.SELECTED_LOCATION_PROPERTY -> onSelectedLocationChange();
+            case MapViewModel.WAYPOINTS_PROPERTY -> onDisplayedWaypointsChange();
 
-        if(evt.getPropertyName().equals("selectedLocation")) {
-            onSelectedLocationChange();
         }
-
         map.repaint();
     }
 
@@ -155,7 +158,7 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
     private void configureDropdown(){
         filterDropdown.addActionListener(e -> {
             TripOption selected = (TripOption) filterDropdown.getSelectedItem();
-            controller.execute(selected.id());
+            controller.selectTrip(selected);
         });
     }
 
@@ -171,6 +174,6 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
 
     @Override
     public void onActivated() {
-        controller.execute(null);
+        controller.updateTripOptions();
     }
 }

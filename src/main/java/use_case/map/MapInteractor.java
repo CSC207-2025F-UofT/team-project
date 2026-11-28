@@ -15,6 +15,7 @@ import use_case.map.input_data.SelectWaypointInputData;
 import use_case.map.input_data.SelectedTripInputData;
 import use_case.map.output_data.LocationDetailsOutputData;
 import use_case.map.output_data.MapOutputData;
+import use_case.map.output_data.TripOptionsOutputData;
 import use_case.map.output_data.TripPoint;
 import use_case.map.output_data.TripSummary;
 
@@ -32,6 +33,20 @@ public class MapInteractor implements MapInputBoundary{
     }
 
     @Override
+    public void updateTripOptions() {
+        try {
+            List<Trip> trips = tripDataAccess.getTrips();
+            List<TripSummary> summaries = trips.stream()
+                    .map(trip -> new TripSummary(trip.getId(), trip.getName()))
+                    .toList();
+
+            presenter.presentTripOptions(new TripOptionsOutputData(summaries));
+        } catch (TripAccessException e){
+            presenter.presentError("Could not load the Trip options: " + e.getMessage());
+        }
+    }
+
+    @Override
     public void selectTrip(SelectedTripInputData input){
         if (input.tripId() == null) {
             showAllTrips();
@@ -43,36 +58,30 @@ public class MapInteractor implements MapInputBoundary{
 
     @Override
     public void selectWaypoint(SelectWaypointInputData input) {
-        Trip trip = tripDataAccess.getTripById(input.tripId());
-        Photo photo = photoDataAccess.getPhotoById(input.photoId());
 
-        presenter.presentLocationDetails(new LocationDetailsOutputData(input.photoId(),
-                trip.getName(),
-                photo.getLocation().getLatitude(),
-                photo.getLocation().getLongitude(),
-                photo.getLocation().getInfo().getCountry(),
-                photo.getTime()
-                ));
-    }
+        try {
+            Trip trip = tripDataAccess.getTripById(input.tripId());
+            Photo photo = photoDataAccess.getPhotoById(input.photoId());
 
-    private Collection<Location> getLocationsFromTrip(Trip trip) {
-        List<Photo> photos = photoDataAccess.getPhotosByTripId(trip.getId());
-        return photos.stream().map(Photo::getLocation).toList();
+            presenter.presentLocationDetails(new LocationDetailsOutputData(input.photoId(),
+                    trip.getName(),
+                    photo.getLocation().getLatitude(),
+                    photo.getLocation().getLongitude(),
+                    photo.getLocation().getInfo().getCountry(),
+                    photo.getTime()
+            ));
+        } catch (TripAccessException | PhotoAccessException e) {
+            presenter.presentError("Could not the location: " + e.getMessage());
+        }
     }
 
     private void showTrip(String selectedTripId) {
         try {
             Trip selectedTrip = tripDataAccess.getTripById(selectedTripId);
 
-            List<Trip> trips = tripDataAccess.getTrips();
-
-            List<TripSummary> summaries = trips.stream()
-                    .map(trip -> new TripSummary(trip.getId(), trip.getName()))
-                    .toList();
-
             List<TripPoint> points = pointsOf(selectedTrip);
 
-            presenter.presentMap(new MapOutputData(summaries, points, new TripSummary(selectedTrip.getId(),selectedTrip.getName())));
+            presenter.presentMap(new MapOutputData(points, new TripSummary(selectedTrip.getId(),selectedTrip.getName())));
         } catch (TripAccessException | PhotoAccessException e) {
             presenter.presentError("Could not load the map: " + e.getMessage());
         }
@@ -90,7 +99,7 @@ public class MapInteractor implements MapInputBoundary{
             List<TripPoint> points = trips.stream().flatMap(trip -> pointsOf(trip).stream())
                     .toList();
 
-            presenter.presentMap(new MapOutputData(summaries, points, new TripSummary(null,"All")));
+            presenter.presentMap(new MapOutputData(points, new TripSummary(null,"All")));
         } catch (TripAccessException | PhotoAccessException e) {
             presenter.presentError("Could not load the map: " + e.getMessage());
         }

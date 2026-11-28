@@ -7,6 +7,7 @@ import java.util.List;
 import use_case.map.output_data.LocationDetailsOutputData;
 import use_case.map.MapOutputBoundary;
 import use_case.map.output_data.MapOutputData;
+import use_case.map.output_data.TripOptionsOutputData;
 import use_case.map.output_data.TripPoint;
 import use_case.map.output_data.TripSummary;
 
@@ -20,10 +21,14 @@ public class MapPresenter implements MapOutputBoundary {
 
     @Override
     public void presentMap(MapOutputData data) {
-        prepareWaypoints(data.getTripPoints());
-        prepareTripSelection(data.getSummaries());
-        prepareSelectedTripOption(data.getSelectedTrip());
-        viewModel.firePropertyChanged();
+        prepareWaypoints(data.tripPoints());
+        prepareSelectedTripOption(data.selectedTrip());
+
+    }
+
+    @Override
+    public void presentTripOptions(TripOptionsOutputData data) {
+        prepareTripSelection(data.summaries());
     }
 
     @Override
@@ -38,12 +43,13 @@ public class MapPresenter implements MapOutputBoundary {
         );
 
         viewModel.getState().setSelectedLocation(selectedLocation);
-        viewModel.firePropertyChanged("selectedLocation");
+        viewModel.firePropertyChanged(MapViewModel.SELECTED_LOCATION_PROPERTY);
     }
 
     @Override
     public void presentError(String message) {
-
+        viewModel.getState().setErrorMessage(message);
+        viewModel.firePropertyChanged(MapViewModel.ERROR_PROPERTY);
     }
 
     private void prepareTripSelection(List<TripSummary> tripSummaries){
@@ -52,6 +58,7 @@ public class MapPresenter implements MapOutputBoundary {
         List<TripOption> fetchedTripOptions = tripSummaries.stream().map(tripSummary -> new TripOption(tripSummary.id(),tripSummary.name())).toList();
         tripOptions.addAll(fetchedTripOptions);
         viewModel.getState().setTripOptions(tripOptions);
+        viewModel.firePropertyChanged(MapViewModel.TRIP_OPTIONS_PROPERTY);
     }
 
     private void prepareWaypoints(List<TripPoint> tripPoints){
@@ -63,11 +70,13 @@ public class MapPresenter implements MapOutputBoundary {
                 tripPoint.longitude())).toList();
 
         viewModel.getState().setWaypoints(waypoints);
+        viewModel.firePropertyChanged(MapViewModel.WAYPOINTS_PROPERTY);
     }
 
     private void prepareSelectedTripOption(TripSummary selectedTripSummary){
         TripOption selectedTripOption = new TripOption(selectedTripSummary.id(),selectedTripSummary.name());
         viewModel.getState().setSelectedTripOption(selectedTripOption);
+        viewModel.firePropertyChanged(MapViewModel.SELECTED_TRIP_OPTION_PROPERTY);
     }
 
     private Color colorFromTripId(String tripId){
