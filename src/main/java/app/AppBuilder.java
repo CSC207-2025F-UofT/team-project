@@ -91,7 +91,7 @@ public class AppBuilder {
 
     //Use Case 4: Favorite
     public AppBuilder addFavoriteRecipeUseCase() {
-        FavoriteRecipePresenter presenter = new FavoriteRecipePresenter(FavoriteRecipeViewModel);
+        FavoriteRecipePresenter presenter = new FavoriteRecipePresenter(favoriteViewModel);
         FavoriteRecipeInputBoundary interacter = new FavoriteRecipeInteractor(recipeDAO, presenter);
         FavoriteRecipeController controller = new FavoriteRecipeController(interacter);
         favoritesView = new FavoritesView(favoriteRecipeController, favoriteViewModel);
