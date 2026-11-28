@@ -22,7 +22,7 @@ public class UpdateApplicationView extends JPanel implements UpdateApplicationVi
 
     private final JTextField adminNoteInputField = new JTextField(15);
     private final JComboBox<String> newStatusBox = new JComboBox<>(new String[] {"INTERVIEW", "APPROVED", "REJECTED"});
-    private final JButton UpdateApplication;
+    private final JButton updateApplication;
     private final JButton cancel;
     private final JLabel subtitle = new JLabel("");
     private final JLabel updateErrorField = new JLabel();
@@ -46,12 +46,12 @@ public class UpdateApplicationView extends JPanel implements UpdateApplicationVi
         final JPanel newStatusInfo = row("New Status", newStatusBox);
 
         final JPanel buttons = new JPanel();
-        UpdateApplication = new JButton("update application");
-        buttons.add(UpdateApplication);
+        updateApplication = new JButton("update application");
+        buttons.add(updateApplication);
         cancel = new JButton("cancel");
         buttons.add(cancel);
 
-        UpdateApplication.addActionListener(event -> {
+        updateApplication.addActionListener(event -> {
             if (updateApplicationController != null) {
                 updateApplicationController.execute(updateApplicationViewModel.getState().getApplicationId(),
                         (String) newStatusBox.getSelectedItem(), adminNoteInputField.getText());
