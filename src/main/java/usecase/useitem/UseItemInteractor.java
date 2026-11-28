@@ -56,7 +56,6 @@ public class UseItemInteractor implements UseItemInputBoundary {
     } else if (in.getOperation() == Operation.STIR) {
       stir(lab, in);
     } else {
-      // STIR, START, ... get handled with their tickets
       presenter.prepareFailView("That doesn't work yet.");
     }
   }
