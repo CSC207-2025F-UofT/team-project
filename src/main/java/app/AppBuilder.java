@@ -1,6 +1,5 @@
 package app;
-import java.nio.file.Paths;
-import javax.swing.JFrame;
+import javax.swing.*;
 
 //Access interfaces
 import use_case.recipe.*;
@@ -46,6 +45,7 @@ public class AppBuilder {
     //Controllers
     private ViewRecipeController viewRecipeController;
     private FavoriteRecipeController favoriteRecipeController;
+    private String previousBrowsePage = "Search";
 
     //Constructor
     public AppBuilder() {
@@ -71,9 +71,9 @@ public class AppBuilder {
 
     //Use Case 2: View
     public AppBuilder addViewRecipeUseCase() {
-        ViewRecipePresenter presenter = new ViewRecipePresenter(ViewRecipeViewModel);
+        ViewRecipePresenter presenter = new ViewRecipePresenter(viewRecipeViewModel);
         ViewRecipeInputBoundary interacter = new ViewRecipeInteractor(recipeDAO, presenter);
-        ViewRecipeController controller = new ViewRecipeController(interacter);
+        viewRecipeController = new ViewRecipeController(interacter);
         recipeDetailView = new RecipeDetailView(viewRecipeController, viewRecipeViewModel);
         mainFrame.addView("Details", recipeDetailView);
         return this;
@@ -81,9 +81,9 @@ public class AppBuilder {
 
     //Use Case 3: Filter
     public AppBuilder addFilterRecipeUseCase() {
-        FilterRecipePresenter presenter = new FilterRecipePresenter(FilterRecipeViewModel);
+        FilterRecipePresenter presenter = new FilterRecipePresenter(filterViewModel);
         FilterRecipeInputBoundary interactor = new FilterRecipeInteractor(recipeDAO, presenter);
-        ViewRecipeController controller = new FilterRecipeController(interactor);
+        FilterRecipeController controller = new FilterRecipeController(interactor);
         filterView = new FilterView(controller, filterViewModel);
         mainFrame.addView("Filter", filterView);
         return this;
@@ -91,9 +91,9 @@ public class AppBuilder {
 
     //Use Case 4: Favorite
     public AppBuilder addFavoriteRecipeUseCase() {
-        FavoriteRecipePresenter presenter = new FavoriteRecipePresenter(FavoriteRecipeViewModel);
+        FavoriteRecipePresenter presenter = new FavoriteRecipePresenter(favoriteViewModel);
         FavoriteRecipeInputBoundary interacter = new FavoriteRecipeInteractor(recipeDAO, presenter);
-        FavoriteRecipeController controller = new FavoriteRecipeController(interacter);
+        favoriteRecipeController = new FavoriteRecipeController(interacter);
         favoritesView = new FavoritesView(favoriteRecipeController, favoriteViewModel);
         mainFrame.addView("Favorites", favoritesView); //TODO
         return this;
@@ -104,19 +104,34 @@ public class AppBuilder {
         if (searchView == null || recipeDetailView == null || filterView == null || favoritesView == null) {
             throw new IllegalStateException("All four use cases must be added before build()");
         }
-        searchView.setOnRecipeSelected(this::openRecipeDetails);
-        filterView.setOnRecipeSelected(this::openRecipeDetails);
-        favoritesView.setOnRecipeSelected(this::openRecipeDetails);
-        recipeDetailView.setOnSaveFavorite(favoriteRecipeController::save);
+        searchView.setOnRecipeSelected(id -> openRecipeDetails(id, "Search"));
+        filterView.setOnRecipeSelected(id -> openRecipeDetails(id, "Filter"));
+        recipeDetailView.setOnBackRequested(() -> mainFrame.showView(previousBrowsePage));
 
+        JMenuBar menuBar = new JMenuBar();
+        JMenu menu = new JMenu("Navigate");
+        JMenuItem searchItem = new JMenuItem("Search");
+        JMenuItem filterItem = new JMenuItem("Filter");
+        JMenuItem favoriteItem = new JMenuItem("Favorites");
+        searchItem.addActionListener(event -> showBrowsePage("Search"));
+        filterItem.addActionListener(event -> showBrowsePage("Filter"));
+        favoriteItem.addActionListener(event -> showBrowsePage("Favorites"));
+        menu.add(searchItem);
+        menu.add(filterItem);
+        menu.add(favoriteItem);
+        menuBar.add(menu);
+        mainFrame.setJMenuBar(menuBar);
         mainFrame.showView("Search");
-
         return mainFrame;
-    }
-
-    private void openRecipeDetails(String recipeID){
+        }
+        private void showBrowsePage(String name){
+        previousBrowsePage = name;
+        mainFrame.showView(name);
+        }
+        private void openRecipeDetails(String recipeID, String sourcePage){
+        previousBrowsePage = sourcePage;
         viewRecipeController.execute(recipeID);
         mainFrame.showView("Details");
+        }
     }
-}
 //TODO: All red-labeled methods are to be implemented, do constantly view the app builder for any methods to be built

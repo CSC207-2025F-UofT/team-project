@@ -6,7 +6,7 @@ import java.sql.Array;
 import java.util.*;
 
 public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
-    private static final String[] NON_VEGETARIAN_INGREDIENTS = {"beef", "pork", "chicken", "turkey", "duck", "lamb", "veal, " +
+    private static final String[] NON_VEGETARIAN_INGREDIENTS = {"beef", "pork", "chicken", "turkey", "duck", "lamb", "veal",
             "meat", "bacon", "ham", "sausage", "salami", "pepperoni", "prosciutto", "pancetta", "lard", "gelatin",
             "fish", "salmon", "tuna", "cod", "trout", "anchovy", "anchovies", "shrimp", "prawn",
     "prawns", "crab", "lobster", "oyster", "oysters", "clam", "clams", "mussel", "mussels",
@@ -91,6 +91,9 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
         return recipes;
     }
     private boolean matchesDiet(Recipe recipe, DietaryPreference preference){
+        if (preference == DietaryPreference.ANY){
+            return true;
+        }
         List<Ingredient> ingredients = recipe.getIngredients();
         if (ingredients == null || ingredients.isEmpty()){
             return false;
@@ -103,11 +106,47 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
             if (name.isEmpty()) {
                 return false;
             }
+            if(isPlantBasedAlternative(name)){
+                continue;
+            }
+            for (String forbidden : NON_VEGETARIAN_INGREDIENTS){
+                if (name.contains(" " + forbidden + " ")){
+                    return false;
+                }
+            }
+            if (preference == DietaryPreference.VEGAN){
+                for (String forbidden: NON_VEGAN_INGREDIENTS){
+                    if (name.contains(" " + forbidden + " ")){
+                        return false;
+                    }
+                }
+            }
         }
         return true;
     }
     private String normalize(String name){
-        return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z]+", "").trim();
+        String result = name.toLowerCase(Locale.ROOT);
+        result = result.replaceAll("[^a-z]+", " ").trim();
+        return " " + result + " ";
+    }
+    private boolean isPlantBasedAlternative(String name){
+        if (name.contains("vegan") || name.contains("vegetarian") || name.contains("plant based") || name.contains("meat free")){
+            return true;
+        }
+        if (name.contains("soy milk") ||
+                name.contains("almond milk")||
+                        name.contains("oat milk") ||
+                        name.contains("coconut milk") ||
+                        name.contains("rice milk") ||
+                        name.contains("cashew milk")){
+            return true;
+        }
+        if (name.contains("peanut butter") ||
+                name.contains("almond butter") ||
+                name.contains("cashew butter")){
+            return true;
+        }
+        return false;
     }
 
 }
