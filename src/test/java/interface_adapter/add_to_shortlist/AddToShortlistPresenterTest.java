@@ -1,6 +1,7 @@
 package interface_adapter.add_to_shortlist;
 
 import java.beans.PropertyChangeEvent;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Assertions;
@@ -80,5 +81,26 @@ class AddToShortlistPresenterTest {
         "Already saved.",
         ((AddToShortlistState) events.get(1).getNewValue())
             .getErrorMessage());
+  }
+
+  @Test
+  void presenterSchedulesUpdatesThroughUiExecutor() {
+    AddToShortlistViewModel viewModel = new AddToShortlistViewModel();
+    ArrayDeque<Runnable> uiTasks = new ArrayDeque<>();
+    AddToShortlistPresenter presenter =
+        new AddToShortlistPresenter(viewModel, uiTasks::add);
+
+    presenter.prepareSuccessView(
+        new AddToShortlistOutputData("posting101", "Software Intern"));
+
+    Assertions.assertEquals("", viewModel.getState().getSavedPostingId());
+    Assertions.assertEquals(1, uiTasks.size());
+
+    uiTasks.remove().run();
+
+    Assertions.assertEquals("posting101", viewModel.getState().getSavedPostingId());
+    Assertions.assertEquals(
+        "Software Intern added to shortlist.",
+        viewModel.getState().getSuccessMessage());
   }
 }
