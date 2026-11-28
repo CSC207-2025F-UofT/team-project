@@ -22,41 +22,47 @@ package app;
 
 import data_access.FavoriteDataAccessObject;
 import data_access.FavoritePosterDataAccessObject;
-import interface_adapter.Favorite.FavoriteController;
-import interface_adapter.Favorite.FavoritePresenter;
-import interface_adapter.Favorite.FavoriteViewModel;
-import user_case.Favorite.FavoriteInteractor;
-import java.nio.file.Path;
+import data_access.GetMovieData;
 import data_access.MovieDataAccessObject;
-import data_access.ReviewDataAccess;
-import interface_adapter.Reviews.ReviewPresenter;
-import interface_adapter.Reviews.ReviewsController;
-import interface_adapter.Reviews.ReviewsViewModel;
-import interface_adapter.Search.*;
-import interface_adapter.ViewManagerModel;
-import user_case.Reviews.ReviewsInputBoundary;
-import user_case.Reviews.ReviewsInteractor;
-import user_case.Search.*;
-import view.FavoritesPageView;
+import data_access.MovieDetailDataAccessObject;
 import data_access.WatchlistDataAccessObject;
+import entity.Movie;
 import entity.WatchlistMovieFactory;
 import interface_adapter.AddToWatchlist.AddToWatchlistController;
 import interface_adapter.AddToWatchlist.AddToWatchlistPresenter;
 import interface_adapter.AddToWatchlist.AddToWatchlistViewModel;
+import interface_adapter.Favorite.FavoriteController;
+import interface_adapter.Favorite.FavoritePresenter;
+import interface_adapter.Favorite.FavoriteViewModel;
+import interface_adapter.MovieDetail.MovieDetailController;
+import interface_adapter.MovieDetail.MovieDetailPresenter;
+import interface_adapter.MovieDetail.MovieDetailViewModel;
+import interface_adapter.Search.SearchBarViewModel;
+import interface_adapter.Search.SearchController;
+import interface_adapter.Search.SearchPresenter;
+import interface_adapter.Search.SearchedViewModel;
+import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewWatchlist.ViewWatchlistController;
 import interface_adapter.ViewWatchlist.ViewWatchlistPresenter;
 import interface_adapter.ViewWatchlist.WatchlistViewModel;
 import user_case.AddToWatchlist.AddToWatchlistInteractor;
+import user_case.Favorite.FavoriteInteractor;
+import user_case.MovieDetail.MovieDetailInputBoundary;
+import user_case.MovieDetail.MovieDetailInteractor;
+import user_case.Search.SearchInputBoundary;
+import user_case.Search.SearchInteractor;
 import user_case.ViewWatchlist.ViewWatchlistInteractor;
-import view.WatchlistPageView;
-import entity.Movie;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import view.FavoritesPageView;
+import view.MovieDetailView;
 import view.SearchPageView;
 import view.SearchedResultsPageView;
+import view.WatchlistPageView;
 
 import javax.swing.*;
 import java.awt.*;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class Main {
 
@@ -79,7 +85,10 @@ public class Main {
             FavoriteDataAccessObject favoritesDao = new FavoriteDataAccessObject(favoritesFile.toString());
             Map<Integer, FavoritesPageView.MovieInfo> favoriteMovies = new ConcurrentHashMap<>();
             String token = System.getenv("token");
-            FavoritePosterDataAccessObject favoritePosters = new FavoritePosterDataAccessObject(token);
+            String tmdbToken = System.getenv("TMDB_ACCESS_TOKEN");
+            String effectiveToken = (tmdbToken != null && !tmdbToken.isBlank()) ? tmdbToken : token;
+
+            FavoritePosterDataAccessObject favoritePosters = new FavoritePosterDataAccessObject(effectiveToken);
             FavoritesPageView favoritesPage = new FavoritesPageView(favoritesDao::getFavoriteMovieIds,
                     id -> {
                         Movie movie = favoritePosters.getMovieById(id);
@@ -114,51 +123,40 @@ public class Main {
             addToWatchlistViewModel.addListener(state -> JOptionPane.showMessageDialog(views, state.getMessage(),
                     "Watchlist", state.isSuccess()
                             ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE));
+
             // Create the ViewModels
-            SearchBarViewModel searchBarViewModel =
-                    new SearchBarViewModel();
-
-            SearchedViewModel searchedViewModel =
-                    new SearchedViewModel();
-
-//            ReviewsViewModel reviewsViewModel = new ReviewsViewModel();
-
+            SearchBarViewModel searchBarViewModel = new SearchBarViewModel();
+            SearchedViewModel searchedViewModel = new SearchedViewModel();
             ViewManagerModel viewManagerModel = new ViewManagerModel();
-            // Initialize the data access object
-            // Replace with your actual DAO class
-            MovieDataAccessObject searchDataAccessObject =
-                    new MovieDataAccessObject();
 
-//            ReviewDataAccess reviewDataAccessObject = new ReviewDataAccess();
-
-            // Create the presenter
+            // Search use case
+            MovieDataAccessObject searchDataAccessObject = new MovieDataAccessObject();
             SearchPresenter searchPresenter = new SearchPresenter(viewManagerModel,
-                            searchBarViewModel,
-                            searchedViewModel
-                    );
+                    searchBarViewModel,
+                    searchedViewModel);
+            SearchInputBoundary searchInteractor = new SearchInteractor(
+                    searchDataAccessObject,
+                    searchPresenter);
+            SearchController searchController = new SearchController(searchInteractor);
 
+            // Movie Detail use case (details + poster + Netflix link + 2 similar movies)
+            MovieDetailViewModel movieDetailViewModel = new MovieDetailViewModel();
+            MovieDetailPresenter movieDetailPresenter = new MovieDetailPresenter(viewManagerModel, movieDetailViewModel);
+            MovieDetailDataAccessObject movieDetailDao = new MovieDetailDataAccessObject(new GetMovieData(effectiveToken));
+            MovieDetailInputBoundary movieDetailInteractor = new MovieDetailInteractor(movieDetailDao, movieDetailPresenter);
+            MovieDetailController movieDetailController = new MovieDetailController(movieDetailInteractor);
 
-//            ReviewPresenter reviewPresenter = new ReviewPresenter(re);
+            MovieDetailView movieDetailView = new MovieDetailView(movieDetailViewModel);
+            movieDetailView.setController(movieDetailController);
+            JDialog movieDetailDialog = new JDialog(application, "Movie Details", false);
+            movieDetailDialog.add(movieDetailView);
+            movieDetailDialog.setSize(760, 650);
+            movieDetailDialog.setLocationRelativeTo(application);
+            movieDetailViewModel.addPropertyChangeListener(evt ->
+                    SwingUtilities.invokeLater(() -> movieDetailDialog.setVisible(true)));
 
-            // Create the interactor
-            SearchInputBoundary searchInteractor =
-                    new SearchInteractor(
-                            searchDataAccessObject,
-                            searchPresenter
-                    );
-
-            // Create the controller
-            SearchController searchController =
-                    new SearchController(searchInteractor);
-
-//            ReviewsInputBoundary reviewsInteractor = new ReviewsInteractor(reviewDataAccessObject,);
-
-//            ReviewsController reviewsController = new ReviewsController();
             // Create the initial search page
-            SearchPageView searchPageView =
-                    new SearchPageView(searchBarViewModel);
-
-            // Connect the controller to the search page
+            SearchPageView searchPageView = new SearchPageView(searchBarViewModel);
             searchPageView.setSearchController(searchController);
 
             // Add the search page to CardLayout
@@ -203,6 +201,7 @@ public class Main {
                         for (String[] row : searchedViewModel.getState().getOutputMovieData()) {
                             favoriteMovies.put(Integer.parseInt(row[3]), new FavoritesPageView.MovieInfo(row[0], row[2]));
                         }
+
                         // Create the results page using returned movie data
                         SearchedResultsPageView searchedResultsPageView =
                                 new SearchedResultsPageView(searchedViewModel, movieId -> {
@@ -210,10 +209,8 @@ public class Main {
                                     return favoriteModel.getState().getMessage();
                                 });
 
-                        searchedResultsPageView.setSearchController(
-                                searchController
-                        );
-
+                        searchedResultsPageView.setSearchController(searchController);
+                        searchedResultsPageView.setMovieDetailController(movieDetailController);
                         searchedResultsPageView.onOpenFavorites(() -> openFavorites.accept("results"));
                         searchedResultsPageView.setAddToWatchlistController(addToWatchlistController);
                         searchedResultsPageView.setUsername(watchlistUser);
