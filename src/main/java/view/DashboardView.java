@@ -39,6 +39,11 @@ public class DashboardView extends JPanel implements DashboardViewModelListener 
         stateChanged();
     }
 
+    public void setAddItemAction(Runnable openAddItemDialog) {
+        addItemButton.addActionListener(event -> openAddItemDialog.run());
+        addItemButton.setEnabled(true);
+    }
+
     @Override
     public void stateChanged() {
         final List<DashboardState.PantryRow> rows =
