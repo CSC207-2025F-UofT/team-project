@@ -93,7 +93,7 @@ public class AppBuilder {
     public AppBuilder addFavoriteRecipeUseCase() {
         FavoriteRecipePresenter presenter = new FavoriteRecipePresenter(favoriteViewModel);
         FavoriteRecipeInputBoundary interacter = new FavoriteRecipeInteractor(recipeDAO, presenter);
-        FavoriteRecipeController controller = new FavoriteRecipeController(interacter);
+        favoriteRecipeController = new FavoriteRecipeController(interacter);
         favoritesView = new FavoritesView(favoriteRecipeController, favoriteViewModel);
         mainFrame.addView("Favorites", favoritesView); //TODO
         return this;
