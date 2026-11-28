@@ -27,6 +27,8 @@ public class MovieDetailPresenter implements MovieDetailOutputBoundary {
         state.setRating(outputData.getRating());
         state.setReleaseDate(outputData.getReleaseDate());
         state.setPosterPath(outputData.getPosterPath());
+        state.setNetflixUrl(outputData.getNetflixUrl());
+        state.setSimilarMovies(outputData.getSimilarMovies());
         state.setErrorMessage(null);
 
         this.movieDetailViewModel.setState(state);

@@ -1,5 +1,7 @@
 package user_case.MovieDetail;
 
+import java.util.List;
+
 import entity.Movie;
 
 public class MovieDetailInteractor implements MovieDetailInputBoundary {
@@ -23,13 +25,18 @@ public class MovieDetailInteractor implements MovieDetailInputBoundary {
             return;
         }
 
+        String netflixUrl = movieDetailDataAccess.getNetflixUrl(movieID);
+        List<Movie> similarMovies = movieDetailDataAccess.getSimilarMovies(movieID);
+
         MovieDetailOutputData outputData = new MovieDetailOutputData(
                 movieID,
                 movie.getName(),
                 movie.getDescription(),
                 movie.getRating(),
                 movie.getReleaseDate(),
-                movie.getPosterPath()
+                movie.getPosterPath(),
+                netflixUrl,
+                similarMovies
         );
         movieDetailPresenter.prepareSuccessView(outputData);
     }

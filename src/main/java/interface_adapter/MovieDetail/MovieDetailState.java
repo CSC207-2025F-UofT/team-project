@@ -1,5 +1,10 @@
 package interface_adapter.MovieDetail;
 
+import java.util.Collections;
+import java.util.List;
+
+import entity.Movie;
+
 /**
  * The state for the Movie Detail View Model.
  */
@@ -10,6 +15,8 @@ public class MovieDetailState {
     private int rating;
     private String releaseDate = "";
     private String posterPath = "";
+    private String netflixUrl = "https://www.netflix.com";
+    private List<Movie> similarMovies = Collections.emptyList();
     private String errorMessage;
 
     public MovieDetailState() {
@@ -61,6 +68,22 @@ public class MovieDetailState {
 
     public void setPosterPath(String posterPath) {
         this.posterPath = posterPath;
+    }
+
+    public String getNetflixUrl() {
+        return netflixUrl;
+    }
+
+    public void setNetflixUrl(String netflixUrl) {
+        this.netflixUrl = netflixUrl;
+    }
+
+    public List<Movie> getSimilarMovies() {
+        return similarMovies;
+    }
+
+    public void setSimilarMovies(List<Movie> similarMovies) {
+        this.similarMovies = similarMovies == null ? Collections.emptyList() : similarMovies;
     }
 
     public String getErrorMessage() {
