@@ -4,6 +4,7 @@ import interface_adapter.rate_review.RateReviewController;
 import interface_adapter.rate_review.ShelvedBookState;
 import interface_adapter.rate_review.ShelvedBookViewModel;
 import interface_adapter.rate_review.ShelvedBookViewModelListener;
+import interface_adapter.remove_book.RemoveBookController;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -24,6 +25,7 @@ public class ShelvedBookView extends JPanel implements ShelvedBookViewModelListe
 
     private final ShelvedBookViewModel viewModel;
     private RateReviewController rateReviewController;
+    private RemoveBookController removeBookController;
 
     private final CoverPanel coverPanel = new CoverPanel();
     private final JLabel titleLabel = new JLabel("Book Title");
@@ -93,6 +95,9 @@ public class ShelvedBookView extends JPanel implements ShelvedBookViewModelListe
         this.rateReviewController = controller;
     }
 
+    public void setRemoveBookController(RemoveBookController controller) {
+        this.removeBookController = controller;
+    }
     // VIEW MODEL LISTENER
 
     /** Called by the view model whenever its state changes: redraw everything from the state. */
