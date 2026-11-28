@@ -15,6 +15,7 @@ public class AdminSignupPresenter implements AdminSignupOutputBoundary {
     private final LoginViewModel loginViewModel;
     private final ViewManagerModel viewManagerModel;
 
+    /** Creates a presenter that updates the admin signup and login views. */
     public AdminSignupPresenter(ViewManagerModel viewManagerModel,
                                 AdminSignupViewModel adminSignupViewModel,
                                 LoginViewModel loginViewModel) {

@@ -1,7 +1,9 @@
 package entity;
 
+/** A user of the app: an adopter or an admin. */
 public class User {
 
+    /** Whether the user is an adopter or an admin. */
     public enum Role {
         ADOPTER,
         ADMIN
@@ -53,8 +55,7 @@ public class User {
         this.role = role;
         if (this.role == Role.ADMIN) {
             this.preference = null;
-        }
-        else{
+        } else {
             this.preference = preference;
         }
     }

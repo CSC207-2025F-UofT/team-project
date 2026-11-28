@@ -25,13 +25,21 @@ public class AdminSignupState {
         return signupError;
     }
 
-    public String getId() {return id;}
+    public String getId() {
+        return id;
+    }
 
-    public String getIdError() {return idError;}
+    public String getIdError() {
+        return idError;
+    }
 
-    public String getEmail() {return email;}
+    public String getEmail() {
+        return email;
+    }
 
-    public String getEmailError() {return emailError;}
+    public String getEmailError() {
+        return emailError;
+    }
 
     public String getPassword() {
         return password;
@@ -49,9 +57,13 @@ public class AdminSignupState {
         return repeatPasswordError;
     }
 
-    public String getInviteCode() {return inviteCode;}
+    public String getInviteCode() {
+        return inviteCode;
+    }
 
-    public String getInviteCodeError() {return inviteCodeError;}
+    public String getInviteCodeError() {
+        return inviteCodeError;
+    }
 
     public void setUsername(String username) {
         this.username = username;
@@ -61,13 +73,21 @@ public class AdminSignupState {
         this.signupError = signupError;
     }
 
-    public void setId(String id) {this.id = id;}
+    public void setId(String id) {
+        this.id = id;
+    }
 
-    public void setIdError(String idError) {this.idError = idError;}
+    public void setIdError(String idError) {
+        this.idError = idError;
+    }
 
-    public void setEmail(String email) {this.email = email;}
+    public void setEmail(String email) {
+        this.email = email;
+    }
 
-    public void setEmailError(String emailError) {this.emailError = emailError;}
+    public void setEmailError(String emailError) {
+        this.emailError = emailError;
+    }
 
     public void setPassword(String password) {
         this.password = password;
@@ -85,16 +105,20 @@ public class AdminSignupState {
         this.repeatPasswordError = repeatPasswordError;
     }
 
-    public void setInviteCode(String inviteCode) {this.inviteCode = inviteCode;}
+    public void setInviteCode(String inviteCode) {
+        this.inviteCode = inviteCode;
+    }
 
-    public void setInviteCodeError(String inviteCodeError) {this.inviteCodeError = inviteCodeError;}
+    public void setInviteCodeError(String inviteCodeError) {
+        this.inviteCodeError = inviteCodeError;
+    }
 
     @Override
     public String toString() {
         return "SignupState{"
                 + "username='" + username + '\''
                 + "id='" + id + '\''
-                + "email ='" + email +'\''
+                + "email ='" + email + '\''
                 + ", password='" + password + '\''
                 + ", repeatPassword='" + repeatPassword + '\''
                 + ", inviteCode='" + inviteCode + '\''

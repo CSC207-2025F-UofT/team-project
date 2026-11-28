@@ -12,6 +12,7 @@ public class SignupInputData {
     private final String password;
     private final String repeatPassword;
 
+    /** Creates the input data for a signup request. */
     public SignupInputData(String username, String id, String email, String password,
                            String repeatPassword) {
         this.username = username;
@@ -25,9 +26,13 @@ public class SignupInputData {
         return username;
     }
 
-    String getId() {return id;}
+    String getId() {
+        return id;
+    }
 
-    String getEmail() {return email;}
+    String getEmail() {
+        return email;
+    }
 
     String getPassword() {
         return password;
