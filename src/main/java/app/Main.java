@@ -5,7 +5,7 @@ import javax.swing.*;
 /*
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
- * Changes: adds the Profile view instead of LoggedIn; change password to be added later.
+ * Changes: adds the Profile view instead of LoggedIn; adds the Account Settings view and change password.
  */
 
 /**
@@ -19,10 +19,12 @@ public class Main {
                 .addSignupView()
                 .addHomeView()
                 .addProfileView()
+                .addAccountSettingsView()
                 .addDiscoverDishesView()
                 .addSignupUseCase()
                 .addLoginUseCase()
                 .addLogoutUseCase()
+                .addChangePasswordUseCase()
                 .addDiscoverDishesUseCase()
                 .build();
         application.pack();

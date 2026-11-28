@@ -2,12 +2,15 @@ package interface_adapter.account_settings;
 
 import use_case.change_password.ChangePasswordOutputBoundary;
 import use_case.change_password.ChangePasswordOutputData;
+import interface_adapter.ViewManagerModel;
+import interface_adapter.profile.ProfileViewModel;
 
 /*
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
  * Changes: updates AccountSettingsViewModel instead of LoggedInViewModel;
- * sets a success message or an error for the view to show as a popup.
+ * sets a success message or an error for the view to show as a popup;
+ * goes back to Profile after a successful change
  */
 
 /**
@@ -15,9 +18,12 @@ import use_case.change_password.ChangePasswordOutputData;
  */
 public class ChangePasswordPresenter implements ChangePasswordOutputBoundary {
 
+    private final ViewManagerModel viewManagerModel;
     private final AccountSettingsViewModel accountSettingsViewModel;
 
-    public ChangePasswordPresenter(AccountSettingsViewModel accountSettingsViewModel) {
+    public ChangePasswordPresenter(ViewManagerModel viewManagerModel,
+                                   AccountSettingsViewModel accountSettingsViewModel) {
+        this.viewManagerModel = viewManagerModel;
         this.accountSettingsViewModel = accountSettingsViewModel;
     }
 
@@ -27,6 +33,9 @@ public class ChangePasswordPresenter implements ChangePasswordOutputBoundary {
         state.setError(null);
         state.setSuccessMessage("Password changed.");
         accountSettingsViewModel.notifyStateChanged();
+        // go back to the Profile screen
+        viewManagerModel.setState(ProfileViewModel.VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
     }
 
     @Override

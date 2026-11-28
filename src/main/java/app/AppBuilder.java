@@ -32,6 +32,12 @@ import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
 import view.*;
+import interface_adapter.account_settings.AccountSettingsViewModel;
+import interface_adapter.account_settings.ChangePasswordController;
+import interface_adapter.account_settings.ChangePasswordPresenter;
+import use_case.change_password.ChangePasswordInputBoundary;
+import use_case.change_password.ChangePasswordInteractor;
+import use_case.change_password.ChangePasswordOutputBoundary;
 
 import javax.swing.*;
 import java.awt.*;
@@ -40,7 +46,8 @@ import java.awt.*;
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
  * Changes: uses entities.UserFactory; LoggedIn view replaced by ProfileView;
- * users saved to data/users.json; change password to be added with that use case;
+ * users saved to data/users.json;
+ * Account Settings screen with change password;
  * opens on the Log In screen; margin around every screen; Home screen after log in.
  */
 
@@ -65,6 +72,8 @@ public class AppBuilder {
     private HomeView homeView;
     private ProfileViewModel profileViewModel;
     private ProfileView profileView;
+    private AccountSettingsViewModel accountSettingsViewModel;
+    private AccountSettingsView accountSettingsView;
     private LoginView loginView;
 
     private final CountryMapping countryMapping = new CountryMapping();
@@ -108,7 +117,16 @@ public class AppBuilder {
         profileViewModel = new ProfileViewModel();
         profileView = new ProfileView(profileViewModel);
         profileView.setOnBack(() -> switchTo(HomeViewModel.VIEW_NAME));
+        profileView.setOnAccountSettings(() -> switchTo(AccountSettingsViewModel.VIEW_NAME));
         cardPanel.add(profileView, ProfileViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addAccountSettingsView() {
+        accountSettingsViewModel = new AccountSettingsViewModel();
+        accountSettingsView = new AccountSettingsView(accountSettingsViewModel);
+        accountSettingsView.setOnBack(() -> switchTo(ProfileViewModel.VIEW_NAME));
+        cardPanel.add(accountSettingsView, AccountSettingsViewModel.VIEW_NAME);
         return this;
     }
 
@@ -131,7 +149,7 @@ public class AppBuilder {
 
     public AppBuilder addLoginUseCase() {
         final LoginOutputBoundary loginOutputBoundary = new LoginPresenter(viewManagerModel, homeViewModel,
-                profileViewModel, loginViewModel);
+                profileViewModel, accountSettingsViewModel, loginViewModel);
         final LoginInputBoundary loginInteractor = new LoginInteractor(
                 userDataAccessObject, loginOutputBoundary);
 
@@ -146,13 +164,29 @@ public class AppBuilder {
      */
     public AppBuilder addLogoutUseCase() {
         final LogoutOutputBoundary logoutOutputBoundary = new LogoutPresenter(viewManagerModel, homeViewModel,
-                profileViewModel, loginViewModel);
+                profileViewModel, accountSettingsViewModel, loginViewModel);
 
         final LogoutInputBoundary logoutInteractor =
                 new LogoutInteractor(userDataAccessObject, logoutOutputBoundary);
 
         final LogoutController logoutController = new LogoutController(logoutInteractor);
         homeView.setLogoutController(logoutController);
+        return this;
+    }
+
+    /**
+     * Adds the Change Password Use Case to the application.
+     * @return this builder
+     */
+    public AppBuilder addChangePasswordUseCase() {
+        final ChangePasswordOutputBoundary changePasswordOutputBoundary =
+                new ChangePasswordPresenter(viewManagerModel, accountSettingsViewModel);
+        final ChangePasswordInputBoundary changePasswordInteractor =
+                new ChangePasswordInteractor(userDataAccessObject, changePasswordOutputBoundary);
+
+        final ChangePasswordController changePasswordController =
+                new ChangePasswordController(changePasswordInteractor);
+        accountSettingsView.setChangePasswordController(changePasswordController);
         return this;
     }
 
