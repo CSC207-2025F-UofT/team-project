@@ -91,6 +91,9 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
         return recipes;
     }
     private boolean matchesDiet(Recipe recipe, DietaryPreference preference){
+        if (preference == DietaryPreference.ANY){
+            return true;
+        }
         List<Ingredient> ingredients = recipe.getIngredients();
         if (ingredients == null || ingredients.isEmpty()){
             return false;
