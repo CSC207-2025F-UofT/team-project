@@ -13,6 +13,7 @@ public interface EstimateRoiDataAccessInterface {
    * @param historyLength How many years of history to return
    * @return The closing prices ordered from oldest to newest, or an empty list if the stock does
    *     not have the full period of history
+   * @throws RuntimeException If the prices could not be retrieved
    */
   List<Double> getHistoricalPrices(String ticker, int historyLength);
 }

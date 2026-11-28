@@ -19,7 +19,8 @@ import usecase.estimateroi.EstimateRoiOutputData;
  * Lets the user estimate the one-year return of an investment in the stock being viewed.
  */
 public class EstimateRoiView extends JPanel {
-  private static final Integer[] HISTORY_OPTIONS = {1, 3, 5};
+  /** History lengths in years. The free API plan only provides two years of history. */
+  private static final Integer[] HISTORY_OPTIONS = {1, 2};
 
   private final EstimateRoiViewModel viewModel;
   private final EstimateRoiController controller;
