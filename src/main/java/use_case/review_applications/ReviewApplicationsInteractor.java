@@ -40,8 +40,7 @@ public class ReviewApplicationsInteractor implements ReviewApplicationsInputBoun
         final List<Application> applications;
         try {
             applications = applicationDataAccess.getAllApplications();
-        }
-        catch (RuntimeException ex) {
+        } catch (RuntimeException ex) {
             presenter.prepareFailView("Applications could not be loaded. Please try again.");
             return;
         }
@@ -85,8 +84,7 @@ public class ReviewApplicationsInteractor implements ReviewApplicationsInputBoun
         final Application application;
         try {
             application = applicationDataAccess.getApplicationById(applicationId);
-        }
-        catch (RuntimeException ex) {
+        } catch (RuntimeException ex) {
             presenter.prepareDetailFailView("Application could not be loaded. Please try again.");
             return;
         }
@@ -124,8 +122,7 @@ public class ReviewApplicationsInteractor implements ReviewApplicationsInputBoun
     private String findPetName(String petId) {
         try {
             return petDataAccess.getPetName(petId);
-        }
-        catch (RuntimeException ex) {
+        } catch (RuntimeException ex) {
             return "(pet no longer listed)";
         }
     }
