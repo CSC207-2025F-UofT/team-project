@@ -23,7 +23,7 @@ Built in Java 17 with Swing (FlatLaf), SQLite and Maven, following Clean Archite
 | US-09 | Watchlist | Lifeable | To do |
 | US-10 | Limit orders (place, list, cancel, automatic fills) | Andrei Mazin, Abdulhadi Alnowailaty | To do |
 | US-11 | Account statement | Andrei Mazin | To do |
-| US-12 | Realized gains report | Efren Medina Arias | To do |
+| US-12 | Realized gains report | Abdulhadi Alnowailaty | To do |
 | US-13 | Stop-loss orders (stretch) | Efren Medina Arias | To do |
 | US-14 | Performance chart (stretch) | Abdulhadi Alnowailaty | To do |
 
