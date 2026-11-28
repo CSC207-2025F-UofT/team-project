@@ -1,63 +1,39 @@
 package interface_adapter.meal_generator;
 
-import entity.FoodPortion;
-import use_case.meal_generator.RecipeSearchResult;
-
-import java.beans.PropertyChangeListener;
-import java.beans.PropertyChangeSupport;
 import java.util.List;
 
 public final class MealGeneratorViewModel {
-    private final PropertyChangeSupport support = new PropertyChangeSupport(this);
+    private String tableTitle = "Generated portions";
+    private String status = "";
+    private List<Row> rows = List.of();
 
-    private List<FoodPortion> portions = List.of();
-    private double totalCalories;
-    private double targetCalories;
-    private String errorMessage;
-    private RecipeSearchResult recipeResult;
-
-    public RecipeSearchResult getRecipeResult() {
-        return recipeResult;
+    public String getTableTitle() {
+        return tableTitle;
     }
 
-    public void setRecipeResult(RecipeSearchResult recipeResult) {
-        this.recipeResult = recipeResult;
+    public String getStatus() {
+        return status;
     }
 
-    public List<FoodPortion> getPortions() {
-        return portions;
+    public List<Row> getRows() {
+        return rows;
     }
 
-    public double getTotalCalories() {
-        return totalCalories;
+    void setResult(String title, String status, List<Row> rows) {
+        tableTitle = title;
+        this.status = status;
+        this.rows = List.copyOf(rows);
     }
 
-    public double getTargetCalories() {
-        return targetCalories;
-    }
+    public static final class Row {
+        public final String ingredient;
+        public final String amount;
+        public final String calories;
 
-    public String getErrorMessage() {
-        return errorMessage;
-    }
-
-    public void setSuccessResult(List<FoodPortion> portions,
-                                 double totalCalories, double targetCalories) {
-        this.portions = List.copyOf(portions);
-        this.totalCalories = totalCalories;
-        this.targetCalories = targetCalories;
-        this.errorMessage = null;
-        support.firePropertyChange("mealGeneratorResult", null, this);
-    }
-
-    public void setFailureResult(String errorMessage) {
-        this.portions = List.of();
-        this.totalCalories = 0;
-        this.targetCalories = 0;
-        this.errorMessage = errorMessage;
-        support.firePropertyChange("mealGeneratorResult", null, this);
-    }
-
-    public void addPropertyChangeListener(PropertyChangeListener listener) {
-        support.addPropertyChangeListener(listener);
+        Row(String ingredient, String amount, String calories) {
+            this.ingredient = ingredient;
+            this.amount = amount;
+            this.calories = calories;
+        }
     }
 }

@@ -1,9 +1,10 @@
 package data_access;
 
-import use_case.meal_generator.SpoonacularRecipeGateway;
+import use_case.meal_generator.RecipeCuisine;
+import use_case.meal_generator.RecipeGateway;
+import use_case.meal_generator.RecipePortionGateway;
 
 import com.google.gson.JsonArray;
-import com.google.gson.JsonParser;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.io.IOException;
@@ -14,55 +15,141 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
-public final class SpoonacularRecipeClient implements SpoonacularRecipeGateway {
+public final class SpoonacularRecipeClient implements RecipeGateway, RecipePortionGateway {
+    private static final Map<RecipeCuisine, String> CUISINE_PARAMETERS = Map.of(
+            RecipeCuisine.CHINESE, "Chinese",
+            RecipeCuisine.JAPANESE, "Japanese",
+            RecipeCuisine.WESTERN, "American,British,French,Italian,Spanish",
+            RecipeCuisine.THAI, "Thai"
+    );
     private final HttpClient http = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(5))
+            .connectTimeout(Duration.ofSeconds(3))
             .build();
     private final String apiKey;
 
     public SpoonacularRecipeClient(String apiKey) {
         if (apiKey == null || apiKey.isBlank()) {
-            throw new IllegalArgumentException("Set SPOONACULAR_API_KEY first.");
+            throw new IllegalArgumentException("Spoonacular API key is required.");
         }
         this.apiKey = apiKey.strip();
     }
 
-    public JsonArray findRecipes(List<String> ingredientNames)
-            throws IOException, InterruptedException {
-        if (ingredientNames.isEmpty()) {
-            throw new IllegalArgumentException("Select at least one ingredient.");
-        }
-
-        String ingredients = URLEncoder.encode(
-                String.join(",", ingredientNames), StandardCharsets.UTF_8);
-        return get("/recipes/findByIngredients?ingredients=" + ingredients
-                + "&number=5&ranking=2&ignorePantry=false").getAsJsonArray();
-    }
     @Override
-    public JsonArray findRecipes(List<String> ingredientNames, String cuisine)
-            throws IOException, InterruptedException {
-        if (cuisine.isEmpty()) {
-            return findRecipes(ingredientNames);
-        }
-
-        String ingredients = URLEncoder.encode(
-                String.join(",", ingredientNames), StandardCharsets.UTF_8);
-        String encodedCuisine = URLEncoder.encode(cuisine, StandardCharsets.UTF_8);
-
-        return get("/recipes/complexSearch?cuisine=" + encodedCuisine
-                + "&includeIngredients=" + ingredients
-                + "&fillIngredients=true&ignorePantry=false"
-                + "&sort=min-missing-ingredients&number=5")
-                .getAsJsonObject().getAsJsonArray("results");
+    public String source() {
+        return "Spoonacular";
     }
 
     @Override
-    public JsonObject getRecipe(int recipeId)
+    public List<Match> findRecipes(List<String> terms, RecipeCuisine cuisine)
             throws IOException, InterruptedException {
-        return get("/recipes/" + recipeId + "/information?includeNutrition=true")
-                .getAsJsonObject();
+        if (terms.isEmpty()) {
+            return List.of();
+        }
+        String ingredients = URLEncoder.encode(String.join(",", terms), StandardCharsets.UTF_8);
+        JsonArray results;
+        if (cuisine == RecipeCuisine.ANY) {
+            results = ApiJson.requireArray(get("/recipes/findByIngredients?ingredients=" + ingredients
+                    + "&number=5&ranking=2&ignorePantry=false"), source());
+        } else {
+            String areas = CUISINE_PARAMETERS.get(cuisine);
+            JsonObject response = ApiJson.requireObject(get("/recipes/complexSearch?cuisine="
+                    + URLEncoder.encode(areas, StandardCharsets.UTF_8)
+                    + "&includeIngredients=" + ingredients
+                    + "&fillIngredients=true&ignorePantry=false"
+                    + "&sort=min-missing-ingredients&number=5"), source());
+            results = ApiJson.array(response, "results");
+        }
+
+        List<Match> matches = new ArrayList<>();
+        for (JsonElement entry : results) {
+            if (!entry.isJsonObject()) {
+                continue;
+            }
+            JsonObject result = entry.getAsJsonObject();
+            Double usedCount = ApiJson.number(result, "usedIngredientCount");
+            String id = ApiJson.text(result, "id");
+            String title = ApiJson.text(result, "title");
+            if (id.isEmpty() || title.isEmpty() || usedCount != null && usedCount <= 0) {
+                continue;
+            }
+            List<String> missingNames = new ArrayList<>();
+            for (JsonElement missing : ApiJson.array(result, "missedIngredients")) {
+                if (missing.isJsonObject()) {
+                    String name = ApiJson.text(missing.getAsJsonObject(), "name");
+                    if (!name.isEmpty()) {
+                        missingNames.add(name);
+                    }
+                }
+            }
+            matches.add(new Match(id, title, usedCount == null ? 0 : usedCount.intValue(),
+                    missingNames, List.of()));
+        }
+        return matches;
+    }
+
+    @Override
+    public List<Ingredient> loadIngredients(Match match) throws IOException, InterruptedException {
+        JsonObject recipe = ApiJson.requireObject(get("/recipes/" + URLEncoder.encode(match.id, StandardCharsets.UTF_8)
+                + "/information?includeNutrition=true"), source());
+        return parseIngredients(recipe);
+    }
+
+    static List<Ingredient> parseIngredients(JsonObject recipe) {
+        JsonArray details = ApiJson.array(recipe, "extendedIngredients");
+        Double servings = ApiJson.number(recipe, "servings");
+        JsonObject nutrition = ApiJson.object(recipe, "nutrition");
+        Map<String, Double> caloriesById = new LinkedHashMap<>();
+        if (nutrition != null && servings != null && servings > 0) {
+            for (JsonElement entry : ApiJson.array(nutrition, "ingredients")) {
+                if (entry.isJsonObject()) {
+                    JsonObject item = entry.getAsJsonObject();
+                    String id = ApiJson.text(item, "id");
+                    Double calories = ApiJson.calories(item);
+                    if (!id.isEmpty() && calories != null) {
+                        caloriesById.merge(id, calories * servings, Double::sum);
+                    }
+                }
+            }
+        }
+
+        Map<String, Integer> occurrences = new LinkedHashMap<>();
+        for (JsonElement entry : details) {
+            if (entry.isJsonObject()) {
+                occurrences.merge(ApiJson.text(entry.getAsJsonObject(), "id"), 1, Integer::sum);
+            }
+        }
+        List<Ingredient> ingredients = new ArrayList<>();
+        for (JsonElement entry : details) {
+            if (!entry.isJsonObject()) {
+                continue;
+            }
+            JsonObject item = entry.getAsJsonObject();
+            String id = ApiJson.text(item, "id");
+            String name = ApiJson.text(item, "name");
+            if (!name.isEmpty()) {
+                Double calories = occurrences.get(id) == 1 ? caloriesById.get(id) : null;
+                ingredients.add(new Ingredient(name, ingredientMeasure(item), calories));
+            }
+        }
+        return ingredients;
+    }
+
+    private static String ingredientMeasure(JsonObject item) {
+        JsonObject measures = ApiJson.object(item, "measures");
+        JsonObject metric = measures == null ? null : ApiJson.object(measures, "metric");
+        if (metric == null || ApiJson.text(metric, "amount").isEmpty()) {
+            return ApiJson.text(item, "original");
+        }
+        String unit = ApiJson.text(metric, "unitLong");
+        if (unit.isEmpty()) {
+            unit = ApiJson.text(metric, "unitShort");
+        }
+        return (ApiJson.text(metric, "amount") + " " + unit).strip();
     }
 
     @Override
@@ -79,11 +166,11 @@ public final class SpoonacularRecipeClient implements SpoonacularRecipeGateway {
             return amount;
         }
 
-        JsonObject converted = get("/recipes/convert?ingredientName="
+        JsonObject converted = ApiJson.requireObject(get("/recipes/convert?ingredientName="
                 + URLEncoder.encode(name, StandardCharsets.UTF_8)
                 + "&sourceAmount=" + amount
                 + "&sourceUnit=" + URLEncoder.encode(sourceUnit, StandardCharsets.UTF_8)
-                + "&targetUnit=grams").getAsJsonObject();
+                + "&targetUnit=grams"), source());
 
         JsonElement target = converted.get("targetAmount");
         if (target == null || !target.isJsonPrimitive()
@@ -99,7 +186,7 @@ public final class SpoonacularRecipeClient implements SpoonacularRecipeGateway {
     }
 
     @Override
-    public JsonArray parseIngredientNutrition(List<String> ingredientLines)
+    public Map<String, Estimate> estimatePortions(List<String> ingredientLines)
             throws IOException, InterruptedException {
         String body = "ingredientList="
                 + URLEncoder.encode(String.join("\n", ingredientLines), StandardCharsets.UTF_8)
@@ -118,7 +205,23 @@ public final class SpoonacularRecipeClient implements SpoonacularRecipeGateway {
         if (response.statusCode() != 200) {
             throw new IOException("Spoonacular returned HTTP " + response.statusCode());
         }
-        return JsonParser.parseString(response.body()).getAsJsonArray();
+        Map<String, Estimate> estimates = new LinkedHashMap<>();
+        JsonArray items = ApiJson.requireArray(ApiJson.parse(response.body(), source()), source());
+        for (JsonElement entry : items) {
+            if (!entry.isJsonObject()) {
+                continue;
+            }
+            JsonObject item = entry.getAsJsonObject();
+            JsonObject nutrition = ApiJson.object(item, "nutrition");
+            JsonObject weight = nutrition == null ? null : ApiJson.object(nutrition, "weightPerServing");
+            if (weight != null && "g".equalsIgnoreCase(ApiJson.text(weight, "unit"))) {
+                Double grams = ApiJson.number(weight, "amount");
+                if (grams != null && grams > 0) {
+                    estimates.put(ApiJson.text(item, "original"), new Estimate(grams, ApiJson.calories(nutrition)));
+                }
+            }
+        }
+        return estimates;
     }
 
     private JsonElement get(String path) throws IOException, InterruptedException {
@@ -135,6 +238,6 @@ public final class SpoonacularRecipeClient implements SpoonacularRecipeGateway {
             throw new IOException("Spoonacular returned HTTP " + response.statusCode());
         }
 
-        return JsonParser.parseString(response.body());
+        return ApiJson.parse(response.body(), source());
     }
 }

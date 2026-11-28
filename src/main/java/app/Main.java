@@ -2,7 +2,7 @@
 package app;
 
 import view.FoodBankView;
-import view.MealGeneratorPanel;
+import view.MealGeneratorView;
 
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
@@ -15,7 +15,7 @@ public class Main {
             AppBuilder appBuilder = new AppBuilder();
             FoodBankView foodBankView =
                     appBuilder.buildFoodBankView();
-            MealGeneratorPanel mealGeneratorView = appBuilder.buildMealGeneratorView();
+            MealGeneratorView mealGeneratorView = appBuilder.buildMealGeneratorView();
 
             JTabbedPane tabs = new JTabbedPane();
             tabs.addTab("Add Food", appBuilder.buildAddFoodView());

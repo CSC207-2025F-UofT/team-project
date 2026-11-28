@@ -1,11 +1,11 @@
 package data_access;
 
-import use_case.meal_generator.TheMealDbRecipeGateway;
+import use_case.meal_generator.RecipeCuisine;
+import use_case.meal_generator.RecipeGateway;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import java.util.HashSet;
 import java.util.Set;
 import java.io.IOException;
@@ -21,9 +21,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public final class TheMealDbClient implements TheMealDbRecipeGateway {
+public final class TheMealDbClient implements RecipeGateway {
     private static final int MAX_SEARCH_TERMS = 6;
     private static final int MAX_LOOKUPS = 3;
+    private static final Map<RecipeCuisine, List<String>> CUISINE_AREAS = Map.of(
+            RecipeCuisine.ANY, List.of(),
+            RecipeCuisine.CHINESE, List.of("Chinese"),
+            RecipeCuisine.JAPANESE, List.of("Japanese"),
+            RecipeCuisine.WESTERN, List.of("American", "British", "French", "Italian", "Spanish"),
+            RecipeCuisine.THAI, List.of("Thai")
+    );
     private final String baseUrl;
     private final ResponseBody responseBody;
 
@@ -45,18 +52,40 @@ public final class TheMealDbClient implements TheMealDbRecipeGateway {
         this.responseBody = responseBody;
     }
 
-    public List<JsonObject> findRecipes(List<String> terms)
-            throws IOException, InterruptedException {
-        return findRecipes(terms, List.of());
+    @Override
+    public String source() {
+        return "TheMealDB";
     }
 
     @Override
-    public List<JsonObject> findRecipes(List<String> terms, List<String> areas)
+    public List<Match> findRecipes(List<String> terms, RecipeCuisine cuisine)
+            throws IOException, InterruptedException {
+        List<String> areas = CUISINE_AREAS.get(cuisine);
+
+        List<Match> matches = new ArrayList<>();
+        for (JsonObject meal : fetchRecipes(terms, areas)) {
+            List<Ingredient> ingredients = new ArrayList<>();
+            for (int index = 1; index <= 20; index++) {
+                String name = ApiJson.text(meal, "strIngredient" + index);
+                if (!name.isEmpty()) {
+                    ingredients.add(new Ingredient(name, ApiJson.text(meal, "strMeasure" + index), null));
+                }
+            }
+            matches.add(new Match(ApiJson.text(meal, "idMeal"), ApiJson.text(meal, "strMeal"),
+                    0, List.of(), ingredients));
+        }
+        return matches;
+    }
+
+    private List<JsonObject> fetchRecipes(List<String> terms, List<String> areas)
             throws IOException, InterruptedException {
         Set<String> allowedIds = new HashSet<>();
         for (String area : areas) {
             for (JsonElement entry : request("filter.php?a=", area)) {
-                allowedIds.add(entry.getAsJsonObject().get("idMeal").getAsString());
+                String id = ApiJson.text(entry.getAsJsonObject(), "idMeal");
+                if (!id.isEmpty()) {
+                    allowedIds.add(id);
+                }
             }
         }
         if (!areas.isEmpty() && allowedIds.isEmpty()) {
@@ -68,8 +97,8 @@ public final class TheMealDbClient implements TheMealDbRecipeGateway {
             JsonArray filtered = request("filter.php?i=", term.replace(' ', '_'));
 
             for (JsonElement entry : filtered) {
-                String id = entry.getAsJsonObject().get("idMeal").getAsString();
-                if (areas.isEmpty() || allowedIds.contains(id)) {
+                String id = ApiJson.text(entry.getAsJsonObject(), "idMeal");
+                if (!id.isEmpty() && (areas.isEmpty() || allowedIds.contains(id))) {
                     ingredientMatches.merge(id, 1, Integer::sum);
                 }
             }
@@ -78,8 +107,8 @@ public final class TheMealDbClient implements TheMealDbRecipeGateway {
                 JsonArray named = request("search.php?s=", term);
                 for (JsonElement entry : named) {
                     JsonObject meal = entry.getAsJsonObject();
-                    String id = meal.get("idMeal").getAsString();
-                    if (areas.isEmpty() || allowedIds.contains(id)) {
+                    String id = ApiJson.text(meal, "idMeal");
+                    if (!id.isEmpty() && (areas.isEmpty() || allowedIds.contains(id))) {
                         meals.putIfAbsent(id, meal);
                     }
                 }
@@ -103,9 +132,14 @@ public final class TheMealDbClient implements TheMealDbRecipeGateway {
 
     private JsonArray request(String path, String value) throws IOException, InterruptedException {
         URI uri = URI.create(baseUrl + path + URLEncoder.encode(value, StandardCharsets.UTF_8));
-        JsonElement meals = JsonParser.parseString(responseBody.get(uri))
-                .getAsJsonObject().get("meals");
-        return meals == null || meals.isJsonNull() ? new JsonArray() : meals.getAsJsonArray();
+        JsonObject response = ApiJson.requireObject(ApiJson.parse(responseBody.get(uri), source()), source());
+        JsonArray meals = new JsonArray();
+        for (JsonElement meal : ApiJson.array(response, "meals")) {
+            if (meal.isJsonObject()) {
+                meals.add(meal);
+            }
+        }
+        return meals;
     }
 
     private static ResponseBody httpResponseBody() {

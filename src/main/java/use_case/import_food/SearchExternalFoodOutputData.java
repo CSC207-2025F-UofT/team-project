@@ -1,17 +1,15 @@
 package use_case.import_food;
 
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.List;
 
 public final class SearchExternalFoodOutputData {
-    private final Map<Integer, String> matches;
+    private final List<FoodSearchMatch> matches;
 
-    public SearchExternalFoodOutputData(Map<Integer, String> matches) {
-        this.matches = Collections.unmodifiableMap(new LinkedHashMap<>(matches));
+    public SearchExternalFoodOutputData(List<FoodSearchMatch> matches) {
+        this.matches = List.copyOf(matches);
     }
 
-    public Map<Integer, String> getMatches() {
+    public List<FoodSearchMatch> getMatches() {
         return matches;
     }
 }

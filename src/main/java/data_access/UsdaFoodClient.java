@@ -2,7 +2,6 @@ package data_access;
 import use_case.import_food.FoodDataGateway;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import entity.FoodItem;
 import entity.NutritionTotals;
 
@@ -32,6 +31,7 @@ public final class UsdaFoodClient implements FoodDataGateway {
         this.apiKey = apiKey;
     }
 
+    @Override
     public Map<Integer, String> search(String query)
             throws IOException, InterruptedException {
         if (query == null || query.isBlank()) {
@@ -41,23 +41,33 @@ public final class UsdaFoodClient implements FoodDataGateway {
                 + "&dataType=Foundation,SR%20Legacy&pageSize=15");
 
         Map<Integer, String> foods = new LinkedHashMap<>();
-        for (JsonElement element : response.getAsJsonArray("foods")) {
-            JsonObject food = element.getAsJsonObject();
-            foods.put(food.get("fdcId").getAsInt(), food.get("description").getAsString());
+        for (JsonElement element : ApiJson.array(response, "foods")) {
+            if (element.isJsonObject()) {
+                JsonObject food = element.getAsJsonObject();
+                Double id = ApiJson.number(food, "fdcId");
+                String description = ApiJson.text(food, "description");
+                if (id != null && id > 0 && !description.isEmpty()) {
+                    foods.put(id.intValue(), description);
+                }
+            }
         }
         return foods;
     }
 
+    @Override
     public FoodItem getFood(int fdcId) throws IOException, InterruptedException {
         JsonObject food = get("/food/" + fdcId + "?format=full");
         Map<Integer, Double> nutrients = new HashMap<>();
 
-        for (JsonElement element : food.getAsJsonArray("foodNutrients")) {
-            JsonObject row = element.getAsJsonObject();
-            JsonElement amount = row.get("amount");
-            if (amount != null && !amount.isJsonNull()) {
-                int id = row.getAsJsonObject("nutrient").get("id").getAsInt();
-                nutrients.put(id, amount.getAsDouble());
+        for (JsonElement element : ApiJson.array(food, "foodNutrients")) {
+            if (element.isJsonObject()) {
+                JsonObject row = element.getAsJsonObject();
+                Double amount = ApiJson.number(row, "amount");
+                JsonObject nutrient = ApiJson.object(row, "nutrient");
+                Double id = nutrient == null ? null : ApiJson.number(nutrient, "id");
+                if (id != null && amount != null && amount >= 0) {
+                    nutrients.put(id.intValue(), amount);
+                }
             }
         }
 
@@ -66,11 +76,12 @@ public final class UsdaFoodClient implements FoodDataGateway {
         Double protein = nutrients.get(1003);
         Double carbs = nutrients.get(1005);
         Double fat = nutrients.get(1004);
-        if (calories == null || protein == null || carbs == null || fat == null) {
+        String description = ApiJson.text(food, "description");
+        if (description.isEmpty() || calories == null || protein == null || carbs == null || fat == null) {
             throw new IOException("USDA nutrition data is incomplete for food " + fdcId);
         }
 
-        return new FoodItem("usda-" + fdcId, food.get("description").getAsString(),
+        return new FoodItem("usda-" + fdcId, description,
                 new NutritionTotals(calories, protein, carbs, fat));
     }
 
@@ -84,7 +95,7 @@ public final class UsdaFoodClient implements FoodDataGateway {
         if (response.statusCode() != 200) {
             throw new IOException("USDA request failed (HTTP " + response.statusCode() + ")");
         }
-        return JsonParser.parseString(response.body()).getAsJsonObject();
+        return ApiJson.requireObject(ApiJson.parse(response.body(), "USDA"), "USDA");
     }
 
     private static String encode(String value) {

@@ -1,12 +1,11 @@
 package view;
 
 import entity.FoodItem;
-import entity.FoodPortion;
+import interface_adapter.import_food.SearchExternalFoodController;
+import interface_adapter.import_food.SearchExternalFoodViewModel;
 import interface_adapter.meal_generator.MealGeneratorController;
 import interface_adapter.meal_generator.MealGeneratorViewModel;
-import use_case.import_food.FoodDataGateway;
 import use_case.meal_generator.RecipeCuisine;
-import use_case.meal_generator.RecipeSearchResult;
 import java.awt.GridLayout;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -24,22 +23,17 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 
-public final class MealGeneratorPanel extends JPanel {
-    private final Supplier<List<FoodItem>> foodCatalog;
+public final class MealGeneratorView extends JPanel {
+    private final SearchExternalFoodController foodController;
+    private final SearchExternalFoodViewModel foodViewModel;
     private final MealGeneratorController controller;
     private final MealGeneratorViewModel viewModel;
     private final JPanel choices = new JPanel();
@@ -47,15 +41,11 @@ public final class MealGeneratorPanel extends JPanel {
     private final Set<String> ingredientIds = new HashSet<>();
     private final JLabel emptyCatalog = new JLabel("Add a food to start selecting ingredients.");
     private final JTextField calorieTarget = new JTextField(8);
-    private final JComboBox<RecipeCuisine> cuisineChoice =
-            new JComboBox<>(RecipeCuisine.values());
+    private final JComboBox<CuisineOption> cuisineChoice =
+            new JComboBox<>(CuisineOption.values());
     private final JLabel status = new JLabel(" ");
     private final TitledBorder resultBorder =
             BorderFactory.createTitledBorder("Generated portions");
-    private final DecimalFormat decimal = new DecimalFormat("0.##",
-            DecimalFormatSymbols.getInstance(Locale.ROOT));
-    private final DecimalFormat scientific = new DecimalFormat("0.##E0",
-            DecimalFormatSymbols.getInstance(Locale.ROOT));
     private final DefaultTableModel portions = new DefaultTableModel(
             new String[]{"Ingredient", "Amount", "Calories (kcal)"}, 0) {
         @Override
@@ -64,20 +54,14 @@ public final class MealGeneratorPanel extends JPanel {
         }
     };
 
-    public MealGeneratorPanel(MealGeneratorController controller,
-                              MealGeneratorViewModel viewModel,
-                              Supplier<List<FoodItem>> foodCatalog) {
-        this(controller, viewModel, foodCatalog, null);
-    }
-
-    public MealGeneratorPanel(MealGeneratorController controller,
-                              MealGeneratorViewModel viewModel,
-                              Supplier<List<FoodItem>> foodCatalog,
-                              FoodDataGateway usda) {
+    public MealGeneratorView(MealGeneratorController controller, MealGeneratorViewModel viewModel,
+                             SearchExternalFoodController foodController,
+                             SearchExternalFoodViewModel foodViewModel) {
         super(new BorderLayout(0, 12));
         this.controller = controller;
         this.viewModel = viewModel;
-        this.foodCatalog = foodCatalog;
+        this.foodController = foodController;
+        this.foodViewModel = foodViewModel;
         setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
         choices.setLayout(new BoxLayout(choices, BoxLayout.Y_AXIS));
@@ -102,9 +86,7 @@ public final class MealGeneratorPanel extends JPanel {
         controls.add(cuisineChoice);
         controls.add(generate);
 
-        if (usda != null) {
-            add(createUsdaControls(usda), BorderLayout.NORTH);
-        }
+        add(createFoodSearchControls(), BorderLayout.NORTH);
 
         JPanel inputs = new JPanel(new BorderLayout(0, 12));
         inputs.add(ingredientList, BorderLayout.CENTER);
@@ -125,27 +107,23 @@ public final class MealGeneratorPanel extends JPanel {
         add(meal, BorderLayout.CENTER);
         add(status, BorderLayout.SOUTH);
 
-        viewModel.addPropertyChangeListener(event -> {
-            if ("mealGeneratorResult".equals(event.getPropertyName())) {
-                updateView();
-            }
-        });
     }
 
     public void refreshIngredients() {
-        for (FoodItem food : foodCatalog.get()) {
-            addIngredient(food, false);
+        foodController.loadCatalog();
+        for (SearchExternalFoodViewModel.Ingredient ingredient : foodViewModel.getCatalog()) {
+            addIngredient(ingredient, false);
         }
         choices.revalidate();
         choices.repaint();
     }
 
-    private boolean addIngredient(FoodItem food, boolean selected) {
+    private boolean addIngredient(SearchExternalFoodViewModel.Ingredient item, boolean selected) {
+        FoodItem food = item.food;
         if (!ingredientIds.add(food.getId())) {
             return false;
         }
-        String calories = format(food.getNutritionPer100g().getCalories());
-        JCheckBox choice = new JCheckBox(food.getName() + " (" + calories + " kcal per 100 g)");
+        JCheckBox choice = new JCheckBox(item.label);
         choice.setSelected(selected);
         ingredients.put(choice, food);
         choices.add(choice);
@@ -153,59 +131,58 @@ public final class MealGeneratorPanel extends JPanel {
         return true;
     }
 
-    private JPanel createUsdaControls(FoodDataGateway usda) {
+    private JPanel createFoodSearchControls() {
         JTextField query = new JTextField(16);
-        JButton search = new JButton("Search USDA");
-        JComboBox<UsdaSearchResult> results = new JComboBox<>();
-        results.setPrototypeDisplayValue(new UsdaSearchResult(0, "Select a food from your search results"));
+        JButton search = new JButton("Search ingredients");
+        JComboBox<SearchExternalFoodViewModel.Option> results = new JComboBox<>();
         JButton add = new JButton("Add ingredient");
         add.setEnabled(false);
         JLabel searchStatus = new JLabel(" ");
 
-        Runnable finishRequest = () -> {
+        Runnable enableControls = () -> {
             search.setEnabled(true);
             results.setEnabled(true);
             add.setEnabled(results.getSelectedIndex() >= 0);
         };
-
-        search.addActionListener(event -> {
-            String foodName = query.getText().strip();
-            if (foodName.isEmpty()) {
-                searchStatus.setText("Enter a food name.");
-                return;
-            }
-
+        Runnable disableControls = () -> {
             search.setEnabled(false);
             add.setEnabled(false);
             results.setEnabled(false);
-            results.removeAllItems();
-            searchStatus.setText("Searching USDA...");
+        };
 
-            runUsdaRequest(() -> usda.search(foodName), matches -> {
-                matches.forEach((id, name) -> results.addItem(new UsdaSearchResult(id, name)));
-                searchStatus.setText(matches.isEmpty() ? "No matching foods found."
-                        : "Select a result and click Add ingredient.");
-            }, "Could not search USDA foods.", searchStatus, finishRequest);
+        search.addActionListener(event -> {
+            String foodName = query.getText();
+            disableControls.run();
+            results.removeAllItems();
+            searchStatus.setText("Searching for ingredients...");
+            runFoodRequest(() -> foodController.search(foodName), () -> {
+                foodViewModel.getOptions().forEach(results::addItem);
+                searchStatus.setText(foodViewModel.getSearchStatus());
+            }, searchStatus, enableControls);
         });
         query.addActionListener(event -> search.doClick(0));
 
         add.addActionListener(event -> {
-            UsdaSearchResult result = results.getItemAt(results.getSelectedIndex());
-            search.setEnabled(false);
-            add.setEnabled(false);
-            results.setEnabled(false);
+            SearchExternalFoodViewModel.Option result = results.getItemAt(results.getSelectedIndex());
+            disableControls.run();
             searchStatus.setText("Loading nutrition data...");
-
-            runUsdaRequest(() -> usda.getFood(result.id), food -> {
-                if (!addIngredient(food, true)) {
-                    searchStatus.setText("This ingredient is already in the list.");
+            runFoodRequest(() -> foodController.select(result), () -> {
+                if (foodViewModel.getSelectionError() != null) {
+                    searchStatus.setText(foodViewModel.getSelectionError());
                     return;
                 }
-
+                SearchExternalFoodViewModel.Ingredient item = foodViewModel.getSelectedFood();
+                if (!addIngredient(item, true)) {
+                    ingredients.forEach((choice, existing) -> {
+                        if (existing.getId().equals(item.food.getId())) {
+                            choice.setSelected(true);
+                        }
+                    });
+                }
                 choices.revalidate();
                 choices.repaint();
-                searchStatus.setText("Ingredient added and selected.");
-            }, "Could not load nutrition data for this food.", searchStatus, finishRequest);
+                searchStatus.setText("Ingredient selected.");
+            }, searchStatus, enableControls);
         });
 
         JLabel queryLabel = new JLabel("Food name");
@@ -215,13 +192,12 @@ public final class MealGeneratorPanel extends JPanel {
         searchRow.add(query);
         searchRow.add(search);
 
-        JLabel resultsLabel = new JLabel("USDA results");
+        JLabel resultsLabel = new JLabel("Search results");
         resultsLabel.setLabelFor(results);
-        JPanel resultsRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
-        resultsRow.add(resultsLabel);
-        resultsRow.add(results);
-        resultsRow.add(add);
-
+        JPanel resultsRow = new JPanel(new BorderLayout(8, 0));
+        resultsRow.add(resultsLabel, BorderLayout.LINE_START);
+        resultsRow.add(results, BorderLayout.CENTER);
+        resultsRow.add(add, BorderLayout.LINE_END);
         JPanel controls = new JPanel();
         controls.setLayout(new BoxLayout(controls, BoxLayout.Y_AXIS));
         searchRow.setAlignmentX(LEFT_ALIGNMENT);
@@ -232,23 +208,24 @@ public final class MealGeneratorPanel extends JPanel {
         return controls;
     }
 
-    private <T> void runUsdaRequest(Callable<T> request, Consumer<T> onSuccess,
-                                    String errorMessage, JLabel searchStatus, Runnable onFinished) {
-        new SwingWorker<T, Void>() {
+    private void runFoodRequest(Runnable request, Runnable render, JLabel searchStatus, Runnable onFinished) {
+        new SwingWorker<Void, Void>() {
             @Override
-            protected T doInBackground() throws Exception {
-                return request.call();
+            protected Void doInBackground() {
+                request.run();
+                return null;
             }
 
             @Override
             protected void done() {
                 try {
-                    onSuccess.accept(get());
+                    get();
+                    render.run();
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
-                    searchStatus.setText("USDA request interrupted.");
+                    searchStatus.setText("Ingredient request interrupted.");
                 } catch (ExecutionException exception) {
-                    searchStatus.setText(errorMessage);
+                    searchStatus.setText("Could not complete the ingredient request.");
                 } finally {
                     onFinished.run();
                 }
@@ -256,24 +233,10 @@ public final class MealGeneratorPanel extends JPanel {
         }.execute();
     }
 
-    private static final class UsdaSearchResult {
-        private final int id;
-        private final String name;
-
-        private UsdaSearchResult(int id, String name) {
-            this.id = id;
-            this.name = name;
-        }
-
-        @Override
-        public String toString() {
-            return name + " (" + id + ")";
-        }
-    }
-
     private void generate(JButton button) {
         portions.setRowCount(0);
         resultBorder.setTitle("Generated portions");
+        status.setToolTipText(null);
         repaint();
 
         double target;
@@ -303,7 +266,8 @@ public final class MealGeneratorPanel extends JPanel {
         status.setText("Finding a recipe...");
         status.setToolTipText(null);
 
-        RecipeCuisine selectedCuisine = (RecipeCuisine) cuisineChoice.getSelectedItem();
+        CuisineOption selectedOption = (CuisineOption) cuisineChoice.getSelectedItem();
+        RecipeCuisine selectedCuisine = selectedOption == null ? null : selectedOption.cuisine;
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() throws Exception {
@@ -315,14 +279,13 @@ public final class MealGeneratorPanel extends JPanel {
             protected void done() {
                 try {
                     get();
-                    showRecipe(viewModel.getRecipeResult());
+                    renderRecipe();
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     status.setText("Recipe search interrupted.");
                 } catch (ExecutionException exception) {
-                    String message = "Could not generate a meal. " + exception.getCause().getMessage();
-                    status.setText(message);
-                    System.err.println(message);
+                    status.setText(exception.getCause() instanceof InterruptedException
+                            ? "Recipe search interrupted." : "Could not generate a meal.");
                 } finally {
                     button.setEnabled(true);
                 }
@@ -330,65 +293,34 @@ public final class MealGeneratorPanel extends JPanel {
         }.execute();
     }
 
-    private void showRecipe(RecipeSearchResult recipe) {
-        String title = recipe.title + " (" + recipe.source + ")";
-        String summary;
-        if (recipe.calories == null) {
-            resultBorder.setTitle("Original recipe amounts");
-            summary = title + " | Complete nutrition unavailable.";
-        } else if (recipe.mainIngredientsOnly) {
-            resultBorder.setTitle("Scaled recipe amounts");
-            summary = title + " | Main ingredients: " + format(recipe.calories)
-                    + " kcal. Seasonings are excluded from this total.";
-        } else {
-            summary = title + " | Estimated total " + format(recipe.calories) + " kcal";
-        }
-        if (recipe.missingIngredients) {
-            summary += " | Missing ingredients: " + String.join(", ", recipe.missingIngredientNames);
-        }
-        status.setText(summary);
-        status.setToolTipText(summary);
+    private enum CuisineOption {
+        ANY(RecipeCuisine.ANY, "All cuisines"),
+        CHINESE(RecipeCuisine.CHINESE, "Chinese"),
+        JAPANESE(RecipeCuisine.JAPANESE, "Japanese"),
+        WESTERN(RecipeCuisine.WESTERN, "Western"),
+        THAI(RecipeCuisine.THAI, "Thai");
 
-        for (RecipeSearchResult.Row row : recipe.rows) {
-            String amount;
-            if (row.grams != null) {
-                amount = format(row.grams) + " g";
-            } else {
-                amount = row.originalMeasure.isBlank() ? "—" : row.originalMeasure;
-            }
+        private final RecipeCuisine cuisine;
+        private final String label;
 
-            portions.addRow(new Object[]{
-                    row.ingredient,
-                    amount,
-                    row.calories == null ? "—" : format(row.calories)
-            });
+        CuisineOption(RecipeCuisine cuisine, String label) {
+            this.cuisine = cuisine;
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    private void renderRecipe() {
+        resultBorder.setTitle(viewModel.getTableTitle());
+        status.setText(viewModel.getStatus());
+        status.setToolTipText(viewModel.getStatus());
+        for (MealGeneratorViewModel.Row row : viewModel.getRows()) {
+            portions.addRow(new Object[]{row.ingredient, row.amount, row.calories});
         }
         repaint();
-    }
-
-    private void updateView() {
-        portions.setRowCount(0);
-        if (viewModel.getErrorMessage() != null) {
-            status.setText(viewModel.getErrorMessage());
-            return;
-        }
-
-        for (FoodPortion portion : viewModel.getPortions()) {
-            portions.addRow(new Object[]{
-                    portion.getFoodName(),
-                    format(portion.getQuantityGrams()),
-                    format(portion.getNutrition().getCalories())
-            });
-        }
-
-        status.setText("Meal total " + format(viewModel.getTotalCalories())
-                + " kcal   |   Target " + format(viewModel.getTargetCalories()) + " kcal");
-    }
-
-    private String format(double value) {
-        if ((value > 0 && value < 0.01) || value >= 1e7) {
-            return scientific.format(value);
-        }
-        return decimal.format(value);
     }
 }

@@ -1,6 +1,7 @@
 package data_access;
 
 import org.junit.jupiter.api.Test;
+import use_case.meal_generator.RecipeCuisine;
 
 import java.net.URI;
 import java.util.List;
@@ -25,7 +26,7 @@ class TheMealDbClientTest {
         });
 
         var recipes = client.findRecipes(
-                List.of("egg", "milk", "flour", "butter", "salt", "chicken breast", "rice"));
+                List.of("egg", "milk", "flour", "butter", "salt", "chicken breast", "rice"), RecipeCuisine.ANY);
 
         assertEquals(3, recipes.size());
         assertEquals(List.of(
@@ -48,10 +49,10 @@ class TheMealDbClientTest {
                         ? "{\"meals\":[{\"idMeal\":\"201\",\"strMeal\":\"Omelette\"}]}"
                         : "{\"meals\":null}");
 
-        var recipes = client.findRecipes(List.of("omelette"));
+        var recipes = client.findRecipes(List.of("omelette"), RecipeCuisine.ANY);
 
         assertEquals(1, recipes.size());
-        assertEquals("Omelette", recipes.get(0).get("strMeal").getAsString());
+        assertEquals("Omelette", recipes.get(0).title);
         assertEquals(List.of(
                 "/1/filter.php?i=omelette",
                 "/1/search.php?s=omelette"
