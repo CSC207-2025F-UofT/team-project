@@ -46,8 +46,7 @@ public class UpdateApplicationInteractor implements UpdateApplicationInputBounda
                 pet.updatePetStatus(PetStatus.ADOPTED);
                 petDataAccess.update(pet);
             }
-        }
-        catch (RuntimeException ex) {
+        } catch (RuntimeException ex) {
             presenter.prepareFailView("Could not save the change.");
             return;
         }

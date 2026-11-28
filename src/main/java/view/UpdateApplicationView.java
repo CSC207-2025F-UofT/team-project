@@ -93,8 +93,7 @@ public class UpdateApplicationView extends JPanel implements UpdateApplicationVi
         adminNoteInputField.setText(state.getAdminNote());
         if (state.getUpdateError().isEmpty()) {
             updateErrorField.setText(" ");
-        }
-        else {
+        } else {
             updateErrorField.setText(state.getUpdateError());
         }
     }

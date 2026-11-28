@@ -9,7 +9,9 @@ public class UpdateApplicationViewModel {
 
     private final List<UpdateApplicationViewModelListener> listeners = new ArrayList<>();
 
-    public UpdateApplicationState getState() {return updateApplicationState;}
+    public UpdateApplicationState getState() {
+        return updateApplicationState;
+    }
 
     public void setState(UpdateApplicationState updateApplicationState) {
         this.updateApplicationState = updateApplicationState;
