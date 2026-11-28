@@ -31,6 +31,7 @@ public class Main {
                   .addRealizedGainsView()
                   .addSignupUseCase()
                   .addLoginUseCase()
+                  .addBuyUseCase()
                   .addLogoutUseCase()
                   .build();
           app.setVisible(true);
