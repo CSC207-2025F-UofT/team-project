@@ -1,7 +1,7 @@
-package interface_adapter.removeBook;
+package interface_adapter.remove_book;
 
-import use_case.removeBook.RemoveBookOutputBoundary;
-import use_case.removeBook.RemoveBookOutputData;
+import use_case.remove_book.RemoveBookOutputBoundary;
+import use_case.remove_book.RemoveBookOutputData;
 
 /**
  * The Presenter for the Remove Book use case.
