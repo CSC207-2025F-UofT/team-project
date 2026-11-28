@@ -37,7 +37,7 @@ public class GenerateOutfitView {
             topDropdown.addItem(color);
         }
         JComboBox<String> bottomDropdown = new JComboBox<>();
-        bottomDropdown.addItem("Choose Top!");
+        bottomDropdown.addItem("Choose Bottom!");
         for (String color : controller.availableBottoms) {
             bottomDropdown.addItem(color);
         }
@@ -55,7 +55,7 @@ public class GenerateOutfitView {
         stylePanel.setLayout(new BoxLayout(stylePanel, BoxLayout.Y_AXIS));
         JLabel styleLabel = new JLabel("Which style do you prefer to wear today?");
         JComboBox<String> styleDropdown = new JComboBox<>();
-        styleDropdown.addItem("Choose Top!");
+        styleDropdown.addItem("Choose!");
         for (String color : controller.availableStyles) {
             styleDropdown.addItem(color);
         }
