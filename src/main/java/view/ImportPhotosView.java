@@ -345,7 +345,7 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
         ImportPhotosStage stage = state.getStage();
 
         switch (stage) {
-            case INVALID_EXCLUSION, IMPORT_FAILURE, PHOTO_SAVE_FAILURE -> {
+            case INVALID_EXCLUSION, IMPORT_FAILURE, TRIP_FETCH_FAILURE, PHOTO_SAVE_FAILURE -> {
                 errorLabel.setText(state.getStageError());
                 progressCardLayout.show(progressCardPanel, SUB_CARD_ERROR);
                 setBackVisible(true);

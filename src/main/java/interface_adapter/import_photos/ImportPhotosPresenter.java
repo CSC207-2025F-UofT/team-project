@@ -46,6 +46,12 @@ public class ImportPhotosPresenter implements ImportPhotosOutputBoundary {
     }
 
     @Override
+    public void prepareTripFetchFailureView(String error) {
+        viewModel.getState().setStageAndError(ImportPhotosStage.TRIP_FETCH_FAILURE, error);
+        viewModel.firePropertyChanged();
+    }
+
+    @Override
     public void preparePhotoSavingView() {
         viewModel.getState().setStage(ImportPhotosStage.PHOTO_SAVING);
         viewModel.firePropertyChanged();
