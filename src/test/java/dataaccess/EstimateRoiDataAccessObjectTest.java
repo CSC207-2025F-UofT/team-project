@@ -52,7 +52,8 @@ class EstimateRoiDataAccessObjectTest {
 
   @Test
   void returnsClosingPricesOldestFirst() {
-    final EstimateRoiDataAccessObject dao = new EstimateRoiDataAccessObject(new FakeApi(fullYear()));
+    final EstimateRoiDataAccessObject dao =
+            new EstimateRoiDataAccessObject(new FakeApi(fullYear()));
 
     assertEquals(List.of(100.0, 110.0, 120.0), dao.getHistoricalPrices("NVDA", 1));
   }
