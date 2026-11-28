@@ -109,6 +109,19 @@ public class AppBuilder {
         filterView.setOnRecipeSelected(id -> openRecipeDetails(id, "Filter"));
         recipeDetailView.setOnBackRequested(() -> mainFrame.showView(previousBrowsePage));
 
+        JMenuBar menuBar = new JMenuBar();
+        JMenu menu = new JMenu("Navigate");
+        JMenuItem searchItem = new JMenuItem("Search");
+        JMenuItem filterItem = new JMenuItem("Filter");
+        JMenuItem favoriteItem = new JMenuItem("Favorites");
+        searchItem.addActionListener(event -> showBrowsePage("Search"));
+        filterItem.addActionListener(event -> showBrowsePage("Filter"));
+        favoriteItem.addActionListener(event -> showBrowsePage("Favorites"));
+        menu.add(searchItem);
+        menu.add(filterItem);
+        menu.add(favoriteItem);
+        menuBar.add(menu);
+        mainFrame.setJMenuBar(menuBar);
         mainFrame.showView("Search");
 
         return mainFrame;
