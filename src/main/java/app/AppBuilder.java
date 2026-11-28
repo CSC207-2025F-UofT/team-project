@@ -105,10 +105,9 @@ public class AppBuilder {
         if (searchView == null || recipeDetailView == null || filterView == null || favoritesView == null) {
             throw new IllegalStateException("All four use cases must be added before build()");
         }
-        searchView.setOnRecipeSelected(this::openRecipeDetails);
-        filterView.setOnRecipeSelected(this::openRecipeDetails);
-        favoritesView.setOnRecipeSelected(this::openRecipeDetails);
-        recipeDetailView.setOnSaveFavorite(favoriteRecipeController::save);
+        searchView.setOnRecipeSelected(id -> openRecipeDetails(id, "Search"));
+        filterView.setOnRecipeSelected(id -> openRecipeDetails(id, "Filter"));
+        recipeDetailView.setOnBackRequested(() -> mainFrame.showView(previousBrowsePage));
 
         mainFrame.showView("Search");
 
