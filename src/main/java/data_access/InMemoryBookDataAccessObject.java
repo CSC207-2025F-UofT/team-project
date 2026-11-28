@@ -28,6 +28,17 @@ public class InMemoryBookDataAccessObject implements BookSearchDataAccessInterfa
     }
 
     /**
+     * Save a book from the Search Interactor.
+     * @param results the books to store
+     */
+    public void saveSearchResults(List<Book> results) {
+        books.clear();
+        for (Book book : results) {
+            save(book);
+        }
+    }
+
+    /**
      * Returns the stored searched book with the OpenLibraryID.
      * @param openLibraryId the OpenLibraryID of the book
      * @return the stored book, or null if no book with that OpenLibraryID is stored
