@@ -1,11 +1,12 @@
 package view;
 
-import data_access.UsdaFoodClient;
 import entity.FoodItem;
 import entity.FoodPortion;
 import interface_adapter.meal_generator.MealGeneratorController;
 import interface_adapter.meal_generator.MealGeneratorViewModel;
-import use_case.meal_generator.RecipeSearchService;
+import use_case.import_food.FoodDataGateway;
+import use_case.meal_generator.RecipeCuisine;
+import use_case.meal_generator.RecipeSearchResult;
 import java.awt.GridLayout;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -39,7 +40,6 @@ import java.util.function.Supplier;
 
 public final class MealGeneratorPanel extends JPanel {
     private final Supplier<List<FoodItem>> foodCatalog;
-    private final UsdaFoodClient usda;
     private final MealGeneratorController controller;
     private final MealGeneratorViewModel viewModel;
     private final JPanel choices = new JPanel();
@@ -47,8 +47,8 @@ public final class MealGeneratorPanel extends JPanel {
     private final Set<String> ingredientIds = new HashSet<>();
     private final JLabel emptyCatalog = new JLabel("Add a food to start selecting ingredients.");
     private final JTextField calorieTarget = new JTextField(8);
-    private final JComboBox<RecipeSearchService.Cuisine> cuisineChoice =
-            new JComboBox<>(RecipeSearchService.Cuisine.values());
+    private final JComboBox<RecipeCuisine> cuisineChoice =
+            new JComboBox<>(RecipeCuisine.values());
     private final JLabel status = new JLabel(" ");
     private final TitledBorder resultBorder =
             BorderFactory.createTitledBorder("Generated portions");
@@ -73,12 +73,11 @@ public final class MealGeneratorPanel extends JPanel {
     public MealGeneratorPanel(MealGeneratorController controller,
                               MealGeneratorViewModel viewModel,
                               Supplier<List<FoodItem>> foodCatalog,
-                              UsdaFoodClient usda) {
+                              FoodDataGateway usda) {
         super(new BorderLayout(0, 12));
         this.controller = controller;
         this.viewModel = viewModel;
         this.foodCatalog = foodCatalog;
-        this.usda = usda;
         setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
         choices.setLayout(new BoxLayout(choices, BoxLayout.Y_AXIS));
@@ -154,7 +153,7 @@ public final class MealGeneratorPanel extends JPanel {
         return true;
     }
 
-    private JPanel createUsdaControls(UsdaFoodClient usda) {
+    private JPanel createUsdaControls(FoodDataGateway usda) {
         JTextField query = new JTextField(16);
         JButton search = new JButton("Search USDA");
         JComboBox<UsdaSearchResult> results = new JComboBox<>();
@@ -300,25 +299,23 @@ public final class MealGeneratorPanel extends JPanel {
             return;
         }
 
-        RecipeSearchService recipes = new RecipeSearchService(
-                System.getenv("SPOONACULAR_API_KEY"),
-                System.getenv("THEMEALDB_API_KEY"),
-                usda);
         button.setEnabled(false);
         status.setText("Finding a recipe...");
+        status.setToolTipText(null);
 
-        RecipeSearchService.Cuisine selectedCuisine =
-                (RecipeSearchService.Cuisine) cuisineChoice.getSelectedItem();
-        new SwingWorker<RecipeSearchService.Result, Void>() {
+        RecipeCuisine selectedCuisine = (RecipeCuisine) cuisineChoice.getSelectedItem();
+        new SwingWorker<Void, Void>() {
             @Override
-            protected RecipeSearchService.Result doInBackground() throws Exception {
-                return recipes.search(availableFoods, target, selectedCuisine);
+            protected Void doInBackground() throws Exception {
+                controller.searchRecipes(availableFoods, target, selectedCuisine);
+                return null;
             }
 
             @Override
             protected void done() {
                 try {
-                    showRecipe(get());
+                    get();
+                    showRecipe(viewModel.getRecipeResult());
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     status.setText("Recipe search interrupted.");
@@ -333,23 +330,26 @@ public final class MealGeneratorPanel extends JPanel {
         }.execute();
     }
 
-    private void showRecipe(RecipeSearchService.Result recipe) {
+    private void showRecipe(RecipeSearchResult recipe) {
         String title = recipe.title + " (" + recipe.source + ")";
-        if (recipe.missingIngredients) {
-            resultBorder.setTitle("Missing ingredients");
-            status.setText("Closest recipe: " + title);
-        } else if (recipe.calories == null) {
+        String summary;
+        if (recipe.calories == null) {
             resultBorder.setTitle("Original recipe amounts");
-            status.setText(title + " | Some ingredients could not be converted to grams.");
+            summary = title + " | Complete nutrition unavailable.";
         } else if (recipe.mainIngredientsOnly) {
             resultBorder.setTitle("Scaled recipe amounts");
-            status.setText(title + " | Main ingredients: " + format(recipe.calories)
-                    + " kcal. Seasonings are excluded from this total.");
+            summary = title + " | Main ingredients: " + format(recipe.calories)
+                    + " kcal. Seasonings are excluded from this total.";
         } else {
-            status.setText(title + " | Estimated total " + format(recipe.calories) + " kcal");
+            summary = title + " | Estimated total " + format(recipe.calories) + " kcal";
         }
+        if (recipe.missingIngredients) {
+            summary += " | Missing ingredients: " + String.join(", ", recipe.missingIngredientNames);
+        }
+        status.setText(summary);
+        status.setToolTipText(summary);
 
-        for (RecipeSearchService.Row row : recipe.rows) {
+        for (RecipeSearchResult.Row row : recipe.rows) {
             String amount;
             if (row.grams != null) {
                 amount = format(row.grams) + " g";

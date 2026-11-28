@@ -1,34 +1,20 @@
 package data_access;
 
-import com.sun.net.httpserver.HttpServer;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-import java.io.OutputStream;
-import java.net.InetSocketAddress;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.ArrayList;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class TheMealDbClientTest {
-    private final List<String> requests = new CopyOnWriteArrayList<>();
-    private HttpServer server;
-
-    @AfterEach
-    void stopServer() {
-        if (server != null) {
-            server.stop(0);
-        }
-    }
+    private final List<String> requests = new ArrayList<>();
 
     @Test
     void searchesSixIngredientsAndLooksUpOnlyThreeRecipes() throws Exception {
-        TheMealDbClient client = startServer(request -> {
+        TheMealDbClient client = clientReturning(request -> {
             if (request.startsWith("/1/filter.php?")) {
                 return "{\"meals\":[{\"idMeal\":\"101\"},{\"idMeal\":\"102\"},"
                         + "{\"idMeal\":\"103\"},{\"idMeal\":\"104\"}]}";
@@ -57,7 +43,7 @@ class TheMealDbClientTest {
 
     @Test
     void searchesByNameWhenIngredientFilterReturnsNoMeals() throws Exception {
-        TheMealDbClient client = startServer(request ->
+        TheMealDbClient client = clientReturning(request ->
                 request.equals("/1/search.php?s=omelette")
                         ? "{\"meals\":[{\"idMeal\":\"201\",\"strMeal\":\"Omelette\"}]}"
                         : "{\"meals\":null}");
@@ -72,23 +58,11 @@ class TheMealDbClientTest {
         ), requests);
     }
 
-    private TheMealDbClient startServer(Function<String, String> responseFor)
-            throws IOException {
-        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/", exchange -> {
-            String request = exchange.getRequestURI().toString();
+    private TheMealDbClient clientReturning(Function<String, String> responseFor) {
+        return new TheMealDbClient(null, URI.create("https://recipe.test/"), uri -> {
+            String request = uri.getRawPath() + "?" + uri.getRawQuery();
             requests.add(request);
-            byte[] body = responseFor.apply(request).getBytes(StandardCharsets.UTF_8);
-
-            exchange.getResponseHeaders().set("Content-Type", "application/json");
-            exchange.sendResponseHeaders(200, body.length);
-            try (OutputStream output = exchange.getResponseBody()) {
-                output.write(body);
-            }
+            return responseFor.apply(request);
         });
-        server.start();
-
-        URI apiRoot = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/");
-        return new TheMealDbClient(null, apiRoot);
     }
 }

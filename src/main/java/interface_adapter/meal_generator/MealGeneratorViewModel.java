@@ -1,6 +1,7 @@
 package interface_adapter.meal_generator;
 
 import entity.FoodPortion;
+import use_case.meal_generator.RecipeSearchResult;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
@@ -13,6 +14,15 @@ public final class MealGeneratorViewModel {
     private double totalCalories;
     private double targetCalories;
     private String errorMessage;
+    private RecipeSearchResult recipeResult;
+
+    public RecipeSearchResult getRecipeResult() {
+        return recipeResult;
+    }
+
+    public void setRecipeResult(RecipeSearchResult recipeResult) {
+        this.recipeResult = recipeResult;
+    }
 
     public List<FoodPortion> getPortions() {
         return portions;

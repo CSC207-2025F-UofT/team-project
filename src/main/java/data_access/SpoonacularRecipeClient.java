@@ -1,5 +1,7 @@
 package data_access;
 
+import use_case.meal_generator.SpoonacularRecipeGateway;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonElement;
@@ -14,7 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 
-public final class SpoonacularRecipeClient {
+public final class SpoonacularRecipeClient implements SpoonacularRecipeGateway {
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
             .build();
@@ -38,6 +40,7 @@ public final class SpoonacularRecipeClient {
         return get("/recipes/findByIngredients?ingredients=" + ingredients
                 + "&number=5&ranking=2&ignorePantry=false").getAsJsonArray();
     }
+    @Override
     public JsonArray findRecipes(List<String> ingredientNames, String cuisine)
             throws IOException, InterruptedException {
         if (cuisine.isEmpty()) {
@@ -55,12 +58,14 @@ public final class SpoonacularRecipeClient {
                 .getAsJsonObject().getAsJsonArray("results");
     }
 
+    @Override
     public JsonObject getRecipe(int recipeId)
             throws IOException, InterruptedException {
         return get("/recipes/" + recipeId + "/information?includeNutrition=true")
                 .getAsJsonObject();
     }
 
+    @Override
     public double toGrams(String name, double amount, String unit)
             throws IOException, InterruptedException {
         if (!Double.isFinite(amount) || amount <= 0) {
@@ -93,6 +98,7 @@ public final class SpoonacularRecipeClient {
         return grams;
     }
 
+    @Override
     public JsonArray parseIngredientNutrition(List<String> ingredientLines)
             throws IOException, InterruptedException {
         String body = "ingredientList="

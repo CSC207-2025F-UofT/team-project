@@ -2,6 +2,7 @@ package interface_adapter.meal_generator;
 
 import use_case.meal_generator.MealGeneratorOutputBoundary;
 import use_case.meal_generator.MealGeneratorOutputData;
+import use_case.meal_generator.RecipeSearchResult;
 
 public final class MealGeneratorPresenter implements MealGeneratorOutputBoundary {
     private final MealGeneratorViewModel viewModel;
@@ -14,6 +15,11 @@ public final class MealGeneratorPresenter implements MealGeneratorOutputBoundary
     public void prepareSuccessView(MealGeneratorOutputData outputData) {
         viewModel.setSuccessResult(outputData.getPortions(),
                 outputData.getTotalCalories(), outputData.getTargetCalories());
+    }
+
+    @Override
+    public void prepareRecipeView(RecipeSearchResult result) {
+        viewModel.setRecipeResult(result);
     }
 
     @Override

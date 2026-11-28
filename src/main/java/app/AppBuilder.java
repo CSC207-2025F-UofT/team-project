@@ -4,8 +4,9 @@ import data_access.InMemoryFoodDataAccessObject;
 import data_access.InMemoryMealPlanDataAccessObject;
 import interface_adapter.add_food.AddFoodController;
 import interface_adapter.add_food.AddFoodPresenter;
-import use_case.meal_generator.MealGenerator.GeneratedMeal;
 import data_access.UsdaFoodClient;
+import data_access.SpoonacularRecipeClient;
+import data_access.TheMealDbClient;
 import interface_adapter.add_food.AddFoodViewModel;
 import interface_adapter.meal_planning.AddPlannedMealController;
 import interface_adapter.meal_planning.AddPlannedMealPresenter;
@@ -23,6 +24,8 @@ import use_case.meal_generator.MealGenerator;
 import use_case.meal_generator.MealGeneratorInputBoundary;
 import use_case.meal_generator.MealGeneratorInteractor;
 import use_case.meal_generator.MealGeneratorOutputBoundary;
+import use_case.meal_generator.RecipeSearchService;
+import use_case.meal_generator.SpoonacularRecipeGateway;
 import use_case.add_food.AddFoodInputBoundary;
 import use_case.add_food.AddFoodInteractor;
 import use_case.add_food.AddFoodOutputBoundary;
@@ -80,16 +83,20 @@ public class AppBuilder {
     public MealGeneratorPanel buildMealGeneratorView() {
         MealGeneratorViewModel viewModel = new MealGeneratorViewModel();
         MealGeneratorOutputBoundary presenter = new MealGeneratorPresenter(viewModel);
-        MealGeneratorInputBoundary interactor =
-                new MealGeneratorInteractor(new MealGenerator(), presenter);
-        MealGeneratorController controller = new MealGeneratorController(interactor);
-
         String apiKey = System.getenv("USDA_API_KEY");
         if (apiKey == null || apiKey.isBlank()) {
             apiKey = "DEMO_KEY";
         }
 
         UsdaFoodClient usda = new UsdaFoodClient(apiKey.strip());
+        String spoonacularKey = System.getenv("SPOONACULAR_API_KEY");
+        SpoonacularRecipeGateway spoonacular = spoonacularKey == null || spoonacularKey.isBlank()
+                ? null : new SpoonacularRecipeClient(spoonacularKey);
+        RecipeSearchService recipeSearch = new RecipeSearchService(spoonacular,
+                new TheMealDbClient(System.getenv("THEMEALDB_API_KEY")), usda);
+        MealGeneratorInputBoundary interactor =
+                new MealGeneratorInteractor(new MealGenerator(), presenter, recipeSearch);
+        MealGeneratorController controller = new MealGeneratorController(interactor);
         return new MealGeneratorPanel(controller, viewModel, foodDataAccess::getAllFoods, usda);
     }
 

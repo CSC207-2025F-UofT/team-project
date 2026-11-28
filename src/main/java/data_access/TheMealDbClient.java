@@ -1,5 +1,7 @@
 package data_access;
 
+import use_case.meal_generator.TheMealDbRecipeGateway;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -19,23 +21,28 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public final class TheMealDbClient {
+public final class TheMealDbClient implements TheMealDbRecipeGateway {
     private static final int MAX_SEARCH_TERMS = 6;
     private static final int MAX_LOOKUPS = 3;
-    private final HttpClient http = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(4)).build();
     private final String baseUrl;
+    private final ResponseBody responseBody;
 
-    public TheMealDbClient(String apiKey) {
-        this(apiKey, URI.create("https://www.themealdb.com/api/json/v1/"));
+    @FunctionalInterface
+    interface ResponseBody {
+        String get(URI uri) throws IOException, InterruptedException;
     }
 
-    TheMealDbClient(String apiKey, URI apiRoot) {
+    public TheMealDbClient(String apiKey) {
+        this(apiKey, URI.create("https://www.themealdb.com/api/json/v1/"), httpResponseBody());
+    }
+
+    TheMealDbClient(String apiKey, URI apiRoot, ResponseBody responseBody) {
         String key = apiKey == null || apiKey.isBlank() ? "1" : apiKey.strip();
         if (!key.matches("[A-Za-z0-9_-]+")) {
             throw new IllegalArgumentException("Invalid TheMealDB API key format.");
         }
         baseUrl = apiRoot.resolve(key + "/").toString();
+        this.responseBody = responseBody;
     }
 
     public List<JsonObject> findRecipes(List<String> terms)
@@ -43,6 +50,7 @@ public final class TheMealDbClient {
         return findRecipes(terms, List.of());
     }
 
+    @Override
     public List<JsonObject> findRecipes(List<String> terms, List<String> areas)
             throws IOException, InterruptedException {
         Set<String> allowedIds = new HashSet<>();
@@ -62,9 +70,7 @@ public final class TheMealDbClient {
             for (JsonElement entry : filtered) {
                 String id = entry.getAsJsonObject().get("idMeal").getAsString();
                 if (areas.isEmpty() || allowedIds.contains(id)) {
-                    if (areas.isEmpty() || allowedIds.contains(id)) {
-                        ingredientMatches.merge(id, 1, Integer::sum);
-                    }
+                    ingredientMatches.merge(id, 1, Integer::sum);
                 }
             }
 
@@ -97,13 +103,22 @@ public final class TheMealDbClient {
 
     private JsonArray request(String path, String value) throws IOException, InterruptedException {
         URI uri = URI.create(baseUrl + path + URLEncoder.encode(value, StandardCharsets.UTF_8));
-        HttpRequest request = HttpRequest.newBuilder(uri)
-                .timeout(Duration.ofSeconds(5)).GET().build();
-        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() != 200) {
-            throw new IOException("TheMealDB returned HTTP " + response.statusCode());
-        }
-        JsonElement meals = JsonParser.parseString(response.body()).getAsJsonObject().get("meals");
+        JsonElement meals = JsonParser.parseString(responseBody.get(uri))
+                .getAsJsonObject().get("meals");
         return meals == null || meals.isJsonNull() ? new JsonArray() : meals.getAsJsonArray();
+    }
+
+    private static ResponseBody httpResponseBody() {
+        HttpClient http = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(4)).build();
+        return uri -> {
+            HttpRequest request = HttpRequest.newBuilder(uri)
+                    .timeout(Duration.ofSeconds(5)).GET().build();
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                throw new IOException("TheMealDB returned HTTP " + response.statusCode());
+            }
+            return response.body();
+        };
     }
 }

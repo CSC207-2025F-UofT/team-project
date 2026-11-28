@@ -2,8 +2,6 @@ package use_case.meal_generator;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import data_access.SpoonacularRecipeClient;
-import data_access.TheMealDbClient;
 import entity.FoodItem;
 import com.google.gson.JsonArray;
 import java.io.IOException;
@@ -14,6 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
@@ -23,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import use_case.import_food.FoodDataGateway;
+import use_case.meal_generator.RecipeSearchResult.Row;
 
 public final class RecipeSearchService {
     private static final Pattern MASS = Pattern.compile(
@@ -31,40 +31,35 @@ public final class RecipeSearchService {
     private static final String SPOONACULAR = "Spoonacular";
     private static final String THE_MEAL_DB = "TheMealDB";
 
-    private final SpoonacularRecipeClient spoonacular;
-    private final String mealDbKey;
-
+    private final SpoonacularRecipeGateway spoonacular;
+    private final TheMealDbRecipeGateway mealDb;
     private final FoodDataGateway nutritionGateway;
 
-    public RecipeSearchService(String spoonacularKey, String mealDbKey) {
-        this(spoonacularKey, mealDbKey, null);
-    }
-
-    public RecipeSearchService(String spoonacularKey, String mealDbKey,
+    public RecipeSearchService(SpoonacularRecipeGateway spoonacular,
+                               TheMealDbRecipeGateway mealDb,
                                FoodDataGateway nutritionGateway) {
-        spoonacular = spoonacularKey == null || spoonacularKey.isBlank()
-                ? null : new SpoonacularRecipeClient(spoonacularKey);
-        this.mealDbKey = mealDbKey;
+        this.spoonacular = spoonacular;
+        this.mealDb = Objects.requireNonNull(mealDb);
         this.nutritionGateway = nutritionGateway;
     }
 
-    public Result search(List<FoodItem> foods, double targetCalories)
+    public RecipeSearchResult search(List<FoodItem> foods, double targetCalories)
             throws IOException, InterruptedException {
-        return search(foods, targetCalories, Cuisine.ANY);
+        return search(foods, targetCalories, RecipeCuisine.ANY);
     }
 
-    public Result search(List<FoodItem> foods, double targetCalories, Cuisine cuisine)
+    public RecipeSearchResult search(List<FoodItem> foods, double targetCalories, RecipeCuisine cuisine)
             throws IOException, InterruptedException {
-        if (cuisine != Cuisine.ANY) {
-            Result preferred = searchOnce(foods, targetCalories, cuisine);
+        if (cuisine != RecipeCuisine.ANY) {
+            RecipeSearchResult preferred = searchOnce(foods, targetCalories, cuisine);
             if (preferred != null) {
                 return preferred;
             }
         }
-        return searchOnce(foods, targetCalories, Cuisine.ANY);
+        return searchOnce(foods, targetCalories, RecipeCuisine.ANY);
     }
 
-    private Result searchOnce(List<FoodItem> foods, double targetCalories, Cuisine cuisine)
+    private RecipeSearchResult searchOnce(List<FoodItem> foods, double targetCalories, RecipeCuisine cuisine)
             throws IOException, InterruptedException {
         Map<String, FoodItem> available = new LinkedHashMap<>();
         for (FoodItem food : foods) {
@@ -81,7 +76,7 @@ public final class RecipeSearchService {
         collect(spoonSearch, SPOONACULAR, candidates, errors);
         collect(mealDbSearch, THE_MEAL_DB, candidates, errors);
         if (candidates.isEmpty()) {
-            if (cuisine != Cuisine.ANY) {
+            if (cuisine != RecipeCuisine.ANY) {
                 return null;
             }
             String details = errors.isEmpty() ? "" : " " + String.join(" ", errors);
@@ -94,7 +89,7 @@ public final class RecipeSearchService {
                 .thenComparingInt(recipe -> recipe.missing.size()));
         for (Candidate candidate : candidates) {
             if (THE_MEAL_DB.equals(candidate.source) && candidate.used == available.size()) {
-                Result result = scaleMainIngredients(candidate, targetCalories);
+                RecipeSearchResult result = scaleMainIngredients(candidate, targetCalories);
                 if (result.calories != null) {
                     return result;
                 }
@@ -102,7 +97,7 @@ public final class RecipeSearchService {
         }
         for (Candidate candidate : candidates) {
             try {
-                Result result = THE_MEAL_DB.equals(candidate.source)
+                RecipeSearchResult result = THE_MEAL_DB.equals(candidate.source)
                         ? scaleMainIngredients(candidate, targetCalories)
                         : scaleSpoonacular(candidate, targetCalories);
                 if (result.calories != null) {
@@ -117,7 +112,7 @@ public final class RecipeSearchService {
             }
         }
 
-        if (cuisine != Cuisine.ANY) {
+        if (cuisine != RecipeCuisine.ANY) {
             return null;
         }
 
@@ -130,7 +125,7 @@ public final class RecipeSearchService {
         throw new IOException("Found recipes, but could not calculate their nutrition.");
     }
 
-    private Result scaleMainIngredients(Candidate candidate, double target)
+    private RecipeSearchResult scaleMainIngredients(Candidate candidate, double target)
             throws InterruptedException {
         List<Row> originalRows = new ArrayList<>();
         List<String> missingLines = new ArrayList<>();
@@ -202,7 +197,7 @@ public final class RecipeSearchService {
         }
 
         if (!allMainAmountsKnown || !Double.isFinite(mainTotal) || mainTotal <= 0) {
-            return new Result(candidate, originalRows, null);
+            return result(candidate, originalRows, null);
         }
 
         double factor = target / mainTotal;
@@ -222,7 +217,7 @@ public final class RecipeSearchService {
             scaledRows.add(new Row(row.ingredient, grams, kcal, measure));
         }
 
-        return new Result(candidate, scaledRows, scaledMainTotal, true);
+        return result(candidate, scaledRows, scaledMainTotal, true);
     }
 
     private Map<String, JsonObject> estimateRecipePortions(List<String> lines)
@@ -324,7 +319,7 @@ public final class RecipeSearchService {
         }
     }
 
-    private List<Candidate> fromSpoonacular(List<String> terms, Cuisine cuisine)
+    private List<Candidate> fromSpoonacular(List<String> terms, RecipeCuisine cuisine)
             throws IOException, InterruptedException {
         List<Candidate> candidates = new ArrayList<>();
         for (JsonElement element : spoonacular.findRecipes(terms, cuisine.spoonacularCuisine)) {
@@ -343,10 +338,10 @@ public final class RecipeSearchService {
     }
 
     private List<Candidate> fromTheMealDb(
-            Map<String, FoodItem> available, List<String> terms, Cuisine cuisine)
+            Map<String, FoodItem> available, List<String> terms, RecipeCuisine cuisine)
             throws IOException, InterruptedException {
         List<Candidate> candidates = new ArrayList<>();
-        for (JsonObject meal : new TheMealDbClient(mealDbKey).findRecipes(terms, cuisine.mealDbAreas)) {
+        for (JsonObject meal : mealDb.findRecipes(terms, cuisine.mealDbAreas)) {
             List<MeasuredIngredient> ingredients = new ArrayList<>();
             Set<String> missing = new LinkedHashSet<>();
             Set<String> used = new LinkedHashSet<>();
@@ -372,7 +367,7 @@ public final class RecipeSearchService {
         return candidates;
     }
 
-    private Result scaleSpoonacular(Candidate candidate, double target)
+    private RecipeSearchResult scaleSpoonacular(Candidate candidate, double target)
             throws IOException, InterruptedException {
         JsonObject recipe = spoonacular.getRecipe(candidate.id);
         JsonObject nutrition = recipe.getAsJsonObject("nutrition");
@@ -428,7 +423,7 @@ public final class RecipeSearchService {
             rows.add(new Row(text(ingredient, "name"), grams, scaledCalories, ""));
         }
 
-        return new Result(candidate, rows, target);
+        return result(candidate, rows, target);
     }
 
     private static Map<Integer, Double> ingredientCaloriesPerServing(JsonObject nutrition) {
@@ -469,7 +464,7 @@ public final class RecipeSearchService {
         return null;
     }
 
-    private Result scaleTheMealDb(Candidate candidate, double target)
+    private RecipeSearchResult scaleTheMealDb(Candidate candidate, double target)
             throws IOException, InterruptedException {
         List<Double> weights = new ArrayList<>();
         List<String> lookupLines = new ArrayList<>();
@@ -478,7 +473,7 @@ public final class RecipeSearchService {
         for (MeasuredIngredient ingredient : candidate.ingredients) {
             double grams = mealDbGrams(ingredient);
             if (!Double.isFinite(grams) || grams <= 0) {
-                return new Result(candidate, List.of(), null);
+                return result(candidate, List.of(), null);
             }
             weights.add(grams);
 
@@ -494,7 +489,7 @@ public final class RecipeSearchService {
         Map<String, Double> fetchedCalories = new LinkedHashMap<>();
         if (!lookupLines.isEmpty()) {
             if (spoonacular == null) {
-                return new Result(candidate, List.of(), null);
+                return result(candidate, List.of(), null);
             }
             fetchedCalories = fetchIngredientCalories(lookupLines);
         }
@@ -512,14 +507,14 @@ public final class RecipeSearchService {
             }
 
             if (kcal == null || !Double.isFinite(kcal) || kcal < 0) {
-                return new Result(candidate, List.of(), null);
+                return result(candidate, List.of(), null);
             }
             originalCalories.add(kcal);
             originalTotal += kcal;
         }
 
         if (!Double.isFinite(originalTotal) || originalTotal <= 0) {
-            return new Result(candidate, List.of(), null);
+            return result(candidate, List.of(), null);
         }
 
         double factor = target / originalTotal;
@@ -529,13 +524,13 @@ public final class RecipeSearchService {
             double grams = weights.get(i) * factor;
             double kcal = originalCalories.get(i) * factor;
             if (!Double.isFinite(grams) || grams <= 0 || !Double.isFinite(kcal)) {
-                return new Result(candidate, List.of(), null);
+                return result(candidate, List.of(), null);
             }
 
             rows.add(new Row(candidate.ingredients.get(i).name, grams, kcal, ""));
             total += kcal;
         }
-        return new Result(candidate, rows, total);
+        return result(candidate, rows, total);
     }
 
     private Map<String, Double> fetchIngredientCalories(List<String> lines)
@@ -766,65 +761,13 @@ public final class RecipeSearchService {
         }
     }
 
-    public static final class Result {
-        public final String source;
-        public final String title;
-        public final boolean missingIngredients;
-        public final List<Row> rows;
-        public final Double calories;
-
-        public final boolean mainIngredientsOnly;
-
-        private Result(Candidate candidate, List<Row> rows, Double calories) {
-            this(candidate, rows, calories, false);
-        }
-
-        private Result(Candidate candidate, List<Row> rows, Double calories,
-                       boolean mainIngredientsOnly) {
-            this.source = candidate.source;
-            this.title = candidate.title;
-            this.missingIngredients = false;
-            this.rows = List.copyOf(rows);
-            this.calories = calories;
-            this.mainIngredientsOnly = mainIngredientsOnly;
-        }
+    private static RecipeSearchResult result(Candidate candidate, List<Row> rows, Double calories) {
+        return result(candidate, rows, calories, false);
     }
 
-    public enum Cuisine {
-        ANY("All cuisines", ""),
-        CHINESE("Chinese", "Chinese", "Chinese"),
-        JAPANESE("Japanese", "Japanese", "Japanese"),
-        WESTERN("Western", "American,British,French,Italian,Spanish",
-                "American", "British", "French", "Italian", "Spanish"),
-        THAI("Thai", "Thai", "Thai");
-
-        private final String label;
-        private final String spoonacularCuisine;
-        private final List<String> mealDbAreas;
-
-        Cuisine(String label, String spoonacularCuisine, String... mealDbAreas) {
-            this.label = label;
-            this.spoonacularCuisine = spoonacularCuisine;
-            this.mealDbAreas = List.of(mealDbAreas);
-        }
-
-        @Override
-        public String toString() {
-            return label;
-        }
-    }
-
-    public static final class Row {
-        public final String ingredient;
-        public final Double grams;
-        public final Double calories;
-        public final String originalMeasure;
-
-        private Row(String ingredient, Double grams, Double calories, String originalMeasure) {
-            this.ingredient = ingredient;
-            this.grams = grams;
-            this.calories = calories;
-            this.originalMeasure = originalMeasure;
-        }
+    private static RecipeSearchResult result(Candidate candidate, List<Row> rows, Double calories,
+                                             boolean mainIngredientsOnly) {
+        return new RecipeSearchResult(candidate.source, candidate.title, candidate.missing,
+                rows, calories, mainIngredientsOnly);
     }
 }
