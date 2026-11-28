@@ -90,24 +90,30 @@ Users can search for recipes, view recipe details, filter results, and save reci
 **Goal:** Allow users to filter recipes by category or dietary preference to find recipes that match their needs.
 
 **Preconditions:**
-- The user is on the recipe search or browsing page.
-- Recipe data and available filtering options can be accessed.
+- The user has opened the Filter Recipes page.
+- The system can access recipe data and available filtering options.
 
-**app.Main Success Scenario:**
-1. The user selects a category or dietary preference from the available filter options.
-2. The system receives the selected filter criteria.
-3. The system retrieves recipe data from TheMealDB API and applies the selected filters.
-4. The system displays a list of recipes that match the selected criteria.
-5. The user can select a recipe to view its details.
+**Main Success Scenario:**
+1. The user selects a recipe category, a dietary preference, or both from the available filter options.
+2. The user clicks the "Apply Filters" button.
+3. The system receives the selected filtering criteria.
+4. The system retrieves candidate recipes from TheMealDB API.
+5. The system applies the selected filtering criteria to the retrieved recipes.
+6. The system displays a list of matching recipes, including their names, categories, and images.
+7. The user can select a recipe to view its details.
 
 **Alternative Scenarios:**
+- If the user applies filters without selecting a category or dietary preference, the system prompts the user to select at least one filtering criterion.
 - If no recipes match the selected filters, the system displays a message indicating that no matching recipes were found.
 - If the API request fails, the user is informed that the filtered recipes could not be loaded.
-- If the user clears the filters, the system displays the unfiltered recipe results.
+- If the user clicks the "Clear" button, the system resets the category to "Any Category" and the dietary preference to "ANY", clears the currently displayed results, and prompts the user to select new filtering criteria.
 
 **Postconditions:**
-- The user can view recipes that match the selected category or dietary preference.
-- The user can modify or clear the filters to explore other recipes.
+- If filtering succeeds, the matching recipes are displayed to the user.
+- The user can select a displayed recipe to view its details.
+- The user can modify the filtering criteria and apply new filters.
+- The user can clear the current filters and start a new filtering operation.
+
 
 4. As a cook, I want to save recipes to my favorites so that I can easily find them again later.(Isabella)
 ## Use Case 4: Manage Favorite Recipes
