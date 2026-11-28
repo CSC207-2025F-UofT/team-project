@@ -2,6 +2,7 @@ package interface_adapter.update_application_status;
 
 import entity.ApplicationStatus;
 
+/** The state for the update application status view model. */
 public final class UpdateApplicationState {
     private ApplicationStatus newStatus;
     private String adminNote = "";

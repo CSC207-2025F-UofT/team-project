@@ -5,11 +5,13 @@ import interface_adapter.review_applications.ReviewApplicationsViewModel;
 import use_case.update_application_status.UpdateApplicationOutputBoundary;
 import use_case.update_application_status.UpdateApplicationOutputData;
 
+/** Presenter for the update application status use case. */
 public class UpdateApplicationPresenter implements UpdateApplicationOutputBoundary {
     private final UpdateApplicationViewModel updateApplicationViewModel;
     private final ReviewApplicationsViewModel reviewApplicationsViewModel;
     private final ViewManagerModel viewManagerModel;
 
+    /** Creates a presenter that updates the update and review application views. */
     public UpdateApplicationPresenter(UpdateApplicationViewModel updateApplicationViewModel,
                                       ViewManagerModel viewManagerModel,
                                       ReviewApplicationsViewModel reviewApplicationsViewModel) {

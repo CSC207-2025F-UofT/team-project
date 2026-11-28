@@ -16,6 +16,7 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
 
+/** The view where an admin changes an application's status. */
 public class UpdateApplicationView extends JPanel implements UpdateApplicationViewModelListener {
     private  UpdateApplicationController updateApplicationController;
     private final UpdateApplicationViewModel updateApplicationViewModel;
@@ -28,6 +29,7 @@ public class UpdateApplicationView extends JPanel implements UpdateApplicationVi
     private final JLabel updateErrorField = new JLabel();
 
 
+    /** Creates the view and registers it with the view model. */
     public UpdateApplicationView(UpdateApplicationViewModel updateApplicationViewModel) {
         this.updateApplicationViewModel = updateApplicationViewModel;
         this.updateApplicationViewModel.addListener(this);

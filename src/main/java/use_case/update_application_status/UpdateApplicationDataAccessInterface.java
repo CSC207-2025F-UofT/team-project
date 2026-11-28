@@ -4,7 +4,9 @@ import java.util.List;
 
 import entity.Application;
 
+/** Data access the update application use case needs for applications. */
 public interface UpdateApplicationDataAccessInterface {
+    /** Returns the application with the given id, or null if there is none. */
     Application getApplicationById(String applicationId);
 
     /**
@@ -14,5 +16,6 @@ public interface UpdateApplicationDataAccessInterface {
      */
     List<Application> getApplicationsByPet(String petId);
 
+    /** Saves the application, replacing any older copy. */
     void save(Application application);
 }
