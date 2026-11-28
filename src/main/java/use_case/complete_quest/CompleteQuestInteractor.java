@@ -90,10 +90,7 @@ public class CompleteQuestInteractor implements CompleteQuestInputBoundary {
         int expGained = sideQuest.getExp();
 
         userQuest.complete(now);
-        // User.addExp rejects 0, but a side quest is allowed to be worth 0 EXP.
-        if (expGained > 0) {
-            user.addExp(expGained);
-        }
+        user.addExp(expGained);   // SideQuest EXP is always 20 to 100
 
         userQuestData.saveUserQuest(userQuest);
         userData.saveUser(user);

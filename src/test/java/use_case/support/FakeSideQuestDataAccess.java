@@ -30,9 +30,27 @@ public class FakeSideQuestDataAccess implements
         quests.put(questId, quest);
     }
 
-    /** A valid side quest with the given name and EXP. */
+    /**
+     * A valid side quest with the given name and EXP. SideQuest works out EXP
+     * from the expected time, so only 20, 40, 60 and 100 are possible.
+     */
     public static SideQuest quest(String name, int exp) {
-        return new SideQuest(name, name, "indoor", "free", "under_30_minutes", exp,
-                new Location(43.66, -79.39), List.of("food"));
+        return new SideQuest(name, name, "indoor", "free", expectedTimeFor(exp), "not started",
+                new Location(43.66, -79.39), List.of("food"), false, SideQuest.DEFAULT_QUEST);
+    }
+
+    private static String expectedTimeFor(int exp) {
+        switch (exp) {
+            case 20:
+                return "under_10_minutes";
+            case 40:
+                return "under_30_minutes";
+            case 60:
+                return "under_60_minutes";
+            case 100:
+                return "over_60_minutes";
+            default:
+                throw new IllegalArgumentException("SideQuest EXP must be 20, 40, 60 or 100");
+        }
     }
 }

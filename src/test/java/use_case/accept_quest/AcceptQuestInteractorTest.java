@@ -25,7 +25,7 @@ class AcceptQuestInteractorTest {
         userQuestData = new InMemoryUserQuestDataAccessObject();
         sideQuestData = new FakeSideQuestDataAccess();
         presenter = new FakePresenter();
-        sideQuestData.add("q1", FakeSideQuestDataAccess.quest("Try pho", 50));
+        sideQuestData.add("q1", FakeSideQuestDataAccess.quest("Try pho", 40));
     }
 
     private void run(String questId) {

@@ -23,8 +23,8 @@ class ViewDashboardInteractorTest {
         userQuestData = new InMemoryUserQuestDataAccessObject();
         sideQuestData = new FakeSideQuestDataAccess();
         presenter = new FakePresenter();
-        sideQuestData.add("pho", FakeSideQuestDataAccess.quest("Try pho", 50));
-        sideQuestData.add("park", FakeSideQuestDataAccess.quest("Visit a park", 25));
+        sideQuestData.add("pho", FakeSideQuestDataAccess.quest("Try pho", 40));
+        sideQuestData.add("park", FakeSideQuestDataAccess.quest("Visit a park", 20));
         sideQuestData.add("museum", FakeSideQuestDataAccess.quest("Visit the ROM", 100));
         sideQuestData.add("climb", FakeSideQuestDataAccess.quest("Try bouldering", 100));
     }
@@ -66,14 +66,14 @@ class ViewDashboardInteractorTest {
         QuestRow newest = out.getCompleted().get(0);
         assertEquals("park", newest.getQuestId());
         assertEquals("Visit a park", newest.getName());
-        assertEquals(25, newest.getExp());
+        assertEquals(20, newest.getExp());
         assertEquals(T.plusHours(3), newest.getDate());
         assertEquals("pho", out.getCompleted().get(1).getQuestId());
 
         assertEquals(1, out.getCancelled().size());
         assertEquals("museum", out.getCancelled().get(0).getQuestId());
 
-        assertEquals(75, out.getTotalExpEarned());   // cancelled quests earn nothing
+        assertEquals(60, out.getTotalExpEarned());   // cancelled quests earn nothing
     }
 
     @Test

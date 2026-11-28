@@ -32,7 +32,7 @@ class CompleteQuestInteractorTest {
         presenter = new FakePresenter();
 
         userData.saveUser(new User("daniel", null, 90, "pw"));   // 10 EXP from level 2
-        sideQuestData.add("q1", FakeSideQuestDataAccess.quest("Try pho", 50));
+        sideQuestData.add("q1", FakeSideQuestDataAccess.quest("Try pho", 40));
         userQuestData.saveUserQuest(new UserQuest("daniel", "q1", ACCEPTED));
     }
 
@@ -54,14 +54,14 @@ class CompleteQuestInteractorTest {
         CompleteQuestOutputData out = presenter.success;
         assertEquals("q1", out.getQuestId());
         assertEquals("Try pho", out.getQuestName());
-        assertEquals(50, out.getExpGained());
-        assertEquals(140, out.getNewTotalExp());
+        assertEquals(40, out.getExpGained());
+        assertEquals(130, out.getNewTotalExp());
         assertEquals(2, out.getNewLevel());
         assertTrue(out.isLeveledUp());
         assertEquals("q1", presenter.journalPromptFor);
 
         assertEquals(QuestStatus.COMPLETED, userQuestData.getUserQuest("daniel", "q1").getStatus());
-        assertEquals(140, userData.getUser("daniel").getExp());
+        assertEquals(130, userData.getUser("daniel").getExp());
     }
 
     @Test
@@ -71,14 +71,6 @@ class CompleteQuestInteractorTest {
         assertFalse(presenter.success.isLeveledUp());
     }
 
-    @Test
-    void zeroExpQuestCompletesWithoutCrashing() {
-        sideQuestData.add("free", FakeSideQuestDataAccess.quest("Free walk", 0));
-        userQuestData.saveUserQuest(new UserQuest("daniel", "free", ACCEPTED));
-        run(ACCEPTED.plusMinutes(30), "free");
-        assertEquals(0, presenter.success.getExpGained());
-        assertEquals(90, userData.getUser("daniel").getExp());
-    }
 
     @Test
     void failsIfUserNotFound() {
