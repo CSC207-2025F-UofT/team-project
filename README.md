@@ -117,6 +117,8 @@
 
 **Extensions:**
 - **3a.** Invalid PIN format: the system requests a valid four-digit PIN without saving the invalid value.
+- **3b.** If a PIN has already been set, the caregiver may reset it by entering the correct current PIN and a valid
+    new PIN. Invalid input leaves the saved PIN unchanged.
 
 **Access rule:** An incorrect PIN denies entry; the user can return to the child interface.
 
@@ -296,8 +298,6 @@ Run the unit tests from the repository root:
 ```bash
 mvn clean test
 ```
-
-The current GUI lets the child build a request from the board's pictograms (UC1) and lets the caregiver view sample history (UC4). Help/Stop/Break, speech and PIN access are prototypes; customization/search and suggestion screens are still on feature branches.
 
 ## Notes
 
