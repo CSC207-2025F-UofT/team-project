@@ -1,6 +1,7 @@
 package app;
 
 import data_access.pantry_access.PantryDataAccessObject;
+import entity.PantryEvent;
 import entity.PantryItemFactory;
 import interface_adapter.add_item.AddItemController;
 import interface_adapter.add_item.AddItemPresenter;
@@ -8,6 +9,7 @@ import interface_adapter.add_item.AddItemViewModel;
 import interface_adapter.dashboard.DashboardViewModel;
 import interface_adapter.load_pantry.LoadPantryController;
 import interface_adapter.load_pantry.LoadPantryPresenter;
+import use_case.HistoryDataAccessInterface;
 import use_case.PantryDataAccessInterface;
 import use_case.add_item.AddItemInteractor;
 import use_case.load_pantry.LoadPantryInteractor;
@@ -25,6 +27,8 @@ import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.time.LocalDate;
+import java.util.List;
 
 public class AppBuilder {
     private static final String SHOPPING_LISTS = "shopping lists";
@@ -35,6 +39,20 @@ public class AppBuilder {
     private final JPanel cardPanel = new JPanel(cardLayout);
     private final PantryItemFactory pantryItemFactory = new PantryItemFactory();
     private final PantryDataAccessInterface pantryDataAccessObject;
+    private final HistoryDataAccessInterface historyDataAccessObject =
+            // NOTE THIS IS A PLACEHOLDER FOR RIGHT NOW
+            // THIS SHOULD BE CHANGED TO NEW HistoryDataAccessObject WHEN CAYDEN HAS HIS IMPLEMENTATION
+            new HistoryDataAccessInterface() {
+                @Override
+                public void record(PantryEvent event) {
+                    // Placeholder until the history DAO is available.
+                }
+
+                @Override
+                public List<PantryEvent> getEvents(LocalDate from, LocalDate to) {
+                    return List.of();
+                }
+            };
 
     private DashboardViewModel dashboardViewModel;
     private DashboardView dashboardView;
@@ -67,8 +85,8 @@ public class AppBuilder {
 
         final AddItemPresenter presenter =
                 new AddItemPresenter(addItemViewModel, loadPantryController::execute);
-        final AddItemInteractor interactor =
-                new AddItemInteractor(pantryDataAccessObject, presenter, pantryItemFactory);
+        final AddItemInteractor interactor = new AddItemInteractor(
+                pantryDataAccessObject, presenter, pantryItemFactory, historyDataAccessObject);
         addItemController = new AddItemController(interactor);
         return this;
     }
