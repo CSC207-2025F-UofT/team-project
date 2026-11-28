@@ -30,7 +30,7 @@ public class FlashcardStudyingView extends JPanel implements ActionListener, Fla
     private final JButton knewItButton;
     private final JButton stillLearningButton;
     private final JButton flipButton;
-    private final JLabel errorMessage;
+    private final JTextArea errorMessage;
     private Image backgroundImage;
     private ImageIcon catBox;
 
@@ -118,11 +118,14 @@ public class FlashcardStudyingView extends JPanel implements ActionListener, Fla
         displayText.setBorder(border);
         this.add(displayText);
 
-        errorMessage = new JLabel("");
-        errorMessage.setBounds(10,10,300,35);
-        errorMessage.setFont(FontManager.getWinkle(20f));
+        errorMessage = new JTextArea("");
+        errorMessage.setLineWrap(true);
+        errorMessage.setWrapStyleWord(true);
+        errorMessage.setOpaque(false);
+        errorMessage.setBackground(new Color(0, 0, 0, 0));
+        errorMessage.setBounds(10,10,300,70);
+        errorMessage.setFont(FontManager.getWinkle(40f));
         this.add(errorMessage);
-
 
 
 
@@ -133,18 +136,13 @@ public class FlashcardStudyingView extends JPanel implements ActionListener, Fla
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        // FIX ALL THIS STUFF
         if (e.getSource() == startButton) {
             System.out.println("Click " + e.getActionCommand());
-//            final FlashcardStudyingState currentState = viewModel.getState();
-//            currentState.setText(deckTitle.getText());
-//            viewModel.setState(currentState);
             controller.execute("Start", deckTitle.getText());
         }
 
         if (e.getSource() == flipButton) {
             System.out.println("Click " + e.getActionCommand());
-            final FlashcardStudyingState currentState = viewModel.getState();
             controller.execute("Flip");
         }
         else if (e.getSource() == knewItButton) {
@@ -160,10 +158,10 @@ public class FlashcardStudyingView extends JPanel implements ActionListener, Fla
 
     @Override
     public void stateChanged() {
-//        deckTitle.setText(viewModel.getState().get);
+        title.setText(viewModel.getState().getTitle());
         displayText.setText(viewModel.getState().getText());
         errorMessage.setText(viewModel.getState().getError());
-        title.setText(viewModel.getState().getDeckTitle());
+        deckTitle.setText(viewModel.getState().getDeckTitle());
     }
 
     public void setController(FlashcardStudyingController controller) {
