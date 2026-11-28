@@ -1,6 +1,5 @@
 package app;
-import java.nio.file.Paths;
-import javax.swing.JFrame;
+import javax.swing.*;
 
 //Access interfaces
 import use_case.recipe.*;
