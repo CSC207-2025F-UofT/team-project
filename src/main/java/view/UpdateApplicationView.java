@@ -6,8 +6,15 @@ import interface_adapter.update_application_status.UpdateApplicationState;
 import interface_adapter.update_application_status.UpdateApplicationViewModel;
 import interface_adapter.update_application_status.UpdateApplicationViewModelListener;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
 
 public class UpdateApplicationView extends JPanel implements UpdateApplicationViewModelListener {
     private  UpdateApplicationController updateApplicationController;
