@@ -113,6 +113,19 @@ public class AppBuilder {
         mainFrame.showView("Search");
 
         return mainFrame;
+
+
+
+        }
+        private void showBrowsePage(String name){
+        previousBrowsePage = name;
+        mainFrame.showView(name);
+        }
+        private void openRecipeDetails(String recipeID, String sourcePage){
+        previousBrowsePage = sourcePage;
+        viewRecipeController.execute(recipeID);
+        mainFrame.showView("Details");
+        }
     }
 
     private void openRecipeDetails(String recipeID){
