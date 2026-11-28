@@ -160,10 +160,11 @@ class TradeTicketViewTest {
     flushSwingThread();
 
     // Assertion
-    assertEquals("Bought 10 AAPL at $190.00", view.boughtLabel.getText());
-    assertEquals("Commission: $0.00", view.commissionLabel.getText());
-    assertEquals("Total cost: $1,900.00", view.totalCostLabel.getText());
-    assertEquals("Cash left: $98,100.00", view.cashAfterLabel.getText());
+    assertEquals("Bought 10 AAPL at the market price.", view.boughtLabel.getText());
+    assertEquals("$190.00", view.priceValue.getText());
+    assertEquals("$0.00", view.commissionValue.getText());
+    assertEquals("$1,900.00", view.totalCostValue.getText());
+    assertEquals("$98,100.00", view.cashAfterValue.getText());
   }
 
   @Test

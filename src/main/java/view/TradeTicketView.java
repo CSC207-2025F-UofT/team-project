@@ -10,16 +10,19 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.util.Objects;
 import java.util.UUID;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.event.DocumentEvent;
@@ -51,10 +54,11 @@ public class TradeTicketView extends JPanel {
   final JButton buyButton = Theme.primaryButton("Buy");
   final JLabel errorLabel = Theme.label(" ", 13, false, Theme.DOWN);
 
-  final JLabel boughtLabel = Theme.h2(" ");
-  final JLabel commissionLabel = Theme.body(" ");
-  final JLabel totalCostLabel = Theme.body(" ");
-  final JLabel cashAfterLabel = Theme.body(" ");
+  final JLabel boughtLabel = Theme.body(" ");
+  final JLabel priceValue = Theme.body(" ");
+  final JLabel commissionValue = Theme.body(" ");
+  final JLabel totalCostValue = Theme.bodyBold(" ");
+  final JLabel cashAfterValue = Theme.body(" ");
   final JButton doneButton = Theme.primaryButton("Done");
 
   /** The latest background buy, so tests can wait for it. */
@@ -89,7 +93,7 @@ public class TradeTicketView extends JPanel {
     body.setOpaque(false);
     body.add(form(), FORM_CARD);
     body.add(successScreen(), SUCCESS_CARD);
-    add(body, BorderLayout.NORTH);
+    add(body, BorderLayout.CENTER);
 
     // A changed order is a new order, so it gets a new id (decision 8).
     DocumentListener orderChanged = new DocumentListener() {
@@ -162,54 +166,114 @@ public class TradeTicketView extends JPanel {
 
   // ---- Layout ----
 
+  /** The width of everything inside a card, in pixels. */
+  private static final int CARD_CONTENT_WIDTH = 360;
+
+  /** The width of the text fields, in pixels. */
+  private static final int FIELD_WIDTH = 180;
+
   private JComponent form() {
-    JPanel form = column();
-    form.add(Theme.h1("Buy shares"));
-    form.add(Box.createVerticalStrut(4));
-    form.add(Theme.small("Buys at the market price."));
-    form.add(Box.createVerticalStrut(24));
-    form.add(field("Stock", tickerField));
-    form.add(Box.createVerticalStrut(16));
-    form.add(field("Shares", sharesField));
-    form.add(Box.createVerticalStrut(20));
-    form.add(buyButton);
-    form.add(Box.createVerticalStrut(8));
-    form.add(errorLabel);
-    form.add(Box.createVerticalStrut(8));
-    form.add(Theme.footnote("Buy is disabled while an order is sent, so it's never sent twice."));
-    return form;
+    CardBuilder card = new CardBuilder();
+    card.add(Theme.h1("Buy shares"), 0);
+    card.add(Theme.small("Market order: fills at the current price"), 6);
+    card.add(row(Theme.body("Stock"), sized(tickerField, SwingConstants.LEFT)), 32);
+    card.add(row(Theme.body("Shares"), sized(sharesField, SwingConstants.RIGHT)), 16);
+    card.add(divider(), 28);
+    card.add(centred(errorLabel), 20);
+    card.add(fullWidth(buyButton), 12);
+    card.add(centred(Theme.footnote("Buy is disabled while an order is sent")), 16);
+    return centredOnPage(card.panel);
   }
 
   private JComponent successScreen() {
-    JPanel screen = column();
-    screen.add(Theme.h1("Order filled"));
-    screen.add(Box.createVerticalStrut(16));
-    screen.add(boughtLabel);
-    screen.add(Box.createVerticalStrut(12));
-    screen.add(commissionLabel);
-    screen.add(totalCostLabel);
-    screen.add(cashAfterLabel);
-    screen.add(Box.createVerticalStrut(24));
-    screen.add(doneButton);
-    return screen;
+    CardBuilder card = new CardBuilder();
+    card.add(Theme.label("Order filled", 28, true, Theme.UP), 0);
+    card.add(boughtLabel, 6);
+    card.add(divider(), 28);
+    card.add(row(Theme.body("Price per share"), priceValue), 20);
+    card.add(row(Theme.body("Commission"), commissionValue), 12);
+    card.add(row(Theme.bodyBold("Total cost"), totalCostValue), 12);
+    card.add(divider(), 20);
+    card.add(row(Theme.body("Cash left"), cashAfterValue), 20);
+    card.add(fullWidth(doneButton), 32);
+    return centredOnPage(card.panel);
   }
 
-  private static JComponent field(String label, JTextField input) {
-    JPanel row = column();
-    row.add(Theme.small(label));
-    row.add(Box.createVerticalStrut(4));
-    input.setMaximumSize(new Dimension(320, 40));
-    input.setAlignmentX(Component.LEFT_ALIGNMENT);
-    row.add(input);
+  /** Stacks components in a rounded card, one per row, each as wide as the card. */
+  private static final class CardBuilder {
+    private final RoundedPanel panel = new RoundedPanel(new GridBagLayout(), Theme.SURFACE, 20);
+    private int row;
+
+    CardBuilder() {
+      panel.setBorder(BorderFactory.createEmptyBorder(36, 36, 36, 36));
+      // An invisible strut fixes the card's width.
+      add(Box.createHorizontalStrut(CARD_CONTENT_WIDTH), 0);
+    }
+
+    void add(Component component, int spaceAbove) {
+      GridBagConstraints c = new GridBagConstraints();
+      c.gridx = 0;
+      c.gridy = row++;
+      c.weightx = 1;
+      c.fill = GridBagConstraints.HORIZONTAL;
+      c.insets = new Insets(spaceAbove, 0, 0, 0);
+      panel.add(component, c);
+    }
+  }
+
+  /** A label on the left and a value or field on the right. */
+  private static JComponent row(JComponent left, JComponent right) {
+    JPanel row = new JPanel(new BorderLayout(16, 0));
+    row.setOpaque(false);
+    row.add(left, BorderLayout.WEST);
+    if (right instanceof JLabel value) {
+      // A value fills the rest of the row and sits on the right, so it's never clipped.
+      value.setHorizontalAlignment(SwingConstants.RIGHT);
+      // Room for the last digit, which some fonts draw a pixel past the measured width.
+      value.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 2));
+      row.add(value, BorderLayout.CENTER);
+    } else {
+      row.add(right, BorderLayout.EAST);
+    }
     return row;
   }
 
-  private static JPanel column() {
-    JPanel column = new JPanel();
-    column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
-    column.setOpaque(false);
-    column.setAlignmentX(Component.LEFT_ALIGNMENT);
-    return column;
+  private static JComponent sized(JTextField field, int alignment) {
+    field.setPreferredSize(new Dimension(FIELD_WIDTH, 40));
+    field.setHorizontalAlignment(alignment);
+    return field;
+  }
+
+  private static JComponent fullWidth(JButton button) {
+    JPanel holder = new JPanel(new BorderLayout());
+    holder.setOpaque(false);
+    holder.add(button, BorderLayout.CENTER);
+    return holder;
+  }
+
+  private static JComponent centred(JLabel label) {
+    label.setHorizontalAlignment(SwingConstants.CENTER);
+    return label;
+  }
+
+  private static JComponent divider() {
+    JPanel line = new JPanel();
+    line.setBackground(Theme.BORDER);
+    line.setPreferredSize(new Dimension(1, 1));
+    return line;
+  }
+
+  /** Puts a card in the middle of the page, near the top. */
+  private static JComponent centredOnPage(JComponent card) {
+    JPanel page = new JPanel(new GridBagLayout());
+    page.setOpaque(false);
+    GridBagConstraints c = new GridBagConstraints();
+    c.anchor = GridBagConstraints.NORTH;
+    c.weightx = 1;
+    c.weighty = 1;
+    c.insets = new Insets(24, 0, 0, 0);
+    page.add(card, c);
+    return page;
   }
 
   // ---- Behaviour ----
@@ -263,11 +327,15 @@ public class TradeTicketView extends JPanel {
       cards.show(body, FORM_CARD);
       return;
     }
-    boughtLabel.setText("Bought " + confirmation.shares() + " " + confirmation.ticker() + " at "
-        + Formatters.money(confirmation.pricePerShareCents()));
-    commissionLabel.setText("Commission: " + Formatters.money(confirmation.commissionCents()));
-    totalCostLabel.setText("Total cost: " + Formatters.money(confirmation.totalCostCents()));
-    cashAfterLabel.setText("Cash left: " + Formatters.money(confirmation.cashAfterCents()));
+    boughtLabel.setText("Bought " + confirmation.shares() + " " + confirmation.ticker()
+        + " at the market price.");
+    priceValue.setText(Formatters.money(confirmation.pricePerShareCents()));
+    commissionValue.setText(Formatters.money(confirmation.commissionCents()));
+    totalCostValue.setText(Formatters.money(confirmation.totalCostCents()));
+    cashAfterValue.setText(Formatters.money(confirmation.cashAfterCents()));
+    // The values' widths changed, so the rows must be laid out again.
+    body.revalidate();
+    body.repaint();
     cards.show(body, SUCCESS_CARD);
   }
 

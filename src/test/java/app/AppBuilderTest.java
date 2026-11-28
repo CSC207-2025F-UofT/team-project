@@ -158,7 +158,7 @@ class AppBuilderTest {
     });
 
     // The success screen replaces the form
-    waitForLabelStartingWith(card(ViewNames.TRADE_TICKET), "Bought 2 AAPL at $");
+    waitForLabelStartingWith(card(ViewNames.TRADE_TICKET), "Bought 2 AAPL");
   }
 
   // ---- Helpers ----
