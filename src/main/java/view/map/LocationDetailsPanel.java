@@ -25,7 +25,7 @@ public class LocationDetailsPanel extends JPanel {
         this.thumbnails = thumbnails;
         photo.setHorizontalAlignment(SwingConstants.CENTER);
         text.setEditable(false);
-        text.setOpaque(false);
+        text.setOpaque(true);
         text.setLineWrap(true);
         text.setWrapStyleWord(true);
 
@@ -40,7 +40,6 @@ public class LocationDetailsPanel extends JPanel {
     public void showLocation(SelectedLocation location) {
         String photoId = location.photoId();
         currentPhotoId = photoId;
-
         photo.setIcon(thumbnails.get(photoId, () -> {
             // the user may have clicked another dot while this photo was loading
             if (photoId.equals(currentPhotoId)) {

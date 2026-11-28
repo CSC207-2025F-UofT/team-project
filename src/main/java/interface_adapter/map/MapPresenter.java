@@ -57,8 +57,8 @@ public class MapPresenter implements MapOutputBoundary {
     private void prepareWaypoints(List<TripPoint> tripPoints){
         List<WaypointData> waypoints = tripPoints.stream().map(tripPoint ->
                 new WaypointData( colorFromTripId(tripPoint.tripId()),
-                tripPoint.photoId(),
                 tripPoint.tripId(),
+                tripPoint.photoId(),
                 tripPoint.latitude(),
                 tripPoint.longitude())).toList();
 

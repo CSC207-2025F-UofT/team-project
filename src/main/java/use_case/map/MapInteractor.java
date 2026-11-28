@@ -43,8 +43,8 @@ public class MapInteractor implements MapInputBoundary{
 
     @Override
     public void selectWaypoint(SelectWaypointInputData input) {
-        Trip trip = tripDataAccess.getTripById(input.photoId());
-        Photo photo = photoDataAccess.getPhotoById(input.tripId());
+        Trip trip = tripDataAccess.getTripById(input.tripId());
+        Photo photo = photoDataAccess.getPhotoById(input.photoId());
 
         presenter.presentLocationDetails(new LocationDetailsOutputData(input.photoId(),
                 trip.getName(),

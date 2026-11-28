@@ -71,6 +71,7 @@ public class AppBuilder {
     // Photo loading, shared by every view that shows photos.
     private final PhotoImageViewModel photoImageViewModel = new PhotoImageViewModel();
     private final ThumbnailCache thumbnailCache = buildThumbnailCache();
+    private final ThumbnailCache mapCache = buildMapThumbnailCache();
 
     private TripListViewModel tripListViewModel;
     private TripListView tripListView;
@@ -82,6 +83,12 @@ public class AppBuilder {
         LoadPhotoInputBoundary interactor = new LoadPhotoInteractor(dataAccess, imageReader, presenter);
 
         return new ThumbnailCache(96, 300, photoImageViewModel, new LoadPhotoController(interactor));
+    }
+
+    private ThumbnailCache buildMapThumbnailCache() {
+        return new ThumbnailCache(200, 50, photoImageViewModel,
+                new LoadPhotoController(new LoadPhotoInteractor(dataAccess, imageReader,
+                        new LoadPhotoPresenter(photoImageViewModel))));
     }
 
     public AppBuilder addImportPhotosView() {
@@ -127,7 +134,7 @@ public class AppBuilder {
         MapViewModel viewModel = new MapViewModel();
         MapInputBoundary interactor = new MapInteractor(dataAccess, dataAccess, new MapPresenter(viewModel));
         MapController controller = new MapController(interactor);
-        return addScreen("Map", ViewNames.MAP, new MapView(viewModel, controller, thumbnailCache));
+        return addScreen("Map", ViewNames.MAP, new MapView(viewModel, controller, mapCache));
     }
 
     public AppBuilder addDashBoardView() {
