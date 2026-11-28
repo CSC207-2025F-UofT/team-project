@@ -37,7 +37,7 @@ public class BookViewModel {
             String title,
             String author,
             String isbn,
-            String publicationYear,
+            Integer publicationYear,
             Integer coverID) {
 
         state.setOpenLibraryID(openLibraryID);

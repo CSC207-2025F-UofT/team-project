@@ -5,7 +5,7 @@ public class BookViewState {
     private String title = "";
     private String author = "";
     private String isbn = "N/A";
-    private String publicationYear = "N/A";
+    private Integer publicationYear;
     private String dateAdded = "N/A";
     private Integer coverId;
 
@@ -41,11 +41,11 @@ public class BookViewState {
         this.isbn = isbn;
     }
 
-    public String getPublicationYear() {
+    public Integer getPublicationYear() {
         return publicationYear;
     }
 
-    public void setPublicationYear(String publicationYear) {
+    public void setPublicationYear(Integer publicationYear) {
         this.publicationYear = publicationYear;
     }
 

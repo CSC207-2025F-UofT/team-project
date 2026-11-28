@@ -1,5 +1,7 @@
 package view;
 
+import interface_adapter.ViewManagerModel;
+import interface_adapter.book_details.BookViewModel;
 import interface_adapter.search.SearchController;
 import interface_adapter.search.SearchState;
 import interface_adapter.search.SearchViewModel;
@@ -17,6 +19,8 @@ public class SearchView extends JPanel implements ActionListener, SearchViewMode
     private final JPanel resultsPanel = new JPanel();
 
     private final SearchViewModel searchViewModel;
+    private final BookViewModel bookViewModel;
+    private final ViewManagerModel viewManagerModel;
 
     private final JTextField searchInputField = new JTextField(25);
     private final JLabel searchErrorField = new JLabel();
@@ -24,10 +28,13 @@ public class SearchView extends JPanel implements ActionListener, SearchViewMode
 
     private SearchController searchController = null;
 
-    public SearchView(SearchViewModel searchViewModel) {
+    public SearchView(SearchViewModel searchViewModel, BookViewModel bookViewModel, ViewManagerModel viewManagerModel) {
 
         this.searchViewModel = searchViewModel;
         this.searchViewModel.addListener(this);
+
+        this.bookViewModel = bookViewModel;
+        this.viewManagerModel = viewManagerModel;
 
         JPanel searchPanel = new JPanel();
         searchPanel.add(searchInputField);
@@ -69,9 +76,27 @@ public class SearchView extends JPanel implements ActionListener, SearchViewMode
     private void showResults(SearchState state) {
         resultsPanel.removeAll();
 
+        List<String> openLibraryIds = state.getOpenLibraryIds();
         List<String> titles = state.getTitles();
-        for (int i = 0; i < titles.size(); i++) {
-            JButton button = new JButton(titles.get(i));
+        List<String> authors = state.getAuthors();
+        List<String> isbn = state.getIsbns();
+        List<Integer> publicationYears = state.getPublicationYears();
+        List<Integer> coverIds = state.getCoverIds();
+        for (int i = 0; i < openLibraryIds.size(); i++) {
+            final int index = i;
+            JButton button = new JButton("View Details");
+            button.addActionListener(e -> {
+                bookViewModel.setSelectedBook(
+                        openLibraryIds.get(index),
+                        titles.get(index),
+                        authors.get(index),
+                        isbn.get(index),
+                        publicationYears.get(index),
+                        coverIds.get(index)
+                );
+            viewManagerModel.setState("BookDetailsView");
+            viewManagerModel.notifyViewChanged();
+            });
             resultsPanel.add(button);
         }
 
