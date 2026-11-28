@@ -3,7 +3,6 @@ package usecase.buy;
 import entity.Account;
 import entity.JournalEntry;
 import entity.Order;
-import entity.Position;
 import entity.Trade;
 import java.util.List;
 import java.util.Optional;
@@ -39,18 +38,19 @@ public interface BuyDataAccessInterface {
   List<JournalEntry> findJournalEntries(String accountId);
 
   /**
-   * Saves a filled buy all-or-nothing: the order, the trade, the updated position and the
-   * journal entry are either all saved or none of them are. They all belong to the account
-   * named by {@code order.getAccountId()}.
+   * Saves a filled buy all-or-nothing: the order, the trade, the account's position and the
+   * journal entry are either all saved or none of them are. The store adds the trade's shares
+   * to the position itself, only after the order id has passed the duplicate check, so a
+   * refused order never changes the position. Everything belongs to the account named by
+   * {@code order.getAccountId()}.
    *
    * @param order the filled order
    * @param trade the trade that filled it
-   * @param position the account's position in the stock after the buy
    * @param journalEntry the ledger entry that moves the cash
    * @throws DuplicateOrderException if an order with the same id was already saved; nothing
    *     is saved in that case
    */
-  void executeTrade(Order order, Trade trade, Position position, JournalEntry journalEntry);
+  void executeTrade(Order order, Trade trade, JournalEntry journalEntry);
 
   /**
    * Saves an order that was rejected, so it shows in the order history and its id can't be
