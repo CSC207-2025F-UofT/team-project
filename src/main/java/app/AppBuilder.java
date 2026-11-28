@@ -71,7 +71,7 @@ public class AppBuilder {
 
     //Use Case 2: View
     public AppBuilder addViewRecipeUseCase() {
-        ViewRecipePresenter presenter = new ViewRecipePresenter(ViewRecipeViewModel);
+        ViewRecipePresenter presenter = new ViewRecipePresenter(viewRecipeViewModel);
         ViewRecipeInputBoundary interacter = new ViewRecipeInteractor(recipeDAO, presenter);
         ViewRecipeController controller = new ViewRecipeController(interacter);
         recipeDetailView = new RecipeDetailView(viewRecipeController, viewRecipeViewModel);
