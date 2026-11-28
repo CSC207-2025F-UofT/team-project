@@ -7,6 +7,7 @@ import org.json.JSONObject;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
+import use_case.change_password.ChangePasswordUserDataAccessInterface;
 
 import java.io.File;
 import java.io.IOException;
@@ -20,7 +21,7 @@ import java.util.Map;
  * https://github.com/annie-yts/ca-login
  * Changes: uses entities.User and entities.UserFactory; saves users as JSON
  * (userId, username, password) instead of CSV; creates the parent folder
- * (e.g. data/) if it doesn't exist; change password support to be added with that use case.
+ * (e.g. data/) if it doesn't exist; implements the Change Password interface.
  */
 
 /**
@@ -28,7 +29,8 @@ import java.util.Map;
  */
 public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
         LoginUserDataAccessInterface,
-        LogoutUserDataAccessInterface {
+        LogoutUserDataAccessInterface,
+        ChangePasswordUserDataAccessInterface {
 
     private static final String USER_ID = "userId";
     private static final String USERNAME = "username";
