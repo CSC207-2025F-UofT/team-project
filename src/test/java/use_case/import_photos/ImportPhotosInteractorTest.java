@@ -382,9 +382,9 @@ class ImportPhotosInteractorTest {
             new Photo("id7", ImageType.JPEG, new Location(45.7620, 4.8680), time7)
         ));
         dataAccessObject.writeTrips(List.of(
-            new Trip("id1", "Trip 1", time1, time3, List.of("id1", "id3")),
-            new Trip("id2", "Trip 2", time5, time5, List.of("id5")),
-            new Trip("id3", "Trip 3", time7, time7, List.of("id7"))
+            new Trip("a", "Trip 1", time1, time3, List.of("id1", "id3")),
+            new Trip("b", "Trip 2", time5, time5, List.of("id5")),
+            new Trip("c", "Trip 3", time7, time7, List.of("id7"))
         ));
         imageImporter.metadata = new ArrayDeque<>(List.of(
             new Photo("id2", ImageType.PNG, new Location(43.6480, -79.4050), time2),
@@ -400,9 +400,9 @@ class ImportPhotosInteractorTest {
             null, 0, List.of("p2", "p4", "p6", "p8")
         ));
 
-        Trip trip1 = dataAccessObject.getTripById("id1");
-        Trip trip2 = dataAccessObject.getTripById("id2");
-        Trip trip3 = dataAccessObject.getTripById("id3");
+        Trip trip1 = dataAccessObject.getTripById("a");
+        Trip trip2 = dataAccessObject.getTripById("b");
+        Trip trip3 = dataAccessObject.getTripById("c");
 
         assertEquals(3, presenter.tripData.getLast().getModifiedTripNames().size());
         assertEquals(0, presenter.tripData.getLast().getNewTripNames().size());
