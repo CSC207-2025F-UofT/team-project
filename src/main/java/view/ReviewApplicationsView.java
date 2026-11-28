@@ -192,8 +192,7 @@ public final class ReviewApplicationsView extends JPanel implements ReviewApplic
         if (state.hasDetails()) {
             detailsArea.setText(detailsText(state));
             detailsArea.setCaretPosition(0);
-        }
-        else {
+        } else {
             detailsArea.setText("");
         }
         detailMessageLabel.setText(textOrBlank(state.getDetailMessage()));
