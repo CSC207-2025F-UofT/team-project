@@ -15,6 +15,7 @@ import java.awt.event.MouseEvent;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -67,6 +68,9 @@ public final class FinderView extends JPanel {
   private final CompanySelector companies;
   private final JButton search = new JButton("Search");
   private final JButton open = new JButton("Open application page");
+  private final JButton saveToShortlist = new JButton("Save to Shortlist");
+  private final Consumer<String> onSaveToShortlist;
+  private boolean loading;
   private final JTextField link = new JTextField();
   private final JTextArea status = new JTextArea();
   private final JTextArea warning = new JTextArea();
@@ -89,7 +93,7 @@ public final class FinderView extends JPanel {
     this(controller, viewModel, linkOpener, sourceLabel, Source.BOARDS, Map.of());
   }
 
-  /** Builds controls and attribution for the selected listing source. */
+  /** Builds the Finder without a shortlist action. */
   public FinderView(
       SearchJobsController controller,
       SearchJobsViewModel viewModel,
@@ -97,7 +101,21 @@ public final class FinderView extends JPanel {
       String sourceLabel,
       Source source,
       Map<String, String> boardNames) {
+    this(controller, viewModel, linkOpener, sourceLabel, source, boardNames, null);
+  }
+
+  /** Builds controls and attribution with an optional shortlist action. */
+  public FinderView(
+      SearchJobsController controller,
+      SearchJobsViewModel viewModel,
+      LinkOpener linkOpener,
+      String sourceLabel,
+      Source source,
+      Map<String, String> boardNames,
+      Consumer<String> onSaveToShortlist) {
     super(new BorderLayout(12, 12));
+    this.onSaveToShortlist = onSaveToShortlist;
+
     companies =
         boardNames.isEmpty()
             ? null
@@ -282,6 +300,22 @@ public final class FinderView extends JPanel {
     footer.add(link);
     JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
     actions.add(open);
+
+    if (onSaveToShortlist != null) {
+      actions.add(saveToShortlist);
+      saveToShortlist.addActionListener(
+          event -> {
+            int selected = table.getSelectedRow();
+            if (selected < 0 || loading) {
+              return;
+            }
+            int index = table.convertRowIndexToModel(selected);
+            if (index >= 0 && index < rows.size()) {
+              onSaveToShortlist.accept(rows.get(index).getId());
+            }
+          });
+    }
+
     if (source == Source.JOOBLE) {
       actions.add(more);
     }
@@ -342,6 +376,7 @@ public final class FinderView extends JPanel {
     status.setForeground(state.isError() ? new Color(160, 30, 30) : getForeground());
     warning.setText(state.getWarning());
     warning.setVisible(!state.getWarning().isEmpty());
+    loading = state.isLoading();
     updateSelection();
   }
 
@@ -351,5 +386,6 @@ public final class FinderView extends JPanel {
     boolean valid = index >= 0 && index < rows.size();
     open.setEnabled(valid);
     link.setText(valid ? rows.get(index).getApplicationUrl() : "");
+    saveToShortlist.setEnabled(onSaveToShortlist != null && valid && !loading);
   }
 }

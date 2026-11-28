@@ -8,6 +8,7 @@ import interface_adapter.search_jobs.SearchJobsViewModel;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JTabbedPane;
@@ -42,7 +43,7 @@ public final class FinderApplication {
         new SearchResultPostingLookup());
   }
 
-  /** Assembles both search panels with their own posting lookups. */
+  /** Assembles both panels with their own posting lookups, without shortlist actions. */
   public static JTabbedPane createLiveView(
       JobSource boards,
       Optional<PagedJobSearchSource> jooble,
@@ -52,13 +53,29 @@ public final class FinderApplication {
       String sourceLabel,
       SearchResultPostingLookup boardsLookup,
       SearchResultPostingLookup joobleLookup) {
+    return createLiveView(
+        boards, jooble, worker, ui, links, sourceLabel, boardsLookup, joobleLookup, null, null);
+  }
+
+  /** Assembles both panels with optional shortlist actions provided by the caller. */
+  public static JTabbedPane createLiveView(
+      JobSource boards,
+      Optional<PagedJobSearchSource> jooble,
+      Executor worker,
+      Executor ui,
+      LinkOpener links,
+      String sourceLabel,
+      SearchResultPostingLookup boardsLookup,
+      SearchResultPostingLookup joobleLookup,
+      Consumer<String> saveFromBoards,
+      Consumer<String> saveFromJooble) {
     JTabbedPane tabs = new JTabbedPane();
     tabs.addTab(
         "Company boards",
-        createView(boards, worker, ui, links, sourceLabel, boardsLookup));
+        createView(boards, worker, ui, links, sourceLabel, boardsLookup, saveFromBoards));
     tabs.addTab(
         "Jooble Canada",
-        joobleView(jooble, worker, ui, links, joobleLookup));
+        joobleView(jooble, worker, ui, links, joobleLookup, saveFromJooble));
     return tabs;
   }
 
@@ -67,7 +84,8 @@ public final class FinderApplication {
       Executor worker,
       Executor ui,
       LinkOpener links,
-      SearchResultPostingLookup lookup) {
+      SearchResultPostingLookup lookup,
+      Consumer<String> onSaveToShortlist) {
     if (source.isEmpty()) {
       return new JLabel(
           "<html>To search Jooble Canada, set JOOBLE_API_KEY"
@@ -79,8 +97,7 @@ public final class FinderApplication {
     SearchJobsController controller =
         new SearchJobsController(
             new SearchJobsInteractor(
-                source.get(),
-                new SearchResultPostingOutputDecorator(lookup, presenter)),
+                source.get(), new SearchResultPostingOutputDecorator(lookup, presenter)),
             model,
             worker,
             ui);
@@ -90,25 +107,13 @@ public final class FinderApplication {
         links,
         "Search internships listed by Jooble",
         FinderView.Source.JOOBLE,
-        Map.of());
+        Map.of(),
+        onSaveToShortlist);
   }
 
-  /**
-   * Assembles the same search engine for production and integration tests.
-   *
-   * @param source shared job retrieval implementation
-   * @param worker executor for blocking retrieval
-   * @param ui executor for display updates
-   * @param links platform application-link opener
-   * @param sourceLabel user-facing description of configured sources
-   * @return assembled Finder panel; construct and use it on the Swing event-dispatch thread
-   */
+  /** Assembles one board-search panel using its own lookup. */
   public static FinderView createView(
-      JobSource source,
-      Executor worker,
-      Executor ui,
-      LinkOpener links,
-      String sourceLabel) {
+      JobSource source, Executor worker, Executor ui, LinkOpener links, String sourceLabel) {
     return createView(
         source, worker, ui, links, sourceLabel, new SearchResultPostingLookup());
   }
@@ -121,17 +126,35 @@ public final class FinderApplication {
       LinkOpener links,
       String sourceLabel,
       SearchResultPostingLookup lookup) {
+    return createView(source, worker, ui, links, sourceLabel, lookup, null);
+  }
+
+  /** Creates a Finder panel with an optional action for saving a selected posting. */
+  public static FinderView createView(
+      JobSource source,
+      Executor worker,
+      Executor ui,
+      LinkOpener links,
+      String sourceLabel,
+      SearchResultPostingLookup lookup,
+      Consumer<String> onSaveToShortlist) {
     SearchJobsViewModel model = new SearchJobsViewModel();
     SearchJobsPresenter presenter = new SearchJobsPresenter(model, ui);
     SearchJobsInteractor interactor =
         new SearchJobsInteractor(
-            source,
-            new SearchResultPostingOutputDecorator(lookup, presenter));
+            source, new SearchResultPostingOutputDecorator(lookup, presenter));
     SearchJobsController controller = new SearchJobsController(interactor, model, worker, ui);
     Map<String, String> names =
         source instanceof CompanyBoardSource
             ? ((CompanyBoardSource) source).getCompanies()
             : Map.of();
-    return new FinderView(controller, model, links, sourceLabel, FinderView.Source.BOARDS, names);
+    return new FinderView(
+        controller,
+        model,
+        links,
+        sourceLabel,
+        FinderView.Source.BOARDS,
+        names,
+        onSaveToShortlist);
   }
 }
