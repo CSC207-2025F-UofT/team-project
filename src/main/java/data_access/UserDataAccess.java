@@ -2,6 +2,7 @@ package data_access;
 
 import entity.Document;
 import entity.User;
+import use_case.login.LoginUserDataAccessInterface;
 
 import java.io.*;
 import java.util.*;
@@ -9,13 +10,15 @@ import java.util.*;
 /**
  * DAO for user data implemented using a File to persist the data.
  */
-public class UserDataAccess {
+public class UserDataAccess implements LoginUserDataAccessInterface {
 
-    private static final String HEADER = "name,documentsCreated,documentsAccessed";
+    private static final String HEADER = "name,password,documentsCreated,documentsAccessed";
 
     private final File csvFile;
     private final Map<String, Integer> headers = new LinkedHashMap<>();
     private final Map<String, User> accounts = new HashMap<>();
+
+    private String currentUsername;
 
     /**
      * Construct this DAO for saving to and reading from a local file.
@@ -26,8 +29,9 @@ public class UserDataAccess {
         csvFile = new File(csvPath);
 
         headers.put("name", 0);
-        headers.put("documentsCreated", 1);
-        headers.put("documentsAccessed", 2);
+        headers.put("password", 1);
+        headers.put("documentsCreated", 2);
+        headers.put("documentsAccessed", 3);
     }
     public void load() {
         if (csvFile.length() == 0) {
@@ -45,7 +49,10 @@ public class UserDataAccess {
             while ((row = reader.readLine()) != null) {
                 final String[] col = row.split(",", 4);
                 final String name = String.valueOf(col[headers.get("name")]);
-                final User user = new User(name, new ArrayList<>(), new ArrayList<>());
+                // An empty password column means the user has no password.
+                final String password = col[headers.get("password")];
+                final User user = new User(name, password.isEmpty() ? null : password,
+                        new ArrayList<>(), new ArrayList<>());
                 accounts.put(name, user);
             }
 
@@ -70,8 +77,9 @@ public class UserDataAccess {
                 for (Document documentAccessed : user.getDocumentsAccessed()) {
                     documentsAccessed.add(documentAccessed.getName());
                 }
-                final String line = String.format("%s,%s,%s",
-                        user.getName(), documentsCreated, documentsAccessed);
+                final String password = user.getPassword() == null ? "" : user.getPassword();
+                final String line = String.format("%s,%s,%s,%s",
+                        user.getName(), password, documentsCreated, documentsAccessed);
                 writer.write(line);
                 writer.newLine();
             }
@@ -89,8 +97,20 @@ public class UserDataAccess {
         save();
     }
 
+    @Override
     public User get(String name) { return accounts.get(name); }
 
+    @Override
     public boolean existsByName(String name) { return accounts.containsKey(name); }
+
+    @Override
+    public void setCurrentUsername(String name) {
+        currentUsername = name;
+    }
+
+    @Override
+    public String getCurrentUsername() {
+        return currentUsername;
+    }
 
 }

@@ -79,6 +79,20 @@ class UserDataAccessTest {
     }
 
     @Test
+    void loadRestoresPasswordsFromFile() {
+        userDataAccess.save(new User("carol", "secret", new ArrayList<>(), new ArrayList<>()));
+        userDataAccess.save(alice);
+
+        UserDataAccess loadedDataAccess =
+                new UserDataAccess(userFile.toString());
+
+        loadedDataAccess.load();
+
+        assertEquals("secret", loadedDataAccess.get("carol").getPassword());
+        assertNull(loadedDataAccess.get("alice").getPassword());
+    }
+
+    @Test
     void saveUserUpdatesExistingUserWithSameName() {
         userDataAccess.save(alice);
 
