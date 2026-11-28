@@ -1,4 +1,4 @@
 package interface_adapter.doctor_calendar;
 
-public class ViewCalendarController {
+public class DoctorCalendarState {
 }
