@@ -191,6 +191,8 @@ The five packages below are unassigned and available for team members to claim. 
 
 #### Package 2: World State, Inventory, Movement, and Output Assembly
 
+Implementation contracts and test coverage: [Package 2 notes](docs/package-2-implementation.md).
+
 **Selected by:** TBD
 
 **Feature scope:**
@@ -380,7 +382,7 @@ Choose **Abandoned Laboratory** in the story picker and click **Start story**. S
 
 The bundled story is in `src/main/resources/stories/laboratory.json`. Each `${key}` in story text refers to a named randomization rule. A new game draws each rule once. The JSON adapter also accepts a story directory through its path constructor. The validator checks item ownership, room order, and reachable combinations of items and object states before publishing a session.
 
-`app.AppBuilder` connects the existing controller and view to one game context and one serial dispatcher. It currently delegates movement, item checks, and authored answers to the domain. The Package 4 presenter, online question provider, and Package 5 save/load adapter can replace the temporary bindings there when those features land.
+`app.AppBuilder` connects the existing controller and view to one game context and one serial dispatcher. Movement uses `MoveInteractor`, which delegates to the domain and presents fresh output for every outcome. Item checks and authored answers still use temporary domain bindings. The Package 4 presenter, online question provider, and Package 5 save/load adapter can replace their temporary bindings there when those features land.
 
 To regenerate every SVG and PNG locally with a separately installed PlantUML JAR:
 
