@@ -27,18 +27,25 @@ public class SortBookshelfPresenter implements SortBookshelfOutputBoundary {
 
     @Override
     public void prepareSuccessView(SortBookshelfOutputData outputData) {
-        final List<BookshelfItem> items = new ArrayList<>();
+        final List<String> openLibraryIds = new ArrayList<>();
+        final List<String> titles = new ArrayList<>();
+        final List<String> authors = new ArrayList<>();
+        final List<Integer> coverIds = new ArrayList<>();
+        final List<Integer> ratings = new ArrayList<>();
         for (SortedBookData book : outputData.getBooks()) {
-            items.add(new BookshelfItem(
-                    book.getOpenLibraryId(),
-                    book.getTitle() == null ? UNKNOWN_TITLE : book.getTitle(),
-                    book.getAuthor() == null ? UNKNOWN_AUTHOR : book.getAuthor(),
-                    book.getCoverId(),
-                    book.getRating()));
+            openLibraryIds.add(book.getOpenLibraryId());
+            titles.add(book.getTitle() == null ? UNKNOWN_TITLE : book.getTitle());
+            authors.add(book.getAuthor() == null ? UNKNOWN_AUTHOR : book.getAuthor());
+            coverIds.add(book.getCoverId());
+            ratings.add(book.getRating());
         }
 
         final SortBookshelfState state = sortBookshelfViewModel.getState();
-        state.setItems(items);
+        state.setOpenLibraryIds(openLibraryIds);
+        state.setTitles(titles);
+        state.setAuthors(authors);
+        state.setCoverIds(coverIds);
+        state.setRatings(ratings);
         state.setSortOption(outputData.getSortOption());
         state.setError(null);
         sortBookshelfViewModel.notifyStateChanged();
