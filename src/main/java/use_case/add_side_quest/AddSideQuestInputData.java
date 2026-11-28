@@ -1,52 +1,39 @@
 package use_case.add_side_quest;
 import entity.Location;
+import entity.SideQuest;
 import java.util.List;
 import java.util.ArrayList;
 
 public class AddSideQuestInputData {
-    private final String id;
-    private final String name;
     private final String questDescription;
-    private final String photoUrl;
     private final String isIndoor;
     private final double budget;
     private final double expectedTime;
-    private final int exp;
     private final Location location;
     private final List<String> interests;
+    private final String questType;
 
-    public AddSideQuestInputData(String id, String name, String questDescription, String photoUrl, String isIndoor,
-                                 double budget, double expectedTime, int exp, Location location,
+    public AddSideQuestInputData(String questDescription,
+                                 String isIndoor,
+                                 double budget,         // This is in CAD
+                                 double expectedTime,   // This is in minutes
+                                 Location location,
                                  List<String> interests) {
-        this.id = id;
-        this.name = name;
         this.questDescription = questDescription;
-        this.photoUrl = photoUrl;
         this.isIndoor = isIndoor;
         this.budget = budget;
         this.expectedTime = expectedTime;
-        this.exp = exp;
         this.location = location;
-        this.interests = new ArrayList<>(interests);
-    }
-
-    public String getId() {
-        return id;
-    }
-
-    public String getName() {
-        return name;
+        this.interests = interests == null ? new ArrayList<>() : new ArrayList<>(interests);
+        // A quest entered by the user is always a custom quest.
+        this.questType = SideQuest.CUSTOM_QUEST;
     }
 
     public String getQuestDescription() {
         return questDescription;
     }
 
-    public String getPhotoUrl() {
-        return photoUrl;
-    }
-
-    public String isIndoor() {
+    public String getIsIndoor() {
         return isIndoor;
     }
 
@@ -58,15 +45,15 @@ public class AddSideQuestInputData {
         return expectedTime;
     }
 
-    public int getExp() {
-        return exp;
-    }
-
     public Location getLocation() {
         return location;
     }
 
     public List<String> getInterests() {
         return new ArrayList<>(interests);
+    }
+
+    public String getQuestType() {
+        return questType;
     }
 }
