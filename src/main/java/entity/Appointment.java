@@ -1,6 +1,7 @@
 package entity;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class Appointment {
     private final int appointmentID;
@@ -23,6 +24,13 @@ public class Appointment {
         this.endTime = endTime;
         this.patientPhoneNumber = patientPhoneNumber;
         this.visitReason = visitReason;
+    }
+
+    public String getTitle(){
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm");
+        String startMinutes = this.startTime.format(formatter);
+        String endMinutes = this.endTime.format(formatter);
+        return startMinutes + "-" + endMinutes;
     }
 
     public int getAppointmentID() {
