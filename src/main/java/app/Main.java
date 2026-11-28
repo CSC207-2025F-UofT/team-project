@@ -10,6 +10,7 @@ public class Main {
                     .addDashboardView()
                     .addLoadPantryUseCase()
                     .addAddItemUseCase()
+                    .addEditItemUseCase()
                     .build();
 
             application.setVisible(true);

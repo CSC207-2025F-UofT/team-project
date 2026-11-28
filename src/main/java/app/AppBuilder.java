@@ -7,14 +7,19 @@ import interface_adapter.add_item.AddItemController;
 import interface_adapter.add_item.AddItemPresenter;
 import interface_adapter.add_item.AddItemViewModel;
 import interface_adapter.dashboard.DashboardViewModel;
+import interface_adapter.edit_item.EditItemController;
+import interface_adapter.edit_item.EditItemPresenter;
+import interface_adapter.edit_item.EditItemViewModel;
 import interface_adapter.load_pantry.LoadPantryController;
 import interface_adapter.load_pantry.LoadPantryPresenter;
 import use_case.HistoryDataAccessInterface;
 import use_case.PantryDataAccessInterface;
 import use_case.add_item.AddItemInteractor;
+import use_case.edit_item.EditItemInteractor;
 import use_case.load_pantry.LoadPantryInteractor;
 import view.AddItemDialog;
 import view.DashboardView;
+import view.EditItemDialog;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -61,6 +66,9 @@ public class AppBuilder {
     private AddItemViewModel addItemViewModel;
     private AddItemController addItemController;
 
+    private EditItemViewModel editItemViewModel;
+    private EditItemController editItemController;
+
     public AppBuilder(String csvPath) {
         pantryDataAccessObject = new PantryDataAccessObject(csvPath, pantryItemFactory);
     }
@@ -91,6 +99,18 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addEditItemUseCase() {
+        editItemViewModel = new EditItemViewModel();
+
+        final EditItemPresenter presenter =
+                new EditItemPresenter(editItemViewModel, loadPantryController::execute);
+        final EditItemInteractor interactor = new EditItemInteractor(
+                pantryDataAccessObject, presenter, historyDataAccessObject);
+
+        editItemController = new EditItemController(interactor);
+        return this;
+    }
+
     public JFrame build() {
         cardPanel.add(createPlaceholder("Shopping Lists"), SHOPPING_LISTS);
         cardPanel.add(createPlaceholder("Suggest Recipes"), RECIPES);
@@ -115,6 +135,10 @@ public class AppBuilder {
         final AddItemDialog addItemDialog =
                 new AddItemDialog(application, addItemController, addItemViewModel);
         dashboardView.setAddItemAction(addItemDialog::open);
+
+        final EditItemDialog editItemDialog =
+                new EditItemDialog(application, editItemController, editItemViewModel);
+        dashboardView.setEditItemAction(editItemDialog::open);
 
         application.pack();
         application.setLocationRelativeTo(null);
