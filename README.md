@@ -4,187 +4,96 @@
 
 ## Project Description
 
-Lo-Fi Companion is a Java Swing desktop application designed to create a relaxing and supportive environment for studying or working.
-
-The application combines several connected features:
-
-- focus and task management,
-- a virtual pet,
-- local WAV background music,
-- and weather-based scenery.
-
-The goal of the project is to create a small virtual study space where users can plan what they need to do, focus on their work, listen to music, and receive simple companionship from a virtual pet.
-
-Our initial version will support one user, one pet, a lightweight task list, a focus timer, a small set of dialogue messages, a local WAV music player, weather-based scenery, and a single main application window.
-
----
+Lo-Fi Companion is a Java Swing desktop application for studying or working. The first version will bring task management, a focus timer, a static on-screen companion, local WAV music, and weather-based scenery into a single window.
 
 ## Core User Stories
 
-### 1. Focus Timer and To-Do List
-**Owner: [Member A]**
+### 1. Task Management
 
-As a student, I want to manage tasks and use a focus timer so that I can organize what I need to do and track my study progress.
+**Owner — [Member A]**
 
-The initial version will include:
+As a student, I want to manage my to-do list so I can plan my work and track what I have finished.
 
-- a focus timer with configurable duration,
-- start, pause, resume, and reset controls,
-- completed focus-session tracking,
-- and a lightweight to-do list for managing study tasks.
+I can add, edit, and delete tasks, mark them complete, and mark them incomplete again. The application will save my tasks and their completion status and restore them when I reopen it. I decide when a task is complete, even if the focus timer has ended.
 
-The exact design of the to-do list will be refined later. Possible first-version actions include adding tasks, marking tasks as completed, and removing tasks.
+### 2. Focus Timer
 
-Completing a focus session may also trigger a short encouraging response from the virtual pet.
+**Owner — [Member A]**
 
----
+As a student, I want to time my focus sessions and review the sessions I have completed so I can track my study time.
 
-### 2. Pet Interaction
-**Owner: [Member B]**
+I can set a duration and start, pause, resume, or reset the timer. The application will record completed focus sessions and restore those records when I reopen it. Linking the timer to a specific task and restoring an unfinished countdown are outside the first-version scope.
 
-As a user, I want to name and interact with my virtual pet and unlock new dialogue as our friendship grows so that I can feel a sense of companionship while studying.
+### 3. Static Companion
 
-The initial version will allow users to:
+**Owner — Yizhen He**
 
-- give the pet a name,
-- interact with the pet,
-- increase friendship progress,
-- and unlock different dialogue messages based on friendship progress.
+As a student, I want to name and interact with a companion and see my companion progress as I complete focus sessions.
 
-The pet may also react when the user completes a focus session or finishes a task.
+- The application will show a static character image inside its window. I can set or change the character's name. The application will reject a name consisting entirely of whitespace or an empty name.
+- The interaction button will show a locally stored, prewritten line. The application will display my companion progress and unlock more prewritten lines when I reach the required thresholds. Thresholds, stage names, and line content are still to be decided.
+- Each valid completed focus session will add one point to companion progress and show an encouraging message. A session can earn credit only once, including after the application reopens. Reloading past sessions, clicking the interaction button, completing a task, or pausing, resuming, cancelling, or resetting a session will never add a point.
+- The application will save and restore the character's name and companion progress.
 
----
+### 4. Local WAV Music Player
 
-### 3. Local WAV Music Player
-**Owner: [Member C]**
+**Owner — [Member C]**
 
-As a student, I want to play built-in relaxing music and add my own local WAV files to a playlist so that I can personalize my study environment without leaving the application.
+As a student, I want to play built-in music and add compatible local WAV files to a single playlist so I can choose what to listen to while studying.
 
-The initial version will allow users to:
+The first version will let me select a track, play it, pause it, and resume it. It will save and restore imported file paths and the selected track. Imported tracks will stay in their original locations. The application will show an error when a file is missing, unsupported, or cannot be played.
 
-- choose from a small set of built-in relaxing WAV tracks,
-- add compatible local `.wav` files to a playlist,
-- play, pause, resume, and move between tracks,
-- restore imported track paths when the application is reopened,
-- and receive a clear error message when a file is missing or unsupported.
+**Current prototype.** The standalone music demo loads one built-in WAV track and accepts compatible local WAV files in the same playlist. It supports selecting a track, playing, pausing, and resuming, and displays basic errors for failed imports and playback. Saving and restoring the playlist and selected track, and integrating the player into the main application window, are planned.
 
-The playback implementation will use Java standard sound APIs behind an interface so that the application logic remains testable and independent of the audio library.
+### 5. Weather-Based Scenery
 
-Imported tracks will remain in their original locations on the user's computer. Moving or deleting an imported file may make it unavailable to the application.
+**Owner — [Member D]**
 
----
+As a student, I want to select a city, see its current weather, and have the room background reflect the conditions.
 
-### 4. Weather-Based Scenery
-**Owner: [Member D]**
-
-As a user, I want to select a city and see the room scenery reflect its current weather so that my study environment feels connected to the outside world.
-
-The initial version will allow users to:
-
-- enter or select a city,
-- retrieve the current weather using an external weather API,
-- map the weather to a small number of scene types such as sunny, cloudy, rainy, or snowy,
-- and display the corresponding room background.
-
-If weather data cannot be retrieved, the application will display a default scene while allowing the other features to continue working normally.
-
----
+The application will fetch and display the city's current weather and map it to a background, such as sunny, cloudy, rainy, or snowy. The backgrounds may use static images. The application will save and restore the selected city. If the city is invalid or the query fails, it will show a message and use the default background so I can keep using the application.
 
 ## Feature Ownership
 
-Each team member will be primarily responsible for one complete area of the application, including its user interface, application logic, Clean Architecture components, and related tests.
+Each member is responsible for their module's user interface, application logic, and tests. The team will design, review, and integrate the shared main window together.
 
-| Team Member | Primary Area | Main Responsibilities |
+| Team Member | Area | Responsibilities |
 | --- | --- | --- |
-| [Member A] | Focus & Task Management | Focus timer, completed-session tracking, to-do list, related UI, and tests |
-| [Member B] | Pet Interaction | Pet state, friendship progression, dialogue system, pet UI, and tests |
-| [Member C] | Local WAV Music Player | Built-in and imported WAV tracks, playlist and playback controls, local track persistence, related UI, and tests |
-| [Member D] | Weather-Based Scenery | Weather API integration, weather-to-scene mapping, weather UI, error handling, and tests |
-
-Shared application components, integration work, and overall design decisions will be discussed and reviewed by the entire team.
-
----
+| [Member A] | Task Management and Focus Timer | Task editing and completion, timer controls, completed-session tracking, and notifying the companion module when a session completes |
+| Yizhen He | Static Companion | Character image and name, interaction, prewritten lines, companion progress, and responses to completed focus sessions |
+| [Member C] | Local WAV Music Player | Built-in and imported tracks, unified playlist, playback controls, persistence, and error handling |
+| [Member D] | Weather-Based Scenery | City selection, weather retrieval and display, background mapping, persistence, and fallback handling |
 
 ## Feature Integration
 
-The features are intended to work together rather than behave as four independent mini-applications.
-
-For example:
-
-- completing a focus session may increase pet friendship and trigger an encouraging dialogue,
-- completing a task may trigger a short pet response,
-- the weather system may change the room background,
-- and local music can continue playing while the user works with the timer or task list.
-
-The first version will keep these interactions simple so that each use case remains manageable.
-
----
+- The focus module determines whether a session has completed and notifies the companion module. The companion module awards progress once per valid completed session and displays the encouragement.
+- The weather module owns the room background and updates it based on the selected city's weather.
+- Music can keep playing while the user works with the other features.
 
 ## Data Persistence
 
-Each feature will store relevant user data in an appropriate local file format.
+Each module will use an appropriate local file format to save and restore its data when the application reopens.
 
-The saved data may include:
+- Tasks and their completion status, plus completed focus-session records.
+- The character's name and companion progress. Restoring completed-session records will not award progress again.
+- Imported WAV file paths and the selected track.
+- The selected city.
 
-- the pet's name,
-- friendship progress,
-- completed focus sessions,
-- to-do list data,
-- imported WAV file paths and the selected track,
-- and the selected city.
+Credentials and other secrets will be kept out of the repository.
 
-This information will be restored when the application is reopened.
+## Technical Plan
 
-Sensitive authentication credentials or secrets will not be stored directly in the project repository.
-
----
-
-## Planned External APIs
-
-### Weather API
-
-The weather feature will use an external weather service to retrieve current weather information for a selected city.
-
-The exact weather API provider has not yet been finalized.
-
-The weather functionality will also be separated from the main application logic through an interface so that the provider can be replaced without significantly affecting the rest of the application.
-
-If weather data cannot be retrieved, the application will use a default scene.
-
----
+- The team will build the interface in Java Swing and follow Clean Architecture and SOLID principles. Interfaces will keep application logic separate from playback, weather services, and local storage.
+- The weather service will satisfy the project's external API requirement. The provider is still to be decided. Java Sound is a local playback API and does not count as an external service API.
+- Each member will test their module. The team will test interactions between modules and review changes through pull requests.
 
 ## Initial Scope
 
-The first version of Lo-Fi Companion is planned to include:
-
-- one Java Swing application window,
-- one virtual pet,
-- a simple friendship system,
-- basic pet dialogue,
-- a focus timer,
-- completed focus-session tracking,
-- a lightweight to-do list,
-- a local WAV playlist with basic playback controls,
-- current weather retrieval,
-- several weather-based room scenes,
-- and local data persistence.
-
-The project will prioritize a small but complete and reliable application over a large number of features.
-
----
+The first version will support a single user in one Swing window with a to-do list, a focus timer and completed-session history, one static companion with companion progress and prewritten lines, a local WAV player, current weather and weather-based backgrounds, and local data persistence.
 
 ## Features Outside the Initial Scope
 
-The following features are not currently planned for the first version:
-
-- multiplayer support,
-- user accounts for the Lo-Fi Companion application itself,
-- cloud synchronization,
-- multiple pets,
-- complex story branching,
-- advanced task-management features,
-- online music streaming and advanced playlist management,
-- advanced desktop-overlay behaviour,
-- and AI-generated dialogue.
-
-These features may be considered only if the core application is completed first.
+- Companion animation, walking, dragging, desktop overlays, feeding, outfit changes, a shop, complex storylines, and AI-generated dialogue.
+- Linking the timer to a specific task and restoring unfinished countdowns.
+- Spotify and other streaming services, automatic track advance, and shuffle.
+- Animated weather backgrounds, multiplayer, user accounts, cloud sync, and multiple companions.
