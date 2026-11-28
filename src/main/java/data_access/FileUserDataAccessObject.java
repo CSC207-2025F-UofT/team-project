@@ -73,11 +73,9 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
                 usersById.put(user.getId(), user);
                 idByEmail.put(user.getEmail(), user.getId());
             }
-        }
-        catch (NoSuchFileException ex) {
+        } catch (NoSuchFileException ex) {
             // First run: no file yet, so there are no users.
-        }
-        catch (IOException | JSONException | IllegalArgumentException ex) {
+        } catch (IOException | JSONException | IllegalArgumentException ex) {
             throw new IllegalStateException("Could not load users from " + jsonPath, ex);
         }
     }
@@ -86,8 +84,7 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
         final AdopterPreferences preference;
         if (json.isNull(PREFERENCE)) {
             preference = null;
-        }
-        else {
+        } else {
             preference = readPreference(json.getJSONObject(PREFERENCE));
         }
         return userFactory.create(json.getString("username"), json.getString("id"),
@@ -99,8 +96,7 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
         final Species species;
         if (json.isNull(PREFERRED_SPECIES)) {
             species = null;
-        }
-        else {
+        } else {
             species = Species.valueOf(json.getString(PREFERRED_SPECIES));
         }
         return new AdopterPreferences(
@@ -123,8 +119,7 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
         json.put("role", user.getRole().name());
         if (user.getPreference() == null) {
             json.put(PREFERENCE, JSONObject.NULL);
-        }
-        else {
+        } else {
             json.put(PREFERENCE, writePreference(user.getPreference()));
         }
         return json;
@@ -139,8 +134,7 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
         json.put("canHandlePregnantAnimal", preference.canHandlePregnantAnimal());
         if (preference.getPreferredSpecies() == null) {
             json.put(PREFERRED_SPECIES, JSONObject.NULL);
-        }
-        else {
+        } else {
             json.put(PREFERRED_SPECIES, preference.getPreferredSpecies().name());
         }
         return json;
@@ -160,13 +154,11 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
             temporaryPath = Files.createTempFile(jsonPath.getParent(), "users-", ".tmp");
             Files.writeString(temporaryPath, array.toString(2));
             Files.move(temporaryPath, jsonPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        }
-        catch (IOException ex) {
+        } catch (IOException ex) {
             if (temporaryPath != null) {
                 try {
                     Files.deleteIfExists(temporaryPath);
-                }
-                catch (IOException cleanupFailure) {
+                } catch (IOException cleanupFailure) {
                     ex.addSuppressed(cleanupFailure);
                 }
             }

@@ -35,10 +35,12 @@ public class AdminSignupViewModel {
         this.state = state;
     }
 
+    /** Registers a listener to be told when the state changes. */
     public void addListener(AdminSignupViewModelListener listener) {
         listeners.add(listener);
     }
 
+    /** Tells every listener that the state has changed. */
     public void notifyStateChanged() {
         for (AdminSignupViewModelListener listener : listeners) {
             listener.stateChanged();

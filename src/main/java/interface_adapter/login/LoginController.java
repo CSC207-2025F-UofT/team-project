@@ -10,6 +10,7 @@ public class LoginController {
 
     private final LoginInputBoundary loginUseCaseInteractor;
 
+    /** Creates a controller that passes login input to the interactor. */
     public LoginController(LoginInputBoundary loginUseCaseInteractor) {
         this.loginUseCaseInteractor = loginUseCaseInteractor;
     }

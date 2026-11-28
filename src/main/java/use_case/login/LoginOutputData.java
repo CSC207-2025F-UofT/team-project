@@ -12,6 +12,7 @@ public class LoginOutputData {
     private final String id;
     private final Role role;
 
+    /** Creates the output data for a successful login. */
     public LoginOutputData(String username, String id, Role role) {
         this.username = username;
         this.id = id;

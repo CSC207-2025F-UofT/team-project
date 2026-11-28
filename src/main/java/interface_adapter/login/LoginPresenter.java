@@ -46,8 +46,7 @@ public class LoginPresenter implements LoginOutputBoundary {
         final String adopterId;
         if (response.getRole() == Role.ADMIN) {
             adopterId = "";
-        }
-        else {
+        } else {
             adopterId = response.getId();
         }
         submitApplicationViewModel.getState().setAdopterId(adopterId);

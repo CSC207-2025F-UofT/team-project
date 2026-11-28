@@ -36,8 +36,7 @@ public final class PasswordHasher {
             final MessageDigest digest = MessageDigest.getInstance(algorithm);
             final byte[] hash = digest.digest(rawPassword.getBytes(StandardCharsets.UTF_8));
             return String.format("%0" + (hash.length * 2) + "x", new BigInteger(1, hash));
-        }
-        catch (NoSuchAlgorithmException ex) {
+        } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException(algorithm + " not available", ex);
         }
     }

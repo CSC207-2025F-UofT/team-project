@@ -34,8 +34,7 @@ class LoginInteractorTest {
         try {
             final byte[] hash = MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8));
             return String.format("%064x", new BigInteger(1, hash));
-        }
-        catch (NoSuchAlgorithmException ex) {
+        } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException(ex);
         }
     }

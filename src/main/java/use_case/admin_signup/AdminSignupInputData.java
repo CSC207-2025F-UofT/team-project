@@ -14,6 +14,7 @@ public class AdminSignupInputData {
     private final String repeatPassword;
     private final String inviteCode;
 
+    /** Creates the input data for an admin signup request. */
     public AdminSignupInputData(String username, String id, String email, String password,
                                 String repeatPassword, String inviteCode) {
         this.username = username;

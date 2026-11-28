@@ -7,6 +7,7 @@ public class AdminSignupOutputData {
 
     private final String email;
 
+    /** Creates the output data for a successful admin signup. */
     public AdminSignupOutputData(String email) {
         this.email = email;
     }

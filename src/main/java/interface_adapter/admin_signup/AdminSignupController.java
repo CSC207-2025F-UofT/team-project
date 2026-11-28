@@ -10,6 +10,7 @@ public class AdminSignupController {
 
     private final AdminSignupInputBoundary userSignupUseCaseInteractor;
 
+    /** Creates a controller that passes admin signup input to the interactor. */
     public AdminSignupController(AdminSignupInputBoundary userSignupUseCaseInteractor) {
         this.userSignupUseCaseInteractor = userSignupUseCaseInteractor;
     }
@@ -21,11 +22,12 @@ public class AdminSignupController {
      * @param email the email to sign up
      * @param password1 the password
      * @param password2 the password repeated
-     * @param invite_code the invite code to sign up
+     * @param inviteCode the invite code to sign up
      */
-    public void execute(String username, String id, String email, String password1, String password2, String invite_code) {
+    public void execute(String username, String id, String email, String password1, String password2,
+                        String inviteCode) {
         final AdminSignupInputData signupInputData = new AdminSignupInputData(
-                username, id, email, password1, password2, invite_code);
+                username, id, email, password1, password2, inviteCode);
 
         userSignupUseCaseInteractor.execute(signupInputData);
     }
