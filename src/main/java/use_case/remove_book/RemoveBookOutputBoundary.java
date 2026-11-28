@@ -1,4 +1,4 @@
-package use_case.removeBook;
+package use_case.remove_book;
 
 /**
  * Output Boundary for the Remove Book use case.
