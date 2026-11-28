@@ -314,11 +314,7 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
         sb.append("    Failed: %d\n".formatted(state.getGeocodeFails()));
         sb.append("\n");
 
-        if (state.getStage() == ImportPhotosStage.TRIP_SAVE_FAILURE) {
-            sb.append("Trips Generated: None\n");
-            sb.append("    %s\n".formatted(state.getStageError()));
-
-        } else {
+        if (state.getStage() == ImportPhotosStage.TRIP_SAVE_SUCCESS) {
             List<String> modifiedTripNames = state.getModifiedTripNames();
             List<String> newTripNames = state.getNewTripNames();
 
@@ -342,6 +338,10 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
                     sb.append("        ").append(name).append("\n");
                 }
             }
+
+        } else {
+            sb.append("Trips Generated: None\n");
+            sb.append("    %s\n".formatted(state.getStageError()));
         }
 
         reportArea.setText(sb.toString());
@@ -355,7 +355,7 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
         ImportPhotosStage stage = state.getStage();
 
         switch (stage) {
-            case INVALID_EXCLUSION, IMPORT_FAILURE, TRIP_FETCH_FAILURE, PHOTO_SAVE_FAILURE -> {
+            case INVALID_EXCLUSION, IMPORT_FAILURE, PHOTO_SAVE_FAILURE -> {
                 errorLabel.setText(state.getStageError());
                 progressCardLayout.show(progressCardPanel, SUB_CARD_ERROR);
                 setBackVisible(true);
@@ -385,7 +385,7 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
                     )
                 );
             }
-            case TRIP_SAVE_FAILURE, TRIP_SAVE_SUCCESS -> {
+            case TRIP_FETCH_FAILURE, TRIP_SAVE_FAILURE, TRIP_SAVE_SUCCESS -> {
                 generateReport();
             }
         }
