@@ -125,7 +125,9 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
         return true;
     }
     private String normalize(String name){
-        return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z]+", "").trim();
+        String result = name.toLowerCase(Locale.ROOT);
+        result = result.replaceAll("[^a-z]+", " ").trim();
+        return " " + result + " ";
     }
     private boolean isPlantBasedAlternative(String name){
         if (name.contains("vegan") || name.contains("vegetarian") || name.contains("plant based") || name.contains("meat free")){
