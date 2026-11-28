@@ -28,7 +28,9 @@ public class ImportPhotosPresenter implements ImportPhotosOutputBoundary {
     public void updateImportView(ImportPhotosImportOutputData outputData) {
         ImportPhotosState state = viewModel.getState();
         state.setStage(ImportPhotosStage.IMPORTING);
-        state.setImportData(outputData);
+        state.setImportSuccesses(outputData.getSuccesses());
+        state.setImportFailedPaths(outputData.getFailedPaths());
+        state.setImportTotal(outputData.getTotal());
         viewModel.firePropertyChanged();
     }
 
@@ -36,7 +38,10 @@ public class ImportPhotosPresenter implements ImportPhotosOutputBoundary {
     public void updateGeocodeView(ImportPhotosGeocodeOutputData outputData) {
         ImportPhotosState state = viewModel.getState();
         state.setStage(ImportPhotosStage.GEOCODING);
-        state.setGeocodeData(outputData);
+        state.setGeocodeTotal(outputData.getTotalCount());
+        state.setGeocodeSuccesses(outputData.getGeocodedCount());
+        state.setGeocodeFails(outputData.getFailCount());
+        state.setGeocodeSkips(outputData.getSkipCount());
         viewModel.firePropertyChanged();
     }
 
@@ -59,6 +64,12 @@ public class ImportPhotosPresenter implements ImportPhotosOutputBoundary {
     }
 
     @Override
+    public void prepareTripFetchFailureView(String error) {
+        viewModel.getState().setStageAndError(ImportPhotosStage.TRIP_FETCH_FAILURE, error);
+        viewModel.firePropertyChanged();
+    }
+
+    @Override
     public void prepareTripSavingView() {
         viewModel.getState().setStage(ImportPhotosStage.TRIP_SAVING);
         viewModel.firePropertyChanged();
@@ -74,7 +85,9 @@ public class ImportPhotosPresenter implements ImportPhotosOutputBoundary {
     public void prepareTripSaveSuccessView(ImportPhotosTripOutputData outputData) {
         ImportPhotosState state = viewModel.getState();
         state.setStage(ImportPhotosStage.TRIP_SAVE_SUCCESS);
-        state.setTripData(outputData);
+        state.setModifiedTripNames(outputData.getModifiedTripNames());
+        state.setNewTripNames(outputData.getNewTripNames());
+        state.setSortedPhotoCount(outputData.getSortedPhotoCount());
         viewModel.firePropertyChanged();
     }
 }

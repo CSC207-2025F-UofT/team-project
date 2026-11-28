@@ -80,6 +80,8 @@ class ImportPhotosInteractorTest {
         @Override
         public void updateGeocodeView(ImportPhotosGeocodeOutputData outputData) { geocodeData.add(outputData); }
         @Override
+        public void prepareTripFetchFailureView(String error) { errors.add(error); }
+        @Override
         public void preparePhotoSavingView() { photoSavingCount++; }
         @Override
         public void preparePhotoSaveFailureView(String error) { errors.add(error); }
@@ -129,6 +131,8 @@ class ImportPhotosInteractorTest {
     private final LocationInfo info6 = new LocationInfo("Villeurbanne", "Rhone", "Auvergne-Rhone-Alpes", "France", "Europe");
     private final LocationInfo info7 = new LocationInfo("Villeurbanne", "Rhone", "Auvergne-Rhone-Alpes", "France", "Europe");
     private final LocationInfo info8 = new LocationInfo("Villeurbanne", "Rhone", "Auvergne-Rhone-Alpes", "France", "Europe");
+    private final LocationInfo info9 = new LocationInfo("Shibuya", null, "Tokyo", "Japan", "Asia");
+    private final LocationInfo info10 = new LocationInfo("Minato", null, "Tokyo", "Japan", "Asia");
 
     private final LocalDateTime time1 = LocalDateTime.of(2026, 11, 25, 9, 0, 0);
     private final LocalDateTime time2 = LocalDateTime.of(2026, 11, 25, 11, 30, 0);
@@ -138,6 +142,8 @@ class ImportPhotosInteractorTest {
     private final LocalDateTime time6 = LocalDateTime.of(2026, 11, 25, 20, 0, 0);
     private final LocalDateTime time7 = LocalDateTime.of(2026, 12, 1, 20, 0, 0);
     private final LocalDateTime time8 = LocalDateTime.of(2026, 12, 2, 21, 30, 0);
+    private final LocalDateTime time9 = LocalDateTime.of(2026, 6, 15, 9, 30);
+    private final LocalDateTime time10 = LocalDateTime.of(2026, 6, 15, 14, 15);
 
     private MockImageImporter imageImporter;
     private InMemoryDataAccessObject dataAccessObject;
@@ -185,10 +191,10 @@ class ImportPhotosInteractorTest {
 
     @Test
     void geocodeNoResults() {
-        interactor.execute(new ImportPhotosInputData("", 0, List.of()));
+        interactor.execute(new ImportPhotosInputData("Test", 0, List.of()));
 
         assertEquals(1, presenter.errors.size());
-        assertEquals("No results found", presenter.errors.getFirst());
+        assertEquals("Location \"Test\" not found", presenter.errors.getFirst());
     }
 
     @Test
@@ -205,7 +211,7 @@ class ImportPhotosInteractorTest {
         imageImporter.metadata = new LinkedList<>(Arrays.asList(getPhoto("id1"), null, getPhoto("id3")));
         interactor.execute(new ImportPhotosInputData(null, 0, List.of("p1", "p2", "p3")));
 
-        assertEquals(5, presenter.importData.size());
+        assertEquals(4, presenter.importData.size());
         assertEquals(1, presenter.importData.get(1).getSuccesses());
         assertEquals(2, presenter.importData.getLast().getSuccesses());
         assertEquals(List.of("p2"), presenter.importData.getLast().getFailedPaths());
@@ -246,12 +252,12 @@ class ImportPhotosInteractorTest {
     @Test
     void photoWriteFail() {
         imageImporter.metadata = new ArrayDeque<>(getPhotos("id1", "id2"));
-        dataAccessObject.setPhotoFailMode(true);
+        dataAccessObject.setPhotoWriteFailMode(true);
         interactor.execute(new ImportPhotosInputData(null, 0, List.of("p1", "p2")));
 
         assertEquals(0, imageImporter.savedImages.size());
         assertEquals(1, presenter.errors.size());
-        assertEquals("Photo access failed", presenter.errors.getLast());
+        assertEquals("Photo write failed", presenter.errors.getLast());
     }
 
     @Test
@@ -275,12 +281,21 @@ class ImportPhotosInteractorTest {
     }
 
     @Test
-    void tripSaveFailure() {
-        dataAccessObject.setTripFailMode(true);
+    void tripFetchFailure() {
+        dataAccessObject.setTripReadFailMode(true);
         interactor.execute(new ImportPhotosInputData(null, 0, List.of()));
 
         assertEquals(1, presenter.errors.size());
-        assertEquals("Trip access failed", presenter.errors.getLast());
+        assertEquals("Trip read failed", presenter.errors.getLast());
+    }
+
+    @Test
+    void tripSaveFailure() {
+        dataAccessObject.setTripWriteFailMode(true);
+        interactor.execute(new ImportPhotosInputData(null, 0, List.of()));
+
+        assertEquals(1, presenter.errors.size());
+        assertEquals("Trip write failed", presenter.errors.getLast());
     }
 
     @Test
@@ -360,5 +375,48 @@ class ImportPhotosInteractorTest {
         assertEquals(List.of("id3"), trip1.getPhotoIds().stream().sorted().toList());
         assertEquals(List.of("id4", "id5", "id6"), trip2.getPhotoIds().stream().sorted().toList());
         assertEquals(List.of("id7", "id8"), trip3.getPhotoIds().stream().sorted().toList());
+    }
+
+    @Test
+    void tripGenerationWithExistingTrips() {
+        dataAccessObject.writePhotos(List.of(
+            new Photo("id1", ImageType.JPEG, new Location(43.6426, -79.3871), time1),
+            new Photo("id3", ImageType.WEBP, new Location(43.6550, -79.4250), time3),
+            new Photo("id5", ImageType.PNG, new Location(45.7578, 4.8320), time5),
+            new Photo("id7", ImageType.JPEG, new Location(45.7620, 4.8680), time7)
+        ));
+        dataAccessObject.writeTrips(List.of(
+            new Trip("a", "Trip 1", time1, time3, List.of("id1", "id3")),
+            new Trip("b", "Trip 2", time5, time5, List.of("id5")),
+            new Trip("c", "Trip 3", time7, time7, List.of("id7"))
+        ));
+        imageImporter.metadata = new ArrayDeque<>(List.of(
+            new Photo("id2", ImageType.PNG, new Location(43.6480, -79.4050), time2),
+            new Photo("id4", ImageType.JPEG, new Location(45.7640, 4.8357), time4),
+            new Photo("id6", ImageType.WEBP, new Location(45.7667, 4.8794), time6),
+            new Photo("id8", ImageType.PNG, new Location(45.7550, 4.8400), time8),
+            new Photo("id9", ImageType.JPEG, new Location(35.6762, 139.6503), time9),
+            new Photo("id10", ImageType.PNG, new Location(35.6586, 139.7454), time10)
+        ));
+        geocoder.locationInfos = new ArrayDeque<>(List.of(
+            info2, info4, info6, info8, info9, info10
+        ));
+        interactor.execute(new ImportPhotosInputData(
+            null, 0, List.of("p2", "p4", "p6", "p8", "p9", "p10")
+        ));
+
+        Trip trip1 = dataAccessObject.getTripById("a");
+        Trip trip2 = dataAccessObject.getTripById("b");
+        Trip trip3 = dataAccessObject.getTripById("c");
+        Trip newTrip = dataAccessObject.getTripById("id1");
+
+        assertEquals(3, presenter.tripData.getLast().getModifiedTripNames().size());
+        assertEquals(1, presenter.tripData.getLast().getNewTripNames().size());
+        assertEquals(4, dataAccessObject.getTrips().size());
+        assertEquals(List.of("id1", "id2", "id3"), trip1.getPhotoIds().stream().sorted().toList());
+        assertEquals(List.of("id4", "id5", "id6"), trip2.getPhotoIds().stream().sorted().toList());
+        assertEquals(List.of("id7", "id8"), trip3.getPhotoIds().stream().sorted().toList());
+        assertEquals("Trip to Tokyo Jun 2026", newTrip.getName());
+        assertEquals(List.of("id10", "id9"), newTrip.getPhotoIds().stream().sorted().toList());
     }
 }

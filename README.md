@@ -22,7 +22,7 @@
 ## User Stories
 
 ### User Story 1
-As a user, I want to generate my travel history by uploading photos so that I can record trips without manual entry.
+As a user, I want to automatically generate my travel history by uploading travel photos.
 
 ### User Story 2
 As a user, I want to split and merge automatically generated trips in order to resolve inaccuracies in trip generation.
@@ -38,26 +38,42 @@ As a user, I want to view analytics regarding my travel history in order to unde
 ## Use Cases
 
 ### Use Case 1
-- **Name:** Import Photo Collection
+- **Name:** Import Photos
 - **Primary actor:** User uploading their photos
 - **Preconditions:**
-  - A valid archive has been selected.
-- **Trigger:** The user clicks the import button and selects the photos they want to upload.
-- **Success outcome:** The photos are imported and a success message is displayed.
+  - One or more valid directories have been selected.
+  - No exclusion location has been specified, or the given exclusion location and distance are valid.
+- **Trigger:** The user clicks the start import button.
+- **Success outcome:** The photos are imported and sorted into trips, and the results and changes are displayed.
 - **Main success scenario:**
-  1. The user selects the photos they want to upload.
-  2. The system asks the user to input an optional home location or region for ignoring nearby photos during automatic trip generation.
-  3. The system begins ingesting the photos into the archive directory and reading their metadata.
-  4. The system displays upload progress and statistics, including a counter for photos with invalid metadata.
-  5. The system starts categorizing the photos into new or existing trips.
-  6. The system displays a success message after all the photos are imported and sorted.
+  1. The user selects the images and directories they want to upload.
+  2. The user (optionally) inputs a location and distance around it to exclude from trip sorting and generation.
+  3. The system geocodes the inputted exclusion location into coordinates, if present.
+  4. The system begins copying selected and discovered images into the storage directory and reading their metadata.
+  5. The system displays import progress, showing the number of digested photos out of the total number of selected and discovered photos.
+  6. The system begins reverse geocoding the imported photos, skipping photos without location metadata and swallowing failures.
+  7. The system displays reverse geocoding progress, showing the number of geocodings out of the total number of successfully imported photos.
+  8. The system saves the photo metadata with reverse geocode information to persistent storage.
+  9. The system starts categorizing the photos with valid metadata, if any, into new or existing trips.
+  10. The system writes the existing trip modifications and new trips to persistent storage.
+  11. The system displays the final results of the import, including the number of successful imports and failed import paths, the number of successful, skipped, or failed geocodings, and the names of the trips generated or modified.
 - **Extensions:**
-  - **i.** The user-selected photo path is invalid.
-    1. The system explains that the selected path was invalid.
+  - **iii.** The geocode fails or returns no results.
+    1. The system explains that the given exclusion location failed or had no results.
     2. The use case ends.
-  - **v.** None of the imported photos have location or time metadata.
-    1. The system explains smart trip categorization is not possible.
-    2. The use case continues.
+  - **iv.** An error occurs with reading or traversing the selected directories.
+    1. The system explains that the import failed.
+    2. The use case ends.
+  - **viii.** The photo metadata fails to save to persistent storage.
+    1. The system notifies the user that the photo metadata failed to save.
+    2. The imported image files are cleaned up.
+    3. The use case ends.
+  - **ix.** The existing trip fetch fails.
+    1. The system displays the same final results as in **xi.**, minus the trip-related information and without trying to create or modify any trips.
+    2. The use case ends.
+  - **x.** The write to persistent storage fails.
+    1. The system displays the same final results as in **xi.**, minus the trip-related information, as no trip changes are saved.
+    2. The use case ends.
 
 ### Use Case 2
 - **Name:** Edit Existing Trips

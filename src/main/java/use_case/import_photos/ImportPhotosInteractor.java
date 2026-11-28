@@ -2,8 +2,12 @@ package use_case.import_photos;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -20,8 +24,8 @@ import use_case.TripAccessException;
 import use_case.TripAccessInterface;
 
 public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
-    private static final float TRIP_END_TIME_THRESHOLD = 48;
-    private static final float TRIP_END_DISTANCE_THRESHOLD = 5004;
+    private static final Duration TRIP_TIME_THRESHOLD = Duration.ofHours(48);
+    private static final double TRIP_DISTANCE_THRESHOLD = 5004.0;
 
     private final ImageImporterInterface imageImporter;
     private final GeocoderInterface geocoder;
@@ -52,7 +56,7 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
 
         presenter.updateImportView(new ImportPhotosImportOutputData());
 
-        List<Photo> imported = imageImporter.importImages(paths, new Consumer<ImageImportProgressData>() {
+        return imageImporter.importImages(paths, new Consumer<ImageImportProgressData>() {
             @Override
             public void accept(ImageImportProgressData progressData) {
                 if (progressData.getSuccess()) {
@@ -66,16 +70,10 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
                 ));
             }
         });
-
-        presenter.updateImportView(new ImportPhotosImportOutputData(
-            successes.get(), failedPaths, imported.size()
-        ));
-
-        return imported;
     }
 
     private void reverseGeocodePhotos(List<Photo> photos) {
-        presenter.updateGeocodeView(new ImportPhotosGeocodeOutputData());
+        presenter.updateGeocodeView(new ImportPhotosGeocodeOutputData(photos.size()));
 
         int successes = 0;
         int failures = 0;
@@ -105,7 +103,9 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
                 location.setInfo(locationInfo);
             }
 
-            presenter.updateGeocodeView(new ImportPhotosGeocodeOutputData(successes, failures, skipped));
+            presenter.updateGeocodeView(new ImportPhotosGeocodeOutputData(
+                photos.size(), successes, failures, skipped
+            ));
         }
     }
 
@@ -121,7 +121,6 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
         return includedPhotoStream.sorted().toList();
     }
 
-
     private Trip generateTrip(List<Photo> tripPhotos) {
         return new TripBuilder()
             .setId(idGenerator.nextId())
@@ -131,29 +130,28 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
             .build();
     }
 
-    private List<Trip> generateTrips(List<Photo> orderedEligiblePhotos) {
-        List<Trip> trips = new ArrayList<>();
+    private static record GenerateTripsResult(List<Trip> newTrips, Map<String, List<Photo>> tripPhotos) {}
+
+    private GenerateTripsResult generateTrips(List<Photo> orderedEligiblePhotos) {
+        List<Trip> newTrips = new ArrayList<>();
+        Map<String, List<Photo>> tripPhotos = new HashMap<>();
         List<Photo> currentTripPhotos = new ArrayList<>();
 
-        for (int i = 0; i < orderedEligiblePhotos.size(); i++) {
-            Photo photo = orderedEligiblePhotos.get(i);
-
+        for (Photo photo : orderedEligiblePhotos) {
             if (currentTripPhotos.isEmpty()) {
                 currentTripPhotos.add(photo);
-
                 continue;
             }
 
             Photo lastPhoto = currentTripPhotos.getLast();
-            Duration timeDifference = lastPhoto.getTimeTo(photo);
-            float hoursDifference = timeDifference.toSeconds() / (float) TimeUnit.HOURS.toSeconds(1);
-            double distance = lastPhoto.getLocation().getDistanceFrom(photo.getLocation());
 
             if (
-                hoursDifference > TRIP_END_TIME_THRESHOLD ||
-                distance > TRIP_END_DISTANCE_THRESHOLD
+                lastPhoto.getTimeTo(photo).compareTo(TRIP_TIME_THRESHOLD) > 0 ||
+                lastPhoto.getLocation().getDistanceFrom(photo.getLocation()) > TRIP_DISTANCE_THRESHOLD
             ) {
-                trips.add(generateTrip(currentTripPhotos));
+                Trip newTrip = generateTrip(currentTripPhotos);
+                newTrips.add(newTrip);
+                tripPhotos.put(newTrip.getId(), List.copyOf(currentTripPhotos));
                 currentTripPhotos.clear();
             }
 
@@ -161,10 +159,87 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
         }
 
         if (!currentTripPhotos.isEmpty()) {
-            trips.add(generateTrip(currentTripPhotos));
+            Trip newTrip = generateTrip(currentTripPhotos);
+            newTrips.add(newTrip);
+            tripPhotos.put(newTrip.getId(), List.copyOf(currentTripPhotos));
         }
 
-        return trips;
+        return new GenerateTripsResult(newTrips, tripPhotos);
+    }
+
+    private static record ModifyTripsResult(List<Trip> modifiedTrips, List<Trip> unmergedTrips) {}
+
+    private ModifyTripsResult modifyExistingTrips(GenerateTripsResult result) {
+        List<Trip> oldTrips = tripAccess.getTrips();
+        List<Trip> unmergedTrips = new ArrayList<>();
+        Set<Trip> modifiedTrips = new LinkedHashSet<>();
+        Map<String, List<Photo>> tripPhotosCache = new HashMap<>();
+
+        for (Trip newTrip : result.newTrips()) {
+            List<Photo> newTripPhotos = result.tripPhotos().get(newTrip.getId());
+            Trip tripToMergeWith = null;
+
+            for (Trip oldTrip : oldTrips) {
+                if (
+                    newTrip.getStartTime().minus(TRIP_TIME_THRESHOLD).isAfter(oldTrip.getEndTime()) ||
+                    oldTrip.getStartTime().minus(TRIP_TIME_THRESHOLD).isAfter(newTrip.getEndTime())
+                ) {
+                    continue;
+                }
+
+                List<Photo> oldTripPhotos = tripPhotosCache.get(oldTrip.getId());
+
+                if (oldTripPhotos == null) {
+                    oldTripPhotos = photoAccess.getPhotosByTripId(oldTrip.getId());
+                    tripPhotosCache.put(oldTrip.getId(), oldTripPhotos);
+                }
+
+                Photo firstPhoto = newTripPhotos.getFirst();
+                Photo closestToFirst = oldTripPhotos.stream()
+                    .filter(p -> p.getLocation() != null && p.getTime() != null)
+                    .min(Comparator.comparing(p -> firstPhoto.getTimeTo(p).abs()))
+                    .orElse(null);
+
+                if (
+                    closestToFirst != null &&
+                    firstPhoto.getTimeTo(closestToFirst).abs().compareTo(TRIP_TIME_THRESHOLD) <= 0 &&
+                    firstPhoto.getLocation().getDistanceFrom(closestToFirst.getLocation())
+                        <= TRIP_DISTANCE_THRESHOLD
+                ) {
+                    tripToMergeWith = oldTrip;
+                    break;
+                }
+
+                Photo lastPhoto = newTripPhotos.getLast();
+                Photo closestToLast = oldTripPhotos.stream()
+                    .filter(p -> p.getLocation() != null && p.getTime() != null)
+                    .min(Comparator.comparing(p -> lastPhoto.getTimeTo(p).abs()))
+                    .orElse(null);
+
+                if (
+                    closestToLast != null &&
+                    lastPhoto.getTimeTo(closestToLast).abs().compareTo(TRIP_TIME_THRESHOLD) <= 0 &&
+                    lastPhoto.getLocation().getDistanceFrom(closestToLast.getLocation())
+                        <= TRIP_DISTANCE_THRESHOLD
+                ) {
+                    tripToMergeWith = oldTrip;
+                    break;
+                }
+            }
+
+            if (tripToMergeWith == null) {
+                unmergedTrips.add(newTrip);
+
+            } else {
+                modifiedTrips.add(tripToMergeWith);
+
+                for (Photo photo : newTripPhotos) {
+                    tripToMergeWith.addPhoto(photo);
+                }
+            }
+        }
+
+        return new ModifyTripsResult(List.copyOf(modifiedTrips), unmergedTrips);
     }
 
     public void execute(ImportPhotosInputData inputData) {
@@ -177,8 +252,7 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
                 exLocation = geocoder.getLocation(exLocationDesc);
 
                 if (exLocation == null) {
-                    // TODO: Make this a separate stage and get rid of message here (also consider getting rid of error message logic in custom exceptions)
-                    presenter.prepareInvalidExclusionView("No results found");
+                    presenter.prepareInvalidExclusionView("Location \"" + exLocationDesc + "\" not found");
                     return;
                 }
 
@@ -206,15 +280,31 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
             presenter.prepareTripGenerationView();
 
             List<Photo> tripEligiblePhotos = getSortedTripEligiblePhotos(photos, exLocation, exDistance);
-            List<Trip> generatedTrips = generateTrips(tripEligiblePhotos);
+            GenerateTripsResult genResult = generateTrips(tripEligiblePhotos);
+
+            List<Trip> modifiedTrips;
+            List<Trip> newTrips;
+
+            try {
+                ModifyTripsResult modResult = modifyExistingTrips(genResult);
+
+                modifiedTrips = modResult.modifiedTrips();
+                newTrips = modResult.unmergedTrips();
+
+            } catch (PhotoAccessException | TripAccessException e) {
+                presenter.prepareTripFetchFailureView(e.getMessage());
+
+                return;
+            }
 
             try {
                 presenter.prepareTripSavingView();
-                tripAccess.writeTrips(generatedTrips);
+                tripAccess.writeTrips(Stream.concat(modifiedTrips.stream(), newTrips.stream()).toList());
 
                 presenter.prepareTripSaveSuccessView(new ImportPhotosTripOutputData(
-                    generatedTrips.stream().mapToInt(t -> t.getPhotoIds().size()).sum(),
-                    generatedTrips.stream().map(t -> t.getName()).toList()
+                    tripEligiblePhotos.size(),
+                    modifiedTrips.stream().map(Trip::getName).toList(),
+                    newTrips.stream().map(Trip::getName).toList()
                 ));
 
             } catch (TripAccessException e) {

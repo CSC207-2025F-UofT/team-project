@@ -92,10 +92,10 @@ class InMemoryDataAcessObjectTest {
 
     @Test
     void failedOperationsThrow() {
-        dao.setPhotoFailMode(true);
-        dao.setTripFailMode(true);
+        dao.setPhotoReadFailMode(true);
+        dao.setTripWriteFailMode(true);
 
-        assertThrows(PhotoAccessException.class, () -> dao.writePhotos(List.of()));
+        assertThrows(PhotoAccessException.class, () -> dao.getPhotos());
         assertThrows(TripAccessException.class, () -> dao.writeTrip(new Trip("t", "Trip", null, null)));
     }
 

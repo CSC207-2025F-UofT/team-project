@@ -30,9 +30,6 @@ import interface_adapter.import_photos.ImportPhotosController;
 import interface_adapter.import_photos.ImportPhotosStage;
 import interface_adapter.import_photos.ImportPhotosState;
 import interface_adapter.import_photos.ImportPhotosViewModel;
-import use_case.import_photos.ImportPhotosGeocodeOutputData;
-import use_case.import_photos.ImportPhotosImportOutputData;
-import use_case.import_photos.ImportPhotosTripOutputData;
 
 public class ImportPhotosView extends JPanel implements PropertyChangeListener {
     private static final String CARD_INPUT = "input";
@@ -92,7 +89,7 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
 
     @Override
     public void propertyChange(PropertyChangeEvent event) {
-        SwingUtilities.invokeLater(this::refreshProgress);
+        SwingThread.runOnEdt(this::refreshProgress);
     }
 
     private JPanel buildFieldPanel(JTextField field, String label, String hint) {
@@ -294,56 +291,57 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
 
     private void generateReport() {
         ImportPhotosState state = viewModel.getState();
-        ImportPhotosImportOutputData importData = state.getImportData();
-        ImportPhotosGeocodeOutputData geocodeData = state.getGeocodeData();
-        ImportPhotosTripOutputData tripData = state.getTripData();
 
         StringBuilder sb = new StringBuilder();
 
-        if (importData != null) {
-            List<String> failedPaths = importData.getFailedPaths();
+        List<String> failedPaths = state.getImportFailedPaths();
 
-            sb.append("Importing:\n");
-            sb.append("    Imported: %d / %d\n".formatted(importData.getSuccesses(), importData.getTotal()));
-            sb.append("    Failed: %d\n".formatted(failedPaths.size()));
+        sb.append("Importing:\n");
+        sb.append("    Imported: %d / %d\n".formatted(state.getImportSuccesses(), state.getImportTotal()));
+        sb.append("    Failed: %d\n".formatted(failedPaths.size()));
 
-            if (!failedPaths.isEmpty()) {
-                sb.append("    Failed Paths:\n");
+        if (!failedPaths.isEmpty()) {
+            sb.append("    Failed Paths:\n");
 
-                for (String path : importData.getFailedPaths()) {
-                    sb.append("        ").append(path).append("\n");
-                }
+            for (String path : failedPaths) {
+                sb.append("        ").append(path).append("\n");
             }
-
-            sb.append("\n");
         }
 
-        if (geocodeData != null) {
-            sb.append("Reverse Geocoding:\n");
-            sb.append("    Reverse Geocoded: %d\n".formatted(geocodeData.getGeocodedCount()));
-            sb.append("    Skipped: %d\n".formatted(geocodeData.getSkipCount()));
-            sb.append("    Failed: %d\n".formatted(geocodeData.getFailCount()));
-            sb.append("\n");
-        }
+        sb.append("\nReverse Geocoding:\n");
+        sb.append("    Reverse Geocoded: %d / %d\n".formatted(state.getGeocodeSuccesses(), state.getGeocodeTotal()));
+        sb.append("    Skipped: %d\n".formatted(state.getGeocodeSkips()));
+        sb.append("    Failed: %d\n".formatted(state.getGeocodeFails()));
+        sb.append("\n");
 
-        if (state.getStage() == ImportPhotosStage.TRIP_SAVE_FAILURE) {
-            sb.append("Trips Generated: None\n");
-            sb.append("    %s\n".formatted(state.getStageError()));
-
-        } else if (tripData != null) {
-            List<String> tripNames = tripData.getTripNames();
+        if (state.getStage() == ImportPhotosStage.TRIP_SAVE_SUCCESS) {
+            List<String> modifiedTripNames = state.getModifiedTripNames();
+            List<String> newTripNames = state.getNewTripNames();
 
             sb.append("Trip Generation:\n");
-            sb.append("    Trips Generated: %d\n".formatted(tripNames.size()));
-            sb.append("    Photos Sorted Into Trips: %d\n".formatted(tripData.getSortedPhotoCount()));
+            sb.append("    Existing Trips Modified: %d\n".formatted(modifiedTripNames.size()));
+            sb.append("    New Trips Generated: %d\n".formatted(newTripNames.size()));
+            sb.append("    Photos Sorted Into Trips: %d\n".formatted(state.getSortedPhotoCount()));
 
-            if (!tripNames.isEmpty()) {
-                sb.append("    Trip Names:\n");
+            if (!modifiedTripNames.isEmpty()) {
+                sb.append("    Modified Trip Names:\n");
 
-                for (String name : tripNames) {
+                for (String name : modifiedTripNames) {
                     sb.append("        ").append(name).append("\n");
                 }
             }
+
+            if (!newTripNames.isEmpty()) {
+                sb.append("    New Trip Names:\n");
+
+                for (String name : newTripNames) {
+                    sb.append("        ").append(name).append("\n");
+                }
+            }
+
+        } else {
+            sb.append("Trips Generated: None\n");
+            sb.append("    %s\n".formatted(state.getStageError()));
         }
 
         reportArea.setText(sb.toString());
@@ -355,8 +353,6 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
     private void refreshProgress() {
         ImportPhotosState state = viewModel.getState();
         ImportPhotosStage stage = state.getStage();
-        ImportPhotosImportOutputData importData = state.getImportData();
-        ImportPhotosGeocodeOutputData geocodeData = state.getGeocodeData();
 
         switch (stage) {
             case INVALID_EXCLUSION, IMPORT_FAILURE, PHOTO_SAVE_FAILURE -> {
@@ -371,25 +367,25 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
             }
             case IMPORTING -> {
                 updateProgressBar(
-                    importData.getSuccesses() + importData.getFailedPaths().size(),
-                    importData.getTotal(),
+                    state.getImportSuccesses() + state.getImportFailedPaths().size(),
+                    state.getImportTotal(),
                     IMPORT_PROGRESS_STRING.formatted(
-                        importData.getSuccesses() + importData.getFailedPaths().size(),
-                        importData.getTotal()
+                        state.getImportSuccesses() + state.getImportFailedPaths().size(),
+                        state.getImportTotal()
                     )
                 );
             }
             case GEOCODING -> {
                 updateProgressBar(
-                    geocodeData.getGeocodedCount() + geocodeData.getFailCount() + geocodeData.getSkipCount(),
-                    importData.getTotal(),
+                    state.getGeocodeSuccesses() + state.getGeocodeFails() + state.getGeocodeSkips(),
+                    state.getGeocodeTotal(),
                     GEOCODE_PROGRESS_STRING.formatted(
-                        geocodeData.getGeocodedCount() + geocodeData.getFailCount() + geocodeData.getSkipCount(),
-                        importData.getTotal()
+                        state.getGeocodeSuccesses() + state.getGeocodeFails() + state.getGeocodeSkips(),
+                        state.getGeocodeTotal()
                     )
                 );
             }
-            case TRIP_SAVE_FAILURE, TRIP_SAVE_SUCCESS -> {
+            case TRIP_FETCH_FAILURE, TRIP_SAVE_FAILURE, TRIP_SAVE_SUCCESS -> {
                 generateReport();
             }
         }

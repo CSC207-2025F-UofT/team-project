@@ -4,23 +4,29 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ImportPhotosTripOutputData {
-    private final List<String> tripNames;
     private final int sortedPhotoCount;
+    private final List<String> modifiedTripNames;
+    private final List<String> newTripNames;
 
-    public ImportPhotosTripOutputData(int sortedPhotoCount, List<String> tripNames) {
+    public ImportPhotosTripOutputData(int sortedPhotoCount, List<String> modifiedTripNames, List<String> tripNames) {
         this.sortedPhotoCount = sortedPhotoCount;
-        this.tripNames = tripNames;
+        this.modifiedTripNames = modifiedTripNames;
+        this.newTripNames = tripNames;
     }
 
     public ImportPhotosTripOutputData() {
-        this(0,  new ArrayList<>());
+        this(0, List.of(), List.of());
     }
 
     public int getSortedPhotoCount() {
         return sortedPhotoCount;
     }
 
-    public List<String> getTripNames() {
-        return tripNames;
+    public List<String> getModifiedTripNames() {
+        return modifiedTripNames;
+    }
+
+    public List<String> getNewTripNames() {
+        return newTripNames;
     }
 }

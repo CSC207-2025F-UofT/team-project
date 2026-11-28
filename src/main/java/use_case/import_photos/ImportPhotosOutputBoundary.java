@@ -8,6 +8,7 @@ public interface ImportPhotosOutputBoundary {
     void preparePhotoSavingView();
     void preparePhotoSaveFailureView(String error);
     void prepareTripGenerationView();
+    void prepareTripFetchFailureView(String error);
     void prepareTripSavingView();
     void prepareTripSaveFailureView(String error);
     void prepareTripSaveSuccessView(ImportPhotosTripOutputData outputData);
