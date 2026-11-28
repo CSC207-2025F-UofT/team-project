@@ -4,6 +4,7 @@ import interface_adapter.account_settings.AccountSettingsState;
 import interface_adapter.account_settings.AccountSettingsViewModel;
 import interface_adapter.account_settings.AccountSettingsViewModelListener;
 import interface_adapter.account_settings.ChangePasswordController;
+import interface_adapter.account_settings.ChangeUsernameController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -17,19 +18,22 @@ import java.awt.*;
 
 /**
  * The Account Settings screen, reached from the Profile screen.
- * Change username and delete account will be added here.
+ * Each setting has its own section. Delete account will be added here.
  */
 public class AccountSettingsView extends JPanel implements AccountSettingsViewModelListener {
 
     private final AccountSettingsViewModel accountSettingsViewModel;
 
+    private final JTextField newUsernameField = new JTextField(15);
     private final JPasswordField currentPasswordField = new JPasswordField(15);
     private final JPasswordField newPasswordField = new JPasswordField(15);
     private final JPasswordField repeatNewPasswordField = new JPasswordField(15);
 
+    private final JButton changeUsername = new JButton("Change Username");
     private final JButton changePassword = new JButton("Change Password");
     private final JButton back = new JButton("Back");
 
+    private ChangeUsernameController changeUsernameController;
     private ChangePasswordController changePasswordController;
 
     public AccountSettingsView(AccountSettingsViewModel accountSettingsViewModel) {
@@ -40,14 +44,27 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
         title.setFont(title.getFont().deriveFont(Font.BOLD, 16f));
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        final FormPanel form = new FormPanel();
-        form.addRow("Current Password", currentPasswordField);
-        form.addRow("New Password", newPasswordField);
-        form.addRow("Confirm Password", repeatNewPasswordField);
+        // Username section
+        final FormPanel usernameForm = new FormPanel();
+        usernameForm.addRow("New Username", newUsernameField);
+        final JPanel usernameButtons = new JPanel();
+        usernameButtons.add(changeUsername);
 
-        final JPanel buttons = new JPanel();
-        buttons.add(changePassword);
-        buttons.add(back);
+        // Password section
+        final FormPanel passwordForm = new FormPanel();
+        passwordForm.addRow("Current Password", currentPasswordField);
+        passwordForm.addRow("New Password", newPasswordField);
+        passwordForm.addRow("Confirm Password", repeatNewPasswordField);
+        final JPanel passwordButtons = new JPanel();
+        passwordButtons.add(changePassword);
+
+        final JPanel backButton = new JPanel();
+        backButton.add(back);
+
+        changeUsername.addActionListener(evt -> changeUsernameController.execute(
+                accountSettingsViewModel.getState().getUsername(),
+                newUsernameField.getText().trim()
+        ));
 
         changePassword.addActionListener(evt -> changePasswordController.execute(
                 accountSettingsViewModel.getState().getUsername(),
@@ -56,15 +73,58 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
                 new String(repeatNewPasswordField.getPassword())
         ));
 
-        // Pressing Enter in any field clicks Change Password
+        // Pressing Enter in a field clicks the button in the same section
+        newUsernameField.addActionListener(evt -> changeUsername.doClick());
         currentPasswordField.addActionListener(evt -> changePassword.doClick());
         newPasswordField.addActionListener(evt -> changePassword.doClick());
         repeatNewPasswordField.addActionListener(evt -> changePassword.doClick());
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         this.add(title);
-        this.add(form);
-        this.add(buttons);
+        this.add(Box.createVerticalStrut(10));
+        this.add(sectionHeader("Username"));
+        this.add(noStretch(usernameForm));
+        this.add(noStretch(usernameButtons));
+        this.add(Box.createVerticalStrut(10));
+        this.add(sectionHeader("Password"));
+        this.add(noStretch(passwordForm));
+        this.add(noStretch(passwordButtons));
+        this.add(Box.createVerticalStrut(10));
+        this.add(noStretch(backButton));
+    }
+
+    /**
+     * Makes a section heading: a bold label followed by a line across the screen.
+     * @param text the heading text
+     * @return the heading panel
+     */
+    private JPanel sectionHeader(String text) {
+        final JLabel label = new JLabel(text);
+        label.setFont(label.getFont().deriveFont(Font.BOLD));
+
+        final JPanel header = new JPanel(new GridBagLayout());
+        final GridBagConstraints labelConstraints = new GridBagConstraints();
+        labelConstraints.insets = new Insets(0, 0, 0, 8);
+        header.add(label, labelConstraints);
+
+        final GridBagConstraints lineConstraints = new GridBagConstraints();
+        lineConstraints.gridx = 1;
+        lineConstraints.weightx = 1;
+        lineConstraints.fill = GridBagConstraints.HORIZONTAL;
+        header.add(new JSeparator(), lineConstraints);
+
+        return noStretch(header);
+    }
+
+    /**
+     * Stops BoxLayout from stretching a panel taller than it needs to be,
+     * so the sections stay together at the top when the window is big.
+     * @param panel the panel
+     * @return the same panel
+     */
+    private JPanel noStretch(JPanel panel) {
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, panel.getPreferredSize().height));
+        return panel;
     }
 
     /** What happens when Back is clicked (connected in AppBuilder). */
@@ -73,6 +133,10 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
             clearFields();
             action.run();
         });
+    }
+
+    public void setChangeUsernameController(ChangeUsernameController changeUsernameController) {
+        this.changeUsernameController = changeUsernameController;
     }
 
     public void setChangePasswordController(ChangePasswordController changePasswordController) {
@@ -94,6 +158,7 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
     }
 
     private void clearFields() {
+        newUsernameField.setText("");
         currentPasswordField.setText("");
         newPasswordField.setText("");
         repeatNewPasswordField.setText("");
