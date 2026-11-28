@@ -1,5 +1,6 @@
 package view;
 
+import interface_adapter.ViewManagerModel;
 import interface_adapter.add_book.*;
 import interface_adapter.book_details.BookViewModel;
 import interface_adapter.book_details.BookViewModelListener;
@@ -19,6 +20,7 @@ public class BookDetailsView extends JPanel implements BookViewModelListener, Ad
 
     private final BookViewModel viewModel;
     private final AddBookViewModel addBookViewModel;
+    private final ViewManagerModel viewManagerModel;
     private AddBookController addBookController;
 
     private final CoverPanel coverPanel = new CoverPanel();
@@ -32,9 +34,11 @@ public class BookDetailsView extends JPanel implements BookViewModelListener, Ad
 
     private Integer shownCoverId;
 
-    public BookDetailsView(BookViewModel viewModel, AddBookViewModel addBookViewModel) {
+    public BookDetailsView(BookViewModel viewModel, AddBookViewModel addBookViewModel, ViewManagerModel viewManagerModel) {
         this.viewModel = viewModel;
         this.addBookViewModel = addBookViewModel;
+        this.viewManagerModel = viewManagerModel;
+
         this.viewModel.addListener(this);
         this.addBookViewModel.addListener(this);
 
@@ -95,10 +99,13 @@ public class BookDetailsView extends JPanel implements BookViewModelListener, Ad
         AddBookState state = addBookViewModel.getState();
 
         statusLabel.setText(state.getMessage());
+        if (state.isSuccessful()) {
+            viewManagerModel.setState("BookshelfView");
+            viewManagerModel.notifyViewChanged();
+        }
     }
 
     // LAYOUT
-
     private JPanel buildTopSection() {
         final JPanel top = new JPanel(new BorderLayout(12, 0));
 

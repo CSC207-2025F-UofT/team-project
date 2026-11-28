@@ -14,12 +14,16 @@ public class AddBookPresenter implements AddBookOutputBoundary {
     }
 
     @Override
-    public void prepareSuccessView(AddBookOutputData response){
-        this.addBookViewModel.setMessage(response.getTitle() + " by "+ response.getAuthor() +" has been successfully added to the shelf.");
+    public void prepareSuccessView(AddBookOutputData response) {
+        addBookViewModel.setResult(
+                response.getTitle() + " by " + response.getAuthor()
+                        + " has been successfully added to the shelf.",
+                true
+        );
     }
 
     @Override
-    public void prepareFailView(String errorMessage){
-        this.addBookViewModel.setMessage(errorMessage);
+    public void prepareFailView(String errorMessage) {
+        addBookViewModel.setResult(errorMessage, false);
     }
 }
