@@ -34,7 +34,5 @@ public class SearchedViewModel {
         }
     }
 
-    public void setSearchController(SearchController searchController) {
-        this.searchController = searchController;
-    }
+
 }

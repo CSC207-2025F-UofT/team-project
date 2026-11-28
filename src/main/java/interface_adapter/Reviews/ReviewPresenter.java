@@ -1,8 +1,8 @@
 package interface_adapter.Reviews;
 
-import user_case.Reviews.ReviewsOutputBoundary;
-import user_case.Reviews.ReviewsOutputData;
-import entity.MovieReview;
+import use_case.Reviews.ReviewsOutputBoundary;
+import use_case.Reviews.ReviewsOutputData;
+import entities.MovieReview;
 
 import java.util.ArrayList;
 import java.util.List;

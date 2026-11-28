@@ -1,7 +1,7 @@
 package interface_adapter.LoggedIn;
 
-import user_case.change_password.ChangePasswordInputBoundary;
-import user_case.change_password.ChangePasswordInputData;
+import use_case.change_password.ChangePasswordInputBoundary;
+import use_case.change_password.ChangePasswordInputData;
 
 public class ChangePasswordController {
     private final ChangePasswordInputBoundary userChangePasswordUseCaseInteractor;

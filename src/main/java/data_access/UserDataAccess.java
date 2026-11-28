@@ -1,10 +1,10 @@
 
 package data_access;
 
-import entity.User;
-import user_case.Login.LoginUserDataAccessInterface;
-import user_case.Logout.LogoutUserDataAccessInterface;
-import user_case.SignUp.SignupUserDataAccessInterface;
+import entities.User;
+import use_case.Login.LoginUserDataAccessInterface;
+import use_case.Logout.LogoutUserDataAccessInterface;
+import use_case.SignUp.SignupUserDataAccessInterface;
 
 import org.mindrot.jbcrypt.BCrypt;
 

@@ -1,5 +1,5 @@
 package interface_adapter.Logout;
-import user_case.Logout.LogoutInputBoundary;
+import use_case.Logout.LogoutInputBoundary;
 
 public class LogoutController {
 

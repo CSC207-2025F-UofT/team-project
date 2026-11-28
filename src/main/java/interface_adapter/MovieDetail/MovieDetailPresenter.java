@@ -1,8 +1,8 @@
 package interface_adapter.MovieDetail;
 
 import interface_adapter.ViewManagerModel;
-import user_case.MovieDetail.MovieDetailOutputBoundary;
-import user_case.MovieDetail.MovieDetailOutputData;
+import use_case.MovieDetail.MovieDetailOutputBoundary;
+import use_case.MovieDetail.MovieDetailOutputData;
 
 /**
  * The Presenter for the Movie Detail Use Case.

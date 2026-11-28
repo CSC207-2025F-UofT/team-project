@@ -1,7 +1,7 @@
 package data_access;
 
-import entity.Movie;
-import user_case.MovieDetail.MovieDetailDataAccessInterface;
+import entities.Movie;
+import use_case.MovieDetail.MovieDetailDataAccessInterface;
 
 
 public class MovieDetailDataAccessObject implements MovieDetailDataAccessInterface {

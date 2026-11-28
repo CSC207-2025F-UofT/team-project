@@ -1,7 +1,7 @@
 package interface_adapter.LoggedIn;
 
-import user_case.change_password.ChangePasswordOutputBoundary;
-import user_case.change_password.ChangePasswordOutputData;
+import use_case.change_password.ChangePasswordOutputBoundary;
+import use_case.change_password.ChangePasswordOutputData;
 
 public class ChangePasswordPresenter implements ChangePasswordOutputBoundary {
     private final LoggedInViewModel loggedInViewModel;

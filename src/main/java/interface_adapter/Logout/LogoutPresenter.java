@@ -5,8 +5,8 @@ import interface_adapter.LoggedIn.LoggedInState;
 import interface_adapter.LoggedIn.LoggedInViewModel;
 import interface_adapter.Login.LoginState;
 import interface_adapter.Login.LoginViewModel;
-import user_case.Logout.LogoutOutputBoundary;
-import user_case.Logout.LogoutOutputData;
+import use_case.Logout.LogoutOutputBoundary;
+import use_case.Logout.LogoutOutputData;
 
 public class LogoutPresenter implements LogoutOutputBoundary {
 

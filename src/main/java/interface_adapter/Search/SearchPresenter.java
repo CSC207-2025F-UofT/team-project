@@ -1,8 +1,8 @@
 package interface_adapter.Search;
 
 import interface_adapter.ViewManagerModel;
-import user_case.Search.SearchOutputBoundary;
-import user_case.Search.SearchOutputData;
+import use_case.Search.SearchOutputBoundary;
+import use_case.Search.SearchOutputData;
 
 /**
  * The Presenter for the Search Use Case.

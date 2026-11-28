@@ -1,7 +1,7 @@
 package interface_adapter.Favorite;
 
-import user_case.Favorite.FavoriteInputBoundary;
-import user_case.Favorite.FavoriteInputData;
+import use_case.Favorite.FavoriteInputBoundary;
+import use_case.Favorite.FavoriteInputData;
 
 /** Receives a request from the view and passes it to the favourite use case. */
 public class FavoriteController {
