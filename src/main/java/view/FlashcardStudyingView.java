@@ -1,5 +1,7 @@
 package view;
 
+import interface_adapters.ViewManagerModel;
+import interface_adapters.ViewManagerModelListener;
 import interface_adapters.flashcard_studying.FlashcardStudyingController;
 import interface_adapters.flashcard_studying.FlashcardStudyingViewModel;
 import interface_adapters.flashcard_studying.FlashcardStudyingViewModelListener;
@@ -16,8 +18,9 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.IOException;
 
-public class FlashcardStudyingView extends JPanel implements ActionListener, FlashcardStudyingViewModelListener {
+public class FlashcardStudyingView extends JPanel implements ActionListener, FlashcardStudyingViewModelListener, ViewManagerModelListener {
 
+    private final ViewManagerModel viewManagerModel;
     private FlashcardStudyingController controller;
     private final FlashcardStudyingViewModel viewModel;
     private final HomeViewModel homeViewModel;
@@ -37,14 +40,17 @@ public class FlashcardStudyingView extends JPanel implements ActionListener, Fla
     /**
      * Constructs the Flashcard Studying View
      * Initializes all it's components, and connects the View to the Controller
+     * @param viewManagerModel the viewManagerModel for the application
      * @param viewModel the viewModel for FlashcardStudying
      * @param homeViewModel the homeViewModel that contains the timer
      */
-    public FlashcardStudyingView(FlashcardStudyingViewModel viewModel, HomeViewModel homeViewModel){
+    public FlashcardStudyingView(ViewManagerModel viewManagerModel, FlashcardStudyingViewModel viewModel, HomeViewModel homeViewModel){
+        this.viewManagerModel = viewManagerModel;
         this.homeViewModel = homeViewModel;this.setLayout(null);
 
         this.viewModel = viewModel;
         this.viewModel.addListener(this);
+        this.viewManagerModel.addListener(this);
 
         TimerDisplayPanel timerPanel = new TimerDisplayPanel(homeViewModel);
         timerPanel.setBounds(300, 0, 225, 85);
@@ -175,6 +181,14 @@ public class FlashcardStudyingView extends JPanel implements ActionListener, Fla
         if (backgroundImage != null){
             g.drawImage(backgroundImage, 0, 0, getWidth(), getHeight(), this);
         }
+    }
+
+    @Override
+    public void viewChanged() {
+        FlashcardStudyingState currentState = viewModel.getState();
+        currentState.setTitle("Time to review!");
+        currentState.setError("");
+        stateChanged();
     }
 
 }

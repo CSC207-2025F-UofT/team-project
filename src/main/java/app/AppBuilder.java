@@ -111,7 +111,7 @@ public class AppBuilder {
      */
     public AppBuilder addFSView() {
         flashcardStudyingViewModel = new FlashcardStudyingViewModel();
-        flashcardStudyingView = new FlashcardStudyingView(flashcardStudyingViewModel, homeViewModel);
+        flashcardStudyingView = new FlashcardStudyingView(viewManagerModel, flashcardStudyingViewModel, homeViewModel);
         cardPanel.add(flashcardStudyingView, ViewNames.STUDY_FLASHCARDS);
         return this;
     }
