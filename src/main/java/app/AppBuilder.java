@@ -46,6 +46,7 @@ public class AppBuilder {
     //Controllers
     private ViewRecipeController viewRecipeController;
     private FavoriteRecipeController favoriteRecipeController;
+    private String previousBrowsePage = "Search";
 
     //Constructor
     public AppBuilder() {
