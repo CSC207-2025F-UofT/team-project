@@ -73,6 +73,9 @@ public class FilterView extends JPanel {
             }
         });
     }
+    public void setOnRecipeSelected(Consumer<String> onRecipeSelected){
+        this.onRecipeSelected = onRecipeSelected;
+    }
 
     private static final class ResultRow{
         private final String recipeID;
