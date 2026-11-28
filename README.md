@@ -68,8 +68,11 @@ As a user, I want to view analytics regarding my travel history in order to unde
     1. The system notifies the user that the photo metadata failed to save.
     2. The imported image files are cleaned up.
     3. The use case ends.
+  - **ix.** The existing trip fetch fails.
+    1. The system displays the same final results as in **xi.**, minus the trip-related information and without trying to create or modify any trips.
+    2. The use case ends.
   - **x.** The write to persistent storage fails.
-    1. The system displays the same final results as described in **xi.**, minus the information related to trip generation, as no trip changes are saved.
+    1. The system displays the same final results as in **xi.**, minus the trip-related information, as no trip changes are saved.
     2. The use case ends.
 
 ### Use Case 2
