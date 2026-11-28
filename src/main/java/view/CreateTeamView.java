@@ -28,14 +28,16 @@ public class CreateTeamView extends JPanel implements CreateTeamViewModelListene
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 
         // Main Title
-        final JLabel title = new JLabel("Family Feud");
-        title.setFont(new Font("Bernard MT Condensed", Font.PLAIN, 48));
+        ImageIcon familyFeudLogo = new ImageIcon("src/assets/logo.png");
+        final JLabel title = new JLabel(familyFeudLogo);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         // Team input sections
         final JPanel teamNames = new JPanel();
         teamNames.setLayout(new BoxLayout(teamNames, BoxLayout.X_AXIS));
         teamNames.setAlignmentX(Component.CENTER_ALIGNMENT);
+        teamNames.setBackground(Color.decode("#111B7C"));
+
 
         final Font teamLabelFont = new Font("Bernard MT Condensed", Font.PLAIN, 36);
 
@@ -48,6 +50,10 @@ public class CreateTeamView extends JPanel implements CreateTeamViewModelListene
         // Next button
         final JButton nextButton = new JButton();
         nextButton.setText("Next");
+        nextButton.setOpaque(true);
+        nextButton.setBorderPainted(false);
+        nextButton.setBackground(Color.decode("#3048B6"));
+        nextButton.setForeground(Color.decode("#F9EFE7"));
         nextButton.setFont(teamLabelFont);
         nextButton.addActionListener(
                 evt -> {
@@ -65,6 +71,7 @@ public class CreateTeamView extends JPanel implements CreateTeamViewModelListene
         this.add(teamNames);
         this.add(Box.createVerticalStrut(20));
         this.add(nextButton);
+        this.setBackground(Color.decode("#111B7C"));
     }
 
     private JPanel createTeamPanel(String labelText, JTextField input, Font labelFont) {
@@ -73,6 +80,7 @@ public class CreateTeamView extends JPanel implements CreateTeamViewModelListene
 
         final JLabel label = new JLabel(labelText);
         label.setFont(labelFont);
+        label.setForeground(Color.decode("#F9EFE7"));
         label.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         input.setColumns(15);
@@ -81,6 +89,7 @@ public class CreateTeamView extends JPanel implements CreateTeamViewModelListene
 
         panel.add(label);
         panel.add(input);
+        panel.setBackground(Color.decode("#111B7C"));
         return panel;
     }
 

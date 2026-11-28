@@ -21,10 +21,9 @@ public class MainMenuView extends JPanel implements MainMenuViewModelListener {
 
     private void setUpDisplay() {
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-
         // Main Title
-        final JLabel title = new JLabel("Family Feud");
-        title.setFont(new Font("Bernard MT Condensed", Font.PLAIN, 48));
+        ImageIcon familyFeudLogo = new ImageIcon("src/assets/logo.png");
+        final JLabel title = new JLabel(familyFeudLogo);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         // Menu Buttons
@@ -40,6 +39,7 @@ public class MainMenuView extends JPanel implements MainMenuViewModelListener {
         this.add(title);
         this.add(Box.createVerticalStrut(20));
         this.add(startGameButton);
+        this.setBackground(Color.decode("#111B7C"));
 
     }
 
@@ -51,6 +51,10 @@ public class MainMenuView extends JPanel implements MainMenuViewModelListener {
 
         button.setFont(labelFont);
         button.setText(buttonText);
+        button.setBackground(Color.decode("#3048B6"));
+        button.setForeground(Color.decode("#F9EFE7"));
+        button.setOpaque(true);
+        button.setBorderPainted(false);
         button.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         return button;
