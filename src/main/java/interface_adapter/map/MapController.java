@@ -3,7 +3,7 @@ package interface_adapter.map;
 import use_case.map.MapInputBoundary;
 import use_case.map.input_data.SelectWaypointInputData;
 import use_case.map.input_data.SelectedTripInputData;
-import view.map.waypoints.ColoredWaypoint;
+import view.map.waypoints.PhotoLocationWaypoint;
 
 public class MapController {
 
@@ -18,7 +18,7 @@ public class MapController {
         interactor.selectTrip(new SelectedTripInputData(tripId));
     }
 
-    public void selectWaypoint(ColoredWaypoint waypoint){
+    public void selectWaypoint(PhotoLocationWaypoint waypoint){
         interactor.selectWaypoint(new SelectWaypointInputData(waypoint.getTripId(),waypoint.getPhotoId()));
     }
 }

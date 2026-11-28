@@ -1,16 +1,17 @@
 package view.map.waypoints;
 
 import org.jxmapviewer.viewer.DefaultWaypoint;
-import org.jxmapviewer.viewer.GeoPosition;
 
 import java.awt.*;
 
-public class ColoredWaypoint extends DefaultWaypoint {
+public class PhotoLocationWaypoint extends DefaultWaypoint {
+    public static final double WAYPOINT_RADIUS = 8.0;
+
     private final Color color;
     private final String tripId;
     private final String photoId;
 
-    public ColoredWaypoint(Color color, String tripId, String photoId, double latitude, double longitude){
+    public PhotoLocationWaypoint(Color color, String tripId, String photoId, double latitude, double longitude){
         super(latitude, longitude);
         this.color = color;
         this.tripId = tripId;

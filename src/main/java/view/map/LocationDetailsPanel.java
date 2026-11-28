@@ -31,7 +31,7 @@ public class LocationDetailsPanel extends JPanel {
 
         setLayout(new BorderLayout(0, 8));
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-        setPreferredSize(new Dimension(220, 0));
+        setPreferredSize(new Dimension(220, 330));
         add(photo, BorderLayout.NORTH);
         add(text, BorderLayout.CENTER);
         setVisible(false);

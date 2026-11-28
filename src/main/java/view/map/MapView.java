@@ -1,8 +1,8 @@
 package view.map;
 
-import interface_adapter.ViewModel;
 import interface_adapter.map.MapController;
 import interface_adapter.map.MapViewModel;
+import interface_adapter.map.SelectedLocation;
 import interface_adapter.map.TripOption;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -18,110 +18,99 @@ import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.event.MouseInputListener;
 import org.jxmapviewer.JXMapViewer;
+import org.jxmapviewer.OSMTileFactoryInfo;
 import org.jxmapviewer.input.PanMouseInputListener;
 import org.jxmapviewer.input.ZoomMouseWheelListenerCenter;
 import org.jxmapviewer.viewer.*;
+import view.ActivatableView;
 import view.components.ThumbnailCache;
-import view.map.waypoints.ColoredWaypoint;
-import view.map.waypoints.ColoredWaypointRenderer;
+import view.map.waypoints.PhotoLocationWaypoint;
+import view.map.waypoints.PhotoLocationWaypointRenderer;
 
-public class MapView extends JPanel implements PropertyChangeListener {
+public class MapView extends JPanel implements PropertyChangeListener, ActivatableView {
 
     private final MapViewModel viewModel;
     private final JXMapViewer map = new JXMapViewer();
-    private MapController controller;
+    private final MapController controller;
 
-    private final WaypointPainter<ColoredWaypoint> waypointPainter = new WaypointPainter<>();
+    private final WaypointPainter<PhotoLocationWaypoint> waypointPainter = new WaypointPainter<>();
     private final JComboBox<TripOption> filterDropdown = new JComboBox<>();
     private final LocationDetailsPanel detailsPanel;
+    private final JPopupMenu detailsPopup = new JPopupMenu();
+
 
     public MapView(MapViewModel viewModel, MapController controller, ThumbnailCache thumbnails){
         this.viewModel = viewModel;
         this.controller = controller;
         this.detailsPanel = new LocationDetailsPanel(thumbnails);
 
-        MouseInputListener pan = new PanMouseInputListener(map);
-        map.addMouseListener(pan);
-        map.addMouseMotionListener(pan);
-        map.addMouseWheelListener(new ZoomMouseWheelListenerCenter(map));
-
-        waypointPainter.setRenderer(new ColoredWaypointRenderer());
         viewModel.addPropertyChangeListener(this);
-        map.setOverlayPainter(waypointPainter);
 
-        map.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                ColoredWaypoint hit = findWaypointAt(e.getPoint());
-                if (hit != null) {
-                    onWaypointClicked(hit);
-                }
-            }
-        });
-
-        CleanTileFactoryInfo info = new CleanTileFactoryInfo();
-        DefaultTileFactory tileFactory = new DefaultTileFactory(info);
-        map.setTileFactory(tileFactory);
-
+        configureMap();
         controller.execute(null);
-
-        filterDropdown.addActionListener(e -> {
-            TripOption selected = (TripOption) filterDropdown.getSelectedItem();
-            controller.execute(selected.id());
-        });
-
-
-
-        JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        topBar.add(new JLabel("Display Trips:"));
-        topBar.add(filterDropdown);
-
-        setLayout(new BorderLayout());
-        add(topBar, BorderLayout.NORTH);
-        add(map, BorderLayout.CENTER);
-        add(detailsPanel, BorderLayout.EAST);
-
-        map.setZoom(6);
+        configureDropdown();
+        configureLayout();
     }
 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
-        waypointPainter.setWaypoints(viewModel.getState().getWaypoints()
-                .stream()
-                .map(waypointData ->
-                        new ColoredWaypoint(waypointData.color(),
-                                waypointData.tripId(),
-                                waypointData.photoId(),
-                                waypointData.latitude(),
-                                waypointData.longitude())).collect(Collectors.toSet()));
-
-        DefaultComboBoxModel<TripOption> model = new DefaultComboBoxModel<>();
-        model.addAll(viewModel.getState().getTripOptions());
-        filterDropdown.setModel(model);
-        filterDropdown.setSelectedItem(viewModel.getState().getSelectedTripOption());
+        onDisplayedWaypointsChange();
+        onTripOptionsChange();
 
         if(evt.getPropertyName().equals("selectedLocation")) {
-            detailsPanel.showLocation(viewModel.getState().getSelectedLocation());
+            onSelectedLocationChange();
         }
 
         map.repaint();
     }
 
-    private static final double WAYPOINT_RADIUS = 8.0;
+    private void onDisplayedWaypointsChange(){
+        waypointPainter.setWaypoints(viewModel.getState().getWaypoints()
+                .stream()
+                .map(waypointData ->
+                        new PhotoLocationWaypoint(waypointData.color(),
+                                waypointData.tripId(),
+                                waypointData.photoId(),
+                                waypointData.latitude(),
+                                waypointData.longitude())).collect(Collectors.toSet()));
+    }
 
-    private ColoredWaypoint findWaypointAt(Point click) {
+    private void onTripOptionsChange(){
+        DefaultComboBoxModel<TripOption> model = new DefaultComboBoxModel<>();
+        model.addAll(viewModel.getState().getTripOptions());
+        filterDropdown.setModel(model);
+        filterDropdown.setSelectedItem(viewModel.getState().getSelectedTripOption());
+    }
+
+    private void onSelectedLocationChange(){
+        SelectedLocation location = viewModel.getState().getSelectedLocation();
+
+        Point2D world = map.getTileFactory()
+                .geoToPixel(new GeoPosition(location.latitude(), location.longitude()), map.getZoom());
+        Rectangle viewport = map.getViewportBounds();
+        int x = (int) Math.round(world.getX() - viewport.getX());
+        int y = (int) Math.round(world.getY() - viewport.getY());
+
+        detailsPopup.setVisible(false);
+        detailsPanel.showLocation(location);
+        detailsPanel.setVisible(true);
+        detailsPopup.show(map, x + 12, y + 12);
+    }
+
+    private PhotoLocationWaypoint findWaypointAt(Point click) {
         int zoom = map.getZoom();
         Rectangle viewport = map.getViewportBounds();
 
         double worldX = click.x + viewport.getX();
         double worldY = click.y + viewport.getY();
 
-        ColoredWaypoint best = null;
-        double bestDistSq = WAYPOINT_RADIUS * WAYPOINT_RADIUS;
+        PhotoLocationWaypoint best = null;
+        double bestDistSq = PhotoLocationWaypoint.WAYPOINT_RADIUS * PhotoLocationWaypoint.WAYPOINT_RADIUS;
 
-        for (ColoredWaypoint wp : waypointPainter.getWaypoints()) {
+        for (PhotoLocationWaypoint wp : waypointPainter.getWaypoints()) {
             Point2D p = map.getTileFactory().geoToPixel(wp.getPosition(), zoom);
             double dx = p.getX() - worldX;
             double dy = p.getY() - worldY;
@@ -135,7 +124,53 @@ public class MapView extends JPanel implements PropertyChangeListener {
         return best;
     }
 
-    private void onWaypointClicked(ColoredWaypoint waypoint) {
+    private void onWaypointClicked(PhotoLocationWaypoint waypoint) {
         controller.selectWaypoint(waypoint);
+    }
+
+    private void configureMap(){
+        MouseInputListener pan = new PanMouseInputListener(map);
+        map.addMouseListener(pan);
+        map.addMouseMotionListener(pan);
+        map.addMouseWheelListener(new ZoomMouseWheelListenerCenter(map));
+
+        waypointPainter.setRenderer(new PhotoLocationWaypointRenderer());
+        map.setOverlayPainter(waypointPainter);
+
+        map.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                PhotoLocationWaypoint hit = findWaypointAt(e.getPoint());
+                if (hit != null) {
+                    onWaypointClicked(hit);
+                }
+            }
+        });
+
+        OSMTileFactoryInfo info = new OSMTileFactoryInfo("OpenStreetMap", "https://tile.openstreetmap.org");
+        DefaultTileFactory tileFactory = new DefaultTileFactory(info);
+        map.setTileFactory(tileFactory);
+    }
+
+    private void configureDropdown(){
+        filterDropdown.addActionListener(e -> {
+            TripOption selected = (TripOption) filterDropdown.getSelectedItem();
+            controller.execute(selected.id());
+        });
+    }
+
+    private void configureLayout(){
+        JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        topBar.add(new JLabel("Display Trips:"));
+        topBar.add(filterDropdown);
+        setLayout(new BorderLayout());
+        add(topBar, BorderLayout.NORTH);
+        add(map, BorderLayout.CENTER);
+        detailsPopup.add(detailsPanel);
+    }
+
+    @Override
+    public void onActivated() {
+        controller.execute(null);
     }
 }

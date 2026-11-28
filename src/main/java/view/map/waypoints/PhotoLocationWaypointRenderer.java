@@ -6,9 +6,9 @@ import org.jxmapviewer.viewer.WaypointRenderer;
 import java.awt.*;
 import java.awt.geom.Point2D;
 
-public class ColoredWaypointRenderer implements WaypointRenderer<ColoredWaypoint> {
+public class PhotoLocationWaypointRenderer implements WaypointRenderer<PhotoLocationWaypoint> {
     @Override
-    public void paintWaypoint(Graphics2D g, JXMapViewer map, ColoredWaypoint waypoint) {
+    public void paintWaypoint(Graphics2D g, JXMapViewer map, PhotoLocationWaypoint waypoint) {
         Point2D point = map.getTileFactory().geoToPixel(waypoint.getPosition(), map.getZoom());
 
         int x = (int)point.getX();
