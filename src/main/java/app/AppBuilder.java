@@ -122,7 +122,6 @@ public class AppBuilder {
         menuBar.add(menu);
         mainFrame.setJMenuBar(menuBar);
         mainFrame.showView("Search");
-
         return mainFrame;
         }
         private void showBrowsePage(String name){
