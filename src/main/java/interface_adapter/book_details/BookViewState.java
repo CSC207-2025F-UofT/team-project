@@ -8,8 +8,6 @@ public class BookViewState {
     private String publicationYear = "N/A";
     private String dateAdded = "N/A";
     private Integer coverId;
-    private String message = "";
-    private String errorMessage = "";
 
     public String getOpenLibraryID() {
         return openLibraryID;
@@ -59,27 +57,9 @@ public class BookViewState {
         this.dateAdded = dateAdded;
     }
 
-    public Integer getCoverId() {
-        return coverId;
-    }
+    public Integer getCoverId() { return coverId;}
 
     public void setCoverId(Integer coverId) {
         this.coverId = coverId;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    public String getErrorMessage() {
-        return errorMessage;
-    }
-
-    public void setErrorMessage(String errorMessage) {
-        this.errorMessage = errorMessage;
     }
 }

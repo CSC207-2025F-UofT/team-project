@@ -45,7 +45,7 @@ public class BookViewModel {
         state.setAuthor(author);
         state.setIsbn(isbn);
         state.setPublicationYear(publicationYear);
-        state.setCoverID(coverID);
+        state.setCoverId(coverID);
 
         notifyStateChanged();
     }
