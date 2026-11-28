@@ -109,7 +109,7 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
             if(isPlantBasedAlternative(name)){
                 continue;
             }
-            for (String forbidden : NON_VEGAN_INGREDIENTS){
+            for (String forbidden : NON_VEGETARIAN_INGREDIENTS){
                 if (name.contains(" " + forbidden + " ")){
                     return false;
                 }
