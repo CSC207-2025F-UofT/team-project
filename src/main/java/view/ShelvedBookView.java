@@ -84,8 +84,15 @@ public class ShelvedBookView extends JPanel implements ShelvedBookViewModelListe
         removeButton.addActionListener(
                 new ActionListener() {
                     public void actionPerformed(ActionEvent evt) {
-                        if (evt.getSource().equals(removeButton)) {
-                            // TODO: implement what happens when remove is clicked
+                        if (evt.getSource().equals(removeButton) && removeBookController != null) {
+                            final ShelvedBookState state = viewModel.getState();
+                            final int choice = JOptionPane.showConfirmDialog(
+                                    ShelvedBookView.this,
+                                    "Remove \"" + state.getTitle() + "\" from your bookshelf?",
+                                    "Remove Book", JOptionPane.YES_NO_OPTION);
+                            if (choice == JOptionPane.YES_OPTION) {
+                                removeBookController.execute(state.getOpenLibraryID());
+                            }
                         }
                     }
                 });
