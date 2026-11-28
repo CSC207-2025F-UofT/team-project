@@ -1,213 +1,281 @@
-# NutriTrack — Calorie Calculator & Meal Planner
 
-A Java Swing desktop application developed by a four-person University of Toronto CSC207 team for Fall 2026.
+# NutriTrack
 
-## Project Overview
+## Team Information
 
-**NutriTrack** helps users organize meal plans and track nutritional intake. Users can manage a personal food database, plan meals for specific dates, record food they actually consume, and review daily calories and macronutrients (protein, carbohydrates, and fat).
+### Team Members
 
-The project emphasizes **Clean Architecture**, **SOLID principles**, maintainable Java code, and collaborative development using GitHub.
-
-**Current status:** The core Entity layer and the Swing Meal Generator are implemented. The generator uses a sample food catalog. Food database management, persistence, and external API integration are upcoming work.
-
-## Project Objectives and Features
-
-### Food Database Management
-
-- Add foods with nutritional information per 100 grams.
-- Edit and delete food entries.
-- Search and select foods for meals.
-- Calculate nutrition for specified quantities in grams.
-- Eventually import food information from an external nutrition API.
-
-### Daily Meal Planning
-
-- Create and edit planned meals for specific dates.
-- Add, remove, and replace food portions within each meal.
-- View daily planned calories and macronutrients.
-- Configure meal slots instead of relying on hard-coded breakfast, lunch, and dinner categories.
-- Add, remove, rename, and reorder meal slots.
-- **Planned extension:** Copy an entire day's plan to another date as new entities with new IDs.
-
-### Food Recording and Nutrition History
-
-- Record meals actually consumed, including date and time.
-- Correct or remove food portions in recorded meals.
-- View daily actual calorie and macronutrient totals.
-- Keep recorded consumption separate from planned meals.
-- Preserve nutrition snapshots so later food-bank edits do not change previously recorded values.
-- Compare planned and actual nutrition in the interface (planned feature).
-
-### Meal Generator
-
-- Select preferred ingredients and enter a calorie target.
-- Generate equal-weight portions scaled to the target and view each ingredient's amount and calories.
-- Review the generated meal total alongside the target. Adding suggestions to a plan is planned work.
-
-### Persistence (Planned)
-
-- Save and load foods, plans, schedules, and consumption history.
-- Preserve existing entity IDs across application restarts.
-- Use local JSON storage, subject to final team agreement.
-
-## Technical Stack
-
-| Component | Technology |
-|---|---|
-| Programming language | Java |
-| User interface | Java Swing |
-| Build and dependencies | Maven |
-| Unit testing | JUnit 5 |
-| Architecture | Clean Architecture |
-| Design principles | SOLID |
-| Persistence | JSON (planned) |
-| External nutrition data | USDA FoodData Central or Open Food Facts (under evaluation) |
-| Version control | Git and GitHub |
-
-The current `pom.xml` sets the Java compiler source and target level to 11.
-
-## Architecture
-
-The project separates domain entities, application use cases, interface adapters, and external concerns.
-
-### Implemented Entity Layer
-
-| Entity | Responsibility |
-|---|---|
-| `NutritionTotals` | Store calorie and macronutrient values; add and scale nutrition |
-| `FoodItem` | Store food identity and nutrition per 100 g |
-| `FoodPortion` | Store serving quantity and a snapshot of its nutrition |
-| `MealSlot` | Identify a user-configurable meal category |
-| `MealSchedule` | Manage an ordered collection of meal slots |
-| `Meal` (abstract) | Share meal identity, portion management, and nutrition calculations |
-| `PlannedMeal` | Represent a meal the user intends to eat |
-| `RecordedMeal` | Represent a meal actually consumed at a specified date/time |
-| `DailyMealPlan` | Manage planned meals for a date |
-| `DailyFoodLog` | Manage recorded meals and total nutrition for a date |
-
-```text
-Meal (abstract)
-├── PlannedMeal
-└── RecordedMeal
-
-DailyMealPlan ── List<PlannedMeal>
-DailyFoodLog ── List<RecordedMeal>
-MealSchedule ── List<MealSlot>
-Meal ── List<FoodPortion>
-FoodItem ── NutritionTotals (per 100 g)
-FoodPortion ── NutritionTotals (portion snapshot)
-```
-
-### Clean Architecture Package Structure
-
-```text
-src/main/java/
-├── entity/                  # Core domain models and business rules
-├── use_case/                # Interactors, boundaries, input/output data, gateways
-├── interface_adapter/       # Controllers, presenters, view models
-├── view/                    # Java Swing screens and components
-├── data_access/             # JSON repositories and API adapters
-└── app/                     # Application entry point and dependency wiring
-```
-
-The intended flow is **View → Controller → Input Boundary / Interactor → Output Boundary / Presenter → View Model → View**, with interactors accessing persistence through interfaces. Domain entities should not depend on Swing, JSON libraries, or external API clients.
-
-## Proposed Team Responsibilities
-
-Each of the four team members should lead at least one substantial use case and contribute through feature branches and reviewed pull requests. Final assignments remain **TBD**.
-
-| Proposed workstream | Responsibilities | Assigned member |
-|---|---|---|
-| Food database management | Add, edit, delete, search foods | TBD |
-| Daily meal planning | Manage daily plans, planned meals, and schedules | TBD |
-| Food recording | Record consumption and calculate actual daily nutrition | TBD |
-| History and integration | Retrieve historical logs, present summaries, support integration | TBD |
-
-Shared work includes API integration, JSON persistence, Swing UI consistency, tests, documentation, and the final presentation.
-
-## External API Research
-
-At least one external nutrition-data API is planned.
-
-- **USDA FoodData Central:** Detailed food and nutrient search; evaluate access requirements, documentation, and rate limits.
-- **Open Food Facts:** Product-oriented nutrition data; evaluate completeness, documentation, and usage policies.
-
-No final API choice has been confirmed.
-
-## Testing
-
-Ten JUnit 5 test classes have been written for the Entity layer:
-
-```text
-src/test/java/entity/
-├── NutritionTotalsTest.java
-├── FoodItemTest.java
-├── FoodPortionTest.java
-├── MealSlotTest.java
-├── MealScheduleTest.java
-├── MealTest.java
-├── PlannedMealTest.java
-├── RecordedMealTest.java
-├── DailyMealPlanTest.java
-└── DailyFoodLogTest.java
-```
-
-They exercise construction and validation, nutritional calculations, meal inheritance, portion changes, schedule ordering, duplicate-ID checks, and date consistency.
-
-Run the tests from the repository root:
-
-```bash
-mvn test
-```
-
-Tests can also be run through IntelliJ IDEA. Results should be recorded after they have been verified in the actual repository.
-
-## Development Workflow
-
-1. Update local `main` from GitHub.
-2. Create a branch named `feature/<descriptive-name>`.
-3. Implement the feature and relevant tests.
-4. Commit with a meaningful message and push the branch.
-5. Open a pull request into `main` for teammate review.
-6. Merge after review and successful checks.
-
-Follow Java conventions and the course's Checkstyle expectations. Do not commit machine-specific IDE settings, generated build artifacts, credentials, or personal agent instruction files.
-
-## Project Timeline and Milestones
-
-| Milestone | Target date | Status |
-|---|---|---|
-| Confirm project direction and core requirements | November 2026 | Completed |
-| Implement core Entity layer | November 2026 | Implemented |
-| Write Entity layer JUnit test classes | November 2026 | Implemented; results to verify |
-| Define repository interfaces and use-case boundaries | TBD | Next |
-| Implement the major use cases | TBD | Meal Generator implemented |
-| Build the Java Swing interface | TBD | Meal Generator screen implemented |
-| Integrate a nutrition API | TBD | Not started |
-| Implement persistence | TBD | Not started |
-| Integration testing and bug fixes | TBD | Not started |
-| Final presentation | **December 7, 2026** | Upcoming |
-
-## Demonstration
-
-Open the project in IntelliJ IDEA and run `app.Main`.
-
-1. Open “Add Food”, enter the food name and its nutritional values per 100 g, then click “Add Food”. Repeat for each ingredient you want to use.
-2. Open “Meal Generator” and select your preferred ingredients.
-3. Enter a calorie target, such as `450` kcal, and click “Generate meal”.
-4. Review the amount of each ingredient and compare the meal's total calories with your target.
-
-## Project Documentation
-
-- [Development Log](DEVELOPMENT_LOG.md) — Progress and decisions.
-- [Team Contract](TeamContract.md) — Team agreements.
-- GitHub Issues and Pull Requests — Tasks, discussions, review, and contribution history.
-
-## Useful Links
-
-- **GitHub Repository:** [NutriTrack](https://github.com/Toooooooooony/team-project) (update this URL if the repository is renamed)
-- **CSC207 Project Expectations:** [University of Toronto — Project Expectations](https://q.utoronto.ca/courses/444184/pages/project-expectations)
+- Eric Wei
+- Letao Li
+- Pangbo Li
+- Tony Wu
 
 ---
 
-This README will be updated as features, ownership, API choices, and deployment instructions are confirmed.
+## Project Description
+
+### Domain
+
+NutriTrack is a Java-based desktop application designed to help users manage their food intake, plan meals, and monitor daily nutritional consumption.
+
+The application provides a centralized food bank where users can add, view, search, edit, and delete food items, each containing nutritional information such as calories, protein, carbohydrates, and fat per 100 grams.
+
+Users can create personalized daily meal plans based on their dietary preferences and nutritional goals. The application also supports recording consumed meals, calculating daily nutritional totals, and reviewing historical food intake.
+
+NutriTrack aims to simplify meal planning and calorie tracking by combining food management, meal scheduling, and nutritional analysis in one user-friendly application.
+
+The application is developed using Java Swing and follows Clean Architecture and SOLID design principles to support modularity, maintainability, and future extensions.
+
+---
+
+## User Stories
+
+### User Story 1: Food Bank Management
+
+As a user, I want to add, view, search, edit, and delete food items in my personal food bank, so that I can maintain an organized collection of foods with accurate nutritional information.
+
+Each food item includes its name, calories, protein, carbohydrates, and fat per 100 grams.
+
+### User Story 2: Automatic Nutrition Lookup
+
+As a user, I want to search for foods using an external nutritional database and automatically fill in their nutritional information, so that I can add new foods conveniently without entering every value manually.
+
+I also want to review and modify the retrieved information before saving it to my personal food bank.
+
+### User Story 3: Daily Nutrition Tracking
+
+As a user, I want to select a specific date and view my planned and actual meals, including total calories, protein, carbohydrates, and fat, so that I can monitor my daily nutritional intake.
+
+Users can navigate between dates to review their planned and recorded meals.
+
+### User Story 4: Diet History
+
+As a user, I want to view weekly nutritional comparisons and percentage-based meal plan adherence rates, so that I can evaluate how consistently I follow my meal plans and monitor my dietary progress over time.
+
+Adherence percentages and bar charts illustrate how closely actual nutritional intake matches planned intake.
+
+---
+
+## Use Cases
+
+### Food Bank Management
+
+The Food Bank Management feature consists of five independent use cases:
+
+1. **Add Food:** Create and save a food item with nutritional information per 100g.
+2. **View Food Bank:** Retrieve and display all stored foods.
+3. **Search Food:** Find saved foods using case-insensitive name matching.
+4. **Edit Food:** Update an existing food item's name or nutritional information.
+5. **Delete Food:** Remove a selected food item after confirmation.
+
+Each use case follows Clean Architecture with its own interactor and interfaces where appropriate. All use cases share the same underlying food repository.
+
+### External Nutrition Lookup (Planned)
+
+Allow users to retrieve food information from an external nutrition API, review or adjust the results, and save selected foods through the existing Add Food use case.
+
+### Meal Generator
+
+Select Food Bank ingredients, a calorie target, and an optional cuisine. The generator
+searches TheMealDB and, when configured, Spoonacular. It shows scaled portions when
+nutrition is available and lists any recipe ingredients missing from the selection.
+
+### Daily Nutrition Tracking
+
+#### Use Case: View Daily Summary
+
+**Primary Actor:** User
+
+**Precondition:** The application is running.
+
+**Main Flow:**
+1. The user selects a specific date.
+2. The application retrieves the planned and recorded meals for the selected date.
+3. The application calculates the total calories, protein, carbohydrates, and fat.
+4. Planned and actual nutritional information is displayed side by side.
+
+**Alternative Flow:**
+- If no planned or recorded meals exist for the selected date, the application displays an appropriate empty state.
+
+**Postcondition:** The daily nutritional summary is displayed without modifying existing meal records.
+
+### Diet History
+
+#### Use Case: Browse Diet History
+
+**Primary Actor:** User
+
+**Precondition:** The application is running.
+
+**Main Flow:**
+1. The user selects a week.
+2. The application retrieves the planned and recorded nutritional information for that week.
+3. The application calculates individual nutrient adherence percentages and an overall weekly adherence rate.
+4. The application displays planned and actual nutritional intake using bar charts.
+
+**Alternative Flow:**
+- If sufficient nutritional data is unavailable, the application displays an appropriate message instead of a misleading percentage.
+
+**Postcondition:** The weekly nutritional analysis is displayed without modifying existing meal records.
+
+---
+
+## Minimal Viable Product (MVP)
+
+The MVP of NutriTrack focuses on food bank management, meal planning, and nutritional tracking. Each team member is responsible for implementing their assigned use cases following Clean Architecture principles.
+
+| Team Member | User Story | Use Cases | Description |
+|-------------|------------|-----------|-------------|
+| Eric Wei | Daily Nutrition Tracking, Diet History | View Daily Summary, Browse Diet History | Allow users to select dates, compare planned and actual nutritional intake, and evaluate weekly meal plan adherence through bar charts and percentage-based analysis. |
+| Tony Wu | Food Bank Management | Add Food, View Food Bank, Search Food, Edit Food, Delete Food | Allow users to create, view, search, update, and remove food entries containing nutritional information per 100g. |
+| Letao Li | To be confirmed | To be confirmed | To be confirmed |
+| Pangbo Li | To be confirmed | To be confirmed | To be confirmed |
+
+### Implementation Status
+
+| Use Case | Status |
+|----------|--------|
+| Add Food | Implemented |
+| View Food Bank | Implemented |
+| Search Food | In Development |
+| Edit Food | Planned |
+| Delete Food | Planned |
+| View Daily Summary | In Development |
+| Browse Diet History | In Development |
+
+### Current Limitations
+
+- Food data is currently stored in memory and is lost when the application closes.
+- Persistent JSON storage will be implemented after the team finalizes the storage design.
+- External nutritional database lookup is planned as a future extension.
+
+---
+
+## Entities
+
+### Entity 1: FoodItem
+
+`FoodItem` represents an individual food stored in the user's personal food bank.
+
+Each food has a unique identifier, a name, and nutritional information standardized per 100 grams.
+
+**Attributes:**
+- `id` (`String`): Unique identifier for the food, generated using UUID.
+- `name` (`String`): Name of the food.
+- `nutritionPer100g` (`NutritionTotals`): Nutritional values per 100 grams.
+
+**Responsibilities:**
+- Store and validate a food's identity and nutritional information.
+- Calculate nutritional values for a specified portion size in grams.
+- Provide immutable food data to the application's use cases.
+
+### Entity 2: NutritionTotals
+
+`NutritionTotals` represents nutritional information, including calories and macronutrients.
+
+It is used by `FoodItem` to represent nutritional values per 100 grams and can also represent calculated nutritional totals for food portions and meals.
+
+**Attributes:**
+- `calories` (`double`): Energy measured in kilocalories (kcal).
+- `protein` (`double`): Protein measured in grams.
+- `carbs` (`double`): Carbohydrates measured in grams.
+- `fat` (`double`): Fat measured in grams.
+
+**Responsibilities:**
+- Store immutable nutritional information.
+- Validate that nutritional values are finite and nonnegative.
+- Support nutritional calculations through addition and scaling.
+- Provide reusable nutritional data across food management, meal planning, and food logging.
+
+### Entity 3: DailyMealPlan
+
+`DailyMealPlan` represents a collection of meals that a user intends to consume on a specific date.
+
+**Responsibilities:**
+- Store and manage planned meals for a specific date.
+- Calculate total planned calories and macronutrients.
+- Provide planned nutritional information for daily summaries and weekly comparisons.
+
+### Entity 4: DailyFoodLog
+
+`DailyFoodLog` represents a collection of meals that a user has actually consumed on a specific date.
+
+**Responsibilities:**
+- Store and manage recorded meals for a specific date.
+- Calculate total consumed calories and macronutrients.
+- Provide historical nutritional information for daily summaries and weekly adherence calculations.
+
+### Entity Relationships
+
+- Each `FoodItem` contains one `NutritionTotals` object representing nutrition per 100g.
+- Multiple `FoodItem` objects are stored in the food repository and identified by their UUIDs.
+- Food management use cases retrieve, create, update, or delete food entries through data access interfaces.
+- Each `DailyMealPlan` contains a collection of `PlannedMeal` objects.
+- Each `DailyFoodLog` contains a collection of `RecordedMeal` objects.
+- Both entities use `NutritionTotals` to represent daily nutritional totals.
+---
+
+## API Usage
+
+### External Nutrition Database API (Planned)
+
+**API Name:** To be determined (potential options include USDA FoodData Central or Open Food Facts).
+
+**Documentation:**
+- USDA FoodData Central: https://fdc.nal.usda.gov/api-guide
+- Open Food Facts: https://openfoodfacts.github.io/openfoodfacts-server/api/
+
+**How it is used in the program:**
+
+The external nutrition API will allow users to search for foods and retrieve nutritional information without manually entering every value.
+
+The planned workflow is:
+
+1. The user selects **Add Food → Auto-fill from Database**.
+2. The user enters a food name in the search field.
+3. The application sends a request to the external nutrition API.
+4. Matching food items and their nutritional information are displayed.
+5. The user selects a food and reviews its nutritional values.
+6. The user may modify the retrieved information before saving.
+7. The selected food is added to the local Food Bank through the existing Add Food use case.
+
+The application will standardize nutritional information to values per 100 grams, including calories, protein, carbohydrates, and fat.
+
+API integration will be implemented as a separate use case following Clean Architecture principles.
+
+**Current Status:** Not implemented. The application currently supports manually entered foods stored in an in-memory repository.
+
+---
+
+## Design Diagrams
+
+### UML Class Diagram
+
+### Sequence Diagrams
+
+### Planned User Interface
+
+#### Daily Summary
+
+The Daily Summary interface allows users to navigate between dates and compare planned and actual meals and nutritional totals side by side.
+
+#### Diet History
+
+The Diet History interface displays weekly nutritional comparisons using four bar charts for calories, protein, carbohydrates, and fat, together with individual and overall adherence percentages.
+
+Both interfaces are currently under development.
+
+---
+
+## How to Run
+
+Run `mvn test` to verify the application. Launch `app.Main` in IntelliJ and open the
+**Meal Generator** tab. Set `SPOONACULAR_API_KEY` to enable Spoonacular and
+`USDA_API_KEY` for USDA FoodData Central lookups. TheMealDB uses its development
+key unless `THEMEALDB_API_KEY` is configured.
+
+---
+
+## Notes
+
+[Any additional project information.]
