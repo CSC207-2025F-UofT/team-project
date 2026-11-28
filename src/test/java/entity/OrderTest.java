@@ -42,7 +42,7 @@ class OrderTest {
   @Test
   void acceptOrder_missingSide_throws() {
     // Inputs
-    Order order = new Order("order-1", "AAPL");
+    Order order = new Order("order-1", "account-1", "AAPL");
     order.setAmount(10);
     order.setOrderType(OrderType.MARKET);
 
@@ -54,7 +54,7 @@ class OrderTest {
   @Test
   void acceptOrder_missingAmount_throws() {
     // Inputs
-    Order order = new Order("order-1", "AAPL");
+    Order order = new Order("order-1", "account-1", "AAPL");
     order.setSide(OrderSide.BUY);
     order.setOrderType(OrderType.MARKET);
 
@@ -66,7 +66,7 @@ class OrderTest {
   @Test
   void acceptOrder_missingType_throws() {
     // Inputs
-    Order order = new Order("order-1", "AAPL");
+    Order order = new Order("order-1", "account-1", "AAPL");
     order.setSide(OrderSide.BUY);
     order.setAmount(10);
 
@@ -412,7 +412,7 @@ class OrderTest {
   @Test
   void setLimitPrice_missingType_throws() {
     // Inputs
-    Order order = new Order("order-1", "AAPL");
+    Order order = new Order("order-1", "account-1", "AAPL");
 
     // Action and assertion
     assertReason(OrderException.Reason.MISSING_ORDER_TYPE,
@@ -450,7 +450,7 @@ class OrderTest {
 
   /** A complete pending market order that is ready to be accepted. */
   private static Order pendingOrder() {
-    Order order = new Order("order-1", "AAPL");
+    Order order = new Order("order-1", "account-1", "AAPL");
     order.setSide(OrderSide.BUY);
     order.setAmount(10);
     order.setOrderType(OrderType.MARKET);

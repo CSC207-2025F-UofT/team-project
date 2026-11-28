@@ -9,6 +9,7 @@ package entity;
  */
 public class Order {
     private final String id;
+    private final String accountId;
     private final String ticker;
     private OrderType type;
     private OrderSide side;
@@ -20,10 +21,12 @@ public class Order {
      * Creates a new pending order.
      *
      * @param id unique identifier for this order
+     * @param accountId id of the account that placed the order
      * @param ticker symbol of the security being traded
      */
-    public Order(String id, String ticker){
+    public Order(String id, String accountId, String ticker){
         this.id = id;
+        this.accountId = accountId;
         this.ticker = ticker;
         this.status = OrderStatus.PENDING; // just created order
 
@@ -195,6 +198,15 @@ public class Order {
      */
     public String getId(){
         return this.id;
+    }
+
+    /**
+     * Returns the id of the account that placed this order.
+     *
+     * @return the account id
+     */
+    public String getAccountId(){
+        return this.accountId;
     }
 
     /**
