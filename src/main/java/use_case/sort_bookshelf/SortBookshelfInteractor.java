@@ -3,6 +3,7 @@ package use_case.sort_bookshelf;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+
 import entity.Book;
 
 /**
@@ -28,13 +29,25 @@ public class SortBookshelfInteractor implements SortBookshelfInputBoundary {
     public void execute(SortBookshelfInputData inputData) {
         // Copy so the stored (custom) order is never modified
         List<Book> books = new ArrayList<>(dataAccess.getBookshelf().getBooks());
+
         Comparator<Book> comparator = getComparator(inputData.getSortOption());
         if (comparator != null) {
             books.sort(comparator);
         }
 
+        // Turn the entities into plain data before they leave the use case
+        List<SortedBookData> sortedBooks = new ArrayList<>();
+        for (Book book : books) {
+            sortedBooks.add(new SortedBookData(
+                    book.getOpenLibraryId(),
+                    book.getTitle(),
+                    book.getAuthor(),
+                    book.getCoverID(),
+                    book.getReview() == null ? null : book.getReview().getRating()));
+        }
+
         presenter.prepareSuccessView(
-                new SortBookshelfOutputData(books, inputData.getSortOption()));
+                new SortBookshelfOutputData(sortedBooks, inputData.getSortOption()));
     }
 
     /**

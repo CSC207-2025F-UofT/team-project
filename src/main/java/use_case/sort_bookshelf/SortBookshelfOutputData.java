@@ -1,13 +1,12 @@
 package use_case.sort_bookshelf;
 
 import java.util.List;
-import entity.Book;
 
 /**
  * The output data for the Sort Bookshelf use case.
  */
 public class SortBookshelfOutputData {
-    private final List<Book> books;
+    private final List<SortedBookData> books;
     private final SortOption sortOption;
 
     /**
@@ -15,7 +14,7 @@ public class SortBookshelfOutputData {
      * @param books the books in the order they should be displayed
      * @param sortOption the sort that was applied
      */
-    public SortBookshelfOutputData(List<Book> books, SortOption sortOption) {
+    public SortBookshelfOutputData(List<SortedBookData> books, SortOption sortOption) {
         this.books = books;
         this.sortOption = sortOption;
     }
@@ -24,7 +23,7 @@ public class SortBookshelfOutputData {
      * Returns the books in display order.
      * @return the sorted books
      */
-    public List<Book> getBooks() {
+    public List<SortedBookData> getBooks() {
         return books;
     }
 

@@ -78,11 +78,22 @@ class SortBookshelfInteractorTest {
     }
 
     /**
-     * Returns the Open Library IDs of the given books, in order.
+     * Returns the Open Library IDs of the sorted books, in order.
      */
-    private static List<String> idsOf(List<Book> books) {
+    private static List<String> idsOf(List<SortedBookData> books) {
         List<String> ids = new ArrayList<>();
-        for (Book book : books) {
+        for (SortedBookData book : books) {
+            ids.add(book.getOpenLibraryId());
+        }
+        return ids;
+    }
+
+    /**
+     * Returns the Open Library IDs of the books stored on the bookshelf, in stored order.
+     */
+    private static List<String> storedIdsOf(Bookshelf bookshelf) {
+        List<String> ids = new ArrayList<>();
+        for (Book book : bookshelf.getBooks()) {
             ids.add(book.getOpenLibraryId());
         }
         return ids;
@@ -290,8 +301,7 @@ class SortBookshelfInteractorTest {
         // Assert: the presented list is sorted, but the bookshelf keeps the user's order
         assertEquals(List.of("OL1W", "OL2W", "OL3W"),
                 idsOf(recorder.success.getBooks()));
-        assertEquals(List.of("OL3W", "OL1W", "OL2W"),
-                idsOf(bookshelf.getBooks()));
+        assertEquals(List.of("OL3W", "OL1W", "OL2W"), storedIdsOf(bookshelf));
     }
 
     /**
