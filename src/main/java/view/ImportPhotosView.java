@@ -319,16 +319,26 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
             sb.append("    %s\n".formatted(state.getStageError()));
 
         } else {
-            List<String> tripNames = state.getTripNames();
+            List<String> modifiedTripNames = state.getModifiedTripNames();
+            List<String> newTripNames = state.getNewTripNames();
 
             sb.append("Trip Generation:\n");
-            sb.append("    Trips Generated: %d\n".formatted(tripNames.size()));
+            sb.append("    Existing Trips Modified: %d\n".formatted(modifiedTripNames.size()));
+            sb.append("    New Trips Generated: %d\n".formatted(newTripNames.size()));
             sb.append("    Photos Sorted Into Trips: %d\n".formatted(state.getSortedPhotoCount()));
 
-            if (!tripNames.isEmpty()) {
-                sb.append("    Trip Names:\n");
+            if (!modifiedTripNames.isEmpty()) {
+                sb.append("    Modified Trip Names:\n");
 
-                for (String name : tripNames) {
+                for (String name : modifiedTripNames) {
+                    sb.append("        ").append(name).append("\n");
+                }
+            }
+
+            if (!newTripNames.isEmpty()) {
+                sb.append("    New Trip Names:\n");
+
+                for (String name : newTripNames) {
                     sb.append("        ").append(name).append("\n");
                 }
             }

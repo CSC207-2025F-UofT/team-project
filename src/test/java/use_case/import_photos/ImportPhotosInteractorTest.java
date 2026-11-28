@@ -404,6 +404,8 @@ class ImportPhotosInteractorTest {
         Trip trip2 = dataAccessObject.getTripById("id2");
         Trip trip3 = dataAccessObject.getTripById("id3");
 
+        assertEquals(3, presenter.tripData.getLast().getModifiedTripNames().size());
+        assertEquals(0, presenter.tripData.getLast().getNewTripNames().size());
         assertEquals(3, dataAccessObject.getTrips().size());
         assertEquals(List.of("id1", "id2", "id3"), trip1.getPhotoIds().stream().sorted().toList());
         assertEquals(List.of("id4", "id5", "id6"), trip2.getPhotoIds().stream().sorted().toList());

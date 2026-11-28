@@ -85,7 +85,8 @@ public class ImportPhotosPresenter implements ImportPhotosOutputBoundary {
     public void prepareTripSaveSuccessView(ImportPhotosTripOutputData outputData) {
         ImportPhotosState state = viewModel.getState();
         state.setStage(ImportPhotosStage.TRIP_SAVE_SUCCESS);
-        state.setTripNames(outputData.getTripNames());
+        state.setModifiedTripNames(outputData.getModifiedTripNames());
+        state.setNewTripNames(outputData.getNewTripNames());
         state.setSortedPhotoCount(outputData.getSortedPhotoCount());
         viewModel.firePropertyChanged();
     }

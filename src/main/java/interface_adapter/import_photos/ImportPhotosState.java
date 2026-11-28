@@ -14,7 +14,8 @@ public class ImportPhotosState {
     private int geocodeSuccesses;
     private int geocodeFails;
     private int geocodeSkips;
-    private List<String> tripNames;
+    private List<String> modifiedTripNames;
+    private List<String> newTripNames;
     private int sortedPhotoCount;
 
     public ImportPhotosState() {
@@ -54,8 +55,10 @@ public class ImportPhotosState {
     public int getGeocodeFails() { return geocodeFails; }
     public void setGeocodeFails(int count) { geocodeFails = count; }
 
-    public List<String> getTripNames() { return tripNames; }
-    public void setTripNames(List<String> names) { tripNames = names; }
+    public List<String> getModifiedTripNames() { return modifiedTripNames; }
+    public void setModifiedTripNames(List<String> names) { modifiedTripNames = names; }
+    public List<String> getNewTripNames() { return newTripNames; }
+    public void setNewTripNames(List<String> names) { newTripNames = names; }
     public int getSortedPhotoCount() { return sortedPhotoCount; }
     public void setSortedPhotoCount(int count) { sortedPhotoCount = count; }
 }

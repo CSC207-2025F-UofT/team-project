@@ -291,7 +291,8 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
                 tripAccess.writeTrips(Stream.concat(modifiedTrips.stream(), generatedTrips.stream()).toList());
 
                 presenter.prepareTripSaveSuccessView(new ImportPhotosTripOutputData(
-                    generatedTrips.stream().mapToInt(t -> t.getPhotoIds().size()).sum(),
+                    tripEligiblePhotos.size(),
+                    modifiedTrips.stream().map(t -> t.getName()).toList(),
                     generatedTrips.stream().map(t -> t.getName()).toList()
                 ));
 
