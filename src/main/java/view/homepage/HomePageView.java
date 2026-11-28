@@ -7,22 +7,12 @@ import javax.swing.plaf.basic.BasicScrollPaneUI;
 import java.awt.*;
 import java.awt.event.MouseWheelEvent;
 import java.util.List;
-import java.util.function.Consumer;
 
-/** Displays quest rows supplied for the selected journal tab. */
+/** The home page: the user's current quests, with the recommended quests below them. */
 public final class HomePageView extends JPanel {
-
-    public enum Tab {
-        // History("progress"), Current Quests, Home, Journal, Add Side Quest, Map
-        HISTORY("history"), CURRENT("Current Quest"), JOUNRAL("Journal"), HOME("\uD83C\uDFE0"),
-        ADD_SIDE_QUEST("Add Side Quest"), MAP("Map");
-
-        private final String label;
-
-        Tab(String label) {
-            this.label = label;
-        }
-    }
+    private static final int CURRENT_QUESTS_TOP = 104;
+    private static final int CURRENT_QUESTS_HEIGHT = 340;
+    private static final int RECOMMENDED_QUESTS_TOP = CURRENT_QUESTS_TOP + CURRENT_QUESTS_HEIGHT + 8;
 
     public static final class QuestRow {
         private final String questName;
@@ -36,38 +26,36 @@ public final class HomePageView extends JPanel {
 
     private final JPanel questCardsPanel = new JPanel();
     private final JScrollPane questScrollPane = new JScrollPane(questCardsPanel);
+    private final JPanel recommendedQuestsSlot = new JPanel(new BorderLayout());
     private double pendingScrollPixels;
 
-    public HomePageView(final Runnable returnToHome, final Consumer<Tab> selectHomePageTab) {
+    public HomePageView(final Runnable returnToHome) {
         setLayout(null);
         setBackground(HomePageStyle.PAPER);
-        setPreferredSize(new Dimension(HomePageStyle.WIDTH, HomePageStyle.HEIGHT));
-        HomePageStyle.addPageHeader(this, "Journal", returnToHome);
-        add(createStatusTabStrip(selectHomePageTab));
+        setPreferredSize(new Dimension(HomePageStyle.WIDTH, HomePageStyle.HEIGHT - NavigationBar.BAR_HEIGHT));
+        HomePageStyle.addPageHeader(this, "Home", returnToHome);
+        JLabel currentQuestsCaption = HomePageStyle.label("Current Quests",
+                HomePageStyle.UI_FONT.deriveFont(Font.BOLD, 18f));
+        currentQuestsCaption.setBounds(18, 72, HomePageStyle.WIDTH - 36, 28);
+        add(currentQuestsCaption);
+
         configureQuestScrollPane();
         add(questScrollPane);
+
+        recommendedQuestsSlot.setBackground(HomePageStyle.PAPER);
+        add(recommendedQuestsSlot);
     }
 
-    private static JLabel createStatusTabStrip(final Consumer<Tab> selectHomePageTab) {
-        final JLabel statusTabStrip = new JLabel(HomePageStyle.loadScaledIcon("tabs", HomePageStyle.WIDTH, 40));
-        statusTabStrip.setLayout(new GridLayout(1, Tab.values().length));
-        statusTabStrip.setBounds(0, 72, HomePageStyle.WIDTH, 40);
-        final ButtonGroup statusButtonGroup = new ButtonGroup();
-        for (Tab homePageTab : Tab.values()) {
-            final JToggleButton statusTabButton = new JToggleButton(homePageTab.label);
-            statusTabButton.setContentAreaFilled(false);
-            statusTabButton.setBorderPainted(false);
-            statusTabButton.setFocusPainted(false);
-            statusTabButton.setSelected(homePageTab == Tab.HOME);
-            statusTabButton.setFont(HomePageStyle.UI_FONT
-                    .deriveFont(statusTabButton.isSelected() ? Font.BOLD : Font.PLAIN, 12f));
-            statusTabButton.addItemListener(selectionChange -> statusTabButton.setFont(statusTabButton.getFont()
-                    .deriveFont(statusTabButton.isSelected() ? Font.BOLD : Font.PLAIN)));
-            statusTabButton.addActionListener(tabActivation -> selectHomePageTab.accept(homePageTab));
-            statusButtonGroup.add(statusTabButton);
-            statusTabStrip.add(statusTabButton);
-        }
-        return statusTabStrip;
+    /**
+     * Shows the recommended quests section in the space below the current quests.
+     *
+     * @param recommendedQuestsView the component that displays the recommended quests
+     */
+    public void setRecommendedQuestsView(JComponent recommendedQuestsView) {
+        recommendedQuestsSlot.removeAll();
+        recommendedQuestsSlot.add(recommendedQuestsView, BorderLayout.CENTER);
+        recommendedQuestsSlot.revalidate();
+        recommendedQuestsSlot.repaint();
     }
 
     private void configureQuestScrollPane() {
@@ -83,7 +71,7 @@ public final class HomePageView extends JPanel {
         questScrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
         questScrollPane.getVerticalScrollBar().setUnitIncrement(20);
         questScrollPane.setFocusable(true);
-        questScrollPane.getAccessibleContext().setAccessibleName("Journal quest list");
+        questScrollPane.getAccessibleContext().setAccessibleName("Current quests list");
         InputMap scrollKeyBindings = questScrollPane.getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
         scrollKeyBindings.put(KeyStroke.getKeyStroke("UP"), "unitScrollUp");
         scrollKeyBindings.put(KeyStroke.getKeyStroke("DOWN"), "unitScrollDown");
@@ -116,14 +104,16 @@ public final class HomePageView extends JPanel {
     @Override
     public void doLayout() {
         super.doLayout();
-        questScrollPane.setBounds(0, 120, getWidth(), Math.max(0, getHeight() - 120));
+        questScrollPane.setBounds(0, CURRENT_QUESTS_TOP, getWidth(), CURRENT_QUESTS_HEIGHT);
+        recommendedQuestsSlot.setBounds(0, RECOMMENDED_QUESTS_TOP, getWidth(),
+                Math.max(0, getHeight() - RECOMMENDED_QUESTS_TOP));
     }
 
-    public void showQuests(List<QuestRow> quests) {
+    public void showCurrentQuests(List<QuestRow> quests) {
         pendingScrollPixels = 0;
         questCardsPanel.removeAll();
         if (quests.isEmpty()) {
-            JLabel emptyStateLabel = HomePageStyle.label("No quests in this category yet.", HomePageStyle.UI_FONT.deriveFont(14f));
+            JLabel emptyStateLabel = HomePageStyle.label("There are no current quests yet.", HomePageStyle.UI_FONT.deriveFont(14f));
             emptyStateLabel.setAlignmentX(CENTER_ALIGNMENT);
             questCardsPanel.add(Box.createVerticalStrut(24));
             questCardsPanel.add(emptyStateLabel);
