@@ -70,6 +70,7 @@ public class TtcRouteStationCatalog implements TransitCatalog {
             List<String> row = columns(line); // ["1","1","1","Line 1 (Yonge-University)","","1","","D5C82B","000000"]
             String name = getName(row, longColumn, shortColumn);
 
+            // Routes need no stop ids: alerts are matched to routes by route_id
             routes.add(new TransitSubscription(TransitSubscription.Type.ROUTE, row.get(idColumn), name, Set.of()));
         }
 
