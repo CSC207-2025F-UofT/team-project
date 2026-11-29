@@ -232,8 +232,10 @@ Main Success Scenario:
 | Dayyan Karedia | Use Case 7|
 ---
 ## Entities
-### Entity 1
-### Entity 2
+### User
+### UserFactory
+###
+###
 (Add additional entities as needed.)
 ---
 ### API Usage
