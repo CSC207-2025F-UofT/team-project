@@ -6,7 +6,7 @@ import java.util.Optional;
 
 /** Persistence operations needed by the journal use case. */
 public interface JournalEntryDataAccessInterface {
-    Optional<JournalEntry> find(String questId) throws IOException;
+  Optional<JournalEntry> find(String questId) throws IOException;
 
-    void save(JournalEntry entry) throws IOException;
+  void save(JournalEntry entry) throws IOException;
 }

@@ -3,6 +3,7 @@ package app;
 import data_access.DefaultUserLocationDataAccess;
 import data_access.InMemorySideQuestDataAccessObject;
 import data_access.JournalEntryStorage;
+import data_access.LanguageToolJournalSpellingGateway;
 import entity.SearchArea;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsController;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsPresenter;
@@ -96,7 +97,8 @@ public class AppBuilder {
 
     private JournalPanel createJournal(Runnable goBack) {
         Path directory = Path.of(System.getProperty("user.home"), ".linkedout", "journal");
-        JournalEntryInteractor interactor = new JournalEntryInteractor(new JournalEntryStorage(directory));
+        JournalEntryInteractor interactor = new JournalEntryInteractor(
+                new JournalEntryStorage(directory), new LanguageToolJournalSpellingGateway());
         return new JournalPanel(sampleQuests::getAllQuests, new JournalEntryController(interactor), goBack);
     }
 

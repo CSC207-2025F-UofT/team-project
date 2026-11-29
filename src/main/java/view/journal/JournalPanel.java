@@ -13,64 +13,64 @@ import javax.swing.JPanel;
 
 /** Coordinates the journal list and entry screens inside the main window. */
 public final class JournalPanel extends JPanel {
-    private final CardLayout screens = new CardLayout();
-    private final Supplier<List<SideQuest>> questSource;
-    private final JournalEntryController journalController;
-    private final JournalView journalView;
-    private JournalView.Tab selectedTab = JournalView.Tab.COMPLETED;
-    private JournalEntryView entryView;
+  private final CardLayout screens = new CardLayout();
+  private final Supplier<List<SideQuest>> questSource;
+  private final JournalEntryController journalController;
+  private final JournalView journalView;
+  private JournalView.Tab selectedTab = JournalView.Tab.COMPLETED;
+  private JournalEntryView entryView;
 
-    public JournalPanel(Supplier<List<SideQuest>> questSource, JournalEntryController journalController,
+  public JournalPanel(Supplier<List<SideQuest>> questSource, JournalEntryController journalController,
                         Runnable returnToPreviousPage) {
-        this.questSource = questSource;
-        this.journalController = journalController;
-        journalView = new JournalView(returnToPreviousPage, this::showQuests);
-        setLayout(screens);
-        add(journalView, "list");
-    }
+    this.questSource = questSource;
+    this.journalController = journalController;
+    journalView = new JournalView(returnToPreviousPage, this::showQuests);
+    setLayout(screens);
+    add(journalView, "list");
+  }
 
-    public void showJournal() {
-        showQuests(selectedTab);
-        screens.show(this, "list");
-    }
+  public void showJournal() {
+    showQuests(selectedTab);
+    screens.show(this, "list");
+  }
 
-    private void showQuests(JournalView.Tab tab) {
-        selectedTab = tab;
-        journalView.showQuests(questSource.get().stream()
+  private void showQuests(JournalView.Tab tab) {
+    selectedTab = tab;
+    journalView.showQuests(questSource.get().stream()
                 .filter(quest -> tab.matchesStatus(quest.getProgressLevel()))
                 .map(quest -> new JournalView.QuestRow(quest.getName(), () -> openEntry(quest)))
                 .collect(Collectors.toList()));
-    }
+  }
 
-    private void openEntry(SideQuest quest) {
-        try {
-            entryView = new JournalEntryView(quest.getName(), journalController.load(quest.getId()),
-                    contents -> saveEntry(quest.getId(), contents), this::closeEntry);
-            add(entryView, "entry");
-            screens.show(this, "entry");
-        } catch (IOException exception) {
-            showError("Couldn't open this journal entry.", exception);
-        }
+  private void openEntry(SideQuest quest) {
+    try {
+      entryView = new JournalEntryView(quest.getName(), journalController.load(quest.getId()),
+                    contents -> saveEntry(quest.getId(), contents), this::closeEntry, journalController);
+      add(entryView, "entry");
+      screens.show(this, "entry");
+    } catch (IOException exception) {
+      showError("Couldn't open this journal entry.", exception);
     }
+  }
 
-    private void closeEntry() {
-        screens.show(this, "list");
-        remove(entryView);
-        entryView = null;
+  private void closeEntry() {
+    screens.show(this, "list");
+    remove(entryView);
+    entryView = null;
+  }
+
+  private boolean saveEntry(String questId, JournalEntryForm contents) {
+    try {
+      journalController.save(questId, contents);
+      return true;
+    } catch (IOException exception) {
+      showError("Couldn't save this journal entry.", exception);
+      return false;
     }
+  }
 
-    private boolean saveEntry(String questId, JournalEntryForm contents) {
-        try {
-            journalController.save(questId, contents);
-            return true;
-        } catch (IOException exception) {
-            showError("Couldn't save this journal entry.", exception);
-            return false;
-        }
-    }
-
-    private void showError(String message, IOException exception) {
-        JOptionPane.showMessageDialog(this, message + "\n" + exception.getMessage(),
+  private void showError(String message, IOException exception) {
+    JOptionPane.showMessageDialog(this, message + "\n" + exception.getMessage(),
                 "Journal", JOptionPane.ERROR_MESSAGE);
-    }
+  }
 }

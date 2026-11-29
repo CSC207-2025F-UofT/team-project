@@ -16,53 +16,53 @@ import use_case.journal.JournalEntryDataAccessInterface;
 
 /** Stores each quest's journal text and optional photo together in one file. */
 public final class JournalEntryStorage implements JournalEntryDataAccessInterface {
-    private final Path directory;
+  private final Path directory;
 
-    public JournalEntryStorage(Path directory) {
-        this.directory = directory;
-    }
+  public JournalEntryStorage(Path directory) {
+    this.directory = directory;
+  }
 
-    @Override
+  @Override
     public Optional<JournalEntry> find(String questId) throws IOException {
-        Properties entry = new Properties();
-        try (InputStream input = Files.newInputStream(entryPath(questId))) {
-            entry.load(input);
-            String encodedPhoto = entry.getProperty("photo");
-            byte[] photo = encodedPhoto == null ? null : Base64.getDecoder().decode(encodedPhoto);
-            return Optional.of(new JournalEntry(questId,
+    Properties entry = new Properties();
+    try (InputStream input = Files.newInputStream(entryPath(questId))) {
+      entry.load(input);
+      String encodedPhoto = entry.getProperty("photo");
+      byte[] photo = encodedPhoto == null ? null : Base64.getDecoder().decode(encodedPhoto);
+      return Optional.of(new JournalEntry(questId,
                     entry.getProperty("entry", ""), photo));
-        } catch (NoSuchFileException exception) {
-            return Optional.empty();
-        } catch (IllegalArgumentException exception) {
-            throw new IOException("The saved entry could not be read.", exception);
-        }
+    } catch (NoSuchFileException exception) {
+      return Optional.empty();
+    } catch (IllegalArgumentException exception) {
+      throw new IOException("The saved entry could not be read.", exception);
     }
+  }
 
-    @Override
+  @Override
     public void save(JournalEntry journalEntry) throws IOException {
-        Properties entry = new Properties();
-        entry.setProperty("entry", journalEntry.getEntry());
-        byte[] photo = journalEntry.getPhoto();
-        if (photo != null) {
-            entry.setProperty("photo", Base64.getEncoder().encodeToString(photo));
-        }
+    Properties entry = new Properties();
+    entry.setProperty("entry", journalEntry.getEntry());
+    byte[] photo = journalEntry.getPhoto();
+    if (photo != null) {
+      entry.setProperty("photo", Base64.getEncoder().encodeToString(photo));
+    }
 
-        Files.createDirectories(directory);
-        Path temporaryEntry = Files.createTempFile(directory, "entry-", ".tmp");
-        try {
-            try (OutputStream output = Files.newOutputStream(temporaryEntry)) {
-                entry.store(output, null);
-            }
-            Files.move(temporaryEntry, entryPath(journalEntry.getQuestId()), StandardCopyOption.ATOMIC_MOVE,
+    Files.createDirectories(directory);
+    Path temporaryEntry = Files.createTempFile(directory, "entry-", ".tmp");
+    try {
+      try (OutputStream output = Files.newOutputStream(temporaryEntry)) {
+        entry.store(output, null);
+      }
+      Files.move(temporaryEntry, entryPath(journalEntry.getQuestId()), StandardCopyOption.ATOMIC_MOVE,
                     StandardCopyOption.REPLACE_EXISTING);
-        } finally {
-            Files.deleteIfExists(temporaryEntry);
-        }
+    } finally {
+      Files.deleteIfExists(temporaryEntry);
     }
+  }
 
-    private Path entryPath(String questId) {
-        String filename = Base64.getUrlEncoder().withoutPadding()
+  private Path entryPath(String questId) {
+    String filename = Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(questId.getBytes(StandardCharsets.UTF_8));
-        return directory.resolve(filename + ".properties");
-    }
+    return directory.resolve(filename + ".properties");
+  }
 }
