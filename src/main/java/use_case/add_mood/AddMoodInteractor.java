@@ -1,8 +1,8 @@
 package use_case.add_mood;
 import entities.CognitiveData;
-import use_case.data_access.MoodDataAccessInterface;
-import java.util.*;
+
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * The Add Mood Interactor
@@ -89,7 +89,7 @@ public class AddMoodInteractor implements AddMoodInputBoundary{
 
                 // The date is correctly formatted - now we can check if there is a current mood entry for this date in
                 // the cognitive data access object
-                CognitiveData[] cogData = this.moodDataAccessInterface.getCognitiveData(username);
+                List<CognitiveData> cogData = this.moodDataAccessInterface.fetchByUsername(username);
 
                 // Check if there are any entries for the date for that user
                 for (CognitiveData cognitiveData: cogData){

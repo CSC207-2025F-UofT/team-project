@@ -1,8 +1,9 @@
 package use_case.add_productivity;
 
 import entities.CognitiveData;
-import use_case.data_access.ProductivityDataAccessInterface;
+
 import java.time.LocalDate;
+import java.util.List;
 
 public class AddProductivityInteractor implements AddProductivityInputBoundary{
     private final ProductivityDataAccessInterface dataAccessInterface;
@@ -82,7 +83,7 @@ public class AddProductivityInteractor implements AddProductivityInputBoundary{
             } else {
                 // The date is correctly formatted - now we can check if there is a current rating entry for this date in
                 // the cognitive data access object
-                CognitiveData[] cogData = this.dataAccessInterface.getCognitiveData(username);
+                List<CognitiveData> cogData = this.dataAccessInterface.fetchByUsername(username);
 
                 // Update the date object that we have
                 date = LocalDate.of(date_break_down_ints[2], date_break_down_ints[1], date_break_down_ints[0]);

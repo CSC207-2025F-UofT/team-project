@@ -19,6 +19,8 @@ import interface_adapter.Login.LoginViewModel;
 import interface_adapter.Signup.SignupController;
 import interface_adapter.Signup.SignupPresenter;
 import interface_adapter.Signup.SignupViewModel;
+import interface_adapter.add_mood.*;
+import interface_adapter.add_productivity.*;
 import use_case.get_data.get_dataInputBoundary;
 import use_case.get_data.get_dataInteractor;
 import use_case.get_data.get_dataOutputBoundary;
@@ -28,9 +30,12 @@ import use_case.login.LoginOutputBoundary;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
+import use_case.add_mood.*;
+import use_case.add_productivity.*;
 import view.LoggedinView;
 import view.LoginView;
 import view.SignupView;
+import view.*;
 
 /**
  * Builds the application: views, view models, use cases and data access.
@@ -55,6 +60,12 @@ public class AppBuilder {
     private LoginViewModel loginViewModel;
     private LoggedinView loggedinView;
     private LoggedinViewModel loggedinViewModel;
+
+    private MoodInputView moodInputView;
+    private MoodInputViewModel moodInputViewModel;
+    private ProductivityInputView productivityInputView;
+    private ProductivityInputViewModel productivityInputViewModel;
+
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -81,6 +92,20 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addMoodInputView() {
+        moodInputViewModel = new MoodInputViewModel();
+        moodInputView = new MoodInputView(moodInputViewModel, loggedinViewModel, viewManagerModel);
+        cardPanel.add(moodInputView, MoodInputViewModel.VIEW_NAME);
+        return this;
+    }
+    public AppBuilder addProductivityInputView() {
+        productivityInputViewModel = new ProductivityInputViewModel();
+        productivityInputView = new ProductivityInputView(productivityInputViewModel, loggedinViewModel,
+                viewManagerModel);
+        cardPanel.add(productivityInputView, ProductivityInputViewModel.VIEW_NAME);
+        return this;
+    }
+
     public AppBuilder addSignupUseCase() {
         final SignupOutputBoundary presenter =
                 new SignupPresenter(viewManagerModel, signupViewModel, loginViewModel);
@@ -101,6 +126,23 @@ public class AppBuilder {
         final get_dataOutputBoundary presenter = new get_dataPresenter(loggedinViewModel);
         final get_dataInputBoundary interactor = new get_dataInteractor(cognitiveDataAccessObject, presenter);
         loggedinView.setGetDataController(new get_dataController(interactor));
+        return this;
+    }
+
+    public AppBuilder addMoodInputUseCase() {
+        final AddMoodOutputBoundary presenter =
+                new AddMoodPresenter(moodInputViewModel, viewManagerModel);
+        final AddMoodInputBoundary interactor = new AddMoodInteractor(cognitiveDataAccessObject, presenter);
+        moodInputView.setController(new AddMoodController(interactor));
+        return this;
+    }
+
+    public AppBuilder addProductivityUseCase(){
+        final AddProductivityOutputBoundary presenter =
+                new AddProductivityPresenter(productivityInputViewModel, viewManagerModel);
+        final AddProductivityInputBoundary interactor = new AddProductivityInteractor(cognitiveDataAccessObject,
+                presenter);
+        productivityInputView.setController(new AddProductivityController(interactor));
         return this;
     }
 

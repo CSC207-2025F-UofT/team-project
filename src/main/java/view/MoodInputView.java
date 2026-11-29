@@ -1,10 +1,7 @@
-package view.add_mood_views;
-import ViewManager.ViewManager;
+package view;
 import ViewManager.ViewManagerModel;
 import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.add_mood.*;
-import view.LabelTextPanel;
-import view.LoggedinView;
 
 import java.awt.*;
 import java.awt.event.ActionEvent;
@@ -16,7 +13,7 @@ import javax.swing.*;
 public class MoodInputView extends JPanel implements ActionListener {
 
     private final MoodInputViewModel viewModel;
-    private final AddMoodController controller;
+    private AddMoodController controller;
 
     // The date part of the input and it's error message
     private final JLabel dateError = new JLabel();
@@ -28,20 +25,14 @@ public class MoodInputView extends JPanel implements ActionListener {
     private final JButton submit;
     private final JButton cancel;
     private final String[] moods = {"Happy", "Sad", "Angry", "Anxious", "Calm", "Tired", "Excited"};   // for selection
-    private final String username;
+    private final LoggedinViewModel loggedinViewModel;
     private final ViewManagerModel viewManagerModel;
 
-    public MoodInputView(MoodInputViewModel moodInputViewModel, AddMoodController controller,
+    public MoodInputView(MoodInputViewModel moodInputViewModel,
                          LoggedinViewModel loggedinViewModel, ViewManagerModel viewManagerModel) {
         this.viewModel = moodInputViewModel;
-        this.controller = controller;
         this.viewManagerModel = viewManagerModel;
-
-        // Add the username to the AddMoodView
-        this.username = loggedinViewModel.getState().getUsername();
-        AddMoodState state = this.viewModel.getState();
-        state.setUsername(this.username);
-        this.viewModel.setMoodState(state);
+        this.loggedinViewModel= loggedinViewModel;
 
         // Title and instructions
         JLabel title = new JLabel("Mood Selection Page");
@@ -96,11 +87,17 @@ public class MoodInputView extends JPanel implements ActionListener {
             String selectedMood =
                     (String) moodOptions.getSelectedItem();
 
-            this.controller.execute(this.username, addedDate, selectedMood);
+            // Get the username
+            String username = this.loggedinViewModel.getState().getUsername();
+            this.controller.execute(username, addedDate, selectedMood);
 
         } else if (e.getSource().equals(cancel)) {
             this.viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
             this.viewManagerModel.notifyViewChanged();
         }
+    }
+
+    public void setController(AddMoodController controller){
+        this.controller = controller;
     }
 }

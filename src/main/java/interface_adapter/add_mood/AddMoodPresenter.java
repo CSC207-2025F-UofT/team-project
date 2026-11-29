@@ -2,6 +2,7 @@ package interface_adapter.add_mood;
 
 import ViewManager.ViewManager;
 import ViewManager.ViewManagerModel;
+import interface_adapter.Loggedin.LoggedinViewModel;
 import use_case.add_mood.*;
 
 import java.time.LocalDate;
@@ -46,7 +47,9 @@ public class AddMoodPresenter implements AddMoodOutputBoundary {
         moodState.setMood(mood);
         moodState.setUsername(username);
         moodState.setMessage("You have successfully added " + mood + " as your overall mood on " + date.toString());
-
         this.viewModel.notifyStateChanged();
+
+        this.viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
+        this.viewManagerModel.notifyViewChanged();
     }
 }
