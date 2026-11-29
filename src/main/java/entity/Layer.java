@@ -18,13 +18,13 @@ public abstract class Layer {
         this.layerId = UUID.randomUUID().toString();
     }
 
-    public Layer(String name, int x, int y) {
+    public Layer(String id, String name, int x, int y) {
         this.name = name;
         this.visible = true;
         this.transparency = 1.0;
         this.x = x;
         this.y = y;
-        this.layerId = UUID.randomUUID().toString();
+        this.layerId = id;
     }
 
     public String getName() {

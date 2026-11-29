@@ -154,7 +154,7 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface, Loaded
         int y = Integer.parseInt(col[5]);
         double transparency = Double.parseDouble(col[6]);
 
-        currentDrawing = new Drawing(name, x, y);
+        currentDrawing = new Drawing(layerId, name, x, y);
         if (!visible) {
             currentDrawing.toggleLayer();
         }
@@ -190,7 +190,7 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface, Loaded
         String imagePath = col[7];
 
         BufferedImage bufferedImage = ImageIO.read(new File(imagePath));
-        Image imageLayer = new Image(name, x, y, imagePath, bufferedImage);
+        Image imageLayer = new Image(layerId, name, x, y, imagePath, bufferedImage);
         if (!visible) {
             imageLayer.toggleLayer();
         }

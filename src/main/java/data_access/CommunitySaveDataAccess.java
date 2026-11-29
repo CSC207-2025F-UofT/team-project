@@ -1,17 +1,18 @@
 package data_access;
 
 import entity.*;
-import use_case.publish_project.CommunityDataAccessInterface;
+import use_case.CommunityDataAccessInterface;
 
 import javax.imageio.ImageIO;
 import java.awt.geom.Point2D;
+import java.awt.image.BufferedImage;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * DAO for project data implemented using a File to convert the data.
@@ -23,12 +24,12 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
     private static final Path COMMUNITY_CSV = COMMUNITY_DIR.resolve("communitydata.csv");
 
     @Override
-    public void addToCommunity(Project project, String id, String name, String description) {
-        writeData(project, id, name, description);
+    public void addToCommunity(Project project, String projectId, String name, String description, String userId, String displayName) {
+        writeData(project, projectId, name, description, userId, displayName);
     }
 
     @Override
-    public void modifyInCommunity(Project project, String id, String name, String description) {
+    public void modifyInCommunity(Project project, String projectId, String name, String description, String userId, String displayName) {
         if (!Files.exists(COMMUNITY_CSV)) {
             return;
         }
@@ -45,11 +46,191 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
 
                 String[] columns = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", -1);
 
-                if (columns.length > 0 && columns[0].equals(id)) {
-                    deleteOldProjectImages(id);
+                if (columns.length > 0 && columns[0].equals(projectId)) {
+                    deleteOldProjectImages(projectId);
                     String projectFilePath = convertProjectToWriteable(project);
-                    String updatedRow = id + "," + escapeCsv(name) + ","
-                            + escapeCsv(description) + "," + escapeCsv(projectFilePath);
+
+                    String likes = (columns.length > 4 && !columns[4].isBlank()) ? columns[4].trim() : "0";
+                    String comments = (columns.length > 5) ? columns[5] : "";
+
+                    String updatedRow = projectId + "," + escapeCsv(name) + ","
+                            + escapeCsv(description) + "," + escapeCsv(projectFilePath)
+                            + "," + escapeCsv(likes) + "," + escapeCsv(comments);
+                    updatedLines.add(updatedRow);
+                    found = true;
+                } else {
+                    updatedLines.add(line);
+                }
+            }
+
+            if (found) {
+                Files.write(COMMUNITY_CSV, updatedLines);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public List<String> getLikesFromCommunity(String projectId) {
+        if (projectId == null || !Files.exists(COMMUNITY_CSV)) {
+            return new ArrayList<>();
+        }
+
+        try {
+            List<String> lines = Files.readAllLines(COMMUNITY_CSV);
+            for (String line : lines) {
+                if (line.isBlank()) {
+                    continue;
+                }
+                String[] columns = parseCsvLine(line);
+                if (columns.length > 4 && columns[0].equals(projectId)) {
+                    String likes = columns[4].trim();
+                    if (likes.isEmpty()) {
+                        return 0;
+                    }
+                    return Integer.parseInt(likes);
+                }
+            }
+        } catch (IOException | NumberFormatException e) {
+            e.printStackTrace();
+        }
+
+        return 0;
+    }
+
+    @Override
+    public void updateLikes(String id, List<String> likes) {
+        if (id == null || !Files.exists(COMMUNITY_CSV)) {
+            return;
+        }
+
+        try {
+            List<String> lines = Files.readAllLines(COMMUNITY_CSV);
+            List<String> updatedLines = new ArrayList<>();
+            boolean found = false;
+
+            String joinedLikes = "";
+            if (likes != null && !likes.isEmpty()) {
+                List<String> sanitizedLikes = new ArrayList<>();
+                for (String likerId : likes) {
+                    if (likerId != null && !likerId.isBlank()) {
+                        sanitizedLikes.add(likerId.trim().replace(";", ""));
+                    }
+                }
+                joinedLikes = String.join(";", sanitizedLikes);
+            }
+
+            for (String line : lines) {
+                if (line.isBlank()) {
+                    continue;
+                }
+
+                String[] rawColumns = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", -1);
+                String[] parsedColumns = parseCsvLine(line);
+
+                if (parsedColumns.length > 0 && parsedColumns[0].equals(id)) {
+                    String projectId = rawColumns.length > 0 ? rawColumns[0] : escapeCsv(id);
+                    String name = rawColumns.length > 1 ? rawColumns[1] : "";
+                    String description = rawColumns.length > 2 ? rawColumns[2] : "";
+                    String projectFilePath = rawColumns.length > 3 ? rawColumns[3] : "";
+                    String updatedLikes = escapeCsv(joinedLikes);
+                    String comments = rawColumns.length > 5 ? rawColumns[5] : "";
+                    String authorUserId = rawColumns.length > 6 ? rawColumns[6] : "";
+                    String displayName = rawColumns.length > 7 ? rawColumns[7] : "";
+
+                    String updatedRow = projectId + "," + name + "," + description + ","
+                            + projectFilePath + "," + updatedLikes + "," + comments + ","
+                            + authorUserId + "," + displayName;
+                    updatedLines.add(updatedRow);
+                    found = true;
+                } else {
+                    updatedLines.add(line);
+                }
+            }
+
+            if (found) {
+                Files.write(COMMUNITY_CSV, updatedLines);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public List<String> getCommentsFromCommunity(String projectId) {
+        List<String> comments = new ArrayList<>();
+        if (projectId == null || !Files.exists(COMMUNITY_CSV)) {
+            return comments;
+        }
+
+        try {
+            List<String> lines = Files.readAllLines(COMMUNITY_CSV);
+            for (String line : lines) {
+                if (line.isBlank()) {
+                    continue;
+                }
+                String[] columns = parseCsvLine(line);
+                if (columns.length > 5 && columns[0].equals(projectId)) {
+                    String rawComments = columns[5];
+                    if (!rawComments.isEmpty()) {
+                        for (String comment : rawComments.split(";")) {
+                            comments.add(comment);
+                        }
+                    }
+                    break;
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+        return comments;
+    }
+
+    @Override
+    public void updateComments(String id, List<String> comments) {
+        if (id == null || !Files.exists(COMMUNITY_CSV)) {
+            return;
+        }
+
+        try {
+            List<String> lines = Files.readAllLines(COMMUNITY_CSV);
+            List<String> updatedLines = new ArrayList<>();
+            boolean found = false;
+
+            String joinedComments = "";
+            if (comments != null && !comments.isEmpty()) {
+                List<String> sanitizedComments = new ArrayList<>();
+                for (String comment : comments) {
+                    if (comment != null) {
+                        sanitizedComments.add(comment.replace(";", ","));
+                    }
+                }
+                joinedComments = String.join(";", sanitizedComments);
+            }
+
+            for (String line : lines) {
+                if (line.isBlank()) {
+                    continue;
+                }
+
+                String[] rawColumns = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", -1);
+                String[] parsedColumns = parseCsvLine(line);
+
+                if (parsedColumns.length > 0 && parsedColumns[0].equals(id)) {
+                    String projectId = rawColumns.length > 0 ? rawColumns[0] : escapeCsv(id);
+                    String name = rawColumns.length > 1 ? rawColumns[1] : "";
+                    String description = rawColumns.length > 2 ? rawColumns[2] : "";
+                    String projectFilePath = rawColumns.length > 3 ? rawColumns[3] : "";
+                    String likes = rawColumns.length > 4 ? rawColumns[4] : "0";
+                    String updatedComments = escapeCsv(joinedComments);
+                    String userId = rawColumns.length > 6 ? rawColumns[6] : "";
+                    String displayName = rawColumns.length > 7 ? rawColumns[7] : "";
+
+                    String updatedRow = projectId + "," + name + "," + description + ","
+                            + projectFilePath + "," + likes + "," + updatedComments + ","
+                            + userId + "," + displayName;
                     updatedLines.add(updatedRow);
                     found = true;
                 } else {
@@ -82,14 +263,21 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
         }
     }
 
-    private void writeData(Project project, String id, String name, String description) {
+    private void writeData(Project project, String projectId, String name, String description, String userId, String displayName) {
         try {
             Files.createDirectories(COMMUNITY_DIR);
 
             String projectFilePath = convertProjectToWriteable(project);
 
             try (BufferedWriter writer = new BufferedWriter(new FileWriter(COMMUNITY_CSV.toFile(), true))) {
-                writer.write(id + "," + escapeCsv(name) + "," + escapeCsv(description) + "," + escapeCsv(projectFilePath));
+                writer.write(projectId + ","
+                        + escapeCsv(name) + ","
+                        + escapeCsv(description) + ","
+                        + escapeCsv(projectFilePath) + ","
+                        + "0" + "," + ","
+                        + userId + ","
+                        + escapeCsv(displayName));
+
                 writer.newLine();
             }
         } catch (IOException e) {
@@ -105,7 +293,7 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
             Files.createDirectories(IMAGES_DIR);
 
             try (BufferedWriter writer = new BufferedWriter(new FileWriter(projectPath.toFile(), false))) {
-                writeRow(project, writer);
+                writeProjectRow(project, writer);
 
                 Canvas canvas = project.getCanvas();
                 writeCanvasRow(writer, canvas);
@@ -122,7 +310,7 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
         return projectPath.toString();
     }
 
-    private void writeRow(Project project, BufferedWriter writer) throws IOException {
+    private void writeProjectRow(Project project, BufferedWriter writer) throws IOException {
         writer.write("PROJECT" + "," +
                 project.getId() + ","
                 + escapeCsv(project.getName()) + ","
@@ -206,5 +394,17 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
             sanitized = "\"" + sanitized.replace("\"", "\"\"") + "\"";
         }
         return sanitized;
+    }
+
+    private String[] parseCsvLine(String line) {
+        String[] rawColumns = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", -1);
+        for (int i = 0; i < rawColumns.length; i++) {
+            String field = rawColumns[i];
+            if (field.length() >= 2 && field.startsWith("\"") && field.endsWith("\"")) {
+                field = field.substring(1, field.length() - 1).replace("\"\"", "\"");
+            }
+            rawColumns[i] = field;
+        }
+        return rawColumns;
     }
 }

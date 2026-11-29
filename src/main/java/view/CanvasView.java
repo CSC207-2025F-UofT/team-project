@@ -1,9 +1,12 @@
 package view;
 
-import interface_adapter.canvas.CanvasController;
+import entity.Canvas;
+import entity.Image;
+import entity.Layer;
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.canvas.CanvasViewModelListener;
+import interface_adapter.import_image.ImportImageController;
 import interface_adapter.publish_project.PublishProjectController;
 
 import javax.swing.*;

@@ -19,6 +19,8 @@ public class CanvasState {
     private Layer selectedLayer;
     private Color canvasColour;
     private String errorMessage;
+    private String userId;
+    private String displayName;
 
     public String getProjectId() {
         return projectId;
