@@ -19,11 +19,11 @@ public class BattlePanel extends JPanel {
             ".....",
             ".LLLL",
             ".....",
-            "LLLLL",
+            ".LLLR",
             ".....",
             "O.L.Y",
             ".....",
-            ".LLL.",
+            "BLLL.",
             ".....",
             "LLLL.",
             ".....",
@@ -37,9 +37,16 @@ public class BattlePanel extends JPanel {
     static final Color SELECTED = new Color(240, 200, 0);
     static final Color IDLE = new Color(90, 90, 90);
 
+    private enum Owner { YOU, OPPONENT }
+
+    // mana displays: 'B' = blue (bottom), 'R' = red (top)
+    private final JLabel blueMana = new JLabel("", SwingConstants.CENTER);
+    private final JLabel redMana = new JLabel("", SwingConstants.CENTER);
+
     // null where the layout has a gap
     private final Slot[][] slots = new Slot[ROWS][COLS];
     private DeckView selected;
+    private PrepTurn prepTurn; // saved by placeCard, used to check mana
 
     public BattlePanel() {
         setLayout(new GridLayout(ROWS, COLS, 10, 10));
@@ -50,16 +57,22 @@ public class BattlePanel extends JPanel {
         for (int r = 0; r < ROWS; r++) {
             for (int c = 0; c < COLS; c++) {
                 if (LAYOUT[r].charAt(c) == 'L') {
-                    slots[r][c] = new Slot();
+                    slots[r][c] = new Slot(r);
                     add(slots[r][c]);
                 } else if (LAYOUT[r].charAt(c) == 'O'){
-                    slots[r][c] = new Slot();
+                    slots[r][c] = new Slot(r);
                     add(slots[r][c]);
                     placeDeck("Opponent Deck", r, c);
                 } else if (LAYOUT[r].charAt(c) == 'Y') {
-                    slots[r][c] = new Slot();
+                    slots[r][c] = new Slot(r);
                     add(slots[r][c]);
                     placeDeck("Your Deck", r, c);
+                } else if (LAYOUT[r].charAt(c) == 'B') {
+                    blueMana.setForeground(Color.WHITE);
+                    add(blueMana);
+                } else if (LAYOUT[r].charAt(c) == 'R') {
+                    redMana.setForeground(Color.WHITE);
+                    add(redMana);
                 }
 
                 else {
@@ -74,34 +87,60 @@ public class BattlePanel extends JPanel {
 
     /** Place a card in a slot (used by the game logic / demo setup). */
     public void placeCard(PrepTurn prepTurn, int row, int col, String name, int hp, int atk, int cost, boolean canAct) {
+        this.prepTurn = prepTurn;
         if (slots[row][col] == null) {
             throw new IllegalArgumentException("Row " + row + ", col " + col + " is a gap");
         }
         else if(row == 12 || row == 0){
-            slots[row][col].setCard(new HandView(name, hp, atk, cost));
+            Owner owner = (row == 0) ? Owner.OPPONENT : Owner.YOU; // top hand is the opponent's
+            HandView card = new HandView(owner, name, hp, atk, cost);
+            card.updateCanPlace(prepTurn);
+            slots[row][col].setCard(card);
         }
         else{
-            if (prepTurn.getMana() <= cost){
+            if (prepTurn.getMana() >= cost){
                 slots[row][col].setCard(new CardView(name, hp, atk, canAct));
             }
         }
-        slots[row][col].setCard(new CardView(name, hp, atk, canAct));
     }
+    /** Updates the ability charges shown on a board card. */
+    public void setCharges(int row, int col, int charges) {
+        if (slots[row][col] == null || !(slots[row][col].getCard() instanceof CardView)) {
+            throw new IllegalArgumentException("No board card at row " + row + ", col " + col);
+        }
+        ((CardView) slots[row][col].getCard()).setCharges(charges);
+    }
+
+    /** Shows mana on the active player's side only. Call when the turn or mana changes. */
+    public void showMana(PrepTurn prepTurn, boolean blueTurn) {
+        String text = "Mana " + prepTurn.getMana();
+        blueMana.setText(blueTurn ? text : "");
+        redMana.setText(blueTurn ? "" : text);
+    }
+
     private void placeDeck(String name, int row, int col){
         slots[row][col].setCard(new DeckView(name));
     }
 
     private void select(DeckView card) {
-        if (selected != null) {
-            selected.refreshBorder();
-        }
+        DeckView previous = selected;
         selected = card;
+        if (previous != null) {
+            previous.refreshBorder();
+        }
         card.refreshBorder();
     }
 
     private void moveSelectedTo(Slot target) {
         if (selected == null || target.getCard() != null) {
             return;
+        }
+        if (selected instanceof HandView) {
+            HandView hand = (HandView) selected;
+            hand.updateCanPlace(prepTurn); // mana may have changed
+            if (!hand.canPlace || !hand.isOnOwnSide(target.row)) {
+                return;
+            }
         }
         if (selected.isMovable()){
             Slot from = (Slot) selected.getParent();
@@ -112,12 +151,20 @@ public class BattlePanel extends JPanel {
             selected = null;
             moved.refreshBorder();
 
-    }}
+            // a hand card played outside the hand rows becomes a board card
+            if (moved instanceof HandView && target.row != 0 && target.row != ROWS - 1) {
+                target.clearCard();
+                target.setCard(((HandView) moved).toBoardCard());
+            }
+
+        }}
 
     private class Slot extends JPanel {
         private DeckView card;
+        private final int row;
 
-        Slot() {
+        Slot(int row) {
+            this.row = row;
             setLayout(new BorderLayout());
             setBackground(new Color(45, 45, 60));
             setBorder(BorderFactory.createLineBorder(new Color(70, 70, 90)));
@@ -129,8 +176,8 @@ public class BattlePanel extends JPanel {
             });
         }
 
-        CardView getCard() {
-            return (CardView) card;
+        DeckView getCard() {
+            return card;
         }
 
         void setCard(DeckView c) {
@@ -160,7 +207,7 @@ public class BattlePanel extends JPanel {
             setBackground(new Color(12, 67, 67));
             add(new JLabel(name, SwingConstants.CENTER));
         }
-        private void refreshBorder(){}
+        void refreshBorder(){}
         public void lockMoveable(){
             isMovable = !(isMovable);
 
@@ -171,16 +218,24 @@ public class BattlePanel extends JPanel {
     private class HandView extends DeckView{
         private boolean canPlace;
         private final int costToPlace;
+        private final Owner owner;
+        private final String cardName;
+        private final int hp;
+        private final int atk;
 
 
-        HandView(String name, int hp, int atk, int costToPlace){
+        HandView(Owner owner, String name, int hp, int atk, int costToPlace){
             super(name);
+            this.owner = owner;
+            this.cardName = name;
+            this.hp = hp;
+            this.atk = atk;
             lockMoveable();
             this.canPlace = false;
             this.costToPlace = costToPlace;
-            setLayout(new GridLayout(3, 1));
+            setLayout(new GridLayout(4, 1));
             setBackground(new Color(235, 225, 200));
-            add(new JLabel(name, SwingConstants.CENTER));
+            add(new JLabel("Cost " + costToPlace, SwingConstants.CENTER));
             add(new JLabel("HP " + hp, SwingConstants.CENTER));
             add(new JLabel("ATK " + atk, SwingConstants.CENTER));
             refreshBorder();
@@ -192,15 +247,26 @@ public class BattlePanel extends JPanel {
             });
         }
 
-        public void updateCanPlace(PrepTurn prepTurn){
-            this.canPlace = costToPlace <= prepTurn.getMana();
+        CardView toBoardCard(){
+            return new CardView(cardName, hp, atk, false);
         }
 
-        private void refreshBorder() {
+        /** Cards can go up to the middle row, but not past it. */
+        boolean isOnOwnSide(int row){
+            int middle = ROWS / 2;
+            return owner == Owner.YOU ? row >= middle : row <= middle;
+        }
+
+        public void updateCanPlace(PrepTurn prepTurn){
+            this.canPlace = costToPlace <= prepTurn.getMana();
+            refreshBorder();
+        }
+
+        void refreshBorder() {
             Color color = IDLE;
             if (this == selected) {
                 color = SELECTED;
-            } else if (canPlace) {
+            } else if (canPlace && isMovable()) {
                 color = CAN_ACT;
             }
             setBorder(BorderFactory.createLineBorder(color, 4));
@@ -209,13 +275,14 @@ public class BattlePanel extends JPanel {
 
     private class CardView extends DeckView {
         private final boolean canAct;
+        private final JLabel chargesLabel = new JLabel("Charges 0", SwingConstants.CENTER);
 
         CardView(String name, int hp, int atk, boolean canAct) {
             super(name);
             this.canAct = canAct;
-            setLayout(new GridLayout(3, 1));
+            setLayout(new GridLayout(4, 1));
             setBackground(new Color(235, 225, 200));
-            add(new JLabel(name, SwingConstants.CENTER));
+            add(chargesLabel);
             add(new JLabel("HP " + hp, SwingConstants.CENTER));
             add(new JLabel("ATK " + atk, SwingConstants.CENTER));
             refreshBorder();
@@ -227,7 +294,11 @@ public class BattlePanel extends JPanel {
             });
         }
 
-        private void refreshBorder() {
+        void setCharges(int charges) {
+            chargesLabel.setText("Charges " + charges);
+        }
+
+        void refreshBorder() {
             Color color = IDLE;
             if (this == selected) {
                 color = SELECTED;

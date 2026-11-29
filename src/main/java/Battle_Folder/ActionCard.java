@@ -1,37 +1,24 @@
 package Battle_Folder;
 
-public class ActionCard extends CardAbstract{
-    private final String name;
-    private final int hp;
-    private final int atk;
-    private final boolean owner; // True for the blue team, false for the Red Team
-    private final String image;
+public class ActionCard extends CardAbstract {
+    private int charges;
 
-    public ActionCard(String name, int hp, int atk, boolean owner, String image) {
-        this.name = name;
-        this.hp = hp;
-        this.atk = atk;
-        this.owner = owner;
-        this.image = image;
+    public ActionCard(CardAbstract other) {
+        super(other);
+        this.charges = 0;
     }
 
-    public String getName() {
-        return name;
+    /** Call this when the player spends AP on this card. */
+    public void addCharge() {
+        charges++;
     }
 
-    public int getHp() {
-        return hp;
+    public int getCharges() {
+        return charges;
     }
 
-    public int getAtk() {
-        return atk;
-    }
-
-    public boolean BlueIsOwner() {
-        return owner;
-    }
-
-    public String getImage() {
-        return image;
+    @Override
+    public CardAbstract nextPhase() {
+        return new BattleCard(this);
     }
 }
