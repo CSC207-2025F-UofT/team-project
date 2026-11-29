@@ -2,12 +2,14 @@ package app;
 
 import data_access.DefaultUserLocationDataAccess;
 import data_access.FileQuestLocationDataAccess;
-import data_access.InMemorySideQuestDataAccessObject;
 import data_access.InMemoryUserQuestDataAccessObject;
 import data_access.JournalEntryStorage;
 import data_access.LanguageToolJournalSpellingGateway;
+import data_access.RecommendQuestDataAccess;
 import data_access.SideQuestDataAccessObject;
 import entity.SearchArea;
+import entity.UserQuest;
+import interface_adapter.ViewManagerModel;
 import interface_adapter.accept_quest.AcceptQuestController;
 import interface_adapter.accept_quest.AcceptQuestPresenter;
 import interface_adapter.accept_quest.AcceptQuestViewModel;
@@ -18,34 +20,41 @@ import interface_adapter.find_nearby_quests.FindNearbyQuestsController;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsPresenter;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsViewModel;
 import interface_adapter.journal.JournalEntryController;
+import interface_adapter.recommend.QuestSummary;
+import interface_adapter.recommend.RecommendController;
+import interface_adapter.recommend.RecommendPresenter;
+import interface_adapter.recommend.RecommendViewModel;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JLayeredPane;
-import javax.swing.JPanel;
-import javax.swing.WindowConstants;
+import javax.swing.*;
+
 import use_case.accept_quest.AcceptQuestInteractor;
 import use_case.add_side_quest.AddSideQuestInteractor;
 import use_case.find_nearby_quests.FindNearbyQuestsInteractor;
 import use_case.find_nearby_quests.QuestLocationDataAccessInterface;
 import use_case.journal.JournalEntryInteractor;
+import use_case.recommend.RecommendInteractor;
 import view.MapView;
 import view.add_side_quest.AddSideQuestView;
 import view.homepage.HomePageView;
 import view.homepage.NavigationBar;
 import view.homepage.NavigationBar.Tab;
+import view.homepage.RecommendedCarouselBinder;
 import view.journal.JournalPanel;
 import view.journal.JournalStyle;
+import view.questionnaire.QuestionnaireView;
+import view.recommendation.RecommendationView;
 
 /**
  * Creates every object the app needs and connects them. Each teammate's use case
@@ -61,14 +70,10 @@ public class AppBuilder {
     private static final int BACK_BUTTON_X = 17;
     private static final int BACK_BUTTON_Y = 22;
 
-    // One CSV storage shared by Add Side Quest and the Map, so a quest added on one
-    // page shows up as a pin the next time the Map page opens.
+    // Add Side Quest, the Map, and the Journal share the same quest catalog.
     private final SideQuestDataAccessObject sideQuestDataAccess = new SideQuestDataAccessObject(SIDE_QUEST_CSV);
     private final QuestLocationDataAccessInterface questDataAccess =
             new FileQuestLocationDataAccess(sideQuestDataAccess);
-    // The Journal still lists these sample quests (its owner decides when to switch).
-    private final InMemorySideQuestDataAccessObject sampleQuests =
-            InMemorySideQuestDataAccessObject.withSampleQuests();
     // Users' quest progress (Daniel's storage), shared by every page that starts quests.
     private final InMemoryUserQuestDataAccessObject userQuestDataAccess =
             new InMemoryUserQuestDataAccessObject();
@@ -78,6 +83,11 @@ public class AppBuilder {
     private AddSideQuestView addSideQuestView;
     private MapView mapView;
     private FindNearbyQuestsController findNearbyQuestsController;
+
+    private final ViewManagerModel viewManagerModel = new ViewManagerModel();
+    private RecommendViewModel recommendViewModel;
+    private RecommendController recommendController;
+    private RecommendQuestDataAccess recommendDataAccess;
 
     /**
      * Adds the Add Side Quest page (Use Case 6) and wires its use case to the CSV storage.
@@ -125,6 +135,22 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the questionnaire and recommendation pages (the Recommend use case) and wires them.
+     * Call it before {@link #addHomePage()}, because the Home page's grey arrow opens them.
+     *
+     * @return this builder
+     */
+    public AppBuilder addRecommendUseCase() {
+        recommendViewModel = new RecommendViewModel();
+        // Sample quests for now; switch to the file-based storage together with the map.
+        recommendDataAccess = new RecommendQuestDataAccess(sampleQuests::getAllQuests);
+        RecommendPresenter presenter = new RecommendPresenter(recommendViewModel, viewManagerModel);
+        recommendController = new RecommendController(
+                new RecommendInteractor(recommendDataAccess, presenter));
+        return this;
+    }
+
     /** Enables the Journal page in the main window. */
     public AppBuilder addJournal() {
         journalEnabled = true;
@@ -141,14 +167,18 @@ public class AppBuilder {
         Path directory = Path.of(System.getProperty("user.home"), ".linkedout", "journal");
         JournalEntryInteractor interactor = new JournalEntryInteractor(
                 new JournalEntryStorage(directory), new LanguageToolJournalSpellingGateway());
-        return new JournalPanel(sampleQuests::getAllQuests, new JournalEntryController(interactor), goBack);
+        return new JournalPanel(sideQuestDataAccess::getAllQuests, quest -> {
+            UserQuest progress = userQuestDataAccess.getUserQuest(GUEST_USERNAME, quest.getId());
+            return progress == null ? quest.getProgressLevel() : progress.getStatus().name().replace('_', ' ');
+        }, new JournalEntryController(interactor), goBack);
     }
 
     private JPanel buildHomePages() {
         CardLayout layout = new CardLayout();
         JPanel pages = new JPanel(layout);
         JPanel home = new JPanel(new BorderLayout());
-        home.add(createHomePage(), BorderLayout.CENTER);
+        HomePageView homePage = createHomePage();
+        home.add(homePage, BorderLayout.CENTER);
         NavigationBar navigation = new NavigationBar(tab -> {
             if (tab == Tab.MAP && mapView != null) {
                 findNearbyQuestsController.execute(mapView.getSelectedRadiusKm());
@@ -162,9 +192,17 @@ public class AppBuilder {
             navigation.selectHome();
             layout.show(pages, Tab.HOME.name());
         };
+        if (recommendController != null) {
+            addRecommendPages(pages, layout, homePage, showHome);
+        }
         if (journalEnabled) {
             JournalPanel journal = createJournal(showHome);
-            journal.showJournal();
+            journal.addComponentListener(new ComponentAdapter() {
+                @Override
+                public void componentShown(ComponentEvent event) {
+                    journal.showJournal();
+                }
+            });
             pages.add(journal, Tab.JOURNAL.name());
         } else {
             pages.add(unavailablePage("Journal", showHome), Tab.JOURNAL.name());
@@ -177,17 +215,54 @@ public class AppBuilder {
         return pages;
     }
 
+    /**
+     * Adds the questionnaire and recommendation pages, and makes the Home page's grey arrow
+     * open the recommendations, or the questionnaire if there are none yet.
+     */
+    private void addRecommendPages(JPanel pages, CardLayout layout, HomePageView homePage,
+                                   Runnable showHome) {
+        Runnable showQuestionnaire = () -> layout.show(pages, RecommendViewModel.QUESTIONNAIRE_VIEW);
+
+        pages.add(new QuestionnaireView(recommendController, recommendViewModel,
+                recommendDataAccess.getAllTags(), showHome), RecommendViewModel.QUESTIONNAIRE_VIEW);
+        // Placeholder until the quest page exists: the quest page's owner replaces this.
+        Consumer<QuestSummary> openQuest = quest -> JOptionPane.showMessageDialog(pages,
+                "The quest page for \"" + quest.getName() + "\" will open here.",
+                "Open quest", JOptionPane.INFORMATION_MESSAGE);
+        // Placeholder until starring exists.
+        BiConsumer<QuestSummary, Boolean> starQuest = (quest, starred) -> { };
+        pages.add(new RecommendationView(recommendViewModel, showHome, showQuestionnaire,
+                openQuest, starQuest), RecommendViewModel.RECOMMENDATION_VIEW);
+
+        // The Home page's "Recommended for you" row follows the same results (or asks for the
+        // questionnaire while there are none).
+        new RecommendedCarouselBinder(homePage, recommendViewModel, openQuest, starQuest);
+
+        // After a successful questionnaire the presenter asks for the recommendation page.
+        viewManagerModel.addPropertyChangeListener(
+                event -> layout.show(pages, viewManagerModel.getActiveView()));
+
+        // "Completed" means the last questionnaire produced recommendations.
+        homePage.setOpenRecommendationsAction(() -> {
+            if (recommendViewModel.getState().getQuestSummaries().isEmpty()) {
+                showQuestionnaire.run();
+            } else {
+                layout.show(pages, RecommendViewModel.RECOMMENDATION_VIEW);
+            }
+        });
+    }
+
     private static HomePageView createHomePage() {
         HomePageView home = new HomePageView();
         home.showUserProfile("Username", 1, 40, 120);
         home.showCurrentQuests(List.of(
-                "Visit a new café", "Browse a local bookshop", "Take a sunset walk", "Try a new recipe",
-                "Explore a neighbourhood park", "Visit a farmers market", "Try a new workout", "Sketch a street scene")
+                        "Visit a new café", "Browse a local bookshop", "Take a sunset walk", "Try a new recipe",
+                        "Explore a neighbourhood park", "Visit a farmers market", "Try a new workout", "Sketch a street scene")
                 .stream().map(name -> new HomePageView.QuestRow(name, () -> { }, () -> { }))
                 .collect(Collectors.toList()));
         home.showRecommendedQuests(List.of(
-                "Try out a new cafe", "Browse a bookshop", "Take a sunset walk",
-                "Find a new trail", "Finish a library book", "Visit the night market")
+                        "Try out a new cafe", "Browse a bookshop", "Take a sunset walk",
+                        "Find a new trail", "Finish a library book", "Visit the night market")
                 .stream().map(name -> new HomePageView.RecommendedQuest(name, () -> { }, null))
                 .collect(Collectors.toList()));
         return home;

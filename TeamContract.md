@@ -62,7 +62,6 @@ This contract sets out shared expectations and commitments for how our team will
 
 ---
 ## Additional Information
-* Don't push directly into main
 * PR must have description
 * Don't take over other member's PR without permission
 

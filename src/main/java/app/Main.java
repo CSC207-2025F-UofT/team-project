@@ -1,3 +1,4 @@
+
 package app;
 
 import javax.swing.SwingUtilities;
@@ -17,6 +18,7 @@ public final class Main {
                 .addAddSideQuestUseCase()
                 .addFindNearbyQuestsUseCase()
                 .addJournal()
+                .addRecommendUseCase()
                 .addHomePage()
                 .build()
                 .setVisible(true));
