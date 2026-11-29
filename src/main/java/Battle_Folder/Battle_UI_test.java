@@ -7,7 +7,8 @@ public class Battle_UI_test {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             BattlePanel battle = new BattlePanel();
-
+            battle.placeCard(new PrepTurn(true, 1), 0, 0, "flint"
+            , 60, 100, 1, true);
 
             JFrame frame = new JFrame("Battle Demo");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

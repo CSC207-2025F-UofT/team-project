@@ -41,7 +41,7 @@ public class PrepCard extends CardAbstract{
         hp = Math.max(0, hp + amount);
     }
 
-    private void findImage{}
+    private void findImage(){}
 
 }
 

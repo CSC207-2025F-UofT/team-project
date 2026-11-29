@@ -82,7 +82,7 @@ public class BattlePanel extends JPanel {
         }
         else{
             if (prepTurn.getMana() <= cost){
-
+                slots[row][col].setCard(new CardView(name, hp, atk, canAct));
             }
         }
         slots[row][col].setCard(new CardView(name, hp, atk, canAct));
@@ -91,7 +91,7 @@ public class BattlePanel extends JPanel {
         slots[row][col].setCard(new DeckView(name));
     }
 
-    private void select(HandView card) {
+    private void select(DeckView card) {
         if (selected != null) {
             selected.refreshBorder();
         }
@@ -103,13 +103,16 @@ public class BattlePanel extends JPanel {
         if (selected == null || target.getCard() != null) {
             return;
         }
-        Slot from = (Slot) selected.getParent();
-        from.clearCard();
-        target.setCard(selected);
-        DeckView moved = selected;
-        selected = null;
-        moved.refreshBorder();
-    }
+        if (selected.isMovable()){
+            Slot from = (Slot) selected.getParent();
+            from.clearCard();
+            target.setCard(selected);
+            DeckView moved = selected;
+            selected.lockMoveable();
+            selected = null;
+            moved.refreshBorder();
+
+    }}
 
     private class Slot extends JPanel {
         private DeckView card;
@@ -150,21 +153,29 @@ public class BattlePanel extends JPanel {
     /** Visual for one card. */
 
     private class DeckView extends JPanel{
-
+        private boolean isMovable;
         public DeckView(String name){
+            this.isMovable = false;
             setLayout(new GridLayout(3, 1));
             setBackground(new Color(12, 67, 67));
             add(new JLabel(name, SwingConstants.CENTER));
         }
         private void refreshBorder(){}
+        public void lockMoveable(){
+            isMovable = !(isMovable);
+
+        }
+        public boolean isMovable(){return isMovable;}
     }
 
     private class HandView extends DeckView{
         private boolean canPlace;
         private final int costToPlace;
 
+
         HandView(String name, int hp, int atk, int costToPlace){
             super(name);
+            lockMoveable();
             this.canPlace = false;
             this.costToPlace = costToPlace;
             setLayout(new GridLayout(3, 1));

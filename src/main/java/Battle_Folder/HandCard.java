@@ -8,11 +8,10 @@ public class HandCard {
     private String image;
     private
 
-    public PrepCard(String name, int hp, int atk, int cost) {
+     HandCard(String name, int hp, int atk, int cost) {
         this.name = name;
         this.hp = hp;
         this.atk = atk;
         this.cost = cost;
-        this.image = image;
     }
 }
