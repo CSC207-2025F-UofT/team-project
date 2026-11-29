@@ -6,8 +6,11 @@ import interface_adapter.Signup.*;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * Displays the signup form and forwards user actions to signup controller
+ */
 public class SignupView extends JPanel
-        implements SignUpViewModelListener {
+        implements SignupViewModelListener {
 
     private final SignupViewModel signupViewModel;
     private SignupController signupController;
@@ -18,6 +21,11 @@ public class SignupView extends JPanel
 
     private final JLabel errorLabel = new JLabel(" ");
 
+    /**
+     * Creates a SignupView with the dependencies required for its operation
+     *
+     * @param signupViewModel the view model for the signup form
+     */
     public SignupView(SignupViewModel signupViewModel) {
 
         this.signupViewModel = signupViewModel;
@@ -70,10 +78,18 @@ public class SignupView extends JPanel
                 signupController.switchToLoginView());
     }
 
+    /**
+     * Connects the signup view to its controller
+     *
+     * @param signupController the controller for signup actions
+     */
     public void setSignupController(SignupController signupController) {
         this.signupController = signupController;
     }
 
+    /**
+     * Refreshes the displayed fields from the current view model state
+     */
     @Override
     public void stateChanged() {
         SignupState state = signupViewModel.getState();

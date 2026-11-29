@@ -1,5 +1,14 @@
 package user_case.Logout;
 
+/**
+ * Defines how the Logout use Case reports completion
+ */
 public interface LogoutOutputBoundary {
-    void PrepareSuccessView(LogoutOutputData logoutOutputData);
+
+    /**
+     * Updates view state to reflect a successful Logout request
+     *
+     * @param logoutOutputData the result of a successful logout
+     */
+    void prepareSuccessView(LogoutOutputData logoutOutputData);
 }

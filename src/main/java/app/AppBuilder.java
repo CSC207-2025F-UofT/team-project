@@ -1,6 +1,6 @@
 package app;
 
-import data_access.UserDataAccess;
+import data_access.UserDataAccessObject;
 import data_access.FavoriteDataAccessObject;
 import data_access.FavoritePosterDataAccessObject;
 import entity.Movie;
@@ -17,9 +17,8 @@ import entity.UserFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.Login.LoginViewModel;
 import interface_adapter.Signup.*;
-import user_case.SignUp.SignupInputData;
-import user_case.SignUp.SignupInteractor;
-import user_case.SignUp.SignupInputBoundary;
+import user_case.Signup.SignupInteractor;
+import user_case.Signup.SignupInputBoundary;
 import view.LoginView;
 import view.SignupView;
 import interface_adapter.Login.*;
@@ -44,7 +43,7 @@ import user_case.ViewWatchlist.*;
 import view.WatchlistPageView;
 import interface_adapter.Logout.*;
 import user_case.Logout.*;
-import data_access.ReviewDataAccess;
+import data_access.ReviewsDataAccessObject;
 import interface_adapter.Reviews.*;
 import user_case.Reviews.*;
 import view.ReviewsView;
@@ -53,12 +52,16 @@ import java.io.File;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * Assembles Flicksy views, controllers, interactors, presenters, and data access objects
+ */
+
 public class AppBuilder {
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel views = new JPanel(cardLayout);
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
 
-    private final UserDataAccess userDataAccess = new UserDataAccess();
+    private final UserDataAccessObject userDataAccess = new UserDataAccessObject();
     private final UserFactory userFactory = new UserFactory();
     private static final String FAVORITES_CARD = "favorites";
     private final Map<Integer, FavoritesPageView.MovieInfo> favoriteMovies = new ConcurrentHashMap<>();
@@ -79,14 +82,20 @@ public class AppBuilder {
     private LoginView loginView;
     private final LoggedInViewModel loggedInViewModel = new LoggedInViewModel();
 
+    /**
+     * Creates an AppBuilder and connects navigation to the card layout
+     */
     public AppBuilder() {
         viewManagerModel.addListener(() -> {
             cardLayout.show(views, viewManagerModel.getCurrentViewName());
         });
     }
 
-    //sign up case
-    public AppBuilder addSignUpCase() {
+    /**
+     * Wires the Signup Use Case and registers its view.
+     * @return this builder for chaining additional configuration methods
+     */
+    public AppBuilder addSignupUseCase() {
         SignupPresenter presenter = new SignupPresenter(viewManagerModel, signupViewModel, loginViewModel);
         SignupInputBoundary interactor = new SignupInteractor(userDataAccess, presenter, userFactory);
         SignupController controller = new SignupController(interactor);
@@ -96,14 +105,20 @@ public class AppBuilder {
         return this;
     }
 
-    //login view
+    /**
+     * Creates and registers the Login view
+     * @return this builder for chaining additional configuration methods
+     */
     public AppBuilder addLoginView(){
         loginView = new LoginView(loginViewModel, viewManagerModel);
         views.add(loginView,LoginViewModel.VIEW_NAME);
         return this;
     }
 
-    //login case
+    /**
+     * wires the Login Use Case to the login view
+     * @return this builder for chaining additional configuration methods
+     */
     public AppBuilder addLoginUseCase(){
         LoginPresenter presenter = new LoginPresenter(viewManagerModel, loggedInViewModel, loginViewModel);
         LoginInputBoundary interactor = new LoginInteractor(userDataAccess, presenter);
@@ -112,7 +127,10 @@ public class AppBuilder {
         return this;
     }
 
-    //search use case
+    /**
+     * wires the Search Use Case and search result views
+     * @return this builder for chaining additional configuration methods
+     */
     public AppBuilder addSearchUseCase() {
         //view models
         SearchBarViewModel searchViewModel = new SearchBarViewModel();
@@ -168,7 +186,10 @@ public class AppBuilder {
         }); return this;
     }
 
-    //movie details use case
+    /**
+     * Wires Movie Details retrieval and its popup view
+     * @return this builder for chaining additional configuration methods
+     */
     public AppBuilder addMovieDetailUseCase(){
         MovieDetailViewModel viewModel = new MovieDetailViewModel();
         MovieDetailPresenter presenter = new MovieDetailPresenter(viewManagerModel, viewModel);
@@ -233,7 +254,10 @@ public class AppBuilder {
         }
     }
 
-    //watchlist use cases (add to watchlist + view watchlist)
+    /**
+     * Wires the watchlist display and Add-to-watchlist Use Cases
+     * @return this builder for chaining additional configuration methods
+     */
     public AppBuilder addWatchlistUseCases() {
         File file = new File(System.getProperty("user.home"), ".flicksy/watchlist.json");
         file.getParentFile().mkdirs();
@@ -280,7 +304,10 @@ public class AppBuilder {
         cardLayout.show(views, WatchlistViewModel.VIEW_NAME);
     }
 
-    //create a logout
+    /**
+     * Wires the Logout Use Case and stores its controller
+     * @return this builder for chaining additional configuration methods
+     */
     public AppBuilder addLogoutUseCase(){
         LogoutPresenter presenter = new LogoutPresenter(viewManagerModel, loggedInViewModel, loginViewModel);
         LogoutInputBoundary interactor = new LogoutInteractor(userDataAccess, presenter);
@@ -288,12 +315,15 @@ public class AppBuilder {
         return this;
     }
 
-    //reviews use case
+    /**
+     * Wires the Reviews Use Case and its popup view
+     * @return this builder for chaining additional configuration methods
+     */
     public AppBuilder addReviewsUseCase(){
         ReviewsViewModel viewModel = new ReviewsViewModel();
-        ReviewPresenter presenter = new ReviewPresenter(viewModel);
+        ReviewsPresenter presenter = new ReviewsPresenter(viewModel);
         GetMovieData api = new GetMovieData(System.getenv("TMDB_ACCESS_TOKEN"));
-        ReviewDataAccess dataAccess = new ReviewDataAccess(api);
+        ReviewsDataAccessObject dataAccess = new ReviewsDataAccessObject(api);
 
         ReviewsInputBoundary interactor = new ReviewsInteractor(dataAccess, presenter);
         reviewsController = new ReviewsController(interactor);
@@ -312,7 +342,11 @@ public class AppBuilder {
         });
         return this;
     }
-    //build app
+
+    /**
+     * Builds the main Flicksy application window and selects the initial ciew
+     * @return the assembled main application frame
+     */
     public JFrame build(){
         JFrame application = new JFrame("Flicksy Search");
         application.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

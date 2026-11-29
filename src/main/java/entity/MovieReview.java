@@ -1,5 +1,8 @@
 package entity;
 
+/**
+ * Represents a movie review with an author, content, and optional rating
+ */
 public class MovieReview {
     private final String author;
     private final String content;
@@ -17,12 +20,30 @@ public class MovieReview {
         this.content = content;
         this.rating = rating;
     }
+
+    /**
+     * Returns the author of this movie review
+     *
+     * @return the reviewer name
+     */
     public String getAuthor() {
         return author;
     }
+
+    /**
+     * Returns the text of this movie review
+     *
+     * @return the review text
+     */
     public String getContent() {
         return content;
     }
+
+    /**
+     * Returns the optional numeric rating for this review
+     *
+     * @return the numeric rating, or null when the review has no rating
+     */
     public Double getRating() {
         return rating;
     }
