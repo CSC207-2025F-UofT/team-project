@@ -190,7 +190,11 @@ The Flashcards application turns course materials into practice quizzes and flas
 - The user is logged in (see Use Case 5).
 - The user has local study changes to save or wants to open a saved set.
 
+<<<<<<< HEAD
 **Trigger:** The user selects "Save All", opens a saved study set, or selects "Refresh".
+=======
+**Trigger:** The user selects "Save open set", opens a saved study set from the list, or selects "Refresh".
+>>>>>>> main
 
 **Main success scenario:**
 1. The user selects "Save All". Changes stay local until this step.
@@ -202,11 +206,17 @@ The Flashcards application turns course materials into practice quizzes and flas
 
 **Extensions:**
 - 1a. The user only wants to open a previously saved set: the user selects it from the list (continue at step 6).
+<<<<<<< HEAD
 - 2a. An operation fails: the system continues with independent changes, reports partial results, and keeps failed changes or deletions for retry through "Save All" (return to step 1). The batch is not a transaction across sets.
 - 2b. A saved study set is deleted locally: it disappears and stays queued until "Save All" confirms deletion. A draft never submitted for saving is removed locally.
 - 4a. The user selects "Refresh": the system asks "Discard all unsaved changes and reload from your account?" Cancel keeps the current work and screen without making a request. On confirmation, a successful reload discards all local edits, new drafts, pending saves, and queued deletions, then returns to the saved-set list. Sets load fresh when opened. A failed reload keeps local work and the current screen intact.
+=======
+- 2a. The save fails: the system shows an error, keeps the unsaved changes locally, and lets the user retry (return to step 1).
+- 4a. The list fails to load: the system shows an error and lets the user select "Refresh" to retry.
+>>>>>>> main
 - 6a. A local working copy already exists: the system opens that copy with any unsaved changes intact.
 - 6b. The study set fails to load: the system shows an error, keeps existing local drafts, and lets the user try again (return to step 5).
+- 6c. "Refresh" updates the list and reloads the saved set displayed in the Study sets tab, asking before replacing unsaved changes. Cancelling or a load failure keeps local work. New drafts stay local, and other screens refresh only the list.
 
 **Success outcome:** The study set and its flashcards are stored in the cloud under the user's account and can be retrieved in later sessions.
 
@@ -255,18 +265,19 @@ The Flashcards application turns course materials into practice quizzes and flas
 **Trigger:** The user selects "Edit" on a study set.
 
 **Main success scenario:**
-1. The user selects a study set and presses "Edit".
-2. The system displays the available editing options: delete the study set, edit its name, or move its position up or down in the list.
-3. The user selects an editing option.
-4. The system performs the selected action.
-5. The system displays the updated list of study sets.
+1. The user views their list of study sets.
+2. The user can choose to drag a study set up or down to change its position in the list.
+3. Alternatively, the user selects a study set and presses "Edit".
+4. The Edit menu displays the available editing options: delete the study set or edit its name.
+5. The user selects an editing option.
+6. The system performs the selected action.
+7. The system displays the updated list of study sets.
 
 **Extensions:**
-- 2a. The user chooses to delete the study set: the system asks the user to confirm the deletion.
-- 2b. The user chooses to move the set up or down: the system will not allow the user to move the set down if it is already at the bottom, or move it up if it already at the top.
+- 4a. The user chooses to delete the study set: the system asks the user to confirm the deletion.
 - 4a. The user chooses to edit the name: the system will reject the new name if the name is invalid.
 
-**Success outcome:** The user has gone through the flashcards in the study set and can see which ones they know and which they still need to review.
+**Success outcome:** The study set is deleted, renamed or moved, and the updated list is shown
 ---
 ## Minimal Viable Product (MVP)
 
