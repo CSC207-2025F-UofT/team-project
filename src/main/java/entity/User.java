@@ -50,12 +50,9 @@ public class User {
         return password;
     }
 
-    public void addExp(int expPerQuest, int recordedTime, SideQuest questType) {
+    public void addExp(int expPerQuest) {
         if (expPerQuest <= 0) {
             throw new IllegalArgumentException("addExp must be positive");
-        }
-        if (recordedTime <= 0) {
-            throw new IllegalArgumentException("time must be positive");
         }
         exp += expPerQuest;
     }
