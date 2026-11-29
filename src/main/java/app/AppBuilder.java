@@ -2,6 +2,8 @@ package app;
 
 import data_access.DefaultUserLocationDataAccess;
 import data_access.InMemorySideQuestDataAccessObject;
+import data_access.JournalEntryStorage;
+import data_access.LanguageToolJournalSpellingGateway;
 import data_access.SideQuestDataAccessObject;
 import entity.SearchArea;
 import interface_adapter.add_side_quest.AddSideQuestController;
@@ -10,47 +12,51 @@ import interface_adapter.add_side_quest.AddSideQuestViewModel;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsController;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsPresenter;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsViewModel;
+import interface_adapter.journal.JournalEntryController;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
-import java.awt.GridBagLayout;
 import java.awt.Rectangle;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Collectors;
+import javax.swing.JButton;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.SwingConstants;
 import javax.swing.WindowConstants;
 import use_case.add_side_quest.AddSideQuestInteractor;
 import use_case.find_nearby_quests.FindNearbyQuestsInteractor;
 import use_case.find_nearby_quests.QuestLocationDataAccessInterface;
+import use_case.journal.JournalEntryInteractor;
 import view.MapView;
 import view.add_side_quest.AddSideQuestView;
-import view.homepage.HomePageStyle;
 import view.homepage.HomePageView;
 import view.homepage.NavigationBar;
+import view.homepage.NavigationBar.Tab;
+import view.journal.JournalPanel;
+import view.journal.JournalStyle;
 
 /**
  * Creates every object the app needs and connects them. Each teammate's use case
  * gets its own add... method so they can be wired in one place.
- *
- * <p>The window is the home page with the navigation bar along the bottom. Each tab of the bar
- * shows its own page, and tabs whose page isn't built yet show a placeholder.
  */
 public class AppBuilder {
     private static final String SIDE_QUEST_CSV = "src/main/resources/database/add-side-quest.csv";
 
     // Sample quests until the CSV storage can load quests. Then switch to:
     // new FileQuestLocationDataAccess(new FileSideQuestDataAccessObject(path))
-    private QuestLocationDataAccessInterface questDataAccess =
+    private final InMemorySideQuestDataAccessObject sampleQuests =
             InMemorySideQuestDataAccessObject.withSampleQuests();
+    private QuestLocationDataAccessInterface questDataAccess = sampleQuests;
+    private boolean journalEnabled;
+    private boolean homePageEnabled;
     private final SideQuestDataAccessObject sideQuestDataAccess = new SideQuestDataAccessObject(SIDE_QUEST_CSV);
 
-    private final CardLayout pageLayout = new CardLayout();
-    private final JPanel pages = new JPanel(pageLayout);
-    private final NavigationBar navigationBar = new NavigationBar(this::showPage);
-
-    private HomePageView homePageView;
     private AddSideQuestView addSideQuestView;
     private MapView mapView;
     private FindNearbyQuestsController findNearbyQuestsController;
@@ -67,22 +73,8 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the home page, which is the page the app opens on.
-     *
-     * @return this builder
-     */
-    public AppBuilder addHomePage() {
-        homePageView = new HomePageView(() -> showPage(NavigationBar.Tab.HOME));
-        homePageView.showCurrentQuests(List.of());
-        homePageView.showRecommendedQuests(List.of());
-        pages.add(homePageView, NavigationBar.Tab.HOME.name());
-        return this;
-    }
-
-    /**
      * Adds the Add Side Quest page (Use Case 6) and wires its use case to the CSV storage.
-     * The back arrow goes to the home page, and the tag suggestions get reloaded after every save
-     * so a brand new tag shows up straight away.
+     * The tag suggestions get reloaded after every save so a brand new tag shows up straight away.
      *
      * @return this builder
      */
@@ -92,11 +84,10 @@ public class AppBuilder {
         AddSideQuestInteractor interactor = new AddSideQuestInteractor(sideQuestDataAccess, presenter);
         AddSideQuestController controller = new AddSideQuestController(interactor);
 
-        addSideQuestView = new AddSideQuestView(viewModel, controller, () -> showPage(NavigationBar.Tab.HOME));
+        addSideQuestView = new AddSideQuestView(viewModel, controller);
         addSideQuestView.setSuggestedTags(sideQuestDataAccess.getAllTags());
         addSideQuestView.setOnQuestAdded(questId ->
                 addSideQuestView.setSuggestedTags(sideQuestDataAccess.getAllTags()));
-        pages.add(addSideQuestView, NavigationBar.Tab.ADD_SIDE_QUEST.name());
         return this;
     }
 
@@ -118,33 +109,129 @@ public class AppBuilder {
         mapView.setOpenQuestAction(questId -> JOptionPane.showMessageDialog(
                 mapView, "The quest page for \"" + questId + "\" will open here.",
                 "Open quest", JOptionPane.INFORMATION_MESSAGE));
-        pages.add(mapView, NavigationBar.Tab.MAP.name());
         return this;
     }
 
+    /** Enables the Journal page in the main window. */
+    public AppBuilder addJournal() {
+        journalEnabled = true;
+        return this;
+    }
+
+    /** Enables Home as the startup page. */
+    public AppBuilder addHomePage() {
+        homePageEnabled = true;
+        return this;
+    }
+
+    private JournalPanel createJournal(Runnable goBack) {
+        Path directory = Path.of(System.getProperty("user.home"), ".linkedout", "journal");
+        JournalEntryInteractor interactor = new JournalEntryInteractor(
+                new JournalEntryStorage(directory), new LanguageToolJournalSpellingGateway());
+        return new JournalPanel(sampleQuests::getAllQuests, new JournalEntryController(interactor), goBack);
+    }
+
+    private JPanel buildHomePages() {
+        CardLayout layout = new CardLayout();
+        JPanel pages = new JPanel(layout);
+        JPanel home = new JPanel(new BorderLayout());
+        home.add(createHomePage(), BorderLayout.CENTER);
+        NavigationBar navigation = new NavigationBar(tab -> {
+            if (tab == Tab.MAP && mapView != null) {
+                findNearbyQuestsController.execute(mapView.getSelectedRadiusKm());
+            }
+            layout.show(pages, tab.name());
+        });
+        home.add(navigation, BorderLayout.SOUTH);
+        pages.add(home, Tab.HOME.name());
+
+        Runnable showHome = () -> {
+            navigation.selectHome();
+            layout.show(pages, Tab.HOME.name());
+        };
+        if (journalEnabled) {
+            JournalPanel journal = createJournal(showHome);
+            journal.showJournal();
+            pages.add(journal, Tab.JOURNAL.name());
+        } else {
+            pages.add(unavailablePage("Journal", showHome), Tab.JOURNAL.name());
+        }
+        pages.add(mapView == null ? unavailablePage("Map", showHome) : pageWithHomeButton(mapView, showHome),
+                Tab.MAP.name());
+        pages.add(unavailablePage("History", showHome), Tab.HISTORY.name());
+        pages.add(addSideQuestView == null ? unavailablePage("Add Side Quest", showHome)
+                : pageWithHomeButton(addSideQuestView, showHome), Tab.ADD_SIDE_QUEST.name());
+        return pages;
+    }
+
+    private static HomePageView createHomePage() {
+        HomePageView home = new HomePageView();
+        home.showUserProfile("Username", 1, 40, 120);
+        home.showCurrentQuests(List.of(
+                "Visit a new café", "Browse a local bookshop", "Take a sunset walk", "Try a new recipe",
+                "Explore a neighbourhood park", "Visit a farmers market", "Try a new workout", "Sketch a street scene")
+                .stream().map(name -> new HomePageView.QuestRow(name, () -> { }, () -> { }))
+                .collect(Collectors.toList()));
+        home.showRecommendedQuests(List.of(
+                "Try out a new cafe", "Browse a bookshop", "Take a sunset walk",
+                "Find a new trail", "Finish a library book", "Visit the night market")
+                .stream().map(name -> new HomePageView.RecommendedQuest(name, () -> { }, null))
+                .collect(Collectors.toList()));
+        return home;
+    }
+
+    private static JPanel pageWithHomeButton(Component content, Runnable showHome) {
+        JPanel page = new JPanel(new BorderLayout());
+        page.add(content, BorderLayout.CENTER);
+        JButton homeButton = new JButton("Home");
+        homeButton.addActionListener(event -> showHome.run());
+        page.add(homeButton, BorderLayout.SOUTH);
+        return page;
+    }
+
+    private static JPanel unavailablePage(String feature, Runnable showHome) {
+        return pageWithHomeButton(new JLabel(feature + " is unavailable", SwingConstants.CENTER),
+                showHome);
+    }
+
+    private JPanel buildPages() {
+        CardLayout layout = new CardLayout();
+        JPanel pages = new JPanel(layout);
+        JournalPanel journal = createJournal(() -> layout.show(pages, "map"));
+
+        JPanel mapPage = new JPanel(new BorderLayout());
+        JButton openJournal = new JButton("Journal");
+        openJournal.addActionListener(event -> {
+            journal.showJournal();
+            layout.show(pages, "journal");
+        });
+        mapPage.add(mapView, BorderLayout.CENTER);
+        mapPage.add(openJournal, BorderLayout.SOUTH);
+        pages.add(mapPage, "map");
+        pages.add(journal, "journal");
+        return pages;
+    }
+
     /**
-     * Builds the main window: the pages, with the navigation bar along the bottom. It opens on the
-     * home page, and is never taller than the screen. Any tab that wasn't added gets a placeholder page.
+     * Builds the main window, sized like the Journal pages but never taller than
+     * the screen. Showing the Map page runs Use Case 4 (its trigger).
      *
      * @return the window, not yet visible
      */
     public JFrame build() {
-        addPlaceholderIfMissing(NavigationBar.Tab.HOME, homePageView);
-        addPlaceholderIfMissing(NavigationBar.Tab.ADD_SIDE_QUEST, addSideQuestView);
-        addPlaceholderIfMissing(NavigationBar.Tab.MAP, mapView);
-        addPlaceholderIfMissing(NavigationBar.Tab.HISTORY, null);
-        addPlaceholderIfMissing(NavigationBar.Tab.CURRENT, null);
-        addPlaceholderIfMissing(NavigationBar.Tab.JOUNRAL, null);
-
-        JPanel window = new JPanel(new BorderLayout());
-        window.setPreferredSize(new Dimension(HomePageStyle.WIDTH, HomePageStyle.HEIGHT));
-        window.add(pages, BorderLayout.CENTER);
-        window.add(navigationBar, BorderLayout.SOUTH);
-        showPage(NavigationBar.Tab.HOME);
-
         JFrame frame = new JFrame("Linked Out");
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        frame.setContentPane(window);
+        if (homePageEnabled || (journalEnabled && mapView != null)) {
+            JPanel pages = homePageEnabled ? buildHomePages() : buildPages();
+            pages.setPreferredSize(new Dimension(JournalStyle.WIDTH, JournalStyle.HEIGHT));
+            frame.setContentPane(pages);
+        } else if (mapView != null) {
+            mapView.setPreferredSize(new Dimension(JournalStyle.WIDTH, JournalStyle.HEIGHT));
+            frame.setContentPane(mapView);
+        }
+        if (mapView != null && !homePageEnabled) {
+            findNearbyQuestsController.execute(mapView.getSelectedRadiusKm());
+        }
         frame.setResizable(false);
         frame.pack();
 
@@ -155,29 +242,5 @@ public class AppBuilder {
         }
         frame.setLocationRelativeTo(null);
         return frame;
-    }
-
-    /**
-     * Switches to a tab's page and highlights the tab in the bar. Opening the Map page runs
-     * Use Case 4 again (its trigger), so it always shows the latest quests.
-     *
-     * @param tab the tab to show
-     */
-    private void showPage(NavigationBar.Tab tab) {
-        if (tab == NavigationBar.Tab.MAP && mapView != null) {
-            findNearbyQuestsController.execute(mapView.getSelectedRadiusKm());
-        }
-        pageLayout.show(pages, tab.name());
-        navigationBar.select(tab);
-    }
-
-    private void addPlaceholderIfMissing(NavigationBar.Tab tab, JPanel page) {
-        if (page != null) {
-            return;
-        }
-        JPanel placeholder = new JPanel(new GridBagLayout());
-        placeholder.setBackground(HomePageStyle.PAPER);
-        placeholder.add(HomePageStyle.label("This page isn't done yet.", HomePageStyle.UI_FONT.deriveFont(16f)));
-        pages.add(placeholder, tab.name());
     }
 }

@@ -52,17 +52,15 @@ public class AddSideQuestView extends JPanel implements PropertyChangeListener {
      *
      * @param viewModel the view model to listen to
      * @param controller where the form values get sent when the user saves
-     * @param onBack what happens when the back arrow is clicked
      */
-    public AddSideQuestView(AddSideQuestViewModel viewModel, AddSideQuestController controller,
-                            Runnable onBack) {
+    public AddSideQuestView(AddSideQuestViewModel viewModel, AddSideQuestController controller) {
         this.controller = controller;
         viewModel.addPropertyChangeListener(this);
 
         setLayout(null);
         setBackground(HomePageStyle.PAPER);
         setPreferredSize(new Dimension(HomePageStyle.WIDTH, HomePageStyle.HEIGHT - NavigationBar.BAR_HEIGHT));
-        HomePageStyle.addPageHeader(this, "Add Side Quest", onBack);
+        HomePageStyle.addPageHeader(this, "Add Side Quest");
 
         addCaption("What's the quest?", 76, CONTENT_WIDTH);
         descriptionArea.setLineWrap(true);
@@ -105,7 +103,7 @@ public class AddSideQuestView extends JPanel implements PropertyChangeListener {
         messageArea.setBounds(MARGIN, 680, CONTENT_WIDTH, 40);
         add(messageArea);
 
-        JButton saveButton = HomePageStyle.roundedButton("Save Side Quest", HomePageStyle.PHOTO_BUTTON,
+        JButton saveButton = HomePageStyle.roundedButton("Save Side Quest", HomePageStyle.GREEN,
                 this::save);
         saveButton.setFont(HomePageStyle.UI_FONT.deriveFont(Font.BOLD, 14f));
         saveButton.setBounds((HomePageStyle.WIDTH - 180) / 2, 730, 180, 40);
@@ -163,13 +161,13 @@ public class AddSideQuestView extends JPanel implements PropertyChangeListener {
         try {
             budget = parseNumber(budgetField.getText());
         } catch (NumberFormatException e) {
-            showMessage("Budget has to be a number, like 0 or 15.50.", ERROR_COLOUR);
+            showMessage("Budget has to be a number, e.g. 50 (CAD)", ERROR_COLOUR);
             return;
         }
         try {
             expectedTime = parseNumber(expectedTimeField.getText());
         } catch (NumberFormatException e) {
-            showMessage("Time has to be a number of minutes, like 45.", ERROR_COLOUR);
+            showMessage("Time has to be a number of minutes, e.g. 32 (minutes).", ERROR_COLOUR);
             return;
         }
         controller.execute(descriptionArea.getText(), (String) activityTypeBox.getSelectedItem(), budget,
