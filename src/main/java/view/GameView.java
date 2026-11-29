@@ -48,8 +48,8 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     private final BoardPanel boardPanel = new BoardPanel((position, spellIndex) ->
             inspect(new TileInspection(position, spellIndex)), this::selectMovementTile);
     private final ConfirmMoveController moveController;
-    private final JButton confirmMove = GameViewStyle.button("Confirm Move");
-    private final JButton cancelMove = GameViewStyle.button("Cancel Move");
+    private final JButton confirmMove = GameViewStyle.movementButton("Confirm Move", true);
+    private final JButton cancelMove = GameViewStyle.movementButton("Cancel Move", false);
     private final JLabel moveFeedback = GameViewStyle.label("");
     private Point selectedSource;
     private Point selectedDestination;

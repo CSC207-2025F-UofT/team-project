@@ -7,6 +7,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.plaf.basic.BasicButtonUI;
+import javax.swing.plaf.basic.BasicGraphicsUtils;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -14,6 +15,7 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.LayoutManager;
+import java.awt.Rectangle;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
@@ -108,6 +110,52 @@ final class GameViewStyle {
         JButton button = new JButton(text);
         configureButton(button);
         button.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
+        return button;
+    }
+
+    /** Filled primary and outlined secondary controls, scoped to the movement actions. */
+    static JButton movementButton(String text, boolean primary) {
+        JButton button = button(text);
+        button.setFont(TEXT_FONT.deriveFont(primary ? Font.BOLD : Font.PLAIN));
+        button.setOpaque(true);
+        button.setContentAreaFilled(true);
+        button.setBorderPainted(true);
+        button.setAlignmentX(JComponent.LEFT_ALIGNMENT);
+        // BasicButtonUI otherwise embosses disabled text using background colors.
+        button.setUI(new BasicButtonUI() {
+            @Override
+            protected void paintText(Graphics graphics, JComponent component, Rectangle bounds, String value) {
+                if (button.isEnabled()) {
+                    super.paintText(graphics, component, bounds, value);
+                } else {
+                    graphics.setColor(button.getForeground());
+                    BasicGraphicsUtils.drawStringUnderlineCharAt(graphics, value,
+                            button.getDisplayedMnemonicIndex(), bounds.x,
+                            bounds.y + graphics.getFontMetrics().getAscent());
+                }
+            }
+        });
+        Runnable updateAppearance = () -> {
+            boolean enabled = button.isEnabled();
+            boolean hover = enabled && button.getModel().isRollover();
+            boolean pressed = enabled && button.getModel().isArmed() && button.getModel().isPressed();
+            button.setBackground(new Color(!enabled ? 0x322D3B : primary
+                    ? (pressed ? 0x53317F : hover ? 0x885BCC : 0x7048AD)
+                    : (pressed ? 0x34273F : hover ? 0x43324F : 0x292331)));
+            button.setForeground(enabled ? TEXT : new Color(0xAEA2BD));
+            Color outline = new Color(!enabled ? 0x62566F : hover ? 0xE2D0FF
+                    : primary ? 0xC3A3F2 : 0xA68CBF);
+            button.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(outline),
+                    BorderFactory.createEmptyBorder(11, 16, 11, 16)));
+            button.setCursor(Cursor.getPredefinedCursor(enabled ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+        };
+        button.getModel().addChangeListener(event -> updateAppearance.run());
+        updateAppearance.run();
+        Dimension preferred = button.getPreferredSize();
+        Dimension size = new Dimension(Math.max(152, preferred.width), Math.max(44, preferred.height));
+        button.setMinimumSize(size);
+        button.setPreferredSize(size);
+        button.setMaximumSize(size);
         return button;
     }
 
