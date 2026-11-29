@@ -1,7 +1,8 @@
 package view.journal;
 
-import data_access.JournalEntryStorage;
 import entity.SideQuest;
+import interface_adapter.journal.JournalEntryController;
+import interface_adapter.journal.JournalEntryForm;
 import java.awt.CardLayout;
 import java.io.IOException;
 import java.util.List;
@@ -14,15 +15,15 @@ import javax.swing.JPanel;
 public final class JournalPanel extends JPanel {
     private final CardLayout screens = new CardLayout();
     private final Supplier<List<SideQuest>> questSource;
-    private final JournalEntryStorage entryStorage;
+    private final JournalEntryController journalController;
     private final JournalView journalView;
     private JournalView.Tab selectedTab = JournalView.Tab.COMPLETED;
     private JournalEntryView entryView;
 
-    public JournalPanel(Supplier<List<SideQuest>> questSource, JournalEntryStorage entryStorage,
+    public JournalPanel(Supplier<List<SideQuest>> questSource, JournalEntryController journalController,
                         Runnable returnToPreviousPage) {
         this.questSource = questSource;
-        this.entryStorage = entryStorage;
+        this.journalController = journalController;
         journalView = new JournalView(returnToPreviousPage, this::showQuests);
         setLayout(screens);
         add(journalView, "list");
@@ -43,7 +44,7 @@ public final class JournalPanel extends JPanel {
 
     private void openEntry(SideQuest quest) {
         try {
-            entryView = new JournalEntryView(quest.getName(), entryStorage.load(quest.getId()),
+            entryView = new JournalEntryView(quest.getName(), journalController.load(quest.getId()),
                     contents -> saveEntry(quest.getId(), contents), this::closeEntry);
             add(entryView, "entry");
             screens.show(this, "entry");
@@ -58,9 +59,9 @@ public final class JournalPanel extends JPanel {
         entryView = null;
     }
 
-    private boolean saveEntry(String questId, JournalEntryView.Contents contents) {
+    private boolean saveEntry(String questId, JournalEntryForm contents) {
         try {
-            entryStorage.save(questId, contents);
+            journalController.save(questId, contents);
             return true;
         } catch (IOException exception) {
             showError("Couldn't save this journal entry.", exception);

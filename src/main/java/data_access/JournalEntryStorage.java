@@ -1,8 +1,6 @@
 package data_access;
 
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
+import entity.JournalEntry;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -12,48 +10,41 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Base64;
+import java.util.Optional;
 import java.util.Properties;
-import javax.imageio.ImageIO;
-import view.journal.JournalEntryView.Contents;
+import use_case.journal.JournalEntryDataAccessInterface;
 
 /** Stores each quest's journal text and optional photo together in one file. */
-public final class JournalEntryStorage {
+public final class JournalEntryStorage implements JournalEntryDataAccessInterface {
     private final Path directory;
 
     public JournalEntryStorage(Path directory) {
         this.directory = directory;
     }
 
-    public Contents load(String questId) throws IOException {
+    @Override
+    public Optional<JournalEntry> find(String questId) throws IOException {
         Properties entry = new Properties();
         try (InputStream input = Files.newInputStream(entryPath(questId))) {
             entry.load(input);
             String encodedPhoto = entry.getProperty("photo");
-            BufferedImage photo = null;
-            if (encodedPhoto != null) {
-                photo = ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(encodedPhoto)));
-                if (photo == null) {
-                    throw new IOException("The saved photo could not be read.");
-                }
-            }
-            return new Contents(entry.getProperty("entry", ""), entry.getProperty("notes", ""), photo);
+            byte[] photo = encodedPhoto == null ? null : Base64.getDecoder().decode(encodedPhoto);
+            return Optional.of(new JournalEntry(questId,
+                    entry.getProperty("entry", ""), photo));
         } catch (NoSuchFileException exception) {
-            return new Contents("", "", null);
+            return Optional.empty();
         } catch (IllegalArgumentException exception) {
             throw new IOException("The saved entry could not be read.", exception);
         }
     }
 
-    public void save(String questId, Contents contents) throws IOException {
+    @Override
+    public void save(JournalEntry journalEntry) throws IOException {
         Properties entry = new Properties();
-        entry.setProperty("entry", contents.entry);
-        entry.setProperty("notes", contents.notes);
-        if (contents.photo != null) {
-            ByteArrayOutputStream photo = new ByteArrayOutputStream();
-            if (!ImageIO.write(contents.photo, "png", photo)) {
-                throw new IOException("The photo could not be encoded.");
-            }
-            entry.setProperty("photo", Base64.getEncoder().encodeToString(photo.toByteArray()));
+        entry.setProperty("entry", journalEntry.getEntry());
+        byte[] photo = journalEntry.getPhoto();
+        if (photo != null) {
+            entry.setProperty("photo", Base64.getEncoder().encodeToString(photo));
         }
 
         Files.createDirectories(directory);
@@ -62,7 +53,7 @@ public final class JournalEntryStorage {
             try (OutputStream output = Files.newOutputStream(temporaryEntry)) {
                 entry.store(output, null);
             }
-            Files.move(temporaryEntry, entryPath(questId), StandardCopyOption.ATOMIC_MOVE,
+            Files.move(temporaryEntry, entryPath(journalEntry.getQuestId()), StandardCopyOption.ATOMIC_MOVE,
                     StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(temporaryEntry);

@@ -1,5 +1,6 @@
 package view.journal;
 
+import interface_adapter.journal.JournalEntryForm;
 import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FileDialog;
@@ -30,27 +31,14 @@ import org.languagetool.rules.RuleMatch;
 public final class JournalEntryView extends JPanel {
     private static final String SPELL_CHECK = "Check Spelling";
 
-    public static final class Contents {
-        public final String entry;
-        public final String notes;
-        public final BufferedImage photo;
-
-        public Contents(String entry, String notes, BufferedImage photo) {
-            this.entry = entry;
-            this.notes = notes;
-            this.photo = photo;
-        }
-    }
-
     private final JournalSpellChecker spellChecker = new JournalSpellChecker();
     private final JButton spellCheckButton;
     private final JournalTextArea entryTextArea;
-    private final JournalTextArea notesTextArea;
     private final JLabel photoPreview;
     private BufferedImage photo;
 
-    public JournalEntryView(final String questName, final Contents initialContents,
-                            final Predicate<Contents> saveEntry, final Runnable returnToJournal) {
+    public JournalEntryView(final String questName, final JournalEntryForm initialContents,
+                            final Predicate<JournalEntryForm> saveEntry, final Runnable returnToJournal) {
         setLayout(null);
         setBackground(JournalStyle.PAPER);
         setPreferredSize(new Dimension(JournalStyle.WIDTH, JournalStyle.HEIGHT));
@@ -79,13 +67,6 @@ public final class JournalEntryView extends JPanel {
         entryTextArea = new JournalTextArea("Journal entry", initialContents.entry,
                 "Add a description for your side quest...", 366, 275);
         add(createEntryTextPanel(entryTextArea));
-
-        final int notesTop = 761;
-        final int notesHeight = JournalStyle.HEIGHT - notesTop - 8;
-        notesTextArea = new JournalTextArea("Notes", initialContents.notes, "", 378, notesHeight);
-        notesTextArea.setBounds(15, notesTop, 378, notesHeight);
-        add(createNotesLabel(notesTextArea));
-        add(notesTextArea);
     }
 
     private void checkSpelling() {
@@ -196,15 +177,6 @@ public final class JournalEntryView extends JPanel {
         return entryTextPanel;
     }
 
-    private static JLabel createNotesLabel(final JournalTextArea notesTextArea) {
-        final JLabel notesLabel = new JLabel("Notes:");
-        notesLabel.setFont(JournalStyle.UI_FONT.deriveFont(14f));
-        notesLabel.setForeground(JournalStyle.INK);
-        notesLabel.setBounds(18, 738, 100, 23);
-        notesLabel.setLabelFor(notesTextArea);
-        return notesLabel;
-    }
-
     private void choosePhoto() {
         Window owner = SwingUtilities.getWindowAncestor(this);
         FileDialog photoPicker = owner instanceof Dialog
@@ -243,11 +215,10 @@ public final class JournalEntryView extends JPanel {
         photoGraphics.dispose();
     }
 
-    private void navigateBackFromEntry(Contents initialContents, Predicate<Contents> saveEntry,
+    private void navigateBackFromEntry(JournalEntryForm initialContents, Predicate<JournalEntryForm> saveEntry,
                                        Runnable returnToJournal) {
-        Contents editedContents = new Contents(entryTextArea.getText(), notesTextArea.getText(), photo);
-        if (editedContents.entry.equals(initialContents.entry) && editedContents.notes.equals(initialContents.notes)
-                && editedContents.photo == initialContents.photo) {
+        JournalEntryForm editedContents = new JournalEntryForm(entryTextArea.getText(), photo);
+        if (editedContents.entry.equals(initialContents.entry) && editedContents.photo == initialContents.photo) {
             returnToJournal.run();
             return;
         }

@@ -7,6 +7,7 @@ import entity.SearchArea;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsController;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsPresenter;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsViewModel;
+import interface_adapter.journal.JournalEntryController;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Component;
@@ -25,6 +26,7 @@ import javax.swing.SwingConstants;
 import javax.swing.WindowConstants;
 import use_case.find_nearby_quests.FindNearbyQuestsInteractor;
 import use_case.find_nearby_quests.QuestLocationDataAccessInterface;
+import use_case.journal.JournalEntryInteractor;
 import view.MapView;
 import view.homepage.HomePageView;
 import view.homepage.NavigationBar;
@@ -93,10 +95,9 @@ public class AppBuilder {
     }
 
     private JournalPanel createJournal(Runnable goBack) {
-        return new JournalPanel(
-                sampleQuests::getAllQuests,
-                new JournalEntryStorage(Path.of(System.getProperty("user.home"), ".linkedout", "journal")),
-                goBack);
+        Path directory = Path.of(System.getProperty("user.home"), ".linkedout", "journal");
+        JournalEntryInteractor interactor = new JournalEntryInteractor(new JournalEntryStorage(directory));
+        return new JournalPanel(sampleQuests::getAllQuests, new JournalEntryController(interactor), goBack);
     }
 
     private JPanel buildHomePages() {
