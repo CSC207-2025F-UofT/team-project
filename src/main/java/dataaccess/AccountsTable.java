@@ -1,11 +1,20 @@
 package dataaccess;
 
 import entity.Account;
+import entity.Money;
+import entity.Position;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
-/** The SQL for the {@code accounts} table. The caller provides the connection. */
+/**
+ * The SQL for the {@code accounts} and {@code positions} tables. The caller provides the
+ * connection.
+ */
 final class AccountsTable {
 
   /**
@@ -21,6 +30,41 @@ final class AccountsTable {
       statement.setString(1, account.getId());
       statement.setString(2, account.getUserId());
       statement.executeUpdate();
+    }
+  }
+
+  /**
+   * Finds a user's account, with the positions it holds.
+   *
+   * @param connection the connection to read with
+   * @param userId the user whose account is wanted
+   * @return the account, or empty if the user has none
+   * @throws SQLException if the database fails
+   */
+  Optional<Account> findByUserId(Connection connection, String userId) throws SQLException {
+    // LEFT JOIN, because an account with no positions must still give a row.
+    String sql =
+        "SELECT a.id, p.ticker, p.quantity, p.total_cost_cents "
+            + "FROM accounts a LEFT JOIN positions p ON p.account_id = a.id "
+            + "WHERE a.user_id = ?";
+    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setString(1, userId);
+      try (ResultSet rows = statement.executeQuery()) {
+        if (!rows.next()) {
+          return Optional.empty();
+        }
+        String accountId = rows.getString("id");
+        List<Position> positions = new ArrayList<>();
+        do {
+          String ticker = rows.getString("ticker");
+          // Null in the only row of an account with no positions.
+          if (ticker != null) {
+            positions.add(new Position(
+                ticker, rows.getLong("quantity"), Money.ofCents(rows.getLong("total_cost_cents"))));
+          }
+        } while (rows.next());
+        return Optional.of(new Account(accountId, userId, positions));
+      }
     }
   }
 }
