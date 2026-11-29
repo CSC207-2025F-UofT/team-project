@@ -36,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import usecase.buy.DuplicateOrderException;
+import usecase.tradehistory.TradeHistoryFilter;
 
 /** Tests for {@link SqliteTradingDataAccessObject}, on an in-memory database. */
 class SqliteTradingDataAccessObjectTest {
@@ -352,7 +353,72 @@ class SqliteTradingDataAccessObjectTest {
     assertEquals(0L, account().getTotalTicketHeld("AAPL"));
   }
 
+  // findTrades
+
+  @Test
+  void findTrades_noFilter_returnsTheAccountsTradesOldestFirst() {
+    // Inputs: ids out of order, so the order can't come from them
+    Trade first = buyAt("z", "AAPL", NOW);
+    Trade second = buyAt("a", "MSFT", NOW);
+
+    // Action / Assertion
+    assertEquals(List.of(first, second), find(null, null, null));
+  }
+
+  @Test
+  void findTrades_otherAccount_returnsNothing() {
+    // Inputs
+    buyAt("1", "AAPL", NOW);
+
+    // Action / Assertion
+    assertEquals(List.of(),
+        dataAccess.findTrades(new TradeHistoryFilter("acc-2", null, null, null)));
+  }
+
+  @Test
+  void findTrades_ticker_returnsOnlyThatTicker() {
+    // Inputs
+    buyAt("1", "AAPL", NOW);
+    Trade microsoft = buyAt("2", "MSFT", NOW);
+
+    // Action / Assertion
+    assertEquals(List.of(microsoft), find("MSFT", null, null));
+  }
+
+  @Test
+  void findTrades_dates_includesStartAndExcludesEnd() {
+    // Inputs
+    Trade early = buyAt("1", "AAPL", NOW.minusMillis(1));
+    Trade atStart = buyAt("2", "AAPL", NOW);
+    Trade atEnd = buyAt("3", "AAPL", NOW.plusSeconds(60));
+
+    // Action / Assertion
+    assertEquals(List.of(atStart), find(null, NOW, NOW.plusSeconds(60)));
+    assertEquals(List.of(atStart, atEnd), find(null, NOW, null));
+    assertEquals(List.of(early), find(null, null, NOW));
+  }
+
+  @Test
+  void findTrades_rejectedOrder_isNotTrade() {
+    // Inputs
+    dataAccess.saveRejectedOrder(rejectedOrder("order-1"));
+
+    // Action / Assertion
+    assertEquals(List.of(), find(null, null, null));
+  }
+
   // Helpers
+
+  private Trade buyAt(String number, String ticker, Instant when) {
+    Trade trade = new Trade(ticker, 1, Money.of("190.00"), when, "acc-1", "trade-" + number);
+    dataAccess.executeTrade(
+        filledOrder("order-" + number, ticker, 1), trade, entry("entry-" + number, trade));
+    return trade;
+  }
+
+  private List<Trade> find(String ticker, Instant from, Instant toExclusive) {
+    return dataAccess.findTrades(new TradeHistoryFilter("acc-1", ticker, from, toExclusive));
+  }
 
   /** Saves user-1 with account acc-1 and a $100,000 opening deposit. */
   private static void saveAliceIn(SqliteDatabase database) {

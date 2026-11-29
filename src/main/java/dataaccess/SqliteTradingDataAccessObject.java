@@ -11,9 +11,15 @@ import java.util.Objects;
 import java.util.Optional;
 import usecase.buy.BuyDataAccessInterface;
 import usecase.buy.DuplicateOrderException;
+import usecase.tradehistory.TradeHistoryDataAccessInterface;
+import usecase.tradehistory.TradeHistoryFilter;
 
-/** Keeps orders, trades, positions and journal entries in SQLite, for buying. */
-public class SqliteTradingDataAccessObject implements BuyDataAccessInterface {
+/**
+ * Keeps orders, trades, positions and journal entries in SQLite, for buying and for the trade
+ * history.
+ */
+public class SqliteTradingDataAccessObject
+    implements BuyDataAccessInterface, TradeHistoryDataAccessInterface {
 
   private final SqliteDatabase database;
   private final AccountsTable accounts = new AccountsTable();
@@ -108,6 +114,19 @@ public class SqliteTradingDataAccessObject implements BuyDataAccessInterface {
   public void saveRejectedOrder(Order order) {
     Objects.requireNonNull(order, "order");
     database.inTransaction(connection -> orders.insert(connection, order));
+  }
+
+  /**
+   * Finds an account's trades that match the filter.
+   *
+   * @param filter the account, and the optional ticker and date limits
+   * @return the matching trades, oldest first; an empty list if there are none
+   * @throws DatabaseException if the database fails
+   */
+  @Override
+  public List<Trade> findTrades(TradeHistoryFilter filter) {
+    Objects.requireNonNull(filter, "filter");
+    return database.read(connection -> trades.find(connection, filter));
   }
 
   /** Refuses a sell, which would otherwise add shares. SCRUM-34 adds selling. */
