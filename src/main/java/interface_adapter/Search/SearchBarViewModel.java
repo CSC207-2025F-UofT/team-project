@@ -14,8 +14,6 @@ public class SearchBarViewModel {
 
     private SearchState state = new SearchState();
 
-    private SearchController searchController;
-
     public SearchState getState() {
         return this.state;
     }
@@ -34,7 +32,4 @@ public class SearchBarViewModel {
         }
     }
 
-    public void setSearchController(SearchController searchController) {
-        this.searchController = searchController;
-    }
 }

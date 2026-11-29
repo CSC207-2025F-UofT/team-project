@@ -1,7 +1,7 @@
 package Reviews;
 import data_access.GetMovieData;
 import data_access.ReviewDataAccess;
-import entity.MovieReview;
+import entities.MovieReview;
 import java.io.IOException;
 import java.util.List;
 

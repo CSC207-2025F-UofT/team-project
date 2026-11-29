@@ -2,8 +2,8 @@ package interface_adapter.Signup;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.Login.LoginState;
 import interface_adapter.Login.LoginViewModel;
-import user_case.SignUp.SignupOutputBoundary;
-import user_case.SignUp.SignupOutputData;
+import use_case.SignUp.SignupOutputBoundary;
+import use_case.SignUp.SignupOutputData;
 
 public class SignupPresenter implements SignupOutputBoundary {
     private final SignupViewModel signupViewModel;

@@ -1,6 +1,6 @@
 package data_access;
-import entity.MovieReview;
-import user_case.Reviews.ReviewsDataAccessInterface;
+import entities.MovieReview;
+import use_case.Reviews.ReviewsDataAccessInterface;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.IOException;

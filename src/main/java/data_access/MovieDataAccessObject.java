@@ -1,9 +1,9 @@
 package data_access;
 
-import entity.Movie;
+import entities.Movie;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import user_case.Search.SearchMovieDataAccessInterface;
+import use_case.Search.SearchMovieDataAccessInterface;
 
 import java.io.IOException;
 import java.util.ArrayList;

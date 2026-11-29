@@ -1,8 +1,8 @@
 package interface_adapter.ViewWatchlist;
 
-import entity.WatchlistMovie;
-import user_case.ViewWatchlist.ViewWatchlistOutputBoundary;
-import user_case.ViewWatchlist.ViewWatchlistOutputData;
+import entities.WatchlistMovie;
+import use_case.ViewWatchlist.ViewWatchlistOutputBoundary;
+import use_case.ViewWatchlist.ViewWatchlistOutputData;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -1,6 +1,6 @@
 package interface_adapter.Signup;
-import user_case.SignUp.SignupInputBoundary;
-import user_case.SignUp.SignupInputData;
+import use_case.SignUp.SignupInputBoundary;
+import use_case.SignUp.SignupInputData;
 
 public class SignupController {
     private final SignupInputBoundary userSignupUseCaseInteractor;

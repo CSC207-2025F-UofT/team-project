@@ -2,7 +2,7 @@ package data_access;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
-import user_case.Favorite.FavoriteMovieDataAccessInterface;
+import use_case.Favorite.FavoriteMovieDataAccessInterface;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;

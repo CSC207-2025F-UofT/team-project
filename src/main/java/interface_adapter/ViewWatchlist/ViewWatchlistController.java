@@ -1,7 +1,7 @@
 package interface_adapter.ViewWatchlist;
 
-import user_case.ViewWatchlist.ViewWatchlistInputBoundary;
-import user_case.ViewWatchlist.ViewWatchlistInputData;
+import use_case.ViewWatchlist.ViewWatchlistInputBoundary;
+import use_case.ViewWatchlist.ViewWatchlistInputData;
 
 /**
  * Controller for the View Watchlist use case.

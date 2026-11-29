@@ -1,6 +1,6 @@
 package data_access;
 
-import entity.Movie;
+import entities.Movie;
 import org.json.JSONException;
 import org.json.JSONObject;
 

@@ -1,10 +1,10 @@
 package data_access;
 
-import entity.WatchlistMovie;
+import entities.WatchlistMovie;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import user_case.AddToWatchlist.AddToWatchlistDataAccessInterface;
-import user_case.ViewWatchlist.ViewWatchlistDataAccessInterface;
+import use_case.AddToWatchlist.AddToWatchlistDataAccessInterface;
+import use_case.ViewWatchlist.ViewWatchlistDataAccessInterface;
 
 import java.io.File;
 import java.io.FileWriter;
