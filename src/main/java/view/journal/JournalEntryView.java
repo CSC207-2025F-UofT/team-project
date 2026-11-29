@@ -13,9 +13,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
-
-import interface_adapter.journal.JournalEntryForm;
+import java.util.function.Predicate;
 
 import javax.imageio.ImageIO;
 import javax.swing.JButton;
@@ -30,21 +28,34 @@ import org.languagetool.rules.RuleMatch;
 
 /** Edits the contents of a single quest's journal page. */
 public final class JournalEntryView extends JPanel {
-    private static final int CONTENT_HEIGHT = 712;
     private static final String SPELL_CHECK = "Check Spelling";
+
+    public static final class Contents {
+        public final String entry;
+        public final String notes;
+        public final BufferedImage photo;
+
+        public Contents(String entry, String notes, BufferedImage photo) {
+            this.entry = entry;
+            this.notes = notes;
+            this.photo = photo;
+        }
+    }
 
     private final JournalSpellChecker spellChecker = new JournalSpellChecker();
     private final JButton spellCheckButton;
     private final JournalTextArea entryTextArea;
+    private final JournalTextArea notesTextArea;
     private final JLabel photoPreview;
     private BufferedImage photo;
 
-    public JournalEntryView(final String questName, final JournalEntryForm initialContents,
-                            final Consumer<JournalEntryForm> saveEntry, final Runnable returnToJournal) {
+    public JournalEntryView(final String questName, final Contents initialContents,
+                            final Predicate<Contents> saveEntry, final Runnable returnToJournal) {
         setLayout(null);
         setBackground(JournalStyle.PAPER);
-        setPreferredSize(new Dimension(JournalStyle.WIDTH, CONTENT_HEIGHT));
-        JournalStyle.addPageHeader(this, "Journal Entry", returnToJournal);
+        setPreferredSize(new Dimension(JournalStyle.WIDTH, JournalStyle.HEIGHT));
+        JournalStyle.addPageHeader(this, "Journal Entry",
+                () -> navigateBackFromEntry(initialContents, saveEntry, returnToJournal));
 
         final JLabel questNameLabel = JournalStyle.label(questName, JournalStyle.UI_FONT.deriveFont(14f));
         questNameLabel.setBounds(55, 57, 304, 23);
@@ -61,25 +72,20 @@ public final class JournalEntryView extends JPanel {
         spellCheckButton.setToolTipText("Check reflection spelling on this device");
         add(spellCheckButton);
 
-        photo = initialContents.getPhoto();
+        photo = initialContents.photo;
         photoPreview = createPhotoPreview();
         add(photoPreview);
 
-        entryTextArea = new JournalTextArea("Journal entry", initialContents.getReflection(),
+        entryTextArea = new JournalTextArea("Journal entry", initialContents.entry,
                 "Add a description for your side quest...", 366, 275);
         add(createEntryTextPanel(entryTextArea));
 
-        JButton saveButton = JournalStyle.roundedButton("Save", JournalStyle.PHOTO_BUTTON,
-                () -> saveEntry.accept(new JournalEntryForm(entryTextArea.getText(), photo)));
-        saveButton.setBounds(142, 664, 130, 32);
-        add(saveButton);
-
-        JButton removePhotoButton = JournalStyle.roundedButton("Remove Photo", JournalStyle.PAPER, () -> {
-            photo = null;
-            photoPreview.repaint();
-        });
-        removePhotoButton.setBounds(142, 315, 130, 24);
-        add(removePhotoButton);
+        final int notesTop = 761;
+        final int notesHeight = JournalStyle.HEIGHT - notesTop - 8;
+        notesTextArea = new JournalTextArea("Notes", initialContents.notes, "", 378, notesHeight);
+        notesTextArea.setBounds(15, notesTop, 378, notesHeight);
+        add(createNotesLabel(notesTextArea));
+        add(notesTextArea);
     }
 
     private void checkSpelling() {
@@ -178,16 +184,25 @@ public final class JournalEntryView extends JPanel {
             }
         };
         photoPreviewLabel.getAccessibleContext().setAccessibleName("Journal photo preview");
-        photoPreviewLabel.setBounds(123, 119, 168, 196);
+        photoPreviewLabel.setBounds(123, 155, 168, 196);
         return photoPreviewLabel;
     }
 
     private static JPanel createEntryTextPanel(final JournalTextArea entryTextArea) {
         final JPanel entryTextPanel = createRoundedGreenPanel(42);
-        entryTextPanel.setBounds(10, 347, 394, 313);
+        entryTextPanel.setBounds(10, 383, 394, 313);
         entryTextArea.setBounds(14, 19, 366, 275);
         entryTextPanel.add(entryTextArea);
         return entryTextPanel;
+    }
+
+    private static JLabel createNotesLabel(final JournalTextArea notesTextArea) {
+        final JLabel notesLabel = new JLabel("Notes:");
+        notesLabel.setFont(JournalStyle.UI_FONT.deriveFont(14f));
+        notesLabel.setForeground(JournalStyle.INK);
+        notesLabel.setBounds(18, 738, 100, 23);
+        notesLabel.setLabelFor(notesTextArea);
+        return notesLabel;
     }
 
     private void choosePhoto() {
@@ -226,6 +241,39 @@ public final class JournalEntryView extends JPanel {
         photoGraphics.drawImage(photo, 8 + (width - scaledWidth) / 2, 9 + (height - scaledHeight) / 2,
                 scaledWidth, scaledHeight, null);
         photoGraphics.dispose();
+    }
+
+    private void navigateBackFromEntry(Contents initialContents, Predicate<Contents> saveEntry,
+                                       Runnable returnToJournal) {
+        Contents editedContents = new Contents(entryTextArea.getText(), notesTextArea.getText(), photo);
+        if (editedContents.entry.equals(initialContents.entry) && editedContents.notes.equals(initialContents.notes)
+                && editedContents.photo == initialContents.photo) {
+            returnToJournal.run();
+            return;
+        }
+
+        JDialog promptDialog = createModalDialog("Save your entry?");
+        JPanel content = createRoundedGreenPanel(36);
+        content.setPreferredSize(new Dimension(360, 148));
+        JLabel saveQuestionLabel = JournalStyle.label("Save your entry?", JournalStyle.UI_FONT.deriveFont(15f));
+        saveQuestionLabel.setBounds(0, 18, 360, 31);
+        content.add(saveQuestionLabel);
+
+        JButton saveButton = JournalStyle.roundedButton("Save", JournalStyle.PAPER, () -> {
+            promptDialog.dispose();
+            if (saveEntry.test(editedContents)) {
+                returnToJournal.run();
+            }
+        });
+        JButton discardButton = JournalStyle.roundedButton("Don't Save", JournalStyle.PAPER, () -> {
+            promptDialog.dispose();
+            returnToJournal.run();
+        });
+        saveButton.setBounds(12, 60, 159, 47);
+        discardButton.setBounds(179, 60, 161, 47);
+        content.add(saveButton);
+        content.add(discardButton);
+        showDialog(promptDialog, content, saveButton);
     }
 
     private void showPhotoError() {

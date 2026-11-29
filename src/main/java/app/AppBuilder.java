@@ -2,9 +2,8 @@ package app;
 
 import data_access.DefaultUserLocationDataAccess;
 import data_access.InMemorySideQuestDataAccessObject;
-import data_access.FileJournalEntryRepository;
+import data_access.JournalEntryStorage;
 import entity.SearchArea;
-import interface_adapter.journal.JournalEntryController;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsController;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsPresenter;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsViewModel;
@@ -16,7 +15,6 @@ import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -27,15 +25,12 @@ import javax.swing.SwingConstants;
 import javax.swing.WindowConstants;
 import use_case.find_nearby_quests.FindNearbyQuestsInteractor;
 import use_case.find_nearby_quests.QuestLocationDataAccessInterface;
-import use_case.journal.JournalEntryInteractor;
-import use_case.journal.JournalEntryRepository;
 import view.MapView;
 import view.homepage.HomePageView;
 import view.homepage.NavigationBar;
 import view.homepage.NavigationBar.Tab;
 import view.journal.JournalPanel;
 import view.journal.JournalStyle;
-import view.journal.JournalView;
 
 /**
  * Creates every object the app needs and connects them. Each teammate's use case
@@ -97,19 +92,11 @@ public class AppBuilder {
         return this;
     }
 
-    /** Builds the journal for the supplied account and its quests. */
-    public JournalPanel buildJournal(JournalEntryRepository repository, String userId,
-                                     Function<JournalView.Tab, List<JournalPanel.Quest>> questsByStatus,
-                                     Runnable returnHome) {
-        JournalEntryInteractor interactor = new JournalEntryInteractor(repository);
-        JournalEntryController controller = new JournalEntryController(userId, interactor, interactor);
-        return new JournalPanel(controller, questsByStatus, returnHome);
-    }
-
     private JournalPanel createJournal(Runnable goBack) {
-        Path storage = Path.of(System.getProperty("user.home"), ".linkedout", "journal");
-        return buildJournal(new FileJournalEntryRepository(storage), "preview",
-                JournalPreview::sampleQuests, goBack);
+        return new JournalPanel(
+                sampleQuests::getAllQuests,
+                new JournalEntryStorage(Path.of(System.getProperty("user.home"), ".linkedout", "journal")),
+                goBack);
     }
 
     private JPanel buildHomePages() {
@@ -132,6 +119,7 @@ public class AppBuilder {
         };
         if (journalEnabled) {
             JournalPanel journal = createJournal(showHome);
+            journal.showJournal();
             pages.add(journal, Tab.JOURNAL.name());
         } else {
             pages.add(unavailablePage("Journal", showHome), Tab.JOURNAL.name());
@@ -181,6 +169,7 @@ public class AppBuilder {
         JPanel mapPage = new JPanel(new BorderLayout());
         JButton openJournal = new JButton("Journal");
         openJournal.addActionListener(event -> {
+            journal.showJournal();
             layout.show(pages, "journal");
         });
         mapPage.add(mapView, BorderLayout.CENTER);

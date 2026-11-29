@@ -1,70 +1,75 @@
 package view.journal;
 
-import interface_adapter.journal.JournalEntryController;
-import interface_adapter.journal.JournalEntryForm;
-
+import data_access.JournalEntryStorage;
+import entity.SideQuest;
 import java.awt.CardLayout;
+import java.io.IOException;
 import java.util.List;
-import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 
-/** Journal screens for one signed-in user and their quests. */
+/** Coordinates the journal list and entry screens inside the main window. */
 public final class JournalPanel extends JPanel {
-    public static final class Quest {
-        private final String id;
-        private final String name;
+    private final CardLayout screens = new CardLayout();
+    private final Supplier<List<SideQuest>> questSource;
+    private final JournalEntryStorage entryStorage;
+    private final JournalView journalView;
+    private JournalView.Tab selectedTab = JournalView.Tab.COMPLETED;
+    private JournalEntryView entryView;
 
-        public Quest(String id, String name) {
-            this.id = id;
-            this.name = name;
-        }
+    public JournalPanel(Supplier<List<SideQuest>> questSource, JournalEntryStorage entryStorage,
+                        Runnable returnToPreviousPage) {
+        this.questSource = questSource;
+        this.entryStorage = entryStorage;
+        journalView = new JournalView(returnToPreviousPage, this::showQuests);
+        setLayout(screens);
+        add(journalView, "list");
     }
 
-    private final CardLayout screens = new CardLayout();
-    private final JournalEntryController controller;
-    private final Function<JournalView.Tab, List<Quest>> questsByStatus;
-    private final JournalView journalView;
-    private JScrollPane entryScrollPane;
-
-    public JournalPanel(JournalEntryController controller,
-                        Function<JournalView.Tab, List<Quest>> questsByStatus, Runnable returnHome) {
-        this.controller = controller;
-        this.questsByStatus = questsByStatus;
-        setLayout(screens);
-        journalView = new JournalView(returnHome, this::showQuests);
-        add(journalView, "journal");
-        showQuests(JournalView.Tab.COMPLETED);
+    public void showJournal() {
+        showQuests(selectedTab);
+        screens.show(this, "list");
     }
 
     private void showQuests(JournalView.Tab tab) {
-        journalView.showQuests(questsByStatus.apply(tab).stream()
-                .map(quest -> new JournalView.QuestRow(quest.name, () -> openEntry(quest)))
+        selectedTab = tab;
+        journalView.showQuests(questSource.get().stream()
+                .filter(quest -> tab.matchesStatus(quest.getProgressLevel()))
+                .map(quest -> new JournalView.QuestRow(quest.getName(), () -> openEntry(quest)))
                 .collect(Collectors.toList()));
     }
 
-    public void openEntry(Quest quest) {
-        controller.load(quest.id, contents -> showEntry(quest, contents), this::showError);
-    }
-
-    private void showEntry(Quest quest, JournalEntryForm contents) {
-        if (entryScrollPane != null) {
-            remove(entryScrollPane);
+    private void openEntry(SideQuest quest) {
+        try {
+            entryView = new JournalEntryView(quest.getName(), entryStorage.load(quest.getId()),
+                    contents -> saveEntry(quest.getId(), contents), this::closeEntry);
+            add(entryView, "entry");
+            screens.show(this, "entry");
+        } catch (IOException exception) {
+            showError("Couldn't open this journal entry.", exception);
         }
-        JournalEntryView entryView = new JournalEntryView(quest.name, contents,
-                edited -> controller.save(quest.id, edited,
-                        () -> JOptionPane.showMessageDialog(this, "Journal entry saved."), this::showError),
-                () -> screens.show(this, "journal"));
-        entryScrollPane = new JScrollPane(entryView);
-        entryScrollPane.setBorder(null);
-        entryScrollPane.getVerticalScrollBar().setUnitIncrement(20);
-        add(entryScrollPane, "entry");
-        screens.show(this, "entry");
     }
 
-    private void showError(String message) {
-        JOptionPane.showMessageDialog(this, message, "Journal Entry", JOptionPane.ERROR_MESSAGE);
+    private void closeEntry() {
+        screens.show(this, "list");
+        remove(entryView);
+        entryView = null;
+    }
+
+    private boolean saveEntry(String questId, JournalEntryView.Contents contents) {
+        try {
+            entryStorage.save(questId, contents);
+            return true;
+        } catch (IOException exception) {
+            showError("Couldn't save this journal entry.", exception);
+            return false;
+        }
+    }
+
+    private void showError(String message, IOException exception) {
+        JOptionPane.showMessageDialog(this, message + "\n" + exception.getMessage(),
+                "Journal", JOptionPane.ERROR_MESSAGE);
     }
 }

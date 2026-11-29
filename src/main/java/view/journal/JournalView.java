@@ -34,6 +34,10 @@ public final class JournalView extends JPanel {
         Tab(String label) {
             this.label = label;
         }
+
+        boolean matchesStatus(String status) {
+            return label.equalsIgnoreCase(status);
+        }
     }
 
     public static final class QuestRow {
@@ -50,11 +54,11 @@ public final class JournalView extends JPanel {
     private final JScrollPane questScrollPane = new JScrollPane(questCardsPanel);
     private double pendingScrollPixels;
 
-    public JournalView(final Runnable returnToHome, final Consumer<Tab> selectJournalTab) {
+    public JournalView(final Runnable returnToPreviousPage, final Consumer<Tab> selectJournalTab) {
         setLayout(null);
         setBackground(JournalStyle.PAPER);
         setPreferredSize(new Dimension(JournalStyle.WIDTH, JournalStyle.HEIGHT));
-        JournalStyle.addPageHeader(this, "Journal", returnToHome);
+        JournalStyle.addPageHeader(this, "Journal", returnToPreviousPage);
         add(createStatusTabStrip(selectJournalTab));
         configureQuestScrollPane();
         add(questScrollPane);

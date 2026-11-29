@@ -14,7 +14,7 @@ import use_case.find_nearby_quests.QuestLoadException;
 class FileQuestLocationDataAccessTest {
 
     /** Stands in for the CSV storage so the test does not need a real file. */
-    private static class FakeStorage extends SideQuestDataAccessObject {
+    private static class FakeStorage extends FileSideQuestDataAccessObject {
         private final List<SideQuest> quests;
         private final RuntimeException failure;
 
@@ -34,8 +34,8 @@ class FileQuestLocationDataAccessTest {
     }
 
     private static SideQuest quest(String id, Location location) {
-        return new SideQuest(id, id, "false", "free", "under_60_minutes", 10, 0,
-                location, List.of("Food"), false);
+        return new SideQuest(id, id, "false", "free", "under_60_minutes", "not started",
+                location, List.of("Food"), false, SideQuest.DEFAULT_QUEST);
     }
 
     @Test
