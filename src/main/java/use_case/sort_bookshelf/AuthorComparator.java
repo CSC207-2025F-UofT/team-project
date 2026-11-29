@@ -5,15 +5,17 @@ import java.util.Comparator;
 
 /**
  * Orders books alphabetically by author, ignoring case.
- * Books by the same author are ordered by title.
+ * Books with no author come last. Books by the same author are ordered by title.
  */
 public class AuthorComparator implements Comparator<Book> {
+    private static final Comparator<String> NULLS_LAST =
+            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
 
     private final TitleComparator titleComparator = new TitleComparator();
 
     @Override
     public int compare(Book book1, Book book2) {
-        int order = book1.getAuthor().compareToIgnoreCase(book2.getAuthor());
+        int order = NULLS_LAST.compare(book1.getAuthor(), book2.getAuthor());
         // Use title as tiebreaker
         if (order == 0) {
             return titleComparator.compare(book1, book2);

@@ -78,6 +78,15 @@ class SortBookshelfInteractorTest {
     }
 
     /**
+     * Creates a book with a text-only review, which has no rating.
+     */
+    private static Book createTextOnlyReviewBook(String id, String title) {
+        Book book = createBook(id, title, "Some Author");
+        book.setReview(new Review(id, null, "just text"));
+        return book;
+    }
+
+    /**
      * Returns the Open Library IDs of the books stored on the bookshelf, in stored order.
      */
     private static List<String> storedIdsOf(Bookshelf bookshelf) {
@@ -328,5 +337,94 @@ class SortBookshelfInteractorTest {
         assertNull(recorder.failure);
 
         assertTrue(recorder.success.getOpenLibraryIds().isEmpty());
+    }
+
+    /**
+     * Tests that books with no title come last when sorting by title.
+     */
+    @Test
+    void sortByTitlePutsMissingTitleLastTest() {
+
+        // Arrange
+        Bookshelf bookshelf = new Bookshelf();
+        bookshelf.addBook(createBook("OL1W", "banana", "A"));
+        bookshelf.addBook(createBook("OL2W", null, "B"));
+        bookshelf.addBook(createBook("OL3W", "Apple", "C"));
+
+        // Act
+        OutputRecorder recorder = runSort(bookshelf, SortOption.TITLE);
+
+        // Assert
+        assertNotNull(recorder.success);
+        assertEquals(List.of("OL3W", "OL1W", "OL2W"),
+                recorder.success.getOpenLibraryIds());
+    }
+
+    /**
+     * Tests that books with no author come last when sorting by author.
+     */
+    @Test
+    void sortByAuthorPutsMissingAuthorLastTest() {
+
+        // Arrange: the book with no author has the alphabetically first title
+        Bookshelf bookshelf = new Bookshelf();
+        bookshelf.addBook(createBook("OL1W", "B Book", "Orwell"));
+        bookshelf.addBook(createBook("OL2W", "A Book", null));
+        bookshelf.addBook(createBook("OL3W", "C Book", "Austen"));
+
+        // Act
+        OutputRecorder recorder = runSort(bookshelf, SortOption.AUTHOR);
+
+        // Assert
+        assertNotNull(recorder.success);
+        assertEquals(List.of("OL3W", "OL1W", "OL2W"),
+                recorder.success.getOpenLibraryIds());
+    }
+
+    /**
+     * Tests that books with no date added come last in both date directions.
+     */
+    @Test
+    void sortByDatePutsMissingDateLastTest() {
+
+        // Arrange
+        LocalDateTime base = LocalDateTime.of(2026, 11, 1, 12, 0);
+        Bookshelf bookshelf = new Bookshelf();
+        bookshelf.addBook(createBookAddedOn("OL1W", "Oldest", base));
+        bookshelf.addBook(createBookAddedOn("OL2W", "No Date", null));
+        bookshelf.addBook(createBookAddedOn("OL3W", "Newest", base.plusDays(1)));
+
+        // Act
+        OutputRecorder newestFirst = runSort(bookshelf, SortOption.DATE_NEWEST_FIRST);
+        OutputRecorder oldestFirst = runSort(bookshelf, SortOption.DATE_OLDEST_FIRST);
+
+        // Assert
+        assertEquals(List.of("OL3W", "OL1W", "OL2W"),
+                newestFirst.success.getOpenLibraryIds());
+        assertEquals(List.of("OL1W", "OL3W", "OL2W"),
+                oldestFirst.success.getOpenLibraryIds());
+    }
+
+    /**
+     * Tests that a review with no rating is treated like an unreviewed book and comes last.
+     */
+    @Test
+    void sortByRatingPutsReviewWithoutRatingLastTest() {
+
+        // Arrange: Alpha is unreviewed, Zed has a text-only review
+        Bookshelf bookshelf = new Bookshelf();
+        bookshelf.addBook(createTextOnlyReviewBook("OL2W", "Zed"));
+        bookshelf.addBook(createRatedBook("OL1W", "Bravo", 4));
+        bookshelf.addBook(createBook("OL3W", "Alpha", "A"));
+
+        // Act
+        OutputRecorder highToLow = runSort(bookshelf, SortOption.RATING_HIGH_TO_LOW);
+        OutputRecorder lowToHigh = runSort(bookshelf, SortOption.RATING_LOW_TO_HIGH);
+
+        // Assert: the rated book first, then both unrated books ordered by title
+        assertEquals(List.of("OL1W", "OL3W", "OL2W"),
+                highToLow.success.getOpenLibraryIds());
+        assertEquals(List.of("OL1W", "OL3W", "OL2W"),
+                lowToHigh.success.getOpenLibraryIds());
     }
 }

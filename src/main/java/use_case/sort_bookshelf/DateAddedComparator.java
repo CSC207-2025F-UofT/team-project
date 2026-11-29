@@ -1,16 +1,18 @@
 package use_case.sort_bookshelf;
 
 import entity.Book;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 
 /**
  * Orders books by the date they were added to the bookshelf.
+ * Books with no date added come last in either direction.
  * Books added at the same time are ordered by title.
  */
 public class DateAddedComparator implements Comparator<Book> {
 
     private final TitleComparator titleComparator = new TitleComparator();
-    private final boolean mostRecentFirst;
+    private final Comparator<LocalDateTime> dateOrder;
 
     /**
      * Creates a date added comparator.
@@ -18,21 +20,19 @@ public class DateAddedComparator implements Comparator<Book> {
      *                        false to put the oldest first
      */
     public DateAddedComparator(boolean mostRecentFirst) {
-        this.mostRecentFirst = mostRecentFirst;
+        final Comparator<LocalDateTime> order = mostRecentFirst
+                ? Comparator.<LocalDateTime>reverseOrder()
+                : Comparator.<LocalDateTime>naturalOrder();
+        this.dateOrder = Comparator.nullsLast(order);
     }
 
     @Override
     public int compare(Book book1, Book book2) {
-        int dateOrder;
-        if (mostRecentFirst) {
-            dateOrder = book2.getDateAdded().compareTo(book1.getDateAdded());
-        } else {
-            dateOrder = book1.getDateAdded().compareTo(book2.getDateAdded());
-        }
+        int result = dateOrder.compare(book1.getDateAdded(), book2.getDateAdded());
 
         // Ties broken by title
-        if (dateOrder != 0) {
-            return dateOrder;
+        if (result != 0) {
+            return result;
         }
         return titleComparator.compare(book1, book2);
     }
