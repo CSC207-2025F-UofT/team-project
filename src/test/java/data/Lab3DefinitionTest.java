@@ -251,6 +251,18 @@ class Lab3DefinitionTest {
   }
 
   @Test
+  void a5TooMuchWaterIsFlagged() {
+    Lab lab = at(A5);
+    Vessel conical = conicalWithUnknown(lab);
+    conical.getMixture().add(Substances.ETHER, 4);
+    conical.getMixture().add(Substances.WATER, 5);              // the most is 2.5 mL
+    Action pour = new Action(ActionKind.MOVE_LIQUID, "pipette-1", conical.getId(), 2, null,
+        "");
+    assertEquals("That's too much: 5.0 mL, and the most is 2.5 mL. Undo and add less.",
+        new AmountRule().check(lab, pour));
+  }
+
+  @Test
   void a5ExpectsPouringAndMixing() {
     LabStep a5 = Lab3Definition.steps().get(A5);
     assertTrue(a5.expects(new Action(ActionKind.MOVE_LIQUID, "pipette-1", "conical_tube-1", 2,

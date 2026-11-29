@@ -173,7 +173,8 @@ public final class Lab3Definition {
     steps.add(new MultiPartStep(steps.size(), "A9 Second wash",
         "Add about 2 mL water, mix, let it settle, and combine the aqueous layers.",
         "Add about 2 mL of water to the conical tube, mix it 30 times, wait for the layers to "
-            + "separate, then move the bottom (water) layer into the test tube.",
+            + "separate, then move the bottom (water) layer into the test tube. Too much? Undo "
+            + "and add about 2 mL.",
         List.of(), false,
         List.of(new CheckStep(steps.size(), "", "", "", List.of(), false,
                 Lab3Definition::secondWashAdded, Lab3Definition::isBenchAction),
