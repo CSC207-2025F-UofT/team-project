@@ -14,6 +14,8 @@ public final class Main {
      */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> new AppBuilder()
+                .addHomePage()
+                .addAddSideQuestUseCase()
                 .addFindNearbyQuestsUseCase()
                 .build()
                 .setVisible(true));

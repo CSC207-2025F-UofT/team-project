@@ -2,6 +2,8 @@ package view.homepage;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /** The bar along the bottom of the app that switches between pages. */
@@ -19,6 +21,8 @@ public final class NavigationBar extends JLabel {
             this.label = label;
         }
     }
+
+    private final Map<Tab, JToggleButton> tabButtons = new EnumMap<>(Tab.class);
 
     /**
      * Creates the bar with one button per tab, with the home tab selected.
@@ -42,7 +46,18 @@ public final class NavigationBar extends JLabel {
                     .deriveFont(tabButton.isSelected() ? Font.BOLD : Font.PLAIN)));
             tabButton.addActionListener(tabActivation -> selectTab.accept(tab));
             tabButtonGroup.add(tabButton);
+            tabButtons.put(tab, tabButton);
             add(tabButton);
         }
+    }
+
+    /**
+     * Highlights a tab without clicking it, for when the page gets switched some other way
+     * (like the back arrow taking you home).
+     *
+     * @param tab the tab to highlight
+     */
+    public void select(Tab tab) {
+        tabButtons.get(tab).setSelected(true);
     }
 }
