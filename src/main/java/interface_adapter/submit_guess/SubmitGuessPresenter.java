@@ -1,8 +1,11 @@
 package interface_adapter.submit_guess;
 
+import entity.Round;
 import interface_adapter.ViewManagerModel;
 import use_case.submit_guess.SubmitGuessOutputBoundary;
 import use_case.submit_guess.SubmitGuessOutputData;
+
+import java.util.ArrayList;
 
 public class SubmitGuessPresenter implements SubmitGuessOutputBoundary {
   private final ViewManagerModel managerModel;
@@ -37,6 +40,12 @@ public class SubmitGuessPresenter implements SubmitGuessOutputBoundary {
       ResultsState results = resultsViewModel.getState();
       results.setWin(outputData.isCorrectGuess());
       results.setGuessesUsed(outputData.getPreviouslyGuessed().size());
+      results.setUsername(state.getUsername());
+      results.setGuesses(new ArrayList<>(outputData.getPreviouslyGuessed()));
+
+      Round round = state.getRound();
+      results.setCorrectCity(round == null ? "" : round.getTarget().getName());
+
       resultsViewModel.notifyStateChanged();
 
       managerModel.setState(ResultsViewModel.VIEW_NAME);

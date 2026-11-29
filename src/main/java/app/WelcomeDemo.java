@@ -16,10 +16,7 @@ import interface_adapter.submit_guess.SubmitGuessPresenter;
 import interface_adapter.submit_guess.SubmitGuessViewModel;
 
 import use_case.submit_guess.SubmitGuessInteractor;
-import view.NewPlayerView;
-import view.SubmitGuessView;
-import view.ViewManager;
-import view.WelcomeView;
+import view.*;
 import entity.PlayerFactory;
 import interface_adapter.make_new_player.NewPlayerController;
 import interface_adapter.make_new_player.NewPlayerPresenter;
@@ -45,6 +42,7 @@ public class WelcomeDemo {
             final NewPlayerView newPlayerView = new NewPlayerView(newPlayerViewModel);
             final WelcomeView welcomeView = new WelcomeView(welcomeViewModel);
             final SubmitGuessView submitGuessView = new SubmitGuessView(submitGuessViewModel);
+            final ResultsView resultsView = new ResultsView(resultsViewModel);
 
             // Use case wiring
             final PlayerFactory playerFactory = new PlayerFactory();
@@ -71,7 +69,7 @@ public class WelcomeDemo {
             views.add(newPlayerView, newPlayerView.getViewName());
             views.add(welcomeView, welcomeView.getViewName());
             views.add(submitGuessView, SubmitGuessViewModel.VIEW_NAME);
-            views.add(resultsViewModel, ResultsViewModel.VIEW_NAME);
+            views.add(resultsView, ResultsViewModel.VIEW_NAME);
 
             new ViewManager(views, cardLayout, viewManagerModel);
 
