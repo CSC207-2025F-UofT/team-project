@@ -1,4 +1,4 @@
-package interface_adapter.edit_quiz.view_history;
+package interface_adapter.view_history;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
