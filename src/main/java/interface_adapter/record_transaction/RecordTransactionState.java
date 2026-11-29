@@ -8,9 +8,18 @@ import entity.Transaction;
 public class RecordTransactionState {
 
     private String amount = "";
+    private String description = "";
     private Transaction.Type type = Transaction.Type.EXPENSE;
     private String error;
     private String successMessage;
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
 
     public String getAmount() {
         return amount;

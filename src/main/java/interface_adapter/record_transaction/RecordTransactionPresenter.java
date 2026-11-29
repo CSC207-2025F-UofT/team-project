@@ -21,6 +21,7 @@ public class RecordTransactionPresenter
                 recordTransactionViewModel.getState();
 
         state.setAmount("");
+        state.setDescription("");
         state.setError(null);
         state.setSuccessMessage("Transaction recorded successfully.");
 

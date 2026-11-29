@@ -1,6 +1,7 @@
 package use_case.record_transaction;
 
 import entity.Transaction;
+import entity.TransactionDescription;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -87,7 +88,8 @@ public class RecordTransactionInteractor
             transaction = new Transaction(
                     amount,
                     inputData.getType(),
-                    LocalDate.now(clock));
+                    LocalDate.now(clock),
+                    TransactionDescription.requireValid(inputData.getDescription()));
         }
         catch (IllegalArgumentException exception) {
             transactionPresenter.prepareFailView(exception.getMessage());

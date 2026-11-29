@@ -8,6 +8,8 @@ public class ViewBudgetProgressView extends JPanel {
     private final JTextArea summary = new JTextArea(9, 40);
     private final JProgressBar progress = new JProgressBar(0, 100);
     private final JButton refresh = new JButton("Refresh");
+    private final JButton history = new JButton("History");
+    private Runnable historyAction;
     private final JButton back = new JButton("Back");
     private ViewBudgetProgressController controller;
     private Runnable backAction;
@@ -24,10 +26,13 @@ public class ViewBudgetProgressView extends JPanel {
         footer.add(progress, BorderLayout.NORTH);
         JPanel buttons = new JPanel();
         buttons.add(refresh);
+        buttons.add(history);
         buttons.add(back);
         footer.add(buttons, BorderLayout.SOUTH);
         add(footer, BorderLayout.SOUTH);
         refresh.setEnabled(false);
+        history.setEnabled(false);
+        history.addActionListener(event -> historyAction.run());
         back.setEnabled(false);
         refresh.addActionListener(event -> controller.execute());
         back.addActionListener(event -> backAction.run());
@@ -37,6 +42,10 @@ public class ViewBudgetProgressView extends JPanel {
     public void setController(ViewBudgetProgressController controller) {
         this.controller = controller;
         refresh.setEnabled(controller != null);
+    }
+    public void setHistoryAction(Runnable action) {
+        historyAction = action;
+        history.setEnabled(action != null);
     }
     public void setBackAction(Runnable action) {
         backAction = action;

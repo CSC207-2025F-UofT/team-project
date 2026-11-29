@@ -56,7 +56,7 @@ class BudgetProgressPersistenceTest {
                 new RecordTransactionOutputBoundary() {
                     @Override public void prepareSuccessView() { saved.set(true); }
                     @Override public void prepareFailView(String error) { fail(error); }
-                }, clock).execute(new RecordTransactionInputData(amount, type));
+                }, clock).execute(new RecordTransactionInputData(amount, type, "Test transaction"));
         assertTrue(saved.get());
     }
 

@@ -91,7 +91,7 @@ public class BudgetProgressCheck {
             new RecordTransactionInteractor(tx, new RecordTransactionOutputBoundary() {
                 public void prepareSuccessView() { saved[0]=true; }
                 public void prepareFailView(String error) { throw new AssertionError(error); }
-            }).execute(new RecordTransactionInputData("12.50", Transaction.Type.EXPENSE));
+            }).execute(new RecordTransactionInputData("12.50", Transaction.Type.EXPENSE, "Test expense"));
             check(saved[0]);
             check(tx.getTransactions("new-user").get(0).getDate().equals(LocalDate.now(ZoneOffset.UTC)));
         });

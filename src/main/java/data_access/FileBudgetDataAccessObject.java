@@ -188,7 +188,8 @@ public class FileBudgetDataAccessObject implements SetBudgetDataAccessInterface,
         entry.getJSONArray("transactions").put(new JSONObject()
                 .put("amount", transaction.getAmount().toPlainString())
                 .put("type", transaction.getType().name())
-                .put("date", transaction.getDate().toString()));
+                .put("date", transaction.getDate().toString())
+                .put("description", transaction.getDescription()));
         commit(next);
     }
 
@@ -200,7 +201,8 @@ public class FileBudgetDataAccessObject implements SetBudgetDataAccessInterface,
                 JSONObject record = records.getJSONObject(i);
                 result.add(new Transaction(new BigDecimal(record.getString("amount")),
                         Transaction.Type.valueOf(record.getString("type")),
-                        LocalDate.parse(record.getString("date"))));
+                        LocalDate.parse(record.getString("date")),
+                        record.isNull("description") ? "" : record.getString("description")));
             }
         }
         return result;
