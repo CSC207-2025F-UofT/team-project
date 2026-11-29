@@ -1,5 +1,9 @@
 package app;
 
+import interface_adapter.ViewModel;
+import interface_adapter.map.MapController;
+import interface_adapter.map.MapPresenter;
+import interface_adapter.map.MapViewModel;
 import java.awt.BorderLayout;
 
 import javax.swing.JComponent;
@@ -36,6 +40,8 @@ import use_case.load_photos.LoadPhotoInputBoundary;
 import use_case.load_photos.LoadPhotoInteractor;
 import use_case.load_photos.LoadPhotoOutputBoundary;
 import view.ImportPhotosView;
+import use_case.map.MapInputBoundary;
+import use_case.map.MapInteractor;
 import view.NavigationBar;
 import view.PlaceholderView;
 import view.TripListView;
@@ -43,6 +49,7 @@ import view.TripDetailsView;
 import view.ViewManager;
 import view.dashboard.DashboardView;
 import view.components.ThumbnailCache;
+import view.map.MapView;
 
 /**
  * Composition Root. Only place that creates concrete classes and connects them.
@@ -64,6 +71,7 @@ public class AppBuilder {
     // Photo loading, shared by every view that shows photos.
     private final PhotoImageViewModel photoImageViewModel = new PhotoImageViewModel();
     private final ThumbnailCache thumbnailCache = buildThumbnailCache();
+    private final ThumbnailCache mapCache = buildMapThumbnailCache();
 
     private TripListViewModel tripListViewModel;
     private TripListView tripListView;
@@ -75,6 +83,12 @@ public class AppBuilder {
         LoadPhotoInputBoundary interactor = new LoadPhotoInteractor(dataAccess, imageReader, presenter);
 
         return new ThumbnailCache(96, 300, photoImageViewModel, new LoadPhotoController(interactor));
+    }
+
+    private ThumbnailCache buildMapThumbnailCache() {
+        return new ThumbnailCache(200, 50, photoImageViewModel,
+                new LoadPhotoController(new LoadPhotoInteractor(dataAccess, imageReader,
+                        new LoadPhotoPresenter(photoImageViewModel))));
     }
 
     public AppBuilder addImportPhotosView() {
@@ -117,7 +131,10 @@ public class AppBuilder {
     }
 
     public AppBuilder addMapView() {
-        return addScreen("Map", ViewNames.MAP, new PlaceholderView("Map"));
+        MapViewModel viewModel = new MapViewModel();
+        MapInputBoundary interactor = new MapInteractor(dataAccess, dataAccess, new MapPresenter(viewModel));
+        MapController controller = new MapController(interactor);
+        return addScreen("Map", ViewNames.MAP, new MapView(viewModel, controller, mapCache));
     }
 
     public AppBuilder addDashBoardView() {
