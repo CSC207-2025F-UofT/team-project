@@ -3,6 +3,7 @@ package use_case.get_data;
 import entities.CognitiveData;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -23,8 +24,8 @@ public class get_dataDataTest {
 
     @Test
     void outputDataReturnsTheSameEntries() {
-        CognitiveData d1 = new CognitiveData.CogBuilder(new Date(0L)).mood("happy").build();
-        CognitiveData d2 = new CognitiveData.CogBuilder(new Date(1L)).mood("tired").build();
+        CognitiveData d1 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(0)).mood("happy").build();
+        CognitiveData d2 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(1)).mood("tired").build();
         List<CognitiveData> entries = List.of(d1, d2);
 
         get_dataOutputData data = new get_dataOutputData(entries);
