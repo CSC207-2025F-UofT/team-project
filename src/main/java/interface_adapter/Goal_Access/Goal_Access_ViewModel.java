@@ -1,4 +1,4 @@
-package Interface_Adapter.Goal_Access;
+package interface_adapter.Goal_Access;
 
 public class Goal_Access_ViewModel {
 }
