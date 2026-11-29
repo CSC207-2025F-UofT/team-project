@@ -4,7 +4,12 @@ import interface_adapter.study_set.StudySetState;
 import interface_adapter.study_set.StudySetViewModel;
 import interface_adapter.view_flashcards.ViewFlashcardsController;
 
-import javax.swing.BoxLayout;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -20,9 +25,9 @@ public class StudySetView extends JPanel implements PropertyChangeListener {
   public static final String VIEW_NAME = StudySetViewModel.VIEW_NAME;
 
   private final StudySetViewModel viewModel;
-  private final JLabel nameLabel = new JLabel(" ");
-  private final JLabel countLabel = new JLabel(" ");
-  private final JLabel messageLabel = new JLabel(" ");
+  private final JLabel nameLabel = new JLabel(" ", JLabel.CENTER);
+  private final JLabel countLabel = new JLabel(" ", JLabel.CENTER);
+  private final JLabel messageLabel = new JLabel(" ", JLabel.CENTER);
   private ViewFlashcardsController viewFlashcardsController;
 
   /**
@@ -36,10 +41,12 @@ public class StudySetView extends JPanel implements PropertyChangeListener {
     this.viewModel = viewModel;
     viewModel.addPropertyChangeListener(this);
 
-    setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-    nameLabel.setFont(nameLabel.getFont().deriveFont(Font.BOLD, 18f));
-    messageLabel.setForeground(new Color(0, 128, 0));
-
+    setLayout(new GridBagLayout());
+    setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+    nameLabel.setForeground(Color.WHITE);
+    nameLabel.setFont(nameLabel.getFont().deriveFont(Font.BOLD, 30f));
+    countLabel.setForeground(new Color(207, 231, 225));
+    messageLabel.setForeground(StudyStyle.TEAL);
     final JButton addFlashcard = new JButton("Add Flashcard");
     addFlashcard.addActionListener(e -> onAddFlashcard.run());
 
@@ -50,12 +57,41 @@ public class StudySetView extends JPanel implements PropertyChangeListener {
     final JButton back = new JButton("Back");
     back.addActionListener(e -> onBack.run());
 
-    add(nameLabel);
-    add(countLabel);
-    add(messageLabel);
-    add(addFlashcard);
-    add(viewFlashcards);
-    add(back);
+    final JPanel navigation = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+    back.setMargin(new Insets(7, 16, 7, 16));
+    navigation.add(back);
+
+    final JPanel summary = new JPanel(new BorderLayout(0, 8));
+    summary.setBackground(StudyStyle.INK);
+    summary.setBorder(BorderFactory.createEmptyBorder(30, 28, 30, 28));
+    summary.add(nameLabel, BorderLayout.CENTER);
+    summary.add(countLabel, BorderLayout.SOUTH);
+
+    final JPanel actions = new JPanel(new GridLayout(1, 2, 12, 0));
+    for (JButton button : new JButton[]{viewFlashcards, addFlashcard}) {
+      button.setFont(button.getFont().deriveFont(Font.BOLD, 18f));
+      button.setMargin(new Insets(18, 30, 18, 30));
+      actions.add(button);
+    }
+    StudyStyle.primary(viewFlashcards);
+
+    final JPanel details = new JPanel(new BorderLayout(0, 16));
+    details.setBackground(Color.WHITE);
+    details.setBorder(BorderFactory.createLineBorder(new Color(201, 216, 212)));
+    details.add(summary, BorderLayout.NORTH);
+    final JPanel footer = new JPanel(new BorderLayout(0, 8));
+    footer.add(actions, BorderLayout.CENTER);
+    footer.setOpaque(false);
+    actions.setOpaque(false);
+    navigation.setOpaque(false);
+    footer.setBorder(BorderFactory.createEmptyBorder(0, 24, 16, 24));
+    footer.add(messageLabel, BorderLayout.NORTH);
+    footer.add(navigation, BorderLayout.SOUTH);
+    details.add(footer, BorderLayout.SOUTH);
+    java.awt.GridBagConstraints placement = new java.awt.GridBagConstraints();
+    placement.fill = java.awt.GridBagConstraints.HORIZONTAL;
+    placement.ipadx = 48;
+    add(details, placement);
   }
 
   /**

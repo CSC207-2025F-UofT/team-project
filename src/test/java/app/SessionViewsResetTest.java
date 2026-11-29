@@ -51,6 +51,9 @@ public class SessionViewsResetTest {
         reset.setAccessible(true); reset.invoke(builder);
         assertNotSame(oldPanel, field(builder, "uploadNotesPanel", UploadNotesPanel.class));
         assertNotSame(oldPreview, field(builder, "viewFlashcardsViewModel", ViewFlashcardsViewModel.class));
+        view.ViewFlashcardsView rebuilt = field(builder, "viewFlashcardsView", view.ViewFlashcardsView.class);
+        assertNotNull(field(rebuilt, "reorderController",
+            interface_adapter.reorder_flashcards.ReorderFlashcardsController.class));
         assertEquals("", oldPreview.getState().getStudySetName());
         assertEquals(-1, edit.getState().getCardIndex());
         assertEquals("", edit.getState().getQuestion());

@@ -5,7 +5,7 @@ import interface_adapter.login.LoginViewModel;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import javax.swing.JButton;
-import javax.swing.JLabel;
+
 import javax.swing.JPanel;
 
 /** Explicit cloud actions; local study-set controls stay in their existing views. */
@@ -14,7 +14,8 @@ public final class CloudPanel extends JPanel {
       Supplier<String> refreshSetId, BooleanSupplier confirmRefresh) {
     JButton refresh = new JButton("Refresh");
     JButton save = new JButton("Save open set");
-    add(new JLabel("Work locally, then click Save to commit changes to your account."));
+    save.setToolTipText("Save the open study set to your account");
+    StudyStyle.primary(save);
     add(refresh); add(save);
     refresh.addActionListener(event -> controller.refresh(refreshSetId.get(), confirmRefresh));
     save.addActionListener(event -> controller.save(setId.get()));

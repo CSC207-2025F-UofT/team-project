@@ -19,12 +19,16 @@ public final class UploadNotesPanel extends JPanel {
     private final BiConsumer<String, List<Flashcard>> onGenerated;
 
     public UploadNotesPanel(UploadNotesInteractor uploadNotes, BiConsumer<String, List<Flashcard>> onGenerated) {
-        super(new BorderLayout());
+        super(new BorderLayout(0, 14));
+        setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
         this.onGenerated = onGenerated;
-        JPanel controls = new JPanel();
+        JPanel controls = new JPanel(new BorderLayout(12, 8));
+        controls.add(StudyStyle.heading("Import study notes", 22), BorderLayout.NORTH);
         controls.add(new JLabel("PDF with selectable text, up to " + UploadNotesInteractor.MAX_MIB + " MiB"));
-        controls.add(choose);
+        StudyStyle.primary(choose);
+        controls.add(choose, BorderLayout.EAST);
         add(controls, BorderLayout.NORTH);
+        preview.setMargin(new java.awt.Insets(14, 16, 14, 16));
         preview.setEditable(false);
         preview.setLineWrap(true);
         preview.setWrapStyleWord(true);

@@ -65,30 +65,41 @@ public class CreateStudySetView extends JPanel implements PropertyChangeListener
     this.onOpen = onOpen;
     viewModel.addPropertyChangeListener(this);
 
-    setLayout(new BorderLayout());
-    errorLabel.setForeground(Color.RED);
-    nameField.setMaximumSize(new Dimension(Integer.MAX_VALUE, nameField.getPreferredSize().height));
+    setLayout(new BorderLayout(0, 18));
+    setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+    errorLabel.setForeground(new Color(159, 43, 48));
 
     final JButton create = new JButton("Create");
+    StudyStyle.primary(create);
     final JButton cancel = new JButton("Cancel");
-    final JPanel buttons = new JPanel();
+    final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 0));
     buttons.add(create);
     buttons.add(cancel);
 
-    final JPanel form = new JPanel();
-    form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-    form.add(new JLabel("Study set name (e.g. a course or subject):"));
-    form.add(nameField);
-    form.add(errorLabel);
-    form.add(buttons);
+    final JLabel nameLabel = new JLabel("Study set name");
+    nameLabel.setLabelFor(nameField);
+    nameField.setFont(nameField.getFont().deriveFont(18f));
+    final JPanel input = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
+    input.add(nameLabel);
+    input.add(nameField);
+    input.add(buttons);
+    final JPanel form = new JPanel(new BorderLayout(0, 8));
+    JLabel title = StudyStyle.heading("Create a study set", 22);
+    title.setHorizontalAlignment(JLabel.CENTER);
+    errorLabel.setHorizontalAlignment(JLabel.CENTER);
+    form.add(title, BorderLayout.NORTH);
+    form.add(input, BorderLayout.CENTER);
+    form.add(errorLabel, BorderLayout.SOUTH);
 
     itemsPanel.setLayout(new BoxLayout(itemsPanel, BoxLayout.Y_AXIS));
     final JScrollPane scrollPane = new JScrollPane(itemsPanel);
-    scrollPane.setBorder(BorderFactory.createTitledBorder("Your study sets"));
+    scrollPane.setBorder(BorderFactory.createLineBorder(new Color(202, 213, 214)));
+    final JPanel library = new JPanel(new BorderLayout(0, 8));
+    library.add(StudyStyle.heading("Your study sets", 18), BorderLayout.NORTH);
+    library.add(scrollPane, BorderLayout.CENTER);
 
     add(form, BorderLayout.NORTH);
-    add(scrollPane, BorderLayout.CENTER);
-
+    add(library, BorderLayout.CENTER);
     create.addActionListener(e -> {
       controller.execute(currentUserId.get(), nameField.getText());
       // The controller runs synchronously, so the state already holds the result.

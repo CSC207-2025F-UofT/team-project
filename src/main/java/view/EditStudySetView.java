@@ -4,15 +4,10 @@ import interface_adapter.edit_study_set.EditStudySetController;
 import interface_adapter.edit_study_set.EditStudySetState;
 import interface_adapter.edit_study_set.EditStudySetViewModel;
 
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.function.Predicate;
@@ -53,34 +48,13 @@ public final class EditStudySetView extends JPanel implements PropertyChangeList
     this.onDone = onDone;
     viewModel.addPropertyChangeListener(this);
 
-    setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-    setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-    titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 18f));
-    errorLabel.setForeground(Color.RED);
-    nameField.setMaximumSize(new Dimension(Integer.MAX_VALUE, nameField.getPreferredSize().height));
-
     final JButton rename = new JButton("Rename");
     final JButton delete = new JButton("Delete");
     final JButton cancel = new JButton("Cancel");
 
-    final JPanel otherButtons = new JPanel();
-    otherButtons.add(delete);
-    otherButtons.add(cancel);
-
-    final JLabel nameLabel = new JLabel("New name:");
-    titleLabel.setAlignmentX(LEFT_ALIGNMENT);
-    nameLabel.setAlignmentX(LEFT_ALIGNMENT);
-    nameField.setAlignmentX(LEFT_ALIGNMENT);
-    rename.setAlignmentX(LEFT_ALIGNMENT);
-    errorLabel.setAlignmentX(LEFT_ALIGNMENT);
-    otherButtons.setAlignmentX(LEFT_ALIGNMENT);
-
-    add(titleLabel);
-    add(nameLabel);
-    add(nameField);
-    add(rename);
-    add(errorLabel);
-    add(otherButtons);
+    final EditorForm form = new EditorForm(this, titleLabel);
+    form.field("Study set name", nameField);
+    form.actions(errorLabel, rename, cancel, delete);
 
     rename.addActionListener(e ->
         controller.rename(currentUserId.get(), selectedId(), nameField.getText()));

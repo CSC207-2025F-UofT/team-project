@@ -4,13 +4,10 @@ import interface_adapter.add_flashcard.AddFlashcardController;
 import interface_adapter.add_flashcard.AddFlashcardState;
 import interface_adapter.add_flashcard.AddFlashcardViewModel;
 
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import java.awt.Color;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.function.Supplier;
@@ -42,25 +39,12 @@ public class AddFlashcardView extends JPanel implements PropertyChangeListener {
     this.viewModel = viewModel;
     viewModel.addPropertyChangeListener(this);
 
-    setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-    questionArea.setLineWrap(true);
-    questionArea.setWrapStyleWord(true);
-    answerArea.setLineWrap(true);
-    answerArea.setWrapStyleWord(true);
-    errorLabel.setForeground(Color.RED);
-
     final JButton add = new JButton("Add");
     final JButton cancel = new JButton("Cancel");
-    final JPanel buttons = new JPanel();
-    buttons.add(add);
-    buttons.add(cancel);
-
-    add(new JLabel("Question (front of the card):"));
-    add(new JScrollPane(questionArea));
-    add(new JLabel("Answer (back of the card):"));
-    add(new JScrollPane(answerArea));
-    add(errorLabel);
-    add(buttons);
+    final EditorForm form = new EditorForm(this, new JLabel("Add flashcard"));
+    form.field("Question (front)", questionArea);
+    form.field("Answer (back)", answerArea);
+    form.actions(errorLabel, add, cancel);
 
     add.addActionListener(e -> {
       final AddFlashcardState state = viewModel.getState();

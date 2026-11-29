@@ -13,6 +13,7 @@ public final class StudyAppPanel extends JPanel {
         JTabbedPane pages = new AppBuilder()
                 .addCreateStudySetView().addStudySetView().addAddFlashcardView().addViewFlashcardsView()
                 .addCreateStudySetUseCase().addAddFlashcardUseCase().addViewFlashcardsUseCase()
+                .addReorderFlashcardsUseCase()
                 .buildPages(uploadNotes);
         add(pages, BorderLayout.CENTER);
     }

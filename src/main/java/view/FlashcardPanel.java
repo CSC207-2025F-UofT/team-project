@@ -17,7 +17,7 @@ import java.awt.event.MouseEvent;
  */
 public class FlashcardPanel extends JPanel {
   private static final Color QUESTION_COLOR = new Color(255, 255, 255);
-  private static final Color ANSWER_COLOR = new Color(232, 244, 255);
+  private static final Color ANSWER_COLOR = new Color(226, 243, 236);
 
   private final JLabel sideLabel = new JLabel(" ", SwingConstants.CENTER);
   private final JLabel textLabel = new JLabel(" ", SwingConstants.CENTER);
@@ -31,13 +31,13 @@ public class FlashcardPanel extends JPanel {
     setLayout(new BorderLayout());
     setPreferredSize(new Dimension(520, 280));
     setBorder(BorderFactory.createCompoundBorder(
-        BorderFactory.createLineBorder(Color.GRAY, 2, true),
+        BorderFactory.createLineBorder(new Color(181, 202, 196), 1, true),
         BorderFactory.createEmptyBorder(16, 24, 16, 24)));
     setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
     sideLabel.setFont(sideLabel.getFont().deriveFont(Font.BOLD, 13f));
-    sideLabel.setForeground(Color.GRAY);
-    textLabel.setFont(textLabel.getFont().deriveFont(20f));
+    sideLabel.setForeground(StudyStyle.TEAL);
+    textLabel.setFont(textLabel.getFont().deriveFont(24f));
 
     add(sideLabel, BorderLayout.NORTH);
     add(textLabel, BorderLayout.CENTER);

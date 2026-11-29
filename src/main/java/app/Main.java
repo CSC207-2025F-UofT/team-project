@@ -2,8 +2,8 @@ package app;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
-import javax.swing.UnsupportedLookAndFeelException;
+import view.StudyStyle;
+
 
 /**
  * Starts the Flashcards application.
@@ -19,7 +19,7 @@ public class Main {
   }
 
   private static void createAndShowWindow() {
-    setSystemLookAndFeel();
+    StudyStyle.install();
 
     final AppBuilder appBuilder = new AppBuilder();
     final JFrame application = appBuilder
@@ -42,14 +42,5 @@ public class Main {
 
     application.setLocationRelativeTo(null);
     application.setVisible(true);
-  }
-
-  private static void setSystemLookAndFeel() {
-    try {
-      UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-    }
-    catch (ReflectiveOperationException | UnsupportedLookAndFeelException exception) {
-      // The default Swing look and feel remains available.
-    }
   }
 }

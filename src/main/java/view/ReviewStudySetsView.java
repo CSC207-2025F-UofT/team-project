@@ -54,8 +54,8 @@ public class ReviewStudySetsView extends JPanel implements PropertyChangeListene
     setLayout(new BorderLayout(0, 8));
     setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-    final JLabel title = new JLabel("Choose a study set to review");
-    title.setFont(title.getFont().deriveFont(Font.BOLD, 18f));
+    final JLabel title = StudyStyle.heading("Choose a study set to review", 22);
+
     errorLabel.setForeground(Color.RED);
 
     final JPanel header = new JPanel(new BorderLayout());
@@ -118,9 +118,10 @@ public class ReviewStudySetsView extends JPanel implements PropertyChangeListene
         e -> controller.execute(item.getId(), shuffleBox.isSelected()));
 
     final JPanel row = new JPanel(new BorderLayout(12, 0));
+    row.setBackground(Color.WHITE);
     row.setBorder(BorderFactory.createCompoundBorder(
         BorderFactory.createLineBorder(Color.LIGHT_GRAY),
-        BorderFactory.createEmptyBorder(6, 10, 6, 10)));
+        BorderFactory.createEmptyBorder(9, 14, 9, 14)));
     row.add(label, BorderLayout.CENTER);
     row.add(review, BorderLayout.EAST);
     row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
