@@ -12,11 +12,13 @@ public class LoginPresenter implements LoginOutputBoudary {
 
     @Override
     public void prepareSuccessView(LoginOutputData outputData){
+        // Pass success information to ViewModel
         viewModel.setModel(outputData.getUserId(),outputData.getUserName(),"Login Successfully");
     }
 
     @Override
     public  void prepareFailureView(String message){
-        viewModel.setModel(0, "", message);
+        // Pass failure information to ViewModel
+        viewModel.setModel(-1, "", message);
     }
 }

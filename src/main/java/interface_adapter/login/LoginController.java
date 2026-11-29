@@ -10,6 +10,7 @@ public class LoginController {
     }
 
     public void execute(String userName, String password){
+        // Convert user information into LoginInputData
         LoginInputData inputData = new LoginInputData(userName, password);
         loginInteractor.execute(inputData);
     }

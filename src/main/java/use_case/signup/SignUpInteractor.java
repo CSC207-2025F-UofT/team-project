@@ -23,7 +23,7 @@ public class SignUpInteractor implements SignUpInputBoundary{
 
         String name = input.getUserName();
         String password = input.getPassword();
-
+        //Check if name and password or valid.
         if (name == null || name.isBlank()) {
             presenter.prepareFailureView("Username is required.");
             return;
@@ -33,7 +33,7 @@ public class SignUpInteractor implements SignUpInputBoundary{
             presenter.prepareFailureView("Password is required.");
             return;
         }
-
+        // Check if two password are same.
         if (!password.equals(input.getRepeatPassword())) {
             presenter.prepareFailureView("Passwords are not same");
             return;

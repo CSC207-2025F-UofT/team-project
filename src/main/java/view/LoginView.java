@@ -35,20 +35,15 @@ public class LoginView extends JDialog{
         add(signUp);
 
         login.addActionListener(e -> {
-
             controller.execute(
                     username.getText(),
-                    new String(password.getPassword()));
-
-            password.setText("");
-
-            JOptionPane.showMessageDialog(
-                    this, model.getMessage());
-
-            if (model.isSuccessful()) {
-                dispose();
-            }
+                    new String(password.getPassword())
+            );
         });
+
+        // Register the view model listener.
+        model.addPropertyChangeListener(
+                new LoginListener(this, model, password));
 
         signUp.addActionListener(e -> SignUpApp.open());
     }

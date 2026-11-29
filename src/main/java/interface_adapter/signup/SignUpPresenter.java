@@ -12,11 +12,13 @@ public class SignUpPresenter implements SignUpOutputBoundary {
 
     @Override
     public void prepareSuccessView(SignUpOutputData data) {
+        // Pass success information to ViewModel
         viewModel.setResult(true, "Registration successful, "
                         + data.getUserName() + "!");
     }
 
     @Override
+    // Pass failure information to ViewModel
     public void prepareFailureView(String error) {
         viewModel.setResult(false, error);
     }
