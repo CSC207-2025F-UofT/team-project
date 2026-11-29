@@ -43,6 +43,7 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
   private static RecommendationRow row(InternshipMatch match) {
     JobPosting job = match.getPosting();
     return new RecommendationRow(
+        job.getStableId(),
         job.getTitle(),
         job.getCompany(),
         job.getLocation().isBlank() ? "Not specified" : job.getLocation(),

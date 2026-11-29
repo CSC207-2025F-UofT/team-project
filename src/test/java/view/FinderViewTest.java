@@ -7,6 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import app.FinderApplication;
 import data_access.DemoJobSource;
 import entity.JobPosting;
+import interface_adapter.add_to_shortlist.SearchResultPostingLookup;
+import interface_adapter.search_jobs.SearchJobsController;
+import interface_adapter.search_jobs.SearchJobsPresenter;
+import interface_adapter.search_jobs.SearchJobsViewModel;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Graphics2D;
@@ -15,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -38,6 +43,7 @@ import use_case.port.CompanyBoardSource;
 import use_case.port.JobFetchResult;
 import use_case.port.JobSource;
 import use_case.port.PagedJobSearchSource;
+import use_case.search_jobs.SearchJobsInteractor;
 
 class FinderViewTest {
   @Test
@@ -480,5 +486,98 @@ class FinderViewTest {
         layout((Container) component);
       }
     }
+  }
+
+  @Test
+  void saveToShortlistUsesCorrectPostingIdAfterSorting() throws Exception {
+    onEdt(
+        () -> {
+          List<String> savedIds = new ArrayList<>();
+
+          SearchJobsViewModel viewModel = new SearchJobsViewModel();
+          SearchJobsPresenter presenter =
+              new SearchJobsPresenter(viewModel, Runnable::run);
+          SearchJobsInteractor interactor =
+              new SearchJobsInteractor(new DemoJobSource(), presenter);
+          SearchJobsController controller =
+              new SearchJobsController(
+                  interactor, viewModel, Runnable::run, Runnable::run);
+
+          FinderView view =
+              new FinderView(
+                  controller,
+                  viewModel,
+                  url -> {},
+                  "OFFLINE DEMO",
+                  FinderView.Source.BOARDS,
+                  Map.of(),
+                  savedIds::add);
+
+          JButton save = button(view, "Save to Shortlist");
+          assertFalse(save.isEnabled());
+
+          fieldWithLabel(view, "Keywords").setText("python");
+          button(view, "Search").doClick();
+
+          JTable table = components(view, JTable.class).get(0);
+          assertEquals(2, table.getRowCount());
+
+          table.getRowSorter().toggleSortOrder(0);
+          table.setRowSelectionInterval(0, 0);
+
+          assertTrue(save.isEnabled());
+          assertEquals("Data Science Co-op", table.getValueAt(0, 0));
+
+          save.doClick();
+
+          JobPosting expected =
+              new DemoJobSource().fetch().getJobs().stream()
+                  .filter(job -> job.getTitle().equals("Data Science Co-op"))
+                  .findFirst()
+                  .orElseThrow();
+
+          assertEquals(List.of(expected.getStableId()), savedIds);
+
+          fieldWithLabel(view, "Keywords").setText("does-not-match");
+          button(view, "Search").doClick();
+
+          assertFalse(save.isEnabled());
+          return null;
+        });
+  }
+
+  @Test
+  void finderAssemblyConnectsSaveActionToOriginalPosting() throws Exception {
+    onEdt(
+        () -> {
+          SearchResultPostingLookup lookup = new SearchResultPostingLookup();
+          List<String> savedIds = new ArrayList<>();
+
+          FinderView view =
+              FinderApplication.createView(
+                  new DemoJobSource(),
+                  Runnable::run,
+                  Runnable::run,
+                  url -> {},
+                  "OFFLINE DEMO",
+                  lookup,
+                  savedIds::add);
+
+          fieldWithLabel(view, "Keywords").setText("python");
+          button(view, "Search").doClick();
+
+          JTable table = components(view, JTable.class).get(0);
+          table.getRowSorter().toggleSortOrder(0);
+          table.setRowSelectionInterval(0, 0);
+
+          button(view, "Save to Shortlist").doClick();
+
+          assertEquals(1, savedIds.size());
+          assertEquals(
+              "Data Science Co-op",
+              lookup.findById(savedIds.get(0)).orElseThrow().getTitle());
+
+          return null;
+        });
   }
 }

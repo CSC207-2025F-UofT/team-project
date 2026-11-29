@@ -2,6 +2,7 @@ package app;
 
 import data_access.DemoJobSource;
 import data_access.FileProfileDataAccess;
+import data_access.FileShortlistDataAccessObject;
 import data_access.GreenhouseJobSource;
 import data_access.JobBoard;
 import data_access.JoobleJobSearch;
@@ -120,11 +121,19 @@ public final class Main {
     Path profilePath =
         Path.of(System.getProperty("internfinder.profile", defaultProfile.toString()));
     FileProfileDataAccess profiles = new FileProfileDataAccess(profilePath);
+    FileShortlistDataAccessObject shortlist =
+        new FileShortlistDataAccessObject(profilePath.resolveSibling("shortlist.json"));
     DesktopLinkOpener links = new DesktopLinkOpener();
     if (offline) {
       window.add(
           ProfileApplication.createTabs(
-              source, profiles, worker, SwingUtilities::invokeLater, links, sourceLabel));
+              source,
+              profiles,
+              worker,
+              SwingUtilities::invokeLater,
+              links,
+              sourceLabel,
+              shortlist));
     } else {
       window.add(
           ProfileApplication.createLiveTabs(
@@ -136,7 +145,8 @@ public final class Main {
               sourceLabel,
               Optional.ofNullable(System.getenv("JOOBLE_API_KEY"))
                   .filter(key -> !key.isBlank())
-                  .map(JoobleJobSearch::new)));
+                  .map(JoobleJobSearch::new),
+              shortlist));
     }
     window.addWindowListener(
         new WindowAdapter() {
