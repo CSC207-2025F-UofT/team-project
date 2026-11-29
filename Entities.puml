@@ -54,7 +54,7 @@ enum Country {
 
 enum TaskDue {
   OVERDUE
-  NON_OVERDUE
+  INCOMING
 }
 
 enum TaskCompletion {

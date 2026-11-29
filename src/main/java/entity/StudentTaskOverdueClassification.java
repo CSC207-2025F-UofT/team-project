@@ -9,16 +9,16 @@ public class StudentTaskOverdueClassification extends Classification<StudentTask
     super(TaskDue.class);
 
     List<StudentTask> overdueTasks = new ArrayList<>();
-    List<StudentTask> nonOverdueTasks = new ArrayList<>();
+    List<StudentTask> incomingTasks = new ArrayList<>();
     for (StudentTask task : tasks) {
       if (task.getDeadline().isAfter(today)) {
-        nonOverdueTasks.add(task);
+        incomingTasks.add(task);
       } else {
         overdueTasks.add(task);
       }
     }
 
-    this.setTasks(TaskDue.NON_OVERDUE, nonOverdueTasks);
+    this.setTasks(TaskDue.INCOMING, incomingTasks);
     this.setTasks(TaskDue.OVERDUE, overdueTasks);
   }
 }
