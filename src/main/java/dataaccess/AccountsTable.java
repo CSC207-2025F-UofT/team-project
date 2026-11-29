@@ -3,6 +3,7 @@ package dataaccess;
 import entity.Account;
 import entity.Money;
 import entity.Position;
+import entity.Trade;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -65,6 +66,32 @@ final class AccountsTable {
         } while (rows.next());
         return Optional.of(new Account(accountId, userId, positions));
       }
+    }
+  }
+
+  /**
+   * Adds the shares bought in a trade to the account's position in that ticker, creating the
+   * position if the account doesn't hold the ticker yet.
+   *
+   * @param connection the connection of the current transaction
+   * @param accountId the account that bought the shares
+   * @param trade the trade that bought them
+   * @throws SQLException if the database fails
+   */
+  void addShares(Connection connection, String accountId, Trade trade) throws SQLException {
+    // "quantity" is what the account already holds; "excluded.quantity" is what it just bought.
+    String sql =
+        "INSERT INTO positions (account_id, ticker, quantity, total_cost_cents) "
+            + "VALUES (?, ?, ?, ?) "
+            + "ON CONFLICT (account_id, ticker) DO UPDATE SET "
+            + "quantity = quantity + excluded.quantity, "
+            + "total_cost_cents = total_cost_cents + excluded.total_cost_cents";
+    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setString(1, accountId);
+      statement.setString(2, trade.ticker());
+      statement.setLong(3, trade.quantity());
+      statement.setLong(4, trade.total().toCents());
+      statement.executeUpdate();
     }
   }
 }
