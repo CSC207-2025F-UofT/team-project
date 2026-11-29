@@ -80,6 +80,6 @@ public class TakeQuizInteractor implements TakeQuizInputBoundary {
             scoresByName.put(library.getDisplayName(), scores.get(library));
         }
 
-        return new TakeQuizResultOutputData(best.name(), best.getDisplayName(), scoresByName, chosen);
+        return new TakeQuizResultOutputData(best.name(), best.getDisplayName(), best.getDescriptions(), scoresByName, chosen);
     }
 }

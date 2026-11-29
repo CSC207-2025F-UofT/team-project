@@ -51,13 +51,13 @@ public class TakeQuizPresenterTest {
         scores.put("Gerstein Library", 3);
         scores.put("Robarts Library", 1);
         presenter.prepareResultView(new TakeQuizResultOutputData("GERSTEIN", "Gerstein Library",
-                scores, List.of(1, 1)));
+                List.of("Description A", "Description B"), scores, List.of(1, 1)));
 
         assertTrue(viewModel.isShowingResult());
         assertNull(viewModel.getError());
         assertEquals("GERSTEIN", viewModel.getMatchedLibraryId());
-        assertEquals("You'll meet the love of your life at Gerstein Library!", viewModel.getResultHeadline());
-        assertEquals(scores, viewModel.getScores());
+        assertEquals("Gerstein Library", viewModel.getMatchedLibraryName());
+        assertTrue(List.of("Description A", "Description B").contains(viewModel.getMatchedLibraryDescription()));
         assertEquals(List.of(1, 1), viewModel.getChosenIndices());
     }
 

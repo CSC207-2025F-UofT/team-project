@@ -93,6 +93,7 @@ public class TakeQuizInteractorTest {
         assertNotNull(presenter.result);
         assertEquals("GERSTEIN", presenter.result.getMatchedLibraryId());
         assertEquals("Gerstein Library", presenter.result.getMatchedLibraryName());
+        assertEquals(Library.GERSTEIN.getDescriptions(), presenter.result.getMatchedLibraryDescriptions());
         assertEquals(3, (int) presenter.result.getScoresByLibraryName().get("Gerstein Library"));
         assertEquals(List.of(1, 1), presenter.result.getChosenIndices());
         assertNull(presenter.question);

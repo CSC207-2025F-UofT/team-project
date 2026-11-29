@@ -3,7 +3,6 @@ package interface_adapter.take_quiz;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.List;
-import java.util.Map;
 
 public class TakeQuizViewModel {
     public static final String VIEW_NAME = "take quiz";
@@ -24,8 +23,9 @@ public class TakeQuizViewModel {
     // Result screen
     private boolean showingResult;
     private String matchedLibraryId;
-    private String resultHeadline = "";
-    private Map<String, Integer> scores = Map.of();
+    private String matchedLibraryName = "";
+    private String matchedLibraryDescription = "";
+
 
     private String error;
 
@@ -102,21 +102,21 @@ public class TakeQuizViewModel {
         this.matchedLibraryId = matchedLibraryId;
     }
 
-    public String getResultHeadline() {
-        return resultHeadline;
+    /** The library's display name.*/
+    public String getMatchedLibraryName() {
+        return matchedLibraryName;
     }
 
-    public void setResultHeadline(String resultHeadline) {
-        this.resultHeadline = resultHeadline;
+    public void setMatchedLibraryName(String matchedLibraryName) {
+        this.matchedLibraryName = matchedLibraryName;
     }
 
-    /** Display name to score, highest first. */
-    public Map<String, Integer> getScores() {
-        return scores;
+    public String getMatchedLibraryDescription() {
+        return matchedLibraryDescription;
     }
 
-    public void setScores(Map<String, Integer> scores) {
-        this.scores = scores;
+    public void setMatchedLibraryDescription(String matchedLibraryDescription) {
+        this.matchedLibraryDescription = matchedLibraryDescription;
     }
 
     public String getError() {

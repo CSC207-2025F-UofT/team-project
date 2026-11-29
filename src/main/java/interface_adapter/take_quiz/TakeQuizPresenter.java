@@ -4,12 +4,16 @@ import use_case.take_quiz.TakeQuizOutputBoundary;
 import use_case.take_quiz.TakeQuizQuestionOutputData;
 import use_case.take_quiz.TakeQuizResultOutputData;
 
+import java.util.List;
+import java.util.Random;
+
 /**
  * Turns the use case's output into text the screen can show, then notifies the view.
  */
 
 public class TakeQuizPresenter implements TakeQuizOutputBoundary {
     private final TakeQuizViewModel viewModel;
+    private final Random random = new Random();
 
     public TakeQuizPresenter(TakeQuizViewModel viewModel) {
         this.viewModel = viewModel;
@@ -33,16 +37,15 @@ public class TakeQuizPresenter implements TakeQuizOutputBoundary {
         viewModel.firePropertyChanged();
     }
 
-    // Quiz finished: matched library and every library's score
+    // Quiz finished: show the matched library
     @Override
     public void prepareResultView(TakeQuizResultOutputData outputData) {
         viewModel.setError(null);
         viewModel.setShowingResult(true);
         viewModel.setChosenIndices(outputData.getChosenIndices());
         viewModel.setMatchedLibraryId(outputData.getMatchedLibraryId());
-        viewModel.setResultHeadline("You'll meet the love of your life at "
-                + outputData.getMatchedLibraryName() + "!");
-        viewModel.setScores(outputData.getScoresByLibraryName());
+        viewModel.setMatchedLibraryName(outputData.getMatchedLibraryName());
+        viewModel.setMatchedLibraryDescription(pickOne(outputData.getMatchedLibraryDescriptions()));
         viewModel.firePropertyChanged();
     }
 
@@ -52,4 +55,13 @@ public class TakeQuizPresenter implements TakeQuizOutputBoundary {
         viewModel.setError(errorMessage);
         viewModel.firePropertyChanged();
     }
+
+    /** Picks one description at random. */
+    private String pickOne(List<String> descriptions) {
+        if (descriptions.isEmpty()) {
+            return "";
+        }
+        return descriptions.get(random.nextInt(descriptions.size()));
+    }
+
 }

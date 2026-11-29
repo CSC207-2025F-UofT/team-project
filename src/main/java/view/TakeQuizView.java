@@ -6,14 +6,13 @@ import interface_adapter.take_quiz.TakeQuizViewModel;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
-import javax.swing.JRadioButton;
 import javax.swing.JTextArea;
+import javax.swing.JToggleButton;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -29,7 +28,8 @@ import java.util.Map;
 
 /**
  * The Take quiz screen. Shows one question at a time with a progress bar,
- * then the matched library and every library's score.
+ * clicking an answer moves on to the nest question.
+ * Then shows the matched library.
  */
 
 public class TakeQuizView extends JPanel implements PropertyChangeListener {
@@ -38,8 +38,18 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
     private static final int NO_OPTION = -1;
     private static final int PADDING = 16;
     private static final int TEXT_COLUMNS = 34;
-    private static final int NAME_WIDTH = 230;
-    private static final float HEADLINE_SIZE = 16f;
+    private static final int OPTION_GAP = 6;
+    private static final float LIBRARY_NAME_SIZE = 26f;
+    private static final int DESCRIPTION_WIDTH = 340;
+
+    private static final Map<String, Color[]> LIBRARY_COLOURS = Map.of(
+            "ROBARTS", new Color[] {new Color(0x5B6770), new Color(0xEEF1F3)},
+            "GERSTEIN", new Color[] {new Color(0x1F7A6B), new Color(0xE8F4F1)},
+            "GRAHAM", new Color[] {new Color(0x7A2E3A), new Color(0xF6EAEC)},
+            "EMMANUEL", new Color[] {new Color(0x2D4A8A), new Color(0xEAEFF8)},
+            "UC", new Color[] {new Color(0x9A7B2F), new Color(0xF7F2E6)},
+            "THOMAS_FISHER", new Color[] {new Color(0x6B4426), new Color(0xF4ECE4)});
+
 
     private final TakeQuizViewModel viewModel;
     private final TakeQuizController controller;
@@ -49,15 +59,15 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
     private final JProgressBar progressBar = new JProgressBar();
     private final JTextArea questionArea = new JTextArea(2, TEXT_COLUMNS);
     private final JPanel optionsPanel = new JPanel();
-    private final List<JRadioButton> optionButtons = new ArrayList<>();
+    private final JLabel hintLabel = new JLabel(" ");
     private final JLabel errorLabel = new JLabel(" ");
     private final JButton backButton = new JButton("Back");
-    private final JButton nextButton = new JButton("Next");
 
     // Result screen
-    private final JLabel headlineLabel = new JLabel(" ");
-    private final JPanel scoresPanel = new JPanel();
-    private final JButton continueButton = new JButton("Save or view history");
+    private final JPanel resultPanel = new JPanel();
+    private final JLabel libraryLabel = new JLabel(" ");
+    private final JLabel descriptionLabel = new JLabel(" ");
+    private final JButton continueButton = new JButton("Save my result");
     private final JButton retakeButton = new JButton("Retake quiz");
 
     // When the user presses Back, re-select the answer they had picked
@@ -71,13 +81,6 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
         setLayout(cards);
         add(buildQuestionPanel(), QUESTION_CARD);
         add(buildResultPanel(), RESULT_CARD);
-
-        // Next -> send the answers so far plus this one
-        nextButton.addActionListener(e -> {
-            List<Integer> answers = new ArrayList<>(viewModel.getChosenIndices());
-            answers.add(selectedOption());
-            controller.execute(answers);
-        });
 
         // Back -> send one fewer answer
         backButton.addActionListener(e -> {
@@ -124,10 +127,10 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
 
         optionsPanel.setLayout(new BoxLayout(optionsPanel, BoxLayout.Y_AXIS));
         errorLabel.setForeground(Color.RED);
+        hintLabel.setForeground(Color.GRAY);
 
         JPanel buttonPanel = new JPanel();
         buttonPanel.add(backButton);
-        buttonPanel.add(nextButton);
 
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
@@ -141,20 +144,25 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
     }
 
     private JPanel buildResultPanel() {
-        headlineLabel.setFont(headlineLabel.getFont().deriveFont(Font.BOLD, HEADLINE_SIZE));
-        scoresPanel.setLayout(new BoxLayout(scoresPanel, BoxLayout.Y_AXIS));
-        scoresPanel.setBorder(BorderFactory.createTitledBorder("Your scores"));
+        JLabel introLabel = new JLabel("You'll meet the love of your life at");
+        libraryLabel.setFont(libraryLabel.getFont().deriveFont(Font.BOLD, LIBRARY_NAME_SIZE));
 
         JPanel buttonPanel = new JPanel();
+        buttonPanel.setOpaque(false);
         buttonPanel.add(retakeButton);
         buttonPanel.add(continueButton);
 
-        JPanel panel = new JPanel(new BorderLayout(0, PADDING));
-        panel.setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
-        panel.add(headlineLabel, BorderLayout.NORTH);
-        panel.add(scoresPanel, BorderLayout.CENTER);
-        panel.add(buttonPanel, BorderLayout.SOUTH);
-        return panel;
+        // Everything centred, with space above and below
+        resultPanel.setLayout(new BoxLayout(resultPanel, BoxLayout.Y_AXIS));
+        resultPanel.setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
+        resultPanel.add(Box.createVerticalGlue());
+        for (JComponent c : new JComponent[] {introLabel, libraryLabel, descriptionLabel, buttonPanel}) {
+            c.setAlignmentX(Component.CENTER_ALIGNMENT);
+            resultPanel.add(c);
+            resultPanel.add(Box.createVerticalStrut(PADDING));
+        }
+        resultPanel.add(Box.createVerticalGlue());
+        return resultPanel;
     }
 
     private void showQuestion() {
@@ -163,23 +171,26 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
         progressBar.setString(viewModel.getProgressText());
         questionArea.setText(viewModel.getQuestionText());
 
-        // Rebuild the radio buttons for this question
+        hintLabel.setText(viewModel.isLastQuestion()
+                ? "Choose an answer to see your result" : "Choose an answer");
+
+        // One button per option, clicking it answers and moves on
         optionsPanel.removeAll();
-        optionButtons.clear();
-        ButtonGroup group = new ButtonGroup();
-        for (String text : viewModel.getOptionTexts()) {
-            JRadioButton button = new JRadioButton(text);
-            group.add(button);
-            optionButtons.add(button);
+        for (int i = 0; i < viewModel.getOptionTexts().size(); i++) {
+            JToggleButton button = new JToggleButton(viewModel.getOptionTexts().get(i));
+            button.setHorizontalAlignment(JToggleButton.LEFT);
+            button.setMaximumSize(new Dimension(Integer.MAX_VALUE, button.getPreferredSize().height));
+            button.setAlignmentX(Component.LEFT_ALIGNMENT);
+            button.setSelected(i == optionToReselect);   // after Back, show the answer picked before
+
+            int choice = i;
+            button.addActionListener(e -> answer(choice));
             optionsPanel.add(button);
-        }
-        if (optionToReselect >= 0 && optionToReselect < optionButtons.size()) {
-            optionButtons.get(optionToReselect).setSelected(true);
+            optionsPanel.add(Box.createVerticalStrut(OPTION_GAP));
         }
         optionToReselect = NO_OPTION;
 
         backButton.setEnabled(!viewModel.getChosenIndices().isEmpty());
-        nextButton.setText(viewModel.isLastQuestion() ? "See my result" : "Next");
 
         cards.show(this, QUESTION_CARD);
         revalidate();
@@ -187,37 +198,25 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
     }
 
     private void showResult() {
-        headlineLabel.setText(viewModel.getResultHeadline());
+        libraryLabel.setText(viewModel.getMatchedLibraryName());
+        // HTML lets the description wrap onto several centred lines
+        descriptionLabel.setText("<html><div style='text-align:center; width:" + DESCRIPTION_WIDTH + "px'>"
+                + viewModel.getMatchedLibraryDescription() + "</div></html>");
 
-        // One bar per library, highest first
-        scoresPanel.removeAll();
-        int top = Math.max(1, viewModel.getScores().values().stream().max(Integer::compare).orElse(1));
-        for (Map.Entry<String, Integer> entry : viewModel.getScores().entrySet()) {
-            JLabel name = new JLabel(entry.getKey());
-            name.setPreferredSize(new Dimension(NAME_WIDTH, name.getPreferredSize().height));
-            JProgressBar bar = new JProgressBar(0, top);
-            bar.setValue(entry.getValue());
-            bar.setStringPainted(true);
-            bar.setString(String.valueOf(entry.getValue()));
-
-            JPanel row = new JPanel(new BorderLayout(PADDING / 2, 0));
-            row.add(name, BorderLayout.WEST);
-            row.add(bar, BorderLayout.CENTER);
-            scoresPanel.add(row);
+        Color[] colours = LIBRARY_COLOURS.get(viewModel.getMatchedLibraryId());
+        if (colours != null) {
+            libraryLabel.setForeground(colours[0]);
+            resultPanel.setBackground(colours[1]);
         }
-
         cards.show(this, RESULT_CARD);
         revalidate();
         repaint();
     }
 
-    /** Index of the selected option, or -1 if none (the interactor reports that as an error). */
-    private int selectedOption() {
-        for (int i = 0; i < optionButtons.size(); i++) {
-            if (optionButtons.get(i).isSelected()) {
-                return i;
-            }
-        }
-        return NO_OPTION;
+    private void answer(int choice) {
+        List<Integer> answers = new ArrayList<>(viewModel.getChosenIndices());
+        answers.add(choice);
+        controller.execute(answers);
     }
 }
+
