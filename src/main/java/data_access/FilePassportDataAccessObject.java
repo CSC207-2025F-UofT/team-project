@@ -62,7 +62,12 @@ public class FilePassportDataAccessObject implements StampDishDataAccessInterfac
      */
     public void deletePassport(String userId) {
         cache.remove(userId);
-        fileFor(userId).delete();
+        try {
+            Files.deleteIfExists(fileFor(userId).toPath());
+        }
+        catch (IOException ex) {
+            throw new RuntimeException(ex);
+        }
     }
 
     private File fileFor(String userId) {
