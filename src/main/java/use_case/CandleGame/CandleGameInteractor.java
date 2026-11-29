@@ -40,12 +40,12 @@ public class CandleGameInteractor implements CandleGameInputBoundary {
     public void quitGame() {
         CandleGame game = candleGameSession.getGame();
         game.setGameCondition(GameCondition.QUIT);
-        presenter.prepareBreakView();
+        presenter.prepareBreakView(); // when user press quit button they will be directed to the focus page
     }
 
     @Override
     public void showInstructions() {
-        presenter.prepareInstructionsView();
+        presenter.prepareInstructionsView(); // show instructions
 
     }
 
@@ -53,7 +53,7 @@ public class CandleGameInteractor implements CandleGameInputBoundary {
     public void timerExpired(){
         CandleGame game = candleGameSession.getGame();
         game.setGameCondition(GameCondition.TIME_ENDED);
-        presenter.prepareFocusView();
+        presenter.prepareFocusView(); // get back to the main page and reset the game
     }
 
 }

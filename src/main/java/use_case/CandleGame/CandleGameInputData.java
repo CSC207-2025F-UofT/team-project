@@ -1,5 +1,7 @@
 package use_case.CandleGame;
 
+// might need to delete it if no extra feature is added.
+
 public class CandleGameInputData {
     // I guess it is not necessary right now
     // however, if we let students to choose their max guess limit
