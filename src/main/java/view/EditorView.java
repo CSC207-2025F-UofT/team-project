@@ -1,12 +1,15 @@
 package view;
 
 import entity.TextStyle;
+import interface_adapter.create_document.CreationController;
 import interface_adapter.editor.EditorViewModel;
 import interface_adapter.format_text.FormatTextController;
 import interface_adapter.load_fonts.LoadFontsController;
 
 // Added for data persistence use cases
 import interface_adapter.save_document.SavingController;
+import interface_adapter.create_document.CreationController;
+import interface_adapter.open_document.OpeningController;
 // End
 
 import javax.swing.*;
@@ -29,12 +32,14 @@ public class EditorView extends JPanel implements EditorViewModel.Listener {
 
     // Added
     private final JButton saveBtn = new JButton("Save Document");
-    private final JButton newDocBtn = new JButton("Create Document");
+    private final JButton createDocBtn = new JButton("Create Document");
     private final JButton openDocBtn = new JButton("Open Document");
 
     private String currentDocumentName;
     private String currentUser;
     private SavingController savingController;
+    private CreationController creationController;
+    private OpeningController openingController;
     // End
 
     public EditorView(EditorViewModel viewModel){
@@ -89,6 +94,42 @@ public class EditorView extends JPanel implements EditorViewModel.Listener {
 
             savingController.execute(currentDocumentName, contents);
         });
+
+        createDocBtn.addActionListener(e -> {
+            if (savingController == null || currentUser == null) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Unable to save: controller or current user is missing.",
+                        "Save Error",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
+            String documentName = JOptionPane.showInputDialog(
+                    this,
+                    "Enter a name for your new document:",
+                    "Create New Document",
+                    JOptionPane.PLAIN_MESSAGE
+            );
+
+            if (documentName == null) {
+                return; // User clicked Cancel
+            }
+
+            documentName = documentName.trim();
+
+            if (documentName.isEmpty()) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Document name cannot be empty.",
+                        "Invalid Name",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
+
+            creationController.execute(documentName, currentUser);
+        });
         //
 
         textPane.addCaretListener(e -> SwingUtilities.invokeLater(this::reportStyle));
@@ -102,7 +143,7 @@ public class EditorView extends JPanel implements EditorViewModel.Listener {
 
         // Added
         bar.add(saveBtn);
-        bar.add(newDocBtn);
+        bar.add(createDocBtn);
         bar.add(openDocBtn);
         //
 
@@ -121,6 +162,10 @@ public class EditorView extends JPanel implements EditorViewModel.Listener {
     // Added
     public void setSavingController(SavingController savingController) {
         this.savingController = savingController;
+    }
+
+    public void setCreationController(CreationController creationController) {
+        this.creationController = creationController;
     }
 
     public void setCurrentDocumentName(String currentDocumentName) {

@@ -17,11 +17,11 @@ public class CreationController {
 
     /**
      * Executes the creating a document use case.
-     * @param name the name of the document
-     * @param creator the document's creator
+     * @param documentName the name of the document
+     * @param creatorName the name of document's creator
      */
-    public void execute(String name, User creator) {
-        final CreationInputData creationInputData = new CreationInputData(name, creator);
+    public void execute(String documentName, String creatorName) {
+        final CreationInputData creationInputData = new CreationInputData(documentName, creatorName);
 
         creationUseCaseInteractor.execute(creationInputData);
     }
