@@ -6,6 +6,7 @@ import interface_adapter.CanvasViewModel;
 import interface_adapter.CanvasViewModelListener;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawViewModel;
+import interface_adapter.publish_project.PublishProjectController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -18,8 +19,8 @@ import java.util.List;
 public class CanvasView extends JPanel implements ActionListener, CanvasViewModelListener {
 
     private final CanvasViewModel canvasViewModel;
-    private CanvasController canvasController = null;
-    // private
+    private ImportImageController importImageController = null;
+    private PublishProjectController publishProjectController = null;
 
     // Main panels
     private final JPanel topPanel = new JPanel();
@@ -201,12 +202,13 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             // Redo last action
 
         } else if (source == importButton) {
+            // Import image
             JFileChooser fileChooser = new JFileChooser();
             int result = fileChooser.showOpenDialog(this);
             if (result == JFileChooser.APPROVE_OPTION) {
                 File selectedFile = fileChooser.getSelectedFile();
                 final CanvasState currentState = canvasViewModel.getState();
-//                canvasController.importImage(selectedFile, currentState.getProjectId()); // Uncomment when Import image use case is implemented
+                importImageController.execute(selectedFile, currentState.getProjectId());
             }
 
         } else if (source == searchButton) {
@@ -232,11 +234,38 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             // Export project
         } else if (source == publishButton) {
             // Publish project
+            Window parentWindow = SwingUtilities.getWindowAncestor(this);
+            final CanvasState currentState = canvasViewModel.getState();
+
+            JPanel previewPanel = new JPanel();
+            previewPanel.setBackground(currentState.getCanvasColour());
+            previewPanel.setPreferredSize(new Dimension(
+                    currentState.getCanvasWidth(),
+                    currentState.getCanvasHeight()));
+
+            PublishProjectDialogView dialog = new PublishProjectDialogView(
+                    parentWindow,
+                    currentState.getTitle(),
+                    previewPanel
+            );
+            dialog.setVisible(true);
+
+            if (dialog.isPublished()) {
+                publishProjectController.execute(
+                        currentState.getProjectId(),
+                        dialog.getPublishName(),
+                        dialog.getPublishDescription()
+                );
+            }
         }
     }
 
-    public void setCanvasController(CanvasController canvasController) {
-        this.canvasController = canvasController;
+    public void setImportImageController(ImportImageController importImageController) {
+        this.importImageController = importImageController;
+    }
+
+    public void setPublishProjectController(PublishProjectController publishProjectController) {
+        this.publishProjectController = publishProjectController;
     }
 
     public void setFreeDrawController(FreeDrawController freeDrawController) {
@@ -245,13 +274,38 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
 
     @Override
     public void stateChanged() {
-        // Add logic
+        CanvasState canvasState = canvasViewModel.getState();
+        updateErrorMessage(canvasState);
+        canvasPanel.repaint();
+        updateLayerPanel(canvasState);
+    }
+
+    private void updateLayerPanel(CanvasState canvasState) {
+        layerModel.clear();
+        Canvas canvas = canvasState.getCanvas();
+        for (Layer layer : canvas.getLayers()) {
+            layerModel.addElement(layer.getName());
+        }
+        layerList.setSelectedValue(canvasState.getselectedLayer(), true);
     }
 
     private void updateLayerList(List<String> layerNames) {
         layerModel.clear();
         for (String name : layerNames) {
             layerModel.addElement(name);
+        }
+    }
+    private void updateErrorMessage(CanvasState canvasState) {
+        if (canvasState.getErrorMessage() != null
+                && !canvasState.getErrorMessage().isEmpty()) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    canvasState.getErrorMessage(),
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+            );
+            canvasState.setErrorMessage("");
         }
     }
 }

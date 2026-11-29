@@ -15,7 +15,6 @@ import java.awt.*;
 
 /**
  * Temporary class to see how the canvas view looks.
- * Also wires up the Free Draw use case so you can click "Draw" and draw with the mouse.
  */
 public class CanvasViewPreview {
 
