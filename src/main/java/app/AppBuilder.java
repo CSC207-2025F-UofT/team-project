@@ -2,13 +2,14 @@ package app;
 
 import data_access.DefaultUserLocationDataAccess;
 import data_access.FileQuestLocationDataAccess;
-import data_access.InMemorySideQuestDataAccessObject;
+import data_access.FileUserDataAccessObject;
 import data_access.InMemoryUserQuestDataAccessObject;
 import data_access.JournalEntryStorage;
 import data_access.LanguageToolJournalSpellingGateway;
 import data_access.RecommendQuestDataAccess;
 import data_access.SideQuestDataAccessObject;
 import entity.SearchArea;
+import entity.UserQuest;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.accept_quest.AcceptQuestController;
 import interface_adapter.accept_quest.AcceptQuestPresenter;
@@ -20,15 +21,29 @@ import interface_adapter.find_nearby_quests.FindNearbyQuestsController;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsPresenter;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsViewModel;
 import interface_adapter.journal.JournalEntryController;
+import interface_adapter.log_in.LoginController;
+import interface_adapter.log_in.LoginPresenter;
+import interface_adapter.log_in.LoginViewModel;
 import interface_adapter.recommend.QuestSummary;
 import interface_adapter.recommend.RecommendController;
 import interface_adapter.recommend.RecommendPresenter;
 import interface_adapter.recommend.RecommendViewModel;
+import interface_adapter.set_profile_picture.SetProfilePictureController;
+import interface_adapter.set_profile_picture.SetProfilePicturePresenter;
+import interface_adapter.set_profile_picture.SetProfilePictureViewModel;
+import interface_adapter.sign_up.SignUpController;
+import interface_adapter.sign_up.SignUpPresenter;
+import interface_adapter.sign_up.SignUpViewModel;
+import interface_adapter.view_profile.ViewProfileController;
+import interface_adapter.view_profile.ViewProfilePresenter;
+import interface_adapter.view_profile.ViewProfileViewModel;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
@@ -42,17 +57,26 @@ import use_case.add_side_quest.AddSideQuestInteractor;
 import use_case.find_nearby_quests.FindNearbyQuestsInteractor;
 import use_case.find_nearby_quests.QuestLocationDataAccessInterface;
 import use_case.journal.JournalEntryInteractor;
+import use_case.log_in.LoginInteractor;
 import use_case.recommend.RecommendInteractor;
+import use_case.set_profile_picture.SetProfilePictureInteractor;
+import use_case.sign_up.SignupInteractor;
+import use_case.view_profile.ViewProfileInteractor;
 import view.MapView;
 import view.add_side_quest.AddSideQuestView;
 import view.homepage.HomePageView;
 import view.homepage.NavigationBar;
 import view.homepage.NavigationBar.Tab;
+import view.homepage.ProfileCardBinder;
 import view.homepage.RecommendedCarouselBinder;
 import view.journal.JournalPanel;
 import view.journal.JournalStyle;
 import view.questionnaire.QuestionnaireView;
 import view.recommendation.RecommendationView;
+import use_case.set_profile_picture.SetProfilePictureInteractor;
+import view.setup.LoginPageView;
+import view.setup.SignUpPageView;
+import use_case.view_profile.ViewProfileInteractor;
 
 /**
  * Creates every object the app needs and connects them. Each teammate's use case
@@ -60,7 +84,9 @@ import view.recommendation.RecommendationView;
  */
 public class AppBuilder {
     private static final String SIDE_QUEST_CSV = "src/main/resources/database/add-side-quest.csv";
-    // Placeholder until login is wired: then the controllers ask the login state instead.
+    private static final String USERS_CSV = "src/main/resources/database/users.csv";
+    //The page name for everything shown after logging in (Home and the other tabs).
+    private static final String LOGGED_IN_VIEW = "logged in";
     private static final String GUEST_USERNAME = "guest";
     // Same size and place as the back arrow in the Journal's header (JournalStyle.addPageHeader).
     private static final int BACK_ICON_SIZE = 32;
@@ -68,14 +94,10 @@ public class AppBuilder {
     private static final int BACK_BUTTON_X = 17;
     private static final int BACK_BUTTON_Y = 22;
 
-    // One CSV storage shared by Add Side Quest and the Map, so a quest added on one
-    // page shows up as a pin the next time the Map page opens.
+    // Add Side Quest, the Map, and the Journal share the same quest catalog.
     private final SideQuestDataAccessObject sideQuestDataAccess = new SideQuestDataAccessObject(SIDE_QUEST_CSV);
     private final QuestLocationDataAccessInterface questDataAccess =
             new FileQuestLocationDataAccess(sideQuestDataAccess);
-    // The Journal still lists these sample quests (its owner decides when to switch).
-    private final InMemorySideQuestDataAccessObject sampleQuests =
-            InMemorySideQuestDataAccessObject.withSampleQuests();
     // Users' quest progress (Daniel's storage), shared by every page that starts quests.
     private final InMemoryUserQuestDataAccessObject userQuestDataAccess =
             new InMemoryUserQuestDataAccessObject();
@@ -87,6 +109,10 @@ public class AppBuilder {
     private FindNearbyQuestsController findNearbyQuestsController;
 
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
+    private final ViewManagerModel accountViewManagerModel = new ViewManagerModel();
+    private FileUserDataAccessObject userDataAccess;
+    private LoginPageView loginPageView;
+    private SignUpPageView signUpPageView;
     private RecommendViewModel recommendViewModel;
     private RecommendController recommendController;
     private RecommendQuestDataAccess recommendDataAccess;
@@ -130,7 +156,7 @@ public class AppBuilder {
                 userQuestDataAccess, sideQuestDataAccess::getQuestById,
                 new AcceptQuestPresenter(acceptQuestViewModel), Clock.systemDefaultZone());
         AcceptQuestController acceptQuestController =
-                new AcceptQuestController(acceptQuestInteractor, () -> GUEST_USERNAME);
+                new AcceptQuestController(acceptQuestInteractor, this::currentUsername);
 
         mapView = new MapView(viewModel, findNearbyQuestsController,
                 acceptQuestViewModel, acceptQuestController);
@@ -146,7 +172,7 @@ public class AppBuilder {
     public AppBuilder addRecommendUseCase() {
         recommendViewModel = new RecommendViewModel();
         // Sample quests for now; switch to the file-based storage together with the map.
-        recommendDataAccess = new RecommendQuestDataAccess(sampleQuests::getAllQuests);
+        recommendDataAccess = new RecommendQuestDataAccess(sideQuestDataAccess::getAllQuests);
         RecommendPresenter presenter = new RecommendPresenter(recommendViewModel, viewManagerModel);
         recommendController = new RecommendController(
                 new RecommendInteractor(recommendDataAccess, presenter));
@@ -159,6 +185,88 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the Login and Sign Up pages (Use Cases 1.1 and 1.2). The app then opens on Log In,
+     * and the rest of the app only shows up after logging in.
+     *
+     * @return this builder
+     */
+    public AppBuilder addAccountPages() {
+        userDataAccess = new FileUserDataAccessObject(USERS_CSV);
+        LoginViewModel loginViewModel = new LoginViewModel();
+        SignUpViewModel signUpViewModel = new SignUpViewModel();
+
+        LoginPresenter loginPresenter =
+                new LoginPresenter(loginViewModel, accountViewManagerModel, LOGGED_IN_VIEW);
+        loginPageView = new LoginPageView(loginViewModel,
+                new LoginController(new LoginInteractor(userDataAccess, loginPresenter)));
+
+        SignUpPresenter signUpPresenter =
+                new SignUpPresenter(signUpViewModel, loginViewModel, accountViewManagerModel);
+        signUpPageView = new SignUpPageView(signUpViewModel,
+                new SignUpController(new SignupInteractor(userDataAccess, signUpPresenter)));
+
+        loginPageView.setOnGoToSignUp(() -> showAccountPage(SignUpViewModel.VIEW_NAME));
+        signUpPageView.setOnGoToLogIn(() -> showAccountPage(LoginViewModel.VIEW_NAME));
+        return this;
+    }
+
+    /** The logged in user's name, or the guest name if the Login page isn't used. */
+    private String currentUsername() {
+        if (userDataAccess == null || userDataAccess.getCurrentUsername() == null) {
+            return GUEST_USERNAME;
+        }
+        return userDataAccess.getCurrentUsername();
+    }
+
+    private void showAccountPage(String viewName) {
+        accountViewManagerModel.setActiveView(viewName);
+        accountViewManagerModel.firePropertyChanged();
+    }
+
+    /**
+     * Set Login and Sign Up page in one window, and switches between them
+     * whenever a presenter changes the active page.
+     */
+    private JPanel withAccountPages(JPanel loggedInApp) {
+        CardLayout layout = new CardLayout();
+        JPanel root = new JPanel(layout);
+        root.add(loginPageView, LoginViewModel.VIEW_NAME);
+        root.add(signUpPageView, SignUpViewModel.VIEW_NAME);
+        root.add(loggedInApp, LOGGED_IN_VIEW);
+        accountViewManagerModel.addPropertyChangeListener(
+                event -> layout.show(root, accountViewManagerModel.getActiveView()));
+        showAccountPage(LoginViewModel.VIEW_NAME);
+        return root;
+    }
+
+    /**
+     * Connects the profile card at the top of Home to View Profile (Use Case 1.3) and
+     * Set Profile Picture (Use Case 1.4). The card loads the user's profile right after logging in.
+     */
+    private void connectProfileCard(HomePageView homePage) {
+        if (userDataAccess == null) {
+            return;   // no Log In page, so there is no user to show
+        }
+        ViewProfileViewModel viewProfileViewModel = new ViewProfileViewModel();
+        SetProfilePictureViewModel setProfilePictureViewModel = new SetProfilePictureViewModel();
+
+        ViewProfileController viewProfileController = new ViewProfileController(
+                new ViewProfileInteractor(userDataAccess, new ViewProfilePresenter(viewProfileViewModel)));
+        SetProfilePictureController setProfilePictureController = new SetProfilePictureController(
+                new SetProfilePictureInteractor(userDataAccess,
+                        new SetProfilePicturePresenter(setProfilePictureViewModel)));
+
+        new ProfileCardBinder(homePage, viewProfileViewModel, setProfilePictureViewModel,
+                setProfilePictureController);
+
+        accountViewManagerModel.addPropertyChangeListener(event -> {
+            if (LOGGED_IN_VIEW.equals(accountViewManagerModel.getActiveView())) {
+                viewProfileController.execute();
+            }
+        });
+    }
+
     /** Enables Home as the startup page. */
     public AppBuilder addHomePage() {
         homePageEnabled = true;
@@ -169,7 +277,10 @@ public class AppBuilder {
         Path directory = Path.of(System.getProperty("user.home"), ".linkedout", "journal");
         JournalEntryInteractor interactor = new JournalEntryInteractor(
                 new JournalEntryStorage(directory), new LanguageToolJournalSpellingGateway());
-        return new JournalPanel(sampleQuests::getAllQuests, new JournalEntryController(interactor), goBack);
+        return new JournalPanel(sideQuestDataAccess::getAllQuests, quest -> {
+            UserQuest progress = userQuestDataAccess.getUserQuest(GUEST_USERNAME, quest.getId());
+            return progress == null ? quest.getProgressLevel() : progress.getStatus().name().replace('_', ' ');
+        }, new JournalEntryController(interactor), goBack);
     }
 
     private JPanel buildHomePages() {
@@ -177,6 +288,7 @@ public class AppBuilder {
         JPanel pages = new JPanel(layout);
         JPanel home = new JPanel(new BorderLayout());
         HomePageView homePage = createHomePage();
+        connectProfileCard(homePage);
         home.add(homePage, BorderLayout.CENTER);
         NavigationBar navigation = new NavigationBar(tab -> {
             if (tab == Tab.MAP && mapView != null) {
@@ -196,7 +308,12 @@ public class AppBuilder {
         }
         if (journalEnabled) {
             JournalPanel journal = createJournal(showHome);
-            journal.showJournal();
+            journal.addComponentListener(new ComponentAdapter() {
+                @Override
+                public void componentShown(ComponentEvent event) {
+                    journal.showJournal();
+                }
+            });
             pages.add(journal, Tab.JOURNAL.name());
         } else {
             pages.add(unavailablePage("Journal", showHome), Tab.JOURNAL.name());
@@ -324,6 +441,9 @@ public class AppBuilder {
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         if (homePageEnabled || (journalEnabled && mapView != null)) {
             JPanel pages = homePageEnabled ? buildHomePages() : buildPages();
+            if (loginPageView != null) {
+                pages = withAccountPages(pages);
+            }
             pages.setPreferredSize(new Dimension(JournalStyle.WIDTH, JournalStyle.HEIGHT));
             frame.setContentPane(pages);
         } else if (mapView != null) {
