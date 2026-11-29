@@ -24,6 +24,7 @@ public class DashboardView extends JPanel implements DashboardViewModelListener 
     private final JButton addItemButton = new JButton("Add Item");
     private Consumer<DashboardState.PantryRow> openEditItemDialog;
     private BiConsumer<String, EventType> markItemAction;
+    private Consumer<String> deleteItemAction;
 
     public DashboardView(DashboardViewModel dashboardViewModel) {
         this.dashboardViewModel = dashboardViewModel;
@@ -63,6 +64,16 @@ public class DashboardView extends JPanel implements DashboardViewModelListener 
     public void showMarkItemError(String errorMessage) {
         JOptionPane.showMessageDialog(
                 this, errorMessage, "Could Not Update Pantry", JOptionPane.ERROR_MESSAGE);
+    }
+
+    public void setDeleteItemAction(Consumer<String> deleteItemAction) {
+        this.deleteItemAction = deleteItemAction;
+        stateChanged();
+    }
+
+    public void showDeleteItemError(String errorMessage) {
+        JOptionPane.showMessageDialog(
+                this, errorMessage, "Could Not Delete Item", JOptionPane.ERROR_MESSAGE);
     }
 
     @Override
@@ -108,7 +119,15 @@ public class DashboardView extends JPanel implements DashboardViewModelListener 
         actions.add(editButton);
         actions.add(createMarkItemButton("Used", row.getItemId(), EventType.USED));
         actions.add(createMarkItemButton("Discarded", row.getItemId(), EventType.DISCARDED));
-        actions.add(createDisabledButton("Delete"));
+        final JButton deleteButton = new JButton("Delete");
+        final Consumer<String> deleteAction = deleteItemAction;
+        deleteButton.setEnabled(deleteAction != null);
+
+        if (deleteAction != null) {
+            deleteButton.addActionListener(event -> deleteAction.accept(row.getItemId()));
+        }
+
+        actions.add(deleteButton);
         card.add(actions, BorderLayout.SOUTH);
 
         return card;
@@ -123,12 +142,6 @@ public class DashboardView extends JPanel implements DashboardViewModelListener 
             button.addActionListener(event -> action.accept(itemId, eventType));
         }
 
-        return button;
-    }
-
-    private JButton createDisabledButton(String label) {
-        final JButton button = new JButton(label);
-        button.setEnabled(false);
         return button;
     }
 }
