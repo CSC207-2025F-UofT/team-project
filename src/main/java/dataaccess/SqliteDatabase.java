@@ -181,6 +181,7 @@ public final class SqliteDatabase implements AutoCloseable {
       throws SQLException {
     int version;
     try (ResultSet rows = statement.executeQuery("PRAGMA user_version")) {
+      rows.next();
       version = rows.getInt(1);
     }
     if (version != 0 && version != SCHEMA_VERSION) {

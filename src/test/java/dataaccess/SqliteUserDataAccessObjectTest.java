@@ -179,6 +179,7 @@ class SqliteUserDataAccessObjectTest {
     return database.read(connection -> {
       try (Statement statement = connection.createStatement();
           ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM " + tableAndCondition)) {
+        rows.next();
         return rows.getLong(1);
       }
     });
