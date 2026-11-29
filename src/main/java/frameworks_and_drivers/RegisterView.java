@@ -63,12 +63,28 @@ public class RegisterView extends JPanel implements RegisterViewModelListener {
         });
     }
 
+    private void clearFields(){
+        emailField.setText("");
+        usernameField.setText("");
+        passwordField.setText("");
+        confirmPasswordField.setText("");
+    }
+
     @Override
     public void stateChanged(){
         RegisterState registerState = registerViewModel.getState();
-        if(!registerState.getErrorMessage().isBlank()) {
-            JOptionPane.showMessageDialog(this, registerState.getErrorMessage());
-            System.out.println(registerState.getErrorMessage());
+        RegisterState.RegisterViewActions action = registerState.getAction();
+        registerState.setAction(RegisterState.RegisterViewActions.NONE);
+
+        switch(action){
+            case CLEAR_FIELDS:
+                clearFields();
+                break;
+            case MESSAGE:
+                JOptionPane.showMessageDialog(this, registerState.getErrorMessage());
+                break;
+            case NONE:
+                break;
         }
     }
 

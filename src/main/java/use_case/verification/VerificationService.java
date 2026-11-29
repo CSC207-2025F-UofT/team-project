@@ -28,5 +28,7 @@ public class VerificationService {
         return this.code.equals(code);
     }
 
-
+    public void resetCode(){
+        this.code = generateCode();
+    }
 }

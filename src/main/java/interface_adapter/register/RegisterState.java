@@ -6,9 +6,21 @@ public class RegisterState {
     private String email = "";
     private String errorMessage = "";
 
+    public enum RegisterViewActions {
+        CLEAR_FIELDS,
+        MESSAGE,
+        NONE
+    };
+
+    private RegisterViewActions action = RegisterViewActions.NONE;
+
     public RegisterState(){}
 
     // Getters
+    public RegisterState.RegisterViewActions getAction() {
+        return action;
+    }
+
     public String getEmail(){
         return email;
     }
@@ -26,6 +38,10 @@ public class RegisterState {
     }
 
     // Setters
+    public void setAction(RegisterViewActions action){
+        this.action = action;
+    }
+
     public void setUsername(String username){
         this.username = username;
     }

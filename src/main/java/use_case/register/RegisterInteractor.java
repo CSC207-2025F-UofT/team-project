@@ -1,51 +1,65 @@
 package use_case.register;
 
+import use_case.password_hasher.PasswordHasher;
 import use_case.verification.VerificationService;
 
 public class RegisterInteractor implements RegisterInputBoundary{
 
-    private final RegisterOutputBoundary presenter;
+    private final RegisterOutputBoundary registerPresenter;
     private final VerificationService verificationService;
+    private final PendingRegistration pendingRegistration;
+    private final PasswordHasher passwordHasher;
 
-    public RegisterInteractor(RegisterOutputBoundary presenter, VerificationService verificationService) {
-        this.presenter = presenter;
+    public RegisterInteractor(RegisterOutputBoundary registerPresenter, VerificationService verificationService,
+                              PendingRegistration pendingRegistration, PasswordHasher passwordHasher) {
+        this.registerPresenter = registerPresenter;
         this.verificationService = verificationService;
+        this.pendingRegistration = pendingRegistration;
+        this.passwordHasher = passwordHasher;
     }
 
     public void execute(RegisterInputData registerInputData) {
         if(registerInputData.getUsername().isBlank() || registerInputData.getPassword().isBlank() ||
                 registerInputData.getEmail().isBlank() || registerInputData.getConfirmPassword().isBlank()){
-            presenter.prepareFailView("Fields cannot be empty. Please fill in the empty boxes.");
+            registerPresenter.prepareFailView(new RegisterOutputData("Fields cannot be empty. Please fill in the empty boxes."));
             return;
         }
 
         if(!emailValid(registerInputData.getEmail())){
-            presenter.prepareFailView("Invalid email address. Please ensure you entered a valid email.");
+            registerPresenter.prepareFailView(new RegisterOutputData("Invalid email address. Please ensure you entered a valid email."));
             return;
         }
 
         if(emailExists(registerInputData.getEmail())){
-            presenter.prepareFailView("A user with this email already exists. Please log in. " +
-                    "Reset your password if you forgot it.");
+            registerPresenter.prepareFailView(new RegisterOutputData("A user with this email already exists. Please log in. " +
+                    "Reset your password if you forgot it."));
             return;
         }
         if(userExists(registerInputData.getUsername())){
-            presenter.prepareFailView("Username already exists. Please choose a different username.");
+            registerPresenter.prepareFailView(new RegisterOutputData("Username already exists. Please choose a different username."));
             return;
         }
 
         if(!passwordValid(registerInputData.getPassword())){
-            presenter.prepareFailView("Password must be at least 8 characters long.");
+            registerPresenter.prepareFailView(new RegisterOutputData("Password must be at least 8 characters long."));
             return;
         }
 
         if(!passwordMatches(registerInputData.getPassword(), registerInputData.getConfirmPassword())){
-            presenter.prepareFailView("Passwords do not match.");
+            registerPresenter.prepareFailView(new RegisterOutputData("Passwords do not match."));
             return;
         }
 
-        verificationService.sendCode(registerInputData.getEmail());
-        presenter.prepareSuccessView();
+        try {
+            verificationService.sendCode(registerInputData.getEmail());
+            String salt = passwordHasher.generateSalt();
+            String passwordHash = passwordHasher.hash(registerInputData.getPassword(), salt);
+            pendingRegistration.setData(registerInputData.getEmail(), registerInputData.getUsername(), salt, passwordHash);
+            registerPresenter.prepareSuccessView();
+        }
+        catch(IllegalStateException e){
+            registerPresenter.prepareFailView(new RegisterOutputData("An unexpected error has occurred. Please try again."));
+        }
     }
 
     private boolean userExists(String username){
@@ -81,5 +95,7 @@ public class RegisterInteractor implements RegisterInputBoundary{
         return true;
     }
 
-    public void switchToLoginView(){}
+    public void switchToLoginView(){
+        registerPresenter.switchToLoginView();
+    }
 }

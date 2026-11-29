@@ -22,4 +22,5 @@ public class RegisterViewModel {
     public RegisterState getState(){
         return this.state;
     }
+
 }

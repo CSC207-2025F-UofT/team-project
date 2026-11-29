@@ -16,6 +16,10 @@ public class LoginPresenter implements LoginOutputBoundary {
     }
 
     public void switchToRegisterView(){
+        LoginState loginState = loginViewModel.getState();
+        loginState.setAction(LoginState.LoginViewActions.CLEAR_FIELDS);
+        loginViewModel.notifyStateChanged();
+
         viewManagerModel.setState(registerViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
         loginViewModel.resetState();

@@ -5,6 +5,19 @@ public class LoginState {
     private String password = "";
     private String errorMessage = "";
 
+    public enum LoginViewActions{
+            CLEAR_FIELDS,
+            MESSAGE,
+            NONE
+    };
+
+    private LoginViewActions action = LoginViewActions.NONE;
+
+    //Getters
+    public LoginViewActions getAction(){
+        return action;
+    }
+
     public String getUsername() {
         return username;
     }
@@ -15,6 +28,11 @@ public class LoginState {
 
     public String getErrorMessage(){
         return errorMessage;
+    }
+
+    //Setters
+    public void setAction(LoginViewActions action){
+        this.action = action;
     }
 
     public void setUsername(String username){

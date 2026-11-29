@@ -28,7 +28,7 @@ public class LoginView extends JPanel implements LoginViewModelListener {
 
         final JLabel title = new JLabel("Login Screen");
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
-        title.setBorder(BorderFactory.createEmptyBorder(100, 0, 200, 0));
+        title.setBorder(BorderFactory.createEmptyBorder(150, 0, 150, 0));
         this.add(title);
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -40,9 +40,12 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         buttons.add(forgotPasswordButton);
         this.add(buttons);
 
+
         JPanel register = new JPanel();
         register.add(new JLabel("New User? "));
         register.add(this.registerButton);
+
+        this.add(Box.createVerticalStrut(70));
         this.add(register);
 
         Component[] components = this.getComponents();
@@ -65,8 +68,27 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         this.loginController = loginController;
     }
 
+
+    private void clearFields() {
+        this.usernameField.setText("");
+        this.passwordField.setText("");
+    }
+
     @Override
     public void stateChanged(){
         LoginState loginState = this.loginViewModel.getState();
+        LoginState.LoginViewActions action = loginState.getAction();
+        loginState.setAction(LoginState.LoginViewActions.NONE);
+
+        switch (action){
+            case CLEAR_FIELDS:
+                clearFields();
+                break;
+            case MESSAGE:
+                JOptionPane.showMessageDialog(this, loginState.getErrorMessage());
+                break;
+            case NONE:
+                break;
+        }
     }
 }

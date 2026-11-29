@@ -2,6 +2,8 @@ package app;
 
 import frameworks_and_drivers.*;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.confirm_email.ConfirmEmailController;
+import interface_adapter.confirm_email.ConfirmEmailPresenter;
 import interface_adapter.confirm_email.ConfirmEmailViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.register.RegisterPresenter;
@@ -11,8 +13,13 @@ import interface_adapter.register.RegisterController;
 import interface_adapter.register.RegisterPresenter;
 import interface_adapter.login.LoginPresenter;
 
+import use_case.confirm_email.ConfirmEmailInputBoundary;
+import use_case.confirm_email.ConfirmEmailInteractor;
+import use_case.confirm_email.ConfirmEmailOutputBoundary;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
+import use_case.password_hasher.PasswordHasher;
+import use_case.register.PendingRegistration;
 import use_case.register.RegisterInputBoundary;
 import use_case.register.RegisterInteractor;
 import use_case.register.RegisterOutputBoundary;
@@ -31,6 +38,8 @@ public class AppBuilder{
     ViewManager viewManager = new ViewManager(mainPanel, cardLayout, viewManagerModel);
 
     private VerificationService verificationService = new VerificationService(new MailjetEmailSender());
+    private PendingRegistration pendingRegistration = new PendingRegistration();
+    private PasswordHasher passwordHasher = new PBKDF2PasswordHasher();
 
     private LoginView loginView;
     private LoginViewModel loginViewModel;
@@ -76,14 +85,20 @@ public class AppBuilder{
     }
 
     public AppBuilder addRegisterUseCase(){
-        final RegisterOutputBoundary registerPresenter = new RegisterPresenter(registerViewModel);
-        final RegisterInputBoundary registerInteractor = new RegisterInteractor(registerPresenter, verificationService);
+        final RegisterOutputBoundary registerPresenter = new RegisterPresenter(registerViewModel, viewManagerModel);
+        final RegisterInputBoundary registerInteractor = new RegisterInteractor(registerPresenter, verificationService,
+                pendingRegistration, passwordHasher);
         RegisterController registerController = new RegisterController(registerInteractor);
         registerView.setRegisterController(registerController);
         return this;
     }
 
     public AppBuilder addConfirmEmailUseCase(){
+        final ConfirmEmailOutputBoundary confirmEmailPresenter = new ConfirmEmailPresenter(confirmEmailViewModel);
+        final ConfirmEmailInputBoundary confirmEmailInteractor = new ConfirmEmailInteractor(confirmEmailPresenter,
+                verificationService, pendingRegistration);
+        ConfirmEmailController confirmEmailController = new ConfirmEmailController(confirmEmailInteractor);
+        confirmEmailView.setConfirmEmailController(confirmEmailController);
         return this;
     }
 

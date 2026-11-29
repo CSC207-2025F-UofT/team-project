@@ -5,15 +5,15 @@ import java.util.List;
 
 public class ConfirmEmailViewModel {
 
-    public String VIEW_NAME = "confirm email";
+    public final static String VIEW_NAME = "confirm email";
     private final List<ConfirmEmailViewModelListener> listeners = new ArrayList<>();
     private String errorMessage = "";
 
-    public void setErrorMessage(String errorMessage){
+    public void setMessage(String errorMessage){
         this.errorMessage = errorMessage;
     }
 
-    public String getErrorMessage(){
+    public String getMessage(){
         return errorMessage;
     }
 
