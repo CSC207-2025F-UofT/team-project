@@ -91,6 +91,31 @@ class ScaleTest {
   }
 
   @Test
+  void takingItOffClearsTheTare() {
+    beakerWithTubeOnScale();
+    scale.tare(bench);                                           // A4
+    scale.remove();
+    scale.place("beaker-1");
+    assertEquals(36.0, scale.reading(bench), TOLERANCE);         // not 0: the tare is gone
+  }
+
+  @Test
+  void somethingElseOnTheScaleClearsTheTare() {
+    beakerWithTubeOnScale();
+    scale.tare(bench);                                           // A4
+    scale.place("conical-1");                                    // swapped without lifting off
+    assertEquals(6.0, scale.reading(bench), TOLERANCE);
+  }
+
+  @Test
+  void movingTheSameVesselKeepsTheTare() {
+    beakerWithTubeOnScale();
+    scale.tare(bench);
+    scale.place("beaker-1");                                     // nudged, still on the scale
+    assertEquals(0.0, scale.reading(bench), TOLERANCE);
+  }
+
+  @Test
   void neverShowsMinusZero() {
     beakerWithTubeOnScale();
     new UnknownSample('A', ApiType.ASPIRIN).addTo(tube.getMixture(), 0.1);

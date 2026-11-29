@@ -28,23 +28,45 @@ class WeighStepTest {
     assertFalse(step.isComplete(lab));
   }
 
+  /** The glass dropped on the scale (what MoveItem does: place it, then record the move). */
+  private void weigh() {
+    scale.place("watch_glass-1");
+    lab.record(Action.move("watch_glass-1", "scale-1"));
+  }
+
   @Test
   void theEmptyWatchGlassOnTheScaleIsComplete() {
-    scale.place("watch_glass-1");
+    weigh();
     assertTrue(step.isComplete(lab));
   }
 
   @Test
   void itsMassIsRecorded() {
-    scale.place("watch_glass-1");
-    step.isComplete(lab);
+    weigh();
     assertEquals(20.0, lab.getRecord().getWatchGlassMassG(), 1e-9);   // B6 uses this
   }
 
   @Test
+  void checkingTheStepDoesNotWriteAnything() {
+    scale.place("watch_glass-1");                          // no action recorded yet
+    assertFalse(step.isComplete(lab));
+    assertEquals(0, lab.getRecord().getWatchGlassMassG(), 1e-9);
+  }
+
+  @Test
+  void takingTheGlassOffKeepsItsMass() {
+    weigh();
+    scale.remove();
+    lab.record(Action.move("watch_glass-1", null));
+    assertTrue(step.isComplete(lab));
+    assertEquals(20.0, lab.getRecord().getWatchGlassMassG(), 1e-9);
+  }
+
+  @Test
   void taredWithTheGlassOnItIsIncomplete() {
-    scale.place("watch_glass-1");
+    weigh();
     scale.tare(lab.getBench());                            // reads 0.000: not its mass
+    lab.record(new Action(ActionKind.USE, "scale-1", null, 0, Operation.TARE, ""));
     assertFalse(step.isComplete(lab));
     assertEquals(0, lab.getRecord().getWatchGlassMassG(), 1e-9);
   }
@@ -73,6 +95,8 @@ class WeighStepTest {
     a4Scale.place("beaker-1");
     a4Scale.tare(a4.getBench());
     a4.getUnknown().addTo(conical.getMixture(), 0.200);    // the scoops
+    a4.record(new Action(ActionKind.MOVE_LIQUID, "unknown_vial-1", "conical_tube-1", 0.200,
+        null, ""));                                         // what TransferContents records
     assertTrue(start.isComplete(a4));
     assertEquals(0.200, a4.getRecord().getStartMassG(), 1e-9);
   }

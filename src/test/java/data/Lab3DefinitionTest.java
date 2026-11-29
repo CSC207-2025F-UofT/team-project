@@ -2,11 +2,13 @@ package data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import entity.AcidBaseRule;
 import entity.Action;
 import entity.ActionKind;
+import entity.AmountRule;
 import entity.ApiType;
 import entity.Bench;
 import entity.BuchnerFunnel;
@@ -144,12 +146,36 @@ class Lab3DefinitionTest {
   }
 
   @Test
+  void a3TooMuchEtherInTheEtherCylinderIsFlagged() {
+    Lab lab = at(A3);
+    Vessel[] both = cylinders(lab, 6, 8);                       // 8 mL of ether
+    Action pour = new Action(ActionKind.MOVE_LIQUID, "pipette-1", both[1].getId(), 2, null, "");
+    assertEquals("That's too much: 8.0 mL, and the most is 7.0 mL. Undo and add less.",
+        new AmountRule().check(lab, pour));
+  }
+
+  @Test
+  void a3AboutSixMlOfEtherIsNotFlagged() {
+    Lab lab = at(A3);
+    Vessel[] both = cylinders(lab, 6, 6);
+    Action pour = new Action(ActionKind.MOVE_LIQUID, "pipette-1", both[1].getId(), 2, null, "");
+    assertNull(new AmountRule().check(lab, pour));
+  }
+
+  @Test
   void a3FillingFromTheBottleBelongsToA3() {
     LabStep a3 = Lab3Definition.steps().get(A3);
     assertTrue(a3.expects(new Action(ActionKind.ADD, "water_bottle-1", "cylinder-1", 6, null,
         "")));
     assertTrue(a3.expects(new Action(ActionKind.USE, "cylinder-2", null, 0, Operation.COVER,
         "")));
+  }
+
+  /** A spatula scoop of the unknown into the tube (what TransferContents does and records). */
+  private static void scoop(Lab lab, Vessel conical, double grams) {
+    lab.getUnknown().addTo(conical.getMixture(), grams);
+    lab.record(new Action(ActionKind.MOVE_LIQUID, "unknown_vial-1", conical.getId(), grams,
+        null, ""));
   }
 
   @Test
@@ -161,9 +187,9 @@ class Lab3DefinitionTest {
     beaker.hold(conical.getId());
     scale.place(beaker.getId());
     scale.tare(lab.getBench());
-    lab.getUnknown().addTo(conical.getMixture(), 0.150);
+    scoop(lab, conical, 0.150);
     assertEquals(StepStatus.INCOMPLETE, lab.status());           // not enough yet
-    lab.getUnknown().addTo(conical.getMixture(), 0.050);
+    scoop(lab, conical, 0.050);
     assertEquals(StepStatus.COMPLETE, lab.status());
     assertEquals(0.200, lab.getRecord().getStartMassG(), 1e-9);
   }
@@ -176,7 +202,7 @@ class Lab3DefinitionTest {
     Vessel conical = (Vessel) take(lab, "conical_tube");
     beaker.hold(conical.getId());
     scale.place(beaker.getId());
-    lab.getUnknown().addTo(conical.getMixture(), 0.200);        // reads 36.200 g
+    scoop(lab, conical, 0.200);                                  // reads 36.200 g
     assertEquals(StepStatus.INCOMPLETE, lab.status());
   }
 
@@ -551,9 +577,10 @@ class Lab3DefinitionTest {
     lab.advanceTime(lab.currentStep().waitMinutes(lab));
   }
 
-  /** The empty watch glass onto the scale (what MoveItem's drop does). */
+  /** The empty watch glass onto the scale (what MoveItem's drop does: place, then record). */
   private static void weighTheWatchGlass(Lab lab) {
     ((Scale) lab.getBench().getItem("scale-1")).place("watch_glass-1");
+    lab.record(Action.move("watch_glass-1", "scale-1"));
   }
 
   @Test
@@ -574,6 +601,17 @@ class Lab3DefinitionTest {
   }
 
   @Test
+  void b5IsDoneIfTheGlassLeavesTheScaleBeforeTheDryingEnds() {
+    Lab lab = atB5();
+    weighTheWatchGlass(lab);
+    ((Scale) lab.getBench().getItem("scale-1")).remove();       // the glass comes off again
+    lab.record(Action.move("watch_glass-1", null));
+    dryIt(lab);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    assertEquals(20.0, lab.getRecord().getWatchGlassMassG(), 1e-9);
+  }
+
+  @Test
   void b5IsNotDoneWithoutDrying() {
     Lab lab = atB5();
     weighTheWatchGlass(lab);
@@ -585,6 +623,23 @@ class Lab3DefinitionTest {
     Lab lab = atB5();
     dryIt(lab);
     assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void b5WorksOnTheScaleThatWasTaredInA4() {
+    Lab lab = atB5();
+    Scale scale = (Scale) lab.getBench().getItem("scale-1");
+    Vessel beaker = (Vessel) take(lab, "beaker");
+    Vessel conical = (Vessel) take(lab, "conical_tube");
+    beaker.hold(conical.getId());
+    scale.place(beaker.getId());
+    scale.tare(lab.getBench());                                  // A4: 36 g tared away
+    scale.remove();                                              // the beaker comes off
+
+    dryIt(lab);
+    weighTheWatchGlass(lab);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    assertEquals(20.0, lab.getRecord().getWatchGlassMassG(), 1e-9);
   }
 
   @Test
