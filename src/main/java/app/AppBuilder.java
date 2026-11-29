@@ -7,6 +7,8 @@ import interface_adapter.ViewNames;
 import interface_adapter.add_clothing.AddClothingController;
 import interface_adapter.add_clothing.AddClothingPresenter;
 import interface_adapter.add_clothing.AddClothingViewModel;
+import interface_adapter.welcome.WelcomeController;
+import interface_adapter.welcome.WelcomeViewModel;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
@@ -31,17 +33,17 @@ public class AppBuilder {
         new ViewManager(cardPanel, cardLayout, viewManagerModel);
     }
 
-    // welcome screen
-//    private WelcomeViewModel welcomeViewModel;
-//    private WelcomeView welcomeView;
-//    public AppBuilder addWelcomeView() {
-//        welcomeViewModel = new WelcomeViewModel();
-//        welcomeView = new WelcomeView(welcomeViewModel);
-//        welcomeView.setWelcomeController(new WelcomeController(viewManagerModel));
-//        cardPanel.add(welcomeView, welcomeView.getViewName());
-//        return this;
-//    }
-    // Ginni: add clothing
+//     welcome screen
+    private WelcomeViewModel welcomeViewModel;
+    private WelcomeView welcomeView;
+    public AppBuilder addWelcomeView() {
+        welcomeViewModel = new WelcomeViewModel();
+        welcomeView = new WelcomeView(welcomeViewModel);
+        welcomeView.setWelcomeController(new WelcomeController(viewManagerModel));
+        cardPanel.add(welcomeView, welcomeView.getViewName());
+        return this;
+    }
+    // ginni: add clothing
     private AddClothingViewModel addClothingViewModel;
     private AddClothingView addClothingView;
     public AppBuilder addAddClothingView() {
