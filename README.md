@@ -96,7 +96,7 @@ Group 03 - BA2200
 - When selecting or sorting by due date, the task with the closest due date is selected or sorted first.
 - When selecting or sorting by difficulty, the hardest task is selected or sorted first.
 - When selecting or sorting by hours per day, the task with the largest number of hours is selected or sorted first.
-- Whenever there is a tie, sort by due date next. If there is still a tie, sort by task name.
+- Whenever there is a tie, sort by due date next. If there is still a tie, sort by task title.
 - The rule of "Decrease the sorting ranking by one", if applied, is applied at the very end, after the above rules are applied.
 #### For both display methods:
 - The overdue tasks would ***ALWAYS*** be displayed at the top, in addition to the selected tasks.
@@ -171,7 +171,7 @@ As a student, I want to view my tasks in deadline order and receive warnings whe
 2. The system can sort tasks by due date, with the closest deadline listed first.
 3. The system can identify overdue tasks that remain incomplete.
 4. The system can always display overdue tasks at the top.
-5. The system can apply the task-name tie-breaker when deadlines are equal.
+5. The system can apply the task-title tie-breaker when deadlines are equal.
 6. The system can integrate the Nager.Date Public Holiday API to detect deadlines falling on public holidays.
 7. Externally, the system should display overdue warnings and any applicable public-holiday warnings to the tasks listed in the Monitoring View.
 8. Whenever the Monitoring View is opened/reopened, it should use the latest state to select and sort the tasks, and display them. 
@@ -195,7 +195,7 @@ As a student, I want to be able to have a suggested prioritization of today's ta
   - The user would be able to choose this selection and sorting algorithm in the Monitoring View and display the tasks selected and sorted using this algorithm.
   - Externally, the system would display the suggested daily workload per day.
   - For the task due tomorrow, instead of displaying the suggested daily workload, it would display the text "URGENT".
-7. The system would break ranking ties using the deadlines, i.e., whichever has the earlier deadline would be ranked higher, followed by task name.
+7. The system would break ranking ties using the deadlines, i.e., whichever has the earlier deadline would be ranked higher, followed by task title.
 8. The system would always select every overdue task above the three selected tasks, without counting overdue tasks toward the limit of three.
   - The overdue tasks would be handled and displayed by User Story 3. This criterion is to clarify that the selection and sorting of the tasks should ***NOT*** include these overdue tasks.
 9. The system would display suggested daily workload per task in hours per day, overdue warnings, and any applicable public-holiday warnings.
