@@ -1,0 +1,17 @@
+package entity;
+
+import java.util.Comparator;
+
+public class StudentTaskSortingStrategyFactory {
+  public StudentTaskSortingStrategyFactory() {
+  }
+
+  public Comparator<StudentTask> createStrategy(SortingStrategy strategy) {
+    switch (strategy) {
+      case BY_DUE_DATE:
+        return new SortingByDueDateStrategy();
+      default:
+        throw new UnsupportedOperationException("Not implemented yet");
+    }
+  }
+}

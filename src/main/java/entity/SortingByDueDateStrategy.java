@@ -4,6 +4,9 @@ import java.util.Comparator;
 
 public class SortingByDueDateStrategy implements Comparator<StudentTask> {
 
+  SortingByDueDateStrategy(){
+  }
+
   @Override
   public int compare(StudentTask first, StudentTask second) {
     int deadlineComparison = first.getDeadline().compareTo(second.getDeadline());
