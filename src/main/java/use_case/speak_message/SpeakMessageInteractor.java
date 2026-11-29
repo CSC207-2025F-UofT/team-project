@@ -2,10 +2,12 @@ package use_case.speak_message;
 
 import entity.CommunicationDraft;
 import entity.CommunicationMessage;
-
+import entity.Pictogram;
+import entity.WordType;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Objects;
+import java.util.List;
 
 /**
  * UC3 - Speak a Message.
@@ -52,8 +54,32 @@ public class SpeakMessageInteractor implements SpeakMessageInputBoundary {
             return;
         }
 
-        CommunicationMessage message = draft.buildMessage(LocalDateTime.now(clock));
+        CommunicationMessage message =
+                draft.buildMessage(LocalDateTime.now(clock));
 
+        speakAndRecord(message, true);
+    }
+
+    @Override
+    public void speakCore(CoreAction action) {
+        Objects.requireNonNull(action, "action cannot be null");
+
+        Pictogram pictogram = new Pictogram(
+                action.getId(),
+                action.getLabel(),
+                "core/" + action.name(),
+                WordType.ACTION);
+
+        CommunicationMessage message = new CommunicationMessage(
+                List.of(pictogram),
+                action.getText(),
+                LocalDateTime.now(clock));
+
+        speakAndRecord(message, false);
+    }
+
+    private void speakAndRecord(CommunicationMessage message,
+                                boolean clearDraft) {
         try {
             speech.speak(message.getText());
         } catch (SpeechException exception) {
@@ -61,8 +87,9 @@ public class SpeakMessageInteractor implements SpeakMessageInputBoundary {
             return;
         }
 
-        // The message has been said, so the draft is finished.
-        draft.clear();
+        if (clearDraft) {
+            draft.clear();
+        }
 
         try {
             dataAccess.saveMessage(message);
@@ -71,6 +98,7 @@ public class SpeakMessageInteractor implements SpeakMessageInputBoundary {
             return;
         }
 
-        presenter.prepareSuccessView(new SpeakMessageOutputData(message.getText()));
+        presenter.prepareSuccessView(
+                new SpeakMessageOutputData(message.getText()));
     }
 }

@@ -3,6 +3,7 @@ package app;
 import data_access.ArasaacDataAccessObject;
 import data_access.JsonProfileDataAccessObject;
 import data_access.StarterThingsDataAccessObject;
+import data_access.SystemTextToSpeech;
 import entity.ChildProfile;
 import entity.CommunicationBoard;
 import entity.CommunicationDraft;
@@ -24,12 +25,16 @@ import interface_adapter.view_history.ViewHistoryViewModel;
 import interface_adapter.caregiver_pin.PinController;
 import interface_adapter.caregiver_pin.PinPresenter;
 import interface_adapter.caregiver_pin.PinViewModel;
+import interface_adapter.speak_message.SpeakMessageController;
+import interface_adapter.speak_message.SpeakMessagePresenter;
+import interface_adapter.speak_message.SpeakMessageViewModel;
 import use_case.caregiver_pin.PinInteractor;
 import use_case.communicate_request.CommunicateRequestInteractor;
 import use_case.customize_board.CustomizeBoardInteractor;
 import use_case.customize_board.PictogramSearchException;
 import use_case.suggest_things.SuggestThingsInteractor;
 import use_case.view_history.ViewHistoryInteractor;
+import use_case.speak_message.SpeakMessageInteractor;
 import view.*;
 
 import javax.swing.JOptionPane;
@@ -88,12 +93,25 @@ public class Main {
     }
 
     private static void addCommunicateRequestUseCase(
-            AppFrame frame, JsonProfileDataAccessObject dataAccess, CommunicationDraft draft) {
+            AppFrame frame,
+            JsonProfileDataAccessObject dataAccess,
+            CommunicationDraft draft) {
+        // UC1 - Build a Request
         CommunicateRequestViewModel viewModel = new CommunicateRequestViewModel();
         CommunicateRequestPresenter presenter = new CommunicateRequestPresenter(viewModel);
         CommunicateRequestInteractor interactor = new CommunicateRequestInteractor(dataAccess, presenter, draft);
         CommunicateRequestController controller = new CommunicateRequestController(interactor);
-        frame.addScreen(new MainBoardPanel(frame, controller, viewModel), ScreenNames.MAIN);
+        // UC3 - Shared speech and recording
+        SpeakMessageViewModel speechViewModel = new SpeakMessageViewModel();
+        SpeakMessagePresenter speechPresenter = new SpeakMessagePresenter(speechViewModel, SwingUtilities::invokeLater);
+        SpeakMessageInteractor speechInteractor = new SpeakMessageInteractor(dataAccess::saveMessage,
+                new SystemTextToSpeech(), speechPresenter, draft);
+        SpeakMessageController speechController = new SpeakMessageController(speechInteractor, command -> {
+                            Thread worker = new Thread(command, "aacorn-speech");
+                            worker.setDaemon(true);
+                            worker.start();
+                        });
+        frame.addScreen(new MainBoardPanel(frame, controller, viewModel, speechController, speechViewModel), ScreenNames.MAIN);
     }
 
     private static void addViewHistoryUseCase(AppFrame frame, JsonProfileDataAccessObject dataAccess) {

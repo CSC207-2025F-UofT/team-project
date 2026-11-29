@@ -3,6 +3,9 @@ package view;
 import interface_adapter.communicate_request.CommunicateRequestController;
 import interface_adapter.communicate_request.CommunicateRequestState;
 import interface_adapter.communicate_request.CommunicateRequestViewModel;
+import interface_adapter.speak_message.SpeakMessageController;
+import interface_adapter.speak_message.SpeakMessageViewModel;
+import use_case.speak_message.SpeakMessageInputBoundary.CoreAction;
 
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
@@ -15,6 +18,9 @@ import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.Component;
+import java.awt.Font;
+import java.awt.Dimension;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,6 +29,12 @@ public class MainBoardPanel extends JPanel {
     private final Navigator navigator;
     private final CommunicateRequestController controller;
     private final CommunicateRequestViewModel viewModel;
+    private final SpeakMessageController speechController;
+    private final SpeakMessageViewModel speechViewModel;
+    private final JButton caregiverButton = new JButton();
+    private final List<JButton> coreButtons = new ArrayList<>();
+
+    private boolean speaking;
     private final JTextField messageBar = new JTextField();
     private final JLabel status = new JLabel(" ");
     private final JPanel pictogramGrid = new JPanel(new GridLayout(2, 3, 8, 8));
@@ -30,16 +42,30 @@ public class MainBoardPanel extends JPanel {
     private final JButton clearButton = new JButton("Clear");
     private final JButton speakButton = new JButton("Speak");
     private final PictogramIconLoader icons = new PictogramIconLoader();
+
     private List<CommunicateRequestState.PictogramItem> displayedItems;
 
-    public MainBoardPanel(Navigator navigator, CommunicateRequestController controller,
-                          CommunicateRequestViewModel viewModel) {
+    public MainBoardPanel(
+            Navigator navigator,
+            CommunicateRequestController controller,
+            CommunicateRequestViewModel viewModel,
+            SpeakMessageController speechController,
+            SpeakMessageViewModel speechViewModel) {
+
         this.navigator = navigator;
         this.controller = controller;
         this.viewModel = viewModel;
+        this.speechController = speechController;
+        this.speechViewModel = speechViewModel;
+
         buildUi();
-        viewModel.addPropertyChangeListener(event -> render(viewModel.getState()));
-        // Refresh after caregiver edits; retry previously unavailable images on return.
+
+        viewModel.addPropertyChangeListener(
+                event -> render(viewModel.getState()));
+
+        speechViewModel.addPropertyChangeListener(
+                event -> finishSpeech());
+
         addComponentListener(new ComponentAdapter() {
             @Override
             public void componentShown(ComponentEvent event) {
@@ -47,6 +73,7 @@ public class MainBoardPanel extends JPanel {
                 controller.loadBoard();
             }
         });
+
         controller.loadBoard();
     }
 
@@ -60,7 +87,7 @@ public class MainBoardPanel extends JPanel {
 
     private JPanel buildTopPanel() {
         ImageIcon icon = Icons.acorn(40);
-        JButton caregiverButton = new JButton(icon);
+        caregiverButton.setIcon(icon);
         caregiverButton.setName("caregiver");
         if (icon == null) {
             caregiverButton.setText("Caregiver");
@@ -93,7 +120,8 @@ public class MainBoardPanel extends JPanel {
         messageArea.add(messageBlock, BorderLayout.CENTER);
         messageArea.add(editButtons, BorderLayout.SOUTH);
         // UC3 owns speech and recording; this listener remains its integration point.
-        speakButton.addActionListener(event -> System.out.println("TODO UC3: speak completed message"));
+        speakButton.addActionListener(event ->
+                startSpeech(speechController::speak, "Speaking..."));
         JPanel centre = new JPanel(new BorderLayout(8, 8));
         centre.add(messageArea, BorderLayout.NORTH);
         centre.add(pictogramGrid, BorderLayout.CENTER);
@@ -103,13 +131,69 @@ public class MainBoardPanel extends JPanel {
 
     private JPanel buildCoreMessagePanel() {
         JPanel bottom = new JPanel(new GridLayout(1, 3, 8, 8));
-        for (String label : new String[]{"Help", "Stop", "Break"}) {
-            JButton button = new JButton(label);
-            // Preserve the existing core-message integration point.
-            button.addActionListener(event -> System.out.println("TODO core message: " + label));
+
+        for (CoreAction action : CoreAction.values()) {
+            JButton button = new JButton(action.getLabel());
+
+            button.setName("core-" + action.name());
+            button.setFont(button.getFont().deriveFont(Font.BOLD, 22f));
+            button.setPreferredSize(new Dimension(0, 72));
+
+            button.getAccessibleContext().setAccessibleName(
+                    action.getText());
+
+            button.addActionListener(event ->
+                    startSpeech(
+                            () -> speechController.speakCore(action),
+                            action.getText()));
+
+            coreButtons.add(button);
             bottom.add(button);
         }
+
         return bottom;
+    }
+
+    private void startSpeech(Runnable command, String text) {
+        if (speaking) {
+            return;
+        }
+
+        speaking = true;
+        updateControls(viewModel.getState());
+        status.setText(text);
+
+        command.run();
+    }
+
+    private void finishSpeech() {
+        speaking = false;
+
+        // Refresh UC1 because normal speech may have cleared the draft.
+        controller.loadBoard();
+
+        String error = speechViewModel.getState().getErrorMessage();
+        String spoken = speechViewModel.getState().getSpokenText();
+
+        status.setText(error != null ? error : spoken);
+    }
+
+    private void updateControls(CommunicateRequestState state) {
+        boolean editable = !speaking;
+
+        caregiverButton.setEnabled(editable);
+
+        deleteButton.setEnabled(editable && state.hasSelection());
+        clearButton.setEnabled(editable && state.hasSelection());
+        speakButton.setEnabled(editable && state.hasSelection());
+
+        for (JButton button : coreButtons) {
+            button.setEnabled(editable);
+        }
+
+        for (Component component : pictogramGrid.getComponents()) {
+            component.setEnabled(editable);
+        }
     }
 
     private void render(CommunicateRequestState state) {
@@ -121,9 +205,7 @@ public class MainBoardPanel extends JPanel {
             displayedItems = new ArrayList<>(state.getPictograms());
             renderPictograms(displayedItems);
         }
-        deleteButton.setEnabled(state.hasSelection());
-        clearButton.setEnabled(state.hasSelection());
-        speakButton.setEnabled(state.hasSelection());
+        updateControls(state);
     }
 
     private void renderPictograms(List<CommunicateRequestState.PictogramItem> items) {
