@@ -53,7 +53,7 @@ public class SideQuest {
         this.isIndoor = isIndoor;
         this.budget = budget;
         this.expectedTime = expectedTime;
-        this.exp = expFor(expectedTime);
+        this.exp = expFor(expectedTime, questType);
         this.progressLevel = progressLevel;
         this.location = location;
         this.interests = List.copyOf(interests);
@@ -86,7 +86,10 @@ public class SideQuest {
         return exp;
     }
 
-    private static int expFor(String expectedTime) {
+    private static int expFor(String expectedTime, String questType) {
+        if (CUSTOM_QUEST.equals(questType)) {
+            return 20;
+        }
         switch (expectedTime) {
             case "under_10_minutes":
                 return 20;
