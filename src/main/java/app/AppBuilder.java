@@ -72,6 +72,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the Play Quiz view.
+     * @return this builder
+     */
+
     public AppBuilder addCreateQuizView() {
         createQuizView = new CreateQuizView();
 
@@ -84,6 +89,11 @@ public class AppBuilder {
         cardPanel.add(createQuizView, createQuizView.getViewName());
         return this;
     }
+
+    /**
+     * Adds the Create Quiz use case. Call addCreateQuizView() first.
+     * @return this builder
+     */
 
     public AppBuilder addCreateQuizUseCase() {
         CreateQuizOutputBoundary presenter = new CreateQuizPresenter(createQuizView);
