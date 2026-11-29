@@ -18,6 +18,8 @@ public class QuestionInputPresenter implements QuestionInputOutputBoundary {
      * @param outputData the output data
      */
     public void prepareSuccessView(QuestionInputOutputData outputData) {
+        // This is so that the views null check in GameRunningView actually gets logged and stops invalid guesses
+        gameRunningViewModel.getState().setQuestionInputError(null);
         System.out.println("suck");
     }
 
@@ -26,6 +28,7 @@ public class QuestionInputPresenter implements QuestionInputOutputBoundary {
      * @param errorMessage the explanation of the failure
      */
     public void prepareFailView(String errorMessage) {
+        gameRunningViewModel.getState().setQuestionInputError(errorMessage);
         System.out.println("fail");
     }
 }
