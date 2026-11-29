@@ -3,24 +3,31 @@ package data_access;
 import entity.JobPosting;
 import entity.Shortlist;
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import use_case.add_to_shortlist.AddToShortlistDataAccessInterface;
 
-/**
- * File-based persistence for users' shortlisted job postings.
- */
+/** File-based persistence for users' shortlisted job postings. */
 public final class FileShortlistDataAccessObject
     implements AddToShortlistDataAccessInterface {
 
+  private static final ConcurrentMap<Path, Object> PROCESS_LOCKS = new ConcurrentHashMap<>();
+
   private final Path filePath;
+  private final Object processLock;
 
   /**
    * Constructs a file-based shortlist repository.
@@ -28,34 +35,53 @@ public final class FileShortlistDataAccessObject
    * @param filePath the JSON storage file
    */
   public FileShortlistDataAccessObject(Path filePath) {
-    this.filePath = Objects.requireNonNull(filePath).toAbsolutePath();
+    this.filePath = Objects.requireNonNull(filePath).toAbsolutePath().normalize();
+    this.processLock = PROCESS_LOCKS.computeIfAbsent(this.filePath, ignored -> new Object());
   }
 
   @Override
-  public synchronized boolean saveIfAbsent(String userId, JobPosting posting) {
+  public boolean saveIfAbsent(String userId, JobPosting posting) {
     Objects.requireNonNull(posting, "Posting must not be null.");
 
-    JSONObject document = readDocument();
-    Shortlist shortlist = loadShortlist(document, userId);
+    // Coordinate separate DAO instances within this Java process.
+    synchronized (processLock) {
+      try {
+        Files.createDirectories(filePath.getParent());
+        Path lockPath = filePath.resolveSibling(filePath.getFileName() + ".lock");
 
-    if (!shortlist.addPosting(posting)) {
-      return false;
+        // Lock a separate file because the JSON file is atomically replaced.
+        try (FileChannel channel =
+                FileChannel.open(lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+            FileLock lock = channel.lock()) {
+
+          JSONObject document = readDocument();
+          Shortlist shortlist = loadShortlist(document, userId);
+
+          if (!shortlist.addPosting(posting)) {
+            return false;
+          }
+
+          JSONArray postings = new JSONArray();
+          for (JobPosting saved : shortlist.getPostings()) {
+            postings.put(SavedJobPostingJsonMapper.toJson(saved));
+          }
+
+          document.put(userId, postings);
+          writeDocument(document);
+          return true;
+        }
+      } catch (IOException | OverlappingFileLockException | SecurityException exception) {
+        throw new IllegalStateException("Cannot save shortlist file.", exception);
+      }
     }
-
-    JSONArray postings = new JSONArray();
-    for (JobPosting saved : shortlist.getPostings()) {
-      postings.put(SavedJobPostingJsonMapper.toJson(saved));
-    }
-
-    document.put(userId, postings);
-    writeDocument(document);
-    return true;
   }
 
   @Override
-  public synchronized List<JobPosting> getSavedPostings(String userId) {
-    JSONObject document = readDocument();
-    return loadShortlist(document, userId).getPostings();
+  public List<JobPosting> getSavedPostings(String userId) {
+    synchronized (processLock) {
+      JSONObject document = readDocument();
+      return loadShortlist(document, userId).getPostings();
+    }
   }
 
   private Shortlist loadShortlist(JSONObject document, String userId) {
@@ -66,8 +92,8 @@ public final class FileShortlistDataAccessObject
         JSONArray postings = document.getJSONArray(userId);
 
         for (int i = 0; i < postings.length(); i++) {
-          JobPosting posting = SavedJobPostingJsonMapper.fromJson(
-              postings.getJSONObject(i));
+          JobPosting posting =
+              SavedJobPostingJsonMapper.fromJson(postings.getJSONObject(i));
 
           if (!shortlist.addPosting(posting)) {
             throw new IllegalStateException("Duplicate saved posting.");

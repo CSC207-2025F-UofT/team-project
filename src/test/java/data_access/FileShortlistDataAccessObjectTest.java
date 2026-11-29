@@ -7,6 +7,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -121,5 +126,63 @@ class FileShortlistDataAccessObjectTest {
     Assertions.assertEquals(
         "original",
         Files.readString(blockingFile, StandardCharsets.UTF_8));
+  }
+
+  @Test
+  void testConcurrentSavesAcrossDaoInstances() throws Exception {
+    Path file = temporaryDirectory.resolve("shortlists.json");
+
+    FileShortlistDataAccessObject first = new FileShortlistDataAccessObject(file);
+    FileShortlistDataAccessObject second = new FileShortlistDataAccessObject(file);
+
+    CountDownLatch ready = new CountDownLatch(2);
+    CountDownLatch start = new CountDownLatch(1);
+    ExecutorService executor = Executors.newFixedThreadPool(2);
+
+    try {
+      Future<?> firstTask =
+          executor.submit(
+              () -> {
+                ready.countDown();
+                start.await();
+
+                for (int i = 0; i < 50; i++) {
+                  Assertions.assertTrue(
+                      first.saveIfAbsent(
+                          "user1", createPosting("first-" + i, "Software Intern")));
+                }
+                return null;
+              });
+
+      final Future<?> secondTask =
+          executor.submit(
+              () -> {
+                ready.countDown();
+                start.await();
+
+                for (int i = 0; i < 50; i++) {
+                  Assertions.assertTrue(
+                      second.saveIfAbsent(
+                          "user1", createPosting("second-" + i, "Data Intern")));
+                }
+                return null;
+              });
+
+      Assertions.assertTrue(ready.await(5, TimeUnit.SECONDS));
+      start.countDown();
+
+      firstTask.get(20, TimeUnit.SECONDS);
+      secondTask.get(20, TimeUnit.SECONDS);
+    } finally {
+      start.countDown();
+      executor.shutdownNow();
+    }
+
+    FileShortlistDataAccessObject reopened = new FileShortlistDataAccessObject(file);
+    List<JobPosting> saved = reopened.getSavedPostings("user1");
+
+    Assertions.assertEquals(100, saved.size());
+    Assertions.assertEquals(
+        100L, saved.stream().map(JobPosting::getStableId).distinct().count());
   }
 }

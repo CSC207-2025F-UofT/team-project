@@ -9,8 +9,10 @@
 ---
 ## Project Description
 ### Domain
-This project will be a Java Swing desktop application that helps students discover internship opportunities, 
-create/record the resume used for each application, and track application progress and deadlines.
+The team is building a Java Swing desktop application for finding internships, recording the resume used for each application, and tracking progress and deadlines.
+
+Finder (UC4) searches public Greenhouse boards and Jooble Canada. Students can also create and update a qualification profile (UC5–UC6) and get personalized recommendations from the configured Greenhouse boards (UC7).
+
 ---
 ## User Stories
 ### User Story 1
@@ -34,22 +36,25 @@ As a user, I want to create a profile with all my qualifications so that I would
 having to search
 
 ### User Story 6
-As a user, I want to save job applications that I may apply to into a shortlist so that I can easily find them and 
+As a user, I want to save internship postings that I may apply to into a shortlist so that I can easily find them and 
 work on them later.
 
 ### User Story 7
-As a user, I want to sort my shortlist of applications by due date so that I can identify which applications have 
-the earliest deadlines and prioritize them accordingly.
+As a user, I want to sort my shortlist of internship postings by due date so that I can identify which internship 
+postings have the earliest deadlines and prioritize them accordingly.
 
 ### User Story 8
-As a user, I want to sort my shortlist of applications by relevancy so that I can identify which applications are 
-most useful to my career development and prioritize them accordingly.
+As a user, I want to sort my shortlist of internship postings by relevancy so that I can identify which internship 
+postings are most useful to my career development and prioritize them accordingly.
 
 ---
 ## Use Cases
 ### Use Case 1
-### Use Case 2
-Name: Import Resume
+### Use Case 2: Import Resume
+
+Owner: Emily Kim
+
+MVP: Yes
 
 Primary actor: A user finding internships
 
@@ -68,8 +73,11 @@ Main success scenario:
 
 Extensions:Ask user if they want to add a new resume when they make a new application
 
-### Use Case 3
-Name: Create a resume in the system
+### Use Case 3: Create a resume in the system
+
+Owner: Emily Kim
+
+MVP: No
 
 Primary actor: A user finding internships
 
@@ -99,50 +107,44 @@ Shared integration contract: [Job source and Ling compatibility review](docs/des
 
 Primary actor: A user looking for internship opportunities.
 
-Supporting actor: An external job-listing service, initially the Greenhouse Job Board API.
+**Supporting actors.** Greenhouse Job Board API and Jooble Canada REST API.
 
-Preconditions:
-- The application is running, and the user can access the Finder feature.
-- At least one supported company job board has been configured.
-  Trigger:
-  The user submits a keyword search.
+**Preconditions.** Finder is open. Live searches need an internet connection. **Company boards** works without credentials. **Jooble Canada** requires a Canada-issued `JOOBLE_API_KEY`.
 
-Success outcome:
-The system displays matching internship opportunities, the number of matches, and application links so that the user can review relevant positions.
+**Trigger.** The student presses **Search** or Enter after entering keywords.
 
-Main success scenario:
-1. The user enters one or more keywords and requests a search.
-2. The system checks that the input contains at least one non-empty keyword.
-3. The system retrieves job postings from the configured company job boards.
-4. The system identifies internship postings and filters them according to the search rules below.
-5. The system displays the number of matching postings and each posting’s title, company, location, and application link. Missing location information is displayed as “Not specified.”
-6. The user reviews the search results.
-   Extensions:
-- 2a. The search input is empty or contains only whitespace.
-  The system asks the user to enter at least one keyword and does not retrieve job postings. The user may correct the input and return to step 1.
-- 3a. All configured job boards fail to return data because of a connection problem, timeout, or service error.
-  The system explains that the search could not be completed and allows the user to retry. It does not present the failure as a successful search with zero matches.
-- 3b. Some configured job boards fail to return data.
-  The system continues to step 4 using the successfully retrieved postings. When displaying the results, it identifies the unavailable sources and states that the results are incomplete.
-- 4a. No retrieved internship postings match the search criteria.
-  The system displays a result count of zero and explains that no matching internships were found in the retrieved postings. The user may revise the keywords and return to step 1.
-- 6a. The user selects an application link.
-  The system opens the selected posting’s application page in the user’s browser. Opening the page does not create an application record or mark the position as applied.
-  Search rules for the MVP:
-- Internship identification uses explicit title indicators, such as “Intern,” “Internship,” or “Co-op.”
-- Keyword matching ignores capitalization and leading or trailing whitespace.
-- Every submitted keyword must appear in the posting’s title or description for the posting to match.
-- Search results cover only the configured company job boards.
-- A keyword match indicates relevance, not verified eligibility. Users must review the employer’s requirements before applying.
-  Failure guarantee:
-  An unsuccessful search does not modify saved jobs, resumes, or application records.
+**Success outcome.** The student can review matching internships and open a listing.
+
+**Main success scenario**
+
+1. Choose **Company boards** or **Jooble Canada** and enter at least one keyword.
+2. On **Company boards**, choose all configured boards, one employer, or a Greenhouse board supplied by token or URL. On **Jooble Canada**, optionally fill in **Company**, **Location**, or both.
+3. Finder retrieves postings from the selected source and keeps titles containing an internship indicator such as `intern`, `internship`, or `co-op`. Matching ignores case and respects word boundaries, so `Software Engineering Intern` qualifies and `Internal Tools Engineer` does not.
+4. Finder shows the number of matches displayed, with each posting’s title, company, and location. A missing location appears as **Not specified**. Jooble shows up to 10 matching internships on the first search. **Load more** appends up to 10 more.
+5. Select a row to see its copyable URL. **Open application page** opens that listing in the browser. Applying takes place on the external site. On the Jooble tab, the **Source** link opens Jooble Canada’s homepage.
+
+**Extensions**
+
+- **Blank keywords.** Finder prompts for a keyword before making any network request, even when Company or Location is filled in.
+- **No matches.** A successful search can return zero matching internships. Matches indicate keyword relevance. Students review the posting for eligibility.
+- **Greenhouse board unavailable.** If some requested boards fail, Finder displays matches from the others and identifies the unavailable boards. If all fail, it displays an error.
+- **Jooble request fails.** An initial failure displays an error. If a later page fails, Finder keeps the rows already found and shows a warning. **Load more** retries that page.
+- **Browser fails to open.** The selected listing URL remains available to copy.
+
+**Failure guarantee.** A failed search preserves saved jobs, resumes, and application records.
 
 ### Use Case 5: Create a Qualification Profile
+
 Lead: Lingnan Meng
+
 MVP: Yes
+
 Primary actor: Student
+
 Preconditions: The application is available, and the student does not have a saved profile.
+
 Trigger: The student requests to create a profile.
+
 Success outcome: The student's qualifications and preferences are saved, are available in later sessions, and can be used for personalized recommendations.
 
 Main success scenario
@@ -152,18 +154,25 @@ Main success scenario
 4. The system checks the required information and the format of any graduation year entered. Repeated skill entries are treated as one skill.
 5. The system saves the profile and shows the saved information.
 6. The system offers personalized suggestions through UC7 without requiring a separate search query.
+
 Extensions
 - 3a. The student cancels before submission: No profile is created.
 - 4a. The program or skills are missing, or the graduation year is invalid: The system identifies the affected information and preserves the entered values. The student corrects them and returns to step 3.
 - 5a. Saving fails: The system explains that the profile was not saved and retains the entered values for another attempt.
-- 6a. Recommendations are unavailable: The created profile remains saved. P3 handles the recommendation failure.
+- 6a. Recommendations are unavailable: The created profile remains saved. UC7 handles the recommendation failure.
 
 ### Use Case 6: Update a Qualification Profile
+
 Lead: Lingnan Meng
+
 MVP: Yes
+
 Primary actor: Student
+
 Preconditions: The student has a saved profile.
+
 Trigger: The student requests to update their qualifications or preferences.
+
 Success outcome: The revised profile is saved, is visible to the student, and is used for later recommendations.
 
 Main success scenario
@@ -173,6 +182,7 @@ Main success scenario
 4. The system checks the same profile rules used during creation.
 5. The system saves and displays the updated profile.
 6. The student can view recommendations through UC7 using the updated information.
+
 Extensions
 - 2a. The saved profile cannot be loaded: The system explains the problem and offers another attempt; it does not present an empty profile as the saved one.
 - 3a. The student cancels: The previously saved profile remains unchanged.
@@ -180,12 +190,19 @@ Extensions
 - 5a. Saving fails: The system reports the failure, retains the edits for retrying, and preserves the previous saved profile.
 
 ### Use Case 7: View Personalized Internship Recommendations
+
 Lead: Lingnan Meng
+
 MVP: Yes; main use case for this feature
+
 Primary actor: Student
+
 Supporting actor: Greenhouse job-posting service
+
 Preconditions: The student has a saved profile that meets the profile requirements.
+
 Trigger: The student opens personalized recommendations, including when continuing from profile creation.
+
 Success outcome: The student sees suggestions based on the latest saved profile, with matching reasons and application links, without entering a manual search query.
 
 Main success scenario
@@ -195,117 +212,149 @@ Main success scenario
 4. The system identifies internship postings and applies the student's saved role, location, and work-arrangement preferences.
 5. The system identifies distinct profile skills mentioned in the remaining postings and orders postings with at least one skill match by the number of matched skills.
 6. The system displays each suggestion's title, company, location, work-arrangement information, matched skills, and application link.
+
 Extensions
 - 2a. The profile cannot be loaded: The system explains the problem and offers a retry. It does not label generic results as personalized recommendations.
 - 3a. All job sources fail: The system explains that recommendations are unavailable and allows a retry. It does not treat a retrieval failure as proof that there are no suitable jobs.
 - 3b. Only some company boards fail: The system continues with available postings and identifies that the results are incomplete.
 - 4a. A work arrangement is unclear: The system marks it UNKNOWN and keeps it available for review with that label.
 - 5a. No postings match: The system explains that no matches were found and offers the option to update the profile or preferences.
+
 Limits: Suggestions indicate keyword relevance, not verified eligibility. Unspecified requirements stay unknown. An empty result is a valid result. The MVP does not automatically submit applications.
 
-### Use Case 8: Add an Application to the Shortlist
+### Use Case 8: Add an Internship Posting to the Shortlist
+
 Owner: Rui Zhou
+
+MVP: Yes
+
 Primary actor: User
+
 Preconditions:
 - The application is running and the user is logged in.
 - The user is viewing the job display page for a specific job.
-Trigger: The user clicks the “Save to Shortlist” button for the currently displayed job.
+
+Trigger: The user clicks the “Save to Shortlist” button for the currently displayed internship posting.
+
 Success outcome: 
-- The selected job application is added to the user's shortlist and can be viewed later from the home page or shortlist 
-page.
+- The selected internship posting is saved to the user's shortlist and remains available for retrieval in future 
+sessions.
+
 Main Success Scenario: 
-1. The user requests to add the currently displayed job application to the shortlist.
-2. The system identifies the currently displayed job application.
-3. The system checks whether the application is already in the user's shortlist.
-4. The system adds the application to the user's shortlist.
+1. The user requests to add the currently displayed internship posting to the shortlist.
+2. The system identifies the currently displayed internship posting.
+3. The system checks whether the internship posting is already in the user's shortlist.
+4. The system adds the internship posting to the user's shortlist.
 5. The system saves the updated shortlist.
-6. The system confirms that the application was successfully added.
-7. The user can later view the saved application from the shortlist on the home page.
+6. The system confirms that the internship posting was successfully added.
+7. The user can later view the saved internship posting from the shortlist on the home page.
+
 Extensions:
-3a. The application is already in the shortlist.
-- The system does not add a duplicate application.
-- The system informs the user that the application has already been saved.
-4a. The application can no longer be saved or does not exist.
+3a. The internship posting is already in the shortlist.
+- The system does not add a duplicate internship posting.
+- The system informs the user that the internship posting has already been saved.
+4a. The internship posting can no longer be saved or does not exist.
 - The system does not modify the shortlist.
-- The system informs the user that the application could not be added.
+- The system informs the user that the posting could not be added.
 5a. The shortlist cannot be saved because of a system or data-storage error.
-- The system informs the user that the application could not be saved.
+- The system informs the user that the internship posting could not be saved.
 - The user's existing shortlist remains unchanged.
 
 ### Use Case 9: Sort Shortlist by Due Date
+
 Owner: Rui Zhou
+
+MVP: No
+
 Primary actor: User
+
 Preconditions:
 - The application is running and the user is logged in.
 - The user is viewing their shortlist.
 - The user has access to their shortlist.
+
 Trigger: The user clicks the button to sort the shortlist by due date.
+
 Success outcome:
-- The applications in the shortlist are displayed in order according to their due dates, allowing the user to identify 
-the applications with the closest deadlines.
+- The internship postings in the shortlist are displayed in order according to their due dates, allowing the user to identify 
+the internship postings with the closest deadlines.
+
 Main Success Scenario:
 1. The user requests to sort the shortlist by due date.
-2. The system retrieves the applications currently saved in the user's shortlist.
-3. The system retrieves the due date associated with each application.
-4. The system orders the applications by due date, with the earliest due dates appearing first.
+2. The system retrieves the internship postings currently saved in the user's shortlist.
+3. The system retrieves the due date associated with each internship posting.
+4. The system orders the internship postings by due date, with the earliest due dates appearing first.
 5. The system displays the newly sorted shortlist to the user.
+
 Extensions:
 2a. The shortlist is empty.
-- The system informs the user that there are no applications to sort.
+- The system informs the user that there are no internship postings to sort.
 - The shortlist remains unchanged.
-3a. One or more applications do not have a due date.
-- The system still sorts all applications that have known due dates.
-- Applications without a due date are displayed after applications with known due dates.
-3b. Due-date information cannot be retrieved for one or more applications.
-- The system sorts applications with available due-date information and places applications with 
+3a. One or more internship postings do not have a due date.
+- The system still sorts all internship postings that have known due dates.
+- Internship postings without a due date are displayed after internship postings with known due dates.
+3b. Due-date information cannot be retrieved for one or more internship postings.
+- The system sorts internship postings with available due-date information and places internship postings with 
 unavailable due dates at the bottom of the shortlist.
-4a. Multiple applications have the same due date.
-- Applications with the same due date are grouped together.
+4a. Multiple internship postings have the same due date.
+- Internship postings with the same due date are grouped together.
 - The system preserves their existing relative order.
 
 ### Use Case 10: Sort Shortlist by Relevancy
+
 Owner: Rui Zhou 
+
+MVP: No
+
 Primary actor: User
+
 Preconditions:
 - The application is running and the user is logged in.
 - The user is viewing their shortlist.
+
 Trigger: The user clicks the button to sort their shortlist by relevancy.
+
 Success outcome: 
-- The applications in the shortlist are displayed in descending order of relevancy based on the user's 
-preferred career fields, allowing the user to identify applications that best match their career interests.
+- The internship postings in the shortlist are displayed in descending order of relevancy based on the user's 
+preferred career fields, allowing the user to identify internship postings that best match their career interests.
+
 Main Success Scenario:
 1. The user selects the option to sort by relevancy.
 2. The system retrieves the user's preferred career fields from their profile.
 3. The system retrieves the user’s shortlist.
-4. The system identifies keywords in each shortlisted application's job title that match the user's preferred fields or their associated synonyms.
-5. The system calculates a relevancy score for each application based on the number of distinct preferred fields matched.
-6. The system sorts the applications in descending order of relevancy score.
+4. The system identifies keywords in each shortlisted internship posting's job title that match the user's preferred 
+fields or their associated synonyms.
+5. The system calculates a relevancy score for each internship posting based on the number of distinct preferred fields 
+matched.
+6. The system sorts the internship postings in descending order of relevancy score.
 7. The system displays the sorted shortlist to the user.
+
 Extensions:
 2a. The shortlist is empty.
-- The system informs the user that there are no applications to sort.
+- The system informs the user that there are no internship postings to sort.
 - The shortlist remains unchanged.
 2b. The user has not specified any preferred career fields.
-- The system informs the user that preferred career fields must be specified to sort applications by relevancy.
+- The system informs the user that preferred career fields must be specified to sort internship postings by relevancy.
 - The shortlist remains in its existing order.
 4a. No keywords match any of the user's preferred fields.
-- The system assigns a relevancy score of zero to every application.
+- The system assigns a relevancy score of zero to every internship posting.
 - The system preserves the existing order of the shortlist.
-5a. Multiple applications have the same relevancy score.
+5a. Multiple internship postings have the same relevancy score.
 - The system preserves their existing relative order.
+
 Postconditions:
-- The shortlisted applications are displayed in descending order of relevancy based on the user's preferred career 
-fields.
-- Applications with equal relevancy scores retain their existing relative order.
-- No applications are added to or removed from the shortlist.
-- The user's saved applications remain unchanged; only their displayed order is affected.
+- The shortlisted internship postings are displayed in descending order of relevancy based on the user's preferred 
+career fields.
+- Internship postings with equal relevancy scores retain their existing relative order.
+- No internship postings are added to or removed from the shortlist.
+- The user's saved internship postings remain unchanged; only their displayed order is affected.
 
 ---
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case |
 |-------------|--------------|
-|Emily Kim| Use Case 2: Import Resume|
-|Jerry Zhou| Use Case 8: Add an Internship Posting to the Shortlist|
+|Emily Kim| Use Case 2: Import Resume |
+|Jerry Zhou| Use Case 8: Add an Internship Posting to the Shortlist |
 |Austin Wu|          |
 |Lingnan Meng| UC7 View personalized internship recommendations, supported by UC5 Create profile and UC6 Update profile |
 |Yuheng Liu| UC4: Search Internship Opportunities |
@@ -322,30 +371,35 @@ A `JobPosting` can appear in many searches. An `Application` records a student�
 
 ---
 ## API Usage
-**API Name:**: Greenhouse Job Board API
-**Documentation:** [https://docs.greenhouse.io/job-board.html]
-**How it is used in the program:**
-The Finder feature will use the Greenhouse Job Board API to retrieve
-public job postings from a configured list of company job boards.
+| Finder tab | Where listings come from | How the search works |
+| --- | --- | --- |
+| **Company boards** | The public Greenhouse boards selected by the student | Finder downloads each board’s postings and checks every keyword against the combined title and full description, ignoring case. |
+| **Jooble Canada** | Employers indexed by Jooble in Canada | Jooble searches job titles and descriptions using the entered keywords and location. Finder applies the optional employer filter to the returned company names. |
 
-The program will send an HTTP GET request to:
-`https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true`
+### Greenhouse Job Board API
 
-Each `board_token` identifies a company's job board. The `content=true`
-parameter includes job descriptions in the JSON response. These public
-GET requests do not require authentication or an API key.
+Finder sends `GET https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true`. The response supplies the full posting description in `content` and the employer’s posting URL in `absolute_url`. The default boards are Cloudflare and Figma. A student can also search another public Greenhouse board directly, even if its postings do not appear in Jooble’s results. A live check of the packaged app retrieved postings from both default boards. [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html#list-jobs) · [Verification](docs/design/finder.md#verified-on-2026-11-16)
 
-The program will parse the response into JobPosting objects containing
-information such as the job ID, title, location, description, and
-application URL. It will then identify internship postings and apply
-keyword matching to their titles and descriptions within the application.
+Recommendations match postings from the configured Greenhouse boards to saved qualifications on the student’s device. The packaged app retrieved both default boards during the profile integration check on 2026-11-22.
 
-Matching results will be displayed in the Swing interface with links
-to the original application pages. Searches will cover only the
-configured company job boards.
-The packaged Java client successfully retrieved both configured boards (Cloudflare and Figma)
-on 2026-11-16. Availability and posting counts can change; use `--check-api` to recheck.
+### Jooble REST API
+
+Finder sends one POST per requested page to `https://ca.jooble.org/api/{key}`. For example, with Keywords `software`, Company `Amazon`, and Location `Toronto`, Finder sends the following first-page request.
+
+```json
+{"keywords": "software", "location": "Toronto", "companysearch": false, "page": 1}
+```
+
+Finder sends the student’s keywords after trimming and normalizing whitespace. An empty location defaults to `Canada`. For this example, Finder keeps internships whose returned `company` contains `Amazon`, ignoring case. Leaving Company blank includes all matching employers. Finder uses Jooble’s `snippet` for the description and `link` for the listing URL. [Jooble REST API](https://help.jooble.org/en/support/solutions/articles/60001448238-rest-api-documentation)
+
+A live Finder search for `software intern` returned Canadian internship listings from Jooble.
+
+**Search** starts at page 1, even if the fields are unchanged. Finder reads pages in order and skips duplicate posting IDs until it has 10 matching internships or runs out of results. The final batch can contain fewer than 10.
+
+**Load more** shows matches already fetched but not yet displayed. If it can fill the batch from those matches, it makes no API request. Otherwise it continues from the next unread page, making one request per additional page. Finder disables **Load more** once it reaches the end and has shown every match. Editing Keywords, Company, or Location clears the displayed results.
+
 ---
+
 ## Design Diagrams
 ### Profile — Class Diagrams
 
@@ -364,37 +418,47 @@ on 2026-11-16. Availability and posting counts can change; use `--check-api` to 
 ![UC6 Save Profile Changes sequence](profile-uml/svg/11_update_save.svg)
 
 ![UC7 Recommendations sequence](profile-uml/svg/12_recommendation_core.svg)
-### UML Class Diagram
-### Sequence Diagrams
----
-## How to Run
-UC4 (Finder) is implemented on this branch. Other team features are still in progress.
 
-Prerequisites: **JDK 11** and Maven. In IntelliJ, import `pom.xml` and select an installed
-JDK 11 for both the project SDK and Maven runner. Check `mvn -version` before building.
+### UML Class Diagram
+
+[UC4 class diagram and Clean Architecture dependencies](docs/design/finder.md#architecture-and-source-dependencies)
+
+[UC5 and UC6 profile persistence](docs/design/profile.md#class-diagram-for-profile-persistence)
+
+### Sequence Diagrams
+
+[UC4 search, pagination, and result display](docs/design/finder.md#runtime-sequence)
+
+[UC7 personalized recommendations](docs/design/profile.md#sequence-diagram-for-recommendations)
+
+---
+
+## How to Run
+Use **JDK 11** and Maven. Build and launch the app from the directory containing `pom.xml`. It opens with three tabs: **Finder**, **Profile**, and **Recommendations**. In live mode, open **Finder** to choose **Company boards** or **Jooble Canada**.
 
 ```bash
 mvn verify
 java -jar target/TeamProject-1.0-SNAPSHOT.jar
 ```
 
-On macOS with multiple JDKs, select JDK 11 first:
+In IntelliJ, import `pom.xml`, select JDK 11 for the project SDK and Maven runner, and run `app.Main`. On macOS with multiple JDKs, run `export JAVA_HOME="$(/usr/libexec/java_home -v 11)"` in the terminal before building. Check the selected JDK with `mvn -version`.
 
-```bash
-export JAVA_HOME="$(/usr/libexec/java_home -v 11)"
-```
+- **Try a company board.** Select **Company boards**, choose **All configured companies** or one employer, enter `software`, and press **Search**. For another board, select **Other Greenhouse board** and enter a token or hosted board URL such as `https://job-boards.greenhouse.io/figma`.
+- **Try Jooble Canada.** Set `JOOBLE_API_KEY` in the local environment of the `app.Main` run configuration (or the launching shell), then restart Finder. Enter `software` under **Keywords**, optionally add `Amazon` under **Company** and `Toronto` under **Location**, and press **Search**. Without a key, the Jooble tab displays setup instructions and **Company boards** remains available.
 
-The default boards are Cloudflare and Figma. Enter keywords, press Search (or Enter),
-select a result and open its application page. No login or API key is required for Finder.
-The application does not automatically apply or mark a job as applied.
-
-For an offline demonstration using clearly labelled fictional listings:
+To try Finder offline, launch it with its bundled fictional listings.
 
 ```bash
 java -jar target/TeamProject-1.0-SNAPSHOT.jar --demo
 ```
 
 Try `python` for two sample matches, `java` for one, or `unmatched` for zero.
+
+For profile-based recommendations, open **Profile**, enter a program and the skills
+`Java, Python`, save, and choose **View recommendations**. The sample Software
+Engineering Intern matches both skills. Change the saved skills to `SQL` to see
+the Data Science Co-op instead. Profiles persist in `~/.intern-finder/profile.json`.
+See the [profile demo and architecture](docs/design/profile.md) for details.
 
 To configure company boards, create a properties file containing `boardToken=Company Name`
 entries and supply its path:
@@ -403,7 +467,7 @@ entries and supply its path:
 java -jar target/TeamProject-1.0-SNAPSHOT.jar --boards /path/to/boards.properties
 ```
 
-API connectivity can be checked separately from the UI and unit tests:
+Greenhouse board connectivity can be checked separately from the UI and unit tests:
 
 ```bash
 java -jar target/TeamProject-1.0-SNAPSHOT.jar --check-api
