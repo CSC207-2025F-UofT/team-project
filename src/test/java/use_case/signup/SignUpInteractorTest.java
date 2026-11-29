@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class SignUpInteractorTest {
+    // Fake presenter
     private static class OutputRecorder
             implements SignUpOutputBoundary {
 
@@ -26,7 +27,7 @@ public class SignUpInteractorTest {
 
     @Test
     void successTest() {
-
+        // Test success
         SignUpInputData inputData =
                 new SignUpInputData(
                         "Paul", "password", "password");
@@ -54,6 +55,7 @@ public class SignUpInteractorTest {
 
     @Test
     void failurePasswordMismatchTest() {
+        // Test unmatched password.
 
         SignUpInputData inputData =
                 new SignUpInputData(
@@ -82,6 +84,7 @@ public class SignUpInteractorTest {
 
     @Test
     void failureUserExistsTest() {
+        // Test existed username
 
         SignUpInputData inputData =
                 new SignUpInputData(
@@ -117,7 +120,7 @@ public class SignUpInteractorTest {
 
     @Test
     void failureEmptyUsernameTest() {
-
+        // Test empty username.
         SignUpInputData inputData =
                 new SignUpInputData(
                         "", "password", "password");
@@ -144,7 +147,7 @@ public class SignUpInteractorTest {
 
     @Test
     void failureEmptyPasswordTest() {
-
+        // Test empty password.
         SignUpInputData inputData =
                 new SignUpInputData("Paul", "", "");
 

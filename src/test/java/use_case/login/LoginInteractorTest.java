@@ -56,6 +56,7 @@ public class LoginInteractorTest {
 
     @Test
     void failureWrongPasswordTest() {
+        // Test wrong password
 
         LoginInputData inputData =
                 new LoginInputData("Paul", "wrong");
@@ -86,6 +87,7 @@ public class LoginInteractorTest {
 
     @Test
     void failureUserNotFoundTest() {
+        //Test wrong username
 
         LoginInputData inputData =
                 new LoginInputData("Paul", "password");
@@ -109,6 +111,7 @@ public class LoginInteractorTest {
 
     @Test
     void failureEmptyUsernameTest() {
+        // Test empty username.
 
         LoginInputData inputData =
                 new LoginInputData("", "password");
@@ -131,6 +134,7 @@ public class LoginInteractorTest {
 
     @Test
     void failureEmptyPasswordTest() {
+        // Test empty password.
 
         LoginInputData inputData =
                 new LoginInputData("Paul", "");
