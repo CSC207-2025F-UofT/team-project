@@ -2,6 +2,7 @@ package app;
 
 import data_access.ArasaacDataAccessObject;
 import data_access.JsonProfileDataAccessObject;
+import data_access.StarterThingsDataAccessObject;
 import entity.ChildProfile;
 import entity.CommunicationBoard;
 import entity.CommunicationDraft;
@@ -14,6 +15,9 @@ import interface_adapter.communicate_request.CommunicateRequestViewModel;
 import interface_adapter.customize_board.CustomizeBoardController;
 import interface_adapter.customize_board.CustomizeBoardPresenter;
 import interface_adapter.customize_board.CustomizeBoardViewModel;
+import interface_adapter.suggest_things.SuggestThingsController;
+import interface_adapter.suggest_things.SuggestThingsPresenter;
+import interface_adapter.suggest_things.SuggestThingsViewModel;
 import interface_adapter.view_history.ViewHistoryController;
 import interface_adapter.view_history.ViewHistoryPresenter;
 import interface_adapter.view_history.ViewHistoryViewModel;
@@ -24,13 +28,9 @@ import use_case.caregiver_pin.PinInteractor;
 import use_case.communicate_request.CommunicateRequestInteractor;
 import use_case.customize_board.CustomizeBoardInteractor;
 import use_case.customize_board.PictogramSearchException;
+import use_case.suggest_things.SuggestThingsInteractor;
 import use_case.view_history.ViewHistoryInteractor;
-import view.AppFrame;
-import view.CustomizeBoardPanel;
-import view.HistoryPanel;
-import view.MainBoardPanel;
-import view.ScreenNames;
-import view.PinPanel;
+import view.*;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
@@ -110,7 +110,18 @@ public class Main {
         CustomizeBoardPresenter presenter = new CustomizeBoardPresenter(viewModel, SwingUtilities::invokeLater);
         CustomizeBoardInteractor interactor = new CustomizeBoardInteractor(dataAccess, arasaac, presenter);
         CustomizeBoardController controller = new CustomizeBoardController(interactor);
-        frame.addScreen(new CustomizeBoardPanel(frame, controller, viewModel), ScreenNames.CUSTOMIZE);
+        frame.addScreen(new CustomizeBoardPanel(frame, controller, viewModel,
+                createSuggestionStrip(dataAccess, arasaac)), ScreenNames.CUSTOMIZE);
+    }
+
+    private static SuggestionsStrip createSuggestionStrip(JsonProfileDataAccessObject dataAccess,
+                                                          ArasaacDataAccessObject arasaac){
+        SuggestThingsViewModel viewModel = new SuggestThingsViewModel();
+        SuggestThingsPresenter presenter = new SuggestThingsPresenter(viewModel);
+        SuggestThingsInteractor interactor = new SuggestThingsInteractor(dataAccess,
+                new StarterThingsDataAccessObject(arasaac), presenter);
+        SuggestThingsController controller = new SuggestThingsController(interactor);
+        return new SuggestionsStrip(controller, viewModel);
     }
 
     private static void addCaregiverPinUseCase(

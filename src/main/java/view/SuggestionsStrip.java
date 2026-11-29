@@ -33,8 +33,15 @@ public class SuggestionsStrip extends JPanel {
         setLayout(new BorderLayout(8, 0));
         setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
         title.setFont(title.getFont().deriveFont(Font.BOLD));
-        add(title, BorderLayout.WEST);
-        add(cards, BorderLayout.CENTER);
+        add(title, BorderLayout.NORTH);
+        JScrollPane scrollPane = new JScrollPane(
+                cards,
+                JScrollPane.VERTICAL_SCROLLBAR_NEVER,
+                JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        scrollPane.setPreferredSize(new Dimension(0, 60));
+        add(scrollPane, BorderLayout.CENTER);
         clear();
     }
 

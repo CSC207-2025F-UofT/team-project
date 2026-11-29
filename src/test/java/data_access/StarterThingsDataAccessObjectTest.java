@@ -31,15 +31,15 @@ class StarterThingsDataAccessObjectTest {
     }
 
     @Test
-    void resultsAreAlwaysThings() {
-        PictogramSearchDataAccessInterface searchReturningAction = word ->
-                List.of(new Pictogram(1, word, word + ".png", WordType.ACTION));
+    void actionResultsAreNotSuggestedAsThings() {
+        PictogramSearchDataAccessInterface searchReturningAction =
+                word -> List.of(new Pictogram(
+                        1, word, word + ".png", WordType.ACTION));
+
         StarterThingsDataAccessObject dataAccess =
                 new StarterThingsDataAccessObject(searchReturningAction);
 
-        for (Pictogram thing : dataAccess.getStarterThings("drink")) {
-            assertEquals(WordType.THING, thing.getType());
-        }
+        assertTrue(dataAccess.getStarterThings("drink").isEmpty());
     }
 
     @Test
