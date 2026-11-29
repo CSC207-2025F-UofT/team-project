@@ -5,28 +5,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="694ce0fa-3fa8-4567-bbca-d27faa611312" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/runConfigurations/Main.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/app/Main.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/app/Main.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/data_access/SqliteAnnotationDAO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/data_access/SqliteAnnotationDAO.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/database/DatabaseManager.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/database/DatabaseManager.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/entity/Annotation.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/Annotation.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/entity/PdfDocument.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/PdfDocument.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/interface_adapter/Annotation/AnnotationController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/interface_adapter/Annotation/AnnotationController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/interface_adapter/Annotation/AnnotationPresenter.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/interface_adapter/Annotation/AnnotationPresenter.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/interface_adapter/Annotation/AnnotationState.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/interface_adapter/Annotation/AnnotationState.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/interface_adapter/Annotation/AnnotationViewModel.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/interface_adapter/Annotation/AnnotationViewModel.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/use_case/add_annotation/AddAnnotationDataAccessInterface.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/use_case/add_annotation/AddAnnotationDataAccessInterface.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/use_case/add_annotation/AddAnnotationInputBoundary.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/use_case/add_annotation/AddAnnotationInputBoundary.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/use_case/add_annotation/AddAnnotationInputData.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/use_case/add_annotation/AddAnnotationInputData.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/use_case/add_annotation/AddAnnotationInteractor.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/use_case/add_annotation/AddAnnotationInteractor.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/use_case/add_annotation/AddAnnotationOutputBoundary.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/use_case/add_annotation/AddAnnotationOutputBoundary.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/use_case/add_annotation/AddAnnotationOutputData.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/use_case/add_annotation/AddAnnotationOutputData.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/view/PdfPanel.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/view/PdfPanel.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/view/SwingView.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/view/SwingView.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -90,7 +69,7 @@
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "copilot.chat.legacySessionMetadata.migrated": "true",
-    "git-widget-placeholder": "feature-import-pdf",
+    "git-widget-placeholder": "skeleton-checkstyle-fix",
     "kotlin-language-version-configured": "true",
     "node.js.detected.package.jshint": "true",
     "node.js.selected.package.jshint": "",

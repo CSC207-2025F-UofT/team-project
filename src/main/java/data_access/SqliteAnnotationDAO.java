@@ -10,9 +10,17 @@ import java.util.ArrayList;
 import java.util.List;
 import use_case.add_annotation.AddAnnotationDataAccessInterface;
 
+/**
+ * Data access object for the SQLite database.
+ */
 public final class SqliteAnnotationDAO implements AddAnnotationDataAccessInterface {
   private final DatabaseManager db;
 
+  /**
+   * Creates an annotation data access object backed by the given database manager.
+   *
+   * @param db the database manager
+   */
   public SqliteAnnotationDAO(DatabaseManager db) {
     this.db = db;
   }
@@ -41,6 +49,13 @@ public final class SqliteAnnotationDAO implements AddAnnotationDataAccessInterfa
     }
   }
 
+  /**
+   * Finds annotations for a document on a specific page.
+   *
+   * @param documentId the document identifier
+   * @param page the page number
+   * @return the matching annotations
+   */
   public List<Annotation> findByDocumentAndPage(String documentId, int page) {
     String sql = "SELECT * FROM annotations WHERE document_id = ? AND page = ?";
     List<Annotation> annotations = new ArrayList<>();
