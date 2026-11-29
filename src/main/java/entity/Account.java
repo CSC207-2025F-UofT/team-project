@@ -22,9 +22,26 @@ public class Account {
      * @param userId identifier of the user who owns this account
      */
     public Account(String id, String userId){
+        this(id, userId, List.of());
+    }
+
+    /**
+     * Creates an account that already holds positions, for example one read from storage.
+     *
+     * @param id unique identifier for this account
+     * @param userId identifier of the user who owns this account
+     * @param positions what the account holds, at most one position per ticker
+     * @throws IllegalArgumentException if two positions have the same ticker
+     */
+    public Account(String id, String userId, Collection<Position> positions){
         this.id = id;
         this.userId = userId;
         this.positions = new HashMap<>();
+        for (Position position : positions){
+            if (this.positions.put(position.getTicker(), position) != null){
+                throw new IllegalArgumentException("More than one position in " + position.getTicker());
+            }
+        }
     }
 
     /**
