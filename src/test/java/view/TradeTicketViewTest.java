@@ -140,6 +140,26 @@ class TradeTicketViewTest {
     assertEquals(List.of(), sent);
   }
 
+  @Test
+  void buy_failsUnexpectedly_saysSoAndRetriesWithTheSameOrderId() throws Exception {
+    // Inputs
+    view.setBuyController(new BuyController(input -> {
+      sent.add(input);
+      throw new IllegalArgumentException("database failed");
+    }));
+    view.tickerField.setText("AAPL");
+    view.sharesField.setText("10");
+
+    // Action
+    clickBuyThatFails();
+    String shownError = view.errorLabel.getText();
+    clickBuyThatFails();
+
+    // Assertion
+    assertEquals("! " + TradeTicketView.UNEXPECTED_ERROR, shownError);
+    assertEquals(sent.get(0).orderId(), sent.get(1).orderId());
+  }
+
   // ---- Showing the outcome ----
 
   @Test
@@ -203,6 +223,16 @@ class TradeTicketViewTest {
   private void clickBuy() throws Exception {
     onSwingThread(view.buyButton::doClick);
     view.lastAttempt.get(5, TimeUnit.SECONDS);
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+    while (!view.buyButton.isEnabled() && System.nanoTime() < deadline) {
+      Thread.sleep(10);
+    }
+    flushSwingThread();
+  }
+
+  /** Clicks "Buy" when the use case throws, and waits for the button to come back. */
+  private void clickBuyThatFails() throws Exception {
+    onSwingThread(view.buyButton::doClick);
     long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
     while (!view.buyButton.isEnabled() && System.nanoTime() < deadline) {
       Thread.sleep(10);

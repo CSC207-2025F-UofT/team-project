@@ -132,6 +132,34 @@ class LoginViewTest {
   }
 
   @Test
+  void logIn_failsUnexpectedly_saysSo() throws Exception {
+    // Inputs
+    view.setLoginController(new LoginController(input -> {
+      throw new IllegalArgumentException("database failed");
+    }));
+
+    // Action
+    clickAndWait(view.logInButton);
+
+    // Assertion
+    assertEquals("! " + LoginView.UNEXPECTED_ERROR, view.logInErrorLabel.getText());
+  }
+
+  @Test
+  void createAccount_failsUnexpectedly_saysSo() throws Exception {
+    // Inputs
+    view.setSignupController(new SignupController(input -> {
+      throw new IllegalArgumentException("database failed");
+    }));
+
+    // Action
+    clickAndWait(view.createAccountButton);
+
+    // Assertion
+    assertEquals("! " + LoginView.UNEXPECTED_ERROR, view.signUpUsernameErrorLabel.getText());
+  }
+
+  @Test
   void logInStateCleared_shown_emptiesFormAndRemovesError() throws Exception {
     // Inputs
     loginViewModel.setState(
@@ -270,6 +298,16 @@ class LoginViewTest {
    */
   private void waitForAttempt(JButton button) throws Exception {
     view.lastAttempt.get(5, TimeUnit.SECONDS);
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+    while (!button.isEnabled() && System.nanoTime() < deadline) {
+      Thread.sleep(10);
+    }
+    flushSwingThread();
+  }
+
+  /** Clicks a button whose attempt throws, and waits for the button to come back. */
+  private void clickAndWait(JButton button) throws Exception {
+    onSwingThread(button::doClick);
     long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
     while (!button.isEnabled() && System.nanoTime() < deadline) {
       Thread.sleep(10);
