@@ -4,8 +4,8 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.LoggedIn.LoggedInState;
 import interface_adapter.Search.SearchBarViewModel;
 import interface_adapter.LoggedIn.LoggedInViewModel;
-import user_case.Login.LoginOutputBoundary;
-import user_case.Login.LoginOutputData;
+import use_case.Login.LoginOutputBoundary;
+import use_case.Login.LoginOutputData;
 
 /**
  * Updates login state and navigates to search after successful login

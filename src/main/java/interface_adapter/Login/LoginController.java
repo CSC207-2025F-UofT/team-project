@@ -1,7 +1,7 @@
 package interface_adapter.Login;
 
-import user_case.Login.LoginInputBoundary;
-import user_case.Login.LoginInputData;
+import use_case.Login.LoginInputBoundary;
+import use_case.Login.LoginInputData;
 
 /**
  * Converts login form input into a request for the Login Use Case

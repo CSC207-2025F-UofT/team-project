@@ -1,7 +1,7 @@
 package interface_adapter.Reviews;
 
-import user_case.Reviews.ReviewsInputBoundary;
-import user_case.Reviews.ReviewsInputData;
+import use_case.Reviews.ReviewsInputBoundary;
+import use_case.Reviews.ReviewsInputData;
 
 /**
  * Converts a selected movie ID into a Reviews Use Case request

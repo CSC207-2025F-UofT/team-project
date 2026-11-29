@@ -1,5 +1,5 @@
 package interface_adapter.Logout;
-import user_case.Logout.LogoutInputBoundary;
+import use_case.Logout.LogoutInputBoundary;
 
 /**
  * Delegates logout actions from the view to the Logout Use Case

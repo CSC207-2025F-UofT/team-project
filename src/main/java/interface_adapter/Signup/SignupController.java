@@ -1,9 +1,10 @@
 package interface_adapter.Signup;
-import user_case.Signup.SignupInputBoundary;
-import user_case.Signup.SignupInputData;
+
+import use_case.Signup.SignupInputBoundary;
+import use_case.Signup.SignupInputData;
 
 /**
- * Converts signup from input into a request for Signup Use Case
+ * Converts signup form input into a request for the Signup Use Case.
  */
 
 public class SignupController {

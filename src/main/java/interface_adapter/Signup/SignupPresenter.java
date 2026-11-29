@@ -1,12 +1,13 @@
 package interface_adapter.Signup;
+
 import interface_adapter.ViewManagerModel;
 import interface_adapter.Login.LoginState;
 import interface_adapter.Login.LoginViewModel;
-import user_case.Signup.SignupOutputBoundary;
-import user_case.Signup.SignupOutputData;
+import use_case.Signup.SignupOutputBoundary;
+import use_case.Signup.SignupOutputData;
 
 /**
- * Updates signup and login view state in response to sign up outcomes
+ * Updates signup and login view state in response to signup outcomes.
  */
 public class SignupPresenter implements SignupOutputBoundary {
     private final SignupViewModel signupViewModel;
