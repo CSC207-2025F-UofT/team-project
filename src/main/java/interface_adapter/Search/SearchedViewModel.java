@@ -14,8 +14,6 @@ public class SearchedViewModel {
 
     private SearchState state = new SearchState();
 
-    private SearchController searchController;
-
     public SearchState getState() {
         return this.state;
     }
@@ -33,6 +31,5 @@ public class SearchedViewModel {
             listener.stateChanged();
         }
     }
-
 
 }

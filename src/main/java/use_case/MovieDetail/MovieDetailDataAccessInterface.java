@@ -1,8 +1,8 @@
-package user_case.MovieDetail;
+package use_case.MovieDetail;
 
 import java.util.List;
 
-import entity.Movie;
+import entities.Movie;
 
 public interface MovieDetailDataAccessInterface {
 
