@@ -41,20 +41,17 @@ public class SignUpView extends JDialog {
         add(close);
 
         signUp.addActionListener(e -> {
-            controller.execute(
-                    username.getText(),
-                    new String(password.getPassword()),
-                    new String(repeatPassword.getPassword())
-            );
+                    controller.execute(
+                            username.getText(),
+                            new String(password.getPassword()),
+                            new String(repeatPassword.getPassword())
+                    );
+                });
 
-            JOptionPane.showMessageDialog(
-                    this, model.getMessage());
+            // Register the view model listener.
+            model.addPropertyChangeListener(
+                    new SignUpListener(this, model));
 
-            if (model.isSuccessful()) {
-                dispose();
-            }
-        });
-
-        close.addActionListener(e -> dispose());
+            close.addActionListener(e -> dispose());
     }
 }

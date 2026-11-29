@@ -7,11 +7,10 @@ import interface_adapter.signup.SignUpPresenter;
 import interface_adapter.signup.SignUpViewModel;
 import use_case.signup.SignUpInteractor;
 import view.SignUpView;
-import javax.swing.SwingUtilities;
 
 public class SignUpApp {
     public static void open() {
-
+        // Initialize and connect the components of the signup use case.
         SignUpViewModel model = new SignUpViewModel();
 
         SignUpPresenter presenter = new SignUpPresenter(model);
@@ -22,9 +21,5 @@ public class SignUpApp {
         SignUpController controller = new SignUpController(interactor);
 
         new SignUpView(controller, model).setVisible(true);
-    }
-
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(SignUpApp::open);
     }
 }

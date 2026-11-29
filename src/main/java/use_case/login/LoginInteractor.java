@@ -18,6 +18,7 @@ public class LoginInteractor implements LoginInputBoundary{
         String userName = inputData.getUserName();
         String password = inputData.getPassword();
 
+        // Reject empty usernames or passwords.
         if (userName == null || userName.isBlank() || password == null || password.isBlank()) {
 
             presenter.prepareFailureView("Username and password are required.");
@@ -25,6 +26,7 @@ public class LoginInteractor implements LoginInputBoundary{
         }
 
         try {
+            // Find the user and reject incorrect username or password
             UserProfile user = dataAccessObject.findUserByUsername(userName.trim());
 
             if (user == null) {
@@ -35,6 +37,7 @@ public class LoginInteractor implements LoginInputBoundary{
                 presenter.prepareFailureView("Incorrect username or password.");
 
             } else {
+                // Success and return user information
                 LoginOutputData outputData = new LoginOutputData(user.getId(), user.getName());
 
                 presenter.prepareSuccessView(outputData);

@@ -4,7 +4,7 @@ import use_case.login.LoginOutputBoudary;
 import use_case.login.LoginOutputData;
 
 public class LoginPresenter implements LoginOutputBoudary {
-    private LoginViewModel viewModel;
+    private final LoginViewModel viewModel;
 
     public LoginPresenter(LoginViewModel viewModel){
         this.viewModel = viewModel;
@@ -12,11 +12,13 @@ public class LoginPresenter implements LoginOutputBoudary {
 
     @Override
     public void prepareSuccessView(LoginOutputData outputData){
+        // Pass success information to ViewModel
         viewModel.setModel(outputData.getUserId(),outputData.getUserName(),"Login Successfully");
     }
 
     @Override
     public  void prepareFailureView(String message){
-        viewModel.setModel(0, "", message);
+        // Pass failure information to ViewModel
+        viewModel.setModel(-1, "", message);
     }
 }

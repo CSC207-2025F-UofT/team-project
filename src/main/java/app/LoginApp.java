@@ -9,7 +9,7 @@ import view.LoginView;
 
 public class LoginApp {
     public static LoginViewModel open() {
-
+        // Initialize and connect the components of the login use case.
         LoginViewModel model = new LoginViewModel();
 
         LoginPresenter presenter = new LoginPresenter(model);
