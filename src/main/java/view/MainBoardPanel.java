@@ -35,6 +35,7 @@ public class MainBoardPanel extends JPanel {
     private final List<JButton> coreButtons = new ArrayList<>();
 
     private boolean speaking;
+    private String coreMessage;
     private final JTextField messageBar = new JTextField();
     private final JLabel status = new JLabel(" ");
     private final JPanel pictogramGrid = new JPanel(new GridLayout(2, 3, 8, 8));
@@ -121,7 +122,7 @@ public class MainBoardPanel extends JPanel {
         messageArea.add(editButtons, BorderLayout.SOUTH);
         // UC3 owns speech and recording; this listener remains its integration point.
         speakButton.addActionListener(event ->
-                startSpeech(speechController::speak, "Speaking..."));
+                startSpeech(speechController::speak, null));
         JPanel centre = new JPanel(new BorderLayout(8, 8));
         centre.add(messageArea, BorderLayout.NORTH);
         centre.add(pictogramGrid, BorderLayout.CENTER);
@@ -158,24 +159,26 @@ public class MainBoardPanel extends JPanel {
         if (speaking) {
             return;
         }
-
         speaking = true;
+        coreMessage = text;
+        if (coreMessage != null) {
+            messageBar.setText(coreMessage);
+        }
+        status.setText(" ");
         updateControls(viewModel.getState());
-        status.setText(text);
-
         command.run();
     }
 
     private void finishSpeech() {
+        String completedCoreMessage = coreMessage;
         speaking = false;
-
-        // Refresh UC1 because normal speech may have cleared the draft.
+        coreMessage = null;
         controller.loadBoard();
-
+        if (completedCoreMessage != null && !viewModel.getState().hasSelection()) {
+            messageBar.setText(completedCoreMessage);
+        }
         String error = speechViewModel.getState().getErrorMessage();
-        String spoken = speechViewModel.getState().getSpokenText();
-
-        status.setText(error != null ? error : spoken);
+        status.setText(error != null ? error : " ");
     }
 
     private void updateControls(CommunicateRequestState state) {
@@ -197,7 +200,7 @@ public class MainBoardPanel extends JPanel {
     }
 
     private void render(CommunicateRequestState state) {
-        messageBar.setText(state.getPreviewText());
+        messageBar.setText(coreMessage != null ? coreMessage : state.getPreviewText());
         String error = state.getErrorMessage();
         status.setText(error != null ? error : state.getPictograms().isEmpty()
                 ? "No pictograms available." : " ");

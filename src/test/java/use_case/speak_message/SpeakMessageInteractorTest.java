@@ -175,7 +175,7 @@ class SpeakMessageInteractorTest {
         }
 
         assertEquals(
-                List.of("I need help.", "Stop.", "I need a break."),
+                List.of("I need HELP.", "Please STOP.", "I need a BREAK."),
                 speech.spoken);
 
         assertEquals(3, dataAccess.saved.size());
@@ -199,10 +199,10 @@ class SpeakMessageInteractorTest {
         interactor.speakCore(
                 SpeakMessageInputBoundary.CoreAction.HELP);
 
-        assertEquals(List.of("I need help."), speech.spoken);
+        assertEquals(List.of("I need HELP."), speech.spoken);
         assertEquals("I want water.", draft.previewText());
         assertEquals(List.of(water), draft.getSelectedPictograms());
-        assertEquals("I need help.", dataAccess.saved.get(0).getText());
+        assertEquals("I need HELP.", dataAccess.saved.get(0).getText());
     }
 
     @Test
@@ -226,7 +226,7 @@ class SpeakMessageInteractorTest {
         interactor.speakCore(
                 SpeakMessageInputBoundary.CoreAction.BREAK);
 
-        assertEquals(List.of("I need a break."), speech.spoken);
+        assertEquals(List.of("I need a BREAK."), speech.spoken);
         assertTrue(dataAccess.saved.isEmpty());
         assertEquals("I want water.", draft.previewText());
         assertEquals(SpeakMessageInteractor.SAVE_FAILED, presenter.error);
