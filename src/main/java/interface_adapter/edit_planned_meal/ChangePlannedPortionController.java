@@ -1,8 +1,8 @@
 package interface_adapter.edit_planned_meal;
 
 
-import use_case.edit_planned_meal.ChangePlannedPortionInputBoundary;
-import use_case.edit_planned_meal.ChangePlannedPortionInputData;
+import use_case.edit_meal.change.ChangePlannedPortionInputBoundary;
+import use_case.edit_meal.change.ChangePlannedPortionInputData;
 
 import java.time.LocalDate;
 import java.util.Objects;

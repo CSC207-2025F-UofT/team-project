@@ -2,13 +2,13 @@ package data_access;
 
 import entity.DailyMealPlan;
 import entity.MealSchedule;
-import use_case.meal_planning.CreatePlanDataAccessException;
-import use_case.meal_planning.CreatePlanDataAccessInterface;
+import use_case.create_plan.CreatePlanDataAccessException;
+import use_case.create_plan.CreatePlanDataAccessInterface;
 
 import data_access.InMemoryFoodDataAccessObject;
 import entity.FoodItem;
-import use_case.meal_planning.AddPlannedMealDataAccessException;
-import use_case.meal_planning.AddPlannedMealDataAccessInterface;
+import use_case.edit_meal.PlannedMealDataAccessException;
+import use_case.edit_meal.PlannedMealDataAccessInterface;
 
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -18,7 +18,7 @@ import java.util.List;
 
 public class InMemoryMealPlanDataAccessObject
         implements CreatePlanDataAccessInterface,
-        AddPlannedMealDataAccessInterface {
+        PlannedMealDataAccessInterface {
 
     private final Map<LocalDate, DailyMealPlan> plansByDate =
             new HashMap<>();
@@ -52,16 +52,16 @@ public class InMemoryMealPlanDataAccessObject
 
     @Override
     public void saveUpdatedPlan(DailyMealPlan plan)
-            throws AddPlannedMealDataAccessException {
+            throws PlannedMealDataAccessException {
         if (plan == null) {
-            throw new AddPlannedMealDataAccessException(
+            throw new PlannedMealDataAccessException(
                     "Plan is required.");
         }
 
         DailyMealPlan existing = plansByDate.get(plan.getDate());
         if (existing == null
                 || !existing.getId().equals(plan.getId())) {
-            throw new AddPlannedMealDataAccessException(
+            throw new PlannedMealDataAccessException(
                     "The plan to update does not exist.");
         }
 

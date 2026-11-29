@@ -1,16 +1,16 @@
 package interface_adapter.meal_planning;
 
-import use_case.meal_planning.AddPlannedMealOutputBoundary;
-import use_case.meal_planning.AddPlannedMealOutputData;
-import use_case.edit_planned_meal.LoadPlannedPortionsOutputData;
-import use_case.edit_planned_meal.PlannedPortionOption;
+import use_case.edit_meal.add.AddPlannedMealOutputBoundary;
+import use_case.edit_meal.add.AddPlannedMealOutputData;
+import use_case.edit_meal.LoadPlannedPortionsOutputData;
+import use_case.edit_meal.PlannedPortionOption;
 
 import java.util.Locale;
 import java.util.Objects;
 import java.util.ArrayList;
 import java.util.List;
-import use_case.meal_planning.AddPlannedMealOption;
-import use_case.meal_planning.AddPlannedMealOptionsOutputData;
+import use_case.edit_meal.add.AddPlannedMealOption;
+import use_case.edit_meal.add.AddPlannedMealOptionsOutputData;
 
 public class AddPlannedMealPresenter
         implements AddPlannedMealOutputBoundary {

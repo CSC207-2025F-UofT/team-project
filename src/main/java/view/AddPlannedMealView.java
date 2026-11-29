@@ -5,7 +5,7 @@ import interface_adapter.meal_planning.AddPlannedMealViewModel;
 import interface_adapter.meal_planning.AddPlannedMealViewModel.OptionItem;
 import interface_adapter.edit_planned_meal.ChangePlannedPortionController;
 import interface_adapter.meal_planning.AddPlannedMealViewModel.PortionItem;
-
+import interface_adapter.edit_planned_meal.RemovePlannedPortionController;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -31,7 +31,8 @@ public class AddPlannedMealView extends JPanel {
     private final AddPlannedMealController addController;
     private final ChangePlannedPortionController changeController;
     private final AddPlannedMealViewModel viewModel;
-
+    private final RemovePlannedPortionController removeController;
+    private final JButton removeButton = new JButton("Remove Food");
     private final JComboBox<PortionItem> portionBox = new JComboBox<>();
     private final JTextField newGramsField = new JTextField();
     private final JButton loadPortionsButton = new JButton("Load Planned Foods");
@@ -47,10 +48,13 @@ public class AddPlannedMealView extends JPanel {
     public AddPlannedMealView(
             AddPlannedMealController addController,
             ChangePlannedPortionController changeController,
+            RemovePlannedPortionController removeController,
             AddPlannedMealViewModel viewModel) {
         this.addController = addController;
         this.changeController = changeController;
+        this.removeController = removeController;
         this.viewModel = viewModel;
+
 
         setLayout(new BorderLayout(10, 10));
         setBorder(new EmptyBorder(12, 12, 12, 12));
@@ -74,12 +78,14 @@ public class AddPlannedMealView extends JPanel {
         loadPortionsButton.addActionListener(event -> loadPortions());
         changeButton.addActionListener(event -> changeGrams());
         addButton.addActionListener(event -> addMeal());
+        removeButton.addActionListener(event -> removeFood());
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel buttons = new JPanel(new GridLayout(2, 3, 10, 8));
         buttons.add(loadButton);
         buttons.add(addButton);
         buttons.add(loadPortionsButton);
         buttons.add(changeButton);
+        buttons.add(removeButton);
 
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
@@ -95,6 +101,7 @@ public class AddPlannedMealView extends JPanel {
         portionBox.setEnabled(false);
         loadPortionsButton.setEnabled(false);
         changeButton.setEnabled(false);
+        removeButton.setEnabled(false);
 
         slotBox.addActionListener(event -> clearPortions());
 
@@ -126,6 +133,7 @@ public class AddPlannedMealView extends JPanel {
         portionBox.removeAllItems();
         portionBox.setEnabled(false);
         changeButton.setEnabled(false);
+        removeButton.setEnabled(false);
         newGramsField.setText("");
         portionsLoaded = false;
     }
@@ -140,6 +148,7 @@ public class AddPlannedMealView extends JPanel {
         slotBox.setEnabled(false);
         foodBox.setEnabled(false);
         addButton.setEnabled(false);
+        removeButton.setEnabled(false);
 
         try {
             LocalDate date =
@@ -215,7 +224,11 @@ public class AddPlannedMealView extends JPanel {
                     "Please enter a valid number of grams.");
         }
 
-    }private void loadPortions() {
+    }
+    private void loadPortions() {
+        PortionItem selected = (PortionItem) portionBox.getSelectedItem();
+        int selectedIndex = selected == null ? -1 : selected.getIndex();
+
         clearPortions();
 
         try {
@@ -228,6 +241,12 @@ public class AddPlannedMealView extends JPanel {
             }
 
             addController.loadPortions(date, slot.getId());
+
+            if (portionsLoaded && selectedIndex >= 0
+                    && portionBox.getItemCount() > 0) {
+                portionBox.setSelectedIndex(
+                        Math.min(selectedIndex, portionBox.getItemCount() - 1));
+            }
 
             if (portionsLoaded && viewModel.getPortions().isEmpty()) {
                 messageLabel.setText("No foods planned in this meal slot yet.");
@@ -248,6 +267,7 @@ public class AddPlannedMealView extends JPanel {
         boolean hasPortions = portionBox.getItemCount() > 0;
         portionBox.setEnabled(hasPortions);
         changeButton.setEnabled(hasPortions);
+        removeButton.setEnabled(hasPortions);
     }
 
     private void changeGrams() {
@@ -278,5 +298,29 @@ public class AddPlannedMealView extends JPanel {
         catch (NumberFormatException exception) {
             messageLabel.setText("Please enter a valid number of grams.");
         }
+
     }
+    private void removeFood() {
+            try {
+                LocalDate date = LocalDate.parse(dateField.getText().trim());
+                OptionItem slot = (OptionItem) slotBox.getSelectedItem();
+                PortionItem portion =
+                        (PortionItem) portionBox.getSelectedItem();
+
+                if (!date.equals(loadedDate) || slot == null) {
+                    messageLabel.setText("Load options for this date first.");
+                    return;
+                }
+                if (portion == null) {
+                    messageLabel.setText("Load and select a planned food first.");
+                    return;
+                }
+
+                removeController.execute(
+                        date, slot.getId(), portion.getIndex());
+            }
+            catch (DateTimeParseException exception) {
+                messageLabel.setText("Please enter a date as YYYY-MM-DD.");
+            }
+        }
 }

@@ -2,8 +2,8 @@ package interface_adapter.edit_planned_meal;
 
 
 import interface_adapter.meal_planning.AddPlannedMealViewModel;
-import use_case.edit_planned_meal.ChangePlannedPortionOutputBoundary;
-import use_case.edit_planned_meal.ChangePlannedPortionOutputData;
+import use_case.edit_meal.change.ChangePlannedPortionOutputBoundary;
+import use_case.edit_meal.change.ChangePlannedPortionOutputData;
 
 import java.util.Locale;
 import java.util.Objects;

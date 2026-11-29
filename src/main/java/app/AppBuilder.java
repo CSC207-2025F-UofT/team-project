@@ -19,18 +19,23 @@ import interface_adapter.view_food_bank.ViewFoodBankViewModel;
 import use_case.add_food.AddFoodInputBoundary;
 import use_case.add_food.AddFoodInteractor;
 import use_case.add_food.AddFoodOutputBoundary;
-import use_case.edit_planned_meal.ChangePlannedPortionInputBoundary;
-import use_case.edit_planned_meal.ChangePlannedPortionInteractor;
-import use_case.edit_planned_meal.ChangePlannedPortionOutputBoundary;
-import use_case.meal_planning.AddPlannedMealInputBoundary;
-import use_case.meal_planning.AddPlannedMealInteractor;
-import use_case.meal_planning.AddPlannedMealOutputBoundary;
-import use_case.meal_planning.CreatePlanInputBoundary;
-import use_case.meal_planning.CreatePlanInteractor;
-import use_case.meal_planning.CreatePlanOutputBoundary;
+import use_case.edit_meal.change.ChangePlannedPortionInputBoundary;
+import use_case.edit_meal.change.ChangePlannedPortionInteractor;
+import use_case.edit_meal.change.ChangePlannedPortionOutputBoundary;
+import use_case.edit_meal.add.AddPlannedMealInputBoundary;
+import use_case.edit_meal.add.AddPlannedMealInteractor;
+import use_case.edit_meal.add.AddPlannedMealOutputBoundary;
+import use_case.create_plan.CreatePlanInputBoundary;
+import use_case.create_plan.CreatePlanInteractor;
+import use_case.create_plan.CreatePlanOutputBoundary;
 import use_case.view_food_bank.ViewFoodBankInputBoundary;
 import use_case.view_food_bank.ViewFoodBankInteractor;
 import use_case.view_food_bank.ViewFoodBankOutputBoundary;
+import interface_adapter.edit_planned_meal.RemovePlannedPortionController;
+import interface_adapter.edit_planned_meal.RemovePlannedPortionPresenter;
+import use_case.edit_meal.remove.RemovePlannedPortionInputBoundary;
+import use_case.edit_meal.remove.RemovePlannedPortionInteractor;
+import use_case.edit_meal.remove.RemovePlannedPortionOutputBoundary;
 import view.AddFoodView;
 import view.AddPlannedMealView;
 import view.CreatePlanView;
@@ -103,9 +108,16 @@ public class AppBuilder {
                         mealPlanDataAccess, changePresenter);
         ChangePlannedPortionController changeController =
                 new ChangePlannedPortionController(changeInteractor);
+        RemovePlannedPortionOutputBoundary removePresenter =
+                new RemovePlannedPortionPresenter(viewModel);
+        RemovePlannedPortionInputBoundary removeInteractor =
+                new RemovePlannedPortionInteractor(
+                        mealPlanDataAccess, removePresenter);
+        RemovePlannedPortionController removeController =
+                new RemovePlannedPortionController(removeInteractor);
 
         return new AddPlannedMealView(
-                controller, changeController, viewModel);
+                controller, changeController, removeController, viewModel);
     }
 }
 
