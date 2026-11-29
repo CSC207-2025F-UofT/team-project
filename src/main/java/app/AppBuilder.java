@@ -186,7 +186,7 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Login and Sign Up pages (Use Cases 1.1 and 1.2). The app then opens on Log In,
+     * Adds the Setup page (login and sign up). The app then opens on Log In,
      * and the rest of the app only shows up after logging in.
      *
      * @return this builder
@@ -211,7 +211,7 @@ public class AppBuilder {
         return this;
     }
 
-    /** The logged in user's name, or the guest name if the Login page isn't used. */
+    /** The logged-in user's name, or the guest name if the Login page isn't used. */
     private String currentUsername() {
         if (userDataAccess == null || userDataAccess.getCurrentUsername() == null) {
             return GUEST_USERNAME;
@@ -226,7 +226,7 @@ public class AppBuilder {
 
     /**
      * Set Login and Sign Up page in one window, and switches between them
-     * whenever a presenter changes the active page.
+     * when the user clicks the bottom line.
      */
     private JPanel withAccountPages(JPanel loggedInApp) {
         CardLayout layout = new CardLayout();
@@ -241,8 +241,8 @@ public class AppBuilder {
     }
 
     /**
-     * Connects the profile card at the top of Home to View Profile (Use Case 1.3) and
-     * Set Profile Picture (Use Case 1.4). The card loads the user's profile right after logging in.
+     * Connects the profile at the top of the homepage to View Profile and allows users to
+     * set their profile picture.
      */
     private void connectProfileCard(HomePageView homePage) {
         if (userDataAccess == null) {
