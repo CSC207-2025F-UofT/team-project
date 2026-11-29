@@ -33,25 +33,30 @@ public class SubmitGuessInteractor implements SubmitGuessInputBoundary {
     City city = dataAccess.findCityByName(guess);
     if (city == null) {
       presenter.prepareFailView("No city found");
-    } else if (round.getGuesses().contains(city)) {
-      presenter.prepareFailView("City already guessed");
-    } else {
-      round.addGuess(city);
-
-      LinkedHashSet<String> guessedCities = new LinkedHashSet<String>();
-      for (City guessedCity : round.getGuesses()) {
-        guessedCities.add(guessedCity.getName());
-      }
-      boolean win = false;
-      if (city.equals(round.getTarget())) {
-        round.endRound(true);
-        win = true;
-      } else if (round.attemptsRemaining() == 0) {
-        round.endRound(false);
-      }
-      SubmitGuessOutputData outputData = new SubmitGuessOutputData(win, guessedCities,
-        round.attemptsRemaining(), round.getZoomStep());
-      presenter.prepareSuccessView(outputData);
+      return;
     }
+
+    if (round.getGuesses().contains(city)) {
+      presenter.prepareFailView("City already guessed");
+      return;
+    }
+
+    round.addGuess(city);
+
+    boolean win = city.equals(round.getTarget());
+    if (win) {
+      round.endRound(true);
+    } else if (round.attemptsRemaining() <= 0) {
+      round.endRound(false);
+    }
+
+    LinkedHashSet<String> guessedCities = new LinkedHashSet<>();
+    for (City guessedCity : round.getGuesses()) {
+      guessedCities.add(guessedCity.getName());
+    }
+
+    SubmitGuessOutputData outputData = new SubmitGuessOutputData(win, guessedCities,
+      round.attemptsRemaining(), round.getZoomStep());
+    presenter.prepareSuccessView(outputData);
   }
 }

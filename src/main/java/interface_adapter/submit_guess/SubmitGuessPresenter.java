@@ -7,10 +7,12 @@ import use_case.submit_guess.SubmitGuessOutputData;
 public class SubmitGuessPresenter implements SubmitGuessOutputBoundary {
   private final ViewManagerModel managerModel;
   private final SubmitGuessViewModel viewModel;
+  private final ResultsViewModel resultsViewModel;
 
-  public SubmitGuessPresenter(ViewManagerModel managerModel, SubmitGuessViewModel viewModel) {
+  public SubmitGuessPresenter(ViewManagerModel managerModel, SubmitGuessViewModel viewModel, ResultsViewModel resultsViewModel) {
     this.managerModel = managerModel;
     this.viewModel = viewModel;
+    this.resultsViewModel = resultsViewModel;
   }
 
   @Override
@@ -32,6 +34,11 @@ public class SubmitGuessPresenter implements SubmitGuessOutputBoundary {
     boolean roundOver = outputData.isCorrectGuess() || outputData.getGuessesRemaining() == 0;
 
     if (roundOver) {
+      ResultsState results = resultsViewModel.getState();
+      results.setWin(outputData.isCorrectGuess());
+      results.setGuessesUsed(outputData.getPreviouslyGuessed().size());
+      resultsViewModel.notifyStateChanged();
+
       managerModel.setState(ResultsViewModel.VIEW_NAME);
       managerModel.notifyViewChanged();
     }

@@ -7,11 +7,19 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
+import data_access.*;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.game.GameViewModel;
+import interface_adapter.submit_guess.ResultsViewModel;
+import interface_adapter.submit_guess.SubmitGuessController;
+import interface_adapter.submit_guess.SubmitGuessPresenter;
+import interface_adapter.submit_guess.SubmitGuessViewModel;
+
+import use_case.submit_guess.SubmitGuessInteractor;
 import view.NewPlayerView;
+import view.SubmitGuessView;
 import view.ViewManager;
 import view.WelcomeView;
-import data_access.PlayerDataAccessObject;
 import entity.PlayerFactory;
 import interface_adapter.make_new_player.NewPlayerController;
 import interface_adapter.make_new_player.NewPlayerPresenter;
@@ -21,16 +29,22 @@ import use_case.make_new_player.NewPlayerInteractor;
 
 public class WelcomeDemo {
 
+    private static final int MAP_IMAGE_SIZE = 600;
+
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             // View models
             final ViewManagerModel viewManagerModel = new ViewManagerModel();
             final NewPlayerViewModel newPlayerViewModel = new NewPlayerViewModel();
             final WelcomeViewModel welcomeViewModel = new WelcomeViewModel();
+            final SubmitGuessViewModel submitGuessViewModel = new SubmitGuessViewModel();
+            final ResultsViewModel resultsViewModel = new ResultsViewModel();
+            final GameViewModel gameViewModel = new GameViewModel();
 
             // Views
             final NewPlayerView newPlayerView = new NewPlayerView(newPlayerViewModel);
             final WelcomeView welcomeView = new WelcomeView(welcomeViewModel);
+            final SubmitGuessView submitGuessView = new SubmitGuessView(submitGuessViewModel);
 
             // Use case wiring
             final PlayerFactory playerFactory = new PlayerFactory();
@@ -41,11 +55,23 @@ public class WelcomeDemo {
                     new NewPlayerInteractor(dao, presenter, playerFactory);
             newPlayerView.setNewPlayerController(new NewPlayerController(interactor));
 
+            final CityDataAccessInterface cityData = new JSONCityDataAccessObject("data" +
+              "/answer_cities.json", "data/guessable_cities.json");
+            final GameDataAccessObject gameDAO = new GameDataAccessObject(cityData);
+
+            final SubmitGuessPresenter guessPresenter = new SubmitGuessPresenter(viewManagerModel
+              , submitGuessViewModel, resultsViewModel);
+            final SubmitGuessInteractor guessInteractor = new SubmitGuessInteractor(gameDAO,
+              guessPresenter);
+            submitGuessView.setController(new SubmitGuessController(guessInteractor));
+
             // Card layout holding both views
             final CardLayout cardLayout = new CardLayout();
             final JPanel views = new JPanel(cardLayout);
             views.add(newPlayerView, newPlayerView.getViewName());
             views.add(welcomeView, welcomeView.getViewName());
+            views.add(submitGuessView, SubmitGuessViewModel.VIEW_NAME);
+            views.add(resultsViewModel, ResultsViewModel.VIEW_NAME);
 
             new ViewManager(views, cardLayout, viewManagerModel);
 
