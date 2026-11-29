@@ -76,7 +76,7 @@ public class AppBuilder {
 
     public AppBuilder addLoggedinView() {
         loggedinViewModel = new LoggedinViewModel();
-        loggedinView = new LoggedinView(loggedinViewModel);
+        loggedinView = new LoggedinView(loggedinViewModel, viewManagerModel);
         cardPanel.add(loggedinView, LoggedinViewModel.VIEW_NAME);
         return this;
     }

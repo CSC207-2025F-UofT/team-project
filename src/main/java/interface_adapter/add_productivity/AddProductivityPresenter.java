@@ -2,7 +2,6 @@ package interface_adapter.add_productivity;
 
 import interface_adapter.Loggedin.LoggedinState;
 import use_case.add_productivity.*;
-import view.add_productivity_views.ProductivityInputView;
 
 import java.time.LocalDate;
 

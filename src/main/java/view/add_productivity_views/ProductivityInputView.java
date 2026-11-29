@@ -1,4 +1,6 @@
 package view.add_productivity_views;
+import ViewManager.ViewManagerModel;
+import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.add_productivity.*;
 
 
@@ -12,10 +14,12 @@ import javax.swing.*;
 public class ProductivityInputView extends JPanel implements ActionListener, ProductivityInputViewModelListener{
     private final ProductivityInputViewModel viewModel;
     private final AddProductivityController controller;
+    private final ViewManagerModel viewManagerModel;
 
     // The input fields for the rating
     private final JTextField dateInput = new JTextField(10);
     private final JTextField ratingInput = new JTextField(4);
+    private final String username;
 
     // The Buttons to submit or cancel
     private final JButton submit;
@@ -25,10 +29,18 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
     private final JLabel dateError = new JLabel();
 
 
-    public ProductivityInputView(ProductivityInputViewModel viewModel, AddProductivityController controller){
+    public ProductivityInputView(ProductivityInputViewModel viewModel, AddProductivityController controller,
+                                 LoggedinViewModel loggedinViewModel, ViewManagerModel viewManagerModel){
         this.viewModel = viewModel;
         this.controller = controller;
+        this.viewManagerModel = viewManagerModel;
         this.viewModel.addListener(this);
+        this.username = loggedinViewModel.getState().getUsername();
+
+        // Update the state
+        AddProductivityState state = this.viewModel.getState();
+        state.setUsername(this.username);
+        this.viewModel.setProductivityState(state);
 
         // Title and instructions as usual
         final JLabel title = new JLabel("Add Your Productivity Rating");
@@ -79,13 +91,11 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
             String addedDate = dateInput.getText();
             String addedRating = ratingInput.getText();
 
-            // Get the username from the state
-            AddProductivityState state = this.viewModel.getState();
-            String username = state.getUsername();
-            this.controller.execute(username, addedDate, addedRating);
+            this.controller.execute(this.username, addedDate, addedRating);
 
         } else if (e.getSource().equals(this.cancel)){
-            //TODO: Send them back to the home view
+            this.viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
+            this.viewManagerModel.notifyViewChanged();
         }
     }
 

@@ -1,17 +1,19 @@
 package view.add_mood_views;
+import ViewManager.ViewManager;
+import ViewManager.ViewManagerModel;
+import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.add_mood.*;
-import interface_adapter.add_productivity.AddProductivityState;
 import view.LabelTextPanel;
+import view.LoggedinView;
 
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.time.LocalDate;
 
 import javax.swing.*;
 
 
-public class MoodInputView extends JPanel implements ActionListener{
+public class MoodInputView extends JPanel implements ActionListener {
 
     private final MoodInputViewModel viewModel;
     private final AddMoodController controller;
@@ -25,18 +27,28 @@ public class MoodInputView extends JPanel implements ActionListener{
     private final JComboBox<String> moodOptions;
     private final JButton submit;
     private final JButton cancel;
-    private final String[] moods = { "Happy", "Sad", "Angry", "Anxious", "Calm", "Tired", "Excited"};   // for selection
+    private final String[] moods = {"Happy", "Sad", "Angry", "Anxious", "Calm", "Tired", "Excited"};   // for selection
+    private final String username;
+    private final ViewManagerModel viewManagerModel;
 
-    public MoodInputView (MoodInputViewModel moodInputViewModel, AddMoodController controller){
+    public MoodInputView(MoodInputViewModel moodInputViewModel, AddMoodController controller,
+                         LoggedinViewModel loggedinViewModel, ViewManagerModel viewManagerModel) {
         this.viewModel = moodInputViewModel;
         this.controller = controller;
+        this.viewManagerModel = viewManagerModel;
+
+        // Add the username to the AddMoodView
+        this.username = loggedinViewModel.getState().getUsername();
+        AddMoodState state = this.viewModel.getState();
+        state.setUsername(this.username);
+        this.viewModel.setMoodState(state);
 
         // Title and instructions
         JLabel title = new JLabel("Mood Selection Page");
         JLabel mood_instructions = new JLabel(
                 "Please select the mood that best describes your overall for your chosen date"
         );
-        JLabel date_instructions =  new JLabel(
+        JLabel date_instructions = new JLabel(
                 "Please enter in the format of DD/MM/YYYY (e.g. 01/02/2026 for February 1st, 2026)"
         );
 
@@ -84,13 +96,11 @@ public class MoodInputView extends JPanel implements ActionListener{
             String selectedMood =
                     (String) moodOptions.getSelectedItem();
 
-            // Get the username from the state
-            AddMoodState state = this.viewModel.getState();
-            String username = state.getUsername();
-            this.controller.execute(username, addedDate, selectedMood);
+            this.controller.execute(this.username, addedDate, selectedMood);
 
         } else if (e.getSource().equals(cancel)) {
-            // TODO: Connect back to the home view. There are so many classes oh my actual god
+            this.viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
+            this.viewManagerModel.notifyViewChanged();
         }
     }
 }
