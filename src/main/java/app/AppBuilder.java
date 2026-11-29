@@ -7,6 +7,8 @@ import interface_adapter.add_item.AddItemController;
 import interface_adapter.add_item.AddItemPresenter;
 import interface_adapter.add_item.AddItemViewModel;
 import interface_adapter.dashboard.DashboardViewModel;
+import interface_adapter.delete_item.DeleteItemController;
+import interface_adapter.delete_item.DeleteItemPresenter;
 import interface_adapter.edit_item.EditItemController;
 import interface_adapter.edit_item.EditItemPresenter;
 import interface_adapter.edit_item.EditItemViewModel;
@@ -17,6 +19,7 @@ import interface_adapter.mark_item.MarkItemPresenter;
 import use_case.HistoryDataAccessInterface;
 import use_case.PantryDataAccessInterface;
 import use_case.add_item.AddItemInteractor;
+import use_case.delete_item.DeleteItemInteractor;
 import use_case.edit_item.EditItemInteractor;
 import use_case.load_pantry.LoadPantryInteractor;
 import use_case.mark_item.MarkItemInteractor;
@@ -122,6 +125,17 @@ public class AppBuilder {
         final MarkItemController controller = new MarkItemController(interactor);
 
         dashboardView.setMarkItemAction(controller::execute);
+        return this;
+    }
+
+    public AppBuilder addDeleteItemUseCase() {
+        final DeleteItemPresenter presenter = new DeleteItemPresenter(
+                loadPantryController::execute, dashboardView::showDeleteItemError);
+        final DeleteItemInteractor interactor =
+                new DeleteItemInteractor(pantryDataAccessObject, presenter);
+        final DeleteItemController controller = new DeleteItemController(interactor);
+
+        dashboardView.setDeleteItemAction(controller::execute);
         return this;
     }
 
