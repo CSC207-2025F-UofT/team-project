@@ -12,6 +12,8 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Insets;
 import java.awt.Paint;
 import java.beans.PropertyChangeEvent;
 import java.text.DateFormat;
@@ -235,14 +237,18 @@ public class ViewStockInfoView extends JPanel {
       watchlistRows.add(new JLabel("Your watchlist is empty."));
     }
     for (String ticker : tickers) {
-      JPanel row = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 3));
+      // The ticker sits on the left; the buttons are pinned to the right edge so every row's
+      // buttons line up regardless of ticker length.
+      JPanel row = new JPanel(new BorderLayout(6, 0));
+      row.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 4));
       row.setAlignmentX(Component.LEFT_ALIGNMENT);
-      // The buttons go first so every row's buttons line up regardless of ticker length.
-      row.add(createRowButton("View", ticker, () -> onLookup(ticker)));
+      row.add(new JLabel(ticker), BorderLayout.CENTER);
+      JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING, 4, 0));
+      buttons.add(createRowButton("View", ticker, () -> onLookup(ticker)));
       if (removeController != null) {
-        row.add(createRowButton("Remove", ticker, () -> onRemove(ticker)));
+        buttons.add(createRowButton("Remove", ticker, () -> onRemove(ticker)));
       }
-      row.add(new JLabel(ticker));
+      row.add(buttons, BorderLayout.EAST);
       row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
       watchlistRows.add(row);
     }
@@ -252,6 +258,10 @@ public class ViewStockInfoView extends JPanel {
 
   private JButton createRowButton(String label, String ticker, Runnable action) {
     JButton button = new JButton(label);
+    // Compact buttons so the ticker and both buttons fit the watchlist's width without scrolling.
+    button.setMargin(new Insets(1, 6, 1, 6));
+    Font font = button.getFont();
+    button.setFont(font.deriveFont(font.getSize2D() - 1));
     button.getAccessibleContext().setAccessibleName(label + " " + ticker);
     button.addActionListener(event -> action.run());
     button.setEnabled(!requestInProgress);
