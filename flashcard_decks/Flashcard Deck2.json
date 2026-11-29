@@ -2,8 +2,8 @@
   "title": "Flashcard Deck2",
   "cards": [
     {
-      "question": "hello\n",
-      "answer": "byeee"
+      "question": "What course is this project for?",
+      "answer": "CSC207"
     }
   ]
 }
