@@ -33,6 +33,8 @@ The Flashcards application turns course materials into practice quizzes and flas
 
 ### User Story 7: As a student, I want to be able to go through and practice with my study set, so that I can review my course material.
 
+### User Story 8: As a student, I want to be able to edit and delete my old practice sets, so that I can keep my materials organized. 
+
 ---
 ## Use Cases
 
@@ -189,7 +191,7 @@ The Flashcards application turns course materials into practice quizzes and flas
 - The user is logged in (see Use Case 5).
 - The user has an open study set with unsaved changes.
 
-**Trigger:** The user selects "Save open set" or opens a saved study set from the list.
+**Trigger:** The user selects "Save open set", opens a saved study set from the list, or selects "Refresh".
 
 **Main success scenario:**
 1. The user selects "Save open set". Changes stay local until this step.
@@ -202,9 +204,10 @@ The Flashcards application turns course materials into practice quizzes and flas
 **Extensions:**
 - 1a. The user only wants to open a previously saved set: the user selects it from the list (continue at step 6).
 - 2a. The save fails: the system shows an error, keeps the unsaved changes locally, and lets the user retry (return to step 1).
-- 4a. The list fails to load: the system shows an error and lets the user select "Refresh set list" to retry.
+- 4a. The list fails to load: the system shows an error and lets the user select "Refresh" to retry.
 - 6a. A local working copy already exists: the system opens that copy with any unsaved changes intact.
 - 6b. The study set fails to load: the system shows an error, keeps existing local drafts, and lets the user try again (return to step 5).
+- 6c. "Refresh" updates the list and reloads the saved set displayed in the Study sets tab, asking before replacing unsaved changes. Cancelling or a load failure keeps local work. New drafts stay local, and other screens refresh only the list.
 
 **Success outcome:** The study set and its flashcards are stored in the cloud under the user's account and can be retrieved in later sessions.
 
@@ -240,7 +243,32 @@ The Flashcards application turns course materials into practice quizzes and flas
 
 **Success outcome:** The user has gone through the flashcards in the study set and can see which ones they know and which they still need to review.
 
+---
+### Use Case 8: Edit Study Set
 
+**Name:** Edit Study Set
+
+**Primary actor:** Student (User)
+
+**Preconditions:**
+- The user has at least one study set.
+
+**Trigger:** The user selects "Edit" on a study set.
+
+**Main success scenario:**
+1. The user views their list of study sets.
+2. The user can choose to drag a study set up or down to change its position in the list.
+3. Alternatively, the user selects a study set and presses "Edit".
+4. The Edit menu displays the available editing options: delete the study set or edit its name.
+5. The user selects an editing option.
+6. The system performs the selected action.
+7. The system displays the updated list of study sets.
+
+**Extensions:**
+- 4a. The user chooses to delete the study set: the system asks the user to confirm the deletion.
+- 4a. The user chooses to edit the name: the system will reject the new name if the name is invalid.
+
+**Success outcome:** The study set is deleted, renamed or moved, and the updated list is shown
 ---
 ## Minimal Viable Product (MVP)
 
@@ -252,7 +280,8 @@ The Flashcards application turns course materials into practice quizzes and flas
 | Olivia | Create Multiple Sets of Flashcards |
 | Abel | Login |
 | Abel | Save and Load Study Sets |
-| Everyone| Practice Study Set |
+| Wes | Practice Study Set |
+| Olivia | Edit Study Set |
 
 ---
 ## Entities
