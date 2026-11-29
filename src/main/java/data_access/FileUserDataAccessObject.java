@@ -9,6 +9,7 @@ import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
 import use_case.change_password.ChangePasswordUserDataAccessInterface;
 import use_case.change_username.ChangeUsernameUserDataAccessInterface;
+import use_case.delete_account.DeleteAccountUserDataAccessInterface;
 
 import java.io.File;
 import java.io.IOException;
@@ -21,8 +22,8 @@ import java.util.Map;
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
  * Changes: uses entities.User and entities.UserFactory; saves users as JSON
- * (userId, username, password) instead of CSV; creates the parent folder
- * (e.g. data/) if it doesn't exist; implements the Change Password and Change Username interfaces.
+ * (userId, username, password) instead of CSV; creates the parent folder (e.g. data/) if it doesn't exist;
+ * implements the Change Password, Change Username and Delete Account interfaces.
  */
 
 /**
@@ -32,7 +33,8 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
         LoginUserDataAccessInterface,
         LogoutUserDataAccessInterface,
         ChangePasswordUserDataAccessInterface,
-        ChangeUsernameUserDataAccessInterface {
+        ChangeUsernameUserDataAccessInterface,
+        DeleteAccountUserDataAccessInterface {
 
     private static final String USER_ID = "userId";
     private static final String USERNAME = "username";
@@ -101,6 +103,12 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
     @Override
     public void save(User user) {
         accounts.put(user.getUserName(), user);
+        this.save();
+    }
+
+    @Override
+    public void delete(String username) {
+        accounts.remove(username);
         this.save();
     }
 
