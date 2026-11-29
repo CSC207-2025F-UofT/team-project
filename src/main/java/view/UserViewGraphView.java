@@ -1,4 +1,5 @@
 package view;
+import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.graphs.GraphData;
 import interface_adapter.view_graph.*;
 import javafx.embed.swing.JFXPanel;
@@ -20,14 +21,17 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
 
     private JFrame graphFrame = new JFrame();
 
-    private ViewGraphController viewGraphController;
-    private ViewGraphViewModel viewGraphViewModel;
+    private final ViewGraphController viewGraphController;
+    private final ViewGraphViewModel viewGraphViewModel;
+    private final LoggedinViewModel loggedinViewModel;
 
     JLabel testLabel = new JLabel("to test");
 
-    public UserViewGraphView(ViewGraphViewModel viewGraphViewModel, ViewGraphController viewGraphController) {
+    public UserViewGraphView(ViewGraphViewModel viewGraphViewModel, ViewGraphController viewGraphController,
+                             LoggedinViewModel loggedinViewModel) {
         this.viewGraphViewModel = viewGraphViewModel;
         this.viewGraphController = viewGraphController;
+        this.loggedinViewModel = loggedinViewModel;
 
 
         // set button texts
@@ -71,9 +75,7 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
                         testLabel.setText("Mood Bar Graph Here");
 
                         String typeChoice = "mood";
-                        // temporary way of getting username. Should check with state to get.
-                        // username is needed to get their data
-                        String username = "TEMPORARY";
+                        String username = loggedinViewModel.getState().getUsername();
 
 
                         viewGraphController.execute(username, typeChoice);
@@ -87,9 +89,7 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
                         testLabel.setText("Scores Line Graph Here");
 
                         String typeChoice = "score";
-                        // temporary way of getting username. Should check with state to get.
-                        // username is needed to get their data
-                        String username = "TEMPORARY";
+                        String username = loggedinViewModel.getState().getUsername();
 
 
                         viewGraphController.execute(username, typeChoice);

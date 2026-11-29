@@ -1,15 +1,19 @@
 package interface_adapter.view_graph;
 import ViewManager.ViewManagerModel;
+import interface_adapter.Loggedin.LoggedinViewModel;
 import use_case.view_graph.ViewGraphOutputBoundry;
 import use_case.view_graph.ViewGraphOutputData;
 
 public class ViewGraphPresenter implements ViewGraphOutputBoundry {
     private final ViewManagerModel viewManagerModel;
     private final ViewGraphViewModel viewGraphViewModel;
+    private final LoggedinViewModel loggedinViewModel;
 
-    public ViewGraphPresenter(ViewManagerModel viewManagerModel, ViewGraphViewModel viewGraphViewModel) {
+    public ViewGraphPresenter(ViewManagerModel viewManagerModel, ViewGraphViewModel viewGraphViewModel,
+                              LoggedinViewModel loggedinViewModel) {
         this.viewGraphViewModel = viewGraphViewModel;
         this.viewManagerModel = viewManagerModel;
+        this.loggedinViewModel = loggedinViewModel;
     }
 
     public void prepareSuccessView(ViewGraphOutputData outputData) {
@@ -34,5 +38,7 @@ public class ViewGraphPresenter implements ViewGraphOutputBoundry {
         viewGraphViewModel.notifyStateChanged();
     }
 
-    public void prepareReturnView(){}
+    public void prepareReturnView(){
+        // uses loggedinviewmodel to get the username
+    }
 }

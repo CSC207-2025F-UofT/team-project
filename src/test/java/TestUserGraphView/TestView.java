@@ -1,6 +1,8 @@
 package TestUserGraphView;
 
 import ViewManager.ViewManagerModel;
+import data_access.SupabaseCognitiveDataAccessObject;
+import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.view_graph.ViewGraphController;
 import interface_adapter.view_graph.ViewGraphPresenter;
 import interface_adapter.view_graph.ViewGraphViewModel;
@@ -16,12 +18,15 @@ public class TestView {
     // for testing & temporary viewing of view
     public static void main(String[] args) {
         // faux app builder
-        get_dataDataAccessInterface dBAccess = new fauxDB();
+        get_dataDataAccessInterface dBAccess = new SupabaseCognitiveDataAccessObject();
         ViewManagerModel VMM = new ViewManagerModel();
         ViewGraphViewModel ViewGraphVM = new ViewGraphViewModel();
-        ViewGraphOutputBoundry presenter = new ViewGraphPresenter(VMM, ViewGraphVM);
+        LoggedinViewModel loggedinViewModel = new LoggedinViewModel();
+
+        ViewGraphOutputBoundry presenter = new ViewGraphPresenter(VMM, ViewGraphVM, loggedinViewModel);
         ViewGraphInputBoundry interactor = new ViewGraphInteractor(dBAccess, presenter);
-        UserViewGraphView u = new UserViewGraphView(ViewGraphVM, new ViewGraphController(interactor));
+        UserViewGraphView u = new UserViewGraphView(ViewGraphVM, new ViewGraphController(interactor),
+                loggedinViewModel);
 
         ViewGraphVM.addListener(u);
 
