@@ -1,4 +1,4 @@
-package interface_adapter.save_result;
+package interface_adapter.edit_quiz.save_result;
 
 import entity.Library;
 import java.util.List;

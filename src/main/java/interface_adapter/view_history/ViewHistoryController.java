@@ -1,4 +1,4 @@
-package interface_adapter.view_history;
+package interface_adapter.edit_quiz.view_history;
 
 import use_case.view_history.ViewHistoryInputBoundary;
 import use_case.view_history.ViewHistoryInputData;
