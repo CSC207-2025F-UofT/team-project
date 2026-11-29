@@ -10,7 +10,7 @@ import java.util.List;
 public class RecommendationEngine {
 
     private static final double INTEREST_POINTS = 5.0;
-    private static final double ACTIVITY_POINTS = 2.0;
+    private static final double ACTIVITY_POINTS = 5.0;
 
     public List<SideQuest> recommend(List<SideQuest> allQuests, UserPreferences prefs) {
         List<ScoredQuest> scored = new ArrayList<>();
