@@ -180,8 +180,8 @@ public class MapView extends JPanel implements PropertyChangeListener {
     }
 
     /**
-     * The page title, placed like the Journal's header. There is no back arrow yet
-     * because the app has no home page to go back to.
+     * The page title, placed like the Journal's header. The space to its left is left
+     * free for the back arrow, which the app adds around this page.
      */
     private JLabel buildTitle() {
         JLabel title = JournalStyle.label("Map", JournalStyle.UI_FONT.deriveFont(Font.BOLD, 26f));
