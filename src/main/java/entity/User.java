@@ -12,8 +12,6 @@ public class User {
 
     private final String password; //note: future could add change password feature
 
-    //private final String bio; //note: future could add user bio
-
     /** Creates a new user with no profile picture and 0 EXP */
     public User(String username, String password){
         this(username, null, 0, password);
@@ -59,21 +57,6 @@ public class User {
         if (recordedTime <= 0) {
             throw new IllegalArgumentException("time must be positive");
         }
-
-        if (questType.getType() == "default"){
-            if (recordedTime < 10) {
-                expPerQuest = 20;
-            } else if (recordedTime < 30) {
-                expPerQuest = 40;
-            } else if (recordedTime < 60) {
-                expPerQuest = 60;
-            } else{
-                expPerQuest = 100;
-            }
-        } else {
-            expPerQuest = 20;
-        }
-
         exp += expPerQuest;
     }
     public int getLevel() {
