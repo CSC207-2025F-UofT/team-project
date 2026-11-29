@@ -22,22 +22,24 @@ public final class HomePageView extends JPanel {
 
     public static final class QuestRow {
         private final String questName;
-        private final Runnable onViewEntry;
+        private final Runnable onCompleteQuest;
+        private final Runnable onCancelQuest;
 
-        public QuestRow(String questName, Runnable onViewEntry) {
+        public QuestRow(String questName, Runnable onCompleteQuest, Runnable onCancelQuest) {
             this.questName = questName;
-            this.onViewEntry = onViewEntry;
+            this.onCompleteQuest = onCompleteQuest;
+            this.onCancelQuest = onCancelQuest;
         }
     }
 
     public static final class RecommendedQuest {
         private final String questName;
-        private final Runnable onViewQuest;
+        private final Runnable onStartQuest;
         private final Consumer<Boolean> onFavoriteChange;
 
-        public RecommendedQuest(String questName, Runnable onViewQuest, Consumer<Boolean> onFavoriteChange) {
+        public RecommendedQuest(String questName, Runnable onStartQuest, Consumer<Boolean> onFavoriteChange) {
             this.questName = questName;
-            this.onViewQuest = onViewQuest;
+            this.onStartQuest = onStartQuest;
             this.onFavoriteChange = onFavoriteChange;
         }
     }
@@ -47,8 +49,6 @@ public final class HomePageView extends JPanel {
     private static final int CURRENT_QUESTS_CAPTION_Y = PROFILE_Y + PROFILE_HEIGHT + 10;
     private static final int CURRENT_QUESTS_Y = CURRENT_QUESTS_CAPTION_Y + 32;
     private static final int RECOMMENDED_HEIGHT = 165;
-    private static final int RECOMMENDED_Y = HomePageStyle.HEIGHT - NavigationBar.BAR_HEIGHT - RECOMMENDED_HEIGHT - 8;
-    private static final int CURRENT_QUESTS_HEIGHT = RECOMMENDED_Y - 8 - CURRENT_QUESTS_Y;
     private static final int RECOMMENDED_CARD_WIDTH = 114;
     private static final int RECOMMENDED_CARD_HEIGHT = 105;
     private static final int RECOMMENDED_CARD_GAP = 8;
@@ -63,6 +63,7 @@ public final class HomePageView extends JPanel {
     private final JPanel questCardsPanel = new JPanel();
     private final JScrollPane questScrollPane = new JScrollPane(questCardsPanel);
     private double pendingScrollPixels;
+    private final JPanel recommendedSection;
     private final JPanel recommendedCardsPanel = new JPanel();
     private final JScrollPane recommendedScrollPane = new JScrollPane(recommendedCardsPanel);
     private Image avatarImage;
@@ -87,11 +88,11 @@ public final class HomePageView extends JPanel {
         }
     };
 
-    public HomePageView(final Runnable returnToHome) {
+    public HomePageView() {
         setLayout(null);
         setBackground(HomePageStyle.PAPER);
         setPreferredSize(new Dimension(HomePageStyle.WIDTH, HomePageStyle.HEIGHT - NavigationBar.BAR_HEIGHT));
-        HomePageStyle.addPageHeader(this, "Home", returnToHome);
+        HomePageStyle.addPageHeader(this, "Home");
         add(createUserProfilePanel());
 
         JLabel currentQuestsCaption = HomePageStyle.label("Current Quests",
@@ -100,10 +101,19 @@ public final class HomePageView extends JPanel {
         add(currentQuestsCaption);
 
         configureQuestScrollPane();
-        questScrollPane.setBounds(0, CURRENT_QUESTS_Y, HomePageStyle.WIDTH, CURRENT_QUESTS_HEIGHT);
         add(questScrollPane);
 
-        add(createRecommendedQuestsSection());
+        recommendedSection = createRecommendedQuestsSection();
+        add(recommendedSection);
+    }
+
+    @Override
+    public void doLayout() {
+        super.doLayout();
+        int recommendedY = getHeight() - RECOMMENDED_HEIGHT - 8;
+        recommendedSection.setBounds(0, recommendedY, getWidth(), RECOMMENDED_HEIGHT);
+        questScrollPane.setBounds(0, CURRENT_QUESTS_Y, getWidth(),
+                Math.max(0, recommendedY - 8 - CURRENT_QUESTS_Y));
     }
 
     private void configureQuestScrollPane() {
@@ -316,9 +326,18 @@ public final class HomePageView extends JPanel {
         questNameLabel.setBounds(12, 12, 354, 39);
         questCard.add(questNameLabel);
 
-        JButton viewEntryButton = HomePageStyle.roundedButton("View Entry", HomePageStyle.PAPER, quest.onViewEntry);
-        viewEntryButton.setBounds(145, 64, 88, 24);
-        questCard.add(viewEntryButton);
+        JButton completeQuestButton = HomePageStyle.roundedButton(
+                "Complete Quest", HomePageStyle.PAPER, quest.onCompleteQuest);
+        JButton cancelQuestButton = HomePageStyle.roundedButton(
+                "Cancel Quest", HomePageStyle.PAPER, quest.onCancelQuest);
+        int buttonWidth = Math.max(completeQuestButton.getPreferredSize().width,
+                cancelQuestButton.getPreferredSize().width);
+        int buttonGap = 12;
+        int buttonRowX = (cardSize.width - 2 * buttonWidth - buttonGap) / 2;
+        completeQuestButton.setBounds(buttonRowX, 64, buttonWidth, 24);
+        cancelQuestButton.setBounds(buttonRowX + buttonWidth + buttonGap, 64, buttonWidth, 24);
+        questCard.add(completeQuestButton);
+        questCard.add(cancelQuestButton);
         return questCard;
     }
 
@@ -327,7 +346,6 @@ public final class HomePageView extends JPanel {
     private JPanel createRecommendedQuestsSection() {
         JPanel recommendedSection = new JPanel(null);
         recommendedSection.setOpaque(false);
-        recommendedSection.setBounds(0, RECOMMENDED_Y, HomePageStyle.WIDTH, RECOMMENDED_HEIGHT);
 
         JLabel recommendedHeading = HomePageStyle.label("Recommended for you", HomePageStyle.UI_FONT.deriveFont(24f));
         recommendedHeading.setHorizontalAlignment(SwingConstants.LEFT);
@@ -447,10 +465,10 @@ public final class HomePageView extends JPanel {
         favoriteButton.setBounds(RECOMMENDED_CARD_WIDTH - 28, 6, 20, 20);
         recommendedCard.add(favoriteButton);
 
-        JButton viewQuestButton = HomePageStyle.roundedButton("View Quest", Color.WHITE,
-                quest.onViewQuest == null ? () -> { } : quest.onViewQuest);
-        viewQuestButton.setBounds((RECOMMENDED_CARD_WIDTH - 88) / 2, RECOMMENDED_CARD_HEIGHT - 26 - 9, 88, 26);
-        recommendedCard.add(viewQuestButton);
+        JButton startQuestButton = HomePageStyle.roundedButton("Start Quest", Color.WHITE,
+                quest.onStartQuest == null ? () -> { } : quest.onStartQuest);
+        startQuestButton.setBounds((RECOMMENDED_CARD_WIDTH - 88) / 2, RECOMMENDED_CARD_HEIGHT - 26 - 9, 88, 26);
+        recommendedCard.add(startQuestButton);
         return recommendedCard;
     }
 }

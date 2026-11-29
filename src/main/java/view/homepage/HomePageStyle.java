@@ -1,6 +1,7 @@
 package view.homepage;
 
 import javax.swing.*;
+import view.journal.JournalStyle;
 import javax.swing.plaf.basic.BasicButtonUI;
 import java.awt.*;
 import java.awt.geom.Ellipse2D;
@@ -11,12 +12,11 @@ import java.io.InputStream;
 import java.util.Objects;
 
 public final class HomePageStyle {
-    public static final int WIDTH = 414;
-    public static final int HEIGHT = 896;
+    public static final int WIDTH = JournalStyle.WIDTH;
+    public static final int HEIGHT = JournalStyle.HEIGHT;
     public static final Color PAPER = new Color(0xfcfcfc);
     public static final Color GREEN = new Color(0xdceedf);
     public static final Color CARD_GREEN = new Color(0xe2efe3);
-    public static final Color PHOTO_BUTTON = new Color(0xdff0e2);
     public static final Color PROFILE_MUTED = new Color(0x8a918c);
     public static final Color XP_TRACK = new Color(0xf0f6ee);
     public static final Color XP_FILL = new Color(0xf3eaa6);
@@ -54,18 +54,6 @@ public final class HomePageStyle {
         ImageIcon sourceIcon = new ImageIcon(Objects.requireNonNull(
                 HomePageStyle.class.getResource("/journal/assets/" + assetName + ".png"), assetName));
         return new ImageIcon(sourceIcon.getImage().getScaledInstance(iconWidth, iconHeight, Image.SCALE_SMOOTH));
-    }
-
-    public static JButton iconButton(String label, ImageIcon icon, Runnable onClick) {
-        JButton button = new JButton(icon);
-        button.getAccessibleContext().setAccessibleName(label);
-        button.setToolTipText(label);
-        button.setBorderPainted(false);
-        button.setContentAreaFilled(false);
-        button.setFocusPainted(false);
-        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        button.addActionListener(event -> onClick.run());
-        return button;
     }
 
     public static JButton roundedButton(String label, Color fill, Runnable onClick) {
@@ -183,10 +171,7 @@ public final class HomePageStyle {
         roundedShapeGraphics.dispose();
     }
 
-    public static void addPageHeader(JPanel panel, String title, Runnable onBack) {
-        JButton backButton = iconButton("Back", loadScaledIcon("back", 32, 32), onBack);
-        backButton.setBounds(17, 22, 36, 36);
-        panel.add(backButton);
+    public static void addPageHeader(JPanel panel, String title) {
         JLabel heading = label(title, UI_FONT.deriveFont(Font.BOLD, 26f));
         heading.setBounds(65, 22, WIDTH - 130, 36);
         panel.add(heading);
