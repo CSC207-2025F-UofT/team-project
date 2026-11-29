@@ -13,6 +13,8 @@ import adapter.presenter.SpawnItemPresenter;
 import adapter.viewmodel.LabViewModel;
 import data.InMemoryLabDataAccessObject;
 import entity.ItemFactory;
+import entity.Lab;
+import entity.Vessel;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Point;
@@ -87,13 +89,20 @@ class LabViewTest {
   }
 
   @Test
-  void droppingTrayItemsOnTheBenchCompletesTheStep() throws Exception {
+  void droppingTrayItemsThenLabellingThemCompletesTheStep() throws Exception {
     onEdt(() -> {
       LabView view = build();
       NavBar nav = find(view, NavBar.class);
       nav.getNextButton().doClick();
       spawn.execute("conical_tube", 200, 200);
       spawn.execute("test_tube", 320, 200);
+      assertFalse(nav.getNextButton().isEnabled());     // A2 also needs the labels
+
+      Lab lab = dataAccess.getLab();
+      ((Vessel) lab.getBench().getItem("conical_tube-1"))
+          .setLabel(String.valueOf(lab.getUnknown().getBatch()));
+      ((Vessel) lab.getBench().getItem("test_tube-1")).setLabel("aqueous");
+      move.execute("conical_tube-1", 200, 200);     // a recorded action, so the step is checked
 
       assertTrue(nav.getNextButton().isEnabled());
       BenchPanel bench = find(view, BenchPanel.class);
