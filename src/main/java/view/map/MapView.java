@@ -13,6 +13,8 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
@@ -82,10 +84,18 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
     }
 
     private void onTripOptionsChange(){
+        List<TripOption> options = viewModel.getState().getTripOptions();
+        TripOption current = viewModel.getState().getSelectedTripOption();
+
+        TripOption toSelect = options.stream()
+                .filter(option -> current != null && Objects.equals(option.id(), current.id()))
+                .findFirst()
+                .orElse(options.getFirst());
+
         DefaultComboBoxModel<TripOption> model = new DefaultComboBoxModel<>();
-        model.addAll(viewModel.getState().getTripOptions());
+        model.addAll(options);
         filterDropdown.setModel(model);
-        filterDropdown.setSelectedItem(viewModel.getState().getSelectedTripOption());
+        filterDropdown.setSelectedItem(toSelect);
     }
 
     private void onSelectedLocationChange(){
