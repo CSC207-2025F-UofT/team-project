@@ -22,7 +22,7 @@ public class LoginPageView extends JPanel implements PropertyChangeListener {
     private final LoginController controller;
     private final JTextField usernameField = new JTextField();
     private final JPasswordField passwordField = new JPasswordField();
-    private final JLabel messageLabel = SetupStyle.messageLabel();
+    private final JLabel messageLabel = SetUpStyle.messageLabel();
     private Runnable onGoToSignUp = () -> { };
 
     public LoginPageView(LoginViewModel viewModel, LoginController controller) {
@@ -35,29 +35,29 @@ public class LoginPageView extends JPanel implements PropertyChangeListener {
         welcome.setBounds(0, 250, HomePageStyle.WIDTH, 60);
         add(welcome);
 
-        JLabel usernameCaption = SetupStyle.caption("username");
+        JLabel usernameCaption = SetUpStyle.caption("username");
         usernameCaption.setBounds(FORM_X, 345, FORM_WIDTH, 18);
         add(usernameCaption);
-        SetupStyle.underline(usernameField);
+        SetUpStyle.underline(usernameField);
         usernameField.setBounds(FORM_X, 363, FORM_WIDTH, 32);
         add(usernameField);
 
-        JLabel passwordCaption = SetupStyle.caption("password");
+        JLabel passwordCaption = SetUpStyle.caption("password");
         passwordCaption.setBounds(FORM_X, 415, FORM_WIDTH, 18);
         add(passwordCaption);
-        SetupStyle.underline(passwordField);
+        SetUpStyle.underline(passwordField);
         passwordField.setBounds(FORM_X, 433, FORM_WIDTH, 32);
         add(passwordField);
 
         messageLabel.setBounds(0, 480, HomePageStyle.WIDTH, 20);
         add(messageLabel);
 
-        JButton logInButton = HomePageStyle.roundedButton("Log in", SetupStyle.BUTTON, this::logIn);
+        JButton logInButton = HomePageStyle.roundedButton("Log in", SetUpStyle.BUTTON, this::logIn);
         logInButton.setFont(HomePageStyle.UI_FONT.deriveFont(14f));
         logInButton.setBounds((HomePageStyle.WIDTH - 160) / 2, 520, 160, 38);
         add(logInButton);
 
-        JButton signUpLink = SetupStyle.link("Don't have an account? Sign up", () -> onGoToSignUp.run());
+        JButton signUpLink = SetUpStyle.link("Don't have an account? Sign up", () -> onGoToSignUp.run());
         signUpLink.setBounds(0, 570, HomePageStyle.WIDTH, 24);
         add(signUpLink);
 
@@ -82,7 +82,7 @@ public class LoginPageView extends JPanel implements PropertyChangeListener {
         usernameField.setText(state.getUsername());
         passwordField.setText("");
         if (state.getErrorMessage() != null) {
-            messageLabel.setForeground(SetupStyle.ERROR);
+            messageLabel.setForeground(SetUpStyle.ERROR);
             messageLabel.setText(state.getErrorMessage());
         } else if (state.getInfoMessage() != null) {
             messageLabel.setForeground(HomePageStyle.PENCIL_GREEN);
@@ -94,6 +94,6 @@ public class LoginPageView extends JPanel implements PropertyChangeListener {
 
     @Override
     protected void paintComponent(Graphics graphics) {
-        SetupStyle.paintBackground(graphics, getWidth(), getHeight());
+        SetUpStyle.paintBackground(graphics, getWidth(), getHeight());
     }
 }
