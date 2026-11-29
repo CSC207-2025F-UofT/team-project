@@ -1,66 +1,59 @@
 package use_case.add_side_quest;
 import entity.Location;
+import entity.SideQuest;
 import java.util.List;
 import java.util.ArrayList;
 
 public class AddSideQuestInputData {
-    private final String name;
-    private final String description;
-    private final String photoUrl;
-    private final String isIndoor;
-    private final double budget;
-    private final double expectedTime;
-    private final int exp;
-    private final Location location;
-    private final List<String> interests;
+  private final String questDescription;
+  private final String isIndoor;
+  private final double budget;
+  private final double expectedTime;
+  private final Location location;
+  private final List<String> interests;
+  private final String questType;
 
-    public AddSideQuestInputData(String name, String description, String photoUrl, String isIndoor,
-                                 double budget, double expectedTime, int exp, Location location,
-                                 List<String> interests) {
-        this.name = name;
-        this.description = description;
-        this.photoUrl = photoUrl;
-        this.isIndoor = isIndoor;
-        this.budget = budget;
-        this.expectedTime = expectedTime;
-        this.exp = exp;
-        this.location = location;
-        this.interests = new ArrayList<>(interests);
-    }
+  public AddSideQuestInputData(String questDescription,
+                               String isIndoor,
+                               double budget,         // This is in CAD
+                               double expectedTime,   // This is in minutes
+                               Location location,
+                               List<String> interests) {
+    this.questDescription = questDescription;
+    this.isIndoor = isIndoor;
+    this.budget = budget;
+    this.expectedTime = expectedTime;
+    this.location = location;
+    this.interests = interests == null ? new ArrayList<>() : new ArrayList<>(interests);
+    // A quest entered by the user is always a custom quest.
+    this.questType = SideQuest.CUSTOM_QUEST;
+  }
 
-    public String getName() {
-        return name;
-    }
+  public String getQuestDescription() {
+    return questDescription;
+  }
 
-    public String getDescription() {
-        return description;
-    }
+  public String getIsIndoor() {
+    return isIndoor;
+  }
 
-    public String getPhotoUrl() {
-        return photoUrl;
-    }
+  public double getBudget() {
+    return budget;
+  }
 
-    public String isIndoor() {
-        return isIndoor;
-    }
+  public double getExpectedTime() {
+    return expectedTime;
+  }
 
-    public double getBudget() {
-        return budget;
-    }
+  public Location getLocation() {
+    return location;
+  }
 
-    public double getExpectedTime() {
-        return expectedTime;
-    }
+  public List<String> getInterests() {
+    return new ArrayList<>(interests);
+  }
 
-    public int getExp() {
-        return exp;
-    }
-
-    public Location getLocation() {
-        return location;
-    }
-
-    public List<String> getInterests() {
-        return new ArrayList<>(interests);
-    }
+  public String getQuestType() {
+    return questType;
+  }
 }

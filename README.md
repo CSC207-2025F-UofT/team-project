@@ -65,7 +65,21 @@ Side Quest App focused on Productivity & Entertainment
 
 ## Use Cases
 
-### Use Case 1: LogIn, SetUsername, SetProfilePicture, CheckLevel
+### Use Case 1: Profile
+
+**Lead:** Lucy
+
+#### 1.1 Sign Up
+
+
+#### 1.2 Log In
+
+
+#### 1.3 View Profile Page
+
+
+#### 1.4 Set Profile Picture
+
 
 ### Use Case 2: Progress
 
@@ -209,7 +223,7 @@ In every alternative flow, nothing is saved and no XP is given.
 1. The user is logged in.
 2. The system has a location for the user. In the MVP this is a fixed default (U of T St. George campus).
 
-**Trigger:** The user opens the Map tab.
+**Trigger:** The user opens the Map page.
 
 **Main success scenario:**
 
@@ -232,7 +246,7 @@ In every alternative flow, nothing is saved and no XP is given.
 * 7a. The quest was deleted after the pins were drawn: The system shows "This quest no longer exists." and reloads the pins.
 
 **Success postcondition:** The selected quest's page is displayed. Nothing is saved or changed, because this use case only reads data. <br>
-**Failure postcondition:** The user stays on the Map tab and no data is changed.
+**Failure postcondition:** The user stays on the Map page and no data is changed.
 
 **Features that can be added later:**
 
@@ -242,7 +256,6 @@ In every alternative flow, nothing is saved and no XP is given.
 4. Different pin colours for pending and completed quests (with [Use Case 2](#use-case-2-progress)).
 
 </details>
-
 
 ### Use Case 5: <Recommendations Quests>
 **1. Take the Questionnaire** <br>
@@ -303,7 +316,7 @@ User can view the activity type, budget, and location of the sidequest and decid
 | Team Member | MVP Use Case |
 |-------------|--------------|
 | Pauline | [Create a Text Journal Entry](#pauline) |
-| Lucy | LogIn, SetUsername |
+| Lucy | Sign Up, Log In |
 | Joon | **Recommend Quest** <br> **Precondition** <br> The user has completed the questionnaire, and their preference has been logged into the system. <br> **Trigger** <br> The user opens up the quest recommendation page. <br> **Main Scenario** <br> 1. The user opens up the system, and navigates to the quest recommendation page. <br> 2. The system displays a list of sidequests based on the user’s preference, from the sidequest that is closest to a certain limit. <br> 3. The user accepts certain sidequests, and the system logs the quest into the current quests. <br> **Alternate Scenario** <br> The user declines certain sidequests, and the recommendation engine removes the sidequest from the list and the UI. |
 | Serena | [Find a Nearby Side Quest on the Map](#serena) |
 | Issac | Create Side Quests |
@@ -368,7 +381,7 @@ User can view the activity type, budget, and location of the sidequest and decid
 
 1. The user is logged in.
 
-**Trigger:** The user opens the Map tab.
+**Trigger:** The user opens the Map page.
 
 **Main success scenario:**
 
@@ -390,7 +403,7 @@ User can view the activity type, budget, and location of the sidequest and decid
 
 **Success postcondition:** The selected quest's page is displayed. No data is changed.
 
-**Failure postcondition:** The user stays on the Map tab and no data is changed.
+**Failure postcondition:** The user stays on the Map page and no data is changed.
 
 </details>
 
@@ -568,7 +581,20 @@ The `SideQuest` entity is used by the Add Side Quest use case. User-provided val
 </details>
 
 
-### Entity 2: User (Profile/Person Entity)
+### Entity 2: User
+<details>
+<summary>Entity details</summary>
+
+**User** (Lucy): a user of LinkedOut.
+
+**Instance variables:** username: String, profilePicturePath: String, exp: int, password: String
+
+**Constant:** EXP_PER_LEVEL = 300
+
+**Methods:** getUsername(), getProfilePicturePath(), getExp(), getPassword(), addExp(int expPerQuest), getLevel(), getExpToNextLevel(), setProfilePicturePath(String path)
+
+</details>
+
 
 ### Entity 3: UserQuest and QuestStatus
 
@@ -615,7 +641,7 @@ A circle on the map: a centre and a radius. It holds the rule for what counts as
 
 **Constants:** MIN_RADIUS_KM = 0.5, MAX_RADIUS_KM = 10, DEFAULT_RADIUS_KM = 2
 
-**Methods:** getters, contains(point: Location): boolean. The constructor throws IllegalArgumentException if the radius is outside MIN_RADIUS_KM to MAX_RADIUS_KM. contains returns true when centre.distanceTo(point) is at most radiusKm.
+**Methods:** getters, distanceFromCentre(point: Location): double, contains(point: Location): boolean. The constructor throws IllegalArgumentException if the centre is null or the radius is outside MIN_RADIUS_KM to MAX_RADIUS_KM. contains returns true when centre.distanceTo(point) is at most radiusKm.
 
 **Reason to change:** the rule for which quests count as nearby (for example, new radius limits).
 
@@ -627,11 +653,13 @@ A circle on the map: a centre and a radius. It holds the rule for what counts as
 
 ## API Usage
 
-* **API Name:**
-* **Documentation:** [Link]
-* **How it is used in the program:**
+**Map (Use Case 4)**
 
-[Complete Later, Map API & Camera API]
+* **API Name:** OpenStreetMap tile server (web API), drawn with the JXMapViewer2 library
+* **Documentation:** [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/), [JXMapViewer2](https://github.com/msteiger/jxmapviewer2)
+* **How it is used in the program:** The Map page downloads 256x256 map images from `https://tile.openstreetmap.org/{zoom}/{x}/{y}.png` for the area around the user. JXMapViewer2 (a Swing library, not a web API) requests those tiles, caches them on disk, and draws them. Only the `view` layer uses the library; the rest of the app works with its own `Location` entity. If tiles cannot be downloaded, the map shows a blank background and the "you are here" marker and pins are still drawn.
+
+[Complete Later: Camera API]
 
 [Back to top](#linked-out)
 
