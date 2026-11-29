@@ -48,8 +48,8 @@ public class FreeDrawState {
         return Collections.unmodifiableList(drawnStrokes);
     }
 
-    public void addDrawnStroke(String colour, double width, List<Point2D.Double> points) {
-        drawnStrokes.add(new DrawnStroke(colour, width, points));
+    public void addDrawnStroke(String layerId, String colour, double width, List<Point2D.Double> points) {
+        drawnStrokes.add(new DrawnStroke(layerId, colour, width, points));
     }
 
     public boolean hasUnsavedChanges() {
@@ -72,15 +72,19 @@ public class FreeDrawState {
      * The display data for one stroke
      */
     public static class DrawnStroke {
+        private final String layerId;
         private final String colour;
         private final double width;
         private final List<Point2D.Double> points;
 
-        public DrawnStroke(String colour, double width, List<Point2D.Double> points) {
+        public DrawnStroke(String layerId, String colour, double width, List<Point2D.Double> points) {
+            this.layerId = layerId;
             this.colour = colour;
             this.width = width;
             this.points = new ArrayList<>(points);
         }
+
+        public String getLayerId() { return layerId; }
 
         public String getColour() {
             return colour;
