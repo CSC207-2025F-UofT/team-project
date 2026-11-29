@@ -176,4 +176,11 @@ public final class HomePageStyle {
     heading.setBounds(65, 22, WIDTH - 130, 36);
     panel.add(heading);
   }
+
+  public static void addPageHeader(JPanel panel, String title, Runnable onBack) {
+    JButton backButton = JournalStyle.iconButton("Back", JournalStyle.loadScaledIcon("back", 32, 32), onBack);
+    backButton.setBounds(17, 22, 36, 36);
+    panel.add(backButton);
+    addPageHeader(panel, title);
+  }
 }

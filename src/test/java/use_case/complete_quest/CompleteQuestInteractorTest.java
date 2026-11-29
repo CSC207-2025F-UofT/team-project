@@ -31,7 +31,7 @@ class CompleteQuestInteractorTest {
         userData = new FakeUserDataAccess();
         presenter = new FakePresenter();
 
-        userData.saveUser(new User("daniel", null, 90, "pw"));   // 10 EXP from level 2
+        userData.saveUser(new User("daniel", null, User.EXP_PER_LEVEL - 10, "pw"));
         sideQuestData.add("q1", FakeSideQuestDataAccess.quest("Try pho", 40));
         userQuestData.saveUserQuest(new UserQuest("daniel", "q1", ACCEPTED));
     }
@@ -55,13 +55,13 @@ class CompleteQuestInteractorTest {
         assertEquals("q1", out.getQuestId());
         assertEquals("Try pho", out.getQuestName());
         assertEquals(40, out.getExpGained());
-        assertEquals(130, out.getNewTotalExp());
+        assertEquals(User.EXP_PER_LEVEL + 30, out.getNewTotalExp());
         assertEquals(2, out.getNewLevel());
         assertTrue(out.isLeveledUp());
         assertEquals("q1", presenter.journalPromptFor);
 
         assertEquals(QuestStatus.COMPLETED, userQuestData.getUserQuest("daniel", "q1").getStatus());
-        assertEquals(130, userData.getUser("daniel").getExp());
+        assertEquals(User.EXP_PER_LEVEL + 30, userData.getUser("daniel").getExp());
     }
 
     @Test
@@ -105,7 +105,7 @@ class CompleteQuestInteractorTest {
         run(ACCEPTED.plusMinutes(3), "q1");
         assertEquals("Too soon! Wait 7 more minutes before completing.", presenter.error);
         assertTrue(userQuestData.getUserQuest("daniel", "q1").isInProgress());
-        assertEquals(90, userData.getUser("daniel").getExp());
+        assertEquals(User.EXP_PER_LEVEL - 10, userData.getUser("daniel").getExp());
     }
 
     @Test
