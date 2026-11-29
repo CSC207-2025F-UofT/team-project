@@ -2,9 +2,8 @@ package view;
 
 import entity.Project;
 import entity.User;
-import interface_adapter.CanvasViewModelListener;
-import interface_adapter.HomeViewModel;
-import interface_adapter.HomeViewModelListener;
+import interface_adapter.home.HomeViewModel;
+import interface_adapter.home.HomeViewModelListener;
 
 import javax.swing.*;
 import java.awt.*;
