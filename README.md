@@ -379,7 +379,7 @@ Success outcome:
 sessions.
 
 Main Success Scenario:
-1. The user requests to view their shortlist by clicking a button. 
+1. The user selects the Shortlist tab to view their saved internship postings.
 2. The system identifies the user through their saved profile. 
 3. The system retrieves the internship postings saved to the user's shortlist. 
 4. The system displays the saved postings, including their titles, companies, locations, and application links. 
