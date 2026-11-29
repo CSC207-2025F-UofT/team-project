@@ -44,6 +44,17 @@ public abstract class LabStep {
   public abstract boolean isComplete(Lab lab);
 
   /**
+   * Lets the step note a result after each recorded action, before Lab checks whether the step
+   * is done, so checking a step never changes the lab. Most steps have nothing to note;
+   * WeighStep writes the scale reading into the lab record here (A4, B5).
+   *
+   * @param lab the lab the action happened in
+   */
+  public void onAction(Lab lab) {
+    // nothing to note by default
+  }
+
+  /**
    * Whether an action is part of this step.
    *
    * @param action what the student just did

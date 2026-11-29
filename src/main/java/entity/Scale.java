@@ -24,16 +24,24 @@ public class Scale extends LabItem {
   }
 
   /**
-   * Puts a vessel on the scale.
+   * Puts a vessel on the scale. Something new on the scale clears the tare, so A4's tare (the
+   * beaker and the tube) is not taken off the watch glass in B5.
    *
    * @param vesselId the vessel now on the scale
    */
   public void place(String vesselId) {
+    if (!vesselId.equals(placedId)) {
+      tare = 0;
+    }
     placedId = vesselId;
   }
 
+  /**
+   * Takes the vessel off the scale, which also clears the tare (the scale is empty again).
+   */
   public void remove() {
     placedId = null;
+    tare = 0;
   }
 
   /**

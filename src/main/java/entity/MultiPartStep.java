@@ -32,6 +32,14 @@ public class MultiPartStep extends LabStep {
   }
 
   @Override
+  public void onAction(Lab lab) {
+    // every part gets to note its result, even while an earlier part is not done yet
+    for (LabStep part : parts) {
+      part.onAction(lab);
+    }
+  }
+
+  @Override
   public boolean expects(Action action) {
     return parts.stream().anyMatch(part -> part.expects(action));
   }

@@ -119,6 +119,7 @@ public class Lab {
     if (standingMistake == null) {
       standingMistake = firstMistake(action);
     }
+    currentStep().onAction(this);                 // e.g. B5: the scale reading is written down
     if (currentStep().isComplete(this)) {
       completedSteps.add(currentIndex);
     }
@@ -172,8 +173,9 @@ public class Lab {
   }
 
   /**
-   * Lets time pass on the bench, so everything that depends on it (a mixture settling) moves
-   * on. Called when the timer bar finishes or is skipped.
+   * Lets time pass on the bench, so everything that depends on it moves on: a mixture settles,
+   * whatever is in the ice bath cools (B2) and the solid on the funnel dries under vacuum (B5).
+   * Called when the wait button is pressed.
    *
    * @param minutes how many lab minutes have passed, not negative
    * @throws IllegalArgumentException if minutes is negative
@@ -189,6 +191,27 @@ public class Lab {
       if (item.getType() == ItemType.ICE_BATH) {
         ((IceBath) item).advance(minutes);            // B2: everything in the bath cools
       }
+      if (item.getType() == ItemType.BUCHNER_FUNNEL) {
+        dry((BuchnerFunnel) item, minutes);           // B5: the solid dries under vacuum
+      }
+    }
+  }
+
+  // B5: the funnel dries if it sits on an assembled flask while the vacuum tap is on.
+  private void dry(BuchnerFunnel funnel, double minutes) {
+    FiltrationFlask flask = null;
+    boolean vacuumOn = false;
+    for (LabItem item : bench.getItems()) {
+      if (item.getType() == ItemType.FILTRATION_FLASK
+          && funnel.getId().equals(((FiltrationFlask) item).getFunnelId())) {
+        flask = (FiltrationFlask) item;
+      }
+      if (item.getType() == ItemType.VACUUM_TAP && ((VacuumTap) item).isOn()) {
+        vacuumOn = true;
+      }
+    }
+    if (flask != null) {
+      funnel.advance(minutes, flask, vacuumOn);
     }
   }
 

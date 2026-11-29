@@ -29,6 +29,7 @@ import entity.Operation;
 import entity.OrderRule;
 import entity.PrecipitateStep;
 import entity.Range;
+import entity.RecordField;
 import entity.SeparateLayersStep;
 import entity.Substances;
 import entity.TareRule;
@@ -37,6 +38,7 @@ import entity.UnknownSample;
 import entity.UnsettledDrawRule;
 import entity.Vec2;
 import entity.Vessel;
+import entity.WeighStep;
 import entity.WrongTargetRule;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -166,9 +168,15 @@ public final class Lab3Definition {
                 new Range(0.10, 0.15)),
             new CheckStep(steps.size(), "", "", "", List.of(), false,
                 Lab3Definition::cylindersCold, Lab3Definition::isDrawAction))));
-    steps.add(step(steps, "B5 Dry the solid",
+    // B5: the solid dries under vacuum for 10 minutes and the empty watch glass is weighed (for
+    // B6's % recovery), in any order (the lab manual's time-saving tip)
+    steps.add(new MultiPartStep(steps.size(), "B5 Dry the solid",
         "Dry the solid under vacuum for 10 minutes and weigh the empty watch glass.",
-        List.of("vacuum_tap", "watch_glass"), List.of("vacuum_tap", "watch_glass")));
+        "Turn the vacuum on and wait 10 minutes. Meanwhile, put the empty watch glass on the "
+            + "scale without taring it.",
+        List.of("vacuum_tap", "watch_glass"), false,
+        List.of(new TimerStep(ItemType.BUCHNER_FUNNEL, BuchnerFunnel.DRY_MINUTES),
+            new WeighStep(RecordField.WATCH_GLASS, new Range(19.5, 20.5)))));
     steps.add(step(steps, "B6 Weigh the product",
         "Weigh the solid on the watch glass. The % recovery will show here.",
         List.of(), List.of()));
