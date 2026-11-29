@@ -28,7 +28,7 @@ public class LoginInteractor implements LoginInputBoundary{
     }
 
     User account = userDataAccess.get(inputData.getUsername());
-    if (!account.getPassword().equals(password)) {
+    if (!password.equals(account.getPassword())) {
       presenter.prepareFailView("Incorrect password. Please try again.");
       return;
     }
