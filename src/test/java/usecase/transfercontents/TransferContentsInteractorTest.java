@@ -584,6 +584,17 @@ class TransferContentsInteractorTest {
   }
 
   @Test
+  void theEtherRinseRunsThroughIntoTheFlask() {
+    filtrationSetUp(true);
+    interactor.execute(new TransferContentsInputData("testTube", "funnel", 3, TransferUnit.ML));
+    bench.getMixture("pipette").add(Substances.ETHER, 1);
+    interactor.execute(new TransferContentsInputData("pipette", "funnel", 3,
+        TransferUnit.DROPS));                               // B4: 3 drops = 0.15 mL
+    assertEquals(3.15, bench.getMixture("flask").totalVolume(), TOLERANCE);
+    assertEquals(0.150, bench.getMixture("funnel").amountOf(Substances.ASPIRIN), TOLERANCE);
+  }
+
+  @Test
   void withoutPaperTheSolidGoesThrough() {
     filtrationSetUp(false);
     interactor.execute(new TransferContentsInputData("testTube", "funnel", 3, TransferUnit.ML));
