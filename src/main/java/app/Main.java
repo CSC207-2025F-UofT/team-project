@@ -15,6 +15,7 @@ public final class Main {
      */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> new AppBuilder()
+                .addAccountPages()
                 .addAddSideQuestUseCase()
                 .addFindNearbyQuestsUseCase()
                 .addJournal()
