@@ -119,7 +119,9 @@ public class AppBuilder {
 
     public AppBuilder addMarkItemUseCase() {
         final MarkItemPresenter presenter = new MarkItemPresenter(
-                loadPantryController::execute, dashboardView::showMarkItemError);
+                loadPantryController::execute,
+                dashboardView::showMarkItemSuccess,
+                dashboardView::showMarkItemError);
         final MarkItemInteractor interactor = new MarkItemInteractor(
                 pantryDataAccessObject, presenter, historyDataAccessObject);
         final MarkItemController controller = new MarkItemController(interactor);

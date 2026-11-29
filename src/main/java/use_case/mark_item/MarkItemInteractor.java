@@ -54,6 +54,6 @@ public class MarkItemInteractor implements MarkItemInputBoundary {
         }
 
         historyDataAccessObject.record(event);
-        markItemPresenter.prepareSuccessView();
+        markItemPresenter.prepareSuccessView(eventType);
     }
 }

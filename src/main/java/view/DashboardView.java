@@ -75,6 +75,15 @@ public class DashboardView extends JPanel implements DashboardViewModelListener 
     }
 
     public void showDeleteItemSuccess() {
+        showSuccessPopup("Item successfully deleted.");
+    }
+
+    public void showMarkItemSuccess(EventType eventType) {
+        showSuccessPopup("<html>Item successfully removed from pantry.<br>"
+                + "REMOVAL REASON: " + eventType.name() + "</html>");
+    }
+
+    private void showSuccessPopup(String messageText) {
         final Color darkGreen = new Color(20, 100, 55);
         final Color lightGreen = new Color(232, 247, 237);
         final Color borderGreen = new Color(105, 173, 126);
@@ -83,7 +92,7 @@ public class DashboardView extends JPanel implements DashboardViewModelListener 
         checkmark.setForeground(darkGreen);
         checkmark.setFont(checkmark.getFont().deriveFont(Font.BOLD, 26f));
 
-        final JLabel message = new JLabel("Item successfully deleted.");
+        final JLabel message = new JLabel(messageText);
         message.setForeground(darkGreen);
 
         final JPanel messagePanel = new JPanel(new BorderLayout(10, 0));
