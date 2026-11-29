@@ -37,9 +37,6 @@ Group 03 - BA2200
     - The overdue tasks would always be displayed first.
     - These overdue tasks are not part of the top three tasks.
     - The overdue tasks would always be displayed, and then the top three tasks would be displayed below the overdue tasks.
-  - The user would be able to input test dates into the system. i.e., it's not a task.
-    - This is a NICE-TO-HAVE.
-    - The selection and sort would prefer no consecutive work for projects and tests of the same course.
 
 ### MVP Epic components decomposition
 #### Create tasks
@@ -48,14 +45,6 @@ Group 03 - BA2200
 - The deadline of a task
 - Estimated number of hours for completing the task - default to ten hours if unspecified
 - Difficulty level - default to Average
-- Course code (nice-to-have feature)
-#### Create tests - ***(NICE-TO-HAVE FEATURE)***
-- Test name
-- Course code of the test
-- Date of the test
-- Description of the test
-  - Location
-  - Specific time
 #### Update tasks
 - Update the title of a task
 - Update the description of a task
@@ -64,7 +53,6 @@ Group 03 - BA2200
   - Mark a task as completed
 - Update the estimated number of hours for completing a task
 - Update the difficulty level of a task
-- Update the course code of a task
 #### Delete tasks
 #### Monitoring View
 - Default method to view tasks
@@ -74,16 +62,13 @@ Group 03 - BA2200
     - The total number of days to work on the assignment would be the days from today to the due date, not including today and not including the due date.
     - The hours per day would be the estimated total number of hours multiplied by the percentage ***REMAINING*** progress of the task, divided by the total number of days as defined above.
     - The task due the next day would have an infinitely large number of hours per day, i.e., the infinity value would be greater than all other non-infinity values.
-  - Top three tasks selected and sorted by difficulty.  - ***(FEED BACK FROM JONATHAN - NICE-TO-HAVE FEATURE)***
-  - Top three tasks with customized sorting, i.e., choose the algorithm to select the top three tasks, and choose the algorithm to sort them. - ***(FEED BACK FROM JONATHAN - NICE-TO-HAVE FEATURE)***
+  - Top three tasks selected and sorted by difficulty.  - ***(NICE-TO-HAVE FEATURE)***
+  - Top three tasks with customized sorting, i.e., choose the algorithm to select the top three tasks, and choose the algorithm to sort them. - ***(NICE-TO-HAVE FEATURE)***
     - Selecting the top three tasks and sorting tasks would use due date, difficulty level, and hours per day.
-- Get comments from AI.  - ***(FEED BACK FROM JONATHAN - NICE-TO-HAVE FEATURE)***
+- Get comments from AI.  - ***(NICE-TO-HAVE FEATURE)***
   - Send AI the selected tasks along with their sorting order and get a comment from AI.
   - The comment from AI will be displayed in the Monitoring View alongside the selected and sorted tasks for the day.
   - To get a comment from AI, a Markdown prompt template is used. The system simply needs to add the list of tasks to the Markdown prompt, run the query, and get the prompt result.
-- Decrease the sorting rank by one.  - ***(NICE-TO-HAVE FEATURE)***
-  - If there is a test for a course, and on the day of the test and the next day of the test, a task from the same course is selected in the Monitoring View, decrease the ranking.
-  - If the task is already ranked third, then the rank would not be decreased.
 
 ---
 
@@ -97,7 +82,6 @@ Group 03 - BA2200
 - When selecting or sorting by difficulty, the hardest task is selected or sorted first.
 - When selecting or sorting by hours per day, the task with the largest number of hours is selected or sorted first.
 - Whenever there is a tie, sort by due date next. If there is still a tie, sort by task title.
-- The rule of "Decrease the sorting ranking by one", if applied, is applied at the very end, after the above rules are applied.
 #### For both display methods:
 - The overdue tasks would ***ALWAYS*** be displayed at the top, in addition to the selected tasks.
 - If the task displayed is due on a public holiday, clearly display this information.
@@ -120,6 +104,7 @@ Group 03 - BA2200
 - User authentication features (sign-up, login, and log-off) are required for the MVP. 
 - Public holiday warnings would be based on the selected country and not at a specific province/state level. 
 - Each authenticated user should have a private task list, i.e., all accounts would ***NOT*** share the same tasks. 
+- Task identifiers would be unique only within each user's account. However, by combining the unique IDs of the tasks and the unique IDs of the users, the combined unique ID pairs would be unique across the entire application.
 
 ---
 
@@ -136,7 +121,7 @@ As a student, I want to create academic tasks with deadlines and workload estima
 3. The user can specify the task's difficulty, defaulting to Average if unspecified.
 4. The system validates task information before saving and prevents invalid task entries.
 5. Each task is assigned a unique identifier and a default initial completion progress of 0%. The student may override the default completion progress.
-6. Tasks are saved locally using JSON or SQLite and remain available after the application is restarted.
+6. Tasks are saved in persistent storage and remain available after the application is restarted.
 7. When a Monitoring View is opened/reopened, it is able to retrieve the latest task information, including newly created tasks.
 
 ---
@@ -239,7 +224,7 @@ As a student, I want to be able to have a suggested prioritization of today's ta
 6. The user submits the task information.
 7. The system validates the entered information.
 8. The system assigns the task a unique identifier and initializes its completion progress to 0%.
-9. The system saves the new task locally using JSON or SQLite.
+9. The system saves the new task locally in persistent storage.
 10. The system confirms that the task has been successfully created.
 
 ##### Extensions
@@ -509,6 +494,12 @@ Nager.Holidays
 - The program uses the `Nager.Date` Public Holiday API to retrieve public holiday information. 
 - It checks whether academic task deadlines fall on public holidays and displays holiday warnings beside affected tasks in the Monitoring View. 
 - The API results are cached to avoid repeated requests.
+
+---
+
+## Implementation decisions
+- The UI will be implemented using Java Swing.
+- The database will be implemented with SQL.
 
 ---
 
