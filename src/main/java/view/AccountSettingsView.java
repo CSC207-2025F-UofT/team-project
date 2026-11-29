@@ -5,6 +5,7 @@ import interface_adapter.account_settings.AccountSettingsViewModel;
 import interface_adapter.account_settings.AccountSettingsViewModelListener;
 import interface_adapter.account_settings.ChangePasswordController;
 import interface_adapter.account_settings.ChangeUsernameController;
+import interface_adapter.account_settings.DeleteAccountController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -18,7 +19,7 @@ import java.awt.*;
 
 /**
  * The Account Settings screen, reached from the Profile screen.
- * Each setting has its own section. Delete account will be added here.
+ * Each setting has its own section.
  */
 public class AccountSettingsView extends JPanel implements AccountSettingsViewModelListener {
 
@@ -28,13 +29,17 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
     private final JPasswordField currentPasswordField = new JPasswordField(15);
     private final JPasswordField newPasswordField = new JPasswordField(15);
     private final JPasswordField repeatNewPasswordField = new JPasswordField(15);
+    private final JPasswordField deletePasswordField = new JPasswordField(15);
 
     private final JButton changeUsername = new JButton("Change Username");
     private final JButton changePassword = new JButton("Change Password");
+    private final JButton deleteAccount = new JButton("Delete Account");
     private final JButton back = new JButton("Back");
+
 
     private ChangeUsernameController changeUsernameController;
     private ChangePasswordController changePasswordController;
+    private DeleteAccountController deleteAccountController;
 
     public AccountSettingsView(AccountSettingsViewModel accountSettingsViewModel) {
         this.accountSettingsViewModel = accountSettingsViewModel;
@@ -58,6 +63,12 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
         final JPanel passwordButtons = new JPanel();
         passwordButtons.add(changePassword);
 
+        // Delete Account section
+        final FormPanel deleteForm = new FormPanel();
+        deleteForm.addRow("Password", deletePasswordField);
+        final JPanel deleteButtons = new JPanel();
+        deleteButtons.add(deleteAccount);
+
         final JPanel backButton = new JPanel();
         backButton.add(back);
 
@@ -73,11 +84,23 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
                 new String(repeatNewPasswordField.getPassword())
         ));
 
+        deleteAccount.addActionListener(evt -> {
+            final int choice = JOptionPane.showConfirmDialog(this,
+                    "Delete your account and passport? This can't be undone.",
+                    "Delete Account", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (choice == JOptionPane.YES_OPTION) {
+                deleteAccountController.execute(
+                        accountSettingsViewModel.getState().getUsername(),
+                        new String(deletePasswordField.getPassword()));
+            }
+        });
+
         // Pressing Enter in a field clicks the button in the same section
         newUsernameField.addActionListener(evt -> changeUsername.doClick());
         currentPasswordField.addActionListener(evt -> changePassword.doClick());
         newPasswordField.addActionListener(evt -> changePassword.doClick());
         repeatNewPasswordField.addActionListener(evt -> changePassword.doClick());
+        deletePasswordField.addActionListener(evt -> deleteAccount.doClick());
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         this.add(title);
@@ -89,6 +112,10 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
         this.add(sectionHeader("Password"));
         this.add(noStretch(passwordForm));
         this.add(noStretch(passwordButtons));
+        this.add(Box.createVerticalStrut(10));
+        this.add(sectionHeader("Delete Account"));
+        this.add(noStretch(deleteForm));
+        this.add(noStretch(deleteButtons));
         this.add(Box.createVerticalStrut(10));
         this.add(noStretch(backButton));
     }
@@ -143,6 +170,10 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
         this.changePasswordController = changePasswordController;
     }
 
+    public void setDeleteAccountController(DeleteAccountController deleteAccountController) {
+        this.deleteAccountController = deleteAccountController;
+    }
+
     @Override
     public void stateChanged() {
         final AccountSettingsState state = accountSettingsViewModel.getState();
@@ -162,5 +193,6 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
         currentPasswordField.setText("");
         newPasswordField.setText("");
         repeatNewPasswordField.setText("");
+        deletePasswordField.setText("");
     }
 }
