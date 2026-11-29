@@ -11,9 +11,6 @@ public class EditHistory {
      * Executes a new command and records it after success.
      */
     public void execute(EditCommand command) {
-        if (command == null) {
-            throw new IllegalArgumentException("Command cannot be null.");
-        }
 
         command.execute();
         undoStack.push(command);
