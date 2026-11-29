@@ -1,6 +1,7 @@
 package use_case.adopt_pet;
 
 import entity.Pet;
+import java.io.UncheckedIOException;
 
 public class AdoptPetInteractor implements AdoptPetInputBoundary {
 
@@ -58,7 +59,7 @@ public class AdoptPetInteractor implements AdoptPetInputBoundary {
         try {
             petDataAccess.save(pet);
         }
-        catch (IllegalStateException exception) {
+        catch (IllegalStateException | UncheckedIOException exception) {
             presenter.prepareFailView(
                     "Could not save your pet. Please try again.");
             return;

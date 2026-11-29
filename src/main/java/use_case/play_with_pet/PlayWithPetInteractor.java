@@ -1,6 +1,7 @@
 package use_case.play_with_pet;
 
 import entity.Pet;
+import java.io.UncheckedIOException;
 
 public class PlayWithPetInteractor
         implements PlayWithPetInputBoundary {
@@ -36,7 +37,7 @@ public class PlayWithPetInteractor
         try {
             petDataAccess.save(pet);
         }
-        catch (IllegalStateException exception) {
+        catch (IllegalStateException | UncheckedIOException exception) {
             presenter.prepareFailView(
                     "Could not save your pet's progress. Please try again.");
             return;

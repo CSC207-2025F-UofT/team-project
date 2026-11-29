@@ -9,6 +9,7 @@ import use_case.set_budget.SetBudgetDataAccessInterface;
 import use_case.view_budget_progress.ViewBudgetProgressBudgetDataAccessInterface;
 import use_case.purchase_pet_item.PurchasePetItemTransactionDataAccessInterface;
 import use_case.open_pet_shop.OpenPetShopDataAccessInterface;
+import entity.Pet;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -21,6 +22,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.ArrayList;
+import java.util.List;
 
 /** One shared instance per application owns all financial state in this file. */
 public class FileBudgetDataAccessObject implements SetBudgetDataAccessInterface,
@@ -334,5 +337,97 @@ public class FileBudgetDataAccessObject implements SetBudgetDataAccessInterface,
         }
 
         return quantity;
+    }
+
+    public synchronized Pet findPetByOwnerUsername(String username) {
+        if (username == null || username.isBlank()) {
+            throw new IllegalArgumentException("A username is required.");
+        }
+
+        JSONObject petJson = account(username).optJSONObject("pet");
+
+        if (petJson == null) {
+            return null;
+        }
+
+        return PetJsonMapper.fromJson(petJson);
+    }
+
+    public synchronized void savePet(Pet pet) {
+        Objects.requireNonNull(pet, "Pet is required.");
+
+        JSONObject next = copy();
+
+        account(next, pet.getOwnerUsername())
+                .put("pet", PetJsonMapper.toJson(pet));
+
+        save(next);
+    }
+
+    public synchronized int savePetAndConsumeItem(
+            Pet updatedPet, String itemId) {
+
+        Objects.requireNonNull(updatedPet, "Pet is required.");
+
+        String username = updatedPet.getOwnerUsername();
+
+        if (username == null || username.isBlank()) {
+            throw new IllegalArgumentException("A username is required.");
+        }
+
+        if (itemId == null || itemId.isBlank()) {
+            throw new IllegalArgumentException("An item ID is required.");
+        }
+
+        if (findPetByOwnerUsername(username) == null) {
+            throw new IllegalStateException("Please adopt a pet first.");
+        }
+
+        int quantity = getPetItemQuantity(username, itemId);
+
+        if (quantity == 0) {
+            throw new IllegalStateException("You do not own this item.");
+        }
+
+        JSONObject next = copy();
+        JSONObject entry = account(next, username);
+        JSONObject inventory = entry.getJSONObject("petInventory");
+
+        int remainingQuantity = quantity - 1;
+
+        if (remainingQuantity == 0) {
+            inventory.remove(itemId);
+        }
+        else {
+            inventory.put(itemId, remainingQuantity);
+        }
+
+        entry.put("pet", PetJsonMapper.toJson(updatedPet));
+
+        save(next);
+
+        return remainingQuantity;
+    }
+
+    public synchronized void migratePets(List<Pet> pets) {
+        Objects.requireNonNull(pets, "Pets are required.");
+
+        JSONObject next = copy();
+        boolean changed = false;
+
+        for (Pet pet : pets) {
+            Objects.requireNonNull(pet, "Pet is required.");
+
+            JSONObject entry = account(next, pet.getOwnerUsername());
+
+            if (!entry.has("pet")) {
+                entry.put("pet", PetJsonMapper.toJson(pet));
+                changed = true;
+            }
+        }
+
+        if (changed) {
+            save(next);
+        }
     }
 }
