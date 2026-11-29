@@ -9,4 +9,5 @@ public interface UserDataBase {
           throws DataAccessException;
   void removeProductFromOutfit(String username, String outfitName, String productID)
           throws DataAccessException;
+  void signUpUser(String username, String password) throws DataAccessException;
 }
