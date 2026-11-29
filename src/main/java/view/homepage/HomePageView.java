@@ -53,7 +53,7 @@ public final class HomePageView extends JPanel {
   private static final int RECOMMENDED_CARD_HEIGHT = 105;
   private static final int RECOMMENDED_CARD_GAP = 8;
   private static final int RECOMMENDED_PROMPT_WIDTH = 346;
-  private static final String RECOMMENDED_PROMPT = "Click the grey arrow to start a Q uestionnaire!";
+  private static final String RECOMMENDED_PROMPT = "Click the grey arrow to start a Questionnaire!";
   private static final int RECOMMENDED_WHEEL_PIXELS = 40;
 
   private final JLabel usernameLabel = HomePageStyle.label("Username", HomePageStyle.UI_FONT.deriveFont(20f));

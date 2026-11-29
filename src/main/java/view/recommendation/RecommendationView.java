@@ -189,7 +189,7 @@ public final class RecommendationView extends JPanel {
         favoriteButton.setBounds(CARD_SIZE.width - 36, 10, 22, 22);
         card.add(favoriteButton);
 
-        JButton viewQuestButton = HomePageStyle.roundedButton("View Quest", Color.WHITE,
+        JButton viewQuestButton = HomePageStyle.roundedButton("Start Quest", Color.WHITE,
                 () -> onViewQuest.accept(quest));
         viewQuestButton.setBounds((CARD_SIZE.width - 100) / 2, 80, 100, 28);
         card.add(viewQuestButton);
