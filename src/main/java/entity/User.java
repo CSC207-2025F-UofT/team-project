@@ -2,7 +2,7 @@ package entity;
 
 /** A User of LinkedOut */
 public class User {
-    public static final int EXP_PER_LEVEL = 100;
+    public static final int EXP_PER_LEVEL = 300;
 
     private final String username;
 
@@ -52,10 +52,28 @@ public class User {
         return password;
     }
 
-    public void addExp(int expPerQuest) {
+    public void addExp(int expPerQuest, int recordedTime, SideQuest questType) {
         if (expPerQuest <= 0) {
             throw new IllegalArgumentException("addExp must be positive");
         }
+        if (recordedTime <= 0) {
+            throw new IllegalArgumentException("time must be positive");
+        }
+
+        if (questType.getType() == "default"){
+            if (recordedTime < 10) {
+                expPerQuest = 20;
+            } else if (recordedTime < 30) {
+                expPerQuest = 40;
+            } else if (recordedTime < 60) {
+                expPerQuest = 60;
+            } else{
+                expPerQuest = 100;
+            }
+        } else {
+            expPerQuest = 20;
+        }
+
         exp += expPerQuest;
     }
     public int getLevel() {
