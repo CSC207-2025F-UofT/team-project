@@ -1,7 +1,6 @@
 package interface_adapter;
 
 import data_access.InMemoryProjectDataAccessObject;
-import entity.Drawing;
 import entity.Project;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawPresenter;
@@ -31,16 +30,13 @@ public class CanvasViewPreview {
             canvasState.setCanvasHeight(600);
             canvasState.setCanvasColour(Color.WHITE);
 
-            // A project with one drawing layer to draw on
+            // An empty project: the first stroke after clicking Draw creates a drawing layer
             Project project = new Project("1", "My Drawing");
-            Drawing drawingLayer = new Drawing("Layer 1");
-            project.getCanvas().addLayer(drawingLayer);
 
             InMemoryProjectDataAccessObject projectDataAccessObject = new InMemoryProjectDataAccessObject();
             projectDataAccessObject.setCurrentProject(project);
 
             FreeDrawViewModel freeDrawViewModel = new FreeDrawViewModel();
-            freeDrawViewModel.getState().setActiveLayerId(drawingLayer.getLayerId());
 
             FreeDrawOutputBoundary freeDrawPresenter = new FreeDrawPresenter(freeDrawViewModel);
             FreeDrawInputBoundary freeDrawInteractor =

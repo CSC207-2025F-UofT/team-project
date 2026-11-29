@@ -12,12 +12,15 @@ public class FreeDrawOutputData {
     private final String colour;
     private final double width;
     private final List<Point2D.Double> points;
+    private final List<String> layerNames;
 
-    public FreeDrawOutputData(String layerId, String colour, double width, List<Point2D.Double> points) {
+    public FreeDrawOutputData(String layerId, String colour, double width, List<Point2D.Double> points,
+                              List<String> layerNames) {
         this.layerId = layerId;
         this.colour = colour;
         this.width = width;
         this.points = points;
+        this.layerNames = layerNames;
     }
 
     public String getLayerId() {
@@ -34,5 +37,9 @@ public class FreeDrawOutputData {
 
     public List<Point2D.Double> getPoints() {
         return points;
+    }
+
+    public List<String> getLayerNames() {
+        return layerNames;
     }
 }

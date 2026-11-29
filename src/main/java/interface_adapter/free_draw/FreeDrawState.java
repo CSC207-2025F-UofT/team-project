@@ -17,6 +17,9 @@ public class FreeDrawState {
     // Every stroke that has been drawn
     private final List<DrawnStroke> drawnStrokes = new ArrayList<>();
 
+    // The names of the layers on the canvas, for the Layers list
+    private List<String> layerNames = new ArrayList<>();
+
     private boolean hasUnsavedChanges;
     private String error;
 
@@ -42,6 +45,14 @@ public class FreeDrawState {
 
     public void setCurrentWidth(double currentWidth) {
         this.currentWidth = currentWidth;
+    }
+
+    public List<String> getLayerNames() {
+        return Collections.unmodifiableList(layerNames);
+    }
+
+    public void setLayerNames(List<String> layerNames) {
+        this.layerNames = new ArrayList<>(layerNames);
     }
 
     public List<DrawnStroke> getDrawnStrokes() {

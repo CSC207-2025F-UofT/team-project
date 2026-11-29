@@ -77,6 +77,13 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
         }
     }
 
+    /**
+     * Makes the next stroke start a new drawing layer (called when the Draw tool is selected).
+     */
+    public void startNewDrawing() {
+        freeDrawViewModel.getState().setActiveLayerId(null);
+    }
+
     public void setFreeDrawController(FreeDrawController freeDrawController) {
         this.freeDrawController = freeDrawController;
     }

@@ -60,6 +60,8 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         this.canvasViewModel = canvasViewModel;
         canvasViewModel.addListener(this);
         this.canvasPanel = new DrawingPanel(freeDrawViewModel);
+        // Show new drawing layers in the Layers list as soon as they're created
+        freeDrawViewModel.addListener(() -> updateLayerList(freeDrawViewModel.getState().getLayerNames()));
 
         setLayout(new BorderLayout());
 
@@ -213,8 +215,9 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             // Switch to select tool
             canvasPanel.setDrawingEnabled(false);
         } else if (source == drawButton) {
-            // Switch to brush tool
+            // Switch to brush tool: the next stroke starts a new drawing layer
             canvasPanel.setDrawingEnabled(true);
+            canvasPanel.startNewDrawing();
         } else if (source == shapeButton) {
             // Switch to shape tool
             canvasPanel.setDrawingEnabled(false);
@@ -243,5 +246,12 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     @Override
     public void stateChanged() {
         // Add logic
+    }
+
+    private void updateLayerList(List<String> layerNames) {
+        layerModel.clear();
+        for (String name : layerNames) {
+            layerModel.addElement(name);
+        }
     }
 }
