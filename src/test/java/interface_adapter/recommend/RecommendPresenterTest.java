@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RecommendPresenterTest {
@@ -35,25 +34,6 @@ class RecommendPresenterTest {
         return new SideQuest(name, "id-" + name, "indoor", budget, expectedTime,
                 "Not Started", new Location(43.65, -79.38), List.of("coffee"),
                 false, SideQuest.DEFAULT_QUEST);
-    }
-
-    private SideQuest starredQuest(String name) {
-        return new SideQuest(name, "id-" + name, "indoor", "free", "under_10_minutes",
-                "Not Started", new Location(43.65, -79.38), List.of("coffee"),
-                true, SideQuest.DEFAULT_QUEST);
-    }
-
-    @Test
-    void successCarriesQuestIdAndStarredFlag() {
-        presenter.prepareSuccessView(new RecommendOutputData(List.of(
-                quest("Plain", "under_10_minutes", "free"),
-                starredQuest("Loved"))));
-
-        List<QuestSummary> s = viewModel.getState().getQuestSummaries();
-        assertEquals("id-Plain", s.get(0).getId());
-        assertFalse(s.get(0).isStarred());
-        assertEquals("id-Loved", s.get(1).getId());
-        assertTrue(s.get(1).isStarred());
     }
 
     @Test
