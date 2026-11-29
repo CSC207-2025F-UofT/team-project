@@ -19,10 +19,11 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import use_case.add_to_shortlist.AddToShortlistDataAccessInterface;
+import use_case.view_shortlist.ViewShortlistDataAccessInterface;
 
 /** File-based persistence for users' shortlisted job postings. */
 public final class FileShortlistDataAccessObject
-    implements AddToShortlistDataAccessInterface {
+    implements AddToShortlistDataAccessInterface, ViewShortlistDataAccessInterface {
 
   private static final ConcurrentMap<Path, Object> PROCESS_LOCKS = new ConcurrentHashMap<>();
 
