@@ -23,4 +23,9 @@ public class Question {
     public int getCorrectIndex() { return correctIndex; }
     public String getCategory() { return category; }
     public String getDifficulty() { return difficulty; }
+
+    @Override
+    public String toString() {
+        return text;
+    }
 }
