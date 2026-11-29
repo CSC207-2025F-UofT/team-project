@@ -132,7 +132,7 @@ class SuggestedHoursToWorkPerDay {
   - {final} tasksSuggestedHoursToWorkPerDay : Map<Integer, Double>
   - {final} uniqueUserId : int
   + SuggestedHoursToWorkPerDay(user: StudentTaskUser, tasks : List<StudentTask>, today : LocalDate)
-  ' Validate the user ID before sending out the hours to work per day
+  ' Validate the user ID when retrieving the hours to work per day before returning the number
   ' Throw an exception if the uniqueUserId mismatches
   + getSuggestedHoursToWorkPerDay(uniqueUserId : int, uniqueTaskId : int) : double
 }
