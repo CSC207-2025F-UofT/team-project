@@ -41,32 +41,28 @@ public class InMemorySideQuestDataAccessObject implements QuestLocationDataAcces
      */
     public static InMemorySideQuestDataAccessObject withSampleQuests() {
         return new InMemorySideQuestDataAccessObject(List.of(
-                sample("sample-1", "Read in Queen's Park", OUTDOOR, "completed", 43.6640, -79.3920,
+                sample("sample-1", "Read in Queen's Park", OUTDOOR, 20, 43.6640, -79.3920,
                         List.of("Outdoors", "Reading")),
-                sample("sample-2", "Sketch an exhibit at the ROM", INDOOR, "in progress", 43.6677, -79.3948,
+                sample("sample-2", "Sketch an exhibit at the ROM", INDOOR, 40, 43.6677, -79.3948,
                         List.of("Art")),
-                sample("sample-3", "Kensington Market food crawl", OUTDOOR, "cancelled", 43.6547, -79.4005,
+                sample("sample-3", "Kensington Market food crawl", OUTDOOR, 50, 43.6547, -79.4005,
                         List.of("Food")),
-                sample("sample-4", "Sunset at the CN Tower", INDOOR, "not started", 43.6426, -79.3871,
+                sample("sample-4", "Sunset at the CN Tower", INDOOR, 60, 43.6426, -79.3871,
                         List.of("Sightseeing")),
-                sample("sample-5", "Explore the Distillery District", OUTDOOR, "not started",
+                sample("sample-5", "Explore the Distillery District", OUTDOOR, 50,
                         43.6503, -79.3596,
                         List.of("History", "Food")),
-                sample("sample-6", "Walk the Toronto Islands boardwalk", OUTDOOR, "not started",
+                sample("sample-6", "Walk the Toronto Islands boardwalk", OUTDOOR, 80,
                         43.6163, -79.3740,
                         List.of("Outdoors")),
-                sample("sample-7", "Hike the Scarborough Bluffs", OUTDOOR, "not started", 43.7056, -79.2316,
+                sample("sample-7", "Hike the Scarborough Bluffs", OUTDOOR, 100, 43.7056, -79.2316,
                         List.of("Outdoors", "Fitness"))));
     }
 
-    private static SideQuest sample(String id, String name, String isIndoor, String progressLevel,
+    private static SideQuest sample(String id, String name, String isIndoor, int exp,
                                     double latitude, double longitude, List<String> interests) {
-        return new SideQuest(name, id, isIndoor, SAMPLE_BUDGET, SAMPLE_EXPECTED_TIME, progressLevel,
+        return new SideQuest(name, id, isIndoor, SAMPLE_BUDGET, SAMPLE_EXPECTED_TIME, "not started",
                 new Location(latitude, longitude), interests, false, SideQuest.DEFAULT_QUEST);
-    }
-
-    public List<SideQuest> getAllQuests() {
-        return List.copyOf(quests);
     }
 
     @Override

@@ -15,12 +15,6 @@
     </properties>
 
     <dependencies>
-        <dependency>
-            <groupId>org.languagetool</groupId>
-            <artifactId>language-en</artifactId>
-            <version>6.5</version>
-        </dependency>
-
         <!-- Map widget that draws OpenStreetMap tiles (Use Case 4). -->
         <dependency>
             <groupId>org.jxmapviewer</groupId>
