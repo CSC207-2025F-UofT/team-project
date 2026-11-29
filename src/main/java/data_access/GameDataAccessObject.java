@@ -30,11 +30,6 @@ public class GameDataAccessObject implements SubmitGuessDataAccessInterface, Sta
     }
 
     @Override
-    public boolean isAlreadyGuessed() {
-        return false;
-    }
-
-    @Override
     public void saveRound(Round round) {
         currentRound = round;
     }
