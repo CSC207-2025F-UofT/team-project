@@ -6,6 +6,7 @@ import interface_adapter.journal.JournalEntryForm;
 import java.awt.CardLayout;
 import java.io.IOException;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import javax.swing.JOptionPane;
@@ -15,14 +16,17 @@ import javax.swing.JPanel;
 public final class JournalPanel extends JPanel {
   private final CardLayout screens = new CardLayout();
   private final Supplier<List<SideQuest>> questSource;
+  private final Function<SideQuest, String> questStatus;
   private final JournalEntryController journalController;
   private final JournalView journalView;
   private JournalView.Tab selectedTab = JournalView.Tab.COMPLETED;
   private JournalEntryView entryView;
 
-  public JournalPanel(Supplier<List<SideQuest>> questSource, JournalEntryController journalController,
+  public JournalPanel(Supplier<List<SideQuest>> questSource, Function<SideQuest, String> questStatus,
+                        JournalEntryController journalController,
                         Runnable returnToPreviousPage) {
     this.questSource = questSource;
+    this.questStatus = questStatus;
     this.journalController = journalController;
     journalView = new JournalView(returnToPreviousPage, this::showQuests);
     setLayout(screens);
@@ -37,7 +41,7 @@ public final class JournalPanel extends JPanel {
   private void showQuests(JournalView.Tab tab) {
     selectedTab = tab;
     journalView.showQuests(questSource.get().stream()
-                .filter(quest -> tab.matchesStatus(quest.getProgressLevel()))
+                .filter(quest -> tab.matchesStatus(questStatus.apply(quest)))
                 .map(quest -> new JournalView.QuestRow(quest.getName(), () -> openEntry(quest)))
                 .collect(Collectors.toList()));
   }
