@@ -119,6 +119,7 @@ public class Lab {
     if (standingMistake == null) {
       standingMistake = firstMistake(action);
     }
+    currentStep().onAction(this);                 // e.g. B5: the scale reading is written down
     if (currentStep().isComplete(this)) {
       completedSteps.add(currentIndex);
     }

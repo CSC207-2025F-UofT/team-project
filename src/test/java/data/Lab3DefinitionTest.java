@@ -453,9 +453,10 @@ class Lab3DefinitionTest {
     lab.advanceTime(lab.currentStep().waitMinutes(lab));
   }
 
-  /** The empty watch glass onto the scale (what MoveItem's drop does). */
+  /** The empty watch glass onto the scale (what MoveItem's drop does: place, then record). */
   private static void weighTheWatchGlass(Lab lab) {
     ((Scale) lab.getBench().getItem("scale-1")).place("watch_glass-1");
+    lab.record(Action.move("watch_glass-1", "scale-1"));
   }
 
   @Test
@@ -473,6 +474,17 @@ class Lab3DefinitionTest {
     weighTheWatchGlass(lab);
     dryIt(lab);
     assertEquals(StepStatus.COMPLETE, lab.status());
+  }
+
+  @Test
+  void b5IsDoneIfTheGlassLeavesTheScaleBeforeTheDryingEnds() {
+    Lab lab = atB5();
+    weighTheWatchGlass(lab);
+    ((Scale) lab.getBench().getItem("scale-1")).remove();       // the glass comes off again
+    lab.record(Action.move("watch_glass-1", null));
+    dryIt(lab);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    assertEquals(20.0, lab.getRecord().getWatchGlassMassG(), 1e-9);
   }
 
   @Test
