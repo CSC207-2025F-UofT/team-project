@@ -1,6 +1,7 @@
 package app;
 
 import data_access.DefaultUserLocationDataAccess;
+import data_access.FileQuestLocationDataAccess;
 import data_access.InMemorySideQuestDataAccessObject;
 import data_access.JournalEntryStorage;
 import data_access.LanguageToolJournalSpellingGateway;
@@ -48,29 +49,20 @@ import view.journal.JournalStyle;
 public class AppBuilder {
     private static final String SIDE_QUEST_CSV = "src/main/resources/database/add-side-quest.csv";
 
-    // Sample quests until the CSV storage can load quests. Then switch to:
-    // new FileQuestLocationDataAccess(new FileSideQuestDataAccessObject(path))
+    // One CSV storage shared by Add Side Quest and the Map, so a quest added on one
+    // page shows up as a pin the next time the Map page opens.
+    private final SideQuestDataAccessObject sideQuestDataAccess = new SideQuestDataAccessObject(SIDE_QUEST_CSV);
+    private final QuestLocationDataAccessInterface questDataAccess =
+            new FileQuestLocationDataAccess(sideQuestDataAccess);
+    // The Journal still lists these sample quests (its owner decides when to switch).
     private final InMemorySideQuestDataAccessObject sampleQuests =
             InMemorySideQuestDataAccessObject.withSampleQuests();
-    private QuestLocationDataAccessInterface questDataAccess = sampleQuests;
     private boolean journalEnabled;
     private boolean homePageEnabled;
-    private final SideQuestDataAccessObject sideQuestDataAccess = new SideQuestDataAccessObject(SIDE_QUEST_CSV);
 
     private AddSideQuestView addSideQuestView;
     private MapView mapView;
     private FindNearbyQuestsController findNearbyQuestsController;
-
-    /**
-     * Uses a different source of quests for the map, for example the file-based one.
-     *
-     * @param dataAccess the quest source
-     * @return this builder
-     */
-    public AppBuilder withQuestDataAccess(QuestLocationDataAccessInterface dataAccess) {
-        this.questDataAccess = dataAccess;
-        return this;
-    }
 
     /**
      * Adds the Add Side Quest page (Use Case 6) and wires its use case to the CSV storage.
