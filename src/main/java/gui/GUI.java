@@ -8,6 +8,11 @@ public class GUI {
         return new DisplayWindow(title);
     }
 
+    public static HardwareWindow createHardwareWindow() {
+        return new HardwareWindow();
+    }
+
+    // or just x out of the window
     public static void deleteWindow(DisplayWindow window) {
         if (window != null) {
             window.dispose();
