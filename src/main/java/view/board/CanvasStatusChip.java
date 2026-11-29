@@ -49,6 +49,11 @@ final class CanvasStatusChip extends JComponent {
     /** Uses the very same backdrop source as the adjacent History/Save/Open glass. */
     private Consumer<Graphics2D> backdrop;
     private LongSupplier backdropVersion;
+    private LongSupplier liveBackdropVersion = () -> Long.MIN_VALUE;
+
+    void setLiveBackdropVersion(LongSupplier version) {
+        liveBackdropVersion = Objects.requireNonNull(version);
+    }
     private final GlassBackdropCache opticalBackdrop = new GlassBackdropCache(this::repaint);
 
     // status line cross-fades when the state changes (Edited -> Saved), instead of snapping
@@ -166,8 +171,8 @@ final class CanvasStatusChip extends JComponent {
     private GlassBackdropCache.Sample glassBackdrop(int w, int h) {
         if (backdrop == null || backdropVersion == null) return null;
         return opticalBackdrop.region(w, h, false, new java.awt.Point(getX(), getY()),
-                backdropVersion.getAsLong(), fadeTimer.isRunning(), bounds -> {
-                    double scale = GlassBackdropCache.SCALE;
+                backdropVersion.getAsLong(), fadeTimer.isRunning(), GlassBackdropCache.SCALE,
+                liveBackdropVersion.getAsLong(), (bounds, scale) -> {
                     BufferedImage snapshot = new BufferedImage(Math.max(1,(int)Math.ceil(bounds.width*scale)),
                             Math.max(1,(int)Math.ceil(bounds.height*scale)), BufferedImage.TYPE_INT_ARGB);
                     Graphics2D source = snapshot.createGraphics();
