@@ -1,0 +1,78 @@
+package use_case.add_annotation;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+import entity.Annotation;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Test;
+
+class AddAnnotationInteractorTest {
+  @Test
+  void savesAnnotationAndPresentsSuccess() {
+    AtomicReference<Annotation> saved = new AtomicReference<>();
+    RecordingOutput output = new RecordingOutput();
+    AddAnnotationInteractor interactor = new AddAnnotationInteractor(saved::set, output);
+
+    interactor.addAnnotation(
+        new AddAnnotationInputData(
+            "document-1", 2, 1.0, 2.0, 3.0, 4.0, "x^2", "manual", null));
+
+    assertNotNull(saved.get());
+    assertEquals("document-1", saved.get().getDocumentId());
+    assertEquals(2, saved.get().getPage());
+    assertEquals("x^2", saved.get().getLatex());
+    assertNotNull(saved.get().getId());
+    assertSame(saved.get(), output.success.getAnnotation());
+    assertNull(output.failure);
+  }
+
+  @Test
+  void reportsValidationFailureWithoutSaving() {
+    AtomicReference<Annotation> saved = new AtomicReference<>();
+    RecordingOutput output = new RecordingOutput();
+    AddAnnotationInteractor interactor = new AddAnnotationInteractor(saved::set, output);
+
+    interactor.addAnnotation(
+        new AddAnnotationInputData(
+            "document-1", 0, 1.0, 2.0, 3.0, 4.0, "x^2", "manual", null));
+
+    assertNull(saved.get());
+    assertNull(output.success);
+    assertEquals("page must be positive", output.failure);
+  }
+
+  @Test
+  void reportsDataAccessFailure() {
+    RecordingOutput output = new RecordingOutput();
+    AddAnnotationDataAccessInterface dataAccess =
+        annotation -> {
+          throw new RuntimeException("database unavailable");
+        };
+    AddAnnotationInteractor interactor = new AddAnnotationInteractor(dataAccess, output);
+
+    interactor.addAnnotation(
+        new AddAnnotationInputData(
+            "document-1", 1, 1.0, 2.0, 3.0, 4.0, "x^2", "manual", null));
+
+    assertNull(output.success);
+    assertEquals("database unavailable", output.failure);
+  }
+
+  private static final class RecordingOutput implements AddAnnotationOutputBoundary {
+    private AddAnnotationOutputData success;
+    private String failure;
+
+    @Override
+    public void prepareSuccessView(AddAnnotationOutputData outputData) {
+      success = outputData;
+    }
+
+    @Override
+    public void prepareFailView(String error) {
+      failure = error;
+    }
+  }
+}
