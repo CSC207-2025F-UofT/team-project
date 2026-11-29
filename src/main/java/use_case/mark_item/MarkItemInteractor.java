@@ -27,7 +27,7 @@ public class MarkItemInteractor implements MarkItemInputBoundary {
     public void execute(MarkItemInputData inputData) {
         final EventType eventType = inputData.getEventType();
         /*if (eventType != EventType.USED && eventType != EventType.DISCARDED) {
-            markItemPresenter.prepareFailView("Select Used or Disposed.");
+            markItemPresenter.prepareFailView("Select Used or Discarded.");
             return;
         }*/
 
