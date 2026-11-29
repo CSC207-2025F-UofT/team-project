@@ -1,7 +1,6 @@
 package data_access;
 
 import entity.Pictogram;
-import entity.WordType;
 import use_case.customize_board.PictogramSearchDataAccessInterface;
 import use_case.customize_board.PictogramSearchException;
 import use_case.suggest_things.StarterThingsDataAccessInterface;
@@ -71,20 +70,24 @@ public class StarterThingsDataAccessObject implements StarterThingsDataAccessInt
             return null;
         }
 
-        Pictogram best = pickBest(results, word);
-        Pictogram thing = best == null ? null : new Pictogram(
-                best.getId(), best.getLabel(), best.getImageLocation(), WordType.THING);
+        Pictogram thing = pickBest(results, word);
         cache.put(word, thing);
         return thing;
     }
 
-    /** Prefers the result whose label is exactly the word; otherwise the first result. */
     private Pictogram pickBest(List<Pictogram> results, String word) {
+        Pictogram fallback = null;
         for (Pictogram result : results) {
+            if (!result.isThing()) {
+                continue;
+            }
             if (result.getLabel().equalsIgnoreCase(word)) {
                 return result;
             }
+            if (fallback == null) {
+                fallback = result;
+            }
         }
-        return results.isEmpty() ? null : results.get(0);
+        return fallback;
     }
 }
