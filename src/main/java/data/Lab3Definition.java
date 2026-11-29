@@ -23,9 +23,11 @@ import entity.LabStep;
 import entity.LabelRule;
 import entity.Layer;
 import entity.MistakeRule;
+import entity.MixStep;
 import entity.Mixture;
 import entity.MultiPartStep;
 import entity.OrderRule;
+import entity.Phase;
 import entity.PrecipitateStep;
 import entity.Range;
 import entity.RecordField;
@@ -54,6 +56,13 @@ import java.util.function.Predicate;
 public final class Lab3Definition {
 
   private static final String NEED_IT = "Drag what you need from the tray onto the bench.";
+
+  // A5: pipette pumps so most of the solid dissolves (lab manual: about 1 minute).
+  private static final int A5_MIXES = 15;
+
+  // A9: the water in both tubes once the second wash is in. A5 gives at most 2.5 mL (the NaOH
+  // drops add no volume), so 3 mL or more means at least 0.5 mL of wash water was added.
+  private static final double WASHED_WATER_ML = 3;
 
   private Lab3Definition() {
   }
@@ -129,15 +138,28 @@ public final class Lab3Definition {
             + "the unknown into the tube.",
         List.of("beaker", "scale"), false,
         List.of(new WeighStep(RecordField.START, new Range(0.190, 0.210)))));
-    steps.add(step(steps, "A5 Dissolve in the solvents",
+    // A5: about 4 mL ether and 2 mL water in the conical tube (from the A3 cylinders), then 15
+    // pumps with a new pipette so most of the solid dissolves
+    steps.add(new MultiPartStep(steps.size(), "A5 Dissolve in the solvents",
         "Add 4 mL ether and 2 mL water to the conical tube and mix with a pipette.",
-        List.of("pipette"), List.of("pipette")));
-    steps.add(step(steps, "A6 Add NaOH",
+        "Use a pipette to move about 4 mL of ether and 2 mL of water from the cylinders into "
+            + "the conical tube, then mix it 15 times with a new pipette.",
+        List.of("pipette"), false,
+        List.of(new AddSolventStep(ItemType.CONICAL_TUBE, Substances.ETHER, new Range(3.5, 4.5)),
+            new AddSolventStep(ItemType.CONICAL_TUBE, Substances.WATER, new Range(1.5, 2.5)),
+            new MixStep(ItemType.CONICAL_TUBE, A5_MIXES))));
+    // A6: 10 drops of NaOH straight from the bottle into the conical tube
+    steps.add(new MultiPartStep(steps.size(), "A6 Add NaOH",
         "Add 10 drops of 3 M NaOH to the conical tube.",
-        List.of("naoh_bottle"), List.of("naoh_bottle")));
-    steps.add(step(steps, "A7 Mix",
+        "Add 10 drops of NaOH from the bottle to the conical tube.",
+        List.of("naoh_bottle"), false,
+        List.of(new AddReagentStep(ItemType.CONICAL_TUBE, Substances.NAOH, 10))));
+    // A7: 30 pumps with the same pipette, after the NaOH, so all the solid dissolves
+    steps.add(new MultiPartStep(steps.size(), "A7 Mix",
         "Mix about 30 times with the same pipette until all the solid dissolves.",
-        List.of(), List.of()));
+        "Mix the conical tube 30 times with the same pipette.",
+        List.of(), false,
+        List.of(new MixStep(ItemType.CONICAL_TUBE, Mixture.FULL_MIX))));
     // A8: the layers settle (1 minute), then at least 80% of the water goes into the test tube
     steps.add(new MultiPartStep(steps.size(), "A8 Separate the layers",
         "Let the layers settle, then move the aqueous layer to the test tube with a new "
@@ -146,9 +168,18 @@ public final class Lab3Definition {
         List.of("pipette"), false,
         List.of(new TimerStep(ItemType.CONICAL_TUBE, Mixture.SETTLE_MINUTES),
             new SeparateLayersStep(ItemType.CONICAL_TUBE, ItemType.TEST_TUBE, 0.8))));
-    steps.add(step(steps, "A9 Second wash",
+    // A9: about 2 mL more water in the conical tube, mixed 30 times, left to settle, then the
+    // water layer combined with the first one in the test tube
+    steps.add(new MultiPartStep(steps.size(), "A9 Second wash",
         "Add about 2 mL water, mix, let it settle, and combine the aqueous layers.",
-        List.of(), List.of()));
+        "Add about 2 mL of water to the conical tube, mix it 30 times, wait for the layers to "
+            + "separate, then move the bottom (water) layer into the test tube.",
+        List.of(), false,
+        List.of(new CheckStep(steps.size(), "", "", "", List.of(), false,
+                Lab3Definition::secondWashAdded, Lab3Definition::isBenchAction),
+            new MixStep(ItemType.CONICAL_TUBE, Mixture.FULL_MIX),
+            new TimerStep(ItemType.CONICAL_TUBE, Mixture.SETTLE_MINUTES),
+            new SeparateLayersStep(ItemType.CONICAL_TUBE, ItemType.TEST_TUBE, 0.8))));
     // B1: 20 drops of HCl in the test tube, then stirred 5 times so the drug comes out as a solid
     steps.add(new MultiPartStep(steps.size(), "B1 Acidify",
         "Add 20 drops of HCl to the test tube and stir 5 times.",
@@ -288,6 +319,23 @@ public final class Lab3Definition {
       }
     }
     return false;
+  }
+
+  // A9 Helper
+  // the wash water is in: the conical and test tubes together hold more water than A5 alone
+  // can give. It counts both tubes, so it stays true once the water is moved to the test tube.
+  private static boolean secondWashAdded(Lab lab) {
+    double water = 0;
+    for (LabItem item : lab.getBench().getItems()) {
+      if (item.getType() == ItemType.CONICAL_TUBE || item.getType() == ItemType.TEST_TUBE) {
+        for (Layer layer : ((Vessel) item).getMixture().getLayers()) {
+          if (layer.getPhase() == Phase.AQUEOUS) {
+            water += layer.getVolume();
+          }
+        }
+      }
+    }
+    return water >= WASHED_WATER_ML;
   }
 
   // B1 Helper
