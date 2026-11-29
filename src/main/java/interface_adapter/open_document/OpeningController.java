@@ -18,10 +18,10 @@ public class OpeningController {
     /**
      * Executes the opening a document use case.
      * @param name the name of the document
-     * @param accessor the user trying to open the document
+     * @param accessorName the name of the user trying to open the document
      */
-    public void execute(String name, User accessor) {
-        final OpeningInputData openingInputData = new OpeningInputData(name, accessor);
+    public void execute(String name, String accessorName) {
+        final OpeningInputData openingInputData = new OpeningInputData(name, accessorName);
 
         openingUseCaseInteractor.execute(openingInputData);
     }

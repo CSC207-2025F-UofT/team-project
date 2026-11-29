@@ -4,28 +4,32 @@ import entity.Document;
 import entity.User;
 
 public class OpeningInteractor implements OpeningInputBoundary {
-    private final OpeningDataAccessInterface documentDataAccessObject;
+    private final OpeningDataAccessInterface fileDataAccessInterface;
     private final OpeningOutputBoundary userPresenter;
 
-    public OpeningInteractor(OpeningDataAccessInterface documentDataAccessInterface,
+    public OpeningInteractor(OpeningDataAccessInterface fileDataAccessInterface,
                              OpeningOutputBoundary openingOutputBoundary) {
-        this.documentDataAccessObject = documentDataAccessInterface;
+        this.fileDataAccessInterface = fileDataAccessInterface;
         this.userPresenter = openingOutputBoundary;
     }
 
     @Override
     public void execute(OpeningInputData openingInputData) {
         String docName = openingInputData.getDocumentName();
-        User accessor = openingInputData.getAccessor();
-        if (!documentDataAccessObject.existsByName(docName)) {
+        String accessorName = openingInputData.getAccessorName();
+        if (!fileDataAccessInterface.existsByName(docName)) {
             userPresenter.prepareFailView("No document with that name exists.");
         }
-        else if (documentDataAccessObject.get(docName).getCreator() != accessor &&
-                !documentDataAccessObject.get(docName).getAccessedBy().contains(accessor)) {
+        else if (!fileDataAccessInterface.userExistsByName(accessorName)) {
+            userPresenter.prepareFailView("No user with that name exists.");
+        }
+        else if (!fileDataAccessInterface.get(docName).getCreator().getName().equals(accessorName) &&
+                !fileDataAccessInterface.get(docName).getAccessedBy().
+                        contains(fileDataAccessInterface.getUser(accessorName))) {
             userPresenter.prepareFailView("User does not have access to that document.");
         }
         else {
-            final OpeningOutputData outputData = new OpeningOutputData(documentDataAccessObject.get(docName));
+            final OpeningOutputData outputData = new OpeningOutputData(fileDataAccessInterface.get(docName));
             userPresenter.prepareSuccessView(outputData);
         }
     }
