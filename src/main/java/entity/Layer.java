@@ -7,16 +7,16 @@ public abstract class Layer {
 
     private String name;
     private boolean visible;
-    private double x; // Horizontal position
-    private double y; // Vertical position
+    private int x;
+    private int y;
     private double transparency;
     private String layerId;
 
     public Layer(String name) {
         this.name = name;
         this.visible = true;
-        this.x = 0.0;
-        this.y = 0.0;
+        this.x = 0;
+        this.y = 0;
         this.transparency = 1.0;
         this.layerId = UUID.randomUUID().toString();
     }
@@ -37,26 +37,23 @@ public abstract class Layer {
         this.visible = !this.visible;
     }
 
-    // X coordinate
-    public double getX() {
+    public int getX() {
         return x;
     }
 
-    public void setX(double x) {
+    public void setX(int x) {
         this.x = x;
     }
 
-    // Y coordinate
-    public double getY() {
+    public int getY() {
         return y;
     }
 
-    public void setY(double y) {
+    public void setY(int y) {
         this.y = y;
     }
 
-    // Update both coordinates
-    public void setCoordinates(double x, double y) {
+    public void setCoordinates(int x, int y) {
         this.x = x;
         this.y = y;
     }
