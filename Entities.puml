@@ -146,7 +146,7 @@ class StudentTaskCompletionClassification {
 }
 
 class StudentTaskOverdueClassification {
-  + StudentTaskOverdueClassification(tasks : List<StudentTask>)
+  + StudentTaskOverdueClassification(tasks : List<StudentTask>, today : LocalDate)
 }
 
 Task <|-- StudentTask
