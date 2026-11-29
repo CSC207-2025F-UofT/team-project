@@ -14,7 +14,7 @@ import use_case.find_nearby_quests.QuestLoadException;
 class FileQuestLocationDataAccessTest {
 
     /** Stands in for the CSV storage so the test does not need a real file. */
-    private static class FakeStorage extends FileSideQuestDataAccessObject {
+    private static class FakeStorage extends SideQuestDataAccessObject {
         private final List<SideQuest> quests;
         private final RuntimeException failure;
 
