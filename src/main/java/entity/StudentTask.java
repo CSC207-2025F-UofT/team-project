@@ -81,7 +81,7 @@ public class StudentTask extends Task {
 
     /** Past deadlines are allowed, but null deadlines are not. */
     public void setDeadline(LocalDate newDeadline) {
-        if (!fieldsValidation() || !inputValidation(this.getUniqueUserId(), newDeadline, this.estimatedHoursToCompleteTask, this.completionProgress)) {
+        if (!fieldsValidation()) {
             throw new IllegalStateException("The task has invalid fields.");
         }
         if (!inputValidation(newDeadline, estimatedHoursToCompleteTask, completionProgress)) {
@@ -104,15 +104,16 @@ public class StudentTask extends Task {
      * @throws IllegalArgumentException if the new estimated hour is not finite or is not positive.
      */
     public void setEstimatedHoursToCompleteTask(double newEstimatedHoursToCompleteTask) {
-        if (!fieldsValidation() || !inputValidation(this.getUniqueUserId(), this.getDeadline(), newEstimatedHoursToCompleteTask, this.completionProgress)) {
+        if (!fieldsValidation()) {
             throw new IllegalStateException("The task has invalid fields.");
         }
-        if (!inputValidation(deadline, newEstimatedHours, completionProgress)) {
+
+        if (!inputValidation(deadline, newEstimatedHoursToCompleteTask, completionProgress)) {
             throw new IllegalArgumentException("Estimated hours must be finite and greater than 0.");
         }
 
         double previousEstimatedHours = this.estimatedHoursToCompleteTask;
-        this.estimatedHoursToCompleteTask = newEstimatedHours;
+        this.estimatedHoursToCompleteTask = newEstimatedHoursToCompleteTask;
 
         if (!fieldsValidation()) {
             this.estimatedHoursToCompleteTask = previousEstimatedHours;
@@ -121,7 +122,7 @@ public class StudentTask extends Task {
     }
 
     public void setCompletionProgress(byte newCompletionProgress) {
-        if (!fieldsValidation() || !inputValidation(this.getUniqueUserId(), this.getDeadline(), this.getEstimatedHoursToCompleteTask(), newCompletionProgress)) {
+        if (!fieldsValidation()) {
             throw new IllegalStateException("The task has invalid fields.");
         }
         if (!inputValidation(deadline, estimatedHoursToCompleteTask, newCompletionProgress)) {
