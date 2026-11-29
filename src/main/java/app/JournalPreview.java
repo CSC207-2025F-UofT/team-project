@@ -33,7 +33,7 @@ public final class JournalPreview {
         });
     }
 
-    private static List<JournalPanel.Quest> sampleQuests(JournalView.Tab tab) {
+    static List<JournalPanel.Quest> sampleQuests(JournalView.Tab tab) {
         switch (tab) {
             case COMPLETED:
                 return List.of(new JournalPanel.Quest("cafe", "Visit a new café"),

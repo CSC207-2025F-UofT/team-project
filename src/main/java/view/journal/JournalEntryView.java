@@ -11,21 +11,30 @@ import java.awt.Window;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
+import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
 import interface_adapter.journal.JournalEntryForm;
 
 import javax.imageio.ImageIO;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import org.languagetool.rules.RuleMatch;
 
 /** Edits the contents of a single quest's journal page. */
 public final class JournalEntryView extends JPanel {
     private static final int CONTENT_HEIGHT = 712;
+    private static final String SPELL_CHECK = "Check Spelling";
 
+    private final JournalSpellChecker spellChecker = new JournalSpellChecker();
+    private final JButton spellCheckButton;
     private final JournalTextArea entryTextArea;
     private final JLabel photoPreview;
     private BufferedImage photo;
@@ -44,8 +53,13 @@ public final class JournalEntryView extends JPanel {
 
         final JButton insertPhotoButton = JournalStyle.roundedButton("Insert Photo", JournalStyle.PHOTO_BUTTON,
                 this::choosePhoto);
-        insertPhotoButton.setBounds(142, 84, 130, 24);
+        insertPhotoButton.setBounds(71, 84, 130, 24);
         add(insertPhotoButton);
+
+        spellCheckButton = JournalStyle.roundedButton(SPELL_CHECK, JournalStyle.PHOTO_BUTTON, this::checkSpelling);
+        spellCheckButton.setBounds(213, 84, 130, 24);
+        spellCheckButton.setToolTipText("Check reflection spelling on this device");
+        add(spellCheckButton);
 
         photo = initialContents.getPhoto();
         photoPreview = createPhotoPreview();
@@ -66,6 +80,91 @@ public final class JournalEntryView extends JPanel {
         });
         removePhotoButton.setBounds(142, 315, 130, 24);
         add(removePhotoButton);
+    }
+
+    private void checkSpelling() {
+        String reflection = entryTextArea.getText();
+        if (reflection.isBlank()) {
+            showSpellingMessage("Write a reflection before checking its spelling.");
+            return;
+        }
+
+        spellCheckButton.setEnabled(false);
+        spellCheckButton.setText("Checking…");
+        new SwingWorker<List<RuleMatch>, Void>() {
+            @Override
+            protected List<RuleMatch> doInBackground() throws IOException {
+                return spellChecker.check(reflection);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    if (isShowing()) {
+                        if (reflection.equals(entryTextArea.getText())) {
+                            reviewSpelling(reflection, get());
+                        } else {
+                            showSpellingMessage("The reflection changed. Check spelling again for the latest text.");
+                        }
+                    }
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException exception) {
+                    showSpellingMessage("Spelling could not be checked. Please try again.");
+                } finally {
+                    spellCheckButton.setText(SPELL_CHECK);
+                    spellCheckButton.setEnabled(true);
+                }
+            }
+        }.execute();
+    }
+
+    private void reviewSpelling(String reflection, List<RuleMatch> matches) {
+        if (matches.isEmpty()) {
+            showSpellingMessage("No spelling issues found.");
+            return;
+        }
+
+        int offset = 0;
+        int previousEnd = 0;
+        for (RuleMatch match : matches) {
+            if (match.getFromPos() < previousEnd) {
+                continue;
+            }
+            previousEnd = match.getToPos();
+            int start = match.getFromPos() + offset;
+            int end = match.getToPos() + offset;
+            String word = reflection.substring(match.getFromPos(), match.getToPos());
+            entryTextArea.select(start, end);
+            List<String> suggestions = match.getSuggestedReplacements();
+            JComboBox<String> replacements = new JComboBox<>(suggestions.toArray(new String[0]));
+            Object[] message = suggestions.isEmpty()
+                    ? new Object[]{"Check the spelling of “" + word + "”.", "No suggestions available."}
+                    : new Object[]{"Check the spelling of “" + word + "”.", replacements};
+            String[] actions = suggestions.isEmpty()
+                    ? new String[]{"Skip", "Done"} : new String[]{"Skip", "Done", "Replace"};
+            int choice = JOptionPane.showOptionDialog(this, message, SPELL_CHECK, JOptionPane.DEFAULT_OPTION,
+                    JOptionPane.PLAIN_MESSAGE, null, actions, actions[0]);
+            if (choice == JOptionPane.CLOSED_OPTION || choice == 1) {
+                break;
+            }
+            if (choice == 2) {
+                String replacement = replacements.getItemAt(replacements.getSelectedIndex());
+                String currentText = entryTextArea.getText();
+                String correctedText = currentText.substring(0, start) + replacement + currentText.substring(end);
+                entryTextArea.replaceRange(replacement, start, end);
+                if (correctedText.equals(entryTextArea.getText())) {
+                    offset += replacement.length() - (end - start);
+                } else {
+                    showSpellingMessage("The correction does not fit in the reflection.");
+                }
+            }
+        }
+        entryTextArea.requestFocusInWindow();
+    }
+
+    private void showSpellingMessage(String message) {
+        JOptionPane.showMessageDialog(this, message, SPELL_CHECK, JOptionPane.INFORMATION_MESSAGE);
     }
 
     private JLabel createPhotoPreview() {
