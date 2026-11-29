@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.swing.AbstractButton;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import org.junit.jupiter.api.Test;
 import usecase.checkquiz.CheckQuizInteractor;
@@ -195,6 +196,20 @@ class QuizViewTest {
     assertTrue(button(quiz, "<html>Sodium ion (Na<sup>+</sup>)</html>").isEnabled());
     assertTrue(button(quiz, "Water").isEnabled(), "choices without a charge stay plain text");
     assertTrue(texts(quiz).stream().anyMatch(text -> text.contains("HCO₃<sup>−</sup>")));
+  }
+
+  @Test
+  void ionChargesInAPickAllQuestionAreSuperscriptsToo() {
+    // The real charged species (PreLab3Quiz's SPECIES) are in pick-all questions: checkboxes.
+    LabModule module = new LabModule("Pre-lab", LocalDate.of(2026, 11, 30), "", List.of(),
+        List.of(), null, List.of(new QuizQuestion("Which are in the water layer?",
+            Type.MULTIPLE, List.of("Chloride ion (Cl⁻)", "Water"), Set.of(0, 1), "")));
+    QuizView quiz = quizFor(module);
+    quiz.open(new ModuleState("Pre-lab", "", "", false, "", List.of(), List.of(), List.of(),
+        List.of(new QuestionState("Which are in the water layer?", true, false, false, "", 0,
+            List.of("Chloride ion (Cl⁻)", "Water"), false)), ""), () -> { }, () -> { });
+    assertTrue(button(quiz, "<html>Chloride ion (Cl<sup>−</sup>)</html>") instanceof JCheckBox);
+    assertTrue(button(quiz, "Water") instanceof JCheckBox);
   }
 
   /** q1 and q2 of {@link #QUESTIONS} with their choices shown in a different order. */
