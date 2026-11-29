@@ -284,6 +284,19 @@ class Lab3DefinitionTest {
   }
 
   @Test
+  void a6AnEleventhDropOfNaohIsFlagged() {
+    Lab lab = new Lab(List.of(Lab3Definition.steps().get(A6)), List.of(new AmountRule()),
+        new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+    Vessel conical = conicalWithUnknown(lab);
+    conical.getMixture().add(Substances.NAOH, 11 * StockBottle.DROP_ML);
+    lab.record(new Action(ActionKind.ADD, "naoh_bottle-1", conical.getId(),
+        StockBottle.DROP_ML, null, ""));
+    assertEquals(StepStatus.MISTAKE, lab.status());
+    assertEquals("That's too much: 11 drops, and the most is 10 drops. Undo and add fewer.",
+        lab.message());
+  }
+
+  @Test
   void a6LimitsTheNaohToTenDrops() {
     LabStep a6 = Lab3Definition.steps().get(A6);
     MultiPartStep parts = (MultiPartStep) a6;
@@ -410,6 +423,16 @@ class Lab3DefinitionTest {
 
     testTube.getMixture().pour(conical.getMixture().drawFromBottom(2));
     assertEquals(StepStatus.COMPLETE, lab.status());
+  }
+
+  @Test
+  void a9TooSmallAWashIsNotDone() {
+    Vessel conical = new Vessel("conical", ItemType.CONICAL_TUBE, new Vec2(0, 0), 15, 6);
+    Vessel testTube = new Vessel("testTube", ItemType.TEST_TUBE, new Vec2(0, 0), 15, 8);
+    Lab lab = atA9(conical, testTube);
+    washAndSettle(lab, conical, 0.4);                            // 2.4 mL in both tubes
+    testTube.getMixture().pour(conical.getMixture().drawFromBottom(0.6));
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
   }
 
   @Test
