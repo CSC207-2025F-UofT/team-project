@@ -7,6 +7,9 @@ import dataaccess.FileWatchlistDataAccessObject;
 import interfaceadapter.addtowatchlist.AddToWatchlistController;
 import interfaceadapter.addtowatchlist.AddToWatchlistPresenter;
 import interfaceadapter.addtowatchlist.AddToWatchlistViewModel;
+import interfaceadapter.removefromwatchlist.RemoveFromWatchlistController;
+import interfaceadapter.removefromwatchlist.RemoveFromWatchlistPresenter;
+import interfaceadapter.removefromwatchlist.RemoveFromWatchlistViewModel;
 import interfaceadapter.setriskprofile.SetRiskProfileController;
 import interfaceadapter.setriskprofile.SetRiskProfilePresenter;
 import interfaceadapter.setriskprofile.SetRiskProfileViewModel;
@@ -19,6 +22,8 @@ import javax.swing.JTabbedPane;
 import javax.swing.WindowConstants;
 import usecase.addtowatchlist.AddToWatchlistInputBoundary;
 import usecase.addtowatchlist.AddToWatchlistInteractor;
+import usecase.removefromwatchlist.RemoveFromWatchlistInputBoundary;
+import usecase.removefromwatchlist.RemoveFromWatchlistInteractor;
 import usecase.setriskprofile.SetRiskProfileInputBoundary;
 import usecase.setriskprofile.SetRiskProfileInteractor;
 import usecase.shared.projection.TargetGainSellStrategy;
@@ -45,6 +50,8 @@ public class AppBuilder {
   private SetRiskProfileViewModel setRiskProfileViewModel;
   private SetRiskProfileView setRiskProfileView;
   private SetRiskProfileController setRiskProfileController;
+
+  private ViewStockInfoView viewStockInfoView;
 
   /**
    * Creates a new AppBuilder.
@@ -121,6 +128,23 @@ public class AppBuilder {
       }
     });
     tabs.addTab("Stock Info", view);
+    viewStockInfoView = view;
+    return this;
+  }
+
+  /**
+   * Adds the Remove button to each stock in the Stock Info tab's watchlist. Must be called after
+   * {@link #addViewStockInfoUseCase()}.
+   *
+   * @return This builder
+   */
+  public AppBuilder addRemoveFromWatchlistUseCase() {
+    RemoveFromWatchlistViewModel viewModel = new RemoveFromWatchlistViewModel();
+    RemoveFromWatchlistPresenter presenter = new RemoveFromWatchlistPresenter(viewModel);
+    RemoveFromWatchlistInputBoundary interactor = new RemoveFromWatchlistInteractor(
+            watchlistDataAccessObject, presenter);
+    RemoveFromWatchlistController controller = new RemoveFromWatchlistController(interactor);
+    viewStockInfoView.setRemoveFromWatchlist(viewModel, controller);
     return this;
   }
 

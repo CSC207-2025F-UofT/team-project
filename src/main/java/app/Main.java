@@ -30,6 +30,7 @@ public class Main {
                 .addSetRiskProfileUseCase()
                 .addAddToWatchlistUseCase()
                 .addViewStockInfoUseCase()
+                .addRemoveFromWatchlistUseCase()
                 .build();
         application.setVisible(true);
       } catch (IOException e) {

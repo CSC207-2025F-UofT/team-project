@@ -54,8 +54,27 @@ public class AddToWatchlistInteractor implements AddToWatchlistInputBoundary {
       presenter.prepareSearchFailView("No stocks were found matching \"" + query + "\".");
       return;
     }
-    presenter.prepareSearchSuccessView(
-            new AddToWatchlistSearchOutputData(query, exactTickerMatchFirst(results, query)));
+    presenter.prepareSearchSuccessView(new AddToWatchlistSearchOutputData(
+            query, exactTickerMatchFirst(results, query), readWatchlistTickers()));
+  }
+
+  /**
+   * Reads the current watchlist so the results can show which stocks are already in it. The
+   * watchlist may have changed elsewhere (for example, a stock was removed) since the last search.
+   */
+  private List<String> readWatchlistTickers() {
+    try {
+      return toTickers(watchlistDataAccessObject.readWatchlist());
+    } catch (IOException e) {
+      // Not knowing is harmless: adding a stock that is already present is reported as such.
+      return List.of();
+    }
+  }
+
+  private static List<String> toTickers(Watchlist watchlist) {
+    return watchlist.getStocks().stream()
+            .map(Stock::getTicker)
+            .collect(Collectors.toList());
   }
 
   @Override
@@ -89,10 +108,8 @@ public class AddToWatchlistInteractor implements AddToWatchlistInputBoundary {
       return;
     }
 
-    List<String> tickers = watchlist.getStocks().stream()
-            .map(Stock::getTicker)
-            .collect(Collectors.toList());
-    presenter.prepareAddSuccessView(new AddToWatchlistOutputData(stock.getTicker(), tickers));
+    presenter.prepareAddSuccessView(
+            new AddToWatchlistOutputData(stock.getTicker(), toTickers(watchlist)));
   }
 
   /**
