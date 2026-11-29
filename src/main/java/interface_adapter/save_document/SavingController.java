@@ -17,10 +17,11 @@ public class SavingController {
 
     /**
      * Executes the saving a document use case.
-     * @param document the document to be saved
+     * @param documentName the name of document to be saved
+     * @param contents the contents of the document to be saved
      */
-    public void execute(Document document) {
-        final SavingInputData savingInputData = new SavingInputData(document);
+    public void execute(String documentName, String contents) {
+        final SavingInputData savingInputData = new SavingInputData(documentName, contents);
 
         savingUseCaseInteractor.execute(savingInputData);
     }

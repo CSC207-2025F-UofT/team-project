@@ -1,0 +1,284 @@
+
+package data_access;
+
+import entity.Document;
+import entity.User;
+
+import use_case.create_document.CreationDataAccessInterface;
+import use_case.save_document.SavingDataAccessInterface;
+import use_case.open_document.OpeningDataAccessInterface;
+
+import java.io.*;
+import java.util.*;
+
+/**
+ * DAO for user and document data implemented using files.
+ */
+public class FileDataAccess implements CreationDataAccessInterface,
+        SavingDataAccessInterface, OpeningDataAccessInterface {
+
+    private static final String DOCUMENT_HEADER =
+            "name,createdBy,accessedBy,contents";
+
+    private static final String USER_HEADER =
+            "name,documentsCreated,documentsAccessed";
+
+    private final File documentFile;
+    private final File userFile;
+
+    private final Map<String, Document> documents = new HashMap<>();
+    private final Map<String, User> accounts = new HashMap<>();
+
+    /**
+     * Constructs this DAO for saving and loading users and documents.
+     *
+     * @param documentPath path to the documents CSV file
+     * @param userPath path to the users CSV file
+     */
+    public FileDataAccess(String documentPath, String userPath) {
+        documentFile = new File(documentPath);
+        userFile = new File(userPath);
+    }
+
+    /**
+     * Loads users and documents from their respective files.
+     */
+    public void load() {
+        loadUsers();
+        loadDocuments();
+    }
+
+    /**
+     * Loads users from the users CSV file.
+     */
+    private void loadUsers() {
+        try {
+            if (!userFile.exists() || userFile.length() == 0) {
+                saveUsers();
+                return;
+            }
+
+            try (BufferedReader reader =
+                         new BufferedReader(new FileReader(userFile))) {
+
+                String header = reader.readLine();
+
+                if (!USER_HEADER.equals(header)) {
+                    throw new RuntimeException(
+                            "Invalid user CSV header: " + header);
+                }
+
+                String row;
+
+                while ((row = reader.readLine()) != null) {
+                    String[] col = row.split(",", -1);
+
+                    String name = col[0];
+
+                    User user = new User(
+                            name,
+                            new ArrayList<>(),
+                            new ArrayList<>()
+                    );
+
+                    accounts.put(name, user);
+                }
+            }
+        } catch (IOException ex) {
+            throw new RuntimeException(ex);
+        }
+    }
+
+    /**
+     * Loads documents and establishes user-document relationships.
+     */
+    private void loadDocuments() {
+        try {
+            if (!documentFile.exists() || documentFile.length() == 0) {
+                saveDocuments();
+                return;
+            }
+
+            try (BufferedReader reader =
+                         new BufferedReader(new FileReader(documentFile))) {
+
+                String header = reader.readLine();
+
+                if (!DOCUMENT_HEADER.equals(header)) {
+                    throw new RuntimeException(
+                            "Invalid document CSV header: " + header);
+                }
+
+                String row;
+
+                while ((row = reader.readLine()) != null) {
+                    String[] col = row.split(",", 4);
+
+                    String name = col[0];
+
+                    User creator = accounts.get(col[1]);
+
+                    if (creator == null) {
+                        throw new RuntimeException(
+                                "Creator not found: " + col[1]);
+                    }
+
+                    List<User> accessedBy = new ArrayList<>();
+
+                    if (!col[2].isEmpty()) {
+                        for (String username : col[2].split(";")) {
+                            User user = accounts.get(username);
+
+                            if (user == null) {
+                                throw new RuntimeException(
+                                        "User not found: " + username);
+                            }
+
+                            accessedBy.add(user);
+                        }
+                    }
+
+                    String contents = col.length > 3 ? col[3] : "";
+
+                    Document document = new Document(
+                            name, creator, accessedBy, contents);
+
+                    documents.put(name, document);
+
+                    creator.addDocumentCreated(document);
+
+                    for (User user : accessedBy) {
+                        user.addDocumentAccessed(document);
+                    }
+                }
+            }
+        } catch (IOException ex) {
+            throw new RuntimeException(ex);
+        }
+    }
+
+    /**
+     * Saves all documents to the documents CSV file.
+     */
+    private void saveDocuments() {
+        try (BufferedWriter writer =
+                     new BufferedWriter(new FileWriter(documentFile))) {
+
+            writer.write(DOCUMENT_HEADER);
+            writer.newLine();
+
+            for (Document document : documents.values()) {
+
+                StringJoiner accessedBy = new StringJoiner(";");
+
+                for (User user : document.getAccessedBy()) {
+                    accessedBy.add(user.getName());
+                }
+
+                String line = String.format("%s,%s,%s,%s",
+                        document.getName(),
+                        document.getCreator().getName(),
+                        accessedBy,
+                        document.getContents());
+
+                writer.write(line);
+                writer.newLine();
+            }
+
+        } catch (IOException ex) {
+            throw new RuntimeException(ex);
+        }
+    }
+
+    /**
+     * Saves all users to the users CSV file.
+     */
+    private void saveUsers() {
+        try (BufferedWriter writer =
+                     new BufferedWriter(new FileWriter(userFile))) {
+
+            writer.write(USER_HEADER);
+            writer.newLine();
+
+            for (User user : accounts.values()) {
+
+                StringJoiner documentsCreated = new StringJoiner(";");
+                for (Document document : user.getDocumentsCreated()) {
+                    documentsCreated.add(document.getName());
+                }
+
+                StringJoiner documentsAccessed = new StringJoiner(";");
+                for (Document document : user.getDocumentsAccessed()) {
+                    documentsAccessed.add(document.getName());
+                }
+
+                String line = String.format("%s,%s,%s",
+                        user.getName(),
+                        documentsCreated,
+                        documentsAccessed);
+
+                writer.write(line);
+                writer.newLine();
+            }
+
+        } catch (IOException ex) {
+            throw new RuntimeException(ex);
+        }
+    }
+
+    /**
+     * Saves a document and its associated users.
+     */
+    @Override
+    public void save(Document document) {
+        documents.put(document.getName(), document);
+
+        accounts.put(document.getCreator().getName(),
+                document.getCreator());
+
+        for (User user : document.getAccessedBy()) {
+            accounts.put(user.getName(), user);
+        }
+
+        saveDocuments();
+        saveUsers();
+    }
+
+    /**
+     * Saves a user.
+     */
+    public void save(User user) {
+        accounts.put(user.getName(), user);
+
+        saveUsers();
+    }
+
+    /**
+     * Gets a document by name.
+     */
+    public Document get(String name) {
+        return documents.get(name);
+    }
+
+    /**
+     * Gets a user by name.
+     */
+    public User getUser(String name) {
+        return accounts.get(name);
+    }
+
+    /**
+     * Checks whether a document exists.
+     */
+    @Override
+    public boolean existsByName(String name) {
+        return documents.containsKey(name);
+    }
+
+    /**
+     * Checks whether a user exists.
+     */
+    public boolean userExistsByName(String name) {
+        return accounts.containsKey(name);
+    }
+}

@@ -78,4 +78,8 @@ public class Document {
             user.addDocumentAccessed(this);
         }
     }
+
+    public void setContents(String contents) {
+        this.contents = contents;
+    }
 }

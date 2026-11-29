@@ -12,7 +12,7 @@ import java.util.*;
 /**
  * DAO for document data implemented using a File to persist the data.
  */
-public class DocumentDataAccess implements CreationDataAccessInterface, SavingDataAccessInterface,
+public class DocumentDataAccess implements CreationDataAccessInterface,
         OpeningDataAccessInterface {
 
     private static final String HEADER = "name,createdBy,accessedBy,contents";
