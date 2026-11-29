@@ -30,8 +30,10 @@ enum SortingStrategy {
   BY_DIFFICULTY_LEVEL
   --
   -displayName: String
+  -context: String
   --
   +getDisplayName(): String
+  +getContext(): String
   +toString(): String
 }
 
@@ -120,6 +122,21 @@ class StudentTaskUser {
   + {final} studentTaskFactory : StudentTaskFactory
 }
 
+' Country code is in ISO 3166-1 alpha-2 code
+class Holidays {
+  - countryCodeToHolidays: Map<Country, Set<LocalDate>>
+}
+
+class SuggestedHoursToWorkPerDay {
+  ' Maps uniqueTaskId to the calculated suggested hours to work per day for the current logged-in user
+  - {final} tasksSuggestedHoursToWorkPerDay : Map<Integer, Double>
+  - {final} uniqueUserId : int
+  + SuggestedHoursToWorkPerDay(user: StudentTaskUser, tasks : List<StudentTask>, today : LocalDate)
+  ' Validate the user ID before sending out the hours to work per day
+  ' Throw an exception if the uniqueUserId mismatches
+  + getSuggestedHoursToWorkPerDay(uniqueUserId : int, uniqueTaskId : int) : double
+}
+
 class SortingByDueDateStrategy {
 }
 
@@ -127,12 +144,6 @@ class SortingByDifficultyLevel {
 }
 
 class SortingBySuggestedHoursToWorkPerDayStrategy {
-  - today : LocalDate
-}
-
-' Country code is in ISO 3166-1 alpha-2 code
-class Holidays {
-  - countryCodeToHolidays: Map<Country, Set<LocalDate>>
 }
 
 interface Comparator<StudentTask>
