@@ -1,0 +1,17 @@
+package entity;
+
+import java.util.Comparator;
+
+public class SortingByDueDateStrategy implements Comparator<StudentTask> {
+
+  @Override
+  public int compare(StudentTask first, StudentTask second) {
+    int deadlineComparison = first.getDeadline().compareTo(second.getDeadline());
+
+    if (deadlineComparison != 0) {
+      return deadlineComparison;
+    } else {
+      return first.getTitle().compareToIgnoreCase(second.getTitle());
+    }
+  }
+}
