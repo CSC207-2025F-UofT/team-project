@@ -7,15 +7,12 @@ import interface_adapter.create_study_set.CreateStudySetViewModel;
 import interface_adapter.edit_flashcard.EditFlashcardViewModel;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.ViewManagerModel;
-<<<<<<< HEAD
 import interface_adapter.add_flashcard.AddFlashcardViewModel;
 import interface_adapter.cloud.CloudController;
 import interface_adapter.cloud.CloudPresenter;
 import interface_adapter.create_study_set.CreateStudySetState;
 import interface_adapter.practice_study_set.PracticeStudySetState;
 import interface_adapter.practice_study_set.PracticeStudySetViewModel;
-=======
->>>>>>> main
 import interface_adapter.study_set.StudySetViewModel;
 import interface_adapter.view_flashcards.ViewFlashcardsViewModel;
 import java.lang.reflect.Field;
@@ -40,10 +37,6 @@ import view.EditFlashcardView;
 import view.PracticeStudySetView;
 import view.ReviewStudySetsView;
 import javax.swing.JTextField;
-import javax.swing.JTabbedPane;
-import view.StudySetView;
-import view.AddFlashcardView;
-import view.EditFlashcardView;
 import java.awt.Component;
 import static org.junit.Assert.*;
 
@@ -153,16 +146,11 @@ public class SessionViewsResetTest {
       }
     });
   }
-<<<<<<< HEAD
   @Test public void refreshCancelAndFailureKeepSignedInViewsWhileSuccessResetsAndRejectsOldPdfResults() throws Exception {
-=======
-  @Test public void refreshTargetsOnlySetDisplayedInStudySetsTab() throws Exception {
->>>>>>> main
     SwingUtilities.invokeAndWait(() -> {
       try {
         AppBuilder builder = new AppBuilder().addCreateStudySetView().addStudySetView()
             .addAddFlashcardView().addViewFlashcardsView().addEditFlashcardView()
-<<<<<<< HEAD
             .addCreateStudySetUseCase().addViewFlashcardsUseCase().addReviewViews();
         JTabbedPane pages = builder.buildPages(new UploadNotesInteractor(path -> "fixture"));
         LoginViewModel login = field(builder, "loginModel", LoginViewModel.class);
@@ -243,24 +231,6 @@ public class SessionViewsResetTest {
     public void execute(Runnable task) { tasks.add(task); }
     void drain() { while (!tasks.isEmpty()) { tasks.remove().run(); } }
   }
-=======
-            .addCreateStudySetUseCase().addViewFlashcardsUseCase();
-        JTabbedPane pages = builder.buildPages(new UploadNotesInteractor(path -> "fixture"));
-        field(builder, "studySetViewModel", StudySetViewModel.class).getState().open("saved", "Saved", 1);
-        ViewManagerModel views = field(builder, "viewManagerModel", ViewManagerModel.class);
-        Method displayed = AppBuilder.class.getDeclaredMethod("displayedStudySetId"); displayed.setAccessible(true);
-        assertNull(displayed.invoke(builder));
-        views.setActiveView(StudySetView.VIEW_NAME); assertEquals("saved", displayed.invoke(builder));
-        pages.setSelectedIndex(1); assertNull(displayed.invoke(builder));
-        pages.setSelectedIndex(2); assertNull(displayed.invoke(builder));
-        pages.setSelectedIndex(0); assertEquals("saved", displayed.invoke(builder));
-        views.setActiveView(AddFlashcardView.VIEW_NAME); assertNull(displayed.invoke(builder));
-        views.setActiveView(EditFlashcardView.VIEW_NAME); assertNull(displayed.invoke(builder));
-        views.setActiveView(CreateStudySetView.VIEW_NAME); assertNull(displayed.invoke(builder));
-      } catch (ReflectiveOperationException exception) { throw new AssertionError(exception); }
-    });
-  }
->>>>>>> main
   private static <T> T field(Object target, String name, Class<T> type) throws ReflectiveOperationException {
     Field field = target.getClass().getDeclaredField(name); field.setAccessible(true);
     return type.cast(field.get(target));

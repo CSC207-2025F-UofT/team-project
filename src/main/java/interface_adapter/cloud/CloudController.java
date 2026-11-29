@@ -3,10 +3,6 @@ package interface_adapter.cloud;
 import interface_adapter.login.LoginViewModel;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
-<<<<<<< HEAD
-=======
-import java.util.function.Supplier;
->>>>>>> main
 import use_case.load_study_sets.LoadStudySetsInputBoundary;
 import use_case.save_study_set.SaveAllStudySetsInputBoundary;
 import use_case.save_study_set.SaveStudySetInputBoundary;
@@ -36,18 +32,9 @@ public final class CloudController {
     String user = userId();
     submit("Loading study sets...", () -> load.list(user));
   }
-<<<<<<< HEAD
   public void refresh(BooleanSupplier confirmDiscard) {
     String user = userId();
     submit("Reloading study sets from your account...", confirmDiscard, () -> load.refresh(user));
-=======
-  public void refresh(String setId, BooleanSupplier confirmDiscard) {
-    String user = userId();
-    submitPrepared("Refreshing study sets...", () -> {
-      boolean discard = load.needsRefreshConfirmation(user, setId) && confirmDiscard.getAsBoolean();
-      return () -> load.refresh(user, setId, discard);
-    });
->>>>>>> main
   }
   public void open(String setId) {
     String user = userId();
@@ -63,27 +50,16 @@ public final class CloudController {
         () -> saveAll.execute(user));
   }
   private void submit(String message, Runnable task) {
-<<<<<<< HEAD
     submit(message, () -> true, task);
   }
   private void submit(String message, BooleanSupplier confirm, Runnable task) {
-=======
-    submitPrepared(message, () -> task);
-  }
-  private void submitPrepared(String message, Supplier<Runnable> prepare) {
->>>>>>> main
     if (model.isBusy()) { return; }
     // The modal confirmation can run a nested EDT loop. Defer PDF completions
     // and block other cloud actions before asking, including when the user cancels.
     model.setBusy(true);
     try {
-<<<<<<< HEAD
       if (!confirm.getAsBoolean()) { model.setBusy(false); return; }
       model.message(message);
-=======
-      // Guard the modal confirmation too: deferred PDF results wait until idle.
-      Runnable task = prepare.get();
->>>>>>> main
       worker.execute(() -> {
         try { task.run(); }
         catch (RuntimeException exception) {

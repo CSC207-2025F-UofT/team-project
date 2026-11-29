@@ -16,9 +16,7 @@ public interface WorkingStudySets {
   void acknowledgeCreationForDeletion(SaveRequest request);
   void acknowledgeDeletion(String userId, String setId);
   boolean contains(String userId, String setId);
-  boolean hasBaseline(String userId, String setId);
   void install(String userId, SetSnapshot snapshot) throws CloudException;
-  void replace(String userId, SetSnapshot snapshot) throws CloudException;
   void mergeSummaries(String userId, List<SetSummary> summaries);
   /** Discards only this account's work after a successful complete cloud list. */
   void resetToSummaries(String userId, List<SetSummary> summaries);

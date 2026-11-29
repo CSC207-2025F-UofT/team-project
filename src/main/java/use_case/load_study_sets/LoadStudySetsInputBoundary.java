@@ -3,6 +3,4 @@ public interface LoadStudySetsInputBoundary {
   void list(String userId);
   void refresh(String userId);
   void open(String userId, String setId);
-  boolean needsRefreshConfirmation(String userId, String setId);
-  void refresh(String userId, String setId, boolean discardChanges);
 }
