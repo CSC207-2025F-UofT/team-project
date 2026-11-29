@@ -14,7 +14,8 @@ public class SortingByDueDateStrategy implements Comparator<StudentTask> {
     if (deadlineComparison != 0) {
       return deadlineComparison;
     } else {
-      return first.getTitle().compareToIgnoreCase(second.getTitle());
+      int titleComparison = first.getTitle().compareToIgnoreCase(second.getTitle());
+      return titleComparison;
     }
   }
 }

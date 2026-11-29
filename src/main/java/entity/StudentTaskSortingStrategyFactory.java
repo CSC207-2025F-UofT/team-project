@@ -10,6 +10,8 @@ public class StudentTaskSortingStrategyFactory {
     switch (strategy) {
       case BY_DUE_DATE:
         return new SortingByDueDateStrategy();
+      case BY_DIFFICULTY_LEVEL:
+        return new SortingByDifficultyLevel();
       default:
         throw new UnsupportedOperationException("Not implemented yet");
     }
