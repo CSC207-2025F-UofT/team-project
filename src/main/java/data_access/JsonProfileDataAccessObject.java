@@ -15,6 +15,7 @@ import use_case.core_message.CoreMessageDataAccessInterface;
 import use_case.customize_board.BoardCustomizationDataAccess;
 import use_case.view_history.ViewHistoryDataAccessInterface;
 import use_case.caregiver_pin.PinDataAccessInterface;
+import use_case.suggest_things.SuggestThingsDataAccessInterface;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -29,7 +30,7 @@ import java.util.List;
 /** Reads and saves the shared profile in the project's local JSON format. */
 public final class JsonProfileDataAccessObject implements BoardCustomizationDataAccess,
         CommunicateRequestDataAccessInterface, CoreMessageDataAccessInterface,
-        ViewHistoryDataAccessInterface, PinDataAccessInterface {
+        ViewHistoryDataAccessInterface, PinDataAccessInterface, SuggestThingsDataAccessInterface {
 
     private final Path file;
     private final ObjectMapper mapper = new ObjectMapper();

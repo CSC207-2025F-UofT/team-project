@@ -17,6 +17,7 @@ import java.util.List;
 public final class CustomizeBoardPanel extends JPanel {
     private final CustomizeBoardController controller;
     private final PictogramThumbnails thumbnails = new PictogramThumbnails(this);
+    private final SuggestionsStrip suggestions;
     private final JLabel boardTitle = new JLabel("Main board");
     private final JLabel linkTitle = new JLabel("Select an action to see its linked things.");
     private final JLabel boardMessage = new JLabel(" ");
@@ -35,15 +36,22 @@ public final class CustomizeBoardPanel extends JPanel {
     private SearchResults shownResults;
 
     public CustomizeBoardPanel(Navigator nav, CustomizeBoardController controller,
-                               CustomizeBoardViewModel viewModel) {
+                               CustomizeBoardViewModel viewModel, SuggestionsStrip suggestions) {
         this.controller = controller;
+        this.suggestions = suggestions;
+        suggestions.setOnPick(item -> controller.linkThing(
+                boardTiles.getSelectedValue().getId(),
+                new PictogramData(item.getId(), item.getLabel(), item.getImageLocation(), false)));
         setLayout(new BorderLayout());
         add(new HeaderBar(nav, ScreenNames.CAREGIVER_MENU, "Customize Board"), BorderLayout.NORTH);
 
         JPanel editor = new JPanel(new GridLayout(3, 1, 0, 8));
         editor.setBorder(BorderFactory.createEmptyBorder(0, 12, 8, 12));
         editor.add(listSection(boardTitle, boardTiles, remove));
-        editor.add(listSection(linkTitle, linkedTiles, unlink));
+        JPanel linkedArea = new JPanel(new BorderLayout());
+        linkedArea.add(listSection(linkTitle, linkedTiles, unlink), BorderLayout.CENTER);
+        linkedArea.add(suggestions, BorderLayout.SOUTH);
+        editor.add(linkedArea);
         editor.add(searchSection());
         add(editor, BorderLayout.CENTER);
         add(boardMessage, BorderLayout.SOUTH);
@@ -76,6 +84,7 @@ public final class CustomizeBoardPanel extends JPanel {
             }
         });
         render(viewModel.getState());
+
     }
 
     private JPanel listSection(JLabel title, JList<PictogramData> list, JButton button) {
@@ -200,6 +209,11 @@ public final class CustomizeBoardPanel extends JPanel {
         List<PictogramData> things = actionSelected
                 ? shownBoard.linkedThings.getOrDefault(tile.getId(), List.of()) : List.of();
         showTiles(linkedTiles, things, selection);
+        if (actionSelected) {
+            suggestions.showFor(tile.getId());
+        } else {
+            suggestions.clear();
+        }
         updateButtons();
     }
 
