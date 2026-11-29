@@ -1,9 +1,13 @@
 package use_case.import_calendar;
 
+import java.time.LocalDateTime;
+
 public class ImportCalendarInputData {
     private final ImportSourceType sourceType;
     private final String sourceIdentifier;
     private final boolean replaceExisting;
+    private final LocalDateTime rangeStart;
+    private final LocalDateTime rangeEnd;
 
     /**
      * Creates a new ImportCalendarInputData instance.
@@ -12,11 +16,20 @@ public class ImportCalendarInputData {
      * @param sourceIdentifier the identifier for the source (e.g. file path for .ics)
      * @param replaceExisting  true to clear previously stored events before importing;
      *                         false to keep existing events and add the newly imported ones
+     * @param rangeStart       the start of the date range to import
+     * @param rangeEnd         the end of the date range to import
      */
-    public ImportCalendarInputData(ImportSourceType sourceType, String sourceIdentifier, boolean replaceExisting) {
+    public ImportCalendarInputData(ImportSourceType sourceType, String sourceIdentifier,
+                                   boolean replaceExisting, LocalDateTime rangeStart, LocalDateTime rangeEnd) {
         this.sourceType = sourceType;
         this.sourceIdentifier = sourceIdentifier;
+        this.rangeStart = rangeStart;
+        this.rangeEnd = rangeEnd;
         this.replaceExisting = replaceExisting;
+    }
+
+    public ImportCalendarInputData(ImportSourceType sourceType, String sourceIdentifier, boolean replaceExisting) {
+        this(sourceType, sourceIdentifier, replaceExisting, null, null);
     }
 
     // getters
@@ -48,4 +61,11 @@ public class ImportCalendarInputData {
         return replaceExisting;
     }
 
+    public LocalDateTime getRangeStart() {
+        return rangeStart;
+    }
+
+    public LocalDateTime getRangeEnd() {
+        return rangeEnd;
+    }
 }
