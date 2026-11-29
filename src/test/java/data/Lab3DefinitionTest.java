@@ -207,6 +207,126 @@ class Lab3DefinitionTest {
     assertEquals(StepStatus.INCOMPLETE, lab.status());
   }
 
+  // ----- A5-A7: dissolve, NaOH, mix -----
+
+  private static final int A5 = 4;
+  private static final int A6 = 5;
+  private static final int A7 = 6;
+
+  /** The conical tube after A4: the unknown in it, nothing else yet. */
+  private static Vessel conicalWithUnknown(Lab lab) {
+    Vessel conical = (Vessel) take(lab, "conical_tube");
+    lab.getUnknown().addTo(conical.getMixture(), 0.200);
+    return conical;
+  }
+
+  @Test
+  void a5IsDoneWithAboutFourMlEtherTwoMlWaterAndFifteenMixes() {
+    Lab lab = at(A5);
+    Vessel conical = conicalWithUnknown(lab);
+    conical.getMixture().add(Substances.ETHER, 4);
+    conical.getMixture().add(Substances.WATER, 2);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());           // not mixed yet
+    conical.getMixture().mix(15);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+  }
+
+  @Test
+  void a5MixingBeforeTheWaterDoesNotCount() {
+    Lab lab = at(A5);
+    Vessel conical = conicalWithUnknown(lab);
+    conical.getMixture().add(Substances.ETHER, 4);
+    conical.getMixture().mix(15);
+    conical.getMixture().add(Substances.WATER, 2);                // adding resets the mix
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void a5TooLittleEtherIsNotDone() {
+    Lab lab = at(A5);
+    Vessel conical = conicalWithUnknown(lab);
+    conical.getMixture().add(Substances.ETHER, 2);
+    conical.getMixture().add(Substances.WATER, 2);
+    conical.getMixture().mix(15);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void a5TooMuchWaterIsFlagged() {
+    Lab lab = at(A5);
+    Vessel conical = conicalWithUnknown(lab);
+    conical.getMixture().add(Substances.ETHER, 4);
+    conical.getMixture().add(Substances.WATER, 5);              // the most is 2.5 mL
+    Action pour = new Action(ActionKind.MOVE_LIQUID, "pipette-1", conical.getId(), 2, null,
+        "");
+    assertEquals("That's too much: 5.0 mL, and the most is 2.5 mL. Undo and add less.",
+        new AmountRule().check(lab, pour));
+  }
+
+  @Test
+  void a5ExpectsPouringAndMixing() {
+    LabStep a5 = Lab3Definition.steps().get(A5);
+    assertTrue(a5.expects(new Action(ActionKind.MOVE_LIQUID, "pipette-1", "conical_tube-1", 2,
+        null, "")));
+    assertTrue(a5.expects(new Action(ActionKind.MIX, "pipette-2", "conical_tube-1", 15, null,
+        "")));
+    assertTrue(a5.getTitle().startsWith("A5"));
+  }
+
+  @Test
+  void a6IsDoneAfterTenDropsOfNaoh() {
+    Lab lab = at(A6);
+    Vessel conical = conicalWithUnknown(lab);
+    conical.getMixture().add(Substances.NAOH, 9 * StockBottle.DROP_ML);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+    conical.getMixture().add(Substances.NAOH, StockBottle.DROP_ML);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    assertTrue(lab.currentStep().getTitle().startsWith("A6"));
+  }
+
+  @Test
+  void a6AnEleventhDropOfNaohIsFlagged() {
+    Lab lab = new Lab(List.of(Lab3Definition.steps().get(A6)), List.of(new AmountRule()),
+        new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+    Vessel conical = conicalWithUnknown(lab);
+    conical.getMixture().add(Substances.NAOH, 11 * StockBottle.DROP_ML);
+    lab.record(new Action(ActionKind.ADD, "naoh_bottle-1", conical.getId(),
+        StockBottle.DROP_ML, null, ""));
+    assertEquals(StepStatus.MISTAKE, lab.status());
+    assertEquals("That's too much: 11 drops, and the most is 10 drops. Undo and add fewer.",
+        lab.message());
+  }
+
+  @Test
+  void a6LimitsTheNaohToTenDrops() {
+    LabStep a6 = Lab3Definition.steps().get(A6);
+    MultiPartStep parts = (MultiPartStep) a6;
+    assertEquals(0.5, parts.getParts().get(0).amountRange().getHi(), 1e-9);  // AmountRule
+    assertEquals(Substances.NAOH, parts.getParts().get(0).amountSubstance());
+  }
+
+  @Test
+  void a7IsDoneAfterThirtyMixesOnceTheNaohIsIn() {
+    Lab lab = at(A7);
+    Vessel conical = conicalWithUnknown(lab);
+    conical.getMixture().add(Substances.ETHER, 4);
+    conical.getMixture().add(Substances.WATER, 2);
+    conical.getMixture().mix(15);                                 // A5
+    conical.getMixture().add(Substances.NAOH, 10 * StockBottle.DROP_ML);   // A6 resets the mix
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+    conical.getMixture().mix(Mixture.FULL_MIX);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+  }
+
+  @Test
+  void a7TwentyNineMixesIsNotDone() {
+    Lab lab = at(A7);
+    Vessel conical = conicalWithUnknown(lab);
+    conical.getMixture().add(Substances.WATER, 2);
+    conical.getMixture().mix(29);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
   // ----- A8: settle, then move the water layer -----
 
   private static final int A8 = 7;
@@ -255,6 +375,96 @@ class Lab3DefinitionTest {
     assertTrue(a8.expects(new Action(ActionKind.MOVE_LIQUID, "conical", "pipette", 2, null,
         "")));
     assertTrue(a8.getTitle().startsWith("A8"));
+  }
+
+  // ----- A9: the second wash -----
+
+  private static final int A9 = 8;
+
+  /**
+   * A9's bench after A8: 2 mL of water was moved to the test tube except 0.2 mL, and the ether
+   * is left in the conical tube.
+   */
+  private static Lab atA9(Vessel conical, Vessel testTube) {
+    Lab lab = new Lab(List.of(Lab3Definition.steps().get(A9)), new Bench(),
+        new UnknownSample('A', ApiType.ASPIRIN));
+    lab.getBench().addItem(conical, new Vec2(0, 0));
+    lab.getBench().addItem(testTube, new Vec2(0, 0));
+    conical.getMixture().add(Substances.WATER, 0.2);
+    conical.getMixture().add(Substances.ETHER, 4);
+    testTube.getMixture().add(Substances.WATER, 1.8);
+    return lab;
+  }
+
+  /** Adds the wash water, mixes it and lets it settle. */
+  private static void washAndSettle(Lab lab, Vessel conical, double waterMl) {
+    conical.getMixture().add(Substances.WATER, waterMl);
+    conical.getMixture().mix(Mixture.FULL_MIX);
+    lab.advanceTime(Mixture.SETTLE_MINUTES);
+  }
+
+  @Test
+  void a9IsNotDoneStraightAfterA8() {
+    Vessel conical = new Vessel("conical", ItemType.CONICAL_TUBE, new Vec2(0, 0), 15, 6);
+    Vessel testTube = new Vessel("testTube", ItemType.TEST_TUBE, new Vec2(0, 0), 15, 8);
+    Lab lab = atA9(conical, testTube);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());           // the wash is not in yet
+  }
+
+  @Test
+  void a9IsDoneOnceTheWashWaterIsMovedToTheTestTube() {
+    Vessel conical = new Vessel("conical", ItemType.CONICAL_TUBE, new Vec2(0, 0), 15, 6);
+    Vessel testTube = new Vessel("testTube", ItemType.TEST_TUBE, new Vec2(0, 0), 15, 8);
+    Lab lab = atA9(conical, testTube);
+    conical.getMixture().add(Substances.WATER, 2);
+    conical.getMixture().mix(Mixture.FULL_MIX);
+    assertEquals(1, lab.currentStep().waitMinutes(lab));         // the timer bar shows
+    lab.advanceTime(Mixture.SETTLE_MINUTES);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());           // settled, water not moved
+
+    testTube.getMixture().pour(conical.getMixture().drawFromBottom(2));
+    assertEquals(StepStatus.COMPLETE, lab.status());
+  }
+
+  @Test
+  void a9TooSmallAWashIsNotDone() {
+    Vessel conical = new Vessel("conical", ItemType.CONICAL_TUBE, new Vec2(0, 0), 15, 6);
+    Vessel testTube = new Vessel("testTube", ItemType.TEST_TUBE, new Vec2(0, 0), 15, 8);
+    Lab lab = atA9(conical, testTube);
+    washAndSettle(lab, conical, 0.4);                            // 2.4 mL in both tubes
+    testTube.getMixture().pour(conical.getMixture().drawFromBottom(0.6));
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void a9WithoutMixingIsNotDone() {
+    Vessel conical = new Vessel("conical", ItemType.CONICAL_TUBE, new Vec2(0, 0), 15, 6);
+    Vessel testTube = new Vessel("testTube", ItemType.TEST_TUBE, new Vec2(0, 0), 15, 8);
+    Lab lab = atA9(conical, testTube);
+    conical.getMixture().add(Substances.WATER, 2);                // the A7 mix no longer counts
+    testTube.getMixture().pour(conical.getMixture().drawFromBottom(2));
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void a9TakingEtherIntoTheTestTubeIsNotDone() {
+    Vessel conical = new Vessel("conical", ItemType.CONICAL_TUBE, new Vec2(0, 0), 15, 6);
+    Vessel testTube = new Vessel("testTube", ItemType.TEST_TUBE, new Vec2(0, 0), 15, 8);
+    Lab lab = atA9(conical, testTube);
+    washAndSettle(lab, conical, 2);
+    testTube.getMixture().pour(conical.getMixture().drawFromBottom(2.2));   // all the water
+    testTube.getMixture().pour(conical.getMixture().drawFromBottom(0.5));   // then ether
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void a9ExpectsPouringAndMixing() {
+    LabStep a9 = Lab3Definition.steps().get(A9);
+    assertTrue(a9.expects(new Action(ActionKind.MOVE_LIQUID, "pipette-1", "conical_tube-1", 2,
+        null, "")));
+    assertTrue(a9.expects(new Action(ActionKind.MIX, "pipette-1", "conical_tube-1", 30, null,
+        "")));
+    assertTrue(a9.getTitle().startsWith("A9"));
   }
 
   // ----- B1: 20 drops of HCl, then stir 5 times -----
