@@ -5,15 +5,12 @@ import dataaccess.CachedStockHistoryDataAccessObject;
 import dataaccess.EstimateRoiDataAccessObject;
 import dataaccess.FileRiskProfileSettingsDataAccessObject;
 import dataaccess.FileWatchlistDataAccessObject;
-<<<<<<< HEAD
-import interfaceadapter.estimateroi.EstimateRoiController;
-import interfaceadapter.estimateroi.EstimateRoiPresenter;
-import interfaceadapter.estimateroi.EstimateRoiViewModel;
-=======
 import interfaceadapter.addtowatchlist.AddToWatchlistController;
 import interfaceadapter.addtowatchlist.AddToWatchlistPresenter;
 import interfaceadapter.addtowatchlist.AddToWatchlistViewModel;
->>>>>>> origin/main
+import interfaceadapter.estimateroi.EstimateRoiController;
+import interfaceadapter.estimateroi.EstimateRoiPresenter;
+import interfaceadapter.estimateroi.EstimateRoiViewModel;
 import interfaceadapter.setriskprofile.SetRiskProfileController;
 import interfaceadapter.setriskprofile.SetRiskProfilePresenter;
 import interfaceadapter.setriskprofile.SetRiskProfileViewModel;
@@ -27,24 +24,18 @@ import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
-<<<<<<< HEAD
-import usecase.estimateroi.EstimateRoiInputBoundary;
-import usecase.estimateroi.EstimateRoiInteractor;
-=======
 import usecase.addtowatchlist.AddToWatchlistInputBoundary;
 import usecase.addtowatchlist.AddToWatchlistInteractor;
->>>>>>> origin/main
+import usecase.estimateroi.EstimateRoiInputBoundary;
+import usecase.estimateroi.EstimateRoiInteractor;
 import usecase.setriskprofile.SetRiskProfileInputBoundary;
 import usecase.setriskprofile.SetRiskProfileInteractor;
 import usecase.shared.projection.TargetGainSellStrategy;
 import usecase.viewstockinfo.ViewStockInfoInputBoundary;
 import usecase.viewstockinfo.ViewStockInfoInteractor;
-<<<<<<< HEAD
 import usecase.viewstockinfo.ViewStockInfoOutputData;
-import view.EstimateRoiView;
-=======
 import view.AddToWatchlistView;
->>>>>>> origin/main
+import view.EstimateRoiView;
 import view.SetRiskProfileView;
 import view.ViewStockInfoView;
 
@@ -108,9 +99,6 @@ public class AppBuilder {
   }
 
   /**
-<<<<<<< HEAD
-   * Adds and wires the Stock Info tab, including the Estimate ROI panel.
-=======
    * Adds and wires the Add Stocks tab, where the user searches for stocks to add to the watchlist.
    *
    * @return This builder
@@ -126,8 +114,7 @@ public class AppBuilder {
   }
 
   /**
-   * Adds and wires the Stock Info tab.
->>>>>>> origin/main
+   * Adds and wires the Stock Info tab, including the Estimate ROI panel.
    *
    * @return This builder
    */
