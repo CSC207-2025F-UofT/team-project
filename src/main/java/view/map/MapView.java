@@ -163,6 +163,9 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
         OSMTileFactoryInfo info = new OSMTileFactoryInfo("OpenStreetMap", "https://tile.openstreetmap.org");
         DefaultTileFactory tileFactory = new DefaultTileFactory(info);
         map.setTileFactory(tileFactory);
+
+        map.setCenterPosition(new GeoPosition(0,0));
+        map.setZoom(17);
     }
 
     private void configureDropdown(){
