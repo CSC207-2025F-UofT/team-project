@@ -165,4 +165,70 @@ class SpeakMessageInteractorTest {
             error = errorMessage;
         }
     }
+
+    @Test
+    void coreActionsSpeakAndRecordWithoutDraft() {
+        for (SpeakMessageInputBoundary.CoreAction action :
+                SpeakMessageInputBoundary.CoreAction.values()) {
+
+            interactor.speakCore(action);
+        }
+
+        assertEquals(
+                List.of("I need HELP.", "Please STOP.", "I need a BREAK."),
+                speech.spoken);
+
+        assertEquals(3, dataAccess.saved.size());
+
+        for (CommunicationMessage message : dataAccess.saved) {
+            assertEquals(
+                    LocalDateTime.of(2026, 11, 26, 15, 0),
+                    message.getTimestamp());
+
+            assertTrue(
+                    message.getSelectedPictograms().get(0).isAction());
+        }
+
+        assertTrue(draft.isEmpty());
+    }
+
+    @Test
+    void coreActionPreservesExistingDraft() {
+        draft.addPictogram(water);
+
+        interactor.speakCore(
+                SpeakMessageInputBoundary.CoreAction.HELP);
+
+        assertEquals(List.of("I need HELP."), speech.spoken);
+        assertEquals("I want water.", draft.previewText());
+        assertEquals(List.of(water), draft.getSelectedPictograms());
+        assertEquals("I need HELP.", dataAccess.saved.get(0).getText());
+    }
+
+    @Test
+    void failedCoreSpeechDoesNotRecordOrChangeDraft() {
+        draft.addPictogram(water);
+        speech.failure = new SpeechException("no voice", null);
+
+        interactor.speakCore(
+                SpeakMessageInputBoundary.CoreAction.STOP);
+
+        assertTrue(dataAccess.saved.isEmpty());
+        assertEquals("I want water.", draft.previewText());
+        assertEquals(SpeakMessageInteractor.SPEECH_FAILED, presenter.error);
+    }
+
+    @Test
+    void failedCoreSavePreservesExistingDraft() {
+        draft.addPictogram(water);
+        dataAccess.failure = new IllegalStateException("disk full");
+
+        interactor.speakCore(
+                SpeakMessageInputBoundary.CoreAction.BREAK);
+
+        assertEquals(List.of("I need a BREAK."), speech.spoken);
+        assertTrue(dataAccess.saved.isEmpty());
+        assertEquals("I want water.", draft.previewText());
+        assertEquals(SpeakMessageInteractor.SAVE_FAILED, presenter.error);
+    }
 }

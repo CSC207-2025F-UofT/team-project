@@ -37,21 +37,22 @@
 ### UC1 – Build a Request
 
 - **Primary actor:** Child
-- **Preconditions:** The child is in communication mode; the board contains pictograms.
+- **Preconditions:** The child is in communication mode.
 - **Trigger:** The child starts a request.
-- **Success outcome:** A non-empty draft is displayed and ready to speak.
+- **Success outcome:** A non-empty request is displayed and ready to speak.
 
 **Main success scenario:**
 1. The system displays available pictograms.
 2. The child selects a pictogram.
-3. The system appends it to the draft and updates the preview.
+3. The system appends it to the request and updates the message.
 4. The child repeats steps 2–3 until the request is ready.
 
 **Extensions:**
 - **2a.** A repeated selection is appended as a separate occurrence.
-- **2b.** If the selected pictogram is an action with linked things, the system also offers those things as optional follow-ups (e.g., `play` → `ball`, `toy`); the child may pick one or stop at the action (“I want to play”).
+- **2b.** If the child selects Help, Stop, or Break, the system shows the corresponding core message in the existing message area and speaks it through UC3, without changing the current draft.
 - **3a.** The child removes a selection; the system updates the preview.
 - **3b.** The child clears or abandons the draft; no completed message is recorded.
+- **3c.** If the request starts with an action, the system uses the matching request wording (e.g., “I want to sleep.”).
 
 ### UC2 – Customize the Board
 
