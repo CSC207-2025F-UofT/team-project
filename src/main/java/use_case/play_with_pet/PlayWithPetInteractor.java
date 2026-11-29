@@ -32,7 +32,6 @@ public class PlayWithPetInteractor
         }
 
         pet.play(2);
-        pet.play(2);
 
         try {
             petDataAccess.save(pet);

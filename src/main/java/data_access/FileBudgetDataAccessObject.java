@@ -7,6 +7,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.set_budget.SetBudgetDataAccessInterface;
 import use_case.view_budget_progress.ViewBudgetProgressBudgetDataAccessInterface;
+import use_case.purchase_pet_item.PurchasePetItemTransactionDataAccessInterface;
+import use_case.open_pet_shop.OpenPetShopDataAccessInterface;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -22,7 +24,9 @@ import java.util.Objects;
 
 /** One shared instance per application owns all financial state in this file. */
 public class FileBudgetDataAccessObject implements SetBudgetDataAccessInterface,
-        ViewBudgetProgressBudgetDataAccessInterface {
+        ViewBudgetProgressBudgetDataAccessInterface,
+        PurchasePetItemTransactionDataAccessInterface,
+        OpenPetShopDataAccessInterface {
     private final Path file;
     private JSONObject data;
 
@@ -246,5 +250,89 @@ public class FileBudgetDataAccessObject implements SetBudgetDataAccessInterface,
 
         save(next);
         return newBalance;
+    }
+
+    @Override
+    public synchronized int purchasePetItem(
+            String username, String itemId, int price) {
+
+        if (username == null || username.isBlank()) {
+            throw new IllegalArgumentException("A username is required.");
+        }
+
+        if (itemId == null || itemId.isBlank()) {
+            throw new IllegalArgumentException("An item ID is required.");
+        }
+
+        if (price <= 0) {
+            throw new IllegalArgumentException("Price must be positive.");
+        }
+
+        int currentBalance = getCoinBalance(username);
+
+        if (currentBalance < price) {
+            throw new IllegalStateException(
+                    "You don't have enough coins.");
+        }
+
+        JSONObject next = copy();
+        JSONObject entry = account(next, username);
+
+        if (!entry.has("petInventory")) {
+            entry.put("petInventory", new JSONObject());
+        }
+
+        JSONObject inventory = entry.getJSONObject("petInventory");
+
+        int currentQuantity = inventory.has(itemId)
+                ? inventory.getInt(itemId) : 0;
+
+        if (currentQuantity < 0) {
+            throw new IllegalStateException(
+                    "The saved item quantity is invalid.");
+        }
+
+        if (currentQuantity == Integer.MAX_VALUE) {
+            throw new IllegalStateException(
+                    "You cannot carry any more of this item.");
+        }
+
+        int newBalance = currentBalance - price;
+
+        inventory.put(itemId, currentQuantity + 1);
+        entry.put("coinBalance", newBalance);
+
+        save(next);
+
+        return newBalance;
+    }
+
+    @Override
+    public synchronized int getPetItemQuantity(
+            String username, String itemId) {
+
+        if (username == null || username.isBlank()) {
+            throw new IllegalArgumentException("A username is required.");
+        }
+
+        if (itemId == null || itemId.isBlank()) {
+            throw new IllegalArgumentException("An item ID is required.");
+        }
+
+        JSONObject inventory =
+                account(username).optJSONObject("petInventory");
+
+        if (inventory == null || !inventory.has(itemId)) {
+            return 0;
+        }
+
+        int quantity = inventory.getInt(itemId);
+
+        if (quantity < 0) {
+            throw new IllegalStateException(
+                    "The saved item quantity is invalid.");
+        }
+
+        return quantity;
     }
 }

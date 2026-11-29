@@ -564,7 +564,7 @@ public class AppBuilder {
         PurchasePetItemInteractor interactor =
                 new PurchasePetItemInteractor(
                         petItemDataAccessObject,
-                        rewardDataAccessObject,
+                        budgetDataAccessObject,
                         presenter
                 );
 
@@ -590,7 +590,7 @@ public class AppBuilder {
 
         OpenPetShopInteractor interactor =
                 new OpenPetShopInteractor(
-                        petItemDataAccessObject,
+                        budgetDataAccessObject,
                         rewardDataAccessObject,
                         presenter
                 );

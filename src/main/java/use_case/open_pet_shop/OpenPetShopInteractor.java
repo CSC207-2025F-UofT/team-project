@@ -1,6 +1,6 @@
 package use_case.open_pet_shop;
 
-import entity.Inventory;
+import java.io.UncheckedIOException;
 
 public class OpenPetShopInteractor
         implements OpenPetShopInputBoundary {
@@ -27,25 +27,26 @@ public class OpenPetShopInteractor
             return;
         }
 
-        int coinBalance;
+        OpenPetShopOutputData outputData;
 
         try {
-            coinBalance = coinDataAccess.getCoinBalance(username);
+            outputData = new OpenPetShopOutputData(
+                    username,
+                    coinDataAccess.getCoinBalance(username),
+                    itemDataAccess.getPetItemQuantity(
+                            username, "basic_food"),
+                    itemDataAccess.getPetItemQuantity(
+                            username, "basic_medicine"));
         }
-        catch (IllegalArgumentException exception) {
+        catch (IllegalArgumentException | IllegalStateException exception) {
             presenter.prepareFailView(exception.getMessage());
             return;
         }
-
-        Inventory inventory =
-                itemDataAccess.getOrCreateInventory(username);
-
-        OpenPetShopOutputData outputData =
-                new OpenPetShopOutputData(
-                        username,
-                        coinBalance,
-                        inventory.getQuantity("basic_food"),
-                        inventory.getQuantity("basic_medicine"));
+        catch (UncheckedIOException exception) {
+            presenter.prepareFailView(
+                    "Could not load the shop. Please try again.");
+            return;
+        }
 
         presenter.prepareSuccessView(outputData);
     }

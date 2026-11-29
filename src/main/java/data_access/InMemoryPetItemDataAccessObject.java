@@ -3,13 +3,12 @@ package data_access;
 import entity.Inventory;
 import entity.Item;
 import use_case.purchase_pet_item.PurchasePetItemDataAccessInterface;
-import use_case.open_pet_shop.OpenPetShopDataAccessInterface;
 
 import java.util.HashMap;
 import java.util.Map;
 
 public class InMemoryPetItemDataAccessObject
-        implements PurchasePetItemDataAccessInterface, OpenPetShopDataAccessInterface {
+        implements PurchasePetItemDataAccessInterface {
 
     private final Map<String, Item> items = new HashMap<>();
     private final Map<String, Inventory> inventories = new HashMap<>();
