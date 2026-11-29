@@ -22,8 +22,8 @@ import usecase.tradehistory.TradeHistoryFilter;
 
 /**
  * Keeps users, their accounts, their journal entries, their orders and their trades in
- * memory, so nothing is saved after the app closes. Used until the SQLite version arrives in
- * SCRUM-36, and in tests, where it needs no files.
+ * memory, so nothing is saved after the app closes. Used in {@code fake} data mode and in tests,
+ * where it needs no files. In {@code real} mode the app uses the SQLite data access objects.
  *
  * <p>Users are stored under their lowercase username, so "Alice" and "alice" count as the
  * same name.

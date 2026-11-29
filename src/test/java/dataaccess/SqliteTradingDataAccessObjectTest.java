@@ -255,12 +255,12 @@ class SqliteTradingDataAccessObjectTest {
   @Test
   void executeTrade_sellOrUnfilledOrder_throwsAndSavesNothing() {
     // Inputs
-    Trade trade = trade("trade-1", "AAPL", 10, "190.00");
     Order sell = pendingOrder("order-1", "acc-1", "AAPL", 10);
     sell.setSide(OrderSide.SELL);
     sell.acceptOrder();
     sell.fillOrder();
     Order unfilled = pendingOrder("order-2", "acc-1", "AAPL", 10);
+    Trade trade = trade("trade-1", "AAPL", 10, "190.00");
 
     // Action / Assertion
     for (Order wrong : List.of(sell, unfilled)) {

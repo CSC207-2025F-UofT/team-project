@@ -144,6 +144,8 @@ By default the app uses **fake data**: a fake stock gateway and in-memory DAOs, 
    ```
 2. Run as above. To switch for one run without editing the file, pass `-Ddata.mode=real` (or `fake`), e.g. `mvn compile exec:java -Ddata.mode=real`. The command line wins over the file.
 
+The database is `data/papertrade.db`, created on the first `real` run from `src/main/resources/schema.sql`. Delete the file to start again. After changing an existing table there, raise `SqliteDatabase.SCHEMA_VERSION`, so an old file is refused with a clear message instead of failing later.
+
 ### Adding a screen
 
 `app/AppBuilder` has one `addXView()` method per screen and, once the feature has a use case, one `addXUseCase()` method. To build your feature, change only your own methods there: replace the `PlaceholderView` in your `addXView()` with your real view, add your `addXUseCase()` (pick the fake or real DAO from `config.dataMode()`), and call it from `app/Main`. Screen names live in `interfaceadapter/ViewNames`.
