@@ -38,6 +38,7 @@ public class AddMoodInteractor implements AddMoodInputBoundary{
         // If the date does not follow the structure of a date in any way, ask them to retry
         if (date_break_down.length != 3) {
             presenter.prepareInvalidDateView("The date you entered is invalid. Please try again!");
+            return;
         }
         else {
             // There are three items separated by / in the list
