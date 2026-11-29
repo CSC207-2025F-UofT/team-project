@@ -5,8 +5,8 @@ import java.util.List;
 /**
  * Weighing something on the scale and writing the result into the lab's record: the unknown
  * scooped into the tube on the tared scale in A4, and the empty watch glass in B5 (so B6 can
- * work out the % recovery). Done once the scale reads a mass in the range; that reading is
- * what gets recorded. B6 can reuse it with FINAL.
+ * work out the % recovery). The reading is written down after each action, and the step is done
+ * once a reading in the range has been written down. B6 can reuse it with FINAL.
  */
 public class WeighStep extends LabStep {
   private final RecordField field;
@@ -25,18 +25,33 @@ public class WeighStep extends LabStep {
     this.grams = grams;
   }
 
+  /**
+   * Writes the scale reading into the record when it is in the range, after each action (for
+   * example the glass dropped on the scale). A reading out of the range clears it, so scooping
+   * too much in A4 undoes the start mass. An empty scale keeps the last reading, so the watch
+   * glass can come off the scale again in B5.
+   *
+   * @param lab the lab the action happened in
+   */
   @Override
-  public boolean isComplete(Lab lab) {
+  public void onAction(Lab lab) {
     for (LabItem item : lab.getBench().getItems()) {
       if (item.getType() == ItemType.SCALE && ((Scale) item).getPlacedId() != null) {
         double reading = ((Scale) item).reading(lab.getBench());
         if (grams.contains(reading)) {
-          record(lab.getRecord(), reading);     // the step writes its result when it's done
-          return true;
+          record(lab.getRecord(), reading);
+        } else {
+          record(lab.getRecord(), 0);
         }
+        return;
       }
     }
-    return false;
+  }
+
+  @Override
+  public boolean isComplete(Lab lab) {
+    // done once a reading in the range is written down; only looks, never writes
+    return grams.contains(recorded(lab.getRecord()));
   }
 
   @Override
@@ -60,6 +75,19 @@ public class WeighStep extends LabStep {
       default:
         record.setFinalMassG(reading);
         break;
+    }
+  }
+
+  // Helper Function
+  // The reading written down so far for this step's field (0 if none yet).
+  private double recorded(LabRecord record) {
+    switch (field) {
+      case START:
+        return record.getStartMassG();
+      case WATCH_GLASS:
+        return record.getWatchGlassMassG();
+      default:
+        return record.getFinalMassG();
     }
   }
 }
