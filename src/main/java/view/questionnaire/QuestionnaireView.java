@@ -49,7 +49,8 @@ public final class QuestionnaireView extends JPanel {
         setBackground(HomePageStyle.PAPER);
         setPreferredSize(new Dimension(HomePageStyle.WIDTH,
                 HomePageStyle.HEIGHT - NavigationBar.BAR_HEIGHT));
-        HomePageStyle.addPageHeader(this, "Questionnaire", onBack);
+        HomePageStyle.addPageHeader(this, "Questionnaire");
+        addBackButton(onBack);
 
         int y = 76;
         y = addInterestsSection(y, interestTags);
@@ -73,6 +74,17 @@ public final class QuestionnaireView extends JPanel {
 
         viewModel.addPropertyChangeListener(
                 event -> errorLabel.setText(viewModel.getState().getErrorMessage()));
+    }
+
+    /** Back arrow in the top-left corner (addPageHeader no longer draws one). */
+    private void addBackButton(Runnable onBack) {
+        JButton backButton = HomePageStyle.paintedButton("Back", (graphics, width, height) -> {
+            graphics.translate(width, 0);
+            graphics.scale(-1, 1);   // mirror the right-pointing arrow into a left-pointing one
+            HomePageStyle.paintNextArrow(graphics, width, height);
+        }, onBack);
+        backButton.setBounds(18, 24, 32, 32);
+        add(backButton);
     }
 
     // ----- Interests ----------------------------------------------------------------------

@@ -52,6 +52,8 @@ public final class HomePageView extends JPanel {
   private static final int RECOMMENDED_CARD_WIDTH = 114;
   private static final int RECOMMENDED_CARD_HEIGHT = 105;
   private static final int RECOMMENDED_CARD_GAP = 8;
+  private static final int RECOMMENDED_PROMPT_WIDTH = 346;
+  private static final String RECOMMENDED_PROMPT = "Click the grey arrow to start a Questionnaire!";
   private static final int RECOMMENDED_WHEEL_PIXELS = 40;
 
   private final JLabel usernameLabel = HomePageStyle.label("Username", HomePageStyle.UI_FONT.deriveFont(20f));
@@ -73,20 +75,21 @@ public final class HomePageView extends JPanel {
   private int dragStartViewX;
   private Runnable onEditUsername = () -> { };
   private Runnable onChangePhoto = () -> { };
+  private Runnable onOpenRecommendations;
 
   // Lets the recommended row be dragged with the mouse, wherever on a card the drag starts.
   private final MouseAdapter recommendedDragScroller = new MouseAdapter() {
-      @Override
-      public void mousePressed(MouseEvent event) {
-          dragStartScreenX = event.getXOnScreen();
-          dragStartViewX = recommendedScrollPane.getViewport().getViewPosition().x;
-      }
+    @Override
+    public void mousePressed(MouseEvent event) {
+      dragStartScreenX = event.getXOnScreen();
+      dragStartViewX = recommendedScrollPane.getViewport().getViewPosition().x;
+    }
 
-        @Override
-        public void mouseDragged(MouseEvent event) {
-          setRecommendedScrollX(dragStartViewX - (event.getXOnScreen() - dragStartScreenX));
-        }
-    };
+    @Override
+    public void mouseDragged(MouseEvent event) {
+      setRecommendedScrollX(dragStartViewX - (event.getXOnScreen() - dragStartScreenX));
+    }
+  };
 
   public HomePageView() {
     setLayout(null);
@@ -108,7 +111,7 @@ public final class HomePageView extends JPanel {
   }
 
   @Override
-    public void doLayout() {
+  public void doLayout() {
     super.doLayout();
     int recommendedY = getHeight() - RECOMMENDED_HEIGHT - 8;
     recommendedSection.setBounds(0, recommendedY, getWidth(), RECOMMENDED_HEIGHT);
@@ -166,6 +169,14 @@ public final class HomePageView extends JPanel {
     this.onChangePhoto = onChangePhoto;
   }
 
+  /**
+   * Sets what the grey arrow next to "Recommended for you" does. Until this is set,
+   * the arrow just scrolls the row of recommended cards.
+   */
+  public void setOpenRecommendationsAction(Runnable onOpenRecommendations) {
+    this.onOpenRecommendations = onOpenRecommendations;
+  }
+
   public void showUserProfile(String username, int level, int currentXp, int xpForNextLevel) {
     usernameLabel.setText(username);
     usernameLabel.setToolTipText(username);
@@ -206,7 +217,7 @@ public final class HomePageView extends JPanel {
     recommendedCardsPanel.removeAll();
     recommendedCardsPanel.add(Box.createHorizontalStrut(6));
     if (quests.isEmpty()) {
-      recommendedCardsPanel.add(HomePageStyle.label("No recommendations yet.", HomePageStyle.UI_FONT.deriveFont(14f)));
+      recommendedCardsPanel.add(createQuestionnairePromptCard());
     }
     for (int questIndex = 0; questIndex < quests.size(); questIndex++) {
       if (questIndex > 0) {
@@ -224,11 +235,11 @@ public final class HomePageView extends JPanel {
 
   private JPanel createUserProfilePanel() {
     JPanel profileCard = new JPanel(null) {
-          @Override
-        protected void paintComponent(Graphics graphics) {
-            HomePageStyle.paintRounded(graphics, HomePageStyle.CARD_GREEN, getWidth(), getHeight(), 60);
-          }
-      };
+      @Override
+      protected void paintComponent(Graphics graphics) {
+        HomePageStyle.paintRounded(graphics, HomePageStyle.CARD_GREEN, getWidth(), getHeight(), 60);
+      }
+    };
     profileCard.setOpaque(false);
     profileCard.setBounds(7, PROFILE_Y, 400, PROFILE_HEIGHT);
 
@@ -266,54 +277,54 @@ public final class HomePageView extends JPanel {
 
   private JComponent createAvatarView() {
     return new JComponent() {
-          @Override
-        protected void paintComponent(Graphics graphics) {
-            Graphics2D avatarGraphics = (Graphics2D) graphics.create();
-            avatarGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            avatarGraphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                    RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            int avatarW = getWidth();
-            int avatarH = getHeight();
-            avatarGraphics.setClip(new Ellipse2D.Float(0, 0, avatarW, avatarH));
-            if (avatarImage == null) {
-              avatarGraphics.setPaint(new GradientPaint(0, 0, new Color(0xbfe0f5), 0, avatarH, new Color(0xeaf5fb)));
-              avatarGraphics.fillRect(0, 0, avatarW, avatarH);
-              avatarGraphics.setColor(new Color(0xa8c957));
-              avatarGraphics.fill(new Ellipse2D.Float(-avatarW * .2f, avatarH * .6f, avatarW * 1.4f, avatarH));
-            } else {
-              int imageW = Math.max(1, avatarImage.getWidth(null));
-              int imageH = Math.max(1, avatarImage.getHeight(null));
-              double scale = Math.max((double) avatarW / imageW, (double) avatarH / imageH);
-              int drawW = (int) Math.round(imageW * scale);
-              int drawH = (int) Math.round(imageH * scale);
-              avatarGraphics.drawImage(avatarImage, (avatarW - drawW) / 2, (avatarH - drawH) / 2, drawW, drawH, null);
-            }
-            avatarGraphics.dispose();
-          }
-        };
+      @Override
+      protected void paintComponent(Graphics graphics) {
+        Graphics2D avatarGraphics = (Graphics2D) graphics.create();
+        avatarGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        avatarGraphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        int avatarW = getWidth();
+        int avatarH = getHeight();
+        avatarGraphics.setClip(new Ellipse2D.Float(0, 0, avatarW, avatarH));
+        if (avatarImage == null) {
+          avatarGraphics.setPaint(new GradientPaint(0, 0, new Color(0xbfe0f5), 0, avatarH, new Color(0xeaf5fb)));
+          avatarGraphics.fillRect(0, 0, avatarW, avatarH);
+          avatarGraphics.setColor(new Color(0xa8c957));
+          avatarGraphics.fill(new Ellipse2D.Float(-avatarW * .2f, avatarH * .6f, avatarW * 1.4f, avatarH));
+        } else {
+          int imageW = Math.max(1, avatarImage.getWidth(null));
+          int imageH = Math.max(1, avatarImage.getHeight(null));
+          double scale = Math.max((double) avatarW / imageW, (double) avatarH / imageH);
+          int drawW = (int) Math.round(imageW * scale);
+          int drawH = (int) Math.round(imageH * scale);
+          avatarGraphics.drawImage(avatarImage, (avatarW - drawW) / 2, (avatarH - drawH) / 2, drawW, drawH, null);
+        }
+        avatarGraphics.dispose();
+      }
+    };
   }
 
   private JComponent createXpBar() {
     return new JComponent() {
-          @Override
-        protected void paintComponent(Graphics graphics) {
-            HomePageStyle.paintRounded(graphics, HomePageStyle.XP_TRACK, getWidth(), getHeight(), getHeight());
-            int fillWidth = (int) Math.round(getWidth() * xpProgress);
-            if (fillWidth > 0) {
-              HomePageStyle.paintRounded(graphics, HomePageStyle.XP_FILL,
-                      Math.max(fillWidth, getHeight()), getHeight(), getHeight());
-            }
-          }
-        };
+      @Override
+      protected void paintComponent(Graphics graphics) {
+        HomePageStyle.paintRounded(graphics, HomePageStyle.XP_TRACK, getWidth(), getHeight(), getHeight());
+        int fillWidth = (int) Math.round(getWidth() * xpProgress);
+        if (fillWidth > 0) {
+          HomePageStyle.paintRounded(graphics, HomePageStyle.XP_FILL,
+                  Math.max(fillWidth, getHeight()), getHeight(), getHeight());
+        }
+      }
+    };
   }
 
   private JPanel createQuestCard(QuestRow quest) {
     JPanel questCard = new JPanel(null) {
-          @Override
-        protected void paintComponent(Graphics graphics) {
-            HomePageStyle.paintRounded(graphics, HomePageStyle.CARD_GREEN, getWidth(), getHeight(), 36);
-          }
-      };
+      @Override
+      protected void paintComponent(Graphics graphics) {
+        HomePageStyle.paintRounded(graphics, HomePageStyle.CARD_GREEN, getWidth(), getHeight(), 36);
+      }
+    };
     questCard.setOpaque(false);
     questCard.setAlignmentX(CENTER_ALIGNMENT);
     Dimension cardSize = new Dimension(378, 98);
@@ -367,8 +378,8 @@ public final class HomePageView extends JPanel {
     recommendedScrollPane.setBounds(8, 46, 362, RECOMMENDED_CARD_HEIGHT + 4);
     recommendedSection.add(recommendedScrollPane);
 
-    JButton nextButton = HomePageStyle.paintedButton("Next recommendations", HomePageStyle::paintNextArrow,
-            this::scrollRecommendedQuests);
+    JButton nextButton = HomePageStyle.paintedButton("See all recommendations", HomePageStyle::paintNextArrow,
+            this::openRecommendationsOrScroll);
     nextButton.setBounds(376, 46 + (RECOMMENDED_CARD_HEIGHT - 30) / 2, 30, 30);
     recommendedSection.add(nextButton);
     return recommendedSection;
@@ -407,13 +418,54 @@ public final class HomePageView extends JPanel {
     }
   }
 
+  /** Arrow button: opens the recommendations page if one is linked, otherwise scrolls the row. */
+  private void openRecommendationsOrScroll() {
+    if (onOpenRecommendations != null) {
+      onOpenRecommendations.run();
+    } else {
+      scrollRecommendedQuests();
+    }
+  }
+
+  /** A text box shown instead of quest cards until the questionnaire has produced recommendations. */
+  private JPanel createQuestionnairePromptCard() {
+    JPanel promptCard = new JPanel(null) {
+      @Override
+      protected void paintComponent(Graphics graphics) {
+        HomePageStyle.paintRounded(graphics, HomePageStyle.RECOMMENDED_CARD, getWidth(), getHeight(), 36);
+      }
+    };
+    promptCard.setOpaque(false);
+    promptCard.setAlignmentY(TOP_ALIGNMENT);
+    Dimension cardSize = new Dimension(RECOMMENDED_PROMPT_WIDTH, RECOMMENDED_CARD_HEIGHT);
+    promptCard.setMinimumSize(cardSize);
+    promptCard.setPreferredSize(cardSize);
+    promptCard.setMaximumSize(cardSize);
+
+    JTextPane promptPane = new JTextPane();
+    promptPane.setText(RECOMMENDED_PROMPT);
+    StyledDocument promptDocument = promptPane.getStyledDocument();
+    SimpleAttributeSet centeredText = new SimpleAttributeSet();
+    StyleConstants.setAlignment(centeredText, StyleConstants.ALIGN_CENTER);
+    promptDocument.setParagraphAttributes(0, promptDocument.getLength(), centeredText, false);
+    promptPane.setFont(HomePageStyle.UI_FONT.deriveFont(15f));
+    promptPane.setForeground(HomePageStyle.INK);
+    promptPane.setEditable(false);
+    promptPane.setFocusable(false);
+    promptPane.setOpaque(false);
+    promptPane.setBorder(null);
+    promptPane.setBounds(24, 30, RECOMMENDED_PROMPT_WIDTH - 48, 48);
+    promptCard.add(promptPane);
+    return promptCard;
+  }
+
   private JPanel createRecommendedCard(RecommendedQuest quest) {
     JPanel recommendedCard = new JPanel(null) {
-          @Override
-        protected void paintComponent(Graphics graphics) {
-            HomePageStyle.paintRounded(graphics, HomePageStyle.RECOMMENDED_CARD, getWidth(), getHeight(), 36);
-          }
-      };
+      @Override
+      protected void paintComponent(Graphics graphics) {
+        HomePageStyle.paintRounded(graphics, HomePageStyle.RECOMMENDED_CARD, getWidth(), getHeight(), 36);
+      }
+    };
     recommendedCard.setOpaque(false);
     recommendedCard.setAlignmentY(TOP_ALIGNMENT);
     Dimension cardSize = new Dimension(RECOMMENDED_CARD_WIDTH, RECOMMENDED_CARD_HEIGHT);
@@ -442,14 +494,14 @@ public final class HomePageView extends JPanel {
     recommendedCard.add(questNamePane);
 
     JToggleButton favoriteButton = new JToggleButton() {
-          @Override
-        protected void paintComponent(Graphics graphics) {
-            Graphics2D heartGraphics = (Graphics2D) graphics.create();
-            heartGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            HomePageStyle.paintHeart(heartGraphics, getWidth(), getHeight(), isSelected());
-            heartGraphics.dispose();
-          }
-        };
+      @Override
+      protected void paintComponent(Graphics graphics) {
+        Graphics2D heartGraphics = (Graphics2D) graphics.create();
+        heartGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        HomePageStyle.paintHeart(heartGraphics, getWidth(), getHeight(), isSelected());
+        heartGraphics.dispose();
+      }
+    };
     favoriteButton.getAccessibleContext().setAccessibleName("Favourite");
     favoriteButton.setToolTipText("Favourite");
     favoriteButton.setOpaque(false);
