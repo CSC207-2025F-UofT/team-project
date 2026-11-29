@@ -15,6 +15,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 /** Standalone preview with sample quests and session-only entries. */
+/*
 public final class JournalPreview {
     private final CardLayout screenLayout = new CardLayout();
     private final JPanel screenContainer = new JPanel(screenLayout);
@@ -91,3 +92,4 @@ public final class JournalPreview {
         });
     }
 }
+*/

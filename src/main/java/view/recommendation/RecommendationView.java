@@ -1,4 +1,3 @@
-
 package view.recommendation;
 
 import interface_adapter.recommend.QuestSummary;
@@ -51,7 +50,8 @@ public final class RecommendationView extends JPanel {
         setBackground(HomePageStyle.PAPER);
         setPreferredSize(new Dimension(HomePageStyle.WIDTH,
                 HomePageStyle.HEIGHT - NavigationBar.BAR_HEIGHT));
-        HomePageStyle.addPageHeader(this, "Recommended", onBack);
+        HomePageStyle.addPageHeader(this, "Recommended");
+        addBackButton(onBack);
 
         configureScrollPane();
         scrollPane.setBounds(0, LIST_Y, HomePageStyle.WIDTH, LIST_HEIGHT);
@@ -66,6 +66,17 @@ public final class RecommendationView extends JPanel {
         viewModel.addPropertyChangeListener(
                 event -> showQuests(viewModel.getState().getQuestSummaries()));
         showQuests(viewModel.getState().getQuestSummaries());
+    }
+
+    /** Back arrow in the top-left corner (addPageHeader no longer draws one). */
+    private void addBackButton(Runnable onBack) {
+        JButton backButton = HomePageStyle.paintedButton("Back", (graphics, width, height) -> {
+            graphics.translate(width, 0);
+            graphics.scale(-1, 1);   // mirror the right-pointing arrow into a left-pointing one
+            HomePageStyle.paintNextArrow(graphics, width, height);
+        }, onBack);
+        backButton.setBounds(18, 24, 32, 32);
+        add(backButton);
     }
 
     /** Replaces the list with one card per quest, and scrolls back to the top. */

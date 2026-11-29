@@ -50,10 +50,12 @@ public class RecommendPresenter implements RecommendOutputBoundary {
         List<QuestSummary> summaries = new ArrayList<>();
         for (SideQuest quest : quests) {
             summaries.add(new QuestSummary(
+                    quest.getId(),
                     quest.getName(),
                     OptionLabels.label(quest.getExpectedTime()),
                     OptionLabels.label(quest.getBudget()),
-                    quest.getExp()));
+                    quest.getExp(),
+                    quest.isStarred()));
         }
         return summaries;
     }
