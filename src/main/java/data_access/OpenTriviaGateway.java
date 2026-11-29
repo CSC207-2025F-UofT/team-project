@@ -72,8 +72,6 @@ public class OpenTriviaGateway implements FetchQuestionsDataAccessInterface {
                 java.util.Collections.shuffle(choices);
                 int correctIndex = choices.indexOf(correctAnswer);
 
-                // Print to the IntelliJ Console to prove it worked
-                System.out.println(questionText + " -> Answers: " + choices + " | Correct Index: " + correctIndex);
 
                 // 6. Create the full Question object
                 questions.add(new Question(
@@ -102,6 +100,9 @@ public class OpenTriviaGateway implements FetchQuestionsDataAccessInterface {
                 .replace("&amp;", "&")
                 .replace("&eacute;", "é")
                 .replace("&ldquo;", "\"")
-                .replace("&rdquo;", "\"");
+                .replace("&rdquo;", "\"")
+                .replace("&rsquo;", "'")
+                .replace("\\u0151", "ő"); // Add this line!
+
     }
 }

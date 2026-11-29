@@ -10,6 +10,7 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.play_quiz.PlayQuizController;
 import interface_adapter.play_quiz.PlayQuizPresenter;
 import interface_adapter.play_quiz.PlayQuizViewModel;
+import use_case.create_quiz.*;
 import use_case.play_quiz.PlayQuizDataAccessInterface;
 import use_case.play_quiz.PlayQuizInputBoundary;
 import use_case.play_quiz.PlayQuizInteractor;
@@ -19,11 +20,9 @@ import view.ViewManager;
 
 import interface_adapter.create_quiz.CreateQuizController;
 import interface_adapter.create_quiz.CreateQuizPresenter;
-import use_case.create_quiz.CreateQuizInputBoundary;
-import use_case.create_quiz.CreateQuizInteractor;
-import use_case.create_quiz.CreateQuizOutputBoundary;
-import use_case.create_quiz.FetchQuestionsDataAccessInterface;
 import view.CreateQuizView;
+import use_case.create_quiz.SaveQuizDataAccessInterface;
+
 
 /**
  * Builds the app: creates every object and connects them. This is the only
@@ -75,6 +74,13 @@ public class AppBuilder {
 
     public AppBuilder addCreateQuizView() {
         createQuizView = new CreateQuizView();
+
+        // NEW: Tell the view how to switch to the Play screen
+        createQuizView.setNavigateToPlay(() -> {
+            viewManagerModel.setState(playQuizView.getViewName());
+            viewManagerModel.firePropertyChanged();
+        });
+
         cardPanel.add(createQuizView, createQuizView.getViewName());
         return this;
     }
@@ -82,7 +88,10 @@ public class AppBuilder {
     public AppBuilder addCreateQuizUseCase() {
         CreateQuizOutputBoundary presenter = new CreateQuizPresenter(createQuizView);
         CreateQuizInputBoundary interactor = new CreateQuizInteractor(fetchQuestionsDataAccessObject, presenter);
-        createQuizView.setController(new CreateQuizController(interactor));
+
+        // Cast the memory object so the controller can use it to save
+        createQuizView.setController(new CreateQuizController(interactor, (SaveQuizDataAccessInterface) playQuizDataAccessObject));
+
         return this;
     }
 
