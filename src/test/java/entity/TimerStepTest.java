@@ -50,4 +50,60 @@ class TimerStepTest {
     assertFalse(step.expects(new Action(ActionKind.MOVE_LIQUID, "conical", "pipette", 2, null,
         "")));
   }
+
+  // ----- B5: the funnel dries under vacuum -----
+
+  /** B5's bench: the funnel with the solid on the clamped flask, and the vacuum tap (off). */
+  private static Lab drying(BuchnerFunnel funnel, VacuumTap tap) {
+    TimerStep dry = new TimerStep(ItemType.BUCHNER_FUNNEL, 10);
+    Lab lab = new Lab(List.of(dry), new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+    ClampStand stand = new ClampStand("clamp_stand-1", new Vec2(0, 0));
+    FiltrationFlask flask = new FiltrationFlask("flask-1", new Vec2(0, 0), 250, 150);
+    lab.getBench().addItem(stand, new Vec2(0, 0));
+    lab.getBench().addItem(flask, new Vec2(0, 0));
+    lab.getBench().addItem(funnel, new Vec2(0, 0));
+    lab.getBench().addItem(tap, new Vec2(0, 0));
+    stand.clamp(flask);
+    flask.placeFunnel(funnel.getId());
+    funnel.addPaper();
+    funnel.getMixture().add(Substances.ASPIRIN, 0.150);       // B3's solid
+    return lab;
+  }
+
+  @Test
+  void withTheVacuumOffThereIsNothingToWaitFor() {
+    BuchnerFunnel funnel = new BuchnerFunnel("funnel-1", new Vec2(0, 0), 10, 60);
+    Lab lab = drying(funnel, new VacuumTap("vacuum_tap-1", new Vec2(0, 0)));
+    assertEquals(0, lab.currentStep().waitMinutes(lab));
+    assertFalse(lab.currentStep().isComplete(lab));
+  }
+
+  @Test
+  void withTheVacuumOnTheWaitIsTenMinutes() {
+    BuchnerFunnel funnel = new BuchnerFunnel("funnel-1", new Vec2(0, 0), 10, 60);
+    VacuumTap tap = new VacuumTap("vacuum_tap-1", new Vec2(0, 0));
+    Lab lab = drying(funnel, tap);
+    tap.setOn(true);
+    assertEquals(10, lab.currentStep().waitMinutes(lab));
+  }
+
+  @Test
+  void tenMinutesUnderVacuumDriesTheSolid() {
+    BuchnerFunnel funnel = new BuchnerFunnel("funnel-1", new Vec2(0, 0), 10, 60);
+    VacuumTap tap = new VacuumTap("vacuum_tap-1", new Vec2(0, 0));
+    Lab lab = drying(funnel, tap);
+    tap.setOn(true);
+    lab.advanceTime(10);                                   // the Wait use case
+    assertTrue(funnel.isDry());
+    assertTrue(lab.currentStep().isComplete(lab));
+    assertEquals(0, lab.currentStep().waitMinutes(lab));
+  }
+
+  @Test
+  void waitingWithTheVacuumOffDoesNotDryIt() {
+    BuchnerFunnel funnel = new BuchnerFunnel("funnel-1", new Vec2(0, 0), 10, 60);
+    Lab lab = drying(funnel, new VacuumTap("vacuum_tap-1", new Vec2(0, 0)));
+    lab.advanceTime(10);
+    assertFalse(funnel.isDry());
+  }
 }

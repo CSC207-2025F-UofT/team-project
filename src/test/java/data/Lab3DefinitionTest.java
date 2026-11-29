@@ -23,11 +23,13 @@ import entity.LabStep;
 import entity.Mixture;
 import entity.MultiPartStep;
 import entity.Operation;
+import entity.Scale;
 import entity.StepStatus;
 import entity.StockBottle;
 import entity.Substances;
 import entity.TemplateItem;
 import entity.UnknownSample;
+import entity.VacuumTap;
 import entity.Vec2;
 import entity.Vessel;
 import java.util.List;
@@ -419,4 +421,109 @@ class Lab3DefinitionTest {
     assertFalse(b4.expects(new Action(ActionKind.MIX, "pipette-1", "test_tube-1", 5, null,
         "")));
   }
+
+  // ----- B5: dry under vacuum and weigh the empty watch glass -----
+
+  private static final int B5 = 13;
+
+  /**
+   * B5's bench: the solid on the funnel (on the clamped flask), the vacuum tap, the scale and
+   * an empty watch glass.
+   */
+  private static Lab atB5() {
+    Lab lab = new Lab(List.of(Lab3Definition.steps().get(B5)), new Bench(),
+        new UnknownSample('A', ApiType.ASPIRIN));
+    for (String templateId : List.of("clamp_stand", "flask", "funnel", "vacuum_tap", "scale",
+        "watch_glass")) {
+      take(lab, templateId);
+    }
+    ClampStand stand = (ClampStand) lab.getBench().getItem("clamp_stand-1");
+    FiltrationFlask flask = (FiltrationFlask) lab.getBench().getItem("flask-1");
+    stand.clamp(flask);
+    flask.placeFunnel("funnel-1");
+    BuchnerFunnel funnel = (BuchnerFunnel) lab.getBench().getItem("funnel-1");
+    funnel.addPaper();
+    funnel.getMixture().add(Substances.ASPIRIN, 0.150);           // B3's solid
+    return lab;
+  }
+
+  /** Vacuum on, then the wait button (the Wait use case). */
+  private static void dryIt(Lab lab) {
+    ((VacuumTap) lab.getBench().getItem("vacuum_tap-1")).setOn(true);
+    lab.advanceTime(lab.currentStep().waitMinutes(lab));
+  }
+
+  /** The empty watch glass onto the scale (what MoveItem's drop does: place, then record). */
+  private static void weighTheWatchGlass(Lab lab) {
+    ((Scale) lab.getBench().getItem("scale-1")).place("watch_glass-1");
+    lab.record(Action.move("watch_glass-1", "scale-1"));
+  }
+
+  @Test
+  void b5IsDoneOnceDriedAndTheWatchGlassIsWeighed() {
+    Lab lab = atB5();
+    dryIt(lab);
+    weighTheWatchGlass(lab);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    assertEquals(20.0, lab.getRecord().getWatchGlassMassG(), 1e-9);
+  }
+
+  @Test
+  void b5PartsCanBeDoneInAnyOrder() {
+    Lab lab = atB5();
+    weighTheWatchGlass(lab);
+    dryIt(lab);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+  }
+
+  @Test
+  void b5IsDoneIfTheGlassLeavesTheScaleBeforeTheDryingEnds() {
+    Lab lab = atB5();
+    weighTheWatchGlass(lab);
+    ((Scale) lab.getBench().getItem("scale-1")).remove();       // the glass comes off again
+    lab.record(Action.move("watch_glass-1", null));
+    dryIt(lab);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    assertEquals(20.0, lab.getRecord().getWatchGlassMassG(), 1e-9);
+  }
+
+  @Test
+  void b5IsNotDoneWithoutDrying() {
+    Lab lab = atB5();
+    weighTheWatchGlass(lab);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void b5IsNotDoneWithoutWeighingTheWatchGlass() {
+    Lab lab = atB5();
+    dryIt(lab);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void b5WorksOnTheScaleThatWasTaredInA4() {
+    Lab lab = atB5();
+    Scale scale = (Scale) lab.getBench().getItem("scale-1");
+    Vessel beaker = (Vessel) take(lab, "beaker");
+    Vessel conical = (Vessel) take(lab, "conical_tube");
+    beaker.hold(conical.getId());
+    scale.place(beaker.getId());
+    scale.tare(lab.getBench());                                  // A4: 36 g tared away
+    scale.remove();                                              // the beaker comes off
+
+    dryIt(lab);
+    weighTheWatchGlass(lab);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    assertEquals(20.0, lab.getRecord().getWatchGlassMassG(), 1e-9);
+  }
+
+  @Test
+  void theWaitOnlyShowsOnceTheVacuumIsOn() {
+    Lab lab = atB5();
+    assertEquals(0, lab.currentStep().waitMinutes(lab));
+    ((VacuumTap) lab.getBench().getItem("vacuum_tap-1")).setOn(true);
+    assertEquals(10, lab.currentStep().waitMinutes(lab));
+  }
 }
+

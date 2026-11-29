@@ -1,0 +1,83 @@
+package entity;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Tests weighing on the scale (B5: the empty watch glass, recorded for B6's % recovery).
+ */
+class WeighStepTest {
+  private final WeighStep step = new WeighStep(RecordField.WATCH_GLASS, new Range(19.5, 20.5));
+  private final Lab lab = new Lab(List.of(step), new Bench(),
+      new UnknownSample('A', ApiType.ASPIRIN));
+  private final Scale scale = new Scale("scale-1", new Vec2(0, 0));
+  private final Vessel watchGlass =
+      new Vessel("watch_glass-1", ItemType.WATCH_GLASS, new Vec2(0, 0), 0, 20);
+
+  WeighStepTest() {
+    lab.getBench().addItem(scale, new Vec2(0, 0));
+    lab.getBench().addItem(watchGlass, new Vec2(0, 0));
+  }
+
+  @Test
+  void nothingOnTheScaleIsIncomplete() {
+    assertFalse(step.isComplete(lab));
+  }
+
+  /** The glass dropped on the scale (what MoveItem does: place it, then record the move). */
+  private void weigh() {
+    scale.place("watch_glass-1");
+    lab.record(Action.move("watch_glass-1", "scale-1"));
+  }
+
+  @Test
+  void theEmptyWatchGlassOnTheScaleIsComplete() {
+    weigh();
+    assertTrue(step.isComplete(lab));
+  }
+
+  @Test
+  void itsMassIsRecorded() {
+    weigh();
+    assertEquals(20.0, lab.getRecord().getWatchGlassMassG(), 1e-9);   // B6 uses this
+  }
+
+  @Test
+  void checkingTheStepDoesNotWriteAnything() {
+    scale.place("watch_glass-1");                          // no action recorded yet
+    assertFalse(step.isComplete(lab));
+    assertEquals(0, lab.getRecord().getWatchGlassMassG(), 1e-9);
+  }
+
+  @Test
+  void takingTheGlassOffKeepsItsMass() {
+    weigh();
+    scale.remove();
+    lab.record(Action.move("watch_glass-1", null));
+    assertTrue(step.isComplete(lab));
+    assertEquals(20.0, lab.getRecord().getWatchGlassMassG(), 1e-9);
+  }
+
+  @Test
+  void taredWithTheGlassOnItIsIncomplete() {
+    weigh();
+    scale.tare(lab.getBench());                            // reads 0.000: not its mass
+    lab.record(new Action(ActionKind.USE, "scale-1", null, 0, Operation.TARE, ""));
+    assertFalse(step.isComplete(lab));
+    assertEquals(0, lab.getRecord().getWatchGlassMassG(), 1e-9);
+  }
+
+  @Test
+  void movingThingsAndUsingTheScaleBelongToTheStep() {
+    assertTrue(step.expects(new Action(ActionKind.MOVE, "watch_glass-1", "scale-1", 0, null,
+        "")));
+    assertTrue(step.expects(new Action(ActionKind.USE, "vacuum_tap-1", null, 0,
+        Operation.VACUUM_ON, "")));
+    assertFalse(step.expects(new Action(ActionKind.MIX, "pipette-1", "test_tube-1", 5, null,
+        "")));
+  }
+}
