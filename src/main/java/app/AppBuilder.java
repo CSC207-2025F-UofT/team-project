@@ -1,8 +1,15 @@
+
 package app;
 
 import data_access.FileUserDataAccessObject;
+import data_access.InMemorySpotifyConnectionDataAccessObject;
+import data_access.spotify.SpotifyOAuthService;
 import entity.UserFactory;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.connect_spotify.ConnectSpotifyController;
+import interface_adapter.connect_spotify.ConnectSpotifyPresenter;
+import interface_adapter.disconnect_spotify.DisconnectSpotifyController;
+import interface_adapter.disconnect_spotify.DisconnectSpotifyPresenter;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
@@ -12,6 +19,13 @@ import interface_adapter.logout.LogoutPresenter;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
+import use_case.common.CurrentUserDataAccessInterface;
+import use_case.connect_spotify.ConnectSpotifyInputBoundary;
+import use_case.connect_spotify.ConnectSpotifyInteractor;
+import use_case.connect_spotify.ConnectSpotifyOutputBoundary;
+import use_case.disconnect_spotify.DisconnectSpotifyInputBoundary;
+import use_case.disconnect_spotify.DisconnectSpotifyInteractor;
+import use_case.disconnect_spotify.DisconnectSpotifyOutputBoundary;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
 import use_case.login.LoginOutputBoundary;
@@ -32,15 +46,19 @@ import java.awt.*;
 public class AppBuilder {
     private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
+
     final UserFactory userFactory = new UserFactory();
     final ViewManagerModel viewManagerModel = new ViewManagerModel();
-    ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
+    ViewManager viewManager =
+            new ViewManager(cardPanel, cardLayout, viewManagerModel);
 
-    // set which data access implementation to use, can be any
-    // of the classes from the data_access package
+    // User data access
+    final FileUserDataAccessObject userDataAccessObject =
+            new FileUserDataAccessObject("users.csv", userFactory);
 
-    // DAO version using local file storage
-    final FileUserDataAccessObject userDataAccessObject = new FileUserDataAccessObject("users.csv", userFactory);
+    // Spotify connection data access
+    final InMemorySpotifyConnectionDataAccessObject spotifyConnectionDataAccessObject =
+            new InMemorySpotifyConnectionDataAccessObject();
 
     private SignupView signupView;
     private SignupViewModel signupViewModel;
@@ -75,40 +93,94 @@ public class AppBuilder {
     }
 
     public AppBuilder addSignupUseCase() {
-        final SignupOutputBoundary signupOutputBoundary = new SignupPresenter(viewManagerModel,
-                signupViewModel, loginViewModel);
-        final SignupInputBoundary userSignupInteractor = new SignupInteractor(
-                userDataAccessObject, signupOutputBoundary, userFactory);
+        final SignupOutputBoundary signupOutputBoundary =
+                new SignupPresenter(
+                        viewManagerModel, signupViewModel, loginViewModel);
 
-        SignupController controller = new SignupController(userSignupInteractor);
+        final SignupInputBoundary userSignupInteractor =
+                new SignupInteractor(
+                        userDataAccessObject,
+                        signupOutputBoundary,
+                        userFactory);
+
+        SignupController controller =
+                new SignupController(userSignupInteractor);
+
         signupView.setSignupController(controller);
         return this;
     }
 
     public AppBuilder addLoginUseCase() {
-        final LoginOutputBoundary loginOutputBoundary = new LoginPresenter(viewManagerModel,
-                loggedInViewModel, loginViewModel);
-        final LoginInputBoundary loginInteractor = new LoginInteractor(
-                userDataAccessObject, loginOutputBoundary);
+        final LoginOutputBoundary loginOutputBoundary =
+                new LoginPresenter(
+                        viewManagerModel, loggedInViewModel, loginViewModel);
 
-        LoginController loginController = new LoginController(loginInteractor);
+        final LoginInputBoundary loginInteractor =
+                new LoginInteractor(
+                        userDataAccessObject, loginOutputBoundary);
+
+        LoginController loginController =
+                new LoginController(loginInteractor);
+
         loginView.setLoginController(loginController);
         return this;
     }
 
     /**
      * Adds the Logout Use Case to the application.
+     *
      * @return this builder
      */
     public AppBuilder addLogoutUseCase() {
-        final LogoutOutputBoundary logoutOutputBoundary = new LogoutPresenter(viewManagerModel,
-                loggedInViewModel, loginViewModel);
+        final LogoutOutputBoundary logoutOutputBoundary =
+                new LogoutPresenter(
+                        viewManagerModel, loggedInViewModel, loginViewModel);
 
         final LogoutInputBoundary logoutInteractor =
-                new LogoutInteractor(userDataAccessObject, logoutOutputBoundary);
+                new LogoutInteractor(
+                        userDataAccessObject, logoutOutputBoundary);
 
-        final LogoutController logoutController = new LogoutController(logoutInteractor);
+        final LogoutController logoutController =
+                new LogoutController(logoutInteractor);
+
         loggedInView.setLogoutController(logoutController);
+        return this;
+    }
+
+    public AppBuilder addSpotifyUseCases() {
+
+        // Connect Spotify
+        final ConnectSpotifyOutputBoundary connectPresenter =
+                new ConnectSpotifyPresenter(loggedInViewModel);
+
+        final ConnectSpotifyInputBoundary connectInteractor =
+                new ConnectSpotifyInteractor(
+                        (CurrentUserDataAccessInterface) userDataAccessObject,
+                        spotifyConnectionDataAccessObject,
+                        new SpotifyOAuthService(
+                                System.getenv("SPOTIFY_CLIENT_ID")),
+                        connectPresenter);
+
+        final ConnectSpotifyController connectController =
+                new ConnectSpotifyController(connectInteractor);
+
+        loggedInView.setConnectSpotifyController(connectController);
+
+        // Disconnect Spotify
+        final DisconnectSpotifyOutputBoundary disconnectPresenter =
+                new DisconnectSpotifyPresenter(loggedInViewModel);
+
+        final DisconnectSpotifyInputBoundary disconnectInteractor =
+                new DisconnectSpotifyInteractor(
+                        (CurrentUserDataAccessInterface) userDataAccessObject,
+                        spotifyConnectionDataAccessObject,
+                        disconnectPresenter);
+
+        final DisconnectSpotifyController disconnectController =
+                new DisconnectSpotifyController(disconnectInteractor);
+
+        loggedInView.setDisconnectSpotifyController(disconnectController);
+
         return this;
     }
 
@@ -123,6 +195,4 @@ public class AppBuilder {
 
         return application;
     }
-
-
 }

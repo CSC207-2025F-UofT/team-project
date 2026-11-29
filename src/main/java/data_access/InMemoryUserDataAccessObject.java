@@ -8,15 +8,16 @@ import use_case.signup.SignupUserDataAccessInterface;
 
 import java.util.HashMap;
 import java.util.Map;
-
+import use_case.common.CurrentUserDataAccessInterface;
 /**
  * In-memory implementation of the DAO for storing user data. This implementation does
  * NOT persist data between runs of the program.
  */
 public class InMemoryUserDataAccessObject implements SignupUserDataAccessInterface,
-                                                     LoginUserDataAccessInterface,
-                                                     ChangePasswordUserDataAccessInterface,
-                                                     LogoutUserDataAccessInterface {
+        LoginUserDataAccessInterface,
+        ChangePasswordUserDataAccessInterface,
+        LogoutUserDataAccessInterface,
+        CurrentUserDataAccessInterface {
 
     private final Map<String, User> users = new HashMap<>();
 
@@ -52,5 +53,16 @@ public class InMemoryUserDataAccessObject implements SignupUserDataAccessInterfa
         // Replace the old entry with the new password
         users.put(user.getName(), user);
     }
+    @Override
+    public String getCurrentUserId() {
+        if (currentUsername == null) {
+            return null;
+        }
+
+        User currentUser = users.get(currentUsername);
+
+        return currentUser == null ? null : currentUser.getId();
+    }
+
 
 }
