@@ -6,7 +6,6 @@ public class SubmitGuessInputData {
 
   private final String guess;
   private final Round round;
-//  private final int roundID; TODO: add this later? if we keep track of rounds...
 
   public SubmitGuessInputData(String guess, Round round) {
     this.guess = guess;

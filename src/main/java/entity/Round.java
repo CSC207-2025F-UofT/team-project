@@ -11,7 +11,7 @@ public class Round {
     public static final int MAX_ATTEMPTS = GameRules.MAX_ATTEMPTS;
 
     private final AnswerCity target;
-    private final LinkedHashSet<City> guesses = new LinkedHashSet<City>();
+    private final LinkedHashSet<City> guesses = new LinkedHashSet<>();
     private RoundStatus status = RoundStatus.IN_PROGRESS;
 
     public Round(AnswerCity target) {
@@ -29,7 +29,7 @@ public class Round {
 
     // Accumulate previously guessed cities
     public void addGuess(City city) {
-        if (! this.isOver()) {
+        if (! this.isOver() && guesses.size() < MAX_ATTEMPTS) {
             guesses.add(city);
         }
     }
@@ -42,16 +42,17 @@ public class Round {
         return MAX_ATTEMPTS - guesses.size();
     }
 
+    public int attemptsUsed() { return guesses.size();}
+
     public boolean isOver() {
         return status != RoundStatus.IN_PROGRESS;
     }
 
     public void endRound(boolean win) {
-        if (win) {
-            status = RoundStatus.WON;
-        } else {
-            status = RoundStatus.LOST;
+        if (isOver()) {
+            return;
         }
+        status = win ? RoundStatus.WON : RoundStatus.LOST;
     }
 
     /**
@@ -61,6 +62,4 @@ public class Round {
     public int getZoomStep() {
         return Math.min(guesses.size() + 1, MAX_ATTEMPTS);
     }
-
-    public int attemptsUsed() { return guesses.size();}
 }
