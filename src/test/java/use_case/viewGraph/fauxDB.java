@@ -1,4 +1,4 @@
-package view.TestUserGraphView;
+package use_case.viewGraph;
 
 import entities.CognitiveData;
 import use_case.get_data.get_dataDataAccessInterface;

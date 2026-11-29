@@ -120,49 +120,47 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
 
             GraphGenerator GraphMaker = new GraphGenerator();
 
-            switch(viewGraphViewModel.getState().getType()) {
-                case "bar" :
-                    GraphData dataBar = new GraphData.GraphDataBuilder(GraphData.GraphType.BAR)
-                            .title(state.getTitle())
-                            .xAxisTitle(state.getxTitle())
-                            .yAxisTitle(state.getyTitle())
-                            .yValuesLine(state.getyValues())
-                            .xValuesBar((List<String>)(Object)state.getxValues())
-                            .build();
+            if (viewGraphViewModel.getState().getType().equals("bar")) {
+                GraphData dataBar = new GraphData.GraphDataBuilder(GraphData.GraphType.BAR)
+                        .title(state.getTitle())
+                        .xAxisTitle(state.getxTitle())
+                        .yAxisTitle(state.getyTitle())
+                        .yValuesLine(state.getyValues())
+                        .xValuesBar((List<String>) (Object) state.getxValues())
+                        .build();
 
-                    // construct graph
-                    try {
-                        JFXPanel graphBar = GraphMaker.generateGraph(dataBar);
-                        // show in frame
-                        graphFrame.setContentPane(graphBar);
-                        graphFrame.validate();
-                        graphFrame.setVisible(true);
-                    } catch (IllegalAccessException e) {
-                        testLabel.setText(e.getMessage());
-                    }
+                // construct graph
+                try {
+                    JFXPanel graphBar = GraphMaker.generateGraph(dataBar);
+                    // show in frame
+                    graphFrame.setContentPane(graphBar);
+                    graphFrame.validate();
+                    graphFrame.setVisible(true);
+                } catch (IllegalAccessException e) {
+                    testLabel.setText(e.getMessage());
+                }
+            } else if (viewGraphViewModel.getState().getType().equals("line")) {
+                GraphData dataLine = new GraphData.GraphDataBuilder(GraphData.GraphType.LINE)
+                        .title(state.getTitle())
+                        .xAxisTitle(state.getxTitle())
+                        .yAxisTitle(state.getyTitle())
+                        .yValuesLine(state.getyValues())
+                        .xValuesLine((List<Double>)(Object)state.getxValues())
+                        .build();
 
-                case "line" :
-                    GraphData dataLine = new GraphData.GraphDataBuilder(GraphData.GraphType.LINE)
-                            .title(state.getTitle())
-                            .xAxisTitle(state.getxTitle())
-                            .yAxisTitle(state.getyTitle())
-                            .yValuesLine(state.getyValues())
-                            .xValuesLine((List<Double>)(Object)state.getxValues())
-                            .build();
-
-                    // construct graph
-                    try {
-                        JFXPanel graphLine = GraphMaker.generateGraph(dataLine);
-                        // show in frame
-                        graphFrame.setContentPane(graphLine);
-                        graphFrame.validate();
-                        graphFrame.setVisible(true);
-                    } catch (IllegalAccessException e) {
-                        testLabel.setText(e.getMessage());
-                    }
+                // construct graph
+                try {
+                    JFXPanel graphLine = GraphMaker.generateGraph(dataLine);
+                    // show in frame
+                    graphFrame.setContentPane(graphLine);
+                    graphFrame.validate();
+                    graphFrame.setVisible(true);
+                } catch (IllegalAccessException e) {
+                    testLabel.setText(e.getMessage());
+                }
             }
         }
-    };
+    }
 
     public void actionPerformed(ActionEvent evt){};
 }
