@@ -56,7 +56,7 @@ public class DisplayWindow {
         }));
     }
 
-    private static void runOnEdt(Runnable action) {
+    protected static void runOnEdt(Runnable action) {
         if (SwingUtilities.isEventDispatchThread()) {
             action.run();
             return;
