@@ -29,6 +29,8 @@ public class AddSideQuestView extends JPanel implements PropertyChangeListener {
     private static final int COLUMN_GAP = 12;
     private static final int COLUMN_WIDTH = (CONTENT_WIDTH - 2 * COLUMN_GAP) / 3;
     private static final int FIELD_HEIGHT = 30;
+    private static final int HEADER_HEIGHT = 64;
+    private static final int FORM_HEIGHT = 724;
     private static final int MAX_INTERESTS = 5;
     private static final String[] ACTIVITY_TYPES = {"indoor", "outdoor", "either"};
     private static final Color ERROR_COLOUR = new Color(0xB3, 0x26, 0x1E);
@@ -36,6 +38,7 @@ public class AddSideQuestView extends JPanel implements PropertyChangeListener {
     private static final Color FIELD_BORDER = new Color(0xc9, 0xd6, 0xcb);
 
     private final AddSideQuestController controller;
+    private final JPanel form = new JPanel(null);
     private final JTextArea descriptionArea = new JTextArea();
     private final JComboBox<String> activityTypeBox = new JComboBox<>(ACTIVITY_TYPES);
     private final JTextField budgetField = new JTextField();
@@ -57,42 +60,55 @@ public class AddSideQuestView extends JPanel implements PropertyChangeListener {
         this.controller = controller;
         viewModel.addPropertyChangeListener(this);
 
-        setLayout(null);
+        setLayout(new BorderLayout());
         setBackground(HomePageStyle.PAPER);
         setPreferredSize(new Dimension(HomePageStyle.WIDTH, HomePageStyle.HEIGHT - NavigationBar.BAR_HEIGHT));
-        HomePageStyle.addPageHeader(this, "Add Side Quest");
+        JPanel header = new JPanel(null);
+        header.setBackground(HomePageStyle.PAPER);
+        header.setPreferredSize(new Dimension(HomePageStyle.WIDTH, HEADER_HEIGHT));
+        HomePageStyle.addPageHeader(header, "Add Side Quest");
+        add(header, BorderLayout.NORTH);
 
-        addCaption("What's the quest?", 76, CONTENT_WIDTH);
+        form.setBackground(HomePageStyle.PAPER);
+        form.setPreferredSize(new Dimension(HomePageStyle.WIDTH, FORM_HEIGHT));
+        JScrollPane formScroll = new JScrollPane(form, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        formScroll.setBorder(BorderFactory.createEmptyBorder());
+        formScroll.getViewport().setBackground(HomePageStyle.PAPER);
+        formScroll.getVerticalScrollBar().setUnitIncrement(16);
+        add(formScroll, BorderLayout.CENTER);
+
+        addCaption("What's the quest?", 12, CONTENT_WIDTH);
         descriptionArea.setLineWrap(true);
         descriptionArea.setWrapStyleWord(true);
         descriptionArea.setFont(HomePageStyle.UI_FONT.deriveFont(14f));
         JScrollPane descriptionScroll = new JScrollPane(descriptionArea);
         descriptionScroll.setBorder(BorderFactory.createLineBorder(FIELD_BORDER));
-        descriptionScroll.setBounds(MARGIN, 98, CONTENT_WIDTH, 56);
-        add(descriptionScroll);
+        descriptionScroll.setBounds(MARGIN, 34, CONTENT_WIDTH, 56);
+        form.add(descriptionScroll);
 
-        addCaption("Indoor/outdoor", 162, COLUMN_WIDTH);
-        addCaption("Budget (CAD)", 162, COLUMN_WIDTH).setLocation(columnX(1), 162);
-        addCaption("Time (minutes)", 162, COLUMN_WIDTH).setLocation(columnX(2), 162);
+        addCaption("Indoor/outdoor", 98, COLUMN_WIDTH);
+        addCaption("Budget (CAD)", 98, COLUMN_WIDTH).setLocation(columnX(1), 98);
+        addCaption("Time (minutes)", 98, COLUMN_WIDTH).setLocation(columnX(2), 98);
         activityTypeBox.setFont(HomePageStyle.UI_FONT.deriveFont(13f));
-        activityTypeBox.setBounds(columnX(0), 184, COLUMN_WIDTH, FIELD_HEIGHT);
-        add(activityTypeBox);
-        styleField(budgetField, columnX(1), 184, COLUMN_WIDTH);
-        styleField(expectedTimeField, columnX(2), 184, COLUMN_WIDTH);
+        activityTypeBox.setBounds(columnX(0), 120, COLUMN_WIDTH, FIELD_HEIGHT);
+        form.add(activityTypeBox);
+        styleField(budgetField, columnX(1), 120, COLUMN_WIDTH);
+        styleField(expectedTimeField, columnX(2), 120, COLUMN_WIDTH);
 
-        addCaption("Interests (up to 5, separated by commas)", 222, CONTENT_WIDTH);
-        styleField(interestsField, MARGIN, 244, CONTENT_WIDTH);
+        addCaption("Interests (up to 5, separated by commas)", 158, CONTENT_WIDTH);
+        styleField(interestsField, MARGIN, 180, CONTENT_WIDTH);
         suggestedTagsPanel.setOpaque(false);
-        suggestedTagsPanel.setBounds(MARGIN - 6, 278, CONTENT_WIDTH + 12, 128);
-        add(suggestedTagsPanel);
+        suggestedTagsPanel.setBounds(MARGIN - 6, 214, CONTENT_WIDTH + 12, 128);
+        form.add(suggestedTagsPanel);
 
-        addCaption("Where is it? Click on the map to drop a pin", 410, CONTENT_WIDTH);
+        addCaption("Where is it? Click on the map to drop a pin", 346, CONTENT_WIDTH);
         locationPicker.setBorder(BorderFactory.createLineBorder(FIELD_BORDER));
-        locationPicker.setBounds(MARGIN, 432, CONTENT_WIDTH, 220);
+        locationPicker.setBounds(MARGIN, 368, CONTENT_WIDTH, 220);
         locationPicker.setOnPick(this::showPickedLocation);
-        add(locationPicker);
-        pickedLocationLabel.setBounds(MARGIN, 656, CONTENT_WIDTH, 20);
-        add(pickedLocationLabel);
+        form.add(locationPicker);
+        pickedLocationLabel.setBounds(MARGIN, 592, CONTENT_WIDTH, 20);
+        form.add(pickedLocationLabel);
 
         messageArea.setEditable(false);
         messageArea.setFocusable(false);
@@ -100,14 +116,14 @@ public class AddSideQuestView extends JPanel implements PropertyChangeListener {
         messageArea.setLineWrap(true);
         messageArea.setWrapStyleWord(true);
         messageArea.setFont(HomePageStyle.UI_FONT.deriveFont(13f));
-        messageArea.setBounds(MARGIN, 680, CONTENT_WIDTH, 40);
-        add(messageArea);
+        messageArea.setBounds(MARGIN, 616, CONTENT_WIDTH, 40);
+        form.add(messageArea);
 
         JButton saveButton = HomePageStyle.roundedButton("Save Side Quest", HomePageStyle.GREEN,
                 this::save);
         saveButton.setFont(HomePageStyle.UI_FONT.deriveFont(Font.BOLD, 14f));
-        saveButton.setBounds((HomePageStyle.WIDTH - 180) / 2, 730, 180, 40);
-        add(saveButton);
+        saveButton.setBounds((HomePageStyle.WIDTH - 180) / 2, 666, 180, 40);
+        form.add(saveButton);
     }
 
     /**
@@ -230,7 +246,7 @@ public class AddSideQuestView extends JPanel implements PropertyChangeListener {
         JLabel caption = HomePageStyle.label(text, HomePageStyle.UI_FONT.deriveFont(Font.BOLD, 13f));
         caption.setHorizontalAlignment(SwingConstants.LEFT);
         caption.setBounds(MARGIN, y, width, 20);
-        add(caption);
+        form.add(caption);
         return caption;
     }
 
@@ -239,7 +255,7 @@ public class AddSideQuestView extends JPanel implements PropertyChangeListener {
         field.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(FIELD_BORDER),
                 BorderFactory.createEmptyBorder(0, 8, 0, 8)));
         field.setBounds(x, y, width, FIELD_HEIGHT);
-        add(field);
+        form.add(field);
     }
 
     private static int columnX(int column) {

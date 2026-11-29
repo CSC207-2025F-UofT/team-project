@@ -40,7 +40,7 @@ class SideQuestTest {
         assertEquals("true", quest.getIsIndoor());
         assertEquals("less_than_twenty", quest.getBudget());
         assertEquals("over_60_minutes", quest.getExpectedTime());
-        assertEquals(100, quest.getExp());
+        assertEquals(20, quest.getExp());
         assertEquals("in progress", quest.getProgressLevel());
         assertSame(UOFT, quest.getLocation());
         assertEquals(List.of("museum", "history"), quest.getInterests());

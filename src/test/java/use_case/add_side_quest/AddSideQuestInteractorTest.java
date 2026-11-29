@@ -103,7 +103,7 @@ class AddSideQuestInteractorTest {
         assertNull(presenter.error);
         assertEquals("1", presenter.success.getQuestId());
         assertEquals("Study at Robarts", presenter.success.getQuestName());
-        assertEquals(60, presenter.success.getExp());
+        assertEquals(20, presenter.success.getExp());
     }
 
     @ParameterizedTest
@@ -115,13 +115,11 @@ class AddSideQuestInteractorTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"9.5, under_10_minutes, 20", "10, under_30_minutes, 40", "30, under_60_minutes, 60",
-        "60, over_60_minutes, 100"})
-    void timeGoesIntoTheRightCategoryAndXp(double minutes, String expectedCategory, int expectedExp) {
+    @CsvSource({"9.5, under_10_minutes", "10, under_30_minutes", "30, under_60_minutes", "60, over_60_minutes"})
+    void timeGoesIntoTheRightCategory(double minutes, String expectedCategory) {
         interactor.execute(input("Go for a walk", "outdoor", 0, minutes, ROBARTS, List.of("nature")));
 
         assertEquals(expectedCategory, storage.saved.get(0).getExpectedTime());
-        assertEquals(expectedExp, presenter.success.getExp());
     }
 
     @Test

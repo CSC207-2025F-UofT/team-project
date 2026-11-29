@@ -8,14 +8,19 @@ import com.opencsv.exceptions.CsvException; // readAll() can throw this as well 
 import entity.Location;
 
 import entity.SideQuest;
+import use_case.accept_quest.AcceptQuestSideQuestDataAccessInterface;
 import use_case.add_side_quest.AddSideQuestDataAccessInterface;
+import use_case.complete_quest.CompleteQuestSideQuestDataAccessInterface;
+import use_case.view_dashboard.ViewDashboardSideQuestDataAccessInterface;
 
 import java.io.*;
 import java.nio.file.*;
 import java.util.*;
 
 
-public class SideQuestDataAccessObject implements AddSideQuestDataAccessInterface {
+public class SideQuestDataAccessObject implements AddSideQuestDataAccessInterface,
+        AcceptQuestSideQuestDataAccessInterface, CompleteQuestSideQuestDataAccessInterface,
+        ViewDashboardSideQuestDataAccessInterface {
     private static final int NAME = 0;
     private static final int ID = 1;
     private static final int IS_INDOOR = 2;
@@ -149,6 +154,18 @@ public class SideQuestDataAccessObject implements AddSideQuestDataAccessInterfac
         } catch (CsvException e) {
             throw new RuntimeException("Cannot parse the CSV file.", e);
         }
+    }
+
+    /**
+     * Same thing as getQuestById, just under the name Daniel's accept, complete and dashboard
+     * use cases ask for.
+     *
+     * @param questId the quest's id
+     * @return the quest, or null if there is no quest with that id
+     */
+    @Override
+    public SideQuest getSideQuest(String questId) {
+        return getQuestById(questId);
     }
 
     /**
