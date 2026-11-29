@@ -2,12 +2,12 @@ package app;
 
 import data_access.DefaultUserLocationDataAccess;
 import data_access.FileQuestLocationDataAccess;
-import data_access.InMemorySideQuestDataAccessObject;
 import data_access.InMemoryUserQuestDataAccessObject;
 import data_access.JournalEntryStorage;
 import data_access.LanguageToolJournalSpellingGateway;
 import data_access.SideQuestDataAccessObject;
 import entity.SearchArea;
+import entity.UserQuest;
 import interface_adapter.accept_quest.AcceptQuestController;
 import interface_adapter.accept_quest.AcceptQuestPresenter;
 import interface_adapter.accept_quest.AcceptQuestViewModel;
@@ -23,6 +23,8 @@ import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
@@ -61,14 +63,10 @@ public class AppBuilder {
     private static final int BACK_BUTTON_X = 17;
     private static final int BACK_BUTTON_Y = 22;
 
-    // One CSV storage shared by Add Side Quest and the Map, so a quest added on one
-    // page shows up as a pin the next time the Map page opens.
+    // Add Side Quest, the Map, and the Journal share the same quest catalog.
     private final SideQuestDataAccessObject sideQuestDataAccess = new SideQuestDataAccessObject(SIDE_QUEST_CSV);
     private final QuestLocationDataAccessInterface questDataAccess =
             new FileQuestLocationDataAccess(sideQuestDataAccess);
-    // The Journal still lists these sample quests (its owner decides when to switch).
-    private final InMemorySideQuestDataAccessObject sampleQuests =
-            InMemorySideQuestDataAccessObject.withSampleQuests();
     // Users' quest progress (Daniel's storage), shared by every page that starts quests.
     private final InMemoryUserQuestDataAccessObject userQuestDataAccess =
             new InMemoryUserQuestDataAccessObject();
@@ -141,7 +139,10 @@ public class AppBuilder {
         Path directory = Path.of(System.getProperty("user.home"), ".linkedout", "journal");
         JournalEntryInteractor interactor = new JournalEntryInteractor(
                 new JournalEntryStorage(directory), new LanguageToolJournalSpellingGateway());
-        return new JournalPanel(sampleQuests::getAllQuests, new JournalEntryController(interactor), goBack);
+        return new JournalPanel(sideQuestDataAccess::getAllQuests, quest -> {
+            UserQuest progress = userQuestDataAccess.getUserQuest(GUEST_USERNAME, quest.getId());
+            return progress == null ? quest.getProgressLevel() : progress.getStatus().name().replace('_', ' ');
+        }, new JournalEntryController(interactor), goBack);
     }
 
     private JPanel buildHomePages() {
@@ -164,7 +165,12 @@ public class AppBuilder {
         };
         if (journalEnabled) {
             JournalPanel journal = createJournal(showHome);
-            journal.showJournal();
+            journal.addComponentListener(new ComponentAdapter() {
+                @Override
+                public void componentShown(ComponentEvent event) {
+                    journal.showJournal();
+                }
+            });
             pages.add(journal, Tab.JOURNAL.name());
         } else {
             pages.add(unavailablePage("Journal", showHome), Tab.JOURNAL.name());
