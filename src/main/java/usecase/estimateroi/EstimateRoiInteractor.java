@@ -1,6 +1,8 @@
 package usecase.estimateroi;
 
 import java.util.List;
+import usecase.shared.roi.RoiCalculator;
+import usecase.shared.roi.RoiEstimate;
 
 /**
  * The interactor for the Estimate ROI use case. It buys as many whole shares as the amount allows
@@ -59,21 +61,16 @@ public class EstimateRoiInteractor implements EstimateRoiInputBoundary {
     }
 
     // Only whole shares can be bought, as in the Set Risk Profile use case.
-    final int shares = (int) (amount / currentPrice);
-    if (shares < 1) {
+    final RoiEstimate estimate =
+            RoiCalculator.estimate(amount, oldPrice, currentPrice, historyLength);
+    if (estimate.getShares() < 1) {
       presenter.prepareFailView(String.format(
               "Amount must be at least the price of one share ($%.2f).", currentPrice));
       return;
     }
 
-    // Average yearly growth rate over the history (compound annual growth rate).
-    final double annualReturn = Math.pow(currentPrice / oldPrice, 1.0 / historyLength) - 1;
-
-    // Only the shares grow; any leftover cash stays the same.
-    final double profit = shares * currentPrice * annualReturn;
-    final double estimatedValue = amount + profit;
-
-    presenter.prepareSuccessView(new EstimateRoiOutputData(shares, currentPrice,
-            estimatedValue, profit, profit / amount * 100, historyLength));
+    presenter.prepareSuccessView(new EstimateRoiOutputData(estimate.getShares(),
+            estimate.getSharePrice(), estimate.getEstimatedValue(), estimate.getProfit(),
+            estimate.getPercentageReturn(), historyLength));
   }
 }

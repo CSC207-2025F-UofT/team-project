@@ -29,6 +29,7 @@ public class EstimateRoiView extends JPanel {
   private final JButton estimateButton = new JButton("Estimate");
   private final JLabel resultLabel = new JLabel(" ");
   private String ticker;
+  private double lastAmount;
 
   /**
    * Creates the Estimate ROI view and connects it to its view model and controller.
@@ -78,6 +79,24 @@ public class EstimateRoiView extends JPanel {
     viewModel.clear();
   }
 
+  /**
+   * Returns the stock that estimates are currently made for.
+   *
+   * @return The ticker of the stock being viewed, or null if none is selected
+   */
+  public String getTicker() {
+    return ticker;
+  }
+
+  /**
+   * Returns the amount used in the most recent estimate request.
+   *
+   * @return The amount of the last estimate
+   */
+  public double getLastAmount() {
+    return lastAmount;
+  }
+
   private void requestEstimate() {
     double parsedAmount;
     try {
@@ -87,6 +106,7 @@ public class EstimateRoiView extends JPanel {
       parsedAmount = -1;
     }
     final double amount = parsedAmount;
+    lastAmount = amount;
     final int historyYears = (Integer) historyBox.getSelectedItem();
     final String selectedTicker = ticker;
 

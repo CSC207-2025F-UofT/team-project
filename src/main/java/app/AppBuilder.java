@@ -2,12 +2,16 @@ package app;
 
 import dataaccess.ApiStockDataAccessObject;
 import dataaccess.CachedStockHistoryDataAccessObject;
+import dataaccess.CompareTwoStocksDataAccessObject;
 import dataaccess.EstimateRoiDataAccessObject;
 import dataaccess.FileRiskProfileSettingsDataAccessObject;
 import dataaccess.FileWatchlistDataAccessObject;
 import interfaceadapter.addtowatchlist.AddToWatchlistController;
 import interfaceadapter.addtowatchlist.AddToWatchlistPresenter;
 import interfaceadapter.addtowatchlist.AddToWatchlistViewModel;
+import interfaceadapter.comparetwostocks.CompareTwoStocksController;
+import interfaceadapter.comparetwostocks.CompareTwoStocksPresenter;
+import interfaceadapter.comparetwostocks.CompareTwoStocksViewModel;
 import interfaceadapter.estimateroi.EstimateRoiController;
 import interfaceadapter.estimateroi.EstimateRoiPresenter;
 import interfaceadapter.estimateroi.EstimateRoiViewModel;
@@ -26,8 +30,11 @@ import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import usecase.addtowatchlist.AddToWatchlistInputBoundary;
 import usecase.addtowatchlist.AddToWatchlistInteractor;
+import usecase.comparetwostocks.CompareTwoStocksInputBoundary;
+import usecase.comparetwostocks.CompareTwoStocksInteractor;
 import usecase.estimateroi.EstimateRoiInputBoundary;
 import usecase.estimateroi.EstimateRoiInteractor;
+import usecase.estimateroi.EstimateRoiOutputData;
 import usecase.setriskprofile.SetRiskProfileInputBoundary;
 import usecase.setriskprofile.SetRiskProfileInteractor;
 import usecase.shared.projection.TargetGainSellStrategy;
@@ -35,6 +42,7 @@ import usecase.viewstockinfo.ViewStockInfoInputBoundary;
 import usecase.viewstockinfo.ViewStockInfoInteractor;
 import usecase.viewstockinfo.ViewStockInfoOutputData;
 import view.AddToWatchlistView;
+import view.CompareTwoStocksView;
 import view.EstimateRoiView;
 import view.SetRiskProfileView;
 import view.ViewStockInfoView;
@@ -125,12 +133,14 @@ public class AppBuilder {
             new CachedStockHistoryDataAccessObject(stockDataAccessObject),
             watchlistDataAccessObject, presenter);
     ViewStockInfoController controller = new ViewStockInfoController(interactor);
-    ViewStockInfoView view = new ViewStockInfoView(viewModel, controller);
+    final ViewStockInfoView view = new ViewStockInfoView(viewModel, controller);
 
     // Estimate ROI (Use Case 4)
     EstimateRoiViewModel roiViewModel = new EstimateRoiViewModel();
+    EstimateRoiDataAccessObject roiDataAccessObject =
+            new EstimateRoiDataAccessObject(stockDataAccessObject);
     EstimateRoiInputBoundary roiInteractor = new EstimateRoiInteractor(
-            new EstimateRoiDataAccessObject(stockDataAccessObject),
+            roiDataAccessObject,
             new EstimateRoiPresenter(roiViewModel));
     EstimateRoiView roiView = new EstimateRoiView(roiViewModel,
             new EstimateRoiController(roiInteractor));
@@ -144,10 +154,33 @@ public class AppBuilder {
       }
     });
 
+    // Compare Two Stocks (Use Case 5)
+    CompareTwoStocksViewModel compareViewModel = new CompareTwoStocksViewModel();
+    CompareTwoStocksInputBoundary compareInteractor = new CompareTwoStocksInteractor(
+            new CompareTwoStocksDataAccessObject(roiDataAccessObject, watchlistDataAccessObject),
+            new CompareTwoStocksPresenter(compareViewModel));
+    CompareTwoStocksView compareView = new CompareTwoStocksView(compareViewModel,
+            new CompareTwoStocksController(compareInteractor));
+
+    // Comparing is possible once there is an estimate, using the same amount and history length.
+    roiViewModel.addPropertyChangeListener(evt -> SwingUtilities.invokeLater(() -> {
+      EstimateRoiOutputData estimate = roiViewModel.getState().getResult();
+      if (estimate == null) {
+        compareView.setParameters(roiView.getTicker(), null, null);
+      } else {
+        compareView.setParameters(roiView.getTicker(), roiView.getLastAmount(),
+                estimate.getHistoryLength());
+      }
+    }));
+
+    JPanel bottom = new JPanel(new BorderLayout());
+    bottom.add(roiView, BorderLayout.NORTH);
+    bottom.add(compareView, BorderLayout.CENTER);
+
     // Put the Stock Info view and the ROI panel together in one tab
     JPanel stockTab = new JPanel(new BorderLayout());
     stockTab.add(view, BorderLayout.CENTER);
-    stockTab.add(roiView, BorderLayout.SOUTH);
+    stockTab.add(bottom, BorderLayout.SOUTH);
 
     tabs.addChangeListener(event -> {
       if (tabs.getSelectedComponent() == stockTab) {
