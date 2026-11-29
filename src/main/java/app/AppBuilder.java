@@ -43,6 +43,12 @@ import interface_adapter.account_settings.ChangeUsernamePresenter;
 import use_case.change_username.ChangeUsernameInputBoundary;
 import use_case.change_username.ChangeUsernameInteractor;
 import use_case.change_username.ChangeUsernameOutputBoundary;
+import data_access.FilePassportDataAccessObject;
+import interface_adapter.account_settings.DeleteAccountController;
+import interface_adapter.account_settings.DeleteAccountPresenter;
+import use_case.delete_account.DeleteAccountInputBoundary;
+import use_case.delete_account.DeleteAccountInteractor;
+import use_case.delete_account.DeleteAccountOutputBoundary;
 
 import javax.swing.*;
 import java.awt.*;
@@ -52,7 +58,7 @@ import java.awt.*;
  * https://github.com/annie-yts/ca-login
  * Changes: uses entities.UserFactory; LoggedIn view replaced by ProfileView;
  * users saved to data/users.json;
- * Account Settings screen with change username and change password;
+ * Account Settings screen with change username, change password, and delete account;
  * opens on the Log In screen; margin around every screen; Home screen after log in.
  */
 
@@ -69,6 +75,9 @@ public class AppBuilder {
     // DAO version using local file storage
     final FileUserDataAccessObject userDataAccessObject =
             new FileUserDataAccessObject("data/users.json", userFactory);
+    // DAO for passports, one JSON file per user
+    final FilePassportDataAccessObject passportDataAccessObject =
+            new FilePassportDataAccessObject("data/passports");
 
     private SignupView signupView;
     private SignupViewModel signupViewModel;
@@ -192,6 +201,24 @@ public class AppBuilder {
         final ChangePasswordController changePasswordController =
                 new ChangePasswordController(changePasswordInteractor);
         accountSettingsView.setChangePasswordController(changePasswordController);
+        return this;
+    }
+
+    /**
+     * Adds the Delete Account Use Case to the application.
+     * @return this builder
+     */
+    public AppBuilder addDeleteAccountUseCase() {
+        final DeleteAccountOutputBoundary deleteAccountOutputBoundary =
+                new DeleteAccountPresenter(viewManagerModel, homeViewModel,
+                        profileViewModel, accountSettingsViewModel, loginViewModel);
+        final DeleteAccountInputBoundary deleteAccountInteractor =
+                new DeleteAccountInteractor(userDataAccessObject, passportDataAccessObject,
+                        deleteAccountOutputBoundary);
+
+        final DeleteAccountController deleteAccountController =
+                new DeleteAccountController(deleteAccountInteractor);
+        accountSettingsView.setDeleteAccountController(deleteAccountController);
         return this;
     }
 
