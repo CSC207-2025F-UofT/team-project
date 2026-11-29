@@ -3,9 +3,10 @@ package entity;
 import java.util.List;
 
 /**
- * Weighing something on the scale and writing the result into the lab's record: the empty
- * watch glass in B5 (so B6 can work out the % recovery). Done once the scale reads a mass in
- * the range; that reading is what gets recorded. A4 and B6 can reuse it with START / FINAL.
+ * Weighing something on the scale and writing the result into the lab's record: the unknown
+ * scooped into the tube on the tared scale in A4, and the empty watch glass in B5 (so B6 can
+ * work out the % recovery). Done once the scale reads a mass in the range; that reading is
+ * what gets recorded. B6 can reuse it with FINAL.
  */
 public class WeighStep extends LabStep {
   private final RecordField field;
@@ -40,9 +41,10 @@ public class WeighStep extends LabStep {
 
   @Override
   public boolean expects(Action action) {
-    // taking things out, moving them onto the scale, and using an item (Tare, the vacuum tap)
+    // taking things out, moving them onto the scale, using an item (Tare, the vacuum tap) and
+    // scooping the unknown into the tube (A4)
     return action.getKind() == ActionKind.SPAWN || action.getKind() == ActionKind.MOVE
-        || action.getKind() == ActionKind.USE;
+        || action.getKind() == ActionKind.USE || action.getKind() == ActionKind.MOVE_LIQUID;
   }
 
   // Helper Function

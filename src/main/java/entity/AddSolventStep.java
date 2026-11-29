@@ -5,7 +5,8 @@ import java.util.List;
 /**
  * Adding a set amount of a solvent (water or ether) to a container: e.g. B4's 2-3 drops of
  * cold ether (0.10-0.15 mL), which run through the funnel into the filtration flask. Done once
- * the container holds an amount in that range. A3, A5 and A9 reuse it with their own amounts.
+ * a container of that kind holds an amount in that range (any one: A3 has two cylinders, one
+ * for water and one for ether). A3, A5 and A9 reuse it with their own amounts.
  */
 public class AddSolventStep extends LabStep {
   // Allows for rounding in poured volumes (3 drops = 0.15000000000000002 mL).
@@ -35,7 +36,9 @@ public class AddSolventStep extends LabStep {
     for (LabItem item : lab.getBench().getItems()) {
       if (item.getType() == targetType) {
         double amount = layerVolume(((Vessel) item).getMixture());
-        return amount >= ml.getLo() - TOLERANCE && amount <= ml.getHi() + TOLERANCE;
+        if (amount >= ml.getLo() - TOLERANCE && amount <= ml.getHi() + TOLERANCE) {
+          return true;
+        }
       }
     }
     return false;
