@@ -27,5 +27,6 @@ public class SignupInteractor implements SignupInputBoundary{
 
     User newAccount = new User(inputData.getUsername(), inputData.getPassword());
     userDataAccess.save(newAccount);
+    presenter.prepareSuccessView(new SignupOutputData(newAccount.getUsername()));
   }
 }
