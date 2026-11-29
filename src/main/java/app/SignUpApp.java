@@ -7,7 +7,6 @@ import interface_adapter.signup.SignUpPresenter;
 import interface_adapter.signup.SignUpViewModel;
 import use_case.signup.SignUpInteractor;
 import view.SignUpView;
-import javax.swing.SwingUtilities;
 
 public class SignUpApp {
     public static void open() {

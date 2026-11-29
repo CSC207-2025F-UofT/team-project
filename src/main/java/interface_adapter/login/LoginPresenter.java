@@ -4,7 +4,7 @@ import use_case.login.LoginOutputBoudary;
 import use_case.login.LoginOutputData;
 
 public class LoginPresenter implements LoginOutputBoudary {
-    private LoginViewModel viewModel;
+    private final LoginViewModel viewModel;
 
     public LoginPresenter(LoginViewModel viewModel){
         this.viewModel = viewModel;
