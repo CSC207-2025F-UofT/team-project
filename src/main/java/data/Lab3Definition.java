@@ -3,6 +3,7 @@ package data;
 import entity.Action;
 import entity.ActionKind;
 import entity.AddReagentStep;
+import entity.AddSolventStep;
 import entity.AmountRule;
 import entity.Bench;
 import entity.BuchnerFunnel;
@@ -27,6 +28,7 @@ import entity.MultiPartStep;
 import entity.Operation;
 import entity.OrderRule;
 import entity.PrecipitateStep;
+import entity.Range;
 import entity.SeparateLayersStep;
 import entity.Substances;
 import entity.TareRule;
@@ -152,9 +154,18 @@ public final class Lab3Definition {
         "Filter the solid onto the funnel and rinse it twice with 1 mL of cold water.",
         "Tip the test tube onto the funnel, then rinse it out twice with 1 mL of cold water.",
         List.of("pipette"), 2));
-    steps.add(step(steps, "B4 Ether rinse",
+    // B4: 2-3 drops (0.10-0.15 mL) of cold ether onto the solid from a new pipette. They run
+    // through the funnel into the filtration flask, so that's where they're measured. Cold =
+    // the ether cylinder was in the ice bath (B2).
+    steps.add(new MultiPartStep(steps.size(), "B4 Ether rinse",
         "Rinse the solid with 2-3 drops of cold ether from a new pipette.",
-        List.of("pipette"), List.of("pipette", "pipette", "pipette")));
+        "Draw a little cold ether into a new pipette, then drop 2-3 drops onto the solid. "
+            + "Too many? Undo and try again.",
+        List.of("pipette"), false,
+        List.of(new AddSolventStep(ItemType.FILTRATION_FLASK, Substances.ETHER,
+                new Range(0.10, 0.15)),
+            new CheckStep(steps.size(), "", "", "", List.of(), false,
+                Lab3Definition::cylindersCold, Lab3Definition::isDrawAction))));
     steps.add(step(steps, "B5 Dry the solid",
         "Dry the solid under vacuum for 10 minutes and weigh the empty watch glass.",
         List.of("vacuum_tap", "watch_glass"), List.of("vacuum_tap", "watch_glass")));
@@ -200,6 +211,12 @@ public final class Lab3Definition {
     return isBenchAction(action) || action.getKind() == ActionKind.USE;
   }
 
+  // B4 Helper
+  // taking items out, moving them, and drawing the cold ether up into the pipette.
+  private static boolean isDrawAction(Action action) {
+    return isBenchAction(action) || action.getKind() == ActionKind.ADD;
+  }
+
   // B1 Helper
   // the test tube has been stirred 5 times and the drug has come out as a solid (so the
   // stirring happened after the HCl).
@@ -217,7 +234,7 @@ public final class Lab3Definition {
     return false;
   }
 
-  // B2 Helper
+  // B2 and B4 Helper
   // both cylinders (water and ether, from A3) have been in the ice bath.
   private static boolean cylindersCold(Lab lab) {
     int cold = 0;

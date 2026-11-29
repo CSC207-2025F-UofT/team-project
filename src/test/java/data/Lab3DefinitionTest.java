@@ -389,4 +389,77 @@ class Lab3DefinitionTest {
     assertFalse(b7.expects(new Action(ActionKind.USE, "tap-1", null, 0, Operation.VACUUM_ON,
         "")));
   }
+
+  // ----- B4: 2-3 drops of cold ether onto the solid -----
+
+  private static final int B4 = 12;
+
+  /** B4's bench: the flask with B3's filtrate, and both cylinders cold from B2. */
+  private static Lab atB4(Vessel flask) {
+    Lab lab = new Lab(List.of(Lab3Definition.steps().get(B4)), new Bench(),
+        new UnknownSample('A', ApiType.ASPIRIN));
+    lab.getBench().addItem(flask, new Vec2(0, 0));
+    flask.getMixture().add(Substances.WATER, 5);                  // B3's filtrate and rinses
+    for (String id : List.of("cylinder-1", "cylinder-2")) {
+      Vessel cylinder = new Vessel(id, ItemType.GRADUATED_CYLINDER, new Vec2(0, 0), 10, 25);
+      cylinder.makeCold();                                        // B2: in the ice bath
+      lab.getBench().addItem(cylinder, new Vec2(0, 0));
+    }
+    return lab;
+  }
+
+  private static Vessel flask() {
+    return new FiltrationFlask("flask-1", new Vec2(0, 0), 250, 150);
+  }
+
+  /** Drops of ether through the funnel (what TransferContents does with the pipette). */
+  private static void etherDrops(Vessel flask, int drops) {
+    flask.getMixture().add(Substances.ETHER, drops * StockBottle.DROP_ML);
+  }
+
+  @Test
+  void b4IsNotDoneWithoutEther() {
+    assertEquals(StepStatus.INCOMPLETE, atB4(flask()).status());
+  }
+
+  @Test
+  void b4IsDoneWithTwoOrThreeDrops() {
+    Vessel flask = flask();
+    Lab lab = atB4(flask);
+    etherDrops(flask, 2);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    etherDrops(flask, 1);                                         // 3 drops
+    assertEquals(StepStatus.COMPLETE, lab.status());
+  }
+
+  @Test
+  void b4IsNotDoneWithOneDropOrFour() {
+    Vessel flask = flask();
+    Lab lab = atB4(flask);
+    etherDrops(flask, 1);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+    etherDrops(flask, 3);                                         // 4 drops: too many
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void b4NeedsTheEtherCold() {
+    Vessel flask = flask();
+    Lab lab = new Lab(List.of(Lab3Definition.steps().get(B4)), new Bench(),
+        new UnknownSample('A', ApiType.ASPIRIN));
+    lab.getBench().addItem(flask, new Vec2(0, 0));                // no cold cylinders
+    etherDrops(flask, 3);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void drawingAndDroppingEtherBelongToB4() {
+    LabStep b4 = Lab3Definition.steps().get(B4);
+    assertTrue(b4.expects(new Action(ActionKind.ADD, "ether_bottle-1", "pipette-1", 1, null,
+        "")));
+    assertTrue(b4.expects(new Action(ActionKind.MOVE_LIQUID, "pipette-1", "funnel-1", 0.15,
+        null, "")));
+    assertFalse(b4.expects(new Action(ActionKind.MIX, "pipette-1", "test_tube-1", 5, null,
+        "")));
+  }
 }
