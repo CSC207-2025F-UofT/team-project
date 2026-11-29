@@ -36,19 +36,7 @@ public class MonitoringInteractor implements MonitoringInputBoundary {
 
         LocalDate today = LocalDate.now();
 
-        Comparator<StudentTask> sortByDeadlineThenTitle =
-                new Comparator<StudentTask>() {
-                    @Override
-                    public int compare(StudentTask first, StudentTask second) {
-                        int deadlineComparison = first.getDeadline().compareTo(second.getDeadline());
-
-                        if (deadlineComparison != 0) {
-                            return deadlineComparison;
-                        }
-
-                        return first.getTitle().compareToIgnoreCase(second.getTitle());
-                    }
-                };
+        Comparator<StudentTask> sortByDeadlineThenTitle = new SortingByDueDateStrategy();
 
         StudentTaskCompletionClassification studentTaskCompletionClassification =
             new StudentTaskCompletionClassification(tasks);
