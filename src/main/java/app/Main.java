@@ -10,6 +10,7 @@ public class Main {
                 .addLoadQuestionUseCase()
                 .addGameSummaryView()
                 .addQuestionInputUseCase()
+                .addLogInputUseCase()
                 .addCreateTeamView()
                 .addStartGameUseCase()
                 .addMainMenuView()

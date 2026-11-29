@@ -9,6 +9,7 @@ import use_case.load_question.LoadQuestionInteractor;
 import use_case.load_question.LoadQuestionOutputBoundary;
 import use_case.log_input.LogInputInputBoundary;
 import use_case.log_input.LogInputInteractor;
+import use_case.log_input.LogInputOutputBoundary;
 import use_case.question_input.QuestionInputInputBoundary;
 import use_case.question_input.QuestionInputInteractor;
 import use_case.question_input.QuestionInputOutputBoundary;
@@ -109,7 +110,17 @@ public class AppBuilder {
       
         return this;
     }
-  
+
+    public AppBuilder addLogInputUseCase() {
+        final LogInputOutputBoundary logInputOutputBoundary = new LogInputPresenter();
+        final LogInputInputBoundary logInputInteractor = new LogInputInteractor(dataAccessObject, logInputOutputBoundary);
+
+        LogInputController logInputController = new LogInputController(logInputInteractor);
+        gameRunningView.setLogInputController(logInputController);
+
+        return this;
+    }
+
     public AppBuilder addStartGameUseCase() {
         final StartGameOutputBoundary startGameOutputBoundary = new StartGamePresenter(viewManagerModel, createTeamViewModel, gameRunningViewModel);
         final StartGameInputBoundary startGameInteractor = new StartGameInteractor(dataAccessObject, startGameOutputBoundary);

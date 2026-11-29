@@ -69,8 +69,15 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         submitAnswerButton.addActionListener(
                 evt -> {
                     this.questionInputController.execute(this.answerInput.getText());
-                    if (this.gameRunningViewModel.getState().getQuestionInputError() == null) {
-                        //TODO this.logInputController.execute();
+                    GameRunningState state = gameRunningViewModel.getState();
+
+                    if (state.getQuestionInputError() == null) {
+                        String teamName = state.getActiveTeam();
+                        String question = state.getQuestionText();
+                        String guess = state.getGuess();
+                        boolean correct = state.isCorrect();
+                        int pointsAwarded = state.getPointsAwarded();
+                        this.logInputController.execute(teamName, question, guess, correct, pointsAwarded);
                     }
                 }
         );

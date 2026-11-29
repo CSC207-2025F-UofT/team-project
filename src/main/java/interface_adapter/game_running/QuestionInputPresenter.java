@@ -19,7 +19,20 @@ public class QuestionInputPresenter implements QuestionInputOutputBoundary {
      */
     public void prepareSuccessView(QuestionInputOutputData outputData) {
         // This is so that the views null check in GameRunningView actually gets logged and stops invalid guesses
-        gameRunningViewModel.getState().setQuestionInputError(null);
+        final GameRunningState state = gameRunningViewModel.getState();
+        state.setQuestionInputError(null);
+        String teamName = outputData.getTeamName();
+        String question =  outputData.getQuestionText();
+        String guess = outputData.getGuess();
+        boolean correct = outputData.getCorrectAnswer();
+        int pointsAwarded = outputData.getPointsAwarded();
+
+        state.setPointsAwarded(pointsAwarded);
+        state.setActiveTeam(teamName);
+        state.setCorrect(correct);
+        state.setGuess(guess);
+        state.setQuestionText(question);
+
         System.out.println("suck");
     }
 
