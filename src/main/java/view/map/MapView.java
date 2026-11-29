@@ -4,6 +4,7 @@ import interface_adapter.map.MapController;
 import interface_adapter.map.MapViewModel;
 import interface_adapter.map.SelectedLocation;
 import interface_adapter.map.TripOption;
+import interface_adapter.map.WaypointData;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Point;
@@ -138,7 +139,11 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
     }
 
     private void onWaypointClicked(PhotoLocationWaypoint waypoint) {
-        controller.selectWaypoint(waypoint);
+        controller.selectWaypoint(new WaypointData(waypoint.getColor(),
+                waypoint.getTripId(),
+                waypoint.getPhotoId(),
+                waypoint.getPosition().getLatitude(),
+                waypoint.getPosition().getLongitude()));
     }
 
     private void configureMap(){

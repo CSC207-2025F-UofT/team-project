@@ -1,11 +1,10 @@
 package interface_adapter.map;
 
 import java.awt.Color;
-
 import java.util.ArrayList;
 import java.util.List;
-import use_case.map.output_data.LocationDetailsOutputData;
 import use_case.map.MapOutputBoundary;
+import use_case.map.output_data.LocationDetailsOutputData;
 import use_case.map.output_data.MapOutputData;
 import use_case.map.output_data.TripOptionsOutputData;
 import use_case.map.output_data.TripPoint;
