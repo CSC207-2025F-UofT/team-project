@@ -59,6 +59,7 @@ class AppBuilderTest {
             .addRealizedGainsView()
             .addSignupUseCase()
             .addLoginUseCase()
+            .addBuyUseCase()
             .addLogoutUseCase();
   }
 
@@ -132,6 +133,34 @@ class AppBuilderTest {
     assertTrue(hasLabel(card(ViewNames.DASHBOARD), "alice"));
   }
 
+  @Test
+  void signUpThenBuy_throughTheTradeTicket_showsTheFilledOrder() throws Exception {
+    builder.showFirstScreen();
+
+    // Sign up, which logs the new user in with $100,000.00
+    List<JTextField> usernames = textFields(card(ViewNames.LOGIN));
+    List<JPasswordField> passwords = all(card(ViewNames.LOGIN), JPasswordField.class);
+    onSwingThread(() -> {
+      usernames.get(1).setText("bob");
+      passwords.get(1).setText(PASSWORD);
+      passwords.get(2).setText(PASSWORD);
+      button(card(ViewNames.LOGIN), "Create account").doClick();
+    });
+    waitForScreen(ViewNames.DASHBOARD);
+
+    // Open the ticket and buy 2 AAPL
+    onSwingThread(() -> navigateTo(ViewNames.TRADE_TICKET));
+    List<JTextField> ticketFields = textFields(card(ViewNames.TRADE_TICKET));
+    onSwingThread(() -> {
+      ticketFields.get(0).setText("AAPL");
+      ticketFields.get(1).setText("2");
+      button(card(ViewNames.TRADE_TICKET), "Buy").doClick();
+    });
+
+    // The success screen replaces the form
+    waitForLabelStartingWith(card(ViewNames.TRADE_TICKET), "Bought 2 AAPL");
+  }
+
   // ---- Helpers ----
 
   private void navigateTo(String viewName) {
@@ -171,6 +200,19 @@ class AppBuilderTest {
       Thread.sleep(20);
     }
     fail("'" + text + "' never appeared");
+  }
+
+  /** Waits for a background attempt to show a message that starts with some text. */
+  private static void waitForLabelStartingWith(Component root, String prefix) throws Exception {
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+    while (System.nanoTime() < deadline) {
+      flushSwingThread();
+      if (all(root, JLabel.class).stream().anyMatch(l -> l.getText().startsWith(prefix))) {
+        return;
+      }
+      Thread.sleep(20);
+    }
+    fail("no label starting with '" + prefix + "' appeared");
   }
 
   /** Waits for a form's button to come back after its background attempt finishes. */

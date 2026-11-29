@@ -2,6 +2,8 @@ package dataaccess;
 
 import entity.Account;
 import entity.JournalEntry;
+import entity.Order;
+import entity.Trade;
 import entity.User;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -10,19 +12,27 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import usecase.buy.BuyDataAccessInterface;
+import usecase.buy.DuplicateOrderException;
 import usecase.login.LoginUserDataAccessInterface;
 import usecase.signup.SignupUserDataAccessInterface;
 
 /**
- * Keeps users, their accounts and their journal entries in memory, so nothing is saved after
- * the app closes. Used until the SQLite version arrives in SCRUM-36, and in tests, where it
- * needs no files.
+ * Keeps users, their accounts, their journal entries, their orders and their trades in
+ * memory, so nothing is saved after the app closes. Used until the SQLite version arrives in
+ * SCRUM-36, and in tests, where it needs no files.
  *
  * <p>Users are stored under their lowercase username, so "Alice" and "alice" count as the
  * same name.
+ *
+ * <p>Every public method is {@code synchronized}, so only one runs at a time. Use cases run
+ * in the background, and without this two of them could read and change the maps at the
+ * same moment; for example, two buys with the same order id could both pass the duplicate
+ * check.
  */
 public class InMemoryUserDataAccessObject
-    implements SignupUserDataAccessInterface, LoginUserDataAccessInterface {
+    implements SignupUserDataAccessInterface, LoginUserDataAccessInterface,
+        BuyDataAccessInterface {
 
   /** Every saved user, keyed by lowercase username. */
   private final Map<String, User> usersByUsername = new HashMap<>();
@@ -33,6 +43,12 @@ public class InMemoryUserDataAccessObject
   /** Every journal entry, in the order it was saved. */
   private final List<JournalEntry> entries = new ArrayList<>();
 
+  /** Every saved order, filled or rejected, keyed by order id. */
+  private final Map<String, Order> ordersById = new HashMap<>();
+
+  /** Every trade, in the order it was saved. */
+  private final List<Trade> trades = new ArrayList<>();
+
   /**
    * Returns whether a user with this username already exists, ignoring case.
    *
@@ -40,7 +56,7 @@ public class InMemoryUserDataAccessObject
    * @return true if the username is taken
    */
   @Override
-  public boolean existsByUsername(String username) {
+  public synchronized boolean existsByUsername(String username) {
     return usersByUsername.containsKey(key(username));
   }
 
@@ -55,7 +71,7 @@ public class InMemoryUserDataAccessObject
    *     exists; nothing is saved
    */
   @Override
-  public void saveNewUser(User user, Account account, JournalEntry openingDeposit) {
+  public synchronized void saveNewUser(User user, Account account, JournalEntry openingDeposit) {
     Objects.requireNonNull(user, "user");
     Objects.requireNonNull(account, "account");
     Objects.requireNonNull(openingDeposit, "openingDeposit");
@@ -76,8 +92,98 @@ public class InMemoryUserDataAccessObject
    * @return the user, or an empty {@code Optional} if nobody has that username
    */
   @Override
-  public Optional<User> findByUsername(String username) {
+  public synchronized Optional<User> findByUsername(String username) {
     return Optional.ofNullable(usersByUsername.get(key(username)));
+  }
+
+  /**
+   * Checks whether an order with this id was already saved, filled or rejected.
+   *
+   * @param orderId the order id to look for
+   * @return {@code true} if an order with this id exists
+   */
+  @Override
+  public synchronized boolean existsByOrderId(String orderId) {
+    return ordersById.containsKey(orderId);
+  }
+
+  /**
+   * Finds the trading account that belongs to a user.
+   *
+   * @param userId the id of the logged-in user
+   * @return the user's account, or empty if they have none
+   */
+  @Override
+  public synchronized Optional<Account> findAccountByUserId(String userId) {
+    for (Account account : accountsById.values()) {
+      if (account.getUserId().equals(userId)) {
+        return Optional.of(account);
+      }
+    }
+    return Optional.empty();
+  }
+
+  /**
+   * Returns every journal entry posted to an account, oldest first.
+   *
+   * @param accountId the account whose entries are wanted
+   * @return a copy of the account's journal entries, or an empty list if there are none
+   */
+  @Override
+  public synchronized List<JournalEntry> findJournalEntries(String accountId) {
+    List<JournalEntry> found = new ArrayList<>();
+    for (JournalEntry entry : entries) {
+      if (entry.accountId().equals(accountId)) {
+        found.add(entry);
+      }
+    }
+    return found;
+  }
+
+  /**
+   * Saves a filled buy all-or-nothing: the order, the trade, the position and the journal
+   * entry. Everything is checked first, so a refused order leaves nothing half-saved, and the
+   * position only changes after the duplicate check has passed.
+   *
+   * @param order the filled order
+   * @param trade the trade that filled it
+   * @param journalEntry the ledger entry that moves the cash
+   * @throws DuplicateOrderException if an order with the same id was already saved; nothing
+   *     is saved
+   * @throws IllegalStateException if the order's account doesn't exist; nothing is saved
+   */
+  @Override
+  public synchronized void executeTrade(Order order, Trade trade, JournalEntry journalEntry) {
+    Objects.requireNonNull(order, "order");
+    Objects.requireNonNull(trade, "trade");
+    Objects.requireNonNull(journalEntry, "journalEntry");
+    // Check before storing anything, so a refused order leaves nothing half-saved.
+    if (ordersById.containsKey(order.getId())) {
+      throw new DuplicateOrderException(order.getId());
+    }
+    Account account = accountsById.get(order.getAccountId());
+    if (account == null) {
+      throw new IllegalStateException("No account with id " + order.getAccountId());
+    }
+    account.addPosition(trade);
+    ordersById.put(order.getId(), order);
+    trades.add(trade);
+    entries.add(journalEntry);
+  }
+
+  /**
+   * Saves a rejected order, so its id can't be used again. Nothing else changes.
+   *
+   * @param order the rejected order
+   * @throws DuplicateOrderException if an order with the same id was already saved
+   */
+  @Override
+  public synchronized void saveRejectedOrder(Order order) {
+    Objects.requireNonNull(order, "order");
+    if (ordersById.containsKey(order.getId())) {
+      throw new DuplicateOrderException(order.getId());
+    }
+    ordersById.put(order.getId(), order);
   }
 
   /**

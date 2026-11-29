@@ -1,5 +1,6 @@
 package app;
 
+import dataaccess.FakeStockDataGateway;
 import dataaccess.InMemorySessionHolder;
 import dataaccess.InMemoryUserDataAccessObject;
 import dataaccess.Pbkdf2PasswordHasher;
@@ -8,6 +9,9 @@ import interfaceadapter.ClearedOnLogout;
 import interfaceadapter.LoggedInViewModel;
 import interfaceadapter.ViewManagerModel;
 import interfaceadapter.ViewNames;
+import interfaceadapter.buy.BuyController;
+import interfaceadapter.buy.BuyPresenter;
+import interfaceadapter.buy.BuyViewModel;
 import interfaceadapter.login.LoginController;
 import interfaceadapter.login.LoginPresenter;
 import interfaceadapter.login.LoginViewModel;
@@ -24,10 +28,12 @@ import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import usecase.buy.BuyInteractor;
 import usecase.login.AfterLoginStep;
 import usecase.login.LoginInteractor;
 import usecase.logout.LogoutInteractor;
 import usecase.shared.PasswordHasher;
+import usecase.shared.StockDataGateway;
 import usecase.signup.SignupInteractor;
 import view.DashboardView;
 import view.LoginView;
@@ -37,6 +43,7 @@ import view.ShellView;
 import view.SidebarItem;
 import view.TabBar;
 import view.Theme;
+import view.TradeTicketView;
 import view.ViewManager;
 
 /**
@@ -93,6 +100,15 @@ public class AppBuilder {
 
   /** Set by {@link #addLogoutUseCase}; until then "Log out" does nothing. */
   private LogoutController logoutController;
+
+  // ---- Buy (US-05) ----
+
+  private final BuyViewModel buyViewModel = new BuyViewModel();
+
+  /** The only stock data source so far; the real API gateway replaces it in its own ticket. */
+  private final StockDataGateway stockData = new FakeStockDataGateway();
+
+  private TradeTicketView tradeTicketView;
 
   /**
    * Starts an empty app.
@@ -158,7 +174,7 @@ public class AppBuilder {
   public AppBuilder addLogoutUseCase() {
     // Add each new view model that holds user data to this list.
     List<ClearedOnLogout> screensToClear =
-        List.of(loggedInViewModel, loginViewModel, signupViewModel);
+        List.of(loggedInViewModel, loginViewModel, signupViewModel, buyViewModel);
     LogoutPresenter presenter = new LogoutPresenter(screensToClear, viewManagerModel);
     logoutController = new LogoutController(new LogoutInteractor(sessionHolder, presenter));
     return this;
@@ -221,20 +237,38 @@ public class AppBuilder {
 
   // ---- 05 Trade ticket (US-05, US-06, US-10) ----
 
-  /** Adds the buy/sell ticket. */
+  /**
+   * Adds the trade ticket. It buys at the market price (US-05); selling (US-06) and limit
+   * orders (US-10) are added to it by their own tickets. Each time the ticket is opened it
+   * gets a new order id.
+   */
   public AppBuilder addTradeTicketView() {
-    return addScreen(
-        ViewNames.TRADE_TICKET,
-        SidebarItem.SEARCH,
-        new PlaceholderView(
-            "Trade ticket",
-            null,
-            "US-05, US-06, US-10",
-            "05-trade-ticket.svg",
-            navigation,
-            List.of(
-                new NavLink("Filled → back to stock", ViewNames.STOCK_DETAIL, true),
-                new NavLink("Limit order placed", ViewNames.OPEN_ORDERS))));
+    tradeTicketView = new TradeTicketView(buyViewModel, navigation);
+    viewManagerModel.addPropertyChangeListener(event -> {
+      if (ViewNames.TRADE_TICKET.equals(viewManagerModel.getState())) {
+        tradeTicketView.open();
+      }
+    });
+    return addScreen(ViewNames.TRADE_TICKET, SidebarItem.SEARCH, tradeTicketView);
+  }
+
+  /**
+   * Connects the trade ticket's "Buy" button to the buy use case. Call after
+   * {@link #addTradeTicketView()}.
+   *
+   * @return this builder
+   * @throws IllegalStateException if the trade ticket hasn't been added
+   */
+  public AppBuilder addBuyUseCase() {
+    if (tradeTicketView == null) {
+      throw new IllegalStateException("Call addTradeTicketView() before addBuyUseCase()");
+    }
+    BuyPresenter presenter = new BuyPresenter(buyViewModel);
+    BuyInteractor interactor = new BuyInteractor(
+        userDataAccess, presenter, stockData, sessionHolder, new UuidIdGenerator(),
+        Clock.systemUTC());
+    tradeTicketView.setBuyController(new BuyController(interactor));
+    return this;
   }
 
   // ---- 06 Open orders (US-10) ----
