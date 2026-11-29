@@ -251,9 +251,9 @@ public class QuizView extends JPanel implements PropertyChangeListener {
     for (String choice : question.getChoices()) {
       AbstractButton button;
       if (question.isMultipleChoice()) {
-        button = new JCheckBox(choice);
+        button = new JCheckBox(withCharges(choice));
       } else {
-        button = new JRadioButton(images ? imageHtml(choice) : choice);
+        button = new JRadioButton(images ? imageHtml(choice) : withCharges(choice));
         group.add(button);
       }
       // Saved answers use original indexes; the buttons are in shown order.
@@ -354,7 +354,21 @@ public class QuizView extends JPanel implements PropertyChangeListener {
   }
 
   private static String wrap(String html) {
-    return "<html><div style='width: " + TEXT_WIDTH + "px'>" + html + "</div></html>";
+    return "<html><div style='width: " + TEXT_WIDTH + "px'>" + superscriptCharges(html)
+        + "</div></html>";
+  }
+
+  // IBM Plex Sans has no glyph for ⁺ or ⁻ (it shows a box), so ion charges are drawn as HTML
+  // superscripts in the same font. Text without a charge stays plain.
+  private static String withCharges(String text) {
+    if (text.indexOf('⁺') < 0 && text.indexOf('⁻') < 0) {
+      return text;
+    }
+    return "<html>" + superscriptCharges(text) + "</html>";
+  }
+
+  private static String superscriptCharges(String text) {
+    return text.replace("⁺", "<sup>+</sup>").replace("⁻", "<sup>−</sup>");
   }
 
   private static String imageHtml(String resourcePath) {

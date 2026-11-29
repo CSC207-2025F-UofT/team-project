@@ -183,6 +183,20 @@ class QuizViewTest {
         "C and D is correct however the tiles are laid out");
   }
 
+  @Test
+  void ionChargesAreDrawnAsSuperscriptsBecauseTheFontHasNoGlyphForThem() {
+    LabModule module = new LabModule("Pre-lab", LocalDate.of(2026, 11, 30), "", List.of(),
+        List.of(), null, List.of(new QuizQuestion("Where is HCO₃⁻?", Type.SINGLE,
+            List.of("Sodium ion (Na⁺)", "Water"), Set.of(0), "")));
+    QuizView quiz = quizFor(module);
+    quiz.open(new ModuleState("Pre-lab", "", "", false, "", List.of(), List.of(), List.of(),
+        List.of(new QuestionState("Where is HCO₃⁻?", false, false, false, "", 0,
+            List.of("Sodium ion (Na⁺)", "Water"), false)), ""), () -> { }, () -> { });
+    assertTrue(button(quiz, "<html>Sodium ion (Na<sup>+</sup>)</html>").isEnabled());
+    assertTrue(button(quiz, "Water").isEnabled(), "choices without a charge stay plain text");
+    assertTrue(texts(quiz).stream().anyMatch(text -> text.contains("HCO₃<sup>−</sup>")));
+  }
+
   /** q1 and q2 of {@link #QUESTIONS} with their choices shown in a different order. */
   private static ModuleState shuffledTwoQuestions(List<Set<Integer>> saved) {
     return new ModuleState("Pre-lab", "", "", false, "", List.of(), List.of(), saved, List.of(
