@@ -490,6 +490,23 @@ class Lab3DefinitionTest {
   }
 
   @Test
+  void b5WorksOnTheScaleThatWasTaredInA4() {
+    Lab lab = atB5();
+    Scale scale = (Scale) lab.getBench().getItem("scale-1");
+    Vessel beaker = (Vessel) take(lab, "beaker");
+    Vessel conical = (Vessel) take(lab, "conical_tube");
+    beaker.hold(conical.getId());
+    scale.place(beaker.getId());
+    scale.tare(lab.getBench());                                  // A4: 36 g tared away
+    scale.remove();                                              // the beaker comes off
+
+    dryIt(lab);
+    weighTheWatchGlass(lab);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    assertEquals(20.0, lab.getRecord().getWatchGlassMassG(), 1e-9);
+  }
+
+  @Test
   void theWaitOnlyShowsOnceTheVacuumIsOn() {
     Lab lab = atB5();
     assertEquals(0, lab.currentStep().waitMinutes(lab));
