@@ -1,11 +1,16 @@
 package app;
 
 import data_access.DefaultUserLocationDataAccess;
+import data_access.FileQuestLocationDataAccess;
 import data_access.InMemorySideQuestDataAccessObject;
+import data_access.InMemoryUserQuestDataAccessObject;
 import data_access.JournalEntryStorage;
 import data_access.LanguageToolJournalSpellingGateway;
 import data_access.SideQuestDataAccessObject;
 import entity.SearchArea;
+import interface_adapter.accept_quest.AcceptQuestController;
+import interface_adapter.accept_quest.AcceptQuestPresenter;
+import interface_adapter.accept_quest.AcceptQuestViewModel;
 import interface_adapter.add_side_quest.AddSideQuestController;
 import interface_adapter.add_side_quest.AddSideQuestPresenter;
 import interface_adapter.add_side_quest.AddSideQuestViewModel;
@@ -15,20 +20,21 @@ import interface_adapter.find_nearby_quests.FindNearbyQuestsViewModel;
 import interface_adapter.journal.JournalEntryController;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
-import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.List;
 import java.util.stream.Collectors;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
+import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 import javax.swing.WindowConstants;
+import use_case.accept_quest.AcceptQuestInteractor;
 import use_case.add_side_quest.AddSideQuestInteractor;
 import use_case.find_nearby_quests.FindNearbyQuestsInteractor;
 import use_case.find_nearby_quests.QuestLocationDataAccessInterface;
@@ -47,30 +53,31 @@ import view.journal.JournalStyle;
  */
 public class AppBuilder {
     private static final String SIDE_QUEST_CSV = "src/main/resources/database/add-side-quest.csv";
+    // Placeholder until login is wired: then the controllers ask the login state instead.
+    private static final String GUEST_USERNAME = "guest";
+    // Same size and place as the back arrow in the Journal's header (JournalStyle.addPageHeader).
+    private static final int BACK_ICON_SIZE = 32;
+    private static final int BACK_BUTTON_SIZE = 36;
+    private static final int BACK_BUTTON_X = 17;
+    private static final int BACK_BUTTON_Y = 22;
 
-    // Sample quests until the CSV storage can load quests. Then switch to:
-    // new FileQuestLocationDataAccess(new FileSideQuestDataAccessObject(path))
+    // One CSV storage shared by Add Side Quest and the Map, so a quest added on one
+    // page shows up as a pin the next time the Map page opens.
+    private final SideQuestDataAccessObject sideQuestDataAccess = new SideQuestDataAccessObject(SIDE_QUEST_CSV);
+    private final QuestLocationDataAccessInterface questDataAccess =
+            new FileQuestLocationDataAccess(sideQuestDataAccess);
+    // The Journal still lists these sample quests (its owner decides when to switch).
     private final InMemorySideQuestDataAccessObject sampleQuests =
             InMemorySideQuestDataAccessObject.withSampleQuests();
-    private QuestLocationDataAccessInterface questDataAccess = sampleQuests;
+    // Users' quest progress (Daniel's storage), shared by every page that starts quests.
+    private final InMemoryUserQuestDataAccessObject userQuestDataAccess =
+            new InMemoryUserQuestDataAccessObject();
     private boolean journalEnabled;
     private boolean homePageEnabled;
-    private final SideQuestDataAccessObject sideQuestDataAccess = new SideQuestDataAccessObject(SIDE_QUEST_CSV);
 
     private AddSideQuestView addSideQuestView;
     private MapView mapView;
     private FindNearbyQuestsController findNearbyQuestsController;
-
-    /**
-     * Uses a different source of quests for the map, for example the file-based one.
-     *
-     * @param dataAccess the quest source
-     * @return this builder
-     */
-    public AppBuilder withQuestDataAccess(QuestLocationDataAccessInterface dataAccess) {
-        this.questDataAccess = dataAccess;
-        return this;
-    }
 
     /**
      * Adds the Add Side Quest page (Use Case 6) and wires its use case to the CSV storage.
@@ -104,11 +111,17 @@ public class AppBuilder {
                 questDataAccess, new DefaultUserLocationDataAccess(), presenter);
         findNearbyQuestsController = new FindNearbyQuestsController(interactor);
 
-        mapView = new MapView(viewModel, findNearbyQuestsController);
-        // Placeholder until the quest page exists: the quest page's owner replaces this.
-        mapView.setOpenQuestAction(questId -> JOptionPane.showMessageDialog(
-                mapView, "The quest page for \"" + questId + "\" will open here.",
-                "Open quest", JOptionPane.INFORMATION_MESSAGE));
+        // "Start Quest" on the preview card runs Accept Quest, a separate use case
+        // with its own presenter and view model for this page.
+        AcceptQuestViewModel acceptQuestViewModel = new AcceptQuestViewModel();
+        AcceptQuestInteractor acceptQuestInteractor = new AcceptQuestInteractor(
+                userQuestDataAccess, sideQuestDataAccess::getQuestById,
+                new AcceptQuestPresenter(acceptQuestViewModel), Clock.systemDefaultZone());
+        AcceptQuestController acceptQuestController =
+                new AcceptQuestController(acceptQuestInteractor, () -> GUEST_USERNAME);
+
+        mapView = new MapView(viewModel, findNearbyQuestsController,
+                acceptQuestViewModel, acceptQuestController);
         return this;
     }
 
@@ -156,11 +169,11 @@ public class AppBuilder {
         } else {
             pages.add(unavailablePage("Journal", showHome), Tab.JOURNAL.name());
         }
-        pages.add(mapView == null ? unavailablePage("Map", showHome) : pageWithHomeButton(mapView, showHome),
+        pages.add(mapView == null ? unavailablePage("Map", showHome) : pageWithBackArrow(mapView, showHome),
                 Tab.MAP.name());
         pages.add(unavailablePage("History", showHome), Tab.HISTORY.name());
         pages.add(addSideQuestView == null ? unavailablePage("Add Side Quest", showHome)
-                : pageWithHomeButton(addSideQuestView, showHome), Tab.ADD_SIDE_QUEST.name());
+                : pageWithBackArrow(addSideQuestView, showHome), Tab.ADD_SIDE_QUEST.name());
         return pages;
     }
 
@@ -180,18 +193,37 @@ public class AppBuilder {
         return home;
     }
 
-    private static JPanel pageWithHomeButton(Component content, Runnable showHome) {
-        JPanel page = new JPanel(new BorderLayout());
-        page.add(content, BorderLayout.CENTER);
-        JButton homeButton = new JButton("Home");
-        homeButton.addActionListener(event -> showHome.run());
-        page.add(homeButton, BorderLayout.SOUTH);
+    /**
+     * Puts the Journal's round back arrow in the top-left corner of a page, where every
+     * page leaves room for it next to its title. Going back to Home is the app's
+     * navigation, so it is added here and the page's own view does not need to know
+     * about Home.
+     */
+    private static JComponent pageWithBackArrow(JComponent content, Runnable showHome) {
+        JButton backButton = JournalStyle.iconButton("Back",
+                JournalStyle.loadScaledIcon("back", BACK_ICON_SIZE, BACK_ICON_SIZE), showHome);
+        backButton.setBounds(BACK_BUTTON_X, BACK_BUTTON_Y, BACK_BUTTON_SIZE, BACK_BUTTON_SIZE);
+
+        // A layered pane draws the arrow on top of the page, which fills the whole area.
+        JLayeredPane page = new JLayeredPane() {
+            @Override
+            public void doLayout() {
+                content.setBounds(0, 0, getWidth(), getHeight());
+            }
+        };
+        page.setPreferredSize(content.getPreferredSize());
+        page.add(content, JLayeredPane.DEFAULT_LAYER);
+        page.add(backButton, JLayeredPane.PALETTE_LAYER);
         return page;
     }
 
-    private static JPanel unavailablePage(String feature, Runnable showHome) {
-        return pageWithHomeButton(new JLabel(feature + " is unavailable", SwingConstants.CENTER),
-                showHome);
+    private static JComponent unavailablePage(String feature, Runnable showHome) {
+        JLabel message = JournalStyle.label(feature + " is unavailable",
+                JournalStyle.UI_FONT.deriveFont(16f));
+        JPanel page = new JPanel(new BorderLayout());
+        page.setBackground(JournalStyle.PAPER);
+        page.add(message, BorderLayout.CENTER);
+        return pageWithBackArrow(page, showHome);
     }
 
     private JPanel buildPages() {
