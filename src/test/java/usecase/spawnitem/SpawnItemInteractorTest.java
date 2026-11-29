@@ -7,7 +7,9 @@ import data.Lab3Definition;
 import entity.ApiType;
 import entity.ItemFactory;
 import entity.Lab;
+import entity.StepStatus;
 import entity.UnknownSample;
+import entity.Vessel;
 import org.junit.jupiter.api.Test;
 import usecase.LabDataAccessInterface;
 import usecase.LabStateData;
@@ -85,7 +87,7 @@ class SpawnItemInteractorTest {
   }
 
   @Test
-  void spawningBothTubesCompletesTheStepAndUnlocksNext() {
+  void spawningBothTubesThenLabellingThemCompletesTheStep() {
     FakeDataAccess dataAccess = onSecondStep();
     RecordingPresenter presenter = new RecordingPresenter();
     SpawnItemInteractor interactor =
@@ -94,9 +96,12 @@ class SpawnItemInteractorTest {
     interactor.execute(new SpawnItemInputData("conical_tube", 200, 150));
     assertEquals(true, presenter.state.isNextLocked());
     interactor.execute(new SpawnItemInputData("test_tube", 300, 150));
+    assertEquals(true, presenter.state.isNextLocked());     // A2 also needs the labels
 
-    assertEquals(false, presenter.state.isNextLocked());
-    assertEquals("COMPLETE", presenter.state.getStatus().name());
+    Lab lab = dataAccess.getLab();
+    ((Vessel) lab.getBench().getItem("conical_tube-1")).setLabel("A");
+    ((Vessel) lab.getBench().getItem("test_tube-1")).setLabel("aqueous");
+    assertEquals(StepStatus.COMPLETE, lab.status());
   }
 
   @Test

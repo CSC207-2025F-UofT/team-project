@@ -79,4 +79,20 @@ class AddSolventStepTest {
     assertFalse(step.expects(new Action(ActionKind.ADD, "ether_bottle-1", "pipette-1", 1,
         null, "")));
   }
+
+  @Test
+  void anyContainerOfThatKindCounts() {
+    AddSolventStep water = new AddSolventStep(ItemType.GRADUATED_CYLINDER, Substances.WATER,
+        new Range(5, 7));
+    Lab cylinders = new Lab(List.of(water), new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+    Vessel etherCylinder =
+        new Vessel("cylinder-1", ItemType.GRADUATED_CYLINDER, new Vec2(0, 0), 10, 25);
+    Vessel waterCylinder =
+        new Vessel("cylinder-2", ItemType.GRADUATED_CYLINDER, new Vec2(0, 0), 10, 25);
+    cylinders.getBench().addItem(etherCylinder, new Vec2(0, 0));
+    cylinders.getBench().addItem(waterCylinder, new Vec2(0, 0));
+    etherCylinder.getMixture().add(Substances.ETHER, 6);   // A3: the first cylinder is ether
+    waterCylinder.getMixture().add(Substances.WATER, 6);
+    assertTrue(water.isComplete(cylinders));              // the second one has the water
+  }
 }

@@ -97,19 +97,39 @@ public final class Lab3Definition {
    */
   public static List<LabStep> steps() {
     List<LabStep> steps = new ArrayList<>();
-    steps.add(step(steps, "A1 Record the unknown",
-        "Record the batch letter of your unknown sample in your notebook.", List.of(),
-        List.of()));
-    steps.add(step(steps, "A2 Label the tubes",
+    // A1: a prompt to write the batch letter in the notebook; nothing to check, so it's done
+    // straight away (the notebook is free text, and the prof wants completion, not grading)
+    steps.add(new CheckStep(steps.size(), "A1 Record the unknown",
+        "Record the batch letter of your unknown sample in your notebook.",
+        "Write your batch letter in your notebook, then press Next.", List.of(), false,
+        lab -> true, Lab3Definition::isBenchAction));
+    // A2: the conical tube says the batch letter and the test tube says "aqueous"
+    steps.add(new CheckStep(steps.size(), "A2 Label the tubes",
         "Label the conical tube with your batch letter and the test tube \"aqueous\".",
-        List.of("conical_tube", "test_tube"), List.of("conical_tube", "test_tube")));
-    steps.add(step(steps, "A3 Set up the cylinders",
+        "Label the conical tube with your batch letter and the test tube \"aqueous\".",
+        List.of("conical_tube", "test_tube"), false, Lab3Definition::tubesLabelled,
+        Lab3Definition::isSetupAction));
+    // A3: two cylinders labelled water and ether, 5-7 mL in each, and the ether covered
+    steps.add(new MultiPartStep(steps.size(), "A3 Set up the cylinders",
         "Label two graduated cylinders and measure about 6 mL each of water and ether. "
             + "Cover the ether.",
-        List.of("cylinder", "water_bottle", "ether_bottle"), List.of("cylinder", "cylinder")));
-    steps.add(step(steps, "A4 Weigh the sample",
+        "Label one cylinder \"water\" and one \"ether\", pour about 6 mL into each, then "
+            + "cover the ether.",
+        List.of("cylinder", "water_bottle", "ether_bottle"), false,
+        List.of(new CheckStep(steps.size(), "", "", "", List.of(), false,
+                Lab3Definition::cylindersLabelled, Lab3Definition::isFillAction),
+            new AddSolventStep(ItemType.GRADUATED_CYLINDER, Substances.WATER, new Range(5, 7)),
+            new AddSolventStep(ItemType.GRADUATED_CYLINDER, Substances.ETHER, new Range(5, 7)),
+            new CheckStep(steps.size(), "", "", "", List.of(), false,
+                Lab3Definition::etherCovered, Lab3Definition::isSetupAction))));
+    // A4: 0.190-0.210 g of the unknown in the conical tube, weighed in its beaker on the tared
+    // scale; the reading is the start mass for B6's % recovery
+    steps.add(new MultiPartStep(steps.size(), "A4 Weigh the sample",
         "Weigh 0.200 g of the unknown into the conical tube on the tared scale.",
-        List.of("beaker", "scale"), List.of("beaker", "scale")));
+        "Put the conical tube in a beaker on the scale, press Tare, then scoop about 0.200 g of "
+            + "the unknown into the tube.",
+        List.of("beaker", "scale"), false,
+        List.of(new WeighStep(RecordField.START, new Range(0.190, 0.210)))));
     steps.add(step(steps, "A5 Dissolve in the solvents",
         "Add 4 mL ether and 2 mL water to the conical tube and mix with a pipette.",
         List.of("pipette"), List.of("pipette")));
@@ -213,16 +233,66 @@ public final class Lab3Definition {
     return action.getKind() == ActionKind.SPAWN || action.getKind() == ActionKind.MOVE;
   }
 
-  // B1 and B2 Helper
-  // taking items out, moving them, and using one (stirring in B1, adding the paper in B2).
+  // A2, A3, B1 and B2 Helper
+  // taking items out, moving them, and using one (labelling, covering, stirring, adding the
+  // paper).
   private static boolean isSetupAction(Action action) {
     return isBenchAction(action) || action.getKind() == ActionKind.USE;
+  }
+
+  // A3 Helper
+  // taking items out, moving them, labelling or covering a cylinder, and filling it from a bottle.
+  private static boolean isFillAction(Action action) {
+    return isSetupAction(action) || action.getKind() == ActionKind.ADD;
   }
 
   // B4 Helper
   // taking items out, moving them, and drawing the cold ether up into the pipette.
   private static boolean isDrawAction(Action action) {
     return isBenchAction(action) || action.getKind() == ActionKind.ADD;
+  }
+
+  // A2 Helper
+  // the conical tube says the batch letter and the test tube says "aqueous" (any case, spaces).
+  private static boolean tubesLabelled(Lab lab) {
+    String batch = String.valueOf(lab.getUnknown().getBatch());
+    boolean conical = false;
+    boolean testTube = false;
+    for (LabItem item : lab.getBench().getItems()) {
+      if (item.getType() == ItemType.CONICAL_TUBE && ((Vessel) item).labelMatches(batch)) {
+        conical = true;
+      }
+      if (item.getType() == ItemType.TEST_TUBE && ((Vessel) item).labelMatches("aqueous")) {
+        testTube = true;
+      }
+    }
+    return conical && testTube;
+  }
+
+  // A3 Helper
+  // one cylinder is labelled "water" and another "ether".
+  private static boolean cylindersLabelled(Lab lab) {
+    boolean water = false;
+    boolean ether = false;
+    for (LabItem item : lab.getBench().getItems()) {
+      if (item.getType() == ItemType.GRADUATED_CYLINDER) {
+        water = water || ((Vessel) item).labelMatches("water");
+        ether = ether || ((Vessel) item).labelMatches("ether");
+      }
+    }
+    return water && ether;
+  }
+
+  // A3 Helper
+  // the cylinder labelled "ether" is covered (ether evaporates).
+  private static boolean etherCovered(Lab lab) {
+    for (LabItem item : lab.getBench().getItems()) {
+      if (item.getType() == ItemType.GRADUATED_CYLINDER && ((Vessel) item).labelMatches("ether")
+          && ((Vessel) item).isCovered()) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // B1 Helper

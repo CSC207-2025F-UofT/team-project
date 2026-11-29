@@ -2,11 +2,13 @@ package data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import entity.AcidBaseRule;
 import entity.Action;
 import entity.ActionKind;
+import entity.AmountRule;
 import entity.ApiType;
 import entity.Bench;
 import entity.BuchnerFunnel;
@@ -28,7 +30,6 @@ import entity.Scale;
 import entity.StepStatus;
 import entity.StockBottle;
 import entity.Substances;
-import entity.TemplateItem;
 import entity.UnknownSample;
 import entity.VacuumTap;
 import entity.Vec2;
@@ -73,14 +74,137 @@ class Lab3DefinitionTest {
     assertTrue(lab.advance());
     assertEquals(StepStatus.INCOMPLETE, lab.status());
 
-    for (String templateId : new String[] {"conical_tube", "test_tube"}) {
-      String id = lab.getBench().nextId(templateId);
-      lab.getBench().addItem(new TemplateItem(id, ItemTemplates.find(templateId).orElseThrow(),
-          new Vec2(0, 0)), new Vec2(10, 10));
-    }
+    ((Vessel) take(lab, "conical_tube")).setLabel("A");
+    assertEquals(StepStatus.INCOMPLETE, lab.status());           // the test tube is missing
+    ((Vessel) take(lab, "test_tube")).setLabel("aqueous");
 
     assertEquals(StepStatus.COMPLETE, lab.status());
     assertFalse(lab.currentStep().getTrayTemplates().isEmpty());
+  }
+
+  // ----- A1-A4 -----
+
+  private static final int A1 = 0;
+  private static final int A2 = 1;
+  private static final int A3 = 2;
+  private static final int A4 = 3;
+
+  /** A lab on just this step, with an empty bench. */
+  private static Lab at(int step) {
+    return new Lab(List.of(Lab3Definition.steps().get(step)), new Bench(),
+        new UnknownSample('A', ApiType.ASPIRIN));
+  }
+
+  @Test
+  void a1IsAPromptThatIsDoneStraightAway() {
+    assertEquals(StepStatus.COMPLETE, at(A1).status());           // nothing to check
+  }
+
+  @Test
+  void a2NeedsBothLabels() {
+    Lab lab = at(A2);
+    Vessel conical = (Vessel) take(lab, "conical_tube");
+    Vessel testTube = (Vessel) take(lab, "test_tube");
+    conical.setLabel("a");                                       // batch A, any case
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+    testTube.setLabel("Aqueous");
+    assertEquals(StepStatus.COMPLETE, lab.status());
+  }
+
+  @Test
+  void a2WrongBatchLetterIsNotDone() {
+    Lab lab = at(A2);
+    ((Vessel) take(lab, "conical_tube")).setLabel("B");
+    ((Vessel) take(lab, "test_tube")).setLabel("aqueous");
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  /** A3's two cylinders, labelled, with water and ether poured in. */
+  private static Vessel[] cylinders(Lab lab, double waterMl, double etherMl) {
+    Vessel water = (Vessel) take(lab, "cylinder");
+    Vessel ether = (Vessel) take(lab, "cylinder");
+    water.setLabel("water");
+    ether.setLabel("ether");
+    water.getMixture().add(Substances.WATER, waterMl);
+    ether.getMixture().add(Substances.ETHER, etherMl);
+    return new Vessel[] {water, ether};
+  }
+
+  @Test
+  void a3IsDoneWithLabelsAboutSixMlEachAndTheEtherCovered() {
+    Lab lab = at(A3);
+    Vessel[] both = cylinders(lab, 6, 6);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());           // ether not covered yet
+    both[1].cover();
+    assertEquals(StepStatus.COMPLETE, lab.status());
+  }
+
+  @Test
+  void a3TooLittleWaterIsNotDone() {
+    Lab lab = at(A3);
+    cylinders(lab, 3, 6)[1].cover();
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void a3TooMuchEtherInTheEtherCylinderIsFlagged() {
+    Lab lab = at(A3);
+    Vessel[] both = cylinders(lab, 6, 8);                       // 8 mL of ether
+    Action pour = new Action(ActionKind.MOVE_LIQUID, "pipette-1", both[1].getId(), 2, null, "");
+    assertEquals("That's too much: 8.0 mL, and the most is 7.0 mL. Undo and add less.",
+        new AmountRule().check(lab, pour));
+  }
+
+  @Test
+  void a3AboutSixMlOfEtherIsNotFlagged() {
+    Lab lab = at(A3);
+    Vessel[] both = cylinders(lab, 6, 6);
+    Action pour = new Action(ActionKind.MOVE_LIQUID, "pipette-1", both[1].getId(), 2, null, "");
+    assertNull(new AmountRule().check(lab, pour));
+  }
+
+  @Test
+  void a3FillingFromTheBottleBelongsToA3() {
+    LabStep a3 = Lab3Definition.steps().get(A3);
+    assertTrue(a3.expects(new Action(ActionKind.ADD, "water_bottle-1", "cylinder-1", 6, null,
+        "")));
+    assertTrue(a3.expects(new Action(ActionKind.USE, "cylinder-2", null, 0, Operation.COVER,
+        "")));
+  }
+
+  /** A spatula scoop of the unknown into the tube (what TransferContents does and records). */
+  private static void scoop(Lab lab, Vessel conical, double grams) {
+    lab.getUnknown().addTo(conical.getMixture(), grams);
+    lab.record(new Action(ActionKind.MOVE_LIQUID, "unknown_vial-1", conical.getId(), grams,
+        null, ""));
+  }
+
+  @Test
+  void a4IsDoneAtAbout0200GramsOnTheTaredScale() {
+    Lab lab = at(A4);
+    Scale scale = (Scale) take(lab, "scale");
+    Vessel beaker = (Vessel) take(lab, "beaker");
+    Vessel conical = (Vessel) take(lab, "conical_tube");
+    beaker.hold(conical.getId());
+    scale.place(beaker.getId());
+    scale.tare(lab.getBench());
+    scoop(lab, conical, 0.150);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());           // not enough yet
+    scoop(lab, conical, 0.050);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    assertEquals(0.200, lab.getRecord().getStartMassG(), 1e-9);
+  }
+
+  @Test
+  void a4WithoutTaringIsNotDone() {
+    Lab lab = at(A4);
+    Scale scale = (Scale) take(lab, "scale");
+    Vessel beaker = (Vessel) take(lab, "beaker");
+    Vessel conical = (Vessel) take(lab, "conical_tube");
+    beaker.hold(conical.getId());
+    scale.place(beaker.getId());
+    scoop(lab, conical, 0.200);                                  // reads 36.200 g
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
   }
 
   // ----- A8: settle, then move the water layer -----

@@ -1,5 +1,7 @@
 package entity;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -21,24 +23,28 @@ public final class AmountRule implements MistakeRule {
     if (action.getKind() != ActionKind.ADD && action.getKind() != ActionKind.MOVE_LIQUID) {
       return null;
     }
-    LabStep step = partFor(lab.currentStep(), action);
-    Range allowed = step.amountRange();
     LabItem target = lab.getBench().getItem(action.getTargetId());
-    if (allowed == null || !(target instanceof Vessel)) {
+    if (!(target instanceof Vessel)) {
       return null;
     }
-    double amount = measure(((Vessel) target).getMixture(), step.amountSubstance());
-    if (amount <= allowed.getHi() + TOLERANCE) {
-      return null;
+    // every part the action belongs to is checked against its own substance, so ether poured
+    // into the ether cylinder (A3) is measured as ether, not against the water part
+    for (LabStep step : partsFor(lab.currentStep(), action)) {
+      Range allowed = step.amountRange();
+      double amount = measure(((Vessel) target).getMixture(), step.amountSubstance());
+      if (amount <= allowed.getHi() + TOLERANCE) {
+        continue;
+      }
+      if (isReagent(step.amountSubstance())) {
+        // Reagents come in drops, so say it in drops: "11 drops, and the most is 10 drops".
+        return String.format(Locale.ROOT, "That's too much: %d drops, and the most is %d "
+            + "drops. Undo and add fewer.", Math.round(amount / StockBottle.DROP_ML),
+            Math.round(allowed.getHi() / StockBottle.DROP_ML));
+      }
+      return String.format(Locale.ROOT, "That's too much: %.1f mL, and the most is %.1f mL. "
+          + "Undo and add less.", amount, allowed.getHi());
     }
-    if (isReagent(step.amountSubstance())) {
-      // Reagents come in drops, so say it in drops: "11 drops, and the most is 10 drops".
-      return String.format(Locale.ROOT, "That's too much: %d drops, and the most is %d drops. "
-          + "Undo and add fewer.", Math.round(amount / StockBottle.DROP_ML),
-          Math.round(allowed.getHi() / StockBottle.DROP_ML));
-    }
-    return String.format(Locale.ROOT, "That's too much: %.1f mL, and the most is %.1f mL. "
-        + "Undo and add less.", amount, allowed.getHi());
+    return null;
   }
 
   private static boolean isVial(Lab lab, String itemId) {
@@ -73,6 +79,24 @@ public final class AmountRule implements MistakeRule {
       }
     }
     return step;
+  }
+
+  // Every part this action belongs to that has a range (a step that is not multi-part is its
+  // own only part).
+  private static List<LabStep> partsFor(LabStep step, Action action) {
+    List<LabStep> parts = new ArrayList<>();
+    if (!(step instanceof MultiPartStep)) {
+      if (step.amountRange() != null) {
+        parts.add(step);
+      }
+      return parts;
+    }
+    for (LabStep part : ((MultiPartStep) step).getParts()) {
+      if (part.expects(action) && part.amountRange() != null) {
+        parts.add(part);
+      }
+    }
+    return parts;
   }
 
   // What the step is about: one solvent's layer, a reagent, or (no substance) everything.

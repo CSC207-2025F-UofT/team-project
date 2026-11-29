@@ -80,4 +80,30 @@ class WeighStepTest {
     assertFalse(step.expects(new Action(ActionKind.MIX, "pipette-1", "test_tube-1", 5, null,
         "")));
   }
+
+  @Test
+  void a4RecordsTheStartMass() {
+    WeighStep start = new WeighStep(RecordField.START, new Range(0.190, 0.210));
+    Lab a4 = new Lab(List.of(start), new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+    Scale a4Scale = new Scale("scale-1", new Vec2(0, 0));
+    Vessel beaker = new Vessel("beaker-1", ItemType.BEAKER, new Vec2(0, 0), 100, 30);
+    Vessel conical = new Vessel("conical_tube-1", ItemType.CONICAL_TUBE, new Vec2(0, 0), 15, 6);
+    a4.getBench().addItem(a4Scale, new Vec2(0, 0));
+    a4.getBench().addItem(beaker, new Vec2(0, 0));
+    a4.getBench().addItem(conical, new Vec2(0, 0));
+    beaker.hold("conical_tube-1");
+    a4Scale.place("beaker-1");
+    a4Scale.tare(a4.getBench());
+    a4.getUnknown().addTo(conical.getMixture(), 0.200);    // the scoops
+    a4.record(new Action(ActionKind.MOVE_LIQUID, "unknown_vial-1", "conical_tube-1", 0.200,
+        null, ""));                                         // what TransferContents records
+    assertTrue(start.isComplete(a4));
+    assertEquals(0.200, a4.getRecord().getStartMassG(), 1e-9);
+  }
+
+  @Test
+  void scoopingTheUnknownBelongsToTheStep() {
+    assertTrue(step.expects(new Action(ActionKind.MOVE_LIQUID, "unknown_vial-1",
+        "conical_tube-1", 0.2, null, "")));
+  }
 }
