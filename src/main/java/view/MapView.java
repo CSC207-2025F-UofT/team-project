@@ -1,5 +1,7 @@
 package view;
 
+import interface_adapter.accept_quest.AcceptQuestController;
+import interface_adapter.accept_quest.AcceptQuestViewModel;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsController;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsState;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsState.PinState;
@@ -34,7 +36,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultListCellRenderer;
@@ -64,7 +65,9 @@ import view.journal.JournalStyle;
  * only the radius drop-down), so later filters can be added next to it.
  *
  * <p>This view only displays the view model's state and forwards user actions to
- * the controller. It never filters quests or measures distances. It uses the same
+ * the controller. It never filters quests or measures distances. "Start Quest" belongs
+ * to another use case (Accept Quest), so the card only passes the quest id to that
+ * use case's controller and shows the message from its view model. It uses the same
  * page style as the Journal ({@link JournalStyle}) so the app looks like one app.
  */
 public class MapView extends JPanel implements PropertyChangeListener {
@@ -101,6 +104,7 @@ public class MapView extends JPanel implements PropertyChangeListener {
     private static final Color ERROR_COLOUR = new Color(0xB3, 0x26, 0x1E);
 
     private final FindNearbyQuestsController controller;
+    private final AcceptQuestController acceptQuestController;
     private final JXMapViewer map = new JXMapViewer();
     private final JComboBox<Double> radiusBox = new JComboBox<>(RADIUS_PRESETS_KM);
     private final JLabel messageLabel =
@@ -119,18 +123,24 @@ public class MapView extends JPanel implements PropertyChangeListener {
     private boolean updatingFromState;
     private boolean fitPending;
     private double fittedRadiusKm = -1;
-    private Consumer<String> openQuestAction = questId -> {};
 
     /**
      * Creates the map page and registers it with the view model.
      *
      * @param viewModel the view model to observe
      * @param controller receives the radius the user picks
+     * @param acceptQuestViewModel says whether the last "Start Quest" click worked
+     * @param acceptQuestController receives the id of the quest the user starts
      */
-    public MapView(FindNearbyQuestsViewModel viewModel, FindNearbyQuestsController controller) {
+    public MapView(FindNearbyQuestsViewModel viewModel, FindNearbyQuestsController controller,
+                   AcceptQuestViewModel acceptQuestViewModel,
+                   AcceptQuestController acceptQuestController) {
         this.controller = controller;
+        this.acceptQuestController = acceptQuestController;
         this.state = viewModel.getState();
         viewModel.addPropertyChangeListener(this);
+        acceptQuestViewModel.addPropertyChangeListener(
+                event -> showMessage(acceptQuestViewModel.getMessage(), acceptQuestViewModel.isError()));
 
         setLayout(null);
         setBackground(JournalStyle.PAPER);
@@ -147,16 +157,6 @@ public class MapView extends JPanel implements PropertyChangeListener {
 
         add(buildMap());
         selectRadiusInBox(state.getRadiusKm());
-    }
-
-    /**
-     * Sets what happens when the user clicks "Open quest". Use Case 4 does not own
-     * the quest page, so the app wires this to the quest page's entry point.
-     *
-     * @param action receives the id of the quest to open
-     */
-    public void setOpenQuestAction(Consumer<String> action) {
-        this.openQuestAction = action;
     }
 
     /**
@@ -180,8 +180,8 @@ public class MapView extends JPanel implements PropertyChangeListener {
     }
 
     /**
-     * The page title, placed like the Journal's header. There is no back arrow yet
-     * because the app has no home page to go back to.
+     * The page title, placed like the Journal's header. The space to its left is left
+     * free for the back arrow, which the app adds around this page.
      */
     private JLabel buildTitle() {
         JLabel title = JournalStyle.label("Map", JournalStyle.UI_FONT.deriveFont(Font.BOLD, 26f));
@@ -323,14 +323,14 @@ public class MapView extends JPanel implements PropertyChangeListener {
 
         JButton closeButton =
                 JournalStyle.roundedButton("Close", JournalStyle.PAPER, this::hidePreview);
-        JButton openButton = JournalStyle.roundedButton("Open quest", JournalStyle.PAPER, () -> {
+        JButton startButton = JournalStyle.roundedButton("Start Quest", JournalStyle.PAPER, () -> {
             if (selectedPin != null) {
-                openQuestAction.accept(selectedPin.getQuestId());
+                acceptQuestController.execute(selectedPin.getQuestId());
             }
         });
         JPanel buttons = new JPanel(new GridLayout(2, 1, 0, 8));
         buttons.setOpaque(false);
-        buttons.add(openButton);
+        buttons.add(startButton);
         buttons.add(closeButton);
         JPanel buttonColumn = new JPanel(new BorderLayout());
         buttonColumn.setOpaque(false);
@@ -358,16 +358,12 @@ public class MapView extends JPanel implements PropertyChangeListener {
         state = (FindNearbyQuestsState) event.getNewValue();
         selectRadiusInBox(state.getRadiusKm());
         if (state.getErrorMessage() != null) {
-            messageLabel.setForeground(ERROR_COLOUR);
-            messageLabel.setText(state.getErrorMessage());
+            showMessage(state.getErrorMessage(), true);
         } else if (state.getInfoMessage() != null) {
-            messageLabel.setForeground(JournalStyle.INK);
-            messageLabel.setText(state.getInfoMessage());
+            showMessage(state.getInfoMessage(), false);
         } else {
-            messageLabel.setText(" ");
+            showMessage(" ", false);
         }
-        String message = messageLabel.getText();
-        messageLabel.setToolTipText(message.isBlank() ? null : message);
         retryButton.setVisible(state.isRetryAvailable());
 
         final List<PinState> newPins = state.getPins();
@@ -476,6 +472,13 @@ public class MapView extends JPanel implements PropertyChangeListener {
 
     private static String formatKm(double radiusKm) {
         return BigDecimal.valueOf(radiusKm).stripTrailingZeros().toPlainString() + " km";
+    }
+
+    /** Shows a line above the map, in red when it is an error. */
+    private void showMessage(String message, boolean isError) {
+        messageLabel.setForeground(isError ? ERROR_COLOUR : JournalStyle.INK);
+        messageLabel.setText(message);
+        messageLabel.setToolTipText(message.isBlank() ? null : message);
     }
 
     private static JLabel previewLabel(int style, float size) {
