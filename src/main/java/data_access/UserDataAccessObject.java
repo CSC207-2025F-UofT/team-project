@@ -4,7 +4,7 @@ package data_access;
 import entities.User;
 import use_case.Login.LoginUserDataAccessInterface;
 import use_case.Logout.LogoutUserDataAccessInterface;
-import use_case.SignUp.SignupUserDataAccessInterface;
+import use_case.Signup.SignupUserDataAccessInterface;
 
 import org.mindrot.jbcrypt.BCrypt;
 
@@ -12,7 +12,12 @@ import java.io.*;
 import java.nio.file.*;
 import java.util.Properties;
 
-public class UserDataAccess implements LoginUserDataAccessInterface, SignupUserDataAccessInterface, LogoutUserDataAccessInterface {
+/**
+ * Stores user account credentials in a local properties file and provides
+ * data access operations for the Signup, Login, and Logout Use Cases
+ * Passwords are stored as BCrypt hashes
+ */
+public class UserDataAccessObject implements LoginUserDataAccessInterface, SignupUserDataAccessInterface, LogoutUserDataAccessInterface {
 
     private final Properties users = new Properties();
 
@@ -23,7 +28,12 @@ public class UserDataAccess implements LoginUserDataAccessInterface, SignupUserD
     private String currentUsername;
 
     // Load existing accounts
-    public UserDataAccess() {
+    /**
+     * Initializes local account storage and loads previously saved users, if any
+     *
+     * @throws RuntimeException if the account storage cannot be initialized or read
+     */
+    public UserDataAccessObject() {
         try {
             Files.createDirectories(file.getParent());
 
@@ -38,11 +48,24 @@ public class UserDataAccess implements LoginUserDataAccessInterface, SignupUserD
         }
     }
 
+    /**
+     * Checks whether a username is already stored
+     *
+     * @param username the username to look up
+     * @return true if the account exists, otherwise false
+     */
     @Override
     public boolean existByName(String username) {
         return users.containsKey(username);
     }
 
+    /**
+     * Hashes the new user's password and saves the account to local storage
+     *
+     * @param user the user account to save
+     * @throws IllegalArgumentException if the username already exists
+     * @throws RuntimeException if the account cannot be written to storage
+     */
     @Override
     public void save(User user) {
         String username = user.getName();
@@ -64,6 +87,13 @@ public class UserDataAccess implements LoginUserDataAccessInterface, SignupUserD
             throw new RuntimeException("Cannot save user", e);
         }
     }
+    /**
+     * Retrieves a stored user with the requested username
+     * The returned user's password value is the stored BCrypt hash
+     *
+     * @param username the username of the account to retrieve
+     * @return the stored user, or null if no such account exists
+     */
     @Override
     public User get(String username) {
         String passwordHash = users.getProperty(username);
@@ -74,6 +104,13 @@ public class UserDataAccess implements LoginUserDataAccessInterface, SignupUserD
 
         return new User(username, passwordHash);
     }
+    /**
+     * Checks a supplied password against the stored BCrypt hash
+     *
+     * @param username the username to authenticate
+     * @param password the password supplied by the user
+     * @return true if the account exists and the password matches, otherwise false
+     */
     @Override
     public boolean checkPassword(String username, String password) {
         String savedPassword = users.getProperty(username);
@@ -81,14 +118,29 @@ public class UserDataAccess implements LoginUserDataAccessInterface, SignupUserD
         return savedPassword != null
                 && BCrypt.checkpw(password, savedPassword);
     }
+    /**
+     * Sets the username associated with the current login session
+     *
+     * @param username the current username, or null to clear the session
+     */
     @Override
     public void setCurrentUsername(String username) {
         currentUsername = username;
     }
+    /**
+     * Returns the username associated with the current login session
+     *
+     * @return the current username, or null if no username is set
+     */
     @Override
     public String getCurrentUsername() {
         return currentUsername;
     }
+    /**
+     * Returns the username associated with the current login session
+     *
+     * @return the current username, or null if no username is set
+     */
     @Override
     public String getUsername() {
         return currentUsername;

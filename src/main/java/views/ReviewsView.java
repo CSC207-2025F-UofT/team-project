@@ -8,14 +8,23 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.List;
 
+/**
+ * Displays movie reviews or an error in a scrollable panel
+ */
 public class ReviewsView extends JPanel implements ReviewsViewModelListener {
-    private final ReviewsViewModel viewModel;
-    private final ReviewsController controller;
+    private final ReviewsViewModel reviewsViewModel;
+    private final ReviewsController reviewsController;
     private final JTextArea reviewsArea = new JTextArea();
 
-    public ReviewsView(ReviewsViewModel viewModel, ReviewsController controller){
-        this.viewModel = viewModel;
-        this.controller = controller;
+    /**
+     * Creates a ReviewsView with the dependencies required for its operation
+     *
+     * @param reviewsViewModel the view model for reviews results
+     * @param reviewsController the controller for review retrieval
+     */
+    public ReviewsView(ReviewsViewModel reviewsViewModel, ReviewsController reviewsController){
+        this.reviewsViewModel = reviewsViewModel;
+        this.reviewsController = reviewsController;
 
         setLayout(new BorderLayout());
         setBorder(BorderFactory.createEmptyBorder(20,25,20,25));
@@ -28,7 +37,7 @@ public class ReviewsView extends JPanel implements ReviewsViewModelListener {
         reviewsArea.setEditable(false);
         reviewsArea.setLineWrap(true);
         reviewsArea.setWrapStyleWord(true);
-        reviewsArea.setFont(new Font("SanSerif",Font.PLAIN,15));
+        reviewsArea.setFont(new Font("SansSerif",Font.PLAIN,15));
         reviewsArea.setMargin(new Insets(15,15,15,15));
         reviewsArea.setBackground(Color.WHITE);
 
@@ -37,20 +46,18 @@ public class ReviewsView extends JPanel implements ReviewsViewModelListener {
         add(title, BorderLayout.NORTH);
         add(scrollPane, BorderLayout.CENTER);
 
-        viewModel.addListener(this);
+        reviewsViewModel.addListener(this);
     }
 
-    public void ShowReviewsMovie(int movieId){
-        reviewsArea.setText("Loading reviews...");
-        controller.execute(movieId);
-    }
-
+    /**
+     * Refreshes the displayed fields from the current view model state
+     */
     @Override
     public void stateChanged(){
-        ReviewsState state = viewModel.getState();
+        ReviewsState state = reviewsViewModel.getState();
 
-        if(!state.getErrorMessages().isEmpty()){
-            reviewsArea.setText(state.getErrorMessages());
+        if(!state.getErrorMessage().isEmpty()){
+            reviewsArea.setText(state.getErrorMessage());
             reviewsArea.setCaretPosition(0);
             return;
         }

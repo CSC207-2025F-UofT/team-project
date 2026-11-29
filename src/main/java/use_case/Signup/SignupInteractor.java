@@ -1,13 +1,24 @@
-package use_case.SignUp;
+package use_case.Signup;
 
 import entities.User;
 import entities.UserFactory;
 
+/**
+ * Implements the Signup Use Case by validating input, creating an account,
+ * and reporting the outcome through the output boundary
+ */
 public class SignupInteractor implements SignupInputBoundary {
     private final SignupUserDataAccessInterface userDataAccessObject;
     private final SignupOutputBoundary userPresenter;
     private final UserFactory userFactory;
 
+    /**
+     * Creates the signup interactor with its data access, output, and user factory dependencies
+     *
+     * @param signupUserDataAccessInterface the interface used to look up and save users
+     * @param signupOutputBoundary the boundary used to report signup results
+     * @param userFactory the factory used to create users
+     */
     public SignupInteractor(SignupUserDataAccessInterface signupUserDataAccessInterface,
                             SignupOutputBoundary signupOutputBoundary,
                             UserFactory userFactory){
@@ -15,6 +26,13 @@ public class SignupInteractor implements SignupInputBoundary {
         this.userPresenter = signupOutputBoundary;
         this.userFactory = userFactory;
     }
+    /**
+     * Validates a signup request and saves the new user when it is valid
+     * Reports an error for duplicate usernames, mismatched or empty passwords,
+     * or an empty username
+     *
+     * @param signupInputData the submitted signup information
+     */
     @Override
     public void execute(SignupInputData signupInputData){
         if(userDataAccessObject.existByName(signupInputData.getUsername())){
@@ -34,6 +52,9 @@ public class SignupInteractor implements SignupInputBoundary {
         }
     }
 
+    /**
+     * Asks the output boundary to navigate to the login view
+     */
     @Override
     public void switchToLoginView() {
         userPresenter.switchToLoginView();

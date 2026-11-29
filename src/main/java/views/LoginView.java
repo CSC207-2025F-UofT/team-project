@@ -8,6 +8,10 @@ import interface_adapter.ViewManagerModel;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * Displays the login form and forwards user actions to the login controller
+ */
+
 public class LoginView extends JPanel implements LoginViewModelListener {
 
     private final LoginViewModel loginViewModel;
@@ -17,6 +21,12 @@ public class LoginView extends JPanel implements LoginViewModelListener {
     private final JPasswordField passwordField = new JPasswordField(15);
     private final JLabel errorLabel = new JLabel(" ");
 
+    /**
+     * Creates a LoginView with the dependencies required for its operation
+     *
+     * @param loginViewModel the view model for the login form
+     * @param viewManagerModel the model responsible for application navigation
+     */
     public LoginView(LoginViewModel loginViewModel,
                      ViewManagerModel viewManagerModel) {
 
@@ -89,6 +99,9 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         });
     }
 
+    /**
+     * Refreshes the displayed fields from the current view model state
+     */
     @Override
     public void stateChanged() {
         LoginState state = loginViewModel.getState();
@@ -98,6 +111,12 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         String error = state.getLoginError();
         errorLabel.setText(error == null ? " " : error);
     }
+
+    /**
+     * Connects the login view to its controllwe
+     *
+     * @param controller the controller used by this view
+     */
     public void setLoginController(LoginController controller) {
         this.loginController = controller;
     }
