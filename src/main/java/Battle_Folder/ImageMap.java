@@ -5,7 +5,7 @@ import java.util.Map;
 
 public class ImageMap {
     private final HashMap<String, String> nameToImage = new HashMap<String, String>(Map.ofEntries(
-            Map.entry("Flint, the Fire Archer", "INPUT"),
+            Map.entry("Flint, the Fire Archer", "INPUT")
 
 
 
