@@ -6,7 +6,7 @@ public class RegisterViewModel {
 
     private List<RegisterViewModelListener> listeners= new ArrayList<>();
 
-    private RegisterState state = new RegisterState();
+    private final RegisterState state = new RegisterState();
     public static final String VIEW_NAME = "register";
 
     public void addListener(RegisterViewModelListener listener){

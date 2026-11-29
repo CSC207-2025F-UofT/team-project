@@ -14,9 +14,8 @@ public class LoginView extends JPanel implements LoginViewModelListener {
     private final LoginViewModel loginViewModel;
     private LoginController loginController = null;
 
-    private final JLabel error = new JLabel("");
-    private final JTextField usernameField = new JTextField(20);
-    private final JPasswordField passwordField = new JPasswordField(20);
+    private final JTextField usernameField = new JTextField();
+    private final JPasswordField passwordField = new JPasswordField();
 
     private final JButton loginButton = new JButton("Login");
     private final JButton registerButton = new JButton("Register");
@@ -69,7 +68,5 @@ public class LoginView extends JPanel implements LoginViewModelListener {
     @Override
     public void stateChanged(){
         LoginState loginState = this.loginViewModel.getState();
-        error.setText(loginState.getErrorMessage());
-        error.setVisible(!loginState.getErrorMessage().isEmpty());
     }
 }

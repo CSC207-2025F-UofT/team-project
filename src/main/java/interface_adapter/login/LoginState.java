@@ -5,9 +5,6 @@ public class LoginState {
     private String password = "";
     private String errorMessage = "";
 
-    public LoginState(){
-    }
-
     public String getUsername() {
         return username;
     }

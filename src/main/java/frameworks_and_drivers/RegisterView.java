@@ -14,8 +14,6 @@ public class RegisterView extends JPanel implements RegisterViewModelListener {
     private final JButton registerButton = new JButton("Register");
     private final JButton backButton = new JButton("Back");
 
-    private final JLabel errorLabel = new JLabel("Error");
-
     private final JTextField usernameField = new JTextField(20);
     private final JPasswordField passwordField = new JPasswordField(20);
     private final JPasswordField confirmPasswordField = new JPasswordField(20);
@@ -43,12 +41,6 @@ public class RegisterView extends JPanel implements RegisterViewModelListener {
         this.add(backButton);
         this.add(Box.createVerticalStrut(50));
 
-        errorLabel.setForeground(Color.RED);
-        errorLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        errorLabel.setVisible(false);
-
-        this.add(errorLabel);
-
         Component[] components = this.getComponents();
 
         for (int i = 1; i < components.length; i++) {
@@ -74,8 +66,10 @@ public class RegisterView extends JPanel implements RegisterViewModelListener {
     @Override
     public void stateChanged(){
         RegisterState registerState = registerViewModel.getState();
-        errorLabel.setText(registerState.getErrorMessage());
-        errorLabel.setVisible(!registerState.getErrorMessage().isEmpty());
+        if(!registerState.getErrorMessage().isBlank()) {
+            JOptionPane.showMessageDialog(this, registerState.getErrorMessage());
+            System.out.println(registerState.getErrorMessage());
+        }
     }
 
     public void setRegisterController(RegisterController registerController){

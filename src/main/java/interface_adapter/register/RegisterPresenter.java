@@ -16,4 +16,9 @@ public class RegisterPresenter implements RegisterOutputBoundary {
 
         registerViewModel.notifyStateChanged();
     }
+
+    public void prepareSuccessView() {
+        RegisterState registerState = registerViewModel.getState();
+
+    }
 }
