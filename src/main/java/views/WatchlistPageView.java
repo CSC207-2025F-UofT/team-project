@@ -46,6 +46,8 @@ public class WatchlistPageView extends JPanel implements WatchlistViewModelListe
         this.watchlistViewModel = watchlistViewModel;
         this.watchlistViewModel.addListener(this);
 
+        this.setBackground(new Color(240, 249, 250));
+
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
@@ -55,14 +57,19 @@ public class WatchlistPageView extends JPanel implements WatchlistViewModelListe
         refreshButton.addActionListener(event -> loadWatchlist());
 
         final JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
         header.add(titleLabel, BorderLayout.WEST);
         header.add(refreshButton, BorderLayout.EAST);
         add(header, BorderLayout.NORTH);
 
         // Middle: the grid of movie cards, scrollable
         final JPanel gridWrapper = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        gridWrapper.setOpaque(false);
+        moviesPanel.setOpaque(false);
         gridWrapper.add(moviesPanel);
         final JScrollPane scrollPane = new JScrollPane(gridWrapper);
+        scrollPane.setOpaque(false);
+        scrollPane.getViewport().setOpaque(false);
         scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
         scrollPane.setBorder(null);
@@ -128,6 +135,7 @@ public class WatchlistPageView extends JPanel implements WatchlistViewModelListe
     private JPanel createMovieCard(WatchlistState.Item item) {
         final JPanel card = new JPanel(new BorderLayout(4, 4));
         card.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        card.setOpaque(false);
 
         final JLabel posterLabel = new JLabel("Loading...", SwingConstants.CENTER);
         posterLabel.setPreferredSize(new Dimension(POSTER_WIDTH, POSTER_HEIGHT));

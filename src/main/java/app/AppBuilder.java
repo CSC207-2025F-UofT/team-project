@@ -176,13 +176,17 @@ public class AppBuilder {
         MovieDetailInputBoundary interactor = new MovieDetailInteractor(movieDetails, presenter);
         movieDetailController = new MovieDetailController(interactor);
 
+        if (resultView != null) {
+            resultView.setMovieDetailController(movieDetailController);
+        }
+
         //movie details popup
         MovieDetailView detailView = new MovieDetailView(viewModel);
 
         JDialog popup = new JDialog();
         popup.setTitle("Movie Details");
         popup.add(detailView);
-        popup.setSize(550,350);
+        popup.setSize(760, 650);
         popup.setLocationRelativeTo(null);
 
         //open popup when movie details received

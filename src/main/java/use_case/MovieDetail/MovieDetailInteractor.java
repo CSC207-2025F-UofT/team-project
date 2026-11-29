@@ -1,6 +1,9 @@
-package use_case.MovieDetail;
+package user_case.MovieDetail;
 
-import entities.Movie;
+import java.util.ArrayList;
+import java.util.List;
+
+import entity.Movie;
 
 public class MovieDetailInteractor implements MovieDetailInputBoundary {
 
@@ -23,13 +26,40 @@ public class MovieDetailInteractor implements MovieDetailInputBoundary {
             return;
         }
 
+        String netflixUrl = movieDetailDataAccess.getNetflixUrl(movieID);
+        List<Movie> similarMovies = movieDetailDataAccess.getSimilarMovies(movieID);
+
+        List<String> similarMovieNames = new ArrayList<>();
+        List<String> similarMovieDescriptions = new ArrayList<>();
+        List<Integer> similarMovieRatings = new ArrayList<>();
+        List<String> similarMovieReleaseDates = new ArrayList<>();
+        List<String> similarMoviePosterPaths = new ArrayList<>();
+
+        if (similarMovies != null) {
+            for (Movie similarMovie : similarMovies) {
+                if (similarMovie != null) {
+                    similarMovieNames.add(similarMovie.getName());
+                    similarMovieDescriptions.add(similarMovie.getDescription());
+                    similarMovieRatings.add(similarMovie.getRating());
+                    similarMovieReleaseDates.add(similarMovie.getReleaseDate());
+                    similarMoviePosterPaths.add(similarMovie.getPosterPath());
+                }
+            }
+        }
+
         MovieDetailOutputData outputData = new MovieDetailOutputData(
                 movieID,
                 movie.getName(),
                 movie.getDescription(),
                 movie.getRating(),
                 movie.getReleaseDate(),
-                movie.getPosterPath()
+                movie.getPosterPath(),
+                netflixUrl,
+                similarMovieNames,
+                similarMovieDescriptions,
+                similarMovieRatings,
+                similarMovieReleaseDates,
+                similarMoviePosterPaths
         );
         movieDetailPresenter.prepareSuccessView(outputData);
     }
