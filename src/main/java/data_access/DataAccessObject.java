@@ -12,6 +12,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DataAccessObject implements LoadQuestionDataAccessInterface, StartGameDataAccessInterface, QuestionInputDataAccessInterface {
+    // TRUE IMPLEMENTATION NOT ABLE TO BE USED YET
+    // private Board currentBoard
+
+    // TEMPORARY IMPLEMENTATION FOR TESTING PURPOSES
+    private Board currentBoard = new Board(getNextQuestion(), new Team("Team 1"), new Team("Team 2"));
 
     // TEMPORARY IMPLEMENTATION FOR TESTING PURPOSES
     @Override
@@ -43,6 +48,6 @@ public class DataAccessObject implements LoadQuestionDataAccessInterface, StartG
     }
 
     public Board getCurrentBoard() {
-        return null;
+        return currentBoard;
     }
 }

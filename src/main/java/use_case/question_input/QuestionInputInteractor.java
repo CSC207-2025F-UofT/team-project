@@ -31,6 +31,7 @@ public class QuestionInputInteractor implements QuestionInputInputBoundary {
         // Idk which will actually happen but just to be safe im also putting this cause im pretty sure it could be null
         if (guess == null) {
             questionInputPresenter.prepareFailView("Guess is null");
+            return;
         }
 
         if (guess.isBlank()) {
