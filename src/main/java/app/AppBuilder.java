@@ -130,7 +130,9 @@ public class AppBuilder {
 
     public AppBuilder addDeleteItemUseCase() {
         final DeleteItemPresenter presenter = new DeleteItemPresenter(
-                loadPantryController::execute, dashboardView::showDeleteItemError);
+                loadPantryController::execute,
+                dashboardView::showDeleteItemSuccess,
+                dashboardView::showDeleteItemError);
         final DeleteItemInteractor interactor =
                 new DeleteItemInteractor(pantryDataAccessObject, presenter);
         final DeleteItemController controller = new DeleteItemController(interactor);
