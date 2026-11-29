@@ -3,10 +3,14 @@ package app;
 import data_access.DefaultUserLocationDataAccess;
 import data_access.FileQuestLocationDataAccess;
 import data_access.InMemorySideQuestDataAccessObject;
+import data_access.InMemoryUserQuestDataAccessObject;
 import data_access.JournalEntryStorage;
 import data_access.LanguageToolJournalSpellingGateway;
 import data_access.SideQuestDataAccessObject;
 import entity.SearchArea;
+import interface_adapter.accept_quest.AcceptQuestController;
+import interface_adapter.accept_quest.AcceptQuestPresenter;
+import interface_adapter.accept_quest.AcceptQuestViewModel;
 import interface_adapter.add_side_quest.AddSideQuestController;
 import interface_adapter.add_side_quest.AddSideQuestPresenter;
 import interface_adapter.add_side_quest.AddSideQuestViewModel;
@@ -21,15 +25,16 @@ import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.List;
 import java.util.stream.Collectors;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.WindowConstants;
+import use_case.accept_quest.AcceptQuestInteractor;
 import use_case.add_side_quest.AddSideQuestInteractor;
 import use_case.find_nearby_quests.FindNearbyQuestsInteractor;
 import use_case.find_nearby_quests.QuestLocationDataAccessInterface;
@@ -48,6 +53,8 @@ import view.journal.JournalStyle;
  */
 public class AppBuilder {
     private static final String SIDE_QUEST_CSV = "src/main/resources/database/add-side-quest.csv";
+    // Placeholder until login is wired: then the controllers ask the login state instead.
+    private static final String GUEST_USERNAME = "guest";
 
     // One CSV storage shared by Add Side Quest and the Map, so a quest added on one
     // page shows up as a pin the next time the Map page opens.
@@ -57,6 +64,9 @@ public class AppBuilder {
     // The Journal still lists these sample quests (its owner decides when to switch).
     private final InMemorySideQuestDataAccessObject sampleQuests =
             InMemorySideQuestDataAccessObject.withSampleQuests();
+    // Users' quest progress (Daniel's storage), shared by every page that starts quests.
+    private final InMemoryUserQuestDataAccessObject userQuestDataAccess =
+            new InMemoryUserQuestDataAccessObject();
     private boolean journalEnabled;
     private boolean homePageEnabled;
 
@@ -96,11 +106,17 @@ public class AppBuilder {
                 questDataAccess, new DefaultUserLocationDataAccess(), presenter);
         findNearbyQuestsController = new FindNearbyQuestsController(interactor);
 
-        mapView = new MapView(viewModel, findNearbyQuestsController);
-        // Placeholder until the quest page exists: the quest page's owner replaces this.
-        mapView.setOpenQuestAction(questId -> JOptionPane.showMessageDialog(
-                mapView, "The quest page for \"" + questId + "\" will open here.",
-                "Open quest", JOptionPane.INFORMATION_MESSAGE));
+        // "Start Quest" on the preview card runs Accept Quest, a separate use case
+        // with its own presenter and view model for this page.
+        AcceptQuestViewModel acceptQuestViewModel = new AcceptQuestViewModel();
+        AcceptQuestInteractor acceptQuestInteractor = new AcceptQuestInteractor(
+                userQuestDataAccess, sideQuestDataAccess::getQuestById,
+                new AcceptQuestPresenter(acceptQuestViewModel), Clock.systemDefaultZone());
+        AcceptQuestController acceptQuestController =
+                new AcceptQuestController(acceptQuestInteractor, () -> GUEST_USERNAME);
+
+        mapView = new MapView(viewModel, findNearbyQuestsController,
+                acceptQuestViewModel, acceptQuestController);
         return this;
     }
 
