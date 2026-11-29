@@ -4,7 +4,11 @@ import data_access.DefaultUserLocationDataAccess;
 import data_access.InMemorySideQuestDataAccessObject;
 import data_access.JournalEntryStorage;
 import data_access.LanguageToolJournalSpellingGateway;
+import data_access.SideQuestDataAccessObject;
 import entity.SearchArea;
+import interface_adapter.add_side_quest.AddSideQuestController;
+import interface_adapter.add_side_quest.AddSideQuestPresenter;
+import interface_adapter.add_side_quest.AddSideQuestViewModel;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsController;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsPresenter;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsViewModel;
@@ -25,10 +29,12 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.WindowConstants;
+import use_case.add_side_quest.AddSideQuestInteractor;
 import use_case.find_nearby_quests.FindNearbyQuestsInteractor;
 import use_case.find_nearby_quests.QuestLocationDataAccessInterface;
 import use_case.journal.JournalEntryInteractor;
 import view.MapView;
+import view.add_side_quest.AddSideQuestView;
 import view.homepage.HomePageView;
 import view.homepage.NavigationBar;
 import view.homepage.NavigationBar.Tab;
@@ -40,6 +46,8 @@ import view.journal.JournalStyle;
  * gets its own add... method so they can be wired in one place.
  */
 public class AppBuilder {
+    private static final String SIDE_QUEST_CSV = "src/main/resources/database/add-side-quest.csv";
+
     // Sample quests until the CSV storage can load quests. Then switch to:
     // new FileQuestLocationDataAccess(new FileSideQuestDataAccessObject(path))
     private final InMemorySideQuestDataAccessObject sampleQuests =
@@ -47,7 +55,9 @@ public class AppBuilder {
     private QuestLocationDataAccessInterface questDataAccess = sampleQuests;
     private boolean journalEnabled;
     private boolean homePageEnabled;
+    private final SideQuestDataAccessObject sideQuestDataAccess = new SideQuestDataAccessObject(SIDE_QUEST_CSV);
 
+    private AddSideQuestView addSideQuestView;
     private MapView mapView;
     private FindNearbyQuestsController findNearbyQuestsController;
 
@@ -59,6 +69,25 @@ public class AppBuilder {
      */
     public AppBuilder withQuestDataAccess(QuestLocationDataAccessInterface dataAccess) {
         this.questDataAccess = dataAccess;
+        return this;
+    }
+
+    /**
+     * Adds the Add Side Quest page (Use Case 6) and wires its use case to the CSV storage.
+     * The tag suggestions get reloaded after every save so a brand new tag shows up straight away.
+     *
+     * @return this builder
+     */
+    public AppBuilder addAddSideQuestUseCase() {
+        AddSideQuestViewModel viewModel = new AddSideQuestViewModel();
+        AddSideQuestPresenter presenter = new AddSideQuestPresenter(viewModel);
+        AddSideQuestInteractor interactor = new AddSideQuestInteractor(sideQuestDataAccess, presenter);
+        AddSideQuestController controller = new AddSideQuestController(interactor);
+
+        addSideQuestView = new AddSideQuestView(viewModel, controller);
+        addSideQuestView.setSuggestedTags(sideQuestDataAccess.getAllTags());
+        addSideQuestView.setOnQuestAdded(questId ->
+                addSideQuestView.setSuggestedTags(sideQuestDataAccess.getAllTags()));
         return this;
     }
 
@@ -130,7 +159,8 @@ public class AppBuilder {
         pages.add(mapView == null ? unavailablePage("Map", showHome) : pageWithHomeButton(mapView, showHome),
                 Tab.MAP.name());
         pages.add(unavailablePage("History", showHome), Tab.HISTORY.name());
-        pages.add(unavailablePage("Add Side Quest", showHome), Tab.ADD_SIDE_QUEST.name());
+        pages.add(addSideQuestView == null ? unavailablePage("Add Side Quest", showHome)
+                : pageWithHomeButton(addSideQuestView, showHome), Tab.ADD_SIDE_QUEST.name());
         return pages;
     }
 
