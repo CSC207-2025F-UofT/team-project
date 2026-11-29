@@ -44,7 +44,7 @@ import javax.swing.SwingWorker;
 public class LoginView extends JPanel {
 
   /** Shown when an attempt stops unexpectedly, for example because the database failed. */
-  static final String UNEXPECTED_ERROR = "Something went wrong. Please try again";
+  static final String UNEXPECTED_ERROR = "Something went wrong. Try again";
 
   private static final String LOG_IN = "Log in";
   private static final String SIGN_UP = "Sign up";
