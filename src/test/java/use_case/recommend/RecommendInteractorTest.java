@@ -93,6 +93,17 @@ class RecommendInteractorTest {
         assertNull(presenter.success);
     }
 
+    @Test
+    void exactlyTenInterestsAreAccepted() {
+        addQuest("A", "indoor", "under_10_minutes", "free");
+        List<String> ten = List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
+
+        interactor.execute(input(ten, "either", "over_60_minutes", "over_fifty"));
+
+        assertNull(presenter.failure);
+        assertEquals(List.of("A"), rankedNames());
+    }
+
     // ----- filtering ----------------------------------------------------------------------
 
     @Test
