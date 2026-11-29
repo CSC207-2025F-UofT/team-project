@@ -26,6 +26,7 @@ import entity.MistakeRule;
 import entity.MixStep;
 import entity.Mixture;
 import entity.MultiPartStep;
+import entity.Operation;
 import entity.OrderRule;
 import entity.Phase;
 import entity.PrecipitateStep;
@@ -231,9 +232,13 @@ public final class Lab3Definition {
     steps.add(step(steps, "B6 Weigh the product",
         "Weigh the solid on the watch glass. The % recovery will show here.",
         List.of(), List.of()));
-    steps.add(step(steps, "B7 Melting point",
+    // B7: the melting range is measured (START), then the right drug is picked
+    steps.add(new CheckStep(steps.size(), "B7 Melting point",
         "Measure the melting range, then pick which drug you think the unknown is.",
-        List.of("melting_point_app"), List.of("melting_point_app")));
+        "Put some of the solid in the melting point app, press Start, then pick the drug.",
+        List.of("melting_point_app"), false,
+        lab -> lab.getRecord().getMeltingRange() != null && lab.getRecord().isGuessCorrect(),
+        Lab3Definition::isStartAction));
     steps.add(optionalStep(steps, "B8 IR spectrum (optional)",
         "Scan the sample and label every peak, or skip this step.",
         List.of("ir_spectrometer"), List.of("ir_spectrometer")));
@@ -380,6 +385,12 @@ public final class Lab3Definition {
       }
     }
     return false;
+  }
+
+  // B7: taking out the melting point app and pressing its Start button. The guess isn't an
+  // action, so it isn't listed.
+  private static boolean isStartAction(Action action) {
+    return isBenchAction(action) || action.getOperation() == Operation.START;
   }
 
   /** True once the bench holds at least as many of each template as listed. */
