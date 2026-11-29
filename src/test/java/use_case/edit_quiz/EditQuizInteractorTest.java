@@ -1,0 +1,308 @@
+package use_case.edit_quiz;
+
+import entity.AnswerOption;
+import entity.Library;
+import entity.Question;
+import entity.Quiz;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+public class EditQuizInteractorTest {
+    private FakeQuizDataAccess dataAccess;
+    private RecordingPresenter presenter;
+    private EditQuizInteractor interactor;
+
+    /** A 2 question quiz. */
+    private static Quiz smallQuiz() {
+        return new Quiz("Test quiz", List.of(
+                new Question("Q1", List.of(
+                        new AnswerOption("Robarts option", Map.of(Library.ROBARTS, 2)),
+                        new AnswerOption("Gerstein option", Map.of(Library.GERSTEIN, 2)))),
+                new Question("Q2", List.of(
+                        new AnswerOption("A", Map.of(Library.ROBARTS, 1)),
+                        new AnswerOption("B", Map.of(Library.GERSTEIN, 1)),
+                        new AnswerOption("C", Map.of(Library.GRAHAM, 3))))));
+    }
+
+    /** Keeps the quiz in a field, so tests can check what was saved. */
+    private static class FakeQuizDataAccess implements EditQuizDataAccessInterface {
+        private Quiz quiz = smallQuiz();
+
+        @Override
+        public Quiz getQuiz() {
+            return quiz;
+        }
+
+        @Override
+        public void saveQuiz(Quiz quiz) {
+            this.quiz = quiz;
+        }
+    }
+
+    /** Remember the last thing the interactor sent. */
+    private static class RecordingPresenter implements EditQuizOutputBoundary {
+        private EditQuizOutputData editor;
+        private EditQuizOutputData saved;
+        private String error;
+
+        @Override
+        public void prepareEditorView(EditQuizOutputData outputData) {
+            editor = outputData;
+        }
+
+        @Override
+        public void prepareSavedView(EditQuizOutputData outputData) {
+            saved = outputData;
+        }
+
+        @Override
+        public void prepareFailView(String errorMessage) {
+            error = errorMessage;
+        }
+
+        void clear() {
+            editor = null;
+            saved = null;
+            error = null;
+        }
+    }
+
+    @BeforeEach
+    void setUp() {
+        dataAccess = new FakeQuizDataAccess();
+        presenter = new RecordingPresenter();
+        interactor = new EditQuizInteractor(dataAccess, presenter);
+    }
+
+    /** A row of weights: points for Robarts and Gerstein, 0 for the other libraries. */
+    private static List<Integer> weights(int robarts, int gerstein) {
+        return List.of(robarts, gerstein, 0, 0, 0, 0);
+    }
+
+    /** A valid change to Q1: new text, and option 2 now gives Gerstein 5. */
+    private static EditQuizInputData validUpdate() {
+        return new EditQuizInputData(0, "Q1 edited",
+                List.of("Robarts option", "Gerstein option"),
+                List.of(weights(2, 0), weights(0, 5)));
+    }
+
+    /**
+     * Checks that a failed action showed the error and changed nothing.
+     */
+    private void assertFailedWithoutChange(String expectedError) {
+        assertEquals(expectedError, presenter.error);
+        assertNull(presenter.editor);
+
+        presenter.clear();
+        interactor.undo();
+        assertEquals("There is nothing to undo.", presenter.error);
+
+        interactor.save();
+        assertEquals("Q1", dataAccess.getQuiz().getQuestions().get(0).getText());
+        assertEquals(2, dataAccess.getQuiz().getQuestionCount());
+    }
+
+    /** Loading shows every question, option and weight, with nothing to undo. */
+    @Test
+    void testLoadQuizShowsSavedQuiz() {
+        interactor.loadQuiz();
+
+        EditQuizOutputData output = presenter.editor;
+        assertNotNull(output);
+        assertEquals("Test quiz", output.getTitle());
+        assertEquals(Library.values().length, output.getLibraryNames().size());
+        assertEquals("Robarts Library", output.getLibraryNames().get(0));
+        assertEquals(List.of("Q1", "Q2"), output.getQuestionTexts());
+        assertEquals(List.of("A", "B", "C"), output.getOptionTexts().get(1));
+        assertEquals(weights(2, 0), output.getWeights().get(0).get(0));
+        assertEquals(List.of(0, 0, 3, 0, 0, 0), output.getWeights().get(1).get(2));
+        assertFalse(output.canUndo());
+    }
+
+    /** A valid update changes the draft, can be undone, and is not saved yet. */
+    @Test
+    void testUpdateQuestionChangesDraftOnly() {
+        interactor.updateQuestion(validUpdate());
+
+        assertNull(presenter.error);
+        assertEquals(List.of("Q1 edited", "Q2"), presenter.editor.getQuestionTexts());
+        assertEquals(weights(0, 5), presenter.editor.getWeights().get(0).get(1));
+        assertTrue(presenter.editor.canUndo());
+        assertEquals("Q1", dataAccess.getQuiz().getQuestions().get(0).getText());
+    }
+
+    /** An update can add options, and extra spaces are removed from the text. */
+    @Test
+    void testUpdateQuestionCanAddOptionAndTrimsText() {
+        interactor.updateQuestion(new EditQuizInputData(0, "  Q1 edited  ",
+                List.of("Robarts option", "Gerstein option", "  New option "),
+                List.of(weights(2, 0), weights(0, 2), weights(1, 1))));
+
+        assertEquals("Q1 edited", presenter.editor.getQuestionTexts().get(0));
+        assertEquals(List.of("Robarts option", "Gerstein option", "New option"),
+                presenter.editor.getOptionTexts().get(0));
+        assertEquals(weights(1, 1), presenter.editor.getWeights().get(0).get(2));
+    }
+
+    /** Boundary for invalid index. */
+    @Test
+    void testUpdateQuestionIndexOutOfRangeFails() {
+        interactor.updateQuestion(new EditQuizInputData(2, "Q3",
+                List.of("A", "B"), List.of(weights(0, 0), weights(0, 0))));
+
+        assertFailedWithoutChange("There is no question 3.");
+    }
+
+    /** Boundary for options. */
+    @Test
+    void testUpdateQuestionOneOptionFails() {
+        interactor.updateQuestion(new EditQuizInputData(0, "Q1",
+                List.of("A"), List.of(weights(0, 0))));
+
+        assertFailedWithoutChange("A question needs at least 2 options.");
+    }
+
+    /** Empty text. */
+    @Test
+    void testUpdateQuestionEmptyTextFails() {
+        interactor.updateQuestion(new EditQuizInputData(0, "   ",
+                List.of("A", "B"), List.of(weights(0, 0), weights(0, 0))));
+
+        assertFailedWithoutChange("The question can't be empty.");
+    }
+
+    /** Each option needs its own row of weights. */
+    @Test
+    void testUpdateQuestionMissingWeightRowFails() {
+        interactor.updateQuestion(new EditQuizInputData(0, "Q1",
+                List.of("A", "B"), List.of(weights(0, 0))));
+
+        assertFailedWithoutChange("Every option needs a row of weights.");
+    }
+
+    /** An empty option is rejected, and the message says which one. */
+    @Test
+    void testUpdateQuestionEmptyOptionFails() {
+        interactor.updateQuestion(new EditQuizInputData(0, "Q1",
+                List.of("A", ""), List.of(weights(0, 0), weights(0, 0))));
+
+        assertFailedWithoutChange("Option 2 can't be empty.");
+    }
+
+    /** A row with fewer weights than libraries is rejected. */
+    @Test
+    void testUpdateQuestionShortWeightRowFails() {
+        interactor.updateQuestion(new EditQuizInputData(0, "Q1",
+                List.of("A", "B"), List.of(weights(0, 0), List.of(1, 2))));
+
+        assertFailedWithoutChange("Option 2 needs a weight for every library.");
+    }
+
+    /** Boundary for weights. */
+    @Test
+    void testUpdateQuestionNegativeWeightFails() {
+        interactor.updateQuestion(new EditQuizInputData(0, "Q1",
+                List.of("A", "B"), List.of(weights(-1, 0), weights(0, 0))));
+
+        assertFailedWithoutChange("Weights can't be negative (option 1).");
+    }
+
+    /** Adding puts a blank question with two options and no points at the end. */
+    @Test
+    void testAddQuestionAddsBlankQuestionAtEnd() {
+        interactor.addQuestion();
+
+        EditQuizOutputData output = presenter.editor;
+        assertEquals(List.of("Q1", "Q2", "New question"), output.getQuestionTexts());
+        assertEquals(List.of("Option 1", "Option 2"), output.getOptionTexts().get(2));
+        assertEquals(weights(0, 0), output.getWeights().get(2).get(0));
+        assertTrue(output.canUndo());
+    }
+
+    /** Removing a question takes it out of the draft and can be undone. */
+    @Test
+    void testRemoveQuestionRemovesIt() {
+        interactor.removeQuestion(0);
+
+        assertNull(presenter.error);
+        assertEquals(List.of("Q2"), presenter.editor.getQuestionTexts());
+        assertTrue(presenter.editor.canUndo());
+    }
+
+    /** Boundary before the first question. */
+    @Test
+    void testRemoveQuestionIndexOutOfRangeFails() {
+        interactor.removeQuestion(-1);
+
+        assertFailedWithoutChange("There is no question 0.");
+    }
+
+    /** The quiz must keep at least one question. */
+    @Test
+    void testRemoveLastQuestionFails() {
+        interactor.removeQuestion(1);
+        presenter.clear();
+
+        interactor.removeQuestion(0);
+
+        assertEquals("The quiz needs at least one question.", presenter.error);
+        assertNull(presenter.editor);
+    }
+
+    /** Each undo goes back one change, newest first. */
+    @Test
+    void testUndoGoesBackOneChangeAtATime() {
+        interactor.updateQuestion(validUpdate());
+        interactor.addQuestion();
+
+        interactor.undo();
+        assertEquals(List.of("Q1 edited", "Q2"), presenter.editor.getQuestionTexts());
+        assertTrue(presenter.editor.canUndo());
+
+        interactor.undo();
+        assertEquals(List.of("Q1", "Q2"), presenter.editor.getQuestionTexts());
+        assertFalse(presenter.editor.canUndo());
+    }
+
+    /** Undo with no earlier change shows an error. */
+    @Test
+    void testUndoWithNothingToUndoFails() {
+        interactor.undo();
+
+        assertEquals("There is nothing to undo.", presenter.error);
+        assertNull(presenter.editor);
+    }
+
+    /** Saving hands the draft to data access; undo still works afterwards. */
+    @Test
+    void testSaveStoresDraft() {
+        interactor.updateQuestion(validUpdate());
+
+        interactor.save();
+
+        assertNotNull(presenter.saved);
+        assertTrue(presenter.saved.canUndo());
+        assertEquals("Q1 edited", dataAccess.getQuiz().getQuestions().get(0).getText());
+        assertEquals(5, dataAccess.getQuiz().getQuestions().get(0).getOption(1).getWeight(Library.GERSTEIN));
+    }
+
+    /** Loading again throws away unsaved changes and the undo history. */
+    @Test
+    void testLoadQuizDiscardsUnsavedChanges() {
+        interactor.updateQuestion(validUpdate());
+
+        interactor.loadQuiz();
+
+        assertEquals(List.of("Q1", "Q2"), presenter.editor.getQuestionTexts());
+        assertFalse(presenter.editor.canUndo());
+    }
+}
