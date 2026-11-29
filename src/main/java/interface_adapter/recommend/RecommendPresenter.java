@@ -1,4 +1,3 @@
-
 package interface_adapter.recommend;
 
 import entity.SideQuest;
