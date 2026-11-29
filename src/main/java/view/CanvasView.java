@@ -1,9 +1,11 @@
 package view;
 
-import interface_adapter.CanvasController;
-import interface_adapter.CanvasState;
-import interface_adapter.CanvasViewModel;
-import interface_adapter.CanvasViewModelListener;
+import entity.Image;
+import entity.Layer;
+import interface_adapter.canvas.CanvasState;
+import interface_adapter.canvas.CanvasViewModel;
+import interface_adapter.canvas.CanvasViewModelListener;
+import interface_adapter.import_image.ImportImageController;
 import interface_adapter.publish_project.PublishProjectController;
 
 import javax.swing.*;
@@ -268,7 +270,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
 
     private void updateLayerPanel(CanvasState canvasState) {
         layerModel.clear();
-        Canvas canvas = canvasState.getCanvas();
+        entity.Canvas canvas = canvasState.getCanvas();
         for (Layer layer : canvas.getLayers()) {
             layerModel.addElement(layer.getName());
         }
@@ -295,10 +297,10 @@ private class DrawingPanel extends JPanel {
         super.paintComponent(g);
 
         CanvasState currentState = canvasViewModel.getState();
-        Canvas canvas = currentState.getCanvas();
+        entity.Canvas canvas = currentState.getCanvas();
 
         for (Layer layer : canvas.getLayers()) {
-            if (layer instanceof Image && layer.isVisible()) {
+            if (layer instanceof entity.Image && layer.isVisible()) {
                 Image image = (Image) layer;
                 g.drawImage(
                         image.getEditedImage(),
