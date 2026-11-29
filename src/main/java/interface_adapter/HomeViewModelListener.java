@@ -1,5 +1,5 @@
 package interface_adapter;
 
-public interface CanvasViewModelListener {
+public interface HomeViewModelListener {
     void stateChanged();
 }
