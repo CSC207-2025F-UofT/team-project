@@ -11,6 +11,9 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import com.github.lgooddatepicker.components.DatePicker;
 
 public class ImportCalendarView extends JPanel implements PropertyChangeListener {
     private static final String[] COLUMNS = {"Title", "Start", "End", "Duration", "Description"};
@@ -118,21 +121,35 @@ public class ImportCalendarView extends JPanel implements PropertyChangeListener
     }
 
     private void onImportGoogle() {
+        LocalDateTime[] range = askDateRange();
+        if (range == null) {
+            return;
+        }
         Boolean replaceExisting = askReplaceExisting();
         if (replaceExisting == null) {
             return;
         }
 
-        controller.importFromGoogleCalendar(replaceExisting);
+        statusLabel.setText("Waiting for Google sign-in in browser...");
+        errorLabel.setText(" ");
+
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                controller.importFromGoogleCalendar(replaceExisting, range[0], range[1]);
+                return null;
+            }
+        }.execute();
     }
 
     @Override
     public void propertyChange(PropertyChangeEvent event) {
-        showState(viewModel.getState());
+        SwingUtilities.invokeLater(() -> showState(viewModel.getState()));
     }
 
     private void showState(ImportCalendarState state) {
         if (state.getErrorMessage() != null) {
+            statusLabel.setText(state.getStatusMessage());
             errorLabel.setText(state.getErrorMessage());
             return;
         }
@@ -150,5 +167,41 @@ public class ImportCalendarView extends JPanel implements PropertyChangeListener
 
         statusLabel.setText(state.getStatusMessage());
         errorLabel.setText(" ");
+    }
+
+    private LocalDateTime[] askDateRange() {
+        JPanel panel = new JPanel(new GridLayout(2, 2, 8, 8));
+        DatePicker startPicker = new DatePicker();
+        DatePicker endPicker = new DatePicker();
+        panel.add(new JLabel("Start Date (optional):"));
+        panel.add(startPicker);
+        panel.add(new JLabel("End Date (optional):"));
+        panel.add(endPicker);
+
+        Object[] options = {"Cancel", "OK"};
+        int result = JOptionPane.showOptionDialog(
+                this,
+                panel,
+                "Select Date Range",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE,
+                null,
+                options,
+                options[1]);
+
+        if (result != 1) {
+            return null;
+        }
+
+        LocalDate startDate = startPicker.getDate();
+        LocalDate endDate = endPicker.getDate();
+        if (startDate != null && endDate != null && endDate.isBefore(startDate)) {
+            JOptionPane.showMessageDialog(this, "End date must be on or after start date.", "Error", JOptionPane.ERROR_MESSAGE);
+            return null;
+        }
+
+        LocalDateTime start = (startDate != null) ? startDate.atStartOfDay() : null;
+        LocalDateTime end = (endDate != null) ? endDate.plusDays(1).atStartOfDay() : null;
+        return new LocalDateTime[]{start, end};
     }
 }
