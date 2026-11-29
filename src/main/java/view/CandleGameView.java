@@ -192,8 +192,16 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
         } else if (e.getSource() == submitButton) {
             StringBuilder guess = new StringBuilder();
             for (JTextField box : numberBoxes) {
-                guess.append(box.getText());
+                String digit = box.getText();
+
+                // Make sure it has a digit and from 0-9
+                if (!digit.matches("[0-9]") || digit.isEmpty()) {
+                    return;
+                }
+
+                guess.append(digit);
             }
+
             // Needs to keep submission
             if (evaluateGuessController != null) {
                 evaluateGuessController.execute(guess.toString());
