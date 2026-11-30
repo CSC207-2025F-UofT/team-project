@@ -21,7 +21,7 @@ package "app" {
 
 package "view" {
   class TaskListView {
-    +TaskListView(currentUserId: int, tasks: List<EditTaskOutputData>,\n    controller: EditTaskController, viewModel: EditTaskViewModel,\n    deleteTaskView: DeleteTaskView)
+    +TaskListView(currentUserId: int, tasks: List<EditTaskOutputData>,\n    editController: EditTaskController, editViewModel: EditTaskViewModel,\n    createController: CreateTaskController, createViewModel: CreateTaskViewModel,\n    deleteTaskView: DeleteTaskView)
     {static} -removeDeletedRow(model: DefaultListModel, deleted: DeleteTaskOutputData): void
   }
   class DeleteTaskView {
