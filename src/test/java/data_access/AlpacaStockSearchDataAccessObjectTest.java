@@ -193,4 +193,64 @@ class AlpacaStockSearchDataAccessObjectTest {
         assertTrue(dao.searchStocks(null).isEmpty());
         assertEquals(0, directory.loadCount);
     }
+
+    @Test
+    void retryAfterApiFailureTest() throws IOException {
+        FakeDirectory directory = new FakeDirectory();
+        directory.shouldFail = true;
+
+        AlpacaStockSearchDataAccessObject dao =
+                new AlpacaStockSearchDataAccessObject(directory);
+
+        // First attempt fails.
+        assertThrows(IOException.class, dao::preload);
+        assertEquals(1, directory.loadCount);
+
+        // API becomes available again.
+        directory.shouldFail = false;
+
+        // Retry succeeds.
+        assertDoesNotThrow(dao::preload);
+        assertEquals(2, directory.loadCount);
+
+        List<StockSearchResult> results =
+                dao.searchStocks("AAPL");
+
+        assertEquals(1, results.size());
+        assertEquals("AAPL", results.get(0).getSymbol());
+
+        // Successful results are cached.
+        assertEquals(2, directory.loadCount);
+    }
+
+    @Test
+    void retryAfterRepeatedFailuresTest() throws IOException {
+        FakeDirectory directory = new FakeDirectory();
+        directory.shouldFail = true;
+
+        AlpacaStockSearchDataAccessObject dao =
+                new AlpacaStockSearchDataAccessObject(directory);
+
+        // First attempt fails.
+        assertThrows(IOException.class, dao::preload);
+
+        // Second attempt also fails.
+        assertThrows(IOException.class, dao::preload);
+
+        assertEquals(2, directory.loadCount);
+
+        // Third attempt succeeds.
+        directory.shouldFail = false;
+
+        assertDoesNotThrow(dao::preload);
+        assertEquals(3, directory.loadCount);
+
+        List<StockSearchResult> results =
+                dao.searchStocks("MSFT");
+
+        assertEquals(1, results.size());
+        assertEquals("MSFT", results.get(0).getSymbol());
+
+        assertEquals(3, directory.loadCount);
+    }
 }

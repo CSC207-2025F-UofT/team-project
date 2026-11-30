@@ -100,7 +100,19 @@ public final class StockAnalysisApp {
                 searchViewModel
         );
 
-        // Step 12: Load the stock directory in the background.
+// Step 12: Configure retry and load the stock directory.
+        view.setRetryAction(
+                () -> loadStockDirectory(view, searchDataAccess));
+
+        loadStockDirectory(view, searchDataAccess);
+
+        return view;
+    }
+
+    private static void loadStockDirectory(
+            StockAnalysisView view,
+            AlpacaStockSearchDataAccessObject searchDataAccess) {
+
         view.setDirectoryLoading(true);
 
         SwingWorker<Void, Void> directoryLoader =
@@ -129,8 +141,6 @@ public final class StockAnalysisApp {
                 };
 
         directoryLoader.execute();
-
-        return view;
     }
 
     public static void main(String[] args) {
