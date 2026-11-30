@@ -8,8 +8,9 @@ import java.io.IOException;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.algorithm.AlgorithmDataAccessInterface;
+import use_case.algorithm.WeatherDataAccessInterface;
 
-public class OpenWeatherData implements AlgorithmDataAccessInterface {
+public class OpenWeatherData implements WeatherDataAccessInterface {
     private static final String API_KEY =
             System.getenv("OPENWEATHER_API_KEY");
     public static String[] weatherCall = {"https://api.openweathermap.org/data/2.5/weather?lat=",
