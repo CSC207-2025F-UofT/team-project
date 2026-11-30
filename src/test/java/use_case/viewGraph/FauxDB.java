@@ -12,22 +12,7 @@ public class FauxDB implements get_dataDataAccessInterface {
     private double[] avgProductivityMood;
 
     public List<CognitiveData> fetchByUsername(String username) {
-        CognitiveData cog1 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(0))
-                .mood("happy")
-                .productivityRating(10.0)
-                .cogTest("mental", 10.0)
-                .build();
-
-        CognitiveData cog2 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(0))
-                .mood("sad")
-                .productivityRating(9.0)
-                .cogTest("mental", 9.0)
-                .build();
-
-        ArrayList<CognitiveData> done = new ArrayList<CognitiveData>();
-        done.add(cog1);
-        done.add(cog2);
-        return done;
+        return data;
 
     }
 
