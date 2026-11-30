@@ -2,11 +2,15 @@ package app;
 
 import dataaccess.ApiStockDataAccessObject;
 import dataaccess.CachedStockHistoryDataAccessObject;
+import dataaccess.EstimateRoiDataAccessObject;
 import dataaccess.FileRiskProfileSettingsDataAccessObject;
 import dataaccess.FileWatchlistDataAccessObject;
 import interfaceadapter.addtowatchlist.AddToWatchlistController;
 import interfaceadapter.addtowatchlist.AddToWatchlistPresenter;
 import interfaceadapter.addtowatchlist.AddToWatchlistViewModel;
+import interfaceadapter.estimateroi.EstimateRoiController;
+import interfaceadapter.estimateroi.EstimateRoiPresenter;
+import interfaceadapter.estimateroi.EstimateRoiViewModel;
 import interfaceadapter.pricechange.PriceChangeController;
 import interfaceadapter.pricechange.PriceChangePresenter;
 import interfaceadapter.pricechange.PriceChangeViewModel;
@@ -19,13 +23,17 @@ import interfaceadapter.setriskprofile.SetRiskProfileViewModel;
 import interfaceadapter.viewstockinfo.ViewStockInfoController;
 import interfaceadapter.viewstockinfo.ViewStockInfoPresenter;
 import interfaceadapter.viewstockinfo.ViewStockInfoViewModel;
+import java.awt.BorderLayout;
 import java.io.IOException;
 import javax.swing.JFrame;
+import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import usecase.addtowatchlist.AddToWatchlistInputBoundary;
 import usecase.addtowatchlist.AddToWatchlistInteractor;
+import usecase.estimateroi.EstimateRoiInputBoundary;
+import usecase.estimateroi.EstimateRoiInteractor;
 import usecase.pricechange.PriceChangeInputBoundary;
 import usecase.pricechange.PriceChangeInteractor;
 import usecase.removefromwatchlist.RemoveFromWatchlistInputBoundary;
@@ -36,7 +44,9 @@ import usecase.shared.projection.SellProjector;
 import usecase.shared.projection.TargetGainSellStrategy;
 import usecase.viewstockinfo.ViewStockInfoInputBoundary;
 import usecase.viewstockinfo.ViewStockInfoInteractor;
+import usecase.viewstockinfo.ViewStockInfoOutputData;
 import view.AddToWatchlistView;
+import view.EstimateRoiView;
 import view.PriceChangeView;
 import view.SetRiskProfileView;
 import view.ViewStockInfoView;
@@ -168,7 +178,7 @@ public class AppBuilder {
   }
 
   /**
-   * Adds and wires the Stock Info tab.
+   * Adds and wires the Stock Info tab, including the Estimate ROI panel.
    *
    * @return This builder
    */
@@ -180,12 +190,35 @@ public class AppBuilder {
             watchlistDataAccessObject, presenter);
     ViewStockInfoController controller = new ViewStockInfoController(interactor);
     ViewStockInfoView view = new ViewStockInfoView(viewModel, controller);
+
+    // Estimate ROI (Use Case 4)
+    EstimateRoiViewModel roiViewModel = new EstimateRoiViewModel();
+    EstimateRoiInputBoundary roiInteractor = new EstimateRoiInteractor(
+            new EstimateRoiDataAccessObject(stockDataAccessObject),
+            new EstimateRoiPresenter(roiViewModel));
+    EstimateRoiView roiView = new EstimateRoiView(roiViewModel,
+            new EstimateRoiController(roiInteractor));
+
+    // Tell the ROI panel which stock the user is currently viewing
+    viewModel.addPropertyChangeListener(evt -> {
+      if (ViewStockInfoViewModel.RESULT_PROPERTY.equals(evt.getPropertyName())) {
+        ViewStockInfoOutputData result = viewModel.getState().getResult();
+        String ticker = result == null ? null : result.getTicker();
+        SwingUtilities.invokeLater(() -> roiView.setTicker(ticker));
+      }
+    });
+
+    // Put the Stock Info view and the ROI panel together in one tab
+    JPanel stockTab = new JPanel(new BorderLayout());
+    stockTab.add(view, BorderLayout.CENTER);
+    stockTab.add(roiView, BorderLayout.SOUTH);
+
     tabs.addChangeListener(event -> {
-      if (tabs.getSelectedComponent() == view) {
+      if (tabs.getSelectedComponent() == stockTab) {
         controller.loadWatchlist();
       }
     });
-    tabs.addTab("Stock Info", view);
+    tabs.addTab("Stock Info", stockTab);
     viewStockInfoView = view;
     return this;
   }
