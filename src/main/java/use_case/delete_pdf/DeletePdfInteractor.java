@@ -1,46 +1,43 @@
 package use_case.delete_pdf;
 
-import entity.Paper;
-import entity.PdfFile;
+import entity.PdfLibrary;
 
-/**
- * INTERACTOR for use case 4.4 DeletePdf.
- */
 public class DeletePdfInteractor implements DeletePdfInputBoundary {
+    private final DeletePdfDataAccessInterface dataAccess;
+    private final DeletePdfOutputBoundary outputBoundary;
+    private final String userId;
 
-    private final DeletePdfDataAccessInterface dataAccessObject;
-    private final DeletePdfOutputBoundary presenter;
-
-    public DeletePdfInteractor(DeletePdfDataAccessInterface dataAccessObject,
-                               DeletePdfOutputBoundary presenter) {
-        this.dataAccessObject = dataAccessObject;
-        this.presenter = presenter;
+    public DeletePdfInteractor(DeletePdfDataAccessInterface dataAccess,
+                               DeletePdfOutputBoundary outputBoundary,
+                               String userId) {
+        this.dataAccess = dataAccess;
+        this.outputBoundary = outputBoundary;
+        this.userId = userId;
     }
 
     @Override
     public void execute(DeletePdfInputData inputData) {
-
-        PdfFile pdf = dataAccessObject.getPdf(inputData.getPdfId());
-        if (pdf == null || !pdf.belongsTo(inputData.getUserId())) {
-            presenter.prepareFailView("PDF not found.");
+        String pdfId = inputData.getPdfId();
+        if (pdfId == null || pdfId.isBlank()) {
+            outputBoundary.prepareFailView("Select a PDF to delete.");
             return;
         }
 
-        // Step 5, part 1: remove the link from the paper, if there is one.
-        // The paper itself stays in the library (step 6).
-        String detachedPaperTitle = null;
-        Paper paper = dataAccessObject.findPaperByPdfId(pdf.getId());
-        if (paper != null) {
-            paper.detachPdf();
-            dataAccessObject.savePaper(paper);
-            detachedPaperTitle = paper.getTitle();
+        // Removing the PDF also detaches it from its paper; the paper stays saved.
+        PdfLibrary library = dataAccess.loadPdfLibrary(userId);
+        boolean removed = library.removePdf(pdfId);
+        if (removed) {
+            dataAccess.savePdfLibrary(userId, library);
+            dataAccess.deleteFile(pdfId);
+            outputBoundary.prepareSuccessView();
+        } else {
+            outputBoundary.prepareFailView("This PDF is not in your library.");
         }
+    }
 
-        // Step 5, part 2: delete the file.
-        dataAccessObject.deletePdf(pdf.getId());
-
-        // Step 6: success.
-        presenter.prepareSuccessView(
-                new DeletePdfOutputData(pdf.getId(), pdf.getFileName(), detachedPaperTitle));
+    @Override
+    public boolean canDelete(DeletePdfInputData inputData) {
+        String pdfId = inputData.getPdfId();
+        return pdfId != null && !pdfId.isBlank() && dataAccess.loadPdfLibrary(userId).containsPdf(pdfId);
     }
 }
