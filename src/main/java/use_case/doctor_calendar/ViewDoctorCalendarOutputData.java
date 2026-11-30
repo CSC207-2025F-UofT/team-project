@@ -14,11 +14,11 @@ public class ViewDoctorCalendarOutputData {
         this.selectedMonth = selectedMonth;
     }
 
-    Appointment[] getDoctorAppointment(){
+    public Appointment[] getDoctorAppointment(){
         return this.doctorAppointment;
     }
 
-    YearMonth getSelectedMonth(){
+    public YearMonth getSelectedMonth(){
         return this.selectedMonth;
     }
 }

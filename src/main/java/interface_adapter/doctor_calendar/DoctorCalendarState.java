@@ -2,12 +2,14 @@ package interface_adapter.doctor_calendar;
 
 import entity.Appointment;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 public class DoctorCalendarState {
-    private List<Appointment> appointments = new ArrayList<>();
+    HashMap<LocalDate, List<String[]>> appointmentMap = new HashMap<>();
     private String userError = null;
     private YearMonth currentMonth= YearMonth.now();
 
@@ -19,12 +21,12 @@ public class DoctorCalendarState {
         this.currentMonth = currentMonth;
     }
 
-    public List<Appointment> getAppointments() {
-        return appointments;
+    public HashMap<LocalDate, List<String[]>> getAppointmentMap() {
+        return appointmentMap;
     }
 
-    public void setAppointments(List<Appointment> appointments) {
-        this.appointments = appointments;
+    public void setAppointmentMap(HashMap<LocalDate, List<String[]>> appointmentMap) {
+        this.appointmentMap = appointmentMap;
     }
 
     public String getUserError() {
