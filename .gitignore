@@ -40,3 +40,4 @@ build/
 ### Project ###
 users.csv
 .idea/
+uploads/
