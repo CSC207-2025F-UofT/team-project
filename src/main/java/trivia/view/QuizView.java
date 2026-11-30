@@ -74,6 +74,23 @@ public final class QuizView extends JFrame implements PropertyChangeListener {
         cards.show(cardPanel, START);
     }
 
+    public void selectSavedQuiz(Quiz quiz) {
+        for (int i = 0; i < quizChoices.getItemCount(); i++) {
+            if (quizChoices.getItemAt(i).getId().equals(quiz.getId())) {
+                quizChoices.removeItemAt(i);
+                break;
+            }
+        }
+        QuizChoice saved = new QuizChoice(quiz.getId(), quiz.getTitle());
+        quizChoices.addItem(saved);
+        quizChoices.setSelectedItem(saved);
+    }
+
+    public String selectedQuizId() {
+        QuizChoice selected = (QuizChoice) quizChoices.getSelectedItem();
+        return selected == null ? null : selected.getId();
+    }
+
     private JPanel createStartPanel() {
         JPanel content = paddedPanel();
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));

@@ -19,6 +19,10 @@ public final class InMemoryQuizDataAccessObject implements QuizDataAccessInterfa
         }
     }
 
+    public void save(Quiz quiz) {
+        quizzes.put(quiz.getId(), quiz);
+    }
+
     @Override
     public List<Quiz> getAvailableQuizzes() {
         return List.copyOf(quizzes.values());
