@@ -23,8 +23,7 @@ public class Gene {
 
         if (orthologNames != null) {
             for (String orthologName : orthologNames) {
-                validateName(orthologName);
-                this.orthologNames.add(orthologName.trim());
+                addOrtholog(orthologName);
             }
         }
     }
@@ -38,7 +37,25 @@ public class Gene {
     }
 
     public boolean containsOrtholog(String orthologName) {
-        return orthologNames.contains(orthologName);
+        return orthologName != null
+                && orthologNames.contains(orthologName.trim());
+    }
+
+
+    public void addOrtholog(String orthologName) {
+        validateName(orthologName);
+        orthologNames.add(orthologName.trim());
+    }
+
+    public void removeOrtholog(String orthologName) {
+        validateName(orthologName);
+
+        if (name.equals(orthologName.trim())) {
+            throw new IllegalArgumentException(
+                    "Cannot remove the primary gene name.");
+        }
+
+        orthologNames.remove(orthologName.trim());
     }
 
     private void validateName(String name) {
