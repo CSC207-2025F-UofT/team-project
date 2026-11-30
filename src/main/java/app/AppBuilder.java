@@ -294,6 +294,9 @@ public class AppBuilder {
         temporaryWiring = new TemporaryWiring(W, viewManagerModel, viewManager, newDeckViewModel,
                 mainPanel, freeAccessPanel, newDeckPanel, chatbotPanel, studyPanel);
         temporaryWiring.install();
+        temporaryWiring.setCardLookup(deckId -> deckRepository.findDeck(deckId)
+                .map(this::summariesOf)
+                .orElse(List.of()));
         return this;
     }
 

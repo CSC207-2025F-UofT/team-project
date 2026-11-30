@@ -4,6 +4,7 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.folder.FolderViewModel;
 import interface_adapter.new_deck.NewDeckViewModel;
 import interface_adapter.study.StudyViewModel;
+import view.components.CardSummary;
 import view.components.DeckDialogs;
 import view.components.TileButton;
 
@@ -29,6 +30,8 @@ public class TemporaryWiring {
     private final StudyPanel studyPanel;
 
     private java.util.function.Consumer<TileButton> onDeckOpened;   // set by AppBuilder once the use cases exist
+
+    private java.util.function.Function<Integer, List<CardSummary>> cardsOfDeck;   // set by AppBuilder
 
     private final Map<TileButton, String> folderViewNames = new HashMap<>();
     private final Map<String, FolderPanel> folderPanels = new HashMap<>();
@@ -81,6 +84,11 @@ public class TemporaryWiring {
         this.onDeckOpened = c;
     }
 
+    /** Set by AppBuilder: how to get the cards of a deck, for Study Mode. */
+    public void setCardLookup(java.util.function.Function<Integer, List<CardSummary>> lookup) {
+        this.cardsOfDeck = lookup;
+    }
+
     /** A deck was renamed: update its tile on the home screen and in every folder. */
     public void renameDeck(int deckId, String name) {
         mainPanel.renameDeck(deckId, name);
@@ -122,10 +130,12 @@ public class TemporaryWiring {
     // ----- study flow -----
     /** One deck the user can study, and where it lives. toString() is what the picker shows. */
     private static final class StudyChoice {
+        final int deckId;
         final String deckName;
         final String label;
 
-        StudyChoice(String deckName, String folderName) {
+        StudyChoice(int deckId, String deckName, String folderName) {
+            this.deckId = deckId;
             this.deckName = deckName;
             this.label = folderName == null ? deckName : deckName + "  (in " + folderName + ")";
         }
@@ -139,16 +149,16 @@ public class TemporaryWiring {
     /** Every deck on the home screen, then every deck inside each folder that still exists. */
     private List<StudyChoice> collectStudyChoices() {
         List<StudyChoice> choices = new java.util.ArrayList<>();
-        for (String name : mainPanel.getDeckNames()) {
-            choices.add(new StudyChoice(name, null));
+        for (TileButton deck : mainPanel.getDeckTiles()) {
+            choices.add(new StudyChoice(deck.getDeckId(), deck.getText(), null));
         }
         for (Map.Entry<TileButton, String> entry : folderViewNames.entrySet()) {
             TileButton folderTile = entry.getKey();
             if (!mainPanel.hasTile(folderTile)) continue;          // folder was deleted
             FolderPanel panel = folderPanels.get(entry.getValue());
             if (panel == null) continue;
-            for (String name : panel.getDeckNames()) {
-                choices.add(new StudyChoice(name, folderTile.getText()));
+            for (TileButton deck : panel.getDeckTiles()) {
+                choices.add(new StudyChoice(deck.getDeckId(), deck.getText(), folderTile.getText()));
             }
         }
         return choices;
@@ -168,7 +178,8 @@ public class TemporaryWiring {
         StudyChoice choice = (StudyChoice) picked;
         String deck = choice.deckName;
 
-        int total = cardCountFor(deck);
+        List<CardSummary> cards = cardsOfDeck == null ? List.of() : cardsOfDeck.apply(choice.deckId);
+        int total = cards.size();
         if (total <= 0) {
             JOptionPane.showMessageDialog(mainPanel, "\"" + deck + "\" has no cards yet.");
             return;
@@ -192,7 +203,9 @@ public class TemporaryWiring {
         }
 
         // step 4: go to the study view
-        studyPanel.startSession(deck, modes[mode], positions);
+        List<CardSummary> selected = new java.util.ArrayList<>();
+        for (int position : positions) selected.add(cards.get(position - 1));
+        studyPanel.startSession(choice.deckId, deck, modes[mode], selected);
         viewManagerModel.navigate(StudyViewModel.VIEW_NAME, true);
     }
 
@@ -235,9 +248,5 @@ public class TemporaryWiring {
             return null;
         }
         return result.isEmpty() ? null : new java.util.ArrayList<>(result);
-    }
-
-    private int cardCountFor(String deckName) {
-        return 20;   // placeholder: replace with the real number of cards in that deck
     }
 }
