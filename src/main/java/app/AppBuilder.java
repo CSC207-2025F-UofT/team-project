@@ -1,5 +1,6 @@
 package app;
 
+import data_access.InMemoryPracticeSessionDataAccessObject;
 import data_access.InMemoryStudySetDataAccessObject;
 import data_access.SupabaseConfig;
 import data_access.SupabaseGateway;
@@ -66,6 +67,7 @@ import view.CreateStudySetView;
 import view.EditFlashcardView;
 import view.EditStudySetView;
 import view.PracticeStudySetView;
+import view.PracticeSummaryView;
 import view.ReviewStudySetsView;
 import view.StudySetView;
 import view.UploadNotesPanel;
@@ -124,6 +126,8 @@ public class AppBuilder {
   private final PracticeStudySetViewModel practiceStudySetViewModel =
           new PracticeStudySetViewModel();
   private ReviewStudySetsView reviewStudySetsView;
+  private PracticeStudySetView practiceStudySetView;
+  private PracticeSummaryView practiceSummaryView;
 
   /**
    * Creates an empty builder.
@@ -343,8 +347,9 @@ public class AppBuilder {
   }
 
   /**
-   * Creates the two views in the Review tab: the list of study sets to review, and
-   * the practice view that flips through one study set's flashcards. Requires
+   * Creates the three views in the Review tab: the list of study sets to review, the
+   * practice view that goes through one study set's flashcards, and the summary
+   * shown at the end of a session. Requires
    * {@link #addCreateStudySetView()} to have been called, since the list shows the
    * same study sets as the Study sets tab.
    *
@@ -354,11 +359,12 @@ public class AppBuilder {
     reviewStudySetsView =
             new ReviewStudySetsView(createStudySetViewModel, practiceStudySetViewModel,
                     this::currentUserId);
-    final PracticeStudySetView practiceStudySetView = new PracticeStudySetView(
-            practiceStudySetViewModel,
+    practiceStudySetView = new PracticeStudySetView(practiceStudySetViewModel);
+    practiceSummaryView = new PracticeSummaryView(practiceStudySetViewModel,
             () -> reviewViewManagerModel.setActiveView(ReviewStudySetsView.VIEW_NAME));
     reviewCardPanel.add(reviewStudySetsView, ReviewStudySetsView.VIEW_NAME);
     reviewCardPanel.add(practiceStudySetView, PracticeStudySetView.VIEW_NAME);
+    reviewCardPanel.add(practiceSummaryView, PracticeSummaryView.VIEW_NAME);
     reviewViewManagerModel.setActiveView(ReviewStudySetsView.VIEW_NAME);
     return this;
   }
@@ -443,7 +449,7 @@ public class AppBuilder {
 
   /**
    * Creates the Practice Study Set interactor, presenter and controller, and gives the
-   * controller to the review list. It uses the database gateway to load study sets
+   * controller to the three Review tab views. It uses the database gateway to load study sets
    * that are not cached locally yet, so it is wired up in {@link #build()} like the
    * other cloud use cases. Requires {@link #addReviewViews()} to have been called.
    *
@@ -452,9 +458,12 @@ public class AppBuilder {
   private void addPracticeStudySetUseCase(SupabaseGateway database) {
     final PracticeStudySetPresenter presenter =
             new PracticeStudySetPresenter(practiceStudySetViewModel, reviewViewManagerModel);
-    final PracticeStudySetInteractor interactor =
-            new PracticeStudySetInteractor(studySetDao, database, presenter);
-    reviewStudySetsView.setController(new PracticeStudySetController(interactor));
+    final PracticeStudySetInteractor interactor = new PracticeStudySetInteractor(
+            studySetDao, new InMemoryPracticeSessionDataAccessObject(), database, presenter);
+    final PracticeStudySetController controller = new PracticeStudySetController(interactor);
+    reviewStudySetsView.setController(controller);
+    practiceStudySetView.setController(controller);
+    practiceSummaryView.setController(controller);
   }
 
   private boolean confirmDiscard(Component parent, String action) {

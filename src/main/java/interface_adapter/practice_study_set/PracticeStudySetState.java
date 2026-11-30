@@ -1,16 +1,23 @@
 package interface_adapter.practice_study_set;
 
-import java.util.List;
-
 /**
- * The data shown while practising a study set: its flashcards, which one is on
- * screen, and whether that card's answer is showing.
+ * The data shown while practising a study set: the current flashcard and its
+ * place in the session, which side of it is up, and the end-of-session summary.
  */
 public class PracticeStudySetState {
   private String studySetName = "";
-  private List<Item> cards = List.of();
-  private int currentIndex = 0;
+  private String question = "";
+  private String answer = "";
+  private int cardNumber = 0;
+  private int cardCount = 0;
+  private String resultLabel = "";
+  private boolean hasPrevious = false;
+  private boolean hasNext = false;
   private boolean answerShowing = false;
+
+  private int gotItCount = 0;
+  private int stillLearningCount = 0;
+
   private String errorMessage = null;
 
   /**
@@ -19,46 +26,60 @@ public class PracticeStudySetState {
   public PracticeStudySetState() { }
 
   /**
-   * Starts a new session on the first flashcard, with its answer hidden.
+   * Shows a flashcard with its question side up.
    *
    * @param studySetName the name of the study set being practised
-   * @param cards        the flashcards to practise, in order
+   * @param question     the flashcard's question
+   * @param answer       the flashcard's answer
+   * @param cardNumber   the flashcard's position, starting at 1
+   * @param cardCount    the number of flashcards in the session
+   * @param resultLabel  how the flashcard was marked, or an empty string if not marked
+   * @param hasPrevious  whether there is a flashcard before this one
+   * @param hasNext      whether there is a flashcard after this one
    */
-  public void start(String studySetName, List<Item> cards) {
+  public void showCard(String studySetName, String question, String answer, int cardNumber,
+                       int cardCount, String resultLabel, boolean hasPrevious, boolean hasNext) {
     this.studySetName = studySetName;
-    this.cards = List.copyOf(cards);
-    this.currentIndex = 0;
+    this.question = question;
+    this.answer = answer;
+    this.cardNumber = cardNumber;
+    this.cardCount = cardCount;
+    this.resultLabel = resultLabel;
+    this.hasPrevious = hasPrevious;
+    this.hasNext = hasNext;
     this.answerShowing = false;
     this.errorMessage = null;
   }
 
   /**
-   * Ends any session and clears any error, for example when the user logs out.
+   * Shows the end-of-session summary.
+   *
+   * @param studySetName       the name of the study set that was practised
+   * @param gotItCount         how many flashcards were marked "Got it"
+   * @param stillLearningCount how many flashcards were marked "Still learning"
+   * @param cardCount          how many flashcards were in the session
    */
-  public void clear() {
-    start("", List.of());
+  public void showSummary(String studySetName, int gotItCount, int stillLearningCount,
+                          int cardCount) {
+    this.studySetName = studySetName;
+    this.gotItCount = gotItCount;
+    this.stillLearningCount = stillLearningCount;
+    this.cardCount = cardCount;
+    this.errorMessage = null;
   }
 
   /**
-   * Shows the current flashcard's answer if it is hidden, or hides it if it is showing.
+   * Turns the current flashcard over: shows the answer if the question is showing,
+   * or the question if the answer is showing.
    */
   public void flip() { answerShowing = !answerShowing; }
 
   /**
-   * Checks whether there is a flashcard after the current one.
-   *
-   * @return true if the current flashcard is not the last one
+   * Ends any session and clears any error, for example when the user logs out.
    */
-  public boolean hasNext() { return currentIndex < cards.size() - 1; }
-
-  /**
-   * Moves to the next flashcard, with its answer hidden. Does nothing on the last flashcard.
-   */
-  public void next() {
-    if (hasNext()) {
-      currentIndex++;
-      answerShowing = false;
-    }
+  public void clear() {
+    showCard("", "", "", 0, 0, "", false, false);
+    showSummary("", 0, 0, 0);
   }
 
   /**
@@ -69,32 +90,74 @@ public class PracticeStudySetState {
   public String getStudySetName() { return studySetName; }
 
   /**
-   * Returns the flashcard on screen.
+   * Returns the question.
    *
-   * @return the current flashcard, or null if no session has started
+   * @return the current flashcard's question
    */
-  public Item getCurrentCard() { return cards.isEmpty() ? null : cards.get(currentIndex); }
+  public String getQuestion() { return question; }
+
+  /**
+   * Returns the answer.
+   *
+   * @return the current flashcard's answer
+   */
+  public String getAnswer() { return answer; }
 
   /**
    * Returns the current flashcard's position.
    *
-   * @return the position of the current flashcard, starting at 0
+   * @return the position of the current flashcard, starting at 1, or 0 if no session
    */
-  public int getCurrentIndex() { return currentIndex; }
+  public int getCardNumber() { return cardNumber; }
 
   /**
    * Returns the number of flashcards in the session.
    *
    * @return how many flashcards are being practised
    */
-  public int getCardCount() { return cards.size(); }
+  public int getCardCount() { return cardCount; }
+
+  /**
+   * Returns how the current flashcard was marked.
+   *
+   * @return a label such as "Marked: Got it", or an empty string if not marked
+   */
+  public String getResultLabel() { return resultLabel; }
+
+  /**
+   * Returns whether there is a previous flashcard.
+   *
+   * @return true if the current flashcard is not the first one
+   */
+  public boolean hasPrevious() { return hasPrevious; }
+
+  /**
+   * Returns whether there is a next flashcard.
+   *
+   * @return true if the current flashcard is not the last one
+   */
+  public boolean hasNext() { return hasNext; }
 
   /**
    * Checks whether the current flashcard's answer is showing.
    *
-   * @return true if the answer is showing, false if only the question is
+   * @return true if the answer is showing, false if the question is
    */
   public boolean isAnswerShowing() { return answerShowing; }
+
+  /**
+   * Returns the "Got it" count for the summary.
+   *
+   * @return how many flashcards were marked "Got it"
+   */
+  public int getGotItCount() { return gotItCount; }
+
+  /**
+   * Returns the "Still learning" count for the summary.
+   *
+   * @return how many flashcards were marked "Still learning"
+   */
+  public int getStillLearningCount() { return stillLearningCount; }
 
   /**
    * Returns the error message.
@@ -109,37 +172,4 @@ public class PracticeStudySetState {
    * @param errorMessage the error to display, or null to clear it
    */
   public void setErrorMessage(String errorMessage) { this.errorMessage = errorMessage; }
-
-  /**
-   * One flashcard as the view shows it.
-   */
-  public static class Item {
-    private final String question;
-    private final String answer;
-
-    /**
-     * Creates an item.
-     *
-     * @param question the front of the flashcard
-     * @param answer   the back of the flashcard
-     */
-    public Item(String question, String answer) {
-      this.question = question;
-      this.answer = answer;
-    }
-
-    /**
-     * Returns the question.
-     *
-     * @return the front of the flashcard
-     */
-    public String getQuestion() { return question; }
-
-    /**
-     * Returns the answer.
-     *
-     * @return the back of the flashcard
-     */
-    public String getAnswer() { return answer; }
-  }
 }
