@@ -2,6 +2,8 @@ package use_case.doctor_calendar;
 
 import entity.Appointment;
 
+import java.time.YearMonth;
+
 public class ViewDoctorCalendarInteractor implements ViewDoctorCalendarInputBoundary{
     private final ViewDoctorCalendarDataAccessInterface viewDoctorCalendarDataAccessObject;
     private final ViewDoctorCalendarOutputBoundary viewDoctorCalendarPresenter;
@@ -19,8 +21,10 @@ public class ViewDoctorCalendarInteractor implements ViewDoctorCalendarInputBoun
         }
         else{
             String DoctorUsername = viewDoctorCalendarInputData.getDoctorUsername();
-            Appointment[] appointments = viewDoctorCalendarDataAccessObject.getAppointment(DoctorUsername);
-            ViewDoctorCalendarOutputData outputData = new ViewDoctorCalendarOutputData(appointments);
+            YearMonth selectedMonth = viewDoctorCalendarInputData.getSelectedMonth();
+            Appointment[] appointments = viewDoctorCalendarDataAccessObject.getAppointment(DoctorUsername, selectedMonth);
+            ViewDoctorCalendarOutputData outputData = new
+                    ViewDoctorCalendarOutputData(appointments, selectedMonth);
             viewDoctorCalendarPresenter.prepareSuccessView(outputData);
         }
     }
