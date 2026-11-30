@@ -15,6 +15,7 @@ import interface_adapter.welcome.WelcomeViewModel;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
+import use_case.view_closet.ViewClosetFilter;
 import use_case.view_closet.ViewClosetInteractor;
 import view.AddClothingView;
 import view.ClosetView;
@@ -23,6 +24,7 @@ import view.WelcomeView;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.HierarchyEvent;
 
 /**
  * Builds the whole app: creates each screen and connects its
@@ -78,6 +80,7 @@ public class AppBuilder {
         final ViewClosetController controller = new ViewClosetController(interactor);
 
         view.setViewClosetController(controller);
+
         cardPanel.add(view, viewModel.getViewName());
         return this;
     }
