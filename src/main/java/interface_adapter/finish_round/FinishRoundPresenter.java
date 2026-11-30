@@ -11,9 +11,17 @@ public class FinishRoundPresenter implements FinishRoundOutputBoundary {
     }
 
     @Override
-    public void prepareSuccessView(FinishRoundOutputData outputData) {
+    public void prepareSuccessView(FinishRoundOutputData data) {
         // TODO: work out what View is going to display FIRST
-
         // TODO: reset State
+        FinishRoundState state = finishRoundViewModel.getState();
+        state.setUsername(data.getUsername());
+        state.setWon(data.isWon());
+        state.setPointsChange(data.getPointsChange());
+        state.setTotalPoints(data.getTotalPoints());
+        state.setCurrentStreak(data.getStreak());
+        state.setSaveWarning(data.isSaved() ? null : "Result was not saved");
+
+        finishRoundViewModel.notifyStateChanged();
     }
 }
