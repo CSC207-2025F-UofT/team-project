@@ -5,6 +5,7 @@ skinparam shadowing false
 skinparam sequenceMessageAlign center
 
 actor Student as User
+boundary "WelcomeView" as Welcome
 boundary "SignUpView" as View
 control "SignUpController" as Controller
 control "SignUpInteractor" as SignUp
@@ -15,9 +16,10 @@ participant "SignUpViewModel" as VM
 participant "ViewManagerModel" as Navigation
 
 == Open Sign Up ==
-User -> View : Choose Sign Up from Welcome
-note over User, View
-  Welcome opens the registration form.
+User -> Welcome : Click Sign Up
+Welcome -> Navigation : setState("signup")\nnotifyViewChanged()
+Navigation -> View : Show registered Sign Up card
+note over Welcome, View
   Country is selected from the Country enum.
 end note
 View --> User : Display username, password and country fields
@@ -68,12 +70,17 @@ alt Submit registration
     View --> User : Show account created confirmation
     View -> View : Clear registration form
     View -> Navigation : setState("login")\nnotifyViewChanged()
-    View --> User : Login screen is displayed
+    View --> User : Login card is displayed
+    note over View, Navigation
+      Current card is a temporary placeholder.
+      Replace it with the real Login use case
+      using the same user DAO.
+    end note
   else Registration failed
     View --> User : Show error; allow correction
   end
 
-else Cancel registration or close form
+else Cancel registration
   User -> View : Cancel
   View --> User : Ask whether to discard registration
   alt Confirm cancellation

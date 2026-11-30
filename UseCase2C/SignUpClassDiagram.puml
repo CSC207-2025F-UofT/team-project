@@ -10,15 +10,19 @@ hide empty members
 top to bottom direction
 legend top left
   White = current Java implementation (relevant members shown)
-  <back:#FFF0CD> Gold </back> = proposed class, signature or member
   + public    - private    # protected    ~ package-private    {readOnly} final field
 endlegend
 
 package "view" {
-  class SignUpView #FFF0CD {
+  class WelcomeView {
+    +WelcomeView(openSignUp: Runnable, openLogin: Runnable)
+  }
+  class SignUpView {
     -controller: SignUpController
     -viewModel: SignUpViewModel
     -viewManagerModel: ViewManagerModel
+    -loginViewName: String {readOnly}
+    +SignUpView(controller: SignUpController,\n    viewModel: SignUpViewModel, viewManagerModel: ViewManagerModel,\n    loginViewName: String)
     -usernameField: JTextField
     -passwordField: JPasswordField
     -countrySelector: JComboBox<Country>
@@ -30,6 +34,14 @@ package "view" {
   }
 }
 
+package "app" {
+  class AppBuilder {
+    -viewManagerModel: ViewManagerModel {readOnly}
+    -cardPanel: JPanel {readOnly}
+    +build(): JFrame
+  }
+}
+
 package "interface_adapter" {
   class ViewManagerModel {
     -currentViewName: String
@@ -38,19 +50,19 @@ package "interface_adapter" {
     +notifyViewChanged(): void
   }
 
-  package "sign_up (proposed)" {
-    class SignUpController #FFF0CD {
-      -inputBoundary: SignUpInputBoundary {readOnly}
+  package "sign_up" {
+    class SignUpController {
+      -signUpInteractor: SignUpInputBoundary {readOnly}
       +SignUpController(inputBoundary: SignUpInputBoundary)
       +signUp(username: String, password: String,\n    countryCode: Country): void
     }
-    class SignUpPresenter #FFF0CD {
+    class SignUpPresenter {
       -viewModel: SignUpViewModel {readOnly}
       +SignUpPresenter(viewModel: SignUpViewModel)
       +prepareSuccessView(outputData: SignUpOutputData): void
       +prepareFailView(message: String): void
     }
-    class SignUpViewModel #FFF0CD {
+    class SignUpViewModel {
       -changes: PropertyChangeSupport {readOnly}
       -createdUser: SignUpOutputData
       -message: String
@@ -64,25 +76,25 @@ package "interface_adapter" {
 }
 
 package "use_case.sign_up" {
-  interface SignUpInputBoundary #FFF0CD {
+  interface SignUpInputBoundary {
     +execute(inputData: SignUpInputData): void
   }
-  class SignUpInteractor #FFF0CD {
-    -userDataAccess: SignUpUserDataAccessInterface {readOnly}
+  class SignUpInteractor {
+    -signUpDataAccessObject: SignUpUserDataAccessInterface {readOnly}
     -signUpPresenter: SignUpOutputBoundary {readOnly}
     -userFactory: StudentUserFactory {readOnly}
     +SignUpInteractor(\n    userDataAccess: SignUpUserDataAccessInterface,\n    signUpPresenter: SignUpOutputBoundary,\n    userFactory: StudentUserFactory)
     +execute(inputData: SignUpInputData): void
   }
-  interface SignUpOutputBoundary #FFF0CD {
+  interface SignUpOutputBoundary {
     +prepareSuccessView(outputData: SignUpOutputData): void
     +prepareFailView(message: String): void
   }
-  interface SignUpUserDataAccessInterface #FFF0CD {
+  interface SignUpUserDataAccessInterface {
     +existsByUsername(username: String): boolean
     +saveUser(user: StudentTaskUser, nextUniqueId: int): boolean
   }
-  class SignUpInputData #FFF0CD {
+  class SignUpInputData {
     -username: String {readOnly}
     -password: String {readOnly}
     -countryCode: Country {readOnly}
@@ -91,7 +103,7 @@ package "use_case.sign_up" {
     +getPassword(): String
     +getCountryCode(): Country
   }
-  class SignUpOutputData #FFF0CD {
+  class SignUpOutputData {
     -uniqueUserId: int {readOnly}
     -username: String {readOnly}
     +SignUpOutputData(uniqueUserId: int, username: String)
@@ -100,12 +112,14 @@ package "use_case.sign_up" {
   }
 }
 
-package "data_access (proposed)" {
-  class InMemoryUserDataAccess <<for testing>> #FFF0CD {
+package "data_access" {
+  class InMemoryUserDataAccess <<for testing>> {
     -usersByUsername: Map<String, StudentTaskUser>
     -nextUniqueId: int
     +existsByUsername(username: String): boolean
     +saveUser(user: StudentTaskUser, nextUniqueId: int): boolean
+    +findByUsername(username: String): Optional<StudentTaskUser>
+    +getNextUniqueId(): int
   }
 }
 
@@ -151,6 +165,12 @@ package "entity" {
   }
 }
 
+AppBuilder ..> WelcomeView : wires navigation
+AppBuilder ..> SignUpView : registers
+AppBuilder ..> InMemoryUserDataAccess : shares user store
+AppBuilder ..> StudentUserFactory : initializes once
+AppBuilder --> ViewManagerModel
+WelcomeView ..> ViewManagerModel : navigates via callbacks
 SignUpView -down-> SignUpController
 SignUpView -down-> SignUpViewModel
 SignUpView -down-> ViewManagerModel : changes screen
@@ -176,6 +196,10 @@ TaskUser --|> User
 StudentTaskUser --> Country
 StudentTaskUser *-- StudentTaskFactory
 SignUpInputData ..> Country
+
+note right of AppBuilder
+  Login card is temporary until Login is integrated.
+end note
 
 note right of InMemoryUserDataAccess
   The final user DAO will implement

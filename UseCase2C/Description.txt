@@ -17,5 +17,9 @@ Scenario WalkThrough: A student creates a new account.
 - If the student requests cancellation, the view asks for confirmation. Confirming discards all
   unsaved registration information and returns to Welcome. Declining keeps the form open.
 
+Current integration: AppBuilder registers Welcome and Sign Up with the shared ViewManagerModel.
+It creates one in-memory user DAO and one StudentUserFactory initialized from that DAO's next ID.
+Both Welcome's Login button and successful registration navigate to the same Login card.
+Until the actual Login use case is integrated, that card explicitly displays a temporary message.
 The new account must be available to the Login use case through the same persistent user store.
 The country code is used by Monitoring to retrieve country-specific public holiday information.

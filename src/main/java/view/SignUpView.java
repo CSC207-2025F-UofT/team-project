@@ -14,6 +14,7 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.beans.PropertyChangeListener;
 import java.util.Arrays;
+import java.util.Objects;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -27,12 +28,10 @@ import javax.swing.SwingConstants;
 
 /** The registration form. Submitted values are processed by the Sign Up use case. */
 public class SignUpView extends JPanel {
-    // TODO: Use the Login view's VIEW_NAME constant when that view is integrated.
-    private static final String LOGIN_VIEW_NAME = "login";
-
     private final SignUpController controller;
     private final SignUpViewModel viewModel;
     private final ViewManagerModel viewManagerModel;
+    private final String loginViewName;
 
     private final JTextField usernameField = new JTextField(24);
     private final JPasswordField passwordField = new JPasswordField(24);
@@ -46,11 +45,12 @@ public class SignUpView extends JPanel {
     };
 
     public SignUpView(SignUpController controller, SignUpViewModel viewModel,
-                      ViewManagerModel viewManagerModel) {
+                      ViewManagerModel viewManagerModel, String loginViewName) {
         super(new BorderLayout(8, 12));
         this.controller = controller;
         this.viewModel = viewModel;
         this.viewManagerModel = viewManagerModel;
+        this.loginViewName = Objects.requireNonNull(loginViewName);
 
         setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
 
@@ -122,27 +122,33 @@ public class SignUpView extends JPanel {
 
     /** Displays the published registration result and navigates after success. */
     private void showSignUpResult() {
-        if (viewModel.getCreatedUser() == null) {
-            JOptionPane.showMessageDialog(this, viewModel.getMessage(),
-                    "Sign Up Failed", JOptionPane.ERROR_MESSAGE);
-            return;
+        boolean successful = viewModel.getCreatedUser() != null;
+        showResultMessage(viewModel.getMessage(), successful);
+        if (successful) {
+            clearForm();
+            navigateTo(loginViewName);
         }
+    }
 
-        JOptionPane.showMessageDialog(this, viewModel.getMessage(),
-                "Sign Up", JOptionPane.INFORMATION_MESSAGE);
-        clearForm();
-        navigateTo(LOGIN_VIEW_NAME);
+    /** Displays the result using the appropriate dialog type. */
+    void showResultMessage(String message, boolean successful) {
+        JOptionPane.showMessageDialog(this, message,
+                successful ? "Sign Up" : "Sign Up Failed",
+                successful ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.ERROR_MESSAGE);
     }
 
     /** Confirms cancellation before discarding the form and returning to Welcome. */
     private void onCancel() {
-        int choice = JOptionPane.showConfirmDialog(this,
-                "Discard your registration information?", "Cancel Sign Up",
-                JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-        if (choice == JOptionPane.YES_OPTION) {
+        if (confirmDiscard()) {
             clearForm();
             navigateTo(WelcomeViewModel.VIEW_NAME);
         }
+    }
+
+    boolean confirmDiscard() {
+        return JOptionPane.showConfirmDialog(this,
+                "Discard your registration information?", "Cancel Sign Up",
+                JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
     }
 
     private void clearForm() {
