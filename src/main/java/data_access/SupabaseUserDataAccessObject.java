@@ -24,7 +24,7 @@ public class SupabaseUserDataAccessObject
         implements SignupUserDataAccessInterface, LoginUserDataAccessInterface, CognitiveTestDataAccessInterface,
         TestSelectionDataAccessInterface {
     private static final String BASE_URL =
-            "https://lycetkmgbgkdgcbxhezw.supabase.co/rest/v1/Users";
+            "https://lycetkmgbgkdgcbxhezw.supabase.co/rest/v1/User";
     private static final String API_KEY = "sb_publishable_0dPA21pu1aHGE195Aw8YVw_lm45wA_b";
     private static final MediaType JSON = MediaType.get("application/json");
 
