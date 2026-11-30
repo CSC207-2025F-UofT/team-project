@@ -11,6 +11,7 @@ public class Main {
                     .addLoadPantryUseCase()
                     .addAddItemUseCase()
                     .addEditItemUseCase()
+                    .addMarkItemUseCase()
                     .build();
 
             application.setVisible(true);

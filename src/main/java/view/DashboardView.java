@@ -1,5 +1,6 @@
 package view;
 
+import entity.EventType;
 import interface_adapter.dashboard.DashboardState;
 import interface_adapter.dashboard.DashboardViewModel;
 import interface_adapter.dashboard.DashboardViewModelListener;
@@ -7,12 +8,14 @@ import interface_adapter.dashboard.DashboardViewModelListener;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 public class DashboardView extends JPanel implements DashboardViewModelListener {
@@ -20,6 +23,7 @@ public class DashboardView extends JPanel implements DashboardViewModelListener 
     private final JPanel cardGrid = new JPanel(new GridLayout(0, 2, 12, 12));
     private final JButton addItemButton = new JButton("Add Item");
     private Consumer<DashboardState.PantryRow> openEditItemDialog;
+    private BiConsumer<String, EventType> markItemAction;
 
     public DashboardView(DashboardViewModel dashboardViewModel) {
         this.dashboardViewModel = dashboardViewModel;
@@ -49,6 +53,16 @@ public class DashboardView extends JPanel implements DashboardViewModelListener 
     public void setEditItemAction(Consumer<DashboardState.PantryRow> openEditItemDialog) {
         this.openEditItemDialog = openEditItemDialog;
         stateChanged();
+    }
+
+    public void setMarkItemAction(BiConsumer<String, EventType> markItemAction) {
+        this.markItemAction = markItemAction;
+        stateChanged();
+    }
+
+    public void showMarkItemError(String errorMessage) {
+        JOptionPane.showMessageDialog(
+                this, errorMessage, "Could Not Update Pantry", JOptionPane.ERROR_MESSAGE);
     }
 
     @Override
@@ -92,12 +106,24 @@ public class DashboardView extends JPanel implements DashboardViewModelListener 
             editButton.addActionListener(event -> openEditItemDialog.accept(row));
         }
         actions.add(editButton);
-        actions.add(createDisabledButton("Used"));
-        actions.add(createDisabledButton("Disposed"));
+        actions.add(createMarkItemButton("Used", row.getItemId(), EventType.USED));
+        actions.add(createMarkItemButton("Discarded", row.getItemId(), EventType.DISCARDED));
         actions.add(createDisabledButton("Delete"));
         card.add(actions, BorderLayout.SOUTH);
 
         return card;
+    }
+
+    private JButton createMarkItemButton(String label, String itemId, EventType eventType) {
+        final JButton button = new JButton(label);
+        final BiConsumer<String, EventType> action = markItemAction;
+        button.setEnabled(action != null);
+
+        if (action != null) {
+            button.addActionListener(event -> action.accept(itemId, eventType));
+        }
+
+        return button;
     }
 
     private JButton createDisabledButton(String label) {

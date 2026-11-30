@@ -12,11 +12,14 @@ import interface_adapter.edit_item.EditItemPresenter;
 import interface_adapter.edit_item.EditItemViewModel;
 import interface_adapter.load_pantry.LoadPantryController;
 import interface_adapter.load_pantry.LoadPantryPresenter;
+import interface_adapter.mark_item.MarkItemController;
+import interface_adapter.mark_item.MarkItemPresenter;
 import use_case.HistoryDataAccessInterface;
 import use_case.PantryDataAccessInterface;
 import use_case.add_item.AddItemInteractor;
 import use_case.edit_item.EditItemInteractor;
 import use_case.load_pantry.LoadPantryInteractor;
+import use_case.mark_item.MarkItemInteractor;
 import view.AddItemDialog;
 import view.DashboardView;
 import view.EditItemDialog;
@@ -108,6 +111,17 @@ public class AppBuilder {
                 pantryDataAccessObject, presenter, historyDataAccessObject);
 
         editItemController = new EditItemController(interactor);
+        return this;
+    }
+
+    public AppBuilder addMarkItemUseCase() {
+        final MarkItemPresenter presenter = new MarkItemPresenter(
+                loadPantryController::execute, dashboardView::showMarkItemError);
+        final MarkItemInteractor interactor = new MarkItemInteractor(
+                pantryDataAccessObject, presenter, historyDataAccessObject);
+        final MarkItemController controller = new MarkItemController(interactor);
+
+        dashboardView.setMarkItemAction(controller::execute);
         return this;
     }
 
