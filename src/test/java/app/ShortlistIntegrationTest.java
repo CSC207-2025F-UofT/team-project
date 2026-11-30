@@ -1,0 +1,138 @@
+package app;
+
+import data_access.DemoJobSource;
+import data_access.FileProfileDataAccess;
+import data_access.FileShortlistDataAccessObject;
+import entity.JobPosting;
+import entity.User;
+import java.awt.Component;
+import java.awt.Container;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
+import javax.swing.JButton;
+import javax.swing.JTabbedPane;
+import javax.swing.JTable;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import use_case.profile.ProfileData;
+
+/** Integration tests for the Shortlist tab and persistent storage. */
+class ShortlistIntegrationTest {
+
+  @TempDir
+  private Path temporaryDirectory;
+
+  @Test
+  void testShortlistTabLoadsAndRefreshesSavedPostings() throws Exception {
+    Path profilePath = temporaryDirectory.resolve("profile.json");
+    Path shortlistPath = temporaryDirectory.resolve("shortlist.json");
+
+    FileProfileDataAccess profiles = new FileProfileDataAccess(profilePath);
+
+    profiles.create(
+        new ProfileData("Computer Science", "", "Java", "", "", "ANY")
+            .toProfile(new User("student-1", "", "")));
+
+    FileShortlistDataAccessObject shortlist =
+        new FileShortlistDataAccessObject(shortlistPath);
+
+    Assertions.assertTrue(
+        shortlist.saveIfAbsent(
+            "student-1",
+            createPosting("101", "Software Engineering Intern")));
+
+    List<String> opened = new ArrayList<>();
+
+    onEdt(
+        () -> {
+          JTabbedPane tabs =
+              ProfileApplication.createTabs(
+                  new DemoJobSource(),
+                  profiles,
+                  Runnable::run,
+                  Runnable::run,
+                  opened::add,
+                  "Offline test listings",
+                  shortlist);
+
+          Assertions.assertEquals(4, tabs.getTabCount());
+
+          int shortlistIndex = tabs.indexOfTab("Shortlist");
+          Assertions.assertTrue(shortlistIndex >= 0);
+
+          tabs.setSelectedIndex(shortlistIndex);
+
+          Container view = (Container) tabs.getSelectedComponent();
+          JTable table = components(view, JTable.class).get(0);
+
+          Assertions.assertEquals(1, table.getRowCount());
+          Assertions.assertEquals(
+              "Software Engineering Intern", table.getValueAt(0, 0));
+
+          FileShortlistDataAccessObject anotherDao =
+              new FileShortlistDataAccessObject(shortlistPath);
+
+          Assertions.assertTrue(
+              anotherDao.saveIfAbsent(
+                  "student-1",
+                  createPosting("102", "Data Science Co-op")));
+
+          button(view, "Refresh shortlist").doClick();
+
+          Assertions.assertEquals(2, table.getRowCount());
+          Assertions.assertEquals("Data Science Co-op", table.getValueAt(1, 0));
+
+          table.setRowSelectionInterval(1, 1);
+          button(view, "Open application page").doClick();
+
+          Assertions.assertEquals(
+              List.of("https://example.com/internships/102"), opened);
+
+          return null;
+        });
+  }
+
+  private static JobPosting createPosting(String id, String title) {
+    return new JobPosting.Builder("greenhouse", "example", id)
+        .title(title)
+        .company("Example Company")
+        .location("Toronto")
+        .applicationUrl("https://example.com/internships/" + id)
+        .build();
+  }
+
+  private static JButton button(Container root, String label) {
+    return components(root, JButton.class).stream()
+        .filter(item -> label.equals(item.getText()))
+        .findFirst()
+        .orElseThrow();
+  }
+
+  private static <T extends Component> List<T> components(
+      Container root, Class<T> type) {
+    List<T> result = new ArrayList<>();
+
+    for (Component component : root.getComponents()) {
+      if (type.isInstance(component)) {
+        result.add(type.cast(component));
+      }
+
+      if (component instanceof Container) {
+        result.addAll(components((Container) component, type));
+      }
+    }
+
+    return result;
+  }
+
+  private static <T> T onEdt(Callable<T> operation) throws Exception {
+    FutureTask<T> task = new FutureTask<>(operation);
+    SwingUtilities.invokeAndWait(task);
+    return task.get();
+  }
+}

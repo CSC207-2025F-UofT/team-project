@@ -1,0 +1,214 @@
+package view;
+
+import interface_adapter.view_shortlist.ViewShortlistState;
+import interface_adapter.view_shortlist.ViewShortlistViewModel;
+import java.awt.Component;
+import java.awt.Container;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.atomic.AtomicInteger;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+
+/** Swing tests for the Shortlist page. */
+class ShortlistViewTest {
+
+  private static ViewShortlistState.Row createRow(
+      String id, String title, String url) {
+    return new ViewShortlistState.Row(
+        id, title, "Example Company", "Toronto", url);
+  }
+
+  @Test
+  void testDisplaysSavedPostings() throws Exception {
+    onEdt(
+        () -> {
+          ViewShortlistViewModel viewModel = new ViewShortlistViewModel();
+          ShortlistView view = new ShortlistView(viewModel, url -> {}, () -> {});
+
+          ViewShortlistState.Row posting =
+              createRow("101", "Software Intern", "https://example.com/101");
+
+          viewModel.setState(
+              new ViewShortlistState(List.of(posting), "", false, false));
+
+          JTable table = components(view, JTable.class).get(0);
+
+          Assertions.assertEquals(1, table.getRowCount());
+          Assertions.assertEquals("Software Intern", table.getValueAt(0, 0));
+          Assertions.assertEquals("Example Company", table.getValueAt(0, 1));
+          Assertions.assertEquals("Toronto", table.getValueAt(0, 2));
+          Assertions.assertFalse(button(view, "Open application page").isEnabled());
+
+          return null;
+        });
+  }
+
+  @Test
+  void testOpensCorrectPostingAfterSorting() throws Exception {
+    onEdt(
+        () -> {
+          ViewShortlistViewModel viewModel = new ViewShortlistViewModel();
+          List<String> opened = new ArrayList<>();
+          ShortlistView view = new ShortlistView(viewModel, opened::add, () -> {});
+
+          ViewShortlistState.Row first =
+              createRow("101", "Zulu Intern", "https://example.com/101");
+          ViewShortlistState.Row second =
+              createRow("102", "Alpha Intern", "https://example.com/102");
+
+          viewModel.setState(
+              new ViewShortlistState(List.of(first, second), "", false, false));
+
+          JTable table = components(view, JTable.class).get(0);
+
+          table.getRowSorter().toggleSortOrder(0);
+          table.setRowSelectionInterval(0, 0);
+
+          Assertions.assertEquals("Alpha Intern", table.getValueAt(0, 0));
+          Assertions.assertEquals(
+              "https://example.com/102",
+              components(view, JTextField.class).get(0).getText());
+
+          button(view, "Open application page").doClick();
+
+          Assertions.assertEquals(List.of("https://example.com/102"), opened);
+          return null;
+        });
+  }
+
+  @Test
+  void testRefreshAndLoadingState() throws Exception {
+    onEdt(
+        () -> {
+          ViewShortlistViewModel viewModel = new ViewShortlistViewModel();
+          AtomicInteger refreshCalls = new AtomicInteger();
+          ShortlistView view =
+              new ShortlistView(viewModel, url -> {}, refreshCalls::incrementAndGet);
+
+          JButton refresh = button(view, "Refresh shortlist");
+
+          refresh.doClick();
+          Assertions.assertEquals(1, refreshCalls.get());
+
+          viewModel.setState(
+              new ViewShortlistState(List.of(), "Loading shortlist...", true, false));
+
+          Assertions.assertFalse(refresh.isEnabled());
+
+          viewModel.setState(
+              new ViewShortlistState(
+                  List.of(), "No internship postings saved yet.", false, false));
+
+          Assertions.assertTrue(refresh.isEnabled());
+          Assertions.assertEquals(0, components(view, JTable.class).get(0).getRowCount());
+          Assertions.assertTrue(
+              components(view, JLabel.class).stream()
+                  .anyMatch(label ->
+                      "No internship postings saved yet.".equals(label.getText())));
+
+          return null;
+        });
+  }
+
+  @Test
+  void testStorageErrorClearsPreviousResults() throws Exception {
+    onEdt(
+        () -> {
+          ViewShortlistViewModel viewModel = new ViewShortlistViewModel();
+          ShortlistView view = new ShortlistView(viewModel, url -> {}, () -> {});
+
+          ViewShortlistState.Row posting =
+              createRow("101", "Software Intern", "https://example.com/101");
+
+          viewModel.setState(
+              new ViewShortlistState(List.of(posting), "", false, false));
+
+          viewModel.setState(
+              new ViewShortlistState(
+                  List.of(), "Could not load your shortlist. Try again.", false, true));
+
+          Assertions.assertEquals(0, components(view, JTable.class).get(0).getRowCount());
+          Assertions.assertTrue(
+              components(view, JLabel.class).stream()
+                  .anyMatch(label ->
+                      "Could not load your shortlist. Try again."
+                          .equals(label.getText())));
+
+          return null;
+        });
+  }
+
+  @Test
+  void testBrowserFailurePreservesPosting() throws Exception {
+    onEdt(
+        () -> {
+          ViewShortlistViewModel viewModel = new ViewShortlistViewModel();
+
+          ShortlistView view =
+              new ShortlistView(
+                  viewModel,
+                  url -> {
+                    throw new IOException("Browser unavailable.");
+                  },
+                  () -> {});
+
+          ViewShortlistState.Row posting =
+              createRow("101", "Software Intern", "https://example.com/101");
+
+          viewModel.setState(
+              new ViewShortlistState(List.of(posting), "", false, false));
+
+          JTable table = components(view, JTable.class).get(0);
+          table.setRowSelectionInterval(0, 0);
+
+          button(view, "Open application page").doClick();
+
+          Assertions.assertEquals(1, table.getRowCount());
+          Assertions.assertTrue(
+              components(view, JLabel.class).stream()
+                  .anyMatch(label ->
+                      label.getText().contains("Could not open the browser")));
+
+          return null;
+        });
+  }
+
+  private static JButton button(Container root, String label) {
+    return components(root, JButton.class).stream()
+        .filter(button -> label.equals(button.getText()))
+        .findFirst()
+        .orElseThrow();
+  }
+
+  private static <T extends Component> List<T> components(
+      Container root, Class<T> type) {
+    List<T> result = new ArrayList<>();
+
+    for (Component component : root.getComponents()) {
+      if (type.isInstance(component)) {
+        result.add(type.cast(component));
+      }
+
+      if (component instanceof Container) {
+        result.addAll(components((Container) component, type));
+      }
+    }
+
+    return result;
+  }
+
+  private static <T> T onEdt(Callable<T> operation) throws Exception {
+    FutureTask<T> task = new FutureTask<>(operation);
+    SwingUtilities.invokeAndWait(task);
+    return task.get();
+  }
+}
