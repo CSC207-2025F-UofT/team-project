@@ -18,6 +18,7 @@ public final class Main {
                 .addAccountPages()
                 .addAddSideQuestUseCase()
                 .addFindNearbyQuestsUseCase()
+                .addDashboardUseCases()
                 .addJournal()
                 .addRecommendUseCase()
                 .addHomePage()
