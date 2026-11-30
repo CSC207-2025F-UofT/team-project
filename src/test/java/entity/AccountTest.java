@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
@@ -27,6 +28,32 @@ class AccountTest {
     // Assertion
     assertEquals(ACCOUNT_ID, account.getId());
     assertEquals("user-1", account.getUserId());
+  }
+
+  @Test
+  void constructor_withPositions_holdsThem() {
+    // Inputs
+    Position apple = new Position("AAPL", 10, Money.of("1900.00"));
+    Position microsoft = new Position("MSFT", 5, Money.of("2100.00"));
+
+    // Action
+    Account account = new Account(ACCOUNT_ID, "user-1", List.of(apple, microsoft));
+
+    // Assertion
+    assertEquals(Map.of("AAPL", 10L, "MSFT", 5L), account.getAllPositions());
+    assertEquals(Money.of("1900.00"), account.getPosition("AAPL").getTotalCost());
+  }
+
+  @Test
+  void constructor_twoPositionsInSameTicker_throws() {
+    // Inputs
+    List<Position> positions = List.of(
+        new Position("AAPL", 10, Money.of("1900.00")),
+        new Position("AAPL", 5, Money.of("1000.00")));
+
+    // Action and assertion
+    assertThrows(IllegalArgumentException.class,
+        () -> new Account(ACCOUNT_ID, "user-1", positions));
   }
 
   // getTotalTicketHeld and getAllPositions

@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.fail;
 import interfaceadapter.ViewNames;
 import java.awt.Component;
 import java.awt.Container;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -18,10 +20,12 @@ import java.util.concurrent.TimeUnit;
 import javax.swing.AbstractButton;
 import javax.swing.JLabel;
 import javax.swing.JPasswordField;
+import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** Checks the app shell without opening a window, so it also runs on headless CI. */
 class AppBuilderTest {
@@ -45,22 +49,7 @@ class AppBuilderTest {
 
   @BeforeEach
   void setUp() {
-    builder =
-        new AppBuilder(new AppConfig(AppConfig.DataMode.FAKE))
-            .addLoginView()
-            .addDashboardView()
-            .addSearchView()
-            .addStockDetailView()
-            .addTradeTicketView()
-            .addOpenOrdersView()
-            .addPortfolioView()
-            .addTradeHistoryView()
-            .addAccountStatementView()
-            .addRealizedGainsView()
-            .addSignupUseCase()
-            .addLoginUseCase()
-            .addBuyUseCase()
-            .addLogoutUseCase();
+    builder = withEveryFeature(new AppBuilder(new AppConfig(AppConfig.DataMode.FAKE)));
   }
 
   @Test
@@ -161,7 +150,119 @@ class AppBuilderTest {
     waitForLabelStartingWith(card(ViewNames.TRADE_TICKET), "Bought 2 AAPL");
   }
 
+  @Test
+  void signUpThenBuy_thenOpenTradeHistory_showsTheTrade() throws Exception {
+    builder.showFirstScreen();
+
+    // Sign up, which logs the new user in
+    List<JTextField> usernames = textFields(card(ViewNames.LOGIN));
+    List<JPasswordField> passwords = all(card(ViewNames.LOGIN), JPasswordField.class);
+    onSwingThread(() -> {
+      usernames.get(1).setText("carol");
+      passwords.get(1).setText(PASSWORD);
+      passwords.get(2).setText(PASSWORD);
+      button(card(ViewNames.LOGIN), "Create account").doClick();
+    });
+    waitForScreen(ViewNames.DASHBOARD);
+
+    // Trade history starts empty
+    onSwingThread(() -> navigateTo(ViewNames.TRADE_HISTORY));
+    waitUntilEnabled(button(card(ViewNames.TRADE_HISTORY), "Apply"));
+    assertTrue(hasLabel(card(ViewNames.TRADE_HISTORY), "No trades yet."));
+
+    // Buy 2 AAPL on the trade ticket
+    onSwingThread(() -> navigateTo(ViewNames.TRADE_TICKET));
+    List<JTextField> ticketFields = textFields(card(ViewNames.TRADE_TICKET));
+    onSwingThread(() -> {
+      ticketFields.get(0).setText("AAPL");
+      ticketFields.get(1).setText("2");
+      button(card(ViewNames.TRADE_TICKET), "Buy").doClick();
+    });
+    waitForLabelStartingWith(card(ViewNames.TRADE_TICKET), "Bought 2 AAPL");
+
+    // Opening Trade history again shows the trade
+    onSwingThread(() -> navigateTo(ViewNames.TRADE_HISTORY));
+    JTable table = all(card(ViewNames.TRADE_HISTORY), JTable.class).get(0);
+    waitForRows(table, 1);
+    assertEquals("AAPL", table.getValueAt(0, 1));
+    assertEquals(2L, table.getValueAt(0, 2));
+  }
+
+  @Test
+  void realMode_appReopened_keepsTheUserAndTheTrade(@TempDir Path folder) throws Exception {
+    // Sign up and buy 2 AAPL, then close the app
+    Path file = folder.resolve("papertrade.db");
+    builder = withEveryFeature(new AppBuilder(new AppConfig(AppConfig.DataMode.REAL), file));
+    builder.showFirstScreen();
+    List<JTextField> usernames = textFields(card(ViewNames.LOGIN));
+    List<JPasswordField> passwords = all(card(ViewNames.LOGIN), JPasswordField.class);
+    onSwingThread(() -> {
+      usernames.get(1).setText("dave");
+      passwords.get(1).setText(PASSWORD);
+      passwords.get(2).setText(PASSWORD);
+      button(card(ViewNames.LOGIN), "Create account").doClick();
+    });
+    waitForScreen(ViewNames.DASHBOARD);
+    onSwingThread(() -> navigateTo(ViewNames.TRADE_TICKET));
+    List<JTextField> ticketFields = textFields(card(ViewNames.TRADE_TICKET));
+    onSwingThread(() -> {
+      ticketFields.get(0).setText("AAPL");
+      ticketFields.get(1).setText("2");
+      button(card(ViewNames.TRADE_TICKET), "Buy").doClick();
+    });
+    waitForLabelStartingWith(card(ViewNames.TRADE_TICKET), "Bought 2 AAPL");
+    builder.close();
+
+    // Open it again and log in
+    builder = withEveryFeature(new AppBuilder(new AppConfig(AppConfig.DataMode.REAL), file));
+    builder.showFirstScreen();
+    List<JTextField> newUsernames = textFields(card(ViewNames.LOGIN));
+    List<JPasswordField> newPasswords = all(card(ViewNames.LOGIN), JPasswordField.class);
+    onSwingThread(() -> {
+      newUsernames.get(0).setText("DAVE");
+      newPasswords.get(0).setText(PASSWORD);
+      lastButton(card(ViewNames.LOGIN), "Log in").doClick();
+    });
+    waitForScreen(ViewNames.DASHBOARD);
+
+    // The trade is still in the history
+    onSwingThread(() -> navigateTo(ViewNames.TRADE_HISTORY));
+    JTable table = all(card(ViewNames.TRADE_HISTORY), JTable.class).get(0);
+    waitForRows(table, 1);
+    assertEquals("AAPL", table.getValueAt(0, 1));
+    assertEquals(2L, table.getValueAt(0, 2));
+    builder.close();
+  }
+
+  @Test
+  void fakeMode_withDatabaseFile_createsNoDatabase(@TempDir Path folder) {
+    Path file = folder.resolve("papertrade.db");
+
+    new AppBuilder(new AppConfig(AppConfig.DataMode.FAKE), file).close();
+
+    assertFalse(Files.exists(file));
+  }
+
   // ---- Helpers ----
+
+  private static AppBuilder withEveryFeature(AppBuilder builder) {
+    return builder
+        .addLoginView()
+        .addDashboardView()
+        .addSearchView()
+        .addStockDetailView()
+        .addTradeTicketView()
+        .addOpenOrdersView()
+        .addPortfolioView()
+        .addTradeHistoryView()
+        .addAccountStatementView()
+        .addRealizedGainsView()
+        .addSignupUseCase()
+        .addLoginUseCase()
+        .addBuyUseCase()
+        .addTradeHistoryUseCase()
+        .addLogoutUseCase();
+  }
 
   private void navigateTo(String viewName) {
     builder.getViewManagerModel().setState(viewName);
@@ -223,6 +324,19 @@ class AppBuilderTest {
     }
     flushSwingThread();
     assertTrue(button.isEnabled());
+  }
+
+  /** Waits for a background load to fill a table. */
+  private static void waitForRows(JTable table, int rows) throws Exception {
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+    while (System.nanoTime() < deadline) {
+      flushSwingThread();
+      if (table.getRowCount() == rows) {
+        return;
+      }
+      Thread.sleep(20);
+    }
+    assertEquals(rows, table.getRowCount());
   }
 
   private static boolean hasLabel(Component root, String text) {

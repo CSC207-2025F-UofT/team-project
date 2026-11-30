@@ -1,6 +1,8 @@
 package app;
 
+import dataaccess.DatabaseException;
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import view.Theme;
 
@@ -15,26 +17,34 @@ public class Main {
   public static void main(String[] args) {
     AppConfig config = AppConfig.load();
     Theme.install();
-    SwingUtilities.invokeLater(
-        () -> {
-          JFrame app =
-              new AppBuilder(config)
-                  .addLoginView()
-                  .addDashboardView()
-                  .addSearchView()
-                  .addStockDetailView()
-                  .addTradeTicketView()
-                  .addOpenOrdersView()
-                  .addPortfolioView()
-                  .addTradeHistoryView()
-                  .addAccountStatementView()
-                  .addRealizedGainsView()
-                  .addSignupUseCase()
-                  .addLoginUseCase()
-                  .addBuyUseCase()
-                  .addLogoutUseCase()
-                  .build();
-          app.setVisible(true);
-        });
+    SwingUtilities.invokeLater(() -> start(config));
+  }
+
+  private static void start(AppConfig config) {
+    try {
+      JFrame app =
+          new AppBuilder(config)
+              .addLoginView()
+              .addDashboardView()
+              .addSearchView()
+              .addStockDetailView()
+              .addTradeTicketView()
+              .addOpenOrdersView()
+              .addPortfolioView()
+              .addTradeHistoryView()
+              .addAccountStatementView()
+              .addRealizedGainsView()
+              .addSignupUseCase()
+              .addLoginUseCase()
+              .addBuyUseCase()
+              .addTradeHistoryUseCase()
+              .addLogoutUseCase()
+              .build();
+      app.setVisible(true);
+    } catch (DatabaseException e) {
+      e.printStackTrace();
+      JOptionPane.showMessageDialog(
+          null, e.getMessage(), "The app could not start", JOptionPane.ERROR_MESSAGE);
+    }
   }
 }

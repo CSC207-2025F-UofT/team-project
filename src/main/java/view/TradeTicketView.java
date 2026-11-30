@@ -15,6 +15,7 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
@@ -45,6 +46,10 @@ public class TradeTicketView extends JPanel {
 
   /** Shown by the ticket's own quick check when the shares aren't a whole number above 0. */
   static final String INVALID_SHARES = "Enter a whole number of shares greater than zero";
+
+
+  /** Shown when the buy stops unexpectedly, for example because the database failed. */
+  static final String UNEXPECTED_ERROR = "Your order could not be saved. Please try again";
 
   private static final String FORM_CARD = "form";
   private static final String SUCCESS_CARD = "success";
@@ -310,6 +315,14 @@ public class TradeTicketView extends JPanel {
       @Override
       protected void done() {
         buyButton.setEnabled(true);
+        try {
+          get();
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+        } catch (ExecutionException e) {
+          // Trying again is safe: it sends the same order id, so it can't buy twice.
+          errorLabel.setText("! " + UNEXPECTED_ERROR);
+        }
       }
     };
     lastAttempt.execute();

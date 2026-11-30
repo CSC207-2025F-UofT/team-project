@@ -17,6 +17,7 @@ import java.awt.GridLayout;
 import java.awt.Insets;
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -41,6 +42,9 @@ import javax.swing.SwingWorker;
  * screens itself.
  */
 public class LoginView extends JPanel {
+
+  /** Shown when an attempt stops unexpectedly, for example because the database failed. */
+  static final String UNEXPECTED_ERROR = "Something went wrong. Try again";
 
   private static final String LOG_IN = "Log in";
   private static final String SIGN_UP = "Sign up";
@@ -170,7 +174,8 @@ public class LoginView extends JPanel {
     loginViewModel.setState(new LoginState(username, null, null));
     String password = takePassword(logInPasswordField);
     LoginController controller = loginController;
-    runInBackground(logInButton, () -> controller.execute(username, password));
+    runInBackground(
+        logInButton, logInErrorLabel, () -> controller.execute(username, password));
   }
 
   /**
@@ -201,7 +206,9 @@ public class LoginView extends JPanel {
     String repeatPassword = takePassword(signUpRepeatPasswordField);
     SignupController controller = signupController;
     runInBackground(
-        createAccountButton, () -> controller.execute(username, password, repeatPassword));
+        createAccountButton,
+        signUpUsernameErrorLabel,
+        () -> controller.execute(username, password, repeatPassword));
   }
 
   /**
@@ -241,9 +248,10 @@ public class LoginView extends JPanel {
    * Runs a use case off the Swing thread, with the form's button disabled until it finishes.
    *
    * @param button the button that started the attempt
+   * @param errorLabel where to say that the attempt stopped unexpectedly
    * @param attempt the controller call
    */
-  private void runInBackground(JButton button, Runnable attempt) {
+  private void runInBackground(JButton button, JLabel errorLabel, Runnable attempt) {
     button.setEnabled(false);
     lastAttempt = new SwingWorker<>() {
       @Override
@@ -255,6 +263,13 @@ public class LoginView extends JPanel {
       @Override
       protected void done() {
         button.setEnabled(true);
+        try {
+          get();
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+        } catch (ExecutionException e) {
+          errorLabel.setText("! " + UNEXPECTED_ERROR);
+        }
       }
     };
     lastAttempt.execute();
