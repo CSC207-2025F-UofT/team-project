@@ -43,7 +43,7 @@ As a student, I want to play built-in music and add compatible local WAV files t
 
 The first version will let me select a track, play it, pause it, and resume it. It will save and restore imported file paths and the selected track. Imported tracks will stay in their original locations. The application will show an error when a file is missing, unsupported, or cannot be played.
 
-**Current prototype.** The standalone music demo loads one built-in WAV track and accepts compatible local WAV files in the same playlist. It supports selecting a track, playing, pausing, and resuming, and displays basic errors for failed imports and playback. Saving and restoring the playlist and selected track, and integrating the player into the main application window, are planned.
+**Current prototype.** The standalone music demo loads one built-in WAV track and accepts compatible local WAV files in the same playlist. It supports selecting tracks, playback, pausing, resuming, and moving to the previous or next track. It saves and restores imported file paths and the selected track, and displays basic errors for failed imports and playback. Integrating the player into the main application window is still planned.
 
 ### 5. Weather-Based Scenery
 
