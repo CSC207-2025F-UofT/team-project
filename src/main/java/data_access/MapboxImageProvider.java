@@ -14,8 +14,9 @@ public class MapboxImageProvider implements MapImageProvider {
 
     @Override
     public String getImageURL(City city, int zoom) {
+        int mapboxZoom = 18 - 2 * zoom;
         return "https://api.mapbox.com/styles/v1/mapbox/satellite-v9/static/"
-                + city.getLon() + "," + city.getLat() + "," + zoom + ",0,0"
+                + city.getLon() + "," + city.getLat() + "," + mapboxZoom + ",0,0"
                 + "/" + imageSize + "x" + imageSize + "?access_token=" + token;
     }
 }

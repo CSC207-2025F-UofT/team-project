@@ -72,14 +72,14 @@ public class GameView extends JPanel implements PropertyChangeListener {
 
         guessButton.addActionListener(e -> submitGuess());
         guessField.addActionListener(e -> submitGuess());
-//        playAgainButton.addActionListener(e -> startRoundController.execute());
+        playAgainButton.addActionListener(e -> startRoundController.execute());
 
 
         viewModel.addPropertyChangeListener(this);
     }
 
     private void submitGuess() {
-//        submitGuessController.execute(guessField.getText());
+        submitGuessController.execute(guessField.getText());
         guessField.setText("");
     }
 
