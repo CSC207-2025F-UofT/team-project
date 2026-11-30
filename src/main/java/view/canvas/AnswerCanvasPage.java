@@ -545,7 +545,10 @@ public class AnswerCanvasPage extends CanvasPage {
         } else if (capture.getId() == pickedId) {
             showPick(capture, latex);
         } else if (definitionCheck.test(latex)) {
-            popup.showRecognize(latex, () -> saveToHistory(capture, latex));  // f(x)=... saves only if asked
+            // f(x)=... saves only if asked; a drawable one can also go straight to a graph
+            boolean canGraph = graphing != null && graphable.test(latex);
+            popup.showRecognize(latex, () -> saveToHistory(capture, latex),
+                    canGraph ? () -> graph(capture, latex) : null);
         } else if (phase != null && differential.test(latex)) {
             popup.showFormula(latex, null, null, () -> phasePortrait(capture, latex));
         } else if (graphing != null) {
