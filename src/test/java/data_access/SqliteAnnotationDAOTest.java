@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import database.DatabaseManager;
 import entity.Annotation;
+import entity.AnnotationPosition;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -42,7 +43,14 @@ class SqliteAnnotationDAOTest {
   @Test
   void savesAndFindsAnnotationWithNullableCoordinates() {
     Annotation annotation =
-        new Annotation("annotation-1", "document-1", 2, null, 3.5, null, 4.5, "x^2", "manual", null);
+      new Annotation(
+        "annotation-1",
+        "document-1",
+        2,
+        new AnnotationPosition(null, 3.5, null, 4.5),
+        "x^2",
+        "manual",
+        null);
     dao.save(annotation);
 
     List<Annotation> found = dao.findByDocumentAndPage("document-1", 2);
@@ -66,7 +74,14 @@ class SqliteAnnotationDAOTest {
   @Test
   void rejectsAnnotationForMissingDocument() {
     Annotation annotation =
-        new Annotation("annotation-1", "missing-document", 1, 0.0, 0.0, 1.0, 1.0, "x", "manual", null);
+      new Annotation(
+        "annotation-1",
+        "missing-document",
+        1,
+        new AnnotationPosition(0.0, 0.0, 1.0, 1.0),
+        "x",
+        "manual",
+        null);
 
     RuntimeException exception = assertThrows(RuntimeException.class, () -> dao.save(annotation));
 
