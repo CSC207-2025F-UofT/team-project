@@ -18,7 +18,9 @@ public class TakeQuizInteractorTest {
     private RecordingPresenter presenter;
     private TakeQuizInteractor interactor;
 
-    /** a 2 question quiz */
+    /**
+     * a 2 question quiz
+     */
 
     private static Quiz smallQuiz() {
         return new Quiz("Test quiz", List.of(
@@ -26,7 +28,7 @@ public class TakeQuizInteractorTest {
                         new AnswerOption("Robarts option", Map.of(Library.ROBARTS, 2)),
                         new AnswerOption("Gerstein option", Map.of(Library.GERSTEIN, 2)))),
                 new Question("Q2", List.of(
-                        new AnswerOption("A", Map.of(Library.ROBARTS,1)),
+                        new AnswerOption("A", Map.of(Library.ROBARTS, 1)),
                         new AnswerOption("B", Map.of(Library.GERSTEIN, 1)),
                         new AnswerOption("C", Map.of(Library.GRAHAM, 3))))));
     }
@@ -55,14 +57,16 @@ public class TakeQuizInteractorTest {
     @BeforeEach
     void setUp() {
         presenter = new RecordingPresenter();
-        interactor = new TakeQuizInteractor(TakeQuizInteractorTest:: smallQuiz, presenter);
+        interactor = new TakeQuizInteractor(TakeQuizInteractorTest::smallQuiz, presenter);
     }
 
     private void execute(List<Integer> answers) {
         interactor.execute(new TakeQuizInputData(answers));
     }
 
-    /** No answers yet, the first question is shown with its options. */
+    /**
+     * No answers yet, the first question is shown with its options.
+     */
     @Test
     void testExecuteNoAnswersShowsFirstQuestion() {
         execute(List.of());
@@ -74,7 +78,9 @@ public class TakeQuizInteractorTest {
         assertEquals(List.of("Robarts option", "Gerstein option"), presenter.question.getOptionTexts());
     }
 
-    /** One answer, the second question is shown and the answer is handed back. */
+    /**
+     * One answer, the second question is shown and the answer is handed back.
+     */
     @Test
     void testExecuteOneAnswerShowsSecondQuestion() {
         execute(List.of(0));
@@ -85,7 +91,9 @@ public class TakeQuizInteractorTest {
         assertNull(presenter.result);
     }
 
-    /** All answers, the library with the highest score is matched.*/
+    /**
+     * All answers, the library with the highest score is matched.
+     */
     @Test
     void testExecuteAllAnswersShowsMatchedLibrary() {
         execute(List.of(1, 1));
@@ -98,7 +106,9 @@ public class TakeQuizInteractorTest {
         assertNull(presenter.question);
     }
 
-    /** Scores are listed highest first. */
+    /**
+     * Scores are listed highest first.
+     */
     @Test
     void testExecuteScoresListedHighestFirst() {
         execute(List.of(0, 2));
@@ -130,5 +140,21 @@ public class TakeQuizInteractorTest {
         execute(List.of(0, 0, 0));
 
         assertEquals("There are more answers than questions.", presenter.error);
+    }
+
+    @Test
+    void testExecuteTieRankedListStartsWithMatch() {
+        Quiz tiedQuiz = new Quiz("Tied quiz", List.of(
+                new Question("Q1", List.of(
+                        new AnswerOption("Both", Map.of(Library.ROBARTS, 1, Library.GERSTEIN, 1)),
+                        new AnswerOption("Graham", Map.of(Library.GRAHAM, 1))))));
+        TakeQuizInteractor tiedInteractor = new TakeQuizInteractor(() -> tiedQuiz, presenter);
+
+        // the tie is broken at random, so repeat to cover both outcomes
+        for (int i = 0; i < 50; i++) {
+            tiedInteractor.execute(new TakeQuizInputData(List.of(0)));
+            String first = presenter.result.getScoresByLibraryName().keySet().iterator().next();
+            assertEquals(presenter.result.getMatchedLibraryName(), first);
+        }
     }
 }
