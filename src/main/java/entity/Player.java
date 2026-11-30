@@ -75,7 +75,7 @@ public class Player {
         gamesPlayed ++;
         wins ++;
         currentStreak++;
-        longestStreak++;
+        longestStreak = Math.max(longestStreak, currentStreak);
         guessDistribution[attempts - 1]++;
     }
 
