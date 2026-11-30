@@ -1,9 +1,12 @@
 package entity;
 
+/** 
+ * A review left by a user for a tutor. 
+ */
 public class Review {
     private final User reviewer;
     private final Tutor tutor;
-    private float rating;
+    private int rating;
     private String contents;
 
     public Review(User reviewer, Tutor tutor, int rating, String contents) {
@@ -11,13 +14,13 @@ public class Review {
         this.tutor = tutor;
         this.rating = rating;
         this.contents = contents;
-    } //are setters needed here for reviewer or tutor...? i know they are for contents and rating because of editability
+    }
 
-    public float getRating() {
+    public int getRating() {
         return this.rating;
     }
 
-    public void setRating(float rating) {
+    public void setRating(int rating) {
         this.rating = rating;
     }
 
@@ -28,6 +31,10 @@ public class Review {
     public void setContents(String contents) {
         this.contents = contents;
     }
+    
+    public User getReviewer() { return this.reviewer; }
+    
+    public Tutor getTutor() { return this.tutor; }
 
 
 }
