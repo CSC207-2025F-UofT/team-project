@@ -1,10 +1,6 @@
 package view;
 
-import data_access.InMemoryDataAccessObject;
-import interface_adapter.ViewManagerModel;
 import interface_adapter.add_question.*;
-import use_case.add_question.AddQuestionInputBoundary;
-import use_case.add_question.AddQuestionInteractor;
 
 import javax.swing.*;
 import java.awt.*;
