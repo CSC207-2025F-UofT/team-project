@@ -76,11 +76,20 @@ public class AppBuilder {
         final ViewClosetViewModel viewModel = new ViewClosetViewModel();
         final ClosetView view = new ClosetView(viewModel);
         final ViewClosetPresenter presenter = new ViewClosetPresenter(viewModel);
-        final ViewClosetInteractor interactor = new ViewClosetInteractor(closetData, presenter);
+        final ViewClosetInteractor interactor = new ViewClosetInteractor(
+                () -> closetData.getAllItems(closetData.getCurrentUsername()),
+                presenter);
         final ViewClosetController controller = new ViewClosetController(interactor);
 
         view.setViewClosetController(controller);
         view.setNavigationController(new WelcomeController(viewManagerModel));
+
+        view.addHierarchyListener(event -> {
+            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
+                    && view.isShowing()) {
+                controller.execute(ViewClosetFilter.ALL);
+            }
+        });
 
         cardPanel.add(view, viewModel.getViewName());
         return this;
