@@ -15,7 +15,7 @@ class AddCardAdapterTest {
     @Test
     void controller_buildsInputDataAndCallsInteractor() {
         List<AddCardInputData> received = new ArrayList<>();
-        new AddCardController(received::add).execute(3, "Q", "A");
+        new AddCardController(received::add).execute(3, "t", "Q", "A");
         assertEquals(1, received.size());
         assertEquals(3, received.get(0).getDeckId());
         assertEquals("Q", received.get(0).getQuestion());
@@ -25,7 +25,7 @@ class AddCardAdapterTest {
     @Test
     void presenter_success_populatesViewModel() {
         AddCardViewModel vm = new AddCardViewModel();
-        new AddCardPresenter(vm).prepareSuccessView(new AddCardOutputData(8, 2, "Q", "A"));
+        new AddCardPresenter(vm).prepareSuccessView(new AddCardOutputData(8, 2, "t", "Q", "A"));
         assertEquals(8, vm.getCardId());
         assertEquals(2, vm.getDeckId());
         assertEquals("Q", vm.getQuestion());
@@ -38,7 +38,7 @@ class AddCardAdapterTest {
     void presenter_failure_setsErrorAndClearsMessage() {
         AddCardViewModel vm = new AddCardViewModel();
         AddCardPresenter p = new AddCardPresenter(vm);
-        p.prepareSuccessView(new AddCardOutputData(1, 1, "Q", "A"));
+        p.prepareSuccessView(new AddCardOutputData(1, 1, "t", "Q", "A"));
         p.prepareFailView("Deck does not exist.");
         assertEquals("Deck does not exist.", vm.getError());
         assertEquals("", vm.getMessage());
@@ -50,7 +50,7 @@ class AddCardAdapterTest {
         List<PropertyChangeEvent> events = new ArrayList<>();
         vm.addPropertyChangeListener(events::add);
 
-        vm.setSuccess(1, 1, "Q", "A", "ok");
+        vm.setSuccess(1, 1, "t", "Q", "A", "ok");
         vm.setError("bad");
 
         assertEquals(2, events.size());
@@ -77,7 +77,7 @@ class AddCardAdapterTest {
         AddCardViewModel vm = new AddCardViewModel();
         List<String> names = new ArrayList<>();
         vm.addPropertyChangeListener(e -> names.add(e.getPropertyName()));
-        vm.setSuccess(1, 1, "Q", "A", "ok");
+        vm.setSuccess(1, 1, "t", "Q", "A", "ok");
         assertEquals(List.of(AddCardViewModel.CARD_ADDED), names);
     }
 }
