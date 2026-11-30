@@ -333,9 +333,9 @@ Main Success Scenario:
 
 Extensions:
 
-2a. No internship posting is selected. 
-- The system does not perform the removal. 
-- The user is prompted to select a posting.
+2a. No internship posting is selected.
+- The "Remove from Shortlist" button remains disabled.
+- The shortlist remains unchanged.
 
 3a. The user does not have a saved profile. 
 - The system informs the user that a profile is required. 
@@ -360,14 +360,14 @@ Extensions:
 |Yuheng Liu| UC4: Search Internship Opportunities |
 ---
 ## Entities
-
 - **`JobPosting`** is the shared snapshot of a listing. It holds the title, employer, location, description text, and application URL. `getWorkArrangement()` returns `REMOTE`, `HYBRID`, `ONSITE`, or `UNKNOWN` (the default). `getStableId()` combines the source, board, and external posting ID so Finder can skip a posting it has already shown.
 - **`User`** represents a student and has fields for their user ID, name, and email.
 - **`Resume`** represents one version of a student's resume, identified by an ID and described by a name and date.
 - **`Application`** represents a student's application to a specific `JobPosting`. Its fields link that posting to the `Resume` version used and hold the application's status and priority.
 - **`QualificationProfile`** stores the student’s program, expected graduation year, skills, and internship preferences for UC5–UC7. [Profile design](docs/design/profile.md)
+- **`Shortlist`** represents a user's collection of saved internship postings for UC8, UC11, and UC12. It stores the user's ID and a list of `JobPosting` objects. It supports adding, removing, checking for duplicates, and retrieving saved postings using their stable IDs.
 
-A `JobPosting` can appear in many searches. An `Application` records a student’s application to one such posting with a particular resume. The Finder screen only retrieves and opens listings.
+A `JobPosting` can appear in many searches. An `Application` records a student’s application to one such posting with a particular resume. A `Shortlist` belongs to one user and stores postings they may apply to later. Adding or removing a posting from the shortlist does not create or modify an `Application`. The Finder screen only retrieves and opens listings.
 
 ---
 ## API Usage
