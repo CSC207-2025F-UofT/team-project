@@ -1,27 +1,33 @@
 package entity;
 
+/**
+ * Represents a directed or undirected relationship
+ * between two genes.
+ */
 public class GeneInteraction {
+
     private final Gene leftGene;
     private final Gene rightGene;
-    private final String relationshipName;
-    private final boolean directed;
+    private String relationshipName;
+    private boolean directed;
+    private String description;
 
     public GeneInteraction(Gene leftGene, Gene rightGene,
-                           String relationshipName, boolean directed) {
+                           String relationshipName,
+                           boolean directed,
+                           String description) {
+
         if (leftGene == null || rightGene == null) {
-            throw new IllegalArgumentException("Both genes are required.");
-        }
-        if (leftGene == rightGene) {
-            throw new IllegalArgumentException("Choose two different genes.");
-        }
-        if (relationshipName == null || relationshipName.isBlank()) {
-            throw new IllegalArgumentException("Relationship name cannot be blank.");
+            throw new IllegalArgumentException(
+                    "Both genes are required.");
         }
 
         this.leftGene = leftGene;
         this.rightGene = rightGene;
-        this.relationshipName = relationshipName.strip();
-        this.directed = directed;
+
+        setRelationshipName(relationshipName);
+        setDirected(directed);
+        setDescription(description);
     }
 
     public Gene getLeftGene() {
@@ -38,5 +44,27 @@ public class GeneInteraction {
 
     public boolean isDirected() {
         return directed;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setRelationshipName(String relationshipName) {
+        if (relationshipName == null ||
+                relationshipName.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Relationship name cannot be empty.");
+        }
+
+        this.relationshipName = relationshipName.trim();
+    }
+
+    public void setDirected(boolean directed) {
+        this.directed = directed;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 }
