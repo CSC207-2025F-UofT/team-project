@@ -38,24 +38,16 @@ public class RemoveFromWatchlistInteractor implements RemoveFromWatchlistInputBo
     String notRemoved = stock.getTicker()
             + " was not removed from your watchlist. Please try again.";
 
+    // The stock is removed inside the DAO's update, so an addition running at the same time cannot
+    // be undone by this save, nor this removal by the addition's save. If the stock is already
+    // gone, nothing is saved, but the user still sees the up-to-date watchlist without it.
     Watchlist watchlist;
     try {
-      watchlist = watchlistDataAccessObject.readWatchlist();
+      watchlist = watchlistDataAccessObject.updateWatchlist(current -> current.removeStock(stock));
     } catch (IOException e) {
+      // A failed save leaves the saved watchlist untouched, so nothing needs rolling back.
       presenter.prepareFailView(notRemoved);
       return;
-    }
-
-    // If the stock is already gone, there is nothing to save, but the user still sees the
-    // up-to-date watchlist without it.
-    if (watchlist.removeStock(stock)) {
-      try {
-        watchlistDataAccessObject.saveWatchlist(watchlist);
-      } catch (IOException e) {
-        // The saved watchlist is untouched because the write failed, so nothing needs rolling back.
-        presenter.prepareFailView(notRemoved);
-        return;
-      }
     }
 
     List<String> tickers = watchlist.getStocks().stream()
