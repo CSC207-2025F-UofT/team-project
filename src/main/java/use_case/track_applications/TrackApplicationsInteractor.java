@@ -42,8 +42,7 @@ public class TrackApplicationsInteractor implements TrackApplicationsInputBounda
         final List<Application> applications;
         try {
             applications = applicationDataAccess.getApplicationsByAdopter(adopterId);
-        }
-        catch (RuntimeException ex) {
+        } catch (RuntimeException ex) {
             presenter.prepareFailView("Your applications could not be loaded. Please try again.");
             return;
         }
@@ -65,8 +64,7 @@ public class TrackApplicationsInteractor implements TrackApplicationsInputBounda
     private String findPetName(String petId) {
         try {
             return petDataAccess.getPetName(petId);
-        }
-        catch (RuntimeException ex) {
+        } catch (RuntimeException ex) {
             return UNKNOWN_PET;
         }
     }
