@@ -8,6 +8,7 @@ import use_case.portfolio.TransactionOutputData;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.beans.PropertyChangeListener;
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.Objects;
@@ -20,6 +21,10 @@ public final class PortfolioView extends JPanel {
     private final PortfolioController controller;
     private final PortfolioViewModel viewModel;
     private final String username;
+    private final Runnable closePriceFeed;
+    private final PropertyChangeListener displayListener =
+            event -> SwingUtilities.invokeLater(this::updateDisplay);
+    private boolean disposed;
 
     private final JLabel cashLabel = new JLabel();
     private final JLabel valueLabel = new JLabel();
@@ -59,7 +64,16 @@ public final class PortfolioView extends JPanel {
             PortfolioController controller,
             PortfolioViewModel viewModel,
             String username) {
+        this(controller, viewModel, username, () -> { });
+    }
 
+    public PortfolioView(
+            PortfolioController controller,
+            PortfolioViewModel viewModel,
+            String username,
+            Runnable closePriceFeed) {
+
+        this.closePriceFeed = Objects.requireNonNull(closePriceFeed);
         this.controller = Objects.requireNonNull(controller);
         this.viewModel = Objects.requireNonNull(viewModel);
         this.username = Objects.requireNonNull(username);
@@ -72,9 +86,17 @@ public final class PortfolioView extends JPanel {
         add(createMessagePanel(), BorderLayout.SOUTH);
 
         configureTables();
-        viewModel.addPropertyChangeListener(event ->
-                SwingUtilities.invokeLater(this::updateDisplay));
+        viewModel.addPropertyChangeListener(displayListener);
         refreshPortfolio();
+    }
+
+    public void dispose() {
+        if (disposed) {
+            return;
+        }
+        disposed = true;
+        viewModel.removePropertyChangeListener(displayListener);
+        closePriceFeed.run();
     }
 
     private JPanel createSummaryPanel() {
@@ -250,6 +272,9 @@ public final class PortfolioView extends JPanel {
 
             @Override
             protected void done() {
+                if (disposed) {
+                    return;
+                }
                 setOperationInProgress(false);
 
                 try {
@@ -297,6 +322,9 @@ public final class PortfolioView extends JPanel {
 
             @Override
             protected void done() {
+                if (disposed) {
+                    return;
+                }
                 setOperationInProgress(false);
 
                 try {
@@ -328,6 +356,9 @@ public final class PortfolioView extends JPanel {
     }
 
     private void updateDisplay() {
+        if (disposed) {
+            return;
+        }
         cashLabel.setText(formatMoney(viewModel.getAvailableCash()));
         valueLabel.setText(formatMoney(viewModel.getPortfolioValue()));
         profitLossLabel.setText(formatMoney(viewModel.getProfitLoss()));

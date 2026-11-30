@@ -15,6 +15,7 @@ import use_case.portfolio.PortfolioInputData;
 import view.PortfolioView;
 
 import java.sql.SQLException;
+import java.util.Objects;
 
 public final class PortfolioAppBuilder {
 
@@ -24,6 +25,7 @@ public final class PortfolioAppBuilder {
     public static PortfolioView createPortfolioView(String username)
             throws SQLException {
 
+        Objects.requireNonNull(username, "username must not be null");
         PortfolioDataAccessInterface portfolioDAO =
                 new PortfolioDataAccessObject();
 
@@ -68,6 +70,7 @@ public final class PortfolioAppBuilder {
                     interactor.execute(new PortfolioInputData(
                             username,
                             PortfolioInputData.Operation.VIEW)));
+            return new PortfolioView(controller, viewModel, username, alpacaDataAccess::close);
         }
 
         return new PortfolioView(controller, viewModel, username);

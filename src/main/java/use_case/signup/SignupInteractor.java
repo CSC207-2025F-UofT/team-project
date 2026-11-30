@@ -2,6 +2,7 @@ package use_case.signup;
 
 import entity.User;
 import entity.UserFactory;
+import use_case.login.UserDataAccessException;
 
 public class SignupInteractor implements SignupInputBoundary {
 
@@ -38,21 +39,29 @@ public class SignupInteractor implements SignupInputBoundary {
             return;
         }
 
-        if (userDataAccessObject.existsByName(username)) {
-            signupPresenter.prepareFailView(
-                    "Username already exists.");
-            return;
-        }
-
         if (!password.equals(repeatPassword)) {
             signupPresenter.prepareFailView(
                     "Passwords do not match.");
             return;
         }
 
-        User user = userFactory.create(username, password);
+        try {
+            if (userDataAccessObject.existsByName(username)) {
+                signupPresenter.prepareFailView("Username already exists.");
+                return;
+            }
+        } catch (UserDataAccessException e) {
+            signupPresenter.prepareFailView("Could not check the username. Please try again.");
+            return;
+        }
 
-        userDataAccessObject.save(user);
+        User user = userFactory.create(username, password);
+        try {
+            userDataAccessObject.save(user);
+        } catch (UserDataAccessException e) {
+            signupPresenter.prepareFailView("Could not confirm sign-up. Try logging in before signing up again.");
+            return;
+        }
 
         SignupOutputData signupOutputData =
                 new SignupOutputData(username);

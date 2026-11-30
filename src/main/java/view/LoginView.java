@@ -9,6 +9,7 @@ import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
 public class LoginView extends JPanel
         implements PropertyChangeListener {
@@ -16,6 +17,8 @@ public class LoginView extends JPanel
     private final LoginViewModel loginViewModel;
 
     private LoginController loginController;
+
+    private Consumer<String> loginSuccessAction;
 
     private final JTextField usernameInputField =
             new JTextField(15);
@@ -112,6 +115,19 @@ public class LoginView extends JPanel
         this.loginController = loginController;
     }
 
+    public void setLoginSuccessAction(
+            Consumer<String> action) {
+        this.loginSuccessAction = action;
+    }
+
+    public void resetLoginForm() {
+        usernameInputField.setText("");
+        passwordInputField.setText("");
+        errorLabel.setText("");
+        errorLabel.setForeground(Color.RED);
+        loginButton.setEnabled(true);
+    }
+
 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
@@ -135,6 +151,12 @@ public class LoginView extends JPanel
             errorLabel.setText(
                     "Login successful! Welcome, "
                             + state.getUsername() + "!");
+
+            passwordInputField.setText("");
+
+            if (loginSuccessAction != null) {
+                loginSuccessAction.accept(state.getUsername());
+            }
         }
     }
 }

@@ -20,7 +20,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class AlpacaWebSocketClient {
 
@@ -35,10 +34,9 @@ public final class AlpacaWebSocketClient {
     private final Set<String> subscribedTickers =
             ConcurrentHashMap.newKeySet();
 
-    private volatile WebSocket webSocket;
-    private volatile boolean authenticated;
-    private volatile boolean closed;
-    private final AtomicBoolean reconnectScheduled = new AtomicBoolean(false);
+    private WebSocket webSocket;
+    private boolean authenticated;
+    private boolean closed;
     private volatile BiConsumer<String, BigDecimal> priceUpdateListener =
             (ticker, price) -> { };
     private final ScheduledExecutorService reconnectExecutor =
@@ -56,9 +54,9 @@ public final class AlpacaWebSocketClient {
         connect();
     }
 
-    public void subscribe(String ticker) {
+    public synchronized void subscribe(String ticker) {
         String normalized = ticker.trim().toUpperCase(Locale.ROOT);
-        if (!subscribedTickers.add(normalized)) {
+        if (closed || !subscribedTickers.add(normalized)) {
             return;
         }
 
@@ -91,24 +89,38 @@ public final class AlpacaWebSocketClient {
                 priceUpdateListener, "priceUpdateListener must not be null");
     }
 
-    public void close() {
+    public synchronized void close() {
+        if (closed) {
+            return;
+        }
         closed = true;
-        WebSocket socket = webSocket;
-        if (socket != null) {
-            socket.close(1000, "Portfolio view closed");
+        priceUpdateListener = (ticker, price) -> { };
+        if (webSocket != null) {
+            if (authenticated) {
+                webSocket.close(1000, "Portfolio view closed");
+            } else {
+                webSocket.cancel();
+            }
+            webSocket = null;
         }
         reconnectExecutor.shutdownNow();
         httpClient.dispatcher().executorService().shutdown();
         httpClient.connectionPool().evictAll();
     }
 
-    private void connect() {
+    private synchronized void connect() {
+        if (closed) {
+            return;
+        }
         Request request = new Request.Builder()
                 .url(WEBSOCKET_URL)
                 .build();
         webSocket = httpClient.newWebSocket(request, new WebSocketListener() {
             @Override
             public void onOpen(WebSocket socket, Response response) {
+                if (!isCurrent(socket)) {
+                    return;
+                }
                 JSONObject auth = new JSONObject();
                 auth.put("action", "auth");
                 auth.put("key", apiKey);
@@ -118,6 +130,9 @@ public final class AlpacaWebSocketClient {
 
             @Override
             public void onMessage(WebSocket socket, String text) {
+                if (!isCurrent(socket)) {
+                    return;
+                }
                 try {
                     JSONArray messages = new JSONArray(text);
                     for (int index = 0; index < messages.length(); index++) {
@@ -125,8 +140,7 @@ public final class AlpacaWebSocketClient {
                         String type = message.optString("T");
                         if ("success".equals(type)
                                 && "authenticated".equals(message.optString("msg"))) {
-                            authenticated = true;
-                            subscribeAll(socket);
+                            onAuthenticated(socket);
                         } else if ("subscription".equals(type)) {
                             // The subscription acknowledgement confirms the requested feed.
                         } else if ("t".equals(type)) {
@@ -136,7 +150,7 @@ public final class AlpacaWebSocketClient {
                                     message, latestPrices)
                                     && !ticker.isEmpty()) {
                                 BigDecimal price = getLatestPrice(ticker);
-                                if (price != null) {
+                                if (price != null && isCurrent(socket)) {
                                     priceUpdateListener.accept(ticker, price);
                                 }
                             }
@@ -159,33 +173,38 @@ public final class AlpacaWebSocketClient {
             @Override
             public void onClosing(WebSocket socket, int code, String reason) {
                 socket.close(code, reason);
-                authenticated = false;
-                if (!closed) {
-                    scheduleReconnect();
-                }
+            }
+
+            @Override
+            public void onClosed(WebSocket socket, int code, String reason) {
+                scheduleReconnect(socket);
             }
 
             @Override
             public void onFailure(WebSocket socket, Throwable t, Response response) {
-                authenticated = false;
-                scheduleReconnect();
+                scheduleReconnect(socket);
             }
         });
     }
 
-    private void scheduleReconnect() {
-        if (closed || !reconnectScheduled.compareAndSet(false, true)) {
-            return;
-        }
-        reconnectExecutor.schedule(() -> {
-            reconnectScheduled.set(false);
-            if (!closed) {
-                connect();
-            }
-        }, 2, TimeUnit.SECONDS);
+    private synchronized boolean isCurrent(WebSocket socket) {
+        return !closed && socket == webSocket;
     }
 
-    private void subscribeAll(WebSocket socket) {
+    private synchronized void scheduleReconnect(WebSocket socket) {
+        if (!isCurrent(socket)) {
+            return;
+        }
+        webSocket = null;
+        authenticated = false;
+        reconnectExecutor.schedule(this::connect, 2, TimeUnit.SECONDS);
+    }
+
+    private synchronized void onAuthenticated(WebSocket socket) {
+        if (!isCurrent(socket)) {
+            return;
+        }
+        authenticated = true;
         if (subscribedTickers.isEmpty()) {
             return;
         }
