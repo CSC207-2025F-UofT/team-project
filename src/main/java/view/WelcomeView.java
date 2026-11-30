@@ -46,4 +46,7 @@ public class WelcomeView extends JPanel implements ActionListener, WelcomeViewMo
   public void setWelcomeController(WelcomeController controller) {
     this.welcomeController = controller;
   }
+
+  //TODO: add buttons Login and SignUp buttons
+
 }

@@ -1,0 +1,185 @@
+@startuml
+!pragma layout smetana
+title Story 2C | Sign Up — class diagram
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #FFFFFF
+skinparam packageStyle rectangle
+skinparam defaultFontSize 14
+hide empty members
+top to bottom direction
+legend top left
+  White = current Java implementation (relevant members shown)
+  <back:#FFF0CD> Gold </back> = proposed class, signature or member
+  + public    - private    # protected    ~ package-private    {readOnly} final field
+endlegend
+
+package "view" {
+  class SignUpView #FFF0CD {
+    -controller: SignUpController
+    -viewModel: SignUpViewModel
+    -viewManagerModel: ViewManagerModel
+    -usernameField: JTextField
+    -passwordField: JPasswordField
+    -countrySelector: JComboBox<Country>
+    -signUpButton: JButton
+    -cancelButton: JButton
+    -onSignUp(): void
+    -onCancel(): void
+    -showSignUpResult(): void
+  }
+}
+
+package "interface_adapter" {
+  class ViewManagerModel {
+    -currentViewName: String
+    +getCurrentViewName(): String
+    +setState(currentViewName: String): void
+    +notifyViewChanged(): void
+  }
+
+  package "sign_up (proposed)" {
+    class SignUpController #FFF0CD {
+      -inputBoundary: SignUpInputBoundary {readOnly}
+      +SignUpController(inputBoundary: SignUpInputBoundary)
+      +signUp(username: String, password: String,\n    countryCode: Country): void
+    }
+    class SignUpPresenter #FFF0CD {
+      -viewModel: SignUpViewModel {readOnly}
+      +SignUpPresenter(viewModel: SignUpViewModel)
+      +prepareSuccessView(outputData: SignUpOutputData): void
+      +prepareFailView(message: String): void
+    }
+    class SignUpViewModel #FFF0CD {
+      -changes: PropertyChangeSupport {readOnly}
+      -createdUser: SignUpOutputData
+      -message: String
+      +getCreatedUser(): SignUpOutputData
+      +getMessage(): String
+      ~publish(user: SignUpOutputData, message: String): void
+      +addListener(listener: PropertyChangeListener): void
+      +removeListener(listener: PropertyChangeListener): void
+    }
+  }
+}
+
+package "use_case.sign_up" {
+  interface SignUpInputBoundary #FFF0CD {
+    +execute(inputData: SignUpInputData): void
+  }
+  class SignUpInteractor #FFF0CD {
+    -userDataAccess: SignUpUserDataAccessInterface {readOnly}
+    -signUpPresenter: SignUpOutputBoundary {readOnly}
+    -userFactory: StudentUserFactory {readOnly}
+    +SignUpInteractor(\n    userDataAccess: SignUpUserDataAccessInterface,\n    signUpPresenter: SignUpOutputBoundary,\n    userFactory: StudentUserFactory)
+    +execute(inputData: SignUpInputData): void
+  }
+  interface SignUpOutputBoundary #FFF0CD {
+    +prepareSuccessView(outputData: SignUpOutputData): void
+    +prepareFailView(message: String): void
+  }
+  interface SignUpUserDataAccessInterface #FFF0CD {
+    +existsByUsername(username: String): boolean
+    +saveUser(user: StudentTaskUser, nextUniqueId: int): boolean
+  }
+  class SignUpInputData #FFF0CD {
+    -username: String {readOnly}
+    -password: String {readOnly}
+    -countryCode: Country {readOnly}
+    +SignUpInputData(username: String, password: String,\n    countryCode: Country)
+    +getUsername(): String
+    +getPassword(): String
+    +getCountryCode(): Country
+  }
+  class SignUpOutputData #FFF0CD {
+    -uniqueUserId: int {readOnly}
+    -username: String {readOnly}
+    +SignUpOutputData(uniqueUserId: int, username: String)
+    +getUniqueUserId(): int
+    +getUsername(): String
+  }
+}
+
+package "data_access (proposed)" {
+  class InMemoryUserDataAccess <<for testing>> #FFF0CD {
+    -usersByUsername: Map<String, StudentTaskUser>
+    -nextUniqueId: int
+    +existsByUsername(username: String): boolean
+    +saveUser(user: StudentTaskUser, nextUniqueId: int): boolean
+  }
+}
+
+package "entity" {
+  abstract class UserFactory {
+    -nextUniqueId: int
+    #UserFactory()
+    #UserFactory(nextUniqueId: int)
+    #generateNextUniqueId(): int
+    +getNextUniqueId(): int
+  }
+  class StudentUserFactory {
+    +StudentUserFactory()
+    +StudentUserFactory(nextUniqueId: int)
+    +createStudentUser(username: String, password: String,\n    countryCode: Country): StudentTaskUser
+  }
+  abstract class User {
+    -username: String
+    -password: String
+    -uniqueUserId: int {readOnly}
+    +getUsername(): String
+    +getUniqueUserId(): int
+  }
+  abstract class "TaskUser<T extends Task>" as TaskUser {
+    -tasks: List<T> {readOnly}
+    +getTasks(): List<T>
+  }
+  class StudentTaskUser {
+    -countryCode: Country
+    +studentTaskFactory: StudentTaskFactory {readOnly}
+    +getCountryCode(): Country
+    +setCountryCode(countryCode: Country): void
+  }
+  enum Country {
+    CA
+    US
+    ...
+    +getDisplayName(): String
+    +toString(): String
+  }
+  class StudentTaskFactory {
+    +StudentTaskFactory(nextTaskUniqueId: int, uniqueUserId: int)
+  }
+}
+
+SignUpView -down-> SignUpController
+SignUpView -down-> SignUpViewModel
+SignUpView -down-> ViewManagerModel : changes screen
+SignUpController -down-> SignUpInputBoundary
+SignUpController ..> SignUpInputData : creates
+SignUpInteractor .up.|> SignUpInputBoundary
+SignUpInputBoundary ..> SignUpInputData
+SignUpInteractor -down-> SignUpUserDataAccessInterface
+SignUpInteractor -up-> SignUpOutputBoundary
+SignUpInteractor ..> SignUpOutputData : creates
+SignUpInteractor -down-> StudentUserFactory
+SignUpPresenter .down.|> SignUpOutputBoundary
+SignUpOutputBoundary ..> SignUpOutputData
+SignUpPresenter -right-> SignUpViewModel
+SignUpViewModel --> SignUpOutputData
+InMemoryUserDataAccess .up.|> SignUpUserDataAccessInterface
+InMemoryUserDataAccess -down-> "*" StudentTaskUser : stores
+SignUpUserDataAccessInterface ..> StudentTaskUser
+StudentUserFactory .down.> StudentTaskUser : creates
+StudentUserFactory --|> UserFactory
+StudentTaskUser --|> TaskUser : T = StudentTask
+TaskUser --|> User
+StudentTaskUser --> Country
+StudentTaskUser *-- StudentTaskFactory
+SignUpInputData ..> Country
+
+note right of InMemoryUserDataAccess
+  The final user DAO will implement
+  this contract for both Sign Up and Login
+  against shared persistent storage.
+end note
+@enduml

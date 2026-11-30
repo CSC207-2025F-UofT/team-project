@@ -1,0 +1,89 @@
+@startuml
+title Story 2C — Sign up a new user
+hide footbox
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor Student as User
+boundary "SignUpView" as View
+control "SignUpController" as Controller
+control "SignUpInteractor" as SignUp
+participant "User DAO" as DAO
+participant "StudentUserFactory" as Factory
+control "SignUpPresenter" as Presenter
+participant "SignUpViewModel" as VM
+participant "ViewManagerModel" as Navigation
+
+== Open Sign Up ==
+User -> View : Choose Sign Up from Welcome
+note over User, View
+  Welcome opens the registration form.
+  Country is selected from the Country enum.
+end note
+View --> User : Display username, password and country fields
+User -> View : Enter credentials and select a country
+
+alt Submit registration
+  User -> View : Click Sign Up
+  View -> Controller : signUp(username, password, countryCode)
+  Controller -> Controller : Create SignUpInputData
+  Controller -> SignUp : execute(inputData)\nvia SignUpInputBoundary
+  SignUp -> SignUp : Validate required inputs
+
+  alt Invalid input
+    SignUp -> Presenter : prepareFailView(field-specific message)
+  else Valid input
+    SignUp -> DAO : existsByUsername(username)
+    DAO --> SignUp : exists (boolean)
+    alt Username already exists
+      SignUp -> Presenter : prepareFailView("Username already exists.")
+    else Username available
+      SignUp -> Factory : createStudentUser(username, password, countryCode)
+      Factory --> SignUp : StudentTaskUser with new user ID
+      note right of Factory
+        The new user's task list is empty.
+        Their task factory starts at ID 1.
+      end note
+      SignUp -> Factory : getNextUniqueId()
+      Factory --> SignUp : nextUniqueId
+      SignUp -> DAO : saveUser(newUser, nextUniqueId)
+      note right of DAO
+        The shared user store must enforce uniqueness
+        and persist the account and ID counter.
+      end note
+      DAO --> SignUp : saved (boolean)
+
+      alt saved == true
+        SignUp -> SignUp : Create SignUpOutputData(userId, username)
+        SignUp -> Presenter : prepareSuccessView(outputData)
+      else saved == false
+        SignUp -> Presenter : prepareFailView("Account could not be created.")
+      end
+    end
+  end
+
+  Presenter -> VM : publish(createdUser or null, message)
+  VM -> View : Notify signUpResult
+  alt Registration succeeded
+    View --> User : Show account created confirmation
+    View -> View : Clear registration form
+    View -> Navigation : setState("login")\nnotifyViewChanged()
+    View --> User : Login screen is displayed
+  else Registration failed
+    View --> User : Show error; allow correction
+  end
+
+else Cancel registration or close form
+  User -> View : Cancel
+  View --> User : Ask whether to discard registration
+  alt Confirm cancellation
+    User -> View : Yes
+    View -> View : Discard unsaved form data
+    View -> Navigation : setState("welcome")\nnotifyViewChanged()
+    View --> User : Welcome screen is displayed
+  else Continue registration
+    User -> View : No
+    View --> User : Keep the registration form open
+  end
+end
+@enduml

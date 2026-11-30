@@ -1,0 +1,21 @@
+Scenario WalkThrough: A student creates a new account.
+
+- A student without an account opens the Welcome screen and clicks Sign Up.
+- The sign-up form is displayed. The student enters a username and password, selects their country
+  from the country dropdown (Canada is initially selected), and clicks Sign Up.
+- The controller creates SignUpInputData and calls the SignUpInteractor through the input boundary.
+  The interactor validates the required fields and checks the shared user data access interface
+  to determine whether the username is already registered.
+- If the input is valid and the username is available, the interactor calls StudentUserFactory
+  to create a StudentTaskUser with a new unique user ID, the selected country, an empty task list,
+  and a task factory whose next task ID is 1.
+- The DAO saves the new user and the next available user ID. On success, the interactor creates
+  SignUpOutputData and notifies the presenter, which updates the view model. The student receives
+  an account-created confirmation, the registration form is cleared, and the Login screen opens.
+- If the input is invalid, the username exists, or the DAO cannot save the user, the presenter
+  publishes an error. The registration screen remains open for correction.
+- If the student requests cancellation, the view asks for confirmation. Confirming discards all
+  unsaved registration information and returns to Welcome. Declining keeps the form open.
+
+The new account must be available to the Login use case through the same persistent user store.
+The country code is used by Monitoring to retrieve country-specific public holiday information.
