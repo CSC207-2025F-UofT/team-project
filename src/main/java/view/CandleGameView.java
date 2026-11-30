@@ -63,6 +63,7 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
         quitButton.addActionListener(this);
         this.add(quitButton);
 
+
         // Instructions Button
         instructionsButton = new JButton("?");
         instructionsButton.setBounds(10, 70, 50, 50);
@@ -208,6 +209,23 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
             }
         }
     }
+    // Reset
+
+    public void candlegamereset() {
+        for (JLabel flames: candleFlames){ // null the candles
+            flames.setIcon(null);
+        }
+        for (JTextField boxes: numberBoxes){ // set the guess boxes empty
+            boxes.setText("");
+        }
+        for (JLabel[] row: attempts){ // remove the displayed attempts
+            for (JLabel attempt: row){
+                attempt.setText("");
+            }
+
+        }
+
+    }
 
 
     private void instructionsOpen() {
@@ -274,6 +292,10 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
 
     @Override
     public void candleGameStateChanged() {
+        //reset
+        if (candleGameViewModel.getPastGuesses().isEmpty()){
+            candlegamereset();
+        }
         updateCandles(candleGameViewModel.getCandleFeedback());
         attemptsRemaining.setText(String.valueOf(candleGameViewModel.getAttemptsRemaining()));
         printPastGuesses(candleGameViewModel.getPastGuesses(), candleGameViewModel.getPastFeedback());

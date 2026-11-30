@@ -287,7 +287,7 @@ public class AppBuilder {
      */
     public AppBuilder addGameUseCase() {
 
-        final CandleGameOutputBoundary candleGamePresenter = new CandleGamePresenter(); //candleGameViewModel
+        final CandleGameOutputBoundary candleGamePresenter = new CandleGamePresenter(viewManagerModel, candleGameViewModel); //candleGameViewModel
         final CandleGameInputBoundary candleGameInteractor =
                 new CandleGameInteractor(candleGameSession, new RandomSecretCodeGen(), candleGamePresenter);
 
