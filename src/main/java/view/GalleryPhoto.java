@@ -14,8 +14,9 @@ import javax.swing.SwingWorker;
 
 /**
  * Use Case 3 (Browse and Filter Pets): shows a cat's photo on a gallery card and on the cat's detail page so that
- * every photo fills the same box, whatever its shape. Only {@link GalleryView} and {@link PetDetailView} use it. The photo is scaled until it covers the box and the extra is cut off from the middle. Photos that
- * were already cut to size are remembered, so filtering or coming back to the gallery shows them at once.
+ * every photo fills the same box, whatever its shape. Only {@link GalleryView} and {@link PetDetailView} use it.
+ * The photo is scaled until it covers the box and the extra is cut off from the middle. Photos that were already
+ * cut to size are remembered, so filtering or coming back to the gallery shows them at once.
  */
 final class GalleryPhoto {
     private static final int CACHE_SIZE = 300;
