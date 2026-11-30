@@ -267,27 +267,9 @@ public class AppBuilder {
         deckPanel.setOnEditCards(this::editCards);
         editCardView.setOnBack(this::backToDeckPanel);
 
-        wireDeckRename();
         return this;
     }
 
-    /** Once both exist: the card title renames the deck, and the new name reaches tiles and panels. */
-    private void wireDeckRename() {
-        if (deckRenameWired || editCardView == null || editDeckController == null
-                || editDeckViewModel == null) {
-            return;
-        }
-        deckRenameWired = true;
-        editCardView.setEditDeckController(editDeckController, editDeckViewModel);
-        editDeckViewModel.addPropertyChangeListener(event -> {
-            if (EditDeckViewModel.DECK_EDITED.equals(event.getPropertyName())) {
-                int id = editDeckViewModel.getDeckId();
-                String name = editDeckViewModel.getName();
-                if (temporaryWiring != null) temporaryWiring.renameDeck(id, name);
-                if (deckPanel != null) deckPanel.renameDeck(id, name);
-            }
-        });
-    }
 
     /** TEMPORARY: connects features that are not use cases yet. Remove as each one becomes a use case. */
     public AppBuilder addTemporaryWiring() {
@@ -394,7 +376,7 @@ public class AppBuilder {
     private List<CardSummary> summariesOf(Deck deck) {
         List<CardSummary> list = new java.util.ArrayList<>();
         for (Card c : deck.getCards()) {
-            list.add(new CardSummary(c.getId(), c.getQuestion(), c.getAnswer()));
+            list.add(new CardSummary(c.getId(), c.getTitle(), c.getQuestion(), c.getAnswer()));
         }
         return list;
     }
@@ -505,7 +487,6 @@ public class AppBuilder {
                 editDeckView
         );
 
-        wireDeckRename();
         return this;
     }
 

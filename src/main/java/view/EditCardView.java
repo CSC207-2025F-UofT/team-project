@@ -35,8 +35,7 @@ import java.util.List;
  * Shows the cards of one deck the way they are studied: a rounded card with the front (title, divider,
  * question) or the back (answer). Flip turns the card over, the arrows move between the deck's cards,
  * Add card starts a new one, and Edit makes the text (and the title) on the card editable. While
- * editing, Edit becomes Save and Cancel appears. The title on the card is the deck's name, so
- * changing it renames the deck.
+ * editing, Edit becomes Save and Cancel appears. Each card has its own editable title.
  */
 public class EditCardView extends JPanel {
 
@@ -50,12 +49,9 @@ public class EditCardView extends JPanel {
     private final EditCardViewModel viewModel;
     private final PropertyChangeListener listener = this::displayResult;
     private final PropertyChangeListener addListener = this::displayAddResult;
-    private final PropertyChangeListener deckListener = this::displayDeckResult;
 
     private AddCardController addCardController;
     private AddCardViewModel addCardViewModel;
-    private EditDeckController editDeckController;
-    private EditDeckViewModel editDeckViewModel;
     private Runnable onBack;
 
     private final OutlinedLabel titleFlash;
@@ -92,7 +88,6 @@ public class EditCardView extends JPanel {
     private boolean showingBack = false;
     private boolean editing = false;
     private boolean creatingNew = false;     // a brand new, not yet saved card
-    private boolean renameFailed = false;
     private boolean loadingText = false;     // ignore document events while text is set from code
     private boolean recenterPending = false;
 
@@ -258,14 +253,6 @@ public class EditCardView extends JPanel {
         updateChrome();
     }
 
-    /** Lets this screen rename the deck when the title on the card is changed. */
-    public void setEditDeckController(EditDeckController controller, EditDeckViewModel deckViewModel) {
-        if (editDeckViewModel != null) editDeckViewModel.removePropertyChangeListener(deckListener);
-        this.editDeckController = controller;
-        this.editDeckViewModel = deckViewModel;
-        deckViewModel.addPropertyChangeListener(deckListener);
-    }
-
     /** What the "Back to deck" button does (normally: show the deck's card list again). */
     public void setOnBack(Runnable r) { this.onBack = r; }
 
@@ -277,7 +264,7 @@ public class EditCardView extends JPanel {
      */
     public void openDeck(int deckId, String title, List<CardSummary> deckCards, int startIndex) {
         selectedDeckId = deckId;
-        cardTitle = (title == null || title.isBlank()) ? DEFAULT_TITLE : title;
+        cardTitle = DEFAULT_TITLE;
         cards.clear();
         cards.addAll(deckCards);
         previousIndex = -1;
@@ -291,7 +278,6 @@ public class EditCardView extends JPanel {
     public void dispose() {
         viewModel.removePropertyChangeListener(listener);
         if (addCardViewModel != null) addCardViewModel.removePropertyChangeListener(addListener);
-        if (editDeckViewModel != null) editDeckViewModel.removePropertyChangeListener(deckListener);
     }
 
     // ----- moving between cards -----
@@ -301,6 +287,7 @@ public class EditCardView extends JPanel {
         index = i;
         CardSummary c = cards.get(i);
         selectedCardId = c.getId();
+        cardTitle = c.getTitle();
         question = c.getQuestion();
         answer = c.getAnswer();
         loadDrafts();
@@ -313,6 +300,7 @@ public class EditCardView extends JPanel {
 
     private void startNewCard() {
         selectedCardId = null;
+        cardTitle = DEFAULT_TITLE;
         question = "";
         answer = "";
         loadDrafts();
@@ -363,18 +351,16 @@ public class EditCardView extends JPanel {
 
         captureVisibleText();
 
-        // a changed title renames the deck first; if that fails, stay in edit mode
         String newTitle = titleField.getText().trim();
-        if (editDeckController != null && !newTitle.equals(cardTitle)) {
-            renameFailed = false;
-            editDeckController.execute(selectedDeckId, newTitle);
-            if (renameFailed) return;
+        if (newTitle.isEmpty()) {
+            messageLabel.setText("Card title cannot be blank.");
+            return;
         }
 
         if (creatingNew) {
-            addCardController.execute(selectedDeckId, draftQuestion, draftAnswer);
+            addCardController.execute(selectedDeckId, newTitle, draftQuestion, draftAnswer);
         } else {
-            controller.execute(selectedDeckId, selectedCardId, draftQuestion, draftAnswer);
+            controller.execute(selectedDeckId, selectedCardId, newTitle, draftQuestion, draftAnswer);
         }
     }
 
@@ -410,7 +396,8 @@ public class EditCardView extends JPanel {
             question = viewModel.getQuestion();
             answer = viewModel.getAnswer();
             if (index >= 0 && index < cards.size()) {
-                cards.set(index, new CardSummary(viewModel.getCardId(), question, answer));
+                cardTitle = viewModel.getTitle();
+                cards.set(index, new CardSummary(viewModel.getCardId(), cardTitle, question, answer));
             }
             editing = false;
             loadDrafts();
@@ -424,7 +411,8 @@ public class EditCardView extends JPanel {
     private void displayAddResult(PropertyChangeEvent event) {
         if (AddCardViewModel.CARD_ADDED.equals(event.getPropertyName())) {
             selectedDeckId = addCardViewModel.getDeckId();
-            cards.add(new CardSummary(addCardViewModel.getCardId(),
+            cardTitle = addCardViewModel.getTitle();
+            cards.add(new CardSummary(addCardViewModel.getCardId(), cardTitle,
                     addCardViewModel.getQuestion(), addCardViewModel.getAnswer()));
             index = cards.size() - 1;
             selectedCardId = addCardViewModel.getCardId();
@@ -438,19 +426,6 @@ public class EditCardView extends JPanel {
             showFace();
         } else if (AddCardViewModel.ERROR.equals(event.getPropertyName())) {
             messageLabel.setText(addCardViewModel.getError());   // stay in edit mode so it can be fixed
-        }
-    }
-
-    private void displayDeckResult(PropertyChangeEvent event) {
-        if (EditDeckViewModel.DECK_EDITED.equals(event.getPropertyName())) {
-            if (selectedDeckId != null && selectedDeckId == editDeckViewModel.getDeckId()) {
-                cardTitle = editDeckViewModel.getName();
-                titleField.setText(cardTitle);
-                card.repaint();
-            }
-        } else if (EditDeckViewModel.ERROR.equals(event.getPropertyName())) {
-            renameFailed = true;
-            messageLabel.setText(editDeckViewModel.getError());
         }
     }
 

@@ -49,6 +49,7 @@ public class AddCardInteractor implements AddCardInputBoundary {
         try {
             card = new Card(
                 dataAccess.generateCardId(),
+                inputData.getTitle(),
                 inputData.getQuestion(),
                 inputData.getAnswer()
             );
@@ -69,6 +70,7 @@ public class AddCardInteractor implements AddCardInputBoundary {
         AddCardOutputData outputData = new AddCardOutputData(
             card.getId(),
             inputData.getDeckId(),
+            card.getTitle(),
             card.getQuestion(),
             card.getAnswer()
         );

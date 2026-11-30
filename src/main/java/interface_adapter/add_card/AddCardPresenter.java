@@ -14,7 +14,8 @@ public class AddCardPresenter implements AddCardOutputBoundary {
     public void prepareSuccessView(AddCardOutputData outputData) {
         viewModel.setSuccess(
             outputData.getCardId(), 
-            outputData.getDeckId(), 
+            outputData.getDeckId(),
+            outputData.getTitle(),
             outputData.getQuestion(), 
             outputData.getAnswer(),
             "Card added success"

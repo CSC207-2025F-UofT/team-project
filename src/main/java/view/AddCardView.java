@@ -11,6 +11,7 @@ import java.awt.GridLayout;
 public class AddCardView extends JPanel {
     public static final String VIEW_NAME = "addCard";
 
+    private final JTextField titleField = new JTextField("Card");
     private final JTextField questionField = new JTextField();
     private final JTextField answerField = new JTextField();
     private final JLabel resultLabel = new JLabel(" ");
@@ -23,6 +24,8 @@ public class AddCardView extends JPanel {
                        AddCardViewModel viewModel) {
         setLayout(new GridLayout(0, 1, 8, 8));
 
+        add(new JLabel("Card title"));
+        add(titleField);
         add(new JLabel("Question"));
         add(questionField);
         add(new JLabel("Answer"));
@@ -45,6 +48,7 @@ public class AddCardView extends JPanel {
 
             controller.execute(
               selectedDeckId,
+              titleField.getText(),
               questionField.getText(),
               answerField.getText()
             );
@@ -62,6 +66,7 @@ public class AddCardView extends JPanel {
 
     public void openDeck(int deckId) {
         selectedDeckId = deckId;
+        titleField.setText("Card");
         questionField.setText("");
         answerField.setText("");
         resultLabel.setText(" ");

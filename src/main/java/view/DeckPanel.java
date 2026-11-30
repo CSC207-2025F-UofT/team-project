@@ -294,11 +294,16 @@ public class DeckPanel extends JPanel {
             g2.setColor(new Color(255, 255, 255, 170));
             g2.drawString("#" + number, side, sc(8) + g2.getFontMetrics().getAscent());
 
+            // user-defined card title
+            g2.setFont(indexFont);
+            g2.setColor(Theme.cardText());
+            int y = sc(22);
+            y = drawWrapped(g2, card.getTitle(), textW, side, y, 1);
+
             // question
             g2.setFont(questionFont);
             g2.setColor(Theme.cardText());
-            int y = sc(24);
-            y = drawWrapped(g2, card.getQuestion(), textW, side, y, 2);
+            y = drawWrapped(g2, card.getQuestion(), textW, side, Math.max(sc(43), y + sc(2)), 2);
 
             // divider
             int lineY = h / 2 + sc(4);

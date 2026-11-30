@@ -62,6 +62,7 @@ public class EditCardInteractor implements EditCardInputBoundary{
             try {
                 updatedCard = new Card(
                         existingCard.get().getId(),
+                        inputData.getTitle(),
                         inputData.getQuestion(),
                         inputData.getAnswer()
                 );
@@ -91,6 +92,7 @@ public class EditCardInteractor implements EditCardInputBoundary{
         presenter.prepareSuccessView(new EditCardOutputData(
                 inputData.getDeckId(),
                 updatedCard.getId(),
+                updatedCard.getTitle(),
                 updatedCard.getQuestion(),
                 updatedCard.getAnswer()
         ));

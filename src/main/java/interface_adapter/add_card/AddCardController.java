@@ -10,9 +10,9 @@ public class AddCardController {
         this.interactor = interactor;
     }
 
-    public void execute(int deckId, String question, String answer) {
-        AddCardInputData inputData = new AddCardInputData(deckId, question, answer);
-        
-        interactor.execute(inputData);
+    public void execute(int deckId, String title, String question, String answer) {
+        interactor.execute(
+                new AddCardInputData(deckId, title, question, answer)
+        );
     }
 }

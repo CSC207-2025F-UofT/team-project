@@ -80,6 +80,7 @@ public class InMemoryDeckRepository
         for (Card card : stored.getCards()) {
             snapshot.add_card(new Card(
                     card.getId(),
+                    card.getTitle(),
                     card.getQuestion(),
                     card.getAnswer()
             ));
@@ -156,6 +157,7 @@ public class InMemoryDeckRepository
             if (card.getId() == cardId) {
                 return Optional.of(new Card(
                         card.getId(),
+                        card.getTitle(),
                         card.getQuestion(),
                         card.getAnswer()
                 ));
@@ -178,6 +180,7 @@ public class InMemoryDeckRepository
         for (Card existingCard : deck.getCards()) {
             if (existingCard.getId() == updatedCard.getId()) {
                 existingCard.updateContent(
+                        updatedCard.getTitle(),
                         updatedCard.getQuestion(),
                         updatedCard.getAnswer()
                 );
