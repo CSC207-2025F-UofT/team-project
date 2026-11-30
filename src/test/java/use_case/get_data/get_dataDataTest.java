@@ -25,7 +25,7 @@ public class get_dataDataTest {
     @Test
     void outputDataReturnsTheSameEntries() {
         CognitiveData d1 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(0)).mood("happy").build();
-        CognitiveData d2 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(1)).mood("tired").build();
+        CognitiveData d2 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(0)).mood("tired").build();
         List<CognitiveData> entries = List.of(d1, d2);
 
         get_dataOutputData data = new get_dataOutputData(entries);

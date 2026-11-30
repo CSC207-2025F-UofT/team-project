@@ -1,4 +1,6 @@
 package use_case.add_mood;
+import entities.CognitiveData;
+
 import java.time.*;
 
 public class AddMoodOutputData {
@@ -20,4 +22,10 @@ public class AddMoodOutputData {
     public String getMood() {return this.mood;}
     public LocalDate getDate() {return this.date;}
     public String getUsername() {return this.username;}
+
+    public static interface MoodDataAccessInterface {
+        CognitiveData[] getCognitiveData(String username);
+
+        void updateMood(String username, LocalDate date, String mood);
+    }
 }

@@ -77,7 +77,7 @@ public class get_dataInteractorTest {
     void successReturnsUsersEntries() {
         CognitiveData d1 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(0))
                 .mood("happy").cogTest("Attention", 8.0).productivityRating(7.0).build();
-        CognitiveData d2 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(2))
+        CognitiveData d2 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(1))
                 .mood("tired").cogTest("Attention", 5.0).productivityRating(4.0).build();
         dao.toReturn = List.of(d1, d2);
 

@@ -16,9 +16,12 @@ import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
+import use_case.add_mood.MoodDataAccessInterface;
+import use_case.add_productivity.ProductivityDataAccessInterface;
 import use_case.get_data.get_dataDataAccessInterface;
 
-public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInterface {
+public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInterface,
+        MoodDataAccessInterface, ProductivityDataAccessInterface {
     private static final String BASE_URL =
             "https://lycetkmgbgkdgcbxhezw.supabase.co/rest/v1/CogSci";
     /** The two cognitive test types a row can hold. */
@@ -46,6 +49,18 @@ public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInte
                 .addQueryParameter("username", "eq." + username)
                 .build();
         return fetch(url);
+    }
+
+    @Override
+    public void updateProductivity(String username, LocalDate date, Double productivity) {
+        // TODO: Thanika maybe is doing this?
+
+    }
+
+    @Override
+    public void updateMood(String username, LocalDate date, String mood) {
+        // TODO: Thankia is maybe doing this too?
+
     }
 
     private List<CognitiveData> fetch(HttpUrl url) {

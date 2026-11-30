@@ -28,7 +28,7 @@ public class get_dataPresenterTest {
     @Test
     void successStoresEntriesAndMarksDataLoaded() {
         CognitiveData d1 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(0)).mood("happy").build();
-        CognitiveData d2 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(1)).mood("tired").build();
+        CognitiveData d2 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(0)).mood("tired").build();
 
         presenter.prepareSuccessView(new get_dataOutputData(List.of(d1, d2)));
 
