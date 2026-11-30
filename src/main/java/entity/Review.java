@@ -1,5 +1,7 @@
 package entity;
 
+import java.time.LocalDate;
+
 /** 
  * A review left by a user for a tutor. 
  */
@@ -8,12 +10,16 @@ public class Review {
     private final Tutor tutor;
     private int rating;
     private String contents;
+    private final LocalDate date;
+    private boolean edited;
 
-    public Review(User reviewer, Tutor tutor, int rating, String contents) {
+    public Review(User reviewer, Tutor tutor, int rating, String contents, LocalDate date) {
         this.reviewer = reviewer;
         this.tutor = tutor;
         this.rating = rating;
         this.contents = contents;
+        this.date = date;
+        this.edited = false;
     }
 
     public int getRating() {
@@ -22,6 +28,7 @@ public class Review {
 
     public void setRating(int rating) {
         this.rating = rating;
+        this.edited = true;
     }
 
     public String getContents() {
@@ -30,11 +37,16 @@ public class Review {
 
     public void setContents(String contents) {
         this.contents = contents;
+        this.edited = true;
     }
     
     public User getReviewer() { return this.reviewer; }
     
     public Tutor getTutor() { return this.tutor; }
+    
+    public LocalDate getDate() { return this.date; }
+    
+    public boolean isEdited() { return this.edited; }
 
 
 }
