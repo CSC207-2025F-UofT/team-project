@@ -45,10 +45,11 @@ public final class JoobleJobSearch implements PagedJobSearchSource {
 
   @Override
   public Page fetchPage(SearchJobsInputData input, int pageNumber) throws JobSourceException {
+    boolean searchCompanyName = input.getQuery().isBlank() && !input.getCompany().isBlank();
     JSONObject payload =
         new JSONObject()
-            .put("keywords", input.getQuery())
-            .put("companysearch", false)
+            .put("keywords", searchCompanyName ? input.getCompany() : input.getQuery())
+            .put("companysearch", searchCompanyName)
             .put("location", input.getLocation().isBlank() ? "Canada" : input.getLocation())
             .put("page", pageNumber);
     HttpRequest request =

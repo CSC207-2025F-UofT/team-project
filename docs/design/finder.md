@@ -99,14 +99,15 @@ closes the worker when the window closes.
 
 ## Search behaviour
 
-- Blank, null and whitespace-only input fails before fetching any source.
+- Company boards require keywords. Jooble requires at least one nonblank field among keywords, company and location; validation precedes the default to Canada.
 - The Company selector defaults to all configured boards. Each search captures the current board
   on the UI thread. `CompanyBoardSource.fetchCompany` retrieves a selected token or the board
   identified by a hosted URL. Shared callers continue to use `JobSource.fetch()` for all configured boards.
 - Company boards use whitespace-separated query terms and case folding with `Locale.ROOT`.
   Every term must occur as a literal substring in the title or plain description.
   Terms can match across the two fields; this is not stemming or eligibility analysis.
-- Jooble searches job titles and descriptions for the required keywords with one POST per page.
+- Jooble sends one POST per page. Supplied job keywords search titles and descriptions.
+  A company without job keywords uses employer-name search; a location alone sends empty keywords.
   A blank location searches Canada. If the optional company field is filled, Finder checks
   the employer name for that text (case-insensitive substring) before counting a match.
 - Each Jooble search keeps its original criteria, next page, seen IDs, and qualifying jobs.

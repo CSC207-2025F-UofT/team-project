@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.stream.Collectors;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import use_case.common.InternshipClassifier;
@@ -82,9 +81,7 @@ public final class Main {
               URI.create("https://boards-api.greenhouse.io/v1/boards/"),
               boards,
               timeout);
-      sourceLabel =
-          "Configured company boards: "
-              + boards.stream().map(JobBoard::getCompany).collect(Collectors.joining(", "));
+      sourceLabel = "Greenhouse directory: " + boards.size() + " company boards";
     }
     if (checkApi) {
       JobFetchResult result = source.fetch();

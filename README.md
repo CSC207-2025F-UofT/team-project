@@ -111,21 +111,21 @@ Primary actor: A user looking for internship opportunities.
 
 **Preconditions.** Finder is open. Live searches need an internet connection. **Company boards** works without credentials. **Jooble Canada** requires a Canada-issued `JOOBLE_API_KEY`.
 
-**Trigger.** The student presses **Search** or Enter after entering keywords.
+**Trigger.** The student presses **Search** or Enter after entering search criteria.
 
 **Success outcome.** The student can review matching internships and open a listing.
 
 **Main success scenario**
 
-1. Choose **Company boards** or **Jooble Canada** and enter at least one keyword.
-2. On **Company boards**, choose all configured boards, one employer, or a Greenhouse board supplied by token or URL. On **Jooble Canada**, optionally fill in **Company**, **Location**, or both.
+1. Choose **Company boards** or **Jooble Canada**.
+2. On **Company boards**, enter keywords and optionally narrow the results by company and location. On **Jooble Canada**, enter any combination of keywords, company, and location. One field is sufficient.
 3. Finder retrieves postings from the selected source and keeps titles containing an internship indicator such as `intern`, `internship`, or `co-op`. Matching ignores case and respects word boundaries, so `Software Engineering Intern` qualifies and `Internal Tools Engineer` does not.
 4. Finder shows the number of matches displayed, with each posting’s title, company, and location. A missing location appears as **Not specified**. Jooble shows up to 10 matching internships on the first search. **Load more** appends up to 10 more.
 5. Select a row to see its copyable URL. **Open application page** opens that listing in the browser. Applying takes place on the external site. On the Jooble tab, the **Source** link opens Jooble Canada’s homepage.
 
 **Extensions**
 
-- **Blank keywords.** Finder prompts for a keyword before making any network request, even when Company or Location is filled in.
+- **Empty search.** Jooble asks for at least one of keywords, company, or location. The company-board search requires keywords. Invalid searches make no network requests.
 - **No matches.** A successful search can return zero matching internships. Matches indicate keyword relevance. Students review the posting for eligibility.
 - **Greenhouse board unavailable.** If some requested boards fail, Finder displays matches from the others and identifies the unavailable boards. If all fail, it displays an error.
 - **Jooble request fails.** An initial failure displays an error. If a later page fails, Finder keeps the rows already found and shows a warning. **Load more** retries that page.
@@ -373,14 +373,12 @@ A `JobPosting` can appear in many searches. An `Application` records a student�
 ## API Usage
 | Finder tab | Where listings come from | How the search works |
 | --- | --- | --- |
-| **Company boards** | The public Greenhouse boards selected by the student | Finder downloads each board’s postings and checks every keyword against the combined title and full description, ignoring case. |
-| **Jooble Canada** | Employers indexed by Jooble in Canada | Jooble searches job titles and descriptions using the entered keywords and location. Finder applies the optional employer filter to the returned company names. |
+| **Company boards** | The public Greenhouse boards selected by the student | Finder checks all keywords against the title and description. An optional location matches part of the posted location. Both comparisons ignore case. |
+| **Jooble Canada** | Employers indexed by Jooble in Canada | Jooble searches by job keywords, employer name, or location. Finder checks the employer name on returned listings when a company is specified. |
 
 ### Greenhouse Job Board API
 
-Finder sends `GET https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true`. The response supplies the full posting description in `content` and the employer’s posting URL in `absolute_url`. The default boards are Cloudflare and Figma. A student can also search another public Greenhouse board directly, even if its postings do not appear in Jooble’s results. A live check of the packaged app retrieved postings from both default boards. [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html#list-jobs) · [Verification](docs/design/finder.md#verified-on-2026-11-16)
-
-Recommendations match postings from the configured Greenhouse boards to saved qualifications on the student’s device. The packaged app retrieved both default boards during the profile integration check on 2026-11-22.
+Finder sends `GET https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true`. The response supplies the full posting description in `content` and the employer’s posting URL in `absolute_url`. The [bundled directory](src/main/resources/boards.properties) includes 125 employers, among them Tenstorrent, Geotab, Mozilla, Faire and Robinhood. The expansion prioritizes employers with a Canadian internship listing or a Canadian opening and a record of internship hiring. The public boards were checked on November 30, 2026. Openings change over time, and a board may also list jobs outside Canada. [Simplify internship listings](https://github.com/SimplifyJobs/Summer2027-Internships) · [Canadian internship listings](https://github.com/Francklin9999/canada-internship) · [Simplify early-career listings](https://github.com/SimplifyJobs/New-Grad-Positions). A company selection requests its board directly. Recommendations and explicit searches with an empty Company field use all configured boards. [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html#list-jobs)
 
 ### Jooble REST API
 
@@ -390,9 +388,9 @@ Finder sends one POST per requested page to `https://ca.jooble.org/api/{key}`. F
 {"keywords": "software", "location": "Toronto", "companysearch": false, "page": 1}
 ```
 
-Finder sends the student’s keywords after trimming and normalizing whitespace. An empty location defaults to `Canada`. For this example, Finder keeps internships whose returned `company` contains `Amazon`, ignoring case. Leaving Company blank includes all matching employers. Finder uses Jooble’s `snippet` for the description and `link` for the listing URL. [Jooble REST API](https://help.jooble.org/en/support/solutions/articles/60001448238-rest-api-documentation)
+When job keywords are present, Finder sends them with `companysearch: false`. In this example it then keeps internships whose employer name contains `Amazon`, ignoring case. With only a company (or a company and a location), Finder sends the company name as `keywords` with `companysearch: true`. With only a location, Finder sends an empty `keywords` string. A blank location defaults to `Canada` after input validation. Finder uses Jooble’s `snippet` for the description and `link` for the listing URL. [Jooble REST API](https://help.jooble.org/en/support/solutions/articles/60001448238-rest-api-documentation)
 
-A live Finder search for `software intern` returned Canadian internship listings from Jooble.
+A live check on November 30, 2026 confirmed that Jooble Canada accepts both an employer-name search for Tenstorrent and a Toronto search with an empty keyword string.
 
 **Search** starts at page 1, even if the fields are unchanged. Finder reads pages in order and skips duplicate posting IDs until it has 10 matching internships or runs out of results. The final batch can contain fewer than 10.
 
@@ -443,8 +441,8 @@ java -jar target/TeamProject-1.0-SNAPSHOT.jar
 
 In IntelliJ, import `pom.xml`, select JDK 11 for the project SDK and Maven runner, and run `app.Main`. On macOS with multiple JDKs, run `export JAVA_HOME="$(/usr/libexec/java_home -v 11)"` in the terminal before building. Check the selected JDK with `mvn -version`.
 
-- **Try a company board.** Select **Company boards**, choose **All configured companies** or one employer, enter `software`, and press **Search**. For another board, select **Other Greenhouse board** and enter a token or hosted board URL such as `https://job-boards.greenhouse.io/figma`.
-- **Try Jooble Canada.** Set `JOOBLE_API_KEY` in the local environment of the `app.Main` run configuration (or the launching shell), then restart Finder. Enter `software` under **Keywords**, optionally add `Amazon` under **Company** and `Toronto` under **Location**, and press **Search**. Without a key, the Jooble tab displays setup instructions and **Company boards** remains available.
+- **Try a company board.** Open **Company boards**, type `tens` under **Company**, enter `software` under **Keywords**, and press **Search** to query Tenstorrent. Choose from the matching names when several companies match. For an unlisted company, **Search on Jooble** carries the keywords, company and location into a new Jooble search. Without a key, **Jooble setup** opens the configuration instructions.
+- **Try Jooble Canada.** Set `JOOBLE_API_KEY` in the local environment of the `app.Main` run configuration (or the launching shell), then restart Finder. Jooble opens by default when configured. Try `Tenstorrent` under **Company** with both other fields empty, or try `Toronto` under **Location** alone. Press **Search**. Without a key, the Jooble tab displays setup instructions and **Company boards** remains available.
 
 To try Finder offline, launch it with its bundled fictional listings.
 

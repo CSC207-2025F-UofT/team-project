@@ -43,7 +43,7 @@ public final class FinderView extends JPanel {
     JOOBLE(
         "Jooble",
         "https://ca.jooble.org/",
-        "Search across Canada or enter a location. Load up to 10 matching internships at a time.");
+        "Enter keywords, a company, or a location. Load up to 10 matching internships at a time.");
 
     private final String label;
     private final String homepage;
@@ -119,17 +119,7 @@ public final class FinderView extends JPanel {
     companies =
         boardNames.isEmpty()
             ? null
-            : new CompanySelector(
-                boardNames,
-                () ->
-                    viewModel.setState(
-                        new SearchJobsState(
-                            List.of(),
-                            "Press Search to see matching internships.",
-                            "",
-                            false,
-                            false)),
-                search::doClick);
+            : new CompanySelector(boardNames, () -> showCompanyChoice(viewModel), search::doClick);
     this.source = source;
     setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
     setPreferredSize(new Dimension(960, 600));
@@ -165,7 +155,7 @@ public final class FinderView extends JPanel {
     }
     JPanel form = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
     if (source == Source.JOOBLE) {
-      form.add(labeledField("Keywords (required)", query));
+      form.add(labeledField("Keywords (optional)", query));
       form.add(labeledField("Company (optional)", company));
       form.add(labeledField("Location (optional)", location));
     } else {
@@ -173,6 +163,9 @@ public final class FinderView extends JPanel {
       label.setLabelFor(query);
       form.add(label);
       form.add(query);
+      if (companies != null) {
+        form.add(labeledField("Location (optional)", location));
+      }
     }
     form.add(search);
     header.add(form);
@@ -182,7 +175,10 @@ public final class FinderView extends JPanel {
           if (source == Source.JOOBLE) {
             controller.execute(query.getText(), company.getText(), location.getText());
           } else if (companies != null) {
-            controller.executeForBoard(query.getText(), companies.selectedBoard());
+            String token = companies.selectedBoard();
+            if (token != null || companies.companyName().isEmpty()) {
+              controller.executeForBoard(query.getText(), location.getText(), token);
+            }
           } else {
             controller.execute(query.getText());
           }
@@ -191,6 +187,41 @@ public final class FinderView extends JPanel {
     company.addActionListener(event -> search.doClick());
     location.addActionListener(event -> search.doClick());
     add(header, BorderLayout.NORTH);
+  }
+
+  private void showCompanyChoice(SearchJobsViewModel viewModel) {
+    String message = "Press Search to see matching internships.";
+    if (!companies.companyName().isEmpty() && companies.selectedBoard() == null) {
+      message =
+          companies.hasMatches()
+              ? "Choose a matching company from the list."
+              : "This company is not in the Greenhouse directory.";
+    }
+    viewModel.setState(new SearchJobsState(List.of(), message, "", false, false));
+  }
+
+  /** Offers the current board criteria to the Jooble tab when an employer is unlisted. */
+  public void connectJooble(FinderView destination, Runnable selectTab) {
+    if (companies == null) {
+      return;
+    }
+    if (destination == null) {
+      companies.enableJooble("Jooble setup", selectTab);
+      return;
+    }
+    companies.enableJooble(
+        "Search on Jooble",
+        () -> {
+          if (destination.loading) {
+            status.setText("Jooble is searching. Try again when it finishes.");
+            return;
+          }
+          destination.query.setText(query.getText());
+          destination.company.setText(companies.companyName());
+          destination.location.setText(location.getText());
+          selectTab.run();
+          destination.search.doClick();
+        });
   }
 
   private static JPanel labeledField(String text, JTextField field) {
@@ -365,7 +396,9 @@ public final class FinderView extends JPanel {
       }
     }
     query.setEnabled(!state.isLoading());
-    search.setEnabled(!state.isLoading());
+    boolean validCompany =
+        companies == null || companies.companyName().isEmpty() || companies.selectedBoard() != null;
+    search.setEnabled(!state.isLoading() && validCompany);
     company.setEnabled(!state.isLoading());
     more.setEnabled(state.hasMore() && !state.isLoading());
     if (companies != null) {

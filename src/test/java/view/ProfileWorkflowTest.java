@@ -164,9 +164,9 @@ class ProfileWorkflowTest {
                   "Test boards",
                   Optional.of(jooble));
           JTabbedPane finder = (JTabbedPane) show(tabs, "Finder");
-          assertEquals("Company boards", finder.getTitleAt(finder.getSelectedIndex()));
+          assertEquals("Jooble Canada", finder.getTitleAt(finder.getSelectedIndex()));
           Container jobs = show(finder, "Jooble Canada");
-          field(jobs, "Keywords (required)").setText("software");
+          field(jobs, "Keywords (optional)").setText("software");
           button(jobs, "Search").doClick();
           assertEquals(List.of(1), pages);
           assertEquals("SQL", field(show(tabs, "Profile"), "Skills").getText());

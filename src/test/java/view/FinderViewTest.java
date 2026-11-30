@@ -90,45 +90,115 @@ class FinderViewTest {
     onEdt(
         () -> {
           List<String> requests = new ArrayList<>();
-          CompanyBoardSource source =
-              new CompanyBoardSource() {
-                @Override
-                public java.util.Map<String, String> getCompanies() {
-                  return java.util.Map.of("alpha", "Alpha");
-                }
-
-                @Override
-                public JobFetchResult fetch() {
-                  requests.add("all");
-                  return new JobFetchResult(List.of(), List.of("alpha"), List.of());
-                }
-
-                @Override
-                public JobFetchResult fetchCompany(String board) {
-                  requests.add(board);
-                  return new JobFetchResult(List.of(), List.of(board), List.of());
-                }
+          List<String> joobleRequests = new ArrayList<>();
+          CompanyBoardSource source = directory(requests);
+          PagedJobSearchSource jooble =
+              (input, page) -> {
+                joobleRequests.add(
+                    List.of(input.getQuery(), input.getCompany(), input.getLocation()).toString());
+                return new PagedJobSearchSource.Page(
+                    new JobFetchResult(List.of(), List.of("Jooble"), List.of()), 0);
               };
-          FinderView view =
-              FinderApplication.createView(
-                  source, Runnable::run, Runnable::run, url -> {}, "Company boards");
-          JComboBox<?> picker = components(view, JComboBox.class).get(0);
+          JTabbedPane tabs =
+              FinderApplication.createLiveView(
+                  source,
+                  Optional.of(jooble),
+                  Runnable::run,
+                  Runnable::run,
+                  url -> {},
+                  "Company boards");
+          assertEquals("Jooble Canada", tabs.getTitleAt(tabs.getSelectedIndex()));
+          tabs.setSelectedIndex(tabs.indexOfTab("Company boards"));
+          Container view = (Container) tabs.getSelectedComponent();
           JTextField keywords = fieldWithLabel(view, "Keywords");
+          JTextField employer = fieldWithLabel(view, "Company (optional)");
           keywords.setText("software");
           button(view, "Search").doClick();
-          picker.setSelectedItem("Alpha (alpha)");
+          employer.setText("Alpha");
+          assertFalse(button(view, "Search").isEnabled());
+          JComboBox<?> picker = components(view, JComboBox.class).get(0);
+          picker.setSelectedItem("Alpha Labs");
+          assertEquals("Alpha Labs", employer.getText());
+          fieldWithLabel(view, "Location (optional)").setText("TORONTO");
           keywords.postActionEvent();
-          picker.setSelectedItem("Other Greenhouse board");
-          JTextField custom = fieldWithLabel(view, "Board token or URL");
-          custom.setText("https://job-boards.greenhouse.io/startup");
-          custom.postActionEvent();
-          picker.setSelectedIndex(0);
-          assertFalse(custom.isVisible());
-          keywords.postActionEvent();
+          assertEquals(1, components(view, JTable.class).get(0).getRowCount());
+          employer.setText("  lAbS ");
+          assertEquals("Alpha Labs", picker.getSelectedItem());
+          employer.postActionEvent();
+          employer.setText("Unknown Startup");
+          assertTrue(text(view).contains("not in the Greenhouse directory"));
+          assertFalse(button(view, "Search").isEnabled());
+          assertTrue(joobleRequests.isEmpty());
+          button(view, "Search on Jooble").doClick();
+          assertEquals("Jooble Canada", tabs.getTitleAt(tabs.getSelectedIndex()));
+          assertEquals(List.of("[software, Unknown Startup, TORONTO]"), joobleRequests);
+          assertEquals(List.of("all", "opaque-token", "opaque-token"), requests);
+          assertEquals("software", keywords.getText());
+
+          tabs.setSelectedIndex(tabs.indexOfTab("Company boards"));
+          keywords.setText("");
+          fieldWithLabel(view, "Location (optional)").setText("");
+          button(view, "Search on Jooble").doClick();
           assertEquals(
-              List.of("all", "alpha", "https://job-boards.greenhouse.io/startup", "all"), requests);
+              List.of("[software, Unknown Startup, TORONTO]", "[, Unknown Startup, ]"),
+              joobleRequests);
           return null;
         });
+  }
+
+  @Test
+  void unknownCompanyWithoutJoobleKeyOpensSetupAndKeepsInput() throws Exception {
+    onEdt(
+        () -> {
+          List<String> requests = new ArrayList<>();
+          JTabbedPane tabs =
+              FinderApplication.createLiveView(
+                  directory(requests),
+                  Optional.empty(),
+                  Runnable::run,
+                  Runnable::run,
+                  url -> {},
+                  "Company boards");
+          Container board = (Container) tabs.getSelectedComponent();
+          JTextField employer = fieldWithLabel(board, "Company (optional)");
+          employer.setText("New Startup");
+          button(board, "Jooble setup").doClick();
+          assertTrue(((JLabel) tabs.getSelectedComponent()).getText().contains("JOOBLE_API_KEY"));
+          assertEquals("New Startup", employer.getText());
+          assertTrue(requests.isEmpty());
+          return null;
+        });
+  }
+
+  private static CompanyBoardSource directory(List<String> requests) {
+    return new CompanyBoardSource() {
+      @Override
+      public Map<String, String> getCompanies() {
+        return Map.of("opaque-token", "Alpha Labs", "another", "Alpha Health");
+      }
+
+      @Override
+      public JobFetchResult fetch() {
+        requests.add("all");
+        return new JobFetchResult(List.of(), List.of("Alpha"), List.of());
+      }
+
+      @Override
+      public JobFetchResult fetchCompany(String board) {
+        requests.add(board);
+        List<JobPosting> jobs = new ArrayList<>();
+        for (String city : List.of("Toronto", "Vancouver")) {
+          jobs.add(
+              new JobPosting.Builder("greenhouse", board, city)
+                  .title("Software Intern")
+                  .company("Alpha Labs")
+                  .location(city)
+                  .applicationUrl("https://example.com/" + city)
+                  .build());
+        }
+        return new JobFetchResult(jobs, List.of(board), List.of());
+      }
+    };
   }
 
   private static JTextField fieldWithLabel(Container root, String title) {
@@ -182,10 +252,10 @@ class FinderViewTest {
           JTextField location = fieldWithLabel(panel, "Location (optional)");
           location.setText("  Toronto ");
           button(panel, "Search").doClick();
-          assertTrue(requests.isEmpty());
-          fieldWithLabel(panel, "Keywords (required)").setText("software   intern");
+          assertEquals(List.of("/Toronto"), requests);
+          fieldWithLabel(panel, "Keywords (optional)").setText("software   intern");
           location.postActionEvent();
-          assertEquals(List.of("software intern/Toronto"), requests);
+          assertEquals(List.of("/Toronto", "software intern/Toronto"), requests);
           JTable table = components(panel, JTable.class).get(0);
           assertEquals(1, table.getRowCount());
           assertEquals("An unconfigured startup", table.getValueAt(0, 1));
@@ -232,17 +302,19 @@ class FinderViewTest {
                   link -> {},
                   "Company boards");
           Container panel = (Container) tabs.getComponentAt(tabs.indexOfTab("Jooble Canada"));
-          JTextField keywords = fieldWithLabel(panel, "Keywords (required)");
+          JTextField keywords = fieldWithLabel(panel, "Keywords (optional)");
           JTextField company = fieldWithLabel(panel, "Company (optional)");
           JTextField location = fieldWithLabel(panel, "Location (optional)");
-          company.setText("  aMaZoN  ");
-          location.setText("Toronto");
+          company.setText("  ");
+          location.setText("  ");
           keywords.setText("   ");
           JButton more = button(panel, "Load more");
           assertFalse(more.isEnabled());
           company.postActionEvent();
           assertTrue(pages.isEmpty());
-          assertTrue(text(panel).contains("Enter at least one keyword."));
+          assertTrue(text(panel).contains("Enter keywords, a company, or a location."));
+          company.setText("  aMaZoN  ");
+          location.setText("Toronto");
           keywords.setText("software");
           company.postActionEvent();
           JTable table = components(panel, JTable.class).get(0);

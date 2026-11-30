@@ -106,8 +106,8 @@ public final class GreenhouseJobSource implements CompanyBoardSource {
       if (selected.size() == 1) {
         throw new JobSourceException(
             "Could not retrieve the Greenhouse board "
-                + selected.get(0).getToken()
-                + ". Check the board token or try again later.");
+                + selected.get(0).getCompany()
+                + ". Please try again later.");
       }
       throw new JobSourceException("No configured job board could be retrieved.");
     }

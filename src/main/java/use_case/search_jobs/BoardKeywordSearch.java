@@ -28,8 +28,10 @@ final class BoardKeywordSearch implements JobSearchSource {
   public JobFetchResult search(SearchJobsInputData input) throws JobSourceException {
     JobFetchResult fetched = fetch(input.getBoard());
     List<String> terms = Arrays.asList(input.getQuery().toLowerCase(Locale.ROOT).split("(?U)\\s+"));
+    String location = input.getLocation().toLowerCase(Locale.ROOT);
     List<JobPosting> matches =
         fetched.getJobs().stream()
+            .filter(job -> job.getLocation().toLowerCase(Locale.ROOT).contains(location))
             .filter(
                 job -> {
                   String text =
