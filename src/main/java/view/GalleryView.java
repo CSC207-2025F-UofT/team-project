@@ -4,6 +4,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.ComponentAdapter;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import javax.swing.BorderFactory;
@@ -27,6 +29,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.event.DocumentEvent;
@@ -38,6 +41,7 @@ import interface_adapter.browse_pets.FilterSpec;
 import interface_adapter.browse_pets.GalleryViewModel;
 import interface_adapter.browse_pets.GalleryViewModelListener;
 import interface_adapter.browse_pets.PetCardData;
+import interface_adapter.list_marked_pets.MarkedViewModel;
 import interface_adapter.view_pet_details.ViewPetDetailsController;
 
 /**
@@ -64,6 +68,10 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
     private boolean updating;
     private int columns = COLUMNS;
     private boolean showingCards;
+    private final JPanel sidebar = new JPanel(new BorderLayout());
+    private final Map<String, MarkButton> markButtons = new LinkedHashMap<>();
+    private Consumer<String> markHandler;
+    private MarkedViewModel markedViewModel;
 
     /**
      * Creates the gallery screen.
@@ -97,7 +105,8 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         filterScroll.setBorder(BorderFactory.createEmptyBorder());
         GalleryScrollSpeed.apply(filterScroll);
         filterScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        add(filterScroll, BorderLayout.WEST);
+        sidebar.add(filterScroll, BorderLayout.CENTER);
+        add(sidebar, BorderLayout.WEST);
 
         cardGrid.setBorder(BorderFactory.createEmptyBorder(GAP, GAP, GAP, GAP));
         final JPanel gridHolder = new JPanel(new BorderLayout());
@@ -250,6 +259,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
 
     private void showCards(List<PetCardData> cards) {
         cardGrid.removeAll();
+        markButtons.clear();
         if (cards.isEmpty()) {
             showingCards = false;
             cardGrid.setLayout(new GridLayout(1, 1));
@@ -289,13 +299,17 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         card.add(photo);
         card.add(Box.createVerticalStrut(6));
         card.add(name);
-        card.add(new JLabel(data.getSummary()));
+        card.add(summaryText(data.getSummary()));
         card.add(new JLabel(data.getStatus()));
         final JButton detailsButton = new JButton("View details");
         detailsButton.getAccessibleContext().setAccessibleName("View details for " + data.getName());
         detailsButton.addActionListener(event -> detailsController.show(data.getPetId()));
+        final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        buttons.setOpaque(false);
+        buttons.add(detailsButton);
+        buttons.add(buildMarkButton(data));
         card.add(Box.createVerticalStrut(6));
-        card.add(detailsButton);
+        card.add(buttons);
         for (Component component : card.getComponents()) {
             ((JComponent) component).setAlignmentX(Component.LEFT_ALIGNMENT);
         }
@@ -311,9 +325,71 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
     }
 
     /**
+     * Puts a block above the filters in the left column, such as the account sidebar.
+     *
+     * @param header the block to show
+     */
+    public void setSidebarHeader(JComponent header) {
+        sidebar.add(header, BorderLayout.NORTH);
+    }
+
+    /**
+     * Sets what happens when a Mark button is pressed.
+     *
+     * @param handler receives the id of the cat
+     */
+    public void setMarkHandler(Consumer<String> handler) {
+        this.markHandler = handler;
+    }
+
+    /**
+     * Sets the model that says which cats are marked, so each Mark button shows the right text.
+     *
+     * @param model the marked cats model
+     */
+    public void setMarkedViewModel(MarkedViewModel model) {
+        this.markedViewModel = model;
+        model.addListener(this::refreshMarkButtons);
+    }
+
+    private MarkButton buildMarkButton(PetCardData data) {
+        final MarkButton button = new MarkButton(data.getName());
+        button.addActionListener(event -> {
+            if (markHandler != null) {
+                markHandler.accept(data.getPetId());
+            }
+        });
+        markButtons.put(data.getPetId(), button);
+        if (markedViewModel != null) {
+            button.showMarked(markedViewModel.getState().getMarkedIds().contains(data.getPetId()));
+        }
+        return button;
+    }
+
+    private void refreshMarkButtons() {
+        for (Map.Entry<String, MarkButton> entry : markButtons.entrySet()) {
+            entry.getValue().showMarked(markedViewModel.getState().getMarkedIds().contains(entry.getKey()));
+        }
+    }
+
+    /**
      * Loads the gallery with whatever the filters currently say, used when the screen first opens.
      */
     public void loadAll() {
         applyFilters();
+    }
+
+    private static JTextArea summaryText(String text) {
+        final JTextArea area = new JTextArea(text, 2, 20);
+        area.setEditable(false);
+        area.setFocusable(false);
+        area.setOpaque(false);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        area.setBorder(null);
+        area.setFont(new JLabel().getFont());
+        area.setMaximumSize(area.getPreferredSize());
+        area.getAccessibleContext().setAccessibleName("Cat summary");
+        return area;
     }
 }

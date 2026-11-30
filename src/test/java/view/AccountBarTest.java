@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class AccountBarTest {
     private final List<String> clicks = new ArrayList<>();
     private final AccountBar bar = new AccountBar(() -> clicks.add("login"), () -> clicks.add("profile"),
-            () -> clicks.add("applications"), () -> clicks.add("signout"));
+            () -> clicks.add("marked"), () -> clicks.add("applications"), () -> clicks.add("signout"));
 
     private JButton button(String text) {
         for (java.awt.Component component : bar.getComponents()) {
@@ -39,6 +39,7 @@ class AccountBarTest {
     void aVisitorOnlySeesLogIn() {
         assertTrue(button("Log in").isVisible());
         assertFalse(button("My profile").isVisible());
+        assertFalse(button("Marked").isVisible());
         assertFalse(button("My applications").isVisible());
         assertFalse(button("Sign out").isVisible());
         assertEquals("Browsing as a guest", greeting());
@@ -50,9 +51,10 @@ class AccountBarTest {
 
         assertFalse(button("Log in").isVisible());
         assertTrue(button("My profile").isVisible());
+        assertTrue(button("Marked").isVisible());
         assertTrue(button("My applications").isVisible());
         assertTrue(button("Sign out").isVisible());
-        assertEquals("Signed in as Audrey", greeting());
+        assertEquals("User id: Audrey", greeting());
     }
 
     @Test
@@ -71,9 +73,10 @@ class AccountBarTest {
 
         button("Log in").doClick();
         button("My profile").doClick();
+        button("Marked").doClick();
         button("My applications").doClick();
         button("Sign out").doClick();
 
-        assertEquals(List.of("login", "profile", "applications", "signout"), clicks);
+        assertEquals(List.of("login", "profile", "marked", "applications", "signout"), clicks);
     }
 }
