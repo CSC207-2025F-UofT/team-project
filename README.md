@@ -32,7 +32,7 @@
 | Joon Park | [kdaster](https://github.com/kdaster) | jooner.park@mail.utoronto.ca | |
 | Serena Ganbaatar | [serena-gb](https://github.com/serena-gb) | saruul.ganbaatar@mail.utoronto.ca | This too shall pass. |
 | Isaac Wan | [isaacwan-dev](https://github.com/isaacwan-dev) | isaac.wan@mail.utoronto.ca | We can do this |
-| Daniel Park | [dannysauce25](https://github.com/dannysauce25) | daniell.park@mail.utoronto.ca | we got dis shi |
+| Daniel Park | [dannysauce25](https://github.com/dannysauce25) | daniell.park@mail.utoronto.ca | One quest at a time. |
 
 [Back to top](#linked-out)
 
@@ -53,7 +53,7 @@ Side Quest App focused on Productivity & Entertainment
 ## User Stories
 
 * **User Story 1**: As a user, I want to set up my personal info (username, profile picture) and check out my current level so that I can visually personalize my account page.
-* **User Story 2**: As a user, I want to accept side quests and track them on a dashboard, marking each one completed or abandoned and earning XP when I finish, so that I can see my progress and feel accomplished as my history grows.
+* **User Story 2**: As a user, I want to start side quests, then complete, cancel, or star them right from my home page and see my finished quests in a history, earning XP when I complete one, so that I can track my progress and feel accomplished as it grows.
 * **User Story 3**: As a user, I want to document my completed side quests through journal entries and photos (either taken with my camera or uploaded from my gallery) so that I can look back on my experiences, relive fun memories, and celebrate my achievements.
 * **User Story 4**: As a user, I want to be able to see nearby side quests.
 * **User Story 5**: As a user, I want to receive a list of recommended side quests so that I can choose side quests I am interested in.
@@ -85,6 +85,8 @@ Side Quest App focused on Productivity & Entertainment
 
 **Lead:** Daniel
 
+Quest progress is saved per user in `~/.linkedout/user-quests.csv`, and stars in `~/.linkedout/starred-quests.csv`, so both survive restarting the app. A quest a user hasn't started yet has no progress record ("Not Started"); after that it is In Progress, then Completed or Cancelled.
+
 #### 2.1 Accept Quest
 
 <details>
@@ -92,17 +94,17 @@ Side Quest App focused on Productivity & Entertainment
 
 **Main flow:**
 
-1. User clicks "Do this quest" on a quest (from the quest catalogue, recommendations, or a map pin).
-2. System asks "Would you like to do this side quest?" and the user confirms.
-3. System records the quest as PENDING for this user, with the current time as the start time.
-4. System shows "Quest accepted!" and the quest appears under Pending on the dashboard.
+1. User clicks "Start Quest" on a quest: on a map pin's card, a recommended quest on the Home page, or the recommendations page.
+2. System checks the quest exists and the user isn't already doing it and hasn't completed it.
+3. System saves the quest as In Progress for this user, with the current time as its start time.
+4. System shows "Quest started: (quest name)" and the quest appears under Current Quests on the Home page.
 
 **Alternative flows:**
 
-* The quest is already pending for this user: system shows "You're already doing this quest."
+* The user is already doing this quest: system shows "You're already doing this quest."
 * The user has already completed this quest: system shows "You've already completed this quest."
-* The quest doesn't exist: system shows an error.
-* The user cancels at step 2: nothing happens.
+* The quest no longer exists: system shows "This quest no longer exists."
+* A cancelled quest can be started again; the new attempt replaces the cancelled one.
 
 </details>
 
@@ -113,55 +115,78 @@ Side Quest App focused on Productivity & Entertainment
 
 **Main flow:**
 
-1. User clicks "Complete" on a pending quest in the dashboard.
-2. System checks that at least 10 minutes have passed since the quest was accepted and that the user has completed fewer than 5 quests today.
-3. System marks the quest COMPLETED and adds its XP to the user.
-4. System shows "+50 XP!" (and "Level up!" if the user's level went up).
-5. System asks "Would you like to journal this?", which opens the journal entry ([Use Case 3.x](#use-case-3-create-a-journal-entry)).
+1. User clicks "Complete Quest" on one of their Current Quests on the Home page.
+2. System checks the quest is in progress, at least 10 minutes have passed since it was started, and the user has completed fewer than 5 quests today.
+3. System marks the quest Completed and adds its EXP to the user.
+4. System shows "Quest complete! +40 EXP" (and "Level up!" if the user's level went up), and the quest moves from Current Quests to the History page.
+5. System asks "Would you like to write a journal entry for this quest?"; "Yes" opens the Journal ([Use Case 3](#use-case-3-create-a-journal-entry)).
 
 **Alternative flows:**
 
-* Less than 10 minutes since accepting: system shows "Too soon! Wait N more minutes before completing."
+* Less than 10 minutes since starting: system shows "Too soon! Wait N more minutes before completing."
 * 5 quests already completed today: system shows "You've hit today's limit of 5 quests. Come back tomorrow!"
-* The quest is not pending (already completed or abandoned): system shows an error.
-* The quest has been deleted: system shows "This quest no longer exists."
+* The quest is not in progress (already completed or cancelled): system shows an error.
+* The quest no longer exists: system shows "This quest no longer exists."
 
-In every alternative flow, nothing is saved and no XP is given.
+In every alternative flow, nothing is saved and no EXP is given. The 10-minute and 5-per-day rules stop users from farming EXP.
 
 </details>
 
-#### 2.3 Abandon Quest
+#### 2.3 Cancel Quest
 
 <details>
 <summary>Main flow and alternative flows</summary>
 
 **Main flow:**
 
-1. User clicks "Abandon" on a pending quest.
-2. System asks "Are you sure? You won't get XP for this quest." and the user confirms.
-3. System marks the quest ABANDONED and moves it to the Abandoned list.
+1. User clicks "Cancel Quest" on one of their Current Quests on the Home page.
+2. System asks "Cancel (quest name)? You won't get EXP for it." and the user clicks Yes.
+3. System marks the quest Cancelled, shows "Quest cancelled. No EXP this time.", and the quest moves from Current Quests to the Cancelled list on the History page.
 
 **Alternative flows:**
 
-* The quest is not pending: system shows an error.
-* The user cancels at step 2: nothing happens.
+* The quest is not in progress: system shows an error.
+* The user clicks No at step 2: nothing changes.
 
 </details>
 
-#### 2.4 View Dashboard
+#### 2.4 View Progress
 
 <details>
 <summary>Main flow and alternative flows</summary>
 
 **Main flow:**
 
-1. User opens the Dashboard tab (it also refreshes after any of Use Cases [2.1](#21-accept-quest) to [2.3](#23-abandon-quest)).
-2. System shows the user's quests in three lists, Pending, Completed, and Abandoned, newest first. Each row shows the title, theme, XP, and date.
-3. System shows a summary: number of quests completed and total XP earned from quests.
+1. User opens the Home page (it reloads every time it is shown and after Use Cases [2.1](#21-accept-quest) to [2.3](#23-cancel-quest)).
+2. System shows the user's In Progress quests under Current Quests.
+3. User opens the History tab.
+4. System shows a summary ("2 quests completed · 60 EXP earned"), then the user's Completed and Cancelled quests, newest first, each with its EXP and date.
 
 **Alternative flows:**
 
-* The user has no quests: system shows "No quests yet!" with a button to the recommendations.
+* The user has no quests in progress: Home shows "There are no current quests yet."
+* The user has no completed or cancelled quests: History shows "Completed quests will show up here." and "No cancelled quests."
+* A quest was deleted from the catalogue: its row is skipped.
+* Nobody is logged in: progress is kept for a guest user.
+
+</details>
+
+#### 2.5 Star Quest
+
+<details>
+<summary>Main flow and alternative flows</summary>
+
+**Main flow:**
+
+1. User clicks the heart on a recommended quest (Home page or recommendations page).
+2. System saves the star (or removes it, if the heart is turned off) for this user only.
+3. The recommendations page shows each heart filled in for the quests this user has starred.
+
+**Alternative flows:**
+
+* The quest no longer exists: system shows "This quest no longer exists."
+
+Stars are per user, like progress, rather than stored on the shared quest: a star on the shared quest would show up for every user.
 
 </details>
 
@@ -320,7 +345,7 @@ User can view the activity type, budget, and location of the sidequest and decid
 | Joon | **Recommend Quest** <br> **Precondition** <br> The user has completed the questionnaire, and their preference has been logged into the system. <br> **Trigger** <br> The user opens up the quest recommendation page. <br> **Main Scenario** <br> 1. The user opens up the system, and navigates to the quest recommendation page. <br> 2. The system displays a list of sidequests based on the user’s preference, from the sidequest that is closest to a certain limit. <br> 3. The user accepts certain sidequests, and the system logs the quest into the current quests. <br> **Alternate Scenario** <br> The user declines certain sidequests, and the recommendation engine removes the sidequest from the list and the UI. |
 | Serena | [Find a Nearby Side Quest on the Map](#serena) |
 | Issac | Create Side Quests |
-| Daniel | [Use Case 2.1: Accept Quest, Use Case 2.2: Complete Quest, Use Case 2.3: Abandon Quest, Use Case 2.4: View Dashboard](#daniel) |
+| Daniel | [Use Case 2.1: Accept Quest, Use Case 2.2: Complete Quest, Use Case 2.3: Cancel Quest, Use Case 2.4: View Progress, Use Case 2.5: Star Quest](#daniel) |
 
 ### Pauline
 
@@ -415,32 +440,29 @@ User can view the activity type, budget, and location of the sidequest and decid
 **Lead:** Daniel Park <br>
 **Primary actor:** App user
 
-**Goal:** Start a quest so it appears as pending on the dashboard.
+**Goal:** Start a quest so it shows up under Current Quests on the Home page.
 
 **Preconditions:**
 
-1. The user is logged in.
-2. The quest exists.
-3. The user is viewing the quest in the quest catalogue, recommendations, or map.
+1. The quest exists in the side quest catalogue.
+2. The user can see the quest on the map, on the Home page's recommendations, or on the recommendations page.
 
-**Trigger:** The user clicks “Do this quest.”
+**Trigger:** The user clicks "Start Quest".
 
 **Main success scenario:**
 
-1. The system displays “Would you like to do this side quest?”
-2. The user confirms.
-3. The system checks that the quest is not already pending or completed for this user.
-4. The system saves the quest as PENDING with the current time as its start time.
-5. The system displays “Quest accepted!” and the quest appears under Pending on the dashboard.
+1. The system checks that the quest exists and is not already in progress or completed for this user.
+2. The system saves the quest as In Progress with the current time as its start time.
+3. The system shows "Quest started: (quest name)".
+4. The quest appears under Current Quests on the Home page.
 
 **Alternative flows and exceptions:**
 
-1. Already pending: The system displays “You're already doing this quest.”
-2. Already completed: The system displays “You've already completed this quest.”
-3. Quest no longer exists: The system displays an error.
-4. User cancels: The system exits without saving.
+1. Already in progress: the system shows "You're already doing this quest."
+2. Already completed: the system shows "You've already completed this quest."
+3. Quest no longer exists: the system shows "This quest no longer exists."
 
-**Success postcondition:** The quest is stored as pending with its start time and can be retrieved after restarting the application.
+**Success postcondition:** The quest is saved as In Progress with its start time and is still there after restarting the app.
 
 **Failure postcondition:** Nothing is saved.
 
@@ -452,111 +474,136 @@ User can view the activity type, budget, and location of the sidequest and decid
 **Lead:** Daniel Park <br>
 **Primary actor:** App user
 
-**Goal:** Mark a pending quest as completed and earn its XP.
+**Goal:** Mark a quest in progress as completed and earn its EXP.
 
 **Preconditions:**
 
-1. The user is logged in.
-2. The user has accepted the quest and it is still pending.
-3. The user is on the dashboard.
+1. The user has started the quest and it is still in progress.
+2. The user is on the Home page.
 
-**Trigger:** The user clicks “Complete” on a pending quest.
+**Trigger:** The user clicks "Complete Quest" on one of their Current Quests.
 
 **Main success scenario:**
 
-1. The system checks that the quest is pending.
+1. The system checks that the quest is in progress.
 2. The system checks that the user has completed fewer than 5 quests today.
-3. The system checks that at least 10 minutes have passed since the quest was accepted.
-4. The system marks the quest COMPLETED with the current time.
-5. The system adds the quest's XP to the user.
-6. The system saves the quest and the user.
-7. The system displays “+50 XP!” and “Level up!” if the user's level increased.
-8. The system asks “Would you like to journal this?” and opens the journal entry if the user agrees.
+3. The system checks that at least 10 minutes have passed since the quest was started.
+4. The system marks the quest Completed with the current time.
+5. The system adds the quest's EXP to the user and saves both.
+6. The system shows "Quest complete! +40 EXP", plus "Level up!" if the user's level went up.
+7. The system asks whether to write a journal entry, and opens the Journal if the user clicks Yes.
 
 **Alternative flows and exceptions:**
 
-1. Too soon: The system displays “Too soon! Wait N more minutes before completing.”
-2. Daily limit reached: The system displays “You've hit today's limit of 5 quests. Come back tomorrow!”
-3. Quest not pending: The system displays “This quest is already completed.” (or abandoned).
-4. Quest deleted: The system displays “This quest no longer exists.”
-5. User declines to journal: The system returns to the dashboard. The completion is still saved.
+1. Too soon: the system shows "Too soon! Wait N more minutes before completing."
+2. Daily limit reached: the system shows "You've hit today's limit of 5 quests. Come back tomorrow!"
+3. Quest not in progress: the system shows "This quest is already completed." (or cancelled).
+4. Quest deleted: the system shows "This quest no longer exists."
+5. User declines to journal: the system stays on Home. The completion is still saved.
 
-**Success postcondition:** The quest is stored as completed with its completion time, the user's XP is increased, and both can be retrieved after restarting the application.
+**Success postcondition:** The quest is saved as Completed with its completion time, the user's EXP goes up, and both are still there after restarting the app.
 
-**Failure postcondition:** The quest stays pending and no XP is given.
+**Failure postcondition:** The quest stays in progress and no EXP is given.
 
 </details>
 
 <details>
-<summary><b>Use Case 2.3: Abandon Quest</b></summary>
+<summary><b>Use Case 2.3: Cancel Quest</b></summary>
 
 **Lead:** Daniel Park <br>
 **Primary actor:** App user
 
-**Goal:** Give up on a pending quest.
+**Goal:** Give up on a quest in progress.
 
 **Preconditions:**
 
-1. The user is logged in.
-2. The quest is pending for this user.
-3. The user is on the dashboard.
+1. The quest is in progress for this user.
+2. The user is on the Home page.
 
-**Trigger:** The user clicks “Abandon” on a pending quest.
+**Trigger:** The user clicks "Cancel Quest" on one of their Current Quests.
 
 **Main success scenario:**
 
-1. The system displays “Are you sure? You won't get XP for this quest.”
-2. The user confirms.
-3. The system checks that the quest is pending.
-4. The system marks the quest ABANDONED with the current time and saves it.
-5. The system moves the quest to the Abandoned list.
+1. The system asks "Cancel (quest name)? You won't get EXP for it."
+2. The user clicks Yes.
+3. The system checks that the quest is in progress.
+4. The system marks the quest Cancelled with the current time and saves it.
+5. The system shows "Quest cancelled. No EXP this time." and the quest moves to the History page.
 
 **Alternative flows and exceptions:**
 
-1. Quest not pending: The system displays an error.
-2. User cancels: The system exits without saving.
+1. Quest not in progress: the system shows an error.
+2. The user clicks No: nothing changes.
 
-**Success postcondition:** The quest is stored as abandoned and no XP is given.
+**Success postcondition:** The quest is saved as Cancelled and no EXP is given.
 
 **Failure postcondition:** The quest's status is unchanged.
 
 </details>
 
 <details>
-<summary><b>Use Case 2.4: View Dashboard</b></summary>
+<summary><b>Use Case 2.4: View Progress</b></summary>
 
 **Lead:** Daniel Park <br>
 **Primary actor:** App user
 
-**Goal:** See all of the user's quests grouped by status.
+**Goal:** See the quests in progress on Home, and completed and cancelled quests on the History page.
 
 **Preconditions:**
 
-1. The user is logged in.
+1. None (a guest's progress is shown if nobody has logged in).
 
-**Trigger:** The user opens the Dashboard tab, or Use Case 2.1, 2.2, or 2.3 finishes.
+**Trigger:** The user opens the Home page or the History tab, or Use Case 2.1, 2.2 or 2.3 finishes.
 
 **Main success scenario:**
 
 1. The system loads the user's quests.
-2. The system groups them into Pending, Completed, and Abandoned, newest first.
-3. Each row shows the quest's title, theme, XP, and date.
-4. The system displays a summary of quests completed and total XP earned from quests.
-5. Pending rows show “Complete” and “Abandon” buttons.
+2. Home shows the quests in progress under Current Quests, each with Complete Quest and Cancel Quest buttons.
+3. History shows a summary of quests completed and EXP earned.
+4. History lists Completed and Cancelled quests, newest first, each with its EXP and date.
 
 **Alternative flows and exceptions:**
 
-1. No quests: The system displays “No quests yet!” with a button to the recommendations.
-2. A quest was deleted: The system skips that row.
-3. Loading fails: The system displays an error and shows empty lists.
+1. No quests in progress: Home shows "There are no current quests yet."
+2. No completed or cancelled quests: History shows a short empty message for each list.
+3. A quest was deleted from the catalogue: the system skips that row.
 
-**Success postcondition:** The dashboard shows the user's saved quest history.
+**Success postcondition:** Home and History show the user's saved quest progress.
 
 **Failure postcondition:** An error is shown and no data is changed.
 
 </details>
 
-**Later (not MVP):** Use Case 2.5: Star / Unstar Theme
+<details>
+<summary><b>Use Case 2.5: Star Quest</b></summary>
+
+**Lead:** Daniel Park <br>
+**Primary actor:** App user
+
+**Goal:** Mark a quest as a favourite.
+
+**Preconditions:**
+
+1. The quest exists in the side quest catalogue.
+2. The user can see the quest's heart on the Home page or the recommendations page.
+
+**Trigger:** The user clicks a quest's heart.
+
+**Main success scenario:**
+
+1. The system checks that the quest exists.
+2. The system saves the star (or removes it when the heart is turned off) for this user only.
+3. The recommendations page shows the heart filled in for quests this user has starred.
+
+**Alternative flows and exceptions:**
+
+1. Quest no longer exists: the system shows "This quest no longer exists."
+
+**Success postcondition:** The star is saved for this user and is still there after restarting the app.
+
+**Failure postcondition:** Nothing is saved.
+
+</details>
 
 [Back to top](#linked-out)
 
@@ -601,17 +648,15 @@ The `SideQuest` entity is used by the Add Side Quest use case. User-provided val
 <details>
 <summary>Entity details</summary>
 
-**UserQuest** (Daniel): one user's progress on one quest.
+**UserQuest** (Daniel): one user's progress on one quest. Progress lives here instead of on SideQuest because SideQuest is the shared catalogue; status stored there would change the quest for every user.
 
-**Instance variables:** username: String, questId: String, status: QuestStatus, startedAt: LocalDateTime, completedAt: LocalDateTime (null unless completed), abandonedAt: LocalDateTime (null unless abandoned)
+**Instance variables:** username: String, questId: String, status: QuestStatus, startedAt: LocalDateTime, completedAt: LocalDateTime (null unless completed), cancelledAt: LocalDateTime (null unless cancelled)
 
 **Constant:** MIN_MINUTES_BEFORE_COMPLETE = 10
 
-**Methods:** getters, isPending(), meetsMinimumTime(now), minutesUntilCompletable(now), complete(now), abandon(now). complete and abandon throw IllegalStateException if the quest isn't pending.
+**Methods:** getters, isInProgress(), getLastUpdated(), meetsMinimumTime(now), minutesUntilCompletable(now), complete(now), cancel(now). complete and cancel throw IllegalStateException if the quest isn't in progress.
 
-**QuestStatus** (Daniel): enum PENDING, COMPLETED, ABANDONED. Status only moves PENDING → COMPLETED or PENDING → ABANDONED.
-
-Full design for this part (classes per layer, data flow, teammate touchpoints): docs/DASHBOARD.md
+**QuestStatus** (Daniel): enum IN_PROGRESS, COMPLETED, CANCELLED. "Not Started" means no UserQuest exists yet. Status only moves IN_PROGRESS → COMPLETED or IN_PROGRESS → CANCELLED.
 
 </details>
 
