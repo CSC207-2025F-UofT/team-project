@@ -68,7 +68,10 @@ public class ClosetView extends JPanel {
         // Scrollable clothing grid.
         itemsPanel.setLayout(new GridLayout(0, 3, 10, 10));
 
-        JScrollPane scrollPane = new JScrollPane(itemsPanel);
+        final JPanel gridWrapper = new JPanel(new BorderLayout());
+        gridWrapper.add(itemsPanel, BorderLayout.NORTH);
+
+        final JScrollPane scrollPane = new JScrollPane(gridWrapper);
         scrollPane.setPreferredSize(new Dimension(600, 350));
         add(scrollPane, BorderLayout.CENTER);
 
@@ -123,6 +126,7 @@ public class ClosetView extends JPanel {
 
         card.add(details, BorderLayout.SOUTH);
 
+        card.setPreferredSize(new Dimension(170, 200));
         return card;
     }
 
