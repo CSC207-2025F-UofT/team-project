@@ -1,12 +1,19 @@
 package app;
 
 import data_access.pantry_access.PantryDataAccessObject;
+import entity.PantryEvent;
 import entity.PantryItemFactory;
+import interface_adapter.add_item.AddItemController;
+import interface_adapter.add_item.AddItemPresenter;
+import interface_adapter.add_item.AddItemViewModel;
 import interface_adapter.dashboard.DashboardViewModel;
 import interface_adapter.load_pantry.LoadPantryController;
 import interface_adapter.load_pantry.LoadPantryPresenter;
+import use_case.HistoryDataAccessInterface;
 import use_case.PantryDataAccessInterface;
+import use_case.add_item.AddItemInteractor;
 import use_case.load_pantry.LoadPantryInteractor;
+import view.AddItemDialog;
 import view.DashboardView;
 
 import javax.swing.BorderFactory;
@@ -20,6 +27,8 @@ import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.time.LocalDate;
+import java.util.List;
 
 public class AppBuilder {
     private static final String SHOPPING_LISTS = "shopping lists";
@@ -28,19 +37,37 @@ public class AppBuilder {
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel cardPanel = new JPanel(cardLayout);
+    private final PantryItemFactory pantryItemFactory = new PantryItemFactory();
     private final PantryDataAccessInterface pantryDataAccessObject;
+    private final HistoryDataAccessInterface historyDataAccessObject =
+            // NOTE THIS IS A PLACEHOLDER FOR RIGHT NOW
+            // THIS SHOULD BE CHANGED TO NEW HistoryDataAccessObject WHEN CAYDEN HAS HIS IMPLEMENTATION
+            new HistoryDataAccessInterface() {
+                @Override
+                public void record(PantryEvent event) {
+                    // Placeholder until the history DAO is available.
+                }
+
+                @Override
+                public List<PantryEvent> getEvents(LocalDate from, LocalDate to) {
+                    return List.of();
+                }
+            };
 
     private DashboardViewModel dashboardViewModel;
+    private DashboardView dashboardView;
     private LoadPantryController loadPantryController;
 
+    private AddItemViewModel addItemViewModel;
+    private AddItemController addItemController;
+
     public AppBuilder(String csvPath) {
-        final PantryItemFactory pantryItemFactory = new PantryItemFactory();
         pantryDataAccessObject = new PantryDataAccessObject(csvPath, pantryItemFactory);
     }
 
     public AppBuilder addDashboardView() {
         dashboardViewModel = new DashboardViewModel();
-        final DashboardView dashboardView = new DashboardView(dashboardViewModel);
+        dashboardView = new DashboardView(dashboardViewModel);
         cardPanel.add(dashboardView, DashboardViewModel.VIEW_NAME);
         return this;
     }
@@ -50,6 +77,17 @@ public class AppBuilder {
         final LoadPantryInteractor interactor =
                 new LoadPantryInteractor(pantryDataAccessObject, presenter);
         loadPantryController = new LoadPantryController(interactor);
+        return this;
+    }
+
+    public AppBuilder addAddItemUseCase() {
+        addItemViewModel = new AddItemViewModel();
+
+        final AddItemPresenter presenter =
+                new AddItemPresenter(addItemViewModel, loadPantryController::execute);
+        final AddItemInteractor interactor = new AddItemInteractor(
+                pantryDataAccessObject, presenter, pantryItemFactory, historyDataAccessObject);
+        addItemController = new AddItemController(interactor);
         return this;
     }
 
@@ -73,6 +111,11 @@ public class AppBuilder {
         final JFrame application = new JFrame("Pantry Tracker");
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         application.setContentPane(shell);
+
+        final AddItemDialog addItemDialog =
+                new AddItemDialog(application, addItemController, addItemViewModel);
+        dashboardView.setAddItemAction(addItemDialog::open);
+
         application.pack();
         application.setLocationRelativeTo(null);
         return application;

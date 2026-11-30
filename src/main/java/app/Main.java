@@ -9,6 +9,7 @@ public class Main {
             final JFrame application = new AppBuilder("pantry.csv")
                     .addDashboardView()
                     .addLoadPantryUseCase()
+                    .addAddItemUseCase()
                     .build();
 
             application.setVisible(true);
