@@ -81,4 +81,12 @@ class ManagePetAdoptedRowTest {
     void selectedAdoptedPetIsADarkRedRow() throws ReflectiveOperationException {
         assertEquals(new Color(190, 30, 30), row(list(view(), "managedPets"), "Piggy", true).getBackground());
     }
+
+    @Test
+    void adoptedPetIsMovedToTheBottom() throws ReflectiveOperationException {
+        final ListModel<PetViewData> model = list(view(), "managedPets").getModel();
+
+        assertEquals("Olivia", model.getElementAt(0).getName());
+        assertEquals("Piggy", model.getElementAt(model.getSize() - 1).getName());
+    }
 }
