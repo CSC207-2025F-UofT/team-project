@@ -70,6 +70,7 @@ study decks I have on my computer/so I can study decks that other people have cr
 
 ## Use Cases - add as we go
 ### 
+access_deck\
 add_card\
 add_deck\
 ask_assistant\
@@ -80,6 +81,7 @@ export_deck\
 import_deck\
 login\
 logout\
+session\
 signup\
 start_study\
 
@@ -90,7 +92,7 @@ start_study\
 |-------------|--------------|
 | Ellie | Login and Logout  |
 | Charles | Data persistence, Database  |
-| Yara | Presenters and Interface  |
+| Yara | Presenters, Interface, AI Chatbot  |
 | Kobi | Add/Remove/Edit Card  |
 
 ---
@@ -114,19 +116,20 @@ UserFactory
 ---
 
 ## API Usage
-**API Name:**
-**Documentation:** [Link]
-**How it is used in the program:**
+**API Name: Google Gemini API**\
+**Documentation: [https://aistudio.google.com/docs/get-started]** [Link]\
+**How it is used in the program: With a chatbot interface for users to seek feedback and more context.**
 
 ---
 
 ## Design Diagrams
+https://www.figma.com/community/file/1705311968683862257
 
 ### UML Class Diagram
 ![First UML Diagram](images/firstUML.png)
 
 ### Sequence Diagrams
-
+TBD
 ---
 
 ## How to Run
@@ -139,9 +142,9 @@ Share your decks with friends.
 ---
 
 ## Notes
-[Any additional project information.]
 
-Use Figma first to discuss and design GUI before finalization and implementation
+Decorator Design pattern - Behaviour of decks at runtime should only show if the user has access.
+Code Quality - Check style - Regex
 
 Link to Figma Folder : https://www.figma.com/community/file/1705311968683862257
 
@@ -150,9 +153,3 @@ Link to Prototype: https://www.figma.com/proto/Z0UAvyBWPMTXB1CJ5FSPoo/Graphical-
 Create a chatbot with API that can generate answers about the current flashcard if
 prompted by the user.
 
-Create 3 databases as CSVs initially:
-- User Database
-- Card Database
-- Deck Database
-
-Multiple font packs for user choice
