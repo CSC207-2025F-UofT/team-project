@@ -1,5 +1,7 @@
 package view;
 
+import interface_adapter.ViewManagerModel;
+import interface_adapter.accounts.AccountsViewModel;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupState;
 import interface_adapter.signup.SignupViewModel;
@@ -11,6 +13,7 @@ import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import view.style.Theme;
 
 /**
  * The View for the Signup Use Case.
@@ -18,6 +21,7 @@ import java.awt.event.ActionListener;
 public class SignupView extends JPanel implements ActionListener, SignupViewModelListener {
 
     private final SignupViewModel signupViewModel;
+    private final ViewManagerModel viewManagerModel;
     private final JTextField usernameInputField = new JTextField(15);
     private final JPasswordField passwordInputField = new JPasswordField(15);
     private final JPasswordField repeatPasswordInputField = new JPasswordField(15);
@@ -27,8 +31,9 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
     private final JButton cancel;
     private final JButton toLogin;
 
-    public SignupView(SignupViewModel signupViewModel) {
+    public SignupView(SignupViewModel signupViewModel, ViewManagerModel viewManagerModel) {
         this.signupViewModel = signupViewModel;
+        this.viewManagerModel = viewManagerModel;
         signupViewModel.addListener(this);
 
         final JLabel title = new JLabel(SignupViewModel.TITLE_LABEL);
@@ -81,12 +86,37 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
         addRepeatPasswordListener();
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+        JLabel usernameLabel = (JLabel) usernameInfo.getComponent(0);
+        JLabel passwordLabel = (JLabel) passwordInfo.getComponent(0);
+        JLabel repeatPasswordLabel = (JLabel) repeatPasswordInfo.getComponent(0);
+        usernameInfo.setOpaque(false);
+        passwordInfo.setOpaque(false);
+        repeatPasswordInfo.setOpaque(false);
+        AuthViewStyle.style(this, title, usernameLabel, passwordLabel, repeatPasswordLabel);
+        AuthViewStyle.styleField(usernameInputField);
+        AuthViewStyle.styleField(passwordInputField);
+        AuthViewStyle.styleField(repeatPasswordInputField);
+        AuthViewStyle.styleButton(signUp, true);
+        AuthViewStyle.styleButton(toLogin, false);
+        AuthViewStyle.styleButton(cancel, false);
+        title.setBorder(BorderFactory.createEmptyBorder(0, 0, 24, 0));
+        usernameInfo.setMaximumSize(new Dimension(340, 58));
+        passwordInfo.setMaximumSize(new Dimension(340, 58));
+        repeatPasswordInfo.setMaximumSize(new Dimension(340, 58));
+        buttons.setOpaque(false);
+        buttons.setBorder(BorderFactory.createEmptyBorder(18, 0, 0, 0));
+        add(Box.createVerticalGlue());
 
         this.add(title);
         this.add(usernameInfo);
         this.add(passwordInfo);
         this.add(repeatPasswordInfo);
         this.add(buttons);
+        add(Box.createVerticalGlue());
+        Theme.addListener(() -> AuthViewStyle.refresh(this, title, null,
+                new JLabel[]{usernameLabel, passwordLabel, repeatPasswordLabel},
+                new JTextField[]{usernameInputField, passwordInputField, repeatPasswordInputField},
+                new JButton[]{toLogin, signUp, cancel}));
     }
 
     private void addUsernameListener() {
@@ -169,7 +199,8 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
 
     @Override
     public void actionPerformed(ActionEvent evt) {
-        JOptionPane.showMessageDialog(this, "Cancel not implemented yet.");
+        // Cancel: go back to the Accounts screen (sliding back, not forward)
+        viewManagerModel.navigate(AccountsViewModel.VIEW_NAME, false);
     }
 
     @Override

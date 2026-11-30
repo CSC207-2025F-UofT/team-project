@@ -10,20 +10,22 @@ public class AddCardViewModel {
 
     private int cardId;
     private int deckId;
+    private String title = "Card";
     private String question = "";
     private String answer = "";
     private String message = "";
     private String error = "";
 
-    public void setSuccess(int cardId, int deckId, String question, String answer, String message){
+    public void setSuccess(int cardId, int deckId, String title, String question, String answer, String message){
         this.cardId = cardId;
         this.deckId = deckId;
+        this.title = title;
         this.question = question;
         this.answer = answer;
         this.message = message;
         this.error = "";
 
-        support.firePropertyChange("success cardAdded", null, null);
+        support.firePropertyChange(CARD_ADDED, null, null);
     }
 
     public void setError(String error){
@@ -40,6 +42,10 @@ public class AddCardViewModel {
         support.removePropertyChangeListener(listener);
     }
 
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
     public int getCardId() {
         return cardId;
     }
@@ -47,6 +53,8 @@ public class AddCardViewModel {
     public int getDeckId() {
         return deckId;
     }
+
+    public String getTitle() { return title; }
 
     public String getQuestion() {
         return question;

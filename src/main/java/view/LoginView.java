@@ -1,12 +1,13 @@
 package view;
 
 import interface_adapter.ViewManagerModel;
-import interface_adapter.home.HomeViewModel;
+import interface_adapter.accounts.AccountsViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginState;
 import interface_adapter.login.LoginViewModel;
 
 import interface_adapter.login.LoginViewModelListener;
+import view.style.Theme;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -37,7 +38,7 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
         this.viewManagerModel = viewManagerModel;
         this.loginViewModel.addListener(this);
 
-        final JLabel title = new JLabel("Login Screen");
+        final JLabel title = new JLabel("Log In");
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         final LabelTextPanel usernameInfo = new LabelTextPanel(
@@ -93,6 +94,23 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
         });
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+        JLabel usernameLabel = (JLabel) usernameInfo.getComponent(0);
+        JLabel passwordLabel = (JLabel) passwordInfo.getComponent(0);
+        usernameInfo.setOpaque(false);
+        passwordInfo.setOpaque(false);
+        AuthViewStyle.style(this, title, usernameLabel, passwordLabel);
+        AuthViewStyle.styleField(usernameInputField);
+        AuthViewStyle.styleField(passwordInputField);
+        AuthViewStyle.styleButton(logIn, true);
+        AuthViewStyle.styleButton(cancel, false);
+        loginErrorField.setAlignmentX(Component.CENTER_ALIGNMENT);
+        loginErrorField.setForeground(new Color(190, 65, 65));
+        title.setBorder(BorderFactory.createEmptyBorder(0, 0, 24, 0));
+        usernameInfo.setMaximumSize(new Dimension(340, 58));
+        passwordInfo.setMaximumSize(new Dimension(340, 58));
+        buttons.setOpaque(false);
+        buttons.setBorder(BorderFactory.createEmptyBorder(18, 0, 0, 0));
+        add(Box.createVerticalGlue());
 
         passwordInputField.getDocument().addDocumentListener(new DocumentListener() {
 
@@ -123,6 +141,11 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
         this.add(loginErrorField);
         this.add(passwordInfo);
         this.add(buttons);
+        add(Box.createVerticalGlue());
+        Theme.addListener(() -> AuthViewStyle.refresh(this, title, loginErrorField,
+                new JLabel[]{usernameLabel, passwordLabel},
+                new JTextField[]{usernameInputField, passwordInputField},
+                new JButton[]{logIn, cancel}));
     }
 
     /**
@@ -131,8 +154,8 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
      */
     public void actionPerformed(ActionEvent evt) {
         if (evt.getSource().equals(cancel)) {
-            viewManagerModel.setState(HomeViewModel.VIEW_NAME);
-            viewManagerModel.notifyViewChanged();
+            // Cancel: go back to the Accounts screen (sliding back, not forward)
+            viewManagerModel.navigate(AccountsViewModel.VIEW_NAME, false);
         }
     }
 

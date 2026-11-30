@@ -6,22 +6,25 @@ import java.beans.PropertyChangeSupport;
 public class EditCardViewModel {
     public static final String CARD_UPDATED = "cardUpdated";
     public static final String ERROR = "error";
+    public static final String VIEW_NAME = "editCard";
 
     private final PropertyChangeSupport support =
             new PropertyChangeSupport(this);
 
     private int deckId;
     private int cardId;
+    private String title = "Card";
     private String question = "";
     private String answer = "";
     private String message = "";
     private String error = "";
 
     public void setSuccess(int deckId, int cardId,
-                           String question, String answer,
+                           String title, String question, String answer,
                            String message) {
         this.deckId = deckId;
         this.cardId = cardId;
+        this.title = title;
         this.question = question;
         this.answer = answer;
         this.message = message;
@@ -47,6 +50,10 @@ public class EditCardViewModel {
         support.removePropertyChangeListener(listener);
     }
 
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
     public int getDeckId() {
         return deckId;
     }
@@ -54,6 +61,8 @@ public class EditCardViewModel {
     public int getCardId() {
         return cardId;
     }
+
+    public String getTitle() { return title; }
 
     public String getQuestion() {
         return question;

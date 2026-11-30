@@ -15,6 +15,7 @@ public class EditCardPresenter implements EditCardOutputBoundary {
         viewModel.setSuccess(
                 outputData.getDeckId(),
                 outputData.getCardId(),
+                outputData.getTitle(),
                 outputData.getQuestion(),
                 outputData.getAnswer(),
                 "Card update success!"

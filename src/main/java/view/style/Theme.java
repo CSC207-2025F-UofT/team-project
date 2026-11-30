@@ -33,5 +33,8 @@ public class Theme {
     public static Color bodyStroke()      { return Color.decode(dark ? "#1B4568" : "#1F3A4D"); }
     public static Color promptFill()      { return Color.decode(dark ? "#C9DFEA" : "#A0DADA"); }
     public static Color textColor()       { return Color.decode(dark ? "#DDF3F7" : "#43687F"); }   // plain labels on the background
+    // flash-card face (Edit Card view)
+    public static Color cardFill()        { return Color.decode(dark ? "#2F6A94" : "#2A5578"); }
+    public static Color cardText()        { return Color.WHITE; }
     public static Color promptBorder() { return Color.decode(dark ? "#8AD1D1" : "#2E4A5A"); }
 }

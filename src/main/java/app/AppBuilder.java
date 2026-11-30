@@ -1,10 +1,29 @@
 package app;
 
 import data_access.FileUserDataAccessObject;
+import data_access.InMemoryUserDataAccessObject;
+import data_access.InMemoryDeckRepository;
+
+import entity.Card;
+import entity.Deck;
 import entity.UserFactory;
+
 import interface_adapter.ViewManagerModel;
+import interface_adapter.about.AboutViewModel;
 import interface_adapter.accounts.AccountsViewModel;
+import interface_adapter.add_deck.AddDeckViewModel;
+import interface_adapter.add_deck.AddDeckPresenter;
+import interface_adapter.add_deck.AddDeckController;
+import interface_adapter.chatbot.ChatbotViewModel;
+import interface_adapter.edit_card.EditCardController;
+import interface_adapter.edit_card.EditCardPresenter;
+import interface_adapter.edit_card.EditCardViewModel;
+import interface_adapter.edit_deck.EditDeckViewModel;
+import interface_adapter.edit_deck.EditDeckPresenter;
+import interface_adapter.edit_deck.EditDeckController;
+import interface_adapter.free_access_decks.FreeAccessViewModel;
 import interface_adapter.home.HomeViewModel;
+import interface_adapter.loading.LoadingViewModel;
 import interface_adapter.logged_in.ChangePasswordController;
 import interface_adapter.logged_in.ChangePasswordPresenter;
 import interface_adapter.logged_in.LoggedInViewModel;
@@ -13,12 +32,22 @@ import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.logout.LogoutPresenter;
+import interface_adapter.new_deck.NewDeckViewModel;
+import interface_adapter.profile.ProfileViewModel;
+import interface_adapter.settings.SettingsViewModel;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
+import interface_adapter.study.StudyViewModel;
+import interface_adapter.add_card.AddCardController;
+import interface_adapter.add_card.AddCardPresenter;
+import interface_adapter.add_card.AddCardViewModel;
+
 import use_case.change_password.ChangePasswordInputBoundary;
 import use_case.change_password.ChangePasswordInteractor;
 import use_case.change_password.ChangePasswordOutputBoundary;
+import use_case.edit_card.EditCardInputBoundary;
+import use_case.edit_card.EditCardInteractor;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
 import use_case.login.LoginOutputBoundary;
@@ -28,22 +57,55 @@ import use_case.logout.LogoutOutputBoundary;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
-import view.LoggedInView;
+import use_case.add_deck.AddDeckInputBoundary;
+import use_case.add_deck.AddDeckInteractor;
+import use_case.add_deck.AddDeckOutputBoundary;
+import use_case.edit_deck.EditDeckInputBoundary;
+import use_case.edit_deck.EditDeckInteractor;
+import use_case.edit_deck.EditDeckOutputBoundary;
+import use_case.session.CurrentUserAccess;
+import use_case.access_deck.DeckPermissionAccess;
+import use_case.access_deck.DeckPermissionException;
+import use_case.add_card.AddCardInputBoundary;
+import use_case.add_card.AddCardInteractor;
+
+import view.AboutPanel;
 import view.AccountsView;
-import view.HomeView;
+import view.ChatbotPanel;
+import view.AddDeckView;
+import view.DeckPanel;
+import view.EditCardView;
+import view.components.CardSummary;
+import view.EditDeckView;
+import view.FreeAccessDecksPanel;
+import view.LoadingPanel;
+import view.LoggedInView;
 import view.LoginView;
+import view.MainPanel;
+import view.NewDeckPanel;
+import view.ProfilePanel;
+import view.SettingsPanel;
 import view.SignupView;
-import view.ViewManager;
+import view.SlidingViewManager;
+import view.StudyPanel;
+import view.TemporaryWiring;
+import view.components.DeckDialogs;
+import view.components.TileButton;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.List;
+import java.util.Optional;
 
 public class AppBuilder {
-    private final JPanel cardPanel = new JPanel();
-    private final CardLayout cardLayout = new CardLayout();
+    private static final int W = 1000;
+    private static final int H = 605;
+
+    private final JPanel container = new JPanel(null);          // null layout: SlidingViewManager positions the views
     final UserFactory userFactory = new UserFactory();
     final ViewManagerModel viewManagerModel = new ViewManagerModel();
-    ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
+    final SlidingViewManager viewManager = new SlidingViewManager(container, viewManagerModel, W, H);
+    final NewDeckViewModel newDeckViewModel = new NewDeckViewModel();
 
     // set which data access implementation to use, can be any
     // of the classes from the data_access package
@@ -57,46 +119,170 @@ public class AppBuilder {
     private LoginViewModel loginViewModel;
     private LoggedInView loggedInView;
     private LoggedInViewModel loggedInViewModel;
-    private HomeView homeView;
     private AccountsView accountsView;
+    private AddDeckView addDeckView;
+    private AddDeckViewModel addDeckViewModel;
+    private EditDeckView editDeckView;
+    private EditDeckViewModel editDeckViewModel;
+    private EditCardView editCardView;
+    private DeckPanel deckPanel;
+    private EditDeckController editDeckController;
+    private boolean deckRenameWired = false;
+    private EditCardViewModel editCardViewModel;
+
+    private LoadingPanel loadingPanel;
+    private MainPanel mainPanel;
+    private FreeAccessDecksPanel freeAccessPanel;
+    private NewDeckPanel newDeckPanel;
+    private ChatbotPanel chatbotPanel;
+    private StudyPanel studyPanel;
+    private TemporaryWiring temporaryWiring;
+    private DeckDialogs.NewDeck pendingNewDeck;      // the Create dialog's answers, until the deck is saved
+
+    private final InMemoryDeckRepository deckRepository = new InMemoryDeckRepository(List.of());
 
     public AppBuilder() {
-        cardPanel.setLayout(cardLayout);
+        container.setPreferredSize(new Dimension(W, H));
+        container.setBackground(Color.decode("#004369"));
     }
 
-    public AppBuilder addHomeView() {
-        homeView = new HomeView(viewManagerModel, loggedInViewModel);
-        cardPanel.add(homeView, HomeViewModel.VIEW_NAME);
-        return this;
-    }
-
+    // ----- existing views -----
     public AppBuilder addAccountsView() {
         accountsView = new AccountsView(viewManagerModel);
-        cardPanel.add(accountsView, AccountsViewModel.VIEW_NAME);
+        viewManager.register(AccountsViewModel.VIEW_NAME, accountsView);
         return this;
     }
 
     public AppBuilder addSignupView() {
         signupViewModel = new SignupViewModel();
-        signupView = new SignupView(signupViewModel);
-        cardPanel.add(signupView, SignupViewModel.VIEW_NAME);
+        signupView = new SignupView(signupViewModel, viewManagerModel);
+        viewManager.register(SignupViewModel.VIEW_NAME, signupView);
         return this;
     }
 
     public AppBuilder addLoginView() {
         loginViewModel = new LoginViewModel();
         loginView = new LoginView(loginViewModel, viewManagerModel);
-        cardPanel.add(loginView, LoginViewModel.VIEW_NAME);
+        viewManager.register(LoginViewModel.VIEW_NAME, loginView);
         return this;
     }
 
     public AppBuilder addLoggedInView() {
         loggedInViewModel = new LoggedInViewModel();
         loggedInView = new LoggedInView(loggedInViewModel, viewManagerModel);
-        cardPanel.add(loggedInView, LoggedInViewModel.VIEW_NAME);
+        viewManager.register(LoggedInViewModel.VIEW_NAME, loggedInView);
         return this;
     }
 
+    // ----- new views (the FlashShare screens) -----
+    public AppBuilder addLoadingView() {
+        loadingPanel = new LoadingPanel(W);
+        viewManager.register(LoadingViewModel.VIEW_NAME, loadingPanel);
+        return this;
+    }
+
+    /** MainPanel is the home screen: it replaces the old HomeView. */
+    public AppBuilder addHomeView() {
+        mainPanel = new MainPanel(W, viewManagerModel, newDeckViewModel);
+        viewManager.register(HomeViewModel.VIEW_NAME, mainPanel);
+        return this;
+    }
+
+    public AppBuilder addSettingsView() {
+        viewManager.register(SettingsViewModel.VIEW_NAME, new SettingsPanel(W, viewManagerModel));
+        return this;
+    }
+
+    public AppBuilder addProfileView() {
+        viewManager.register(ProfileViewModel.VIEW_NAME, new ProfilePanel(W, viewManagerModel));
+        return this;
+    }
+
+    public AppBuilder addAboutView() {
+        viewManager.register(AboutViewModel.VIEW_NAME, new AboutPanel(W, viewManagerModel));
+        return this;
+    }
+
+    public AppBuilder addChatbotView() {
+        chatbotPanel = new ChatbotPanel(W, viewManagerModel);
+        viewManager.register(ChatbotViewModel.VIEW_NAME, chatbotPanel);
+        return this;
+    }
+
+    public AppBuilder addFreeAccessView() {
+        freeAccessPanel = new FreeAccessDecksPanel(W, viewManagerModel);
+        viewManager.register(FreeAccessViewModel.VIEW_NAME, freeAccessPanel);
+        return this;
+    }
+
+    public AppBuilder addNewDeckView() {
+        newDeckPanel = new NewDeckPanel(W, viewManagerModel, newDeckViewModel);
+        viewManager.register(NewDeckViewModel.VIEW_NAME, newDeckPanel);
+        return this;
+    }
+
+    public AppBuilder addStudyView() {
+        studyPanel = new StudyPanel(W, viewManagerModel);
+        viewManager.register(StudyViewModel.VIEW_NAME, studyPanel);
+        return this;
+    }
+
+    public AppBuilder addAddDeckView() {
+        addDeckViewModel = new AddDeckViewModel();
+        addDeckView = new AddDeckView(addDeckViewModel);
+
+        viewManager.register(AddDeckViewModel.VIEW_NAME, addDeckView);
+        return this;
+    }
+
+    public AppBuilder addEditCardFeature() {
+        CurrentUserAccess session = userDataAccessObject::getCurrentUsername;
+
+        editCardViewModel = new EditCardViewModel();
+
+        EditCardPresenter presenter =
+                new EditCardPresenter(editCardViewModel);
+
+        EditCardInputBoundary interactor =
+                new EditCardInteractor(deckRepository, presenter, session, deckRepository);
+
+        EditCardController controller =
+                new EditCardController(interactor);
+
+        editCardView = new EditCardView(
+                W,
+                viewManagerModel,
+                controller,
+                editCardViewModel
+        );
+
+        viewManager.register(
+                EditCardViewModel.VIEW_NAME,
+                editCardView
+        );
+
+        // the panel shown when a deck is opened: its cards as previews, then Edit cards
+        deckPanel = new DeckPanel(W, viewManagerModel);
+        viewManager.register(DeckPanel.VIEW_NAME, deckPanel);
+        deckPanel.setOnEditCards(this::editCards);
+        editCardView.setOnBack(this::backToDeckPanel);
+
+        return this;
+    }
+
+
+    /** TEMPORARY: connects features that are not use cases yet. Remove as each one becomes a use case. */
+    public AppBuilder addTemporaryWiring() {
+        temporaryWiring = new TemporaryWiring(W, viewManagerModel, viewManager, newDeckViewModel,
+                mainPanel, freeAccessPanel, newDeckPanel, chatbotPanel, studyPanel);
+        temporaryWiring.install();
+        temporaryWiring.setCardLookup(deckId -> deckRepository.findDeck(deckId)
+                .map(this::summariesOf)
+                .orElse(List.of()));
+        return this;
+    }
+
+    // ----- existing use cases -----
     public AppBuilder addSignupUseCase() {
         final SignupOutputBoundary signupOutputBoundary = new SignupPresenter(viewManagerModel,
                 signupViewModel, loginViewModel);
@@ -130,6 +316,180 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addCardUseCase() {
+        if (addDeckView == null) {
+            throw new IllegalStateException(
+                    "Call addAddDeckView() before addCardUseCase()."
+            );
+        }
+
+        if (editCardView == null) {
+            throw new IllegalStateException(
+                    "Call addEditCardFeature() before addCardUseCase()."
+            );
+        }
+
+        CurrentUserAccess currentUserAccess =
+                userDataAccessObject::getCurrentUsername;
+
+        AddCardViewModel model = new AddCardViewModel();
+        AddCardPresenter presenter = new AddCardPresenter(model);
+
+        DeckPermissionAccess deckPermissionAccess = deckRepository;
+
+        AddCardInputBoundary interactor = new AddCardInteractor(
+                deckRepository,
+                presenter,
+                currentUserAccess,
+                deckRepository
+        );
+
+        AddCardController controller = new AddCardController(interactor);
+
+        // Cards are written on the card editor itself, so there is no separate Add Card screen
+        editCardView.setAddCardController(controller, model);
+
+        // Clicking a deck tile opens the deck
+        if (temporaryWiring != null) {
+            temporaryWiring.setOnDeckOpened(this::openDeck);
+        }
+
+        return this;
+    }
+
+    /** Opens a deck from its tile: shows its cards as previews, with an Edit cards button. */
+    private void openDeck(TileButton tile) {
+        Integer deckId = tile.getDeckId();
+        Optional<Deck> found = deckId == null ? Optional.empty() : deckRepository.findDeck(deckId);
+        if (found.isEmpty()) {
+            JOptionPane.showMessageDialog(mainPanel, "This deck could not be found.");
+            return;
+        }
+        showDeckPanel(found.get(), viewManagerModel.getCurrentViewName());   // Back returns to where the tile was
+        viewManagerModel.navigate(DeckPanel.VIEW_NAME, true);
+    }
+
+    private void showDeckPanel(Deck deck, String originView) {
+        deckPanel.showDeck(deck.getId(), deck.getName(), summariesOf(deck), originView);
+    }
+
+    private List<CardSummary> summariesOf(Deck deck) {
+        List<CardSummary> list = new java.util.ArrayList<>();
+        for (Card c : deck.getCards()) {
+            list.add(new CardSummary(c.getId(), c.getTitle(), c.getQuestion(), c.getAnswer()));
+        }
+        return list;
+    }
+
+    /** Edit cards (or a card preview) was clicked: open the card editor on that card. */
+    private void editCards(int startIndex) {
+        Integer deckId = deckPanel.getDeckId();
+        Optional<Deck> found = deckId == null ? Optional.empty() : deckRepository.findDeck(deckId);
+        if (found.isEmpty()) {
+            JOptionPane.showMessageDialog(deckPanel, "This deck could not be found.");
+            return;
+        }
+        Deck deck = found.get();
+        editCardView.openDeck(deck.getId(), deck.getName(), summariesOf(deck), startIndex);
+        viewManagerModel.navigate(EditCardViewModel.VIEW_NAME, true);
+    }
+
+    /** Back from the card editor: show the deck's cards again, with any changes. */
+    private void backToDeckPanel() {
+        Integer deckId = deckPanel.getDeckId();
+        Optional<Deck> found = deckId == null ? Optional.empty() : deckRepository.findDeck(deckId);
+        if (found.isEmpty()) {
+            viewManagerModel.navigate(interface_adapter.home.HomeViewModel.VIEW_NAME, false);
+            return;
+        }
+        showDeckPanel(found.get(), deckPanel.getOriginView());
+        viewManagerModel.navigate(DeckPanel.VIEW_NAME, false);
+    }
+
+    public AppBuilder addAddDeckUseCase() {
+        if (addDeckView == null) {
+            throw new IllegalStateException(
+                    "Call addAddDeckView() before addAddDeckUseCase()."
+            );
+        }
+
+        AddDeckOutputBoundary presenter =
+                new AddDeckPresenter(addDeckViewModel);
+
+        CurrentUserAccess currentUserAccess =
+                userDataAccessObject::getCurrentUsername;
+
+        AddDeckInputBoundary interactor = new AddDeckInteractor(
+                deckRepository,
+                presenter,
+                currentUserAccess
+        );
+
+        AddDeckController controller = new AddDeckController(interactor);
+        addDeckView.setAddDeckController(controller);
+
+        // The "Create new deck" choice on the New Deck screen saves the deck through this use case
+        if (newDeckPanel != null) {
+            newDeckPanel.setOnDeckCreated(info -> {
+                pendingNewDeck = info;
+                controller.execute(info.name);
+            });
+        }
+
+        addDeckViewModel.addPropertyChangeListener(event -> {
+            if (AddDeckViewModel.DECK_ADDED.equals(event.getPropertyName())) {
+                if (pendingNewDeck != null && temporaryWiring != null) {
+                    DeckDialogs.NewDeck info = pendingNewDeck;
+                    pendingNewDeck = null;
+                    temporaryWiring.deckCreated(addDeckViewModel.getDeckId(), info);   // tile + back to origin
+                } else {
+                    deckRepository.findDeck(addDeckViewModel.getDeckId()).ifPresent(deck -> {
+                        showDeckPanel(deck, interface_adapter.home.HomeViewModel.VIEW_NAME);
+                        viewManagerModel.navigate(DeckPanel.VIEW_NAME, true);
+                    });
+                }
+            } else if (AddDeckViewModel.ERROR.equals(event.getPropertyName())
+                    && pendingNewDeck != null) {
+                pendingNewDeck = null;
+                JOptionPane.showMessageDialog(newDeckPanel, addDeckViewModel.getError(),
+                        "Could not create deck", JOptionPane.WARNING_MESSAGE);
+            }
+        });
+
+        return this;
+    }
+
+    public AppBuilder addEditDeckFeature() {
+        EditDeckViewModel viewModel = new EditDeckViewModel();
+
+        EditDeckOutputBoundary presenter =
+                new EditDeckPresenter(viewModel);
+
+        CurrentUserAccess session =
+                userDataAccessObject::getCurrentUsername;
+
+        EditDeckInputBoundary interactor = new EditDeckInteractor(
+                deckRepository,
+                presenter,
+                session
+        );
+
+        EditDeckController controller =
+                new EditDeckController(interactor);
+
+        editDeckController = controller;
+        editDeckViewModel = viewModel;
+
+        editDeckView = new EditDeckView(controller, viewModel);
+
+        viewManager.register(
+                EditDeckViewModel.VIEW_NAME,
+                editDeckView
+        );
+
+        return this;
+    }
+
     /**
      * Adds the Logout Use Case to the application.
      * @return this builder
@@ -147,13 +507,20 @@ public class AppBuilder {
     }
 
     public JFrame build() {
-        final JFrame application = new JFrame("User Login Example");
+        final JFrame application = new JFrame("FlashShare");
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        application.setResizable(false);
+        application.add(container);
 
-        application.add(cardPanel);
-
-        viewManagerModel.setState(HomeViewModel.VIEW_NAME);
-        viewManagerModel.notifyViewChanged();
+        // first screen: the loading animation, then the Accounts screen (sign up / log in)
+        viewManagerModel.navigate(LoadingViewModel.VIEW_NAME, true);
+        SwingUtilities.invokeLater(() -> {
+            loadingPanel.startAnimation();
+            javax.swing.Timer toHome = new javax.swing.Timer(1500,
+                    e -> viewManagerModel.navigate(AccountsViewModel.VIEW_NAME, true));
+            toHome.setRepeats(false);
+            toHome.start();
+        });
 
         return application;
     }
