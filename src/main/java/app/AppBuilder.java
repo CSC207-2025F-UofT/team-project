@@ -63,6 +63,12 @@ import use_case.delete_account.DeleteAccountInputBoundary;
 import use_case.delete_account.DeleteAccountInteractor;
 import use_case.delete_account.DeleteAccountOutputBoundary;
 import data_access.FileCountryRegionDataAccessObject;
+import data_access.PNGStatsExporter;
+import interface_adapter.profile.ExportStatsController;
+import interface_adapter.profile.ExportStatsPresenter;
+import use_case.export_stats.ExportStatsInputBoundary;
+import use_case.export_stats.ExportStatsInteractor;
+import use_case.export_stats.ExportStatsOutputBoundary;
 import interface_adapter.profile.ProfilePresenter;
 import interface_adapter.profile.ViewProfileController;
 import use_case.view_profile.ViewProfileInputBoundary;
@@ -79,7 +85,7 @@ import java.awt.*;
  * users saved to data/users.json; stamps saved to data/passports;
  * Account Settings screen with change username, change password, and delete account;
  * opens on the Log In screen; margin around every screen;
- * Home screen after log in; Profile shows passport stats.
+ * Home screen after log in; Profile shows passport stats with Export.
  */
 
 /**
@@ -306,6 +312,22 @@ public class AppBuilder {
 
         final ViewProfileController viewProfileController = new ViewProfileController(viewProfileInteractor);
         homeView.setViewProfileController(viewProfileController);
+        return this;
+    }
+
+    /**
+     * Adds the Export Stats Use Case to the application.
+     * @return this builder
+     */
+    public AppBuilder addExportStatsUseCase() {
+        final ExportStatsOutputBoundary exportStatsOutputBoundary = new ExportStatsPresenter(profileViewModel);
+        final ExportStatsInputBoundary exportStatsInteractor = new ExportStatsInteractor(
+                userDataAccessObject, passportDataAccessObject,
+                new FileCountryRegionDataAccessObject(countryMapping),
+                new PNGStatsExporter(), exportStatsOutputBoundary);
+
+        final ExportStatsController exportStatsController = new ExportStatsController(exportStatsInteractor);
+        profileView.setExportStatsController(exportStatsController);
         return this;
     }
 

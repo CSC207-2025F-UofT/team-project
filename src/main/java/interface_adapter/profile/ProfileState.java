@@ -24,6 +24,7 @@ public class ProfileState {
     private List<String> topRatedLines = new ArrayList<>();
     private Map<String, List<String>> dishesByCountry = new LinkedHashMap<>();
     private String error;
+    private String message;
 
     public String getUsername() {
         return username;
@@ -87,5 +88,13 @@ public class ProfileState {
 
     public void setError(String error) {
         this.error = error;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
     }
 }

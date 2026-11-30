@@ -1,5 +1,6 @@
 package view;
 
+import interface_adapter.profile.ExportStatsController;
 import interface_adapter.profile.ProfileState;
 import interface_adapter.profile.ProfileViewModel;
 import interface_adapter.profile.ProfileViewModelListener;
@@ -8,6 +9,7 @@ import javax.swing.*;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
 import java.awt.*;
+import java.io.File;
 import java.util.List;
 import java.util.Map;
 
@@ -17,7 +19,7 @@ import java.util.Map;
  * Changes: renamed to ProfileView; removed the change-password controls
  * (they move to the Account Settings screen); Log Out moved to the Home screen;
  * added a Back button to Home and an Account Settings button; shows the passport stats and a country to dish tree,
- * or an empty state when there are no stamps.
+ * or an empty state when there are no stamps; Export button.
  */
 
 /**
@@ -38,8 +40,11 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
     private final JPanel statsPanel = column();
     private final JPanel emptyPanel = new JPanel();
 
+    private final JButton export = new JButton("Export");
     private final JButton accountSettings = new JButton("Account Settings");
     private final JButton back = new JButton("Back");
+
+    private ExportStatsController exportStatsController;
 
     public ProfileView(ProfileViewModel profileViewModel) {
         this.profileViewModel = profileViewModel;
@@ -77,7 +82,10 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         // Empty state: shown when the user has no stamps yet
         emptyPanel.add(new JLabel("No stamps yet. Stamp your first dish with Add Stamp on the Home screen!"));
 
+        export.addActionListener(evt -> chooseFileAndExport());
+
         final JPanel buttons = new JPanel();
+        buttons.add(export);
         buttons.add(accountSettings);
         buttons.add(back);
 
@@ -103,6 +111,10 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         back.addActionListener(evt -> action.run());
     }
 
+    public void setExportStatsController(ExportStatsController exportStatsController) {
+        this.exportStatsController = exportStatsController;
+    }
+
     /** What happens when Account Settings is clicked (connected in AppBuilder). */
     public void setOnAccountSettings(Runnable action) {
         accountSettings.addActionListener(evt -> action.run());
@@ -119,6 +131,11 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
             state.setError(null);
             return;
         }
+        if (state.getMessage() != null) {
+            JOptionPane.showMessageDialog(this, state.getMessage());
+            state.setMessage(null);
+            return;
+        }
 
         username.setText("Username: " + state.getUsername());
         countries.setText(state.getCountriesLine());
@@ -132,8 +149,20 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
     private void showStats(boolean hasStamps) {
         statsPanel.setVisible(hasStamps);
         emptyPanel.setVisible(!hasStamps);
+        export.setEnabled(hasStamps);
         revalidate();
         repaint();
+    }
+
+    /** Asks where to save the stats card, then exports it there. */
+    private void chooseFileAndExport() {
+        final JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Save your stats card");
+        chooser.setSelectedFile(new File("food-passport-" + profileViewModel.getState().getUsername() + ".png"));
+        if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+            exportStatsController.execute(profileViewModel.getState().getUsername(),
+                    chooser.getSelectedFile().getAbsolutePath());
+        }
     }
 
     /** Replaces the lines in a stats panel, one centred label per line. */
