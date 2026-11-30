@@ -80,8 +80,8 @@ class GalleryViewFiltersTest {
 
         choose(filter(JComboBox.class, "Sex filter"), "Male");
 
-        assertEquals(0, cardCount());
-        assertTrue(all > 0);
+        assertTrue(cardCount() > 0);
+        assertTrue(cardCount() < all);
     }
 
     @Test

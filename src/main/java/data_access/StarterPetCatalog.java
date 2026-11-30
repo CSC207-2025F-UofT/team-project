@@ -32,6 +32,59 @@ public final class StarterPetCatalog {
                 false, true, true, null, "classpath:/listing-photos/minerva.jpg", PetStatus.AVAILABLE,
                 new PetProfileDetails("Calico or Dilute Calico", "Short", null));
 
-        return List.of(piggy, olivia, minerva);
+        final Pet fenton = new Pet("adoptapet-47909159", "Fenton", Species.CAT, "Domestic Shorthair", 10,
+                PetSex.MALE, List.of(Temperament.CALM, Temperament.AFFECTIONATE),
+                "The rescue lists daily medication for hyperthyroidism and a special diet for kidney disease.",
+                true, true, true, null, "classpath:/listing-photos/fenton.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Brown Tabby", "Short", null));
+
+        final Pet normaJean = new Pet("adoptapet-49532165", "Norma Jean", Species.CAT, "Domestic Shorthair", 1,
+                PetSex.FEMALE, List.of(Temperament.PLAYFUL, Temperament.INDEPENDENT), "",
+                false, true, true, null, "classpath:/listing-photos/norma-jean.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Orange or Red Tabby", "Short", null));
+
+        final Pet noelle = new Pet("adoptapet-47816517", "Noelle", Species.CAT, "Domestic Mediumhair", 1,
+                PetSex.FEMALE, List.of(Temperament.PLAYFUL, Temperament.GOOD_WITH_OTHER_PETS), "",
+                false, true, true, null, "classpath:/listing-photos/noelle.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Black & White or Tuxedo", "Medium", null));
+
+        final Pet duchess = new Pet("adoptapet-49000329", "Duchess", Species.CAT, "Domestic Shorthair", 10,
+                PetSex.FEMALE, List.of(Temperament.SHY), "",
+                false, true, true, null, "classpath:/listing-photos/duchess.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Calico or Dilute Calico", "Short", true));
+
+        final Pet meela = new Pet("adoptapet-49998903", "Meela", Species.CAT, "Domestic Shorthair", 0,
+                PetSex.FEMALE, List.of(Temperament.PLAYFUL, Temperament.AFFECTIONATE), "",
+                false, true, true, null, "classpath:/listing-photos/meela.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Brown Tabby", "Short", null));
+
+        final Pet phoenix = new Pet("adoptapet-49126865", "Phoenix", Species.CAT, "Calico", 4,
+                PetSex.FEMALE, List.of(Temperament.SHY, Temperament.CALM),
+                "Phoenix has had all her teeth removed, according to the rescue.",
+                false, true, true, null, "classpath:/listing-photos/phoenix.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Calico or Dilute Calico", "", null));
+
+        final Pet kiwi = new Pet("adoptapet-45856922", "Kiwi", Species.CAT, "Domestic Shorthair", 2,
+                PetSex.FEMALE, List.of(Temperament.SHY, Temperament.GOOD_WITH_OTHER_PETS), "",
+                false, true, true, null, "classpath:/listing-photos/kiwi.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Black (Mostly)", "Short", null));
+
+        final Pet shiloh = new Pet("adoptapet-46418939", "Shiloh", Species.CAT, "Domestic Shorthair", 3,
+                PetSex.FEMALE, List.of(Temperament.SHY, Temperament.PLAYFUL), "",
+                false, true, true, null, "classpath:/listing-photos/shiloh.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Black & White or Tuxedo", "Short", null));
+
+        final Pet fonzie = new Pet("adoptapet-38173874", "Fonzie", Species.CAT, "Domestic Shorthair", 5,
+                PetSex.MALE, List.of(Temperament.AFFECTIONATE, Temperament.PLAYFUL), "",
+                false, true, true, null, "classpath:/listing-photos/fonzie.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Orange or Red (Mostly)", "Short", null));
+
+        final Pet cooper = new Pet("adoptapet-47758843", "Cooper", Species.CAT, "Domestic Longhair", 5,
+                PetSex.MALE, List.of(Temperament.SHY, Temperament.GOOD_WITH_OTHER_PETS), "",
+                false, true, true, null, "classpath:/listing-photos/cooper.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Black (Mostly)", "Long", null));
+
+        return List.of(piggy, olivia, minerva, fenton, normaJean, noelle, duchess, meela, phoenix, kiwi, shiloh,
+                fonzie, cooper);
     }
 }
