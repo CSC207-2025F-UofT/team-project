@@ -1,6 +1,13 @@
 package app;
 
 import data_access.InMemoryPaperLibraryDataAccess;
+import data_access.GeneDataAccessObject;
+import use_case.gene.GeneDataAccessInterface;
+import use_case.organize_paper.OrganizePaperInteractor;
+import interface_adapter.organize_paper.OrganizePaperController;
+import interface_adapter.organize_paper.OrganizePaperPresenter;
+import interface_adapter.organize_paper.OrganizePaperViewModel;
+import view.OrganizePaperView;
 import interface_adapter.remove_paper.RemovePaperController;
 import interface_adapter.remove_paper.RemovePaperPresenter;
 import interface_adapter.remove_paper.RemovePaperViewModel;
@@ -20,6 +27,9 @@ import javax.swing.WindowConstants;
 public class AppBuilder {
     private final InMemoryPaperLibraryDataAccess dataAccess = new InMemoryPaperLibraryDataAccess();
     private final String userId;
+    private final GeneDataAccessInterface geneDataAccess;
+    private final OrganizePaperViewModel organizeViewModel = new OrganizePaperViewModel();
+    private OrganizePaperView organizeView;
     private final JTabbedPane views = new JTabbedPane();
     private final SavePaperViewModel saveViewModel = new SavePaperViewModel();
     private final RemovePaperViewModel removeViewModel = new RemovePaperViewModel();
@@ -27,7 +37,12 @@ public class AppBuilder {
     private RemovePaperView removeView;
 
     public AppBuilder(String userId) {
+        this(userId, new GeneDataAccessObject());
+    }
+
+    public AppBuilder(String userId, GeneDataAccessInterface geneDataAccess) {
         this.userId = userId;
+        this.geneDataAccess = geneDataAccess;
     }
 
     public AppBuilder addSavePaperView() {
@@ -41,6 +56,27 @@ public class AppBuilder {
                 () -> dataAccess.loadLibrary(userId).getSavedUrls());
         views.addTab(RemovePaperViewModel.VIEW_NAME, removeView);
         views.addChangeListener(event -> removeView.refreshPapers());
+        return this;
+    }
+
+    public AppBuilder addOrganizePaperView() {
+        organizeView = new OrganizePaperView(organizeViewModel);
+        views.addTab(OrganizePaperViewModel.VIEW_NAME, organizeView);
+        return this;
+    }
+
+    public AppBuilder addOrganizePaperUseCase() {
+        final OrganizePaperPresenter presenter = new OrganizePaperPresenter(organizeViewModel);
+        final OrganizePaperInteractor interactor = new OrganizePaperInteractor(
+                dataAccess, geneDataAccess, presenter, userId);
+        final OrganizePaperController controller = new OrganizePaperController(interactor);
+        organizeView.setOrganizePaperController(controller);
+        views.addChangeListener(event -> {
+            if (views.getSelectedComponent() == organizeView) {
+                controller.load();
+            }
+        });
+        controller.load();
         return this;
     }
 
