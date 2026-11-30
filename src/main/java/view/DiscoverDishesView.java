@@ -302,7 +302,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
 
     @Override
-    public void stateChanged(String dishName, String countryCode, int dishIndex) {
+    public void stateChanged(String dishName, String countryCode, int dishIndex, String dishInstruction) {
         if (dishIndex == 0) {
             shownDishCountryCode = countryCode;
         }
@@ -313,6 +313,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         // Add current dish
         JPanel thisDishCard = new DishCardPanel(dishName,
                 countryNamesByCode.getOrDefault(countryCode, countryCode),
+                dishInstruction,
                 22 * ((dishIndex / 2) + 1) + // spaces between column based on given index
                         270 * (dishIndex / 2), // horizontal location of panel based on given index
                 200 - 100 * (int) Math.pow(-1, dishIndex)); // even index dish on first row of the view panel, vice versa
@@ -325,7 +326,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
     }
 
     @Override
-    public void stateChanged(String dishName, String countryCode, String imageUrl, int dishIndex) {
+    public void stateChanged(String dishName, String countryCode, String imageUrl, int dishIndex, String dishInstruction) {
         if (dishIndex == 0) {
             shownDishCountryCode = countryCode;
         }
@@ -337,6 +338,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         JPanel thisDishCard = new DishCardPanel(dishName,
                 countryNamesByCode.getOrDefault(countryCode, countryCode),
                 imageUrl,
+                dishInstruction,
                 22 * ((dishIndex / 2) + 1) + // spaces between column based on given index
                         270 * (dishIndex / 2), // horizontal location of panel based on given index
                 200 - 100 * (int) Math.pow(-1, dishIndex)); // even index dish on first row of the view panel, vice versa

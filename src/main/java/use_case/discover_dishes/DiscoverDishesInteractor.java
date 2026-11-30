@@ -34,16 +34,19 @@ public class DiscoverDishesInteractor implements DiscoverDishesInputBoundary{
                     String dishName = dishes[i].getName();
                     String countryCode = dishes[i].getCountryCode();
                     String dishUrl = dishes[i].getThumbnailUrl();
+                    String instruction = dishes[i].getInstruction();
                     if (dishUrl == null) {
                         DiscoverDishesOutputData outputData = new DiscoverDishesOutputData(dishName,
                                 countryCode,
-                                dishIndex);
+                                dishIndex,
+                                instruction);
                         discoverDishesPresenter.prepareSuccessView(outputData);
                     } else {
                         DiscoverDishesOutputData outputData = new DiscoverDishesOutputData(dishName,
                             countryCode,
                             dishUrl,
-                            dishIndex);
+                            dishIndex,
+                            instruction);
                         discoverDishesPresenter.prepareSuccessView(outputData);
 
                     }

@@ -4,6 +4,8 @@ package view;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.net.URL;
@@ -11,7 +13,7 @@ import java.net.URL;
 public class DishCardPanel extends JPanel {
 
 
-    public DishCardPanel (String dishName, String country, String imageUrl, int distToLeft, int distToTop) {
+    public DishCardPanel (String dishName, String country, String imageUrl, String dishInstruction, int distToLeft, int distToTop) {
         final JLabel title = new JLabel(dishName);
         title.setFont(new Font("Arial", Font.BOLD, 15));
         title.setBounds(15, 0, 255, 50);
@@ -32,6 +34,18 @@ public class DishCardPanel extends JPanel {
 
         JButton details = new JButton("Details");
         details.setBounds(175, 90, 75, 20);
+
+        details.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        DishDetailsDialog dialog =
+                                new DishDetailsDialog(dishName, country, imageUrl, dishInstruction);
+                        dialog.setVisible(true);
+                    }
+                }
+        );
+
+
         JButton addToBucketList = new JButton("<html>&nbsp;Want<br>to Try<html>");
         addToBucketList.setBounds(170, 120, 85, 40);
 
@@ -46,7 +60,7 @@ public class DishCardPanel extends JPanel {
         this.add(countryLabel);
     }
 
-    public DishCardPanel (String dishName, String country, int distToLeft, int distToTop) {
+    public DishCardPanel (String dishName, String country, String dishInstruction, int distToLeft, int distToTop) {
         final JLabel title = new JLabel(dishName);
         title.setFont(new Font("Arial", Font.BOLD, 15));
         title.setBounds(15, 0, 255, 50);
@@ -60,6 +74,15 @@ public class DishCardPanel extends JPanel {
 
         JButton details = new JButton("Details");
         details.setBounds(175, 90, 75, 20);
+        details.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        DishDetailsDialog dialog =
+                                new DishDetailsDialog(dishName, country, null, dishInstruction);
+                        dialog.setVisible(true);
+                    }
+                }
+        );
         JButton addToBucketList = new JButton("<html>&nbsp;Want<br>to Try<html>");
         addToBucketList.setBounds(170, 120, 85, 40);
 

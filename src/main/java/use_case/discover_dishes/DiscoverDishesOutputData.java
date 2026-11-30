@@ -5,18 +5,21 @@ public class DiscoverDishesOutputData {
     private String dishName;
     private String countryCode;
     private String imageUrl = null;
+    private String instruction;
 
-    public DiscoverDishesOutputData(String dishName, String countryCode, int indexOfDish) {
+    public DiscoverDishesOutputData(String dishName, String countryCode, int indexOfDish, String instruction) {
         this.dishName = dishName;
         this.countryCode = countryCode;
         this.indexOfDish = indexOfDish;
+        this.instruction = instruction;
     }
 
-    public DiscoverDishesOutputData(String dishName, String countryCode, String imageUrl, int indexOfDish) {
+    public DiscoverDishesOutputData(String dishName, String countryCode, String imageUrl, int indexOfDish, String instruction) {
         this.dishName = dishName;
         this.countryCode = countryCode;
         this.imageUrl = imageUrl;
         this.indexOfDish = indexOfDish;
+        this.instruction = instruction;
     }
 
     public int getIndexOfDish() {
@@ -49,5 +52,13 @@ public class DiscoverDishesOutputData {
 
     public void setImageUrl(String imageUrl) {
         this.imageUrl = imageUrl;
+    }
+
+    public String getInstruction() {
+        return instruction;
+    }
+
+    public void setInstruction(String instruction) {
+        this.instruction = instruction;
     }
 }

@@ -41,15 +41,15 @@ public class DiscoverDishesViewModel {
     }
 
 
-    public void notifyStateChanged(String dishName, String countryCode, String imageUrl, int dishIndex) {
+    public void notifyStateChanged(String dishName, String countryCode, String imageUrl, int dishIndex, String dishInstruction) {
         for (DiscoverDishesViewModelListener listener : listeners) {
-            listener.stateChanged(dishName, countryCode, imageUrl, dishIndex);
+            listener.stateChanged(dishName, countryCode, imageUrl, dishIndex, dishInstruction);
         }
     }
 
-    public void notifyStateChanged(String dishName, String countryCode, int dishIndex) {
+    public void notifyStateChanged(String dishName, String countryCode, int dishIndex, String dishInstruction) {
         for (DiscoverDishesViewModelListener listener : listeners) {
-            listener.stateChanged(dishName, countryCode, dishIndex);
+            listener.stateChanged(dishName, countryCode, dishIndex, dishInstruction);
         }
     }
 
