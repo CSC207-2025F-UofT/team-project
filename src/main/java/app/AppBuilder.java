@@ -140,7 +140,7 @@ public class AppBuilder {
     }
 
     public AppBuilder addGetDataUseCase() {
-        final get_dataOutputBoundary presenter = new get_dataPresenter(loggedinViewModel);
+        final get_dataOutputBoundary presenter = new get_dataPresenter(loggedinViewModel, viewManagerModel);
         final get_dataInputBoundary interactor = new get_dataInteractor(cognitiveDataAccessObject, presenter);
         loggedinView.setGetDataController(new get_dataController(interactor));
         return this;

@@ -10,7 +10,7 @@ public class ViewGraphViewModel {
     public final String SCORE_LABEL = "Scores";
     public final String RETURN = "Return";
 
-    public final String VIEW_NAME = "user view graph";
+    public final static String VIEW_NAME = "user view graph";
 
     private final List<ViewGraphModelListener> listeners = new ArrayList<>();
 

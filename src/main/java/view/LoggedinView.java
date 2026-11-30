@@ -23,6 +23,7 @@ import interface_adapter.Loggedin.LoggedinViewModelListener;
 import interface_adapter.Loggedin.get_dataController;
 import interface_adapter.add_mood.MoodInputViewModel;
 import interface_adapter.add_productivity.ProductivityInputViewModel;
+import interface_adapter.view_graph.ViewGraphViewModel;
 
 /**
  * The View shown once the user has logged in. It lets the user load their saved data.
@@ -39,6 +40,7 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
     private final JButton addMood;
     private final JButton addProductivity;
     private final JButton takeTest;
+    private final JButton viewGraphs;
     private final ViewManagerModel viewManagerModel;
 
     public LoggedinView(LoggedinViewModel loggedinViewModel, ViewManagerModel viewManagerModel) {
@@ -63,14 +65,17 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
         addMood = new JButton("Add my mood");
         addProductivity = new JButton("Add my productivity rating");
         takeTest = new JButton("Take my daily cognitive test");
+        viewGraphs = new JButton("View Graphs");
         buttons.add(loadData);
         buttons.add(addMood);
         buttons.add(addProductivity);
         buttons.add(takeTest);
+        buttons.add(viewGraphs);
         loadData.addActionListener(this);
         addMood.addActionListener(this);
         addProductivity.addActionListener(this);
         takeTest.addActionListener(this);
+        viewGraphs.addActionListener(this);
 
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -104,6 +109,9 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
             //TODO: Finish this code. What I have done was add LoggedInViewModel into my AddMoodView
             //viewManagerModel.setState(TestSelectionViewModel.VIEW_NAME);
             //viewManagerModel.notifyViewChanged();
+        } else if (evt.getSource().equals(viewGraphs)) {
+            viewManagerModel.setState(ViewGraphViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
         }
     }
 
