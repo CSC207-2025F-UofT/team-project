@@ -66,4 +66,22 @@ public class Player {
     public int[] getGuessDistribution() {
         return guessDistribution.clone();
     }
+
+    public void recordWin(int pointsEarned, int attempts){
+        if (attempts < 1 || attempts > guessDistribution.length){
+            throw new IllegalArgumentException("Invalid attempt count");
+        }
+        points += pointsEarned;
+        gamesPlayed ++;
+        wins ++;
+        currentStreak++;
+        longestStreak++;
+        guessDistribution[attempts - 1]++;
+    }
+
+    public void recordLoss(int pointsChange){
+        points += pointsChange;
+        gamesPlayed ++;
+        currentStreak = 0;
+    }
 }
