@@ -37,17 +37,17 @@ public class SuggestedHoursToWorkPerDay {
     }
   }
 
-  public double getSuggestedHoursToWorkPerDay(int uniqueUserId, int uniqueTaskId) {
-    if (this.uniqueUserId != uniqueUserId) {
+  public double getSuggestedHoursToWorkPerDay(StudentTask task) {
+    if (this.uniqueUserId != task.getUniqueUserId()) {
       throw new IllegalArgumentException(
           "The unique user ID supplied does not match the one used for calculation in the system."
       );
-    } else if (!this.tasksSuggestedHoursToWorkPerDay.containsKey(uniqueTaskId)) {
+    } else if (!this.tasksSuggestedHoursToWorkPerDay.containsKey(task.getUniqueTaskId())) {
       throw new IllegalArgumentException(
           "The unique task ID supplied does not match the existing tasks calculated in the system."
       );
     } else {
-      return tasksSuggestedHoursToWorkPerDay.get(uniqueTaskId);
+      return tasksSuggestedHoursToWorkPerDay.get(task.getUniqueTaskId());
     }
   }
 }
