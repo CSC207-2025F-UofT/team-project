@@ -166,7 +166,7 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         photoLabel.getAccessibleContext().setAccessibleName("Cat photo");
         photoLabel.setHorizontalTextPosition(SwingConstants.CENTER);
         photoLabel.setVerticalTextPosition(SwingConstants.BOTTOM);
-        ListingPhoto.show(photoLabel, state.getPhotoPath(), PHOTO_WIDTH - 2, PHOTO_HEIGHT);
+        CatPhoto.show(photoLabel, state.getPhotoPath(), PHOTO_WIDTH - 2, PHOTO_HEIGHT);
         photoLabel.setVisible(state.getErrorMessage().isEmpty());
         errorLabel.setText(state.getErrorMessage());
 

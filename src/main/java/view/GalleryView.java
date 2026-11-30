@@ -283,7 +283,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         photo.setMinimumSize(photoSize);
         photo.setMaximumSize(photoSize);
         photo.getAccessibleContext().setAccessibleName("Cat photo");
-        ListingPhoto.showFilled(photo, data.getPhotoPath(), PHOTO_WIDTH, PHOTO_HEIGHT);
+        CatPhoto.show(photo, data.getPhotoPath(), PHOTO_WIDTH, PHOTO_HEIGHT);
         final JLabel name = new JLabel(data.getName());
         name.setFont(name.getFont().deriveFont(Font.BOLD, 15f));
         card.add(photo);

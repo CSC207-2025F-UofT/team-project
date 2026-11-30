@@ -20,29 +20,7 @@ final class ListingPhoto {
     private static final String REFERENCE_LABEL = "TheCatAPI reference";
     private static final String RESOURCE_PREFIX = "classpath:";
 
-    private static final int CACHE_SIZE = 300;
-    /** Photos already cut to a box, so filtering or coming back to the gallery does not decode them again. */
-    private static final java.util.Map<String, ImageIcon> FILLED_CACHE =
-            new java.util.LinkedHashMap<>(16, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(java.util.Map.Entry<String, ImageIcon> eldest) {
-                    return size() > CACHE_SIZE;
-                }
-            };
-
     private ListingPhoto() {
-    }
-
-    private static ImageIcon cached(String key) {
-        synchronized (FILLED_CACHE) {
-            return FILLED_CACHE.get(key);
-        }
-    }
-
-    private static void remember(String key, ImageIcon icon) {
-        synchronized (FILLED_CACHE) {
-            FILLED_CACHE.put(key, icon);
-        }
     }
 
     static Path saveReference(byte[] photo) throws IOException {
@@ -79,35 +57,7 @@ final class ListingPhoto {
         return ImageIO.read(Path.of(path).toFile());
     }
 
-    /**
-     * Shows a photo that fills the whole width x height box. The photo is scaled until it covers the box and
-     * the extra is cut off from the middle, so photos of any shape look the same size.
-     */
-    static void showFilled(JLabel label, String path, int width, int height) {
-        show(label, path, width, height, true);
-    }
-
     static void show(JLabel label, String path, int width, int height) {
-        show(label, path, width, height, false);
-    }
-
-    static BufferedImage fillBox(BufferedImage image, int width, int height) {
-        final double scale = Math.max((double) width / image.getWidth(), (double) height / image.getHeight());
-        final int scaledWidth = Math.max(width, (int) Math.ceil(image.getWidth() * scale));
-        final int scaledHeight = Math.max(height, (int) Math.ceil(image.getHeight() * scale));
-        final BufferedImage box = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        final java.awt.Graphics2D graphics = box.createGraphics();
-        graphics.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
-                java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        graphics.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING,
-                java.awt.RenderingHints.VALUE_RENDER_QUALITY);
-        graphics.drawImage(image, (width - scaledWidth) / 2, (height - scaledHeight) / 2,
-                scaledWidth, scaledHeight, null);
-        graphics.dispose();
-        return box;
-    }
-
-    private static void show(JLabel label, String path, int width, int height, boolean fill) {
         final Object request = new Object();
         label.putClientProperty(ListingPhoto.class, request);
         label.setIcon(null);
@@ -116,23 +66,12 @@ final class ListingPhoto {
         if (path.isBlank()) {
             return;
         }
-        final String cacheKey = path + "|" + width + "x" + height;
-        final ImageIcon ready = fill ? cached(cacheKey) : null;
-        if (ready != null) {
-            showIcon(label, path, ready);
-            return;
-        }
         new SwingWorker<ImageIcon, Void>() {
             @Override
             protected ImageIcon doInBackground() throws IOException {
                 final BufferedImage image = read(path);
                 if (image == null) {
                     return null;
-                }
-                if (fill) {
-                    final ImageIcon filled = new ImageIcon(fillBox(image, width, height));
-                    remember(cacheKey, filled);
-                    return filled;
                 }
                 final double scale = Math.min((double) width / image.getWidth(), (double) height / image.getHeight());
                 final int fittedWidth = Math.max(1, (int) (image.getWidth() * scale));
@@ -149,7 +88,10 @@ final class ListingPhoto {
                 try {
                     final ImageIcon icon = get();
                     if (icon != null) {
-                        showIcon(label, path, icon);
+                        final String caption = isReference(path) ? REFERENCE_LABEL : "";
+                        label.setText(caption);
+                        label.setIcon(icon);
+                        label.getAccessibleContext().setAccessibleDescription(caption);
                     }
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
@@ -158,12 +100,5 @@ final class ListingPhoto {
                 }
             }
         }.execute();
-    }
-
-    private static void showIcon(JLabel label, String path, ImageIcon icon) {
-        final String caption = isReference(path) ? REFERENCE_LABEL : "";
-        label.setText(caption);
-        label.setIcon(icon);
-        label.getAccessibleContext().setAccessibleDescription(caption);
     }
 }
