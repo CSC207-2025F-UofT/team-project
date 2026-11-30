@@ -17,46 +17,62 @@ import view.SwingView;
 
 /** Composition root: all concrete dependencies are wired here. */
 public final class Main {
-  private Main() {}
+  /** Prepared statement index for the default document path. */
+  private static final int DOCUMENT_ID_INDEX = 3;
+  /** Prepared statement index for the default document page count. */
+  private static final int PAGE_COUNT_INDEX = 4;
 
-  /** Starts the application and wires its dependencies. */
-  public static void main(String[] args) {
-    SwingUtilities.invokeLater(() -> {
-      try {
-        Path databaseDirectory = Paths.get(System.getProperty("user.home"), ".pdfnotes");
-        Files.createDirectories(databaseDirectory);
-        DatabaseManager database =
-            new DatabaseManager(databaseDirectory.resolve("app.db").toString());
-        database.initSchema();
-        ensureDefaultDocument(database);
-        SqliteAnnotationDAO dataAccess = new SqliteAnnotationDAO(database);
-        AnnotationViewModel viewModel = new AnnotationViewModel();
-        AnnotationPresenter presenter = new AnnotationPresenter(viewModel);
-        AnnotationController controller =
-            new AnnotationController(new AddAnnotationInteractor(dataAccess, presenter));
-        new SwingView(controller, viewModel).setVisible(true);
-      } catch (Exception exception) {
-        JOptionPane.showMessageDialog(
-            null,
-            "Could not initialise SQLite: " + exception.getMessage(),
-            "Startup error",
-            JOptionPane.ERROR_MESSAGE);
-      }
-    });
+  private Main() { }
+
+  /**
+   * Starts the application and wires its dependencies.
+   *
+   * @param args command-line arguments
+   */
+  public static void main(final String[] args) {
+    SwingUtilities.invokeLater(
+        () -> {
+          try {
+            Path databaseDirectory =
+              Paths.get(System.getProperty("user.home"), ".pdfnotes");
+            Files.createDirectories(databaseDirectory);
+            DatabaseManager database =
+              new DatabaseManager(
+                databaseDirectory.resolve("app.db").toString());
+            database.initSchema();
+            ensureDefaultDocument(database);
+            SqliteAnnotationDAO dataAccess =
+              new SqliteAnnotationDAO(database);
+            AnnotationViewModel viewModel = new AnnotationViewModel();
+            AnnotationPresenter presenter = new AnnotationPresenter(viewModel);
+            AnnotationController controller =
+              new AnnotationController(
+                new AddAnnotationInteractor(dataAccess, presenter));
+            new SwingView(controller, viewModel).setVisible(true);
+          } catch (Exception exception) {
+            JOptionPane.showMessageDialog(
+                null,
+                "Could not initialise SQLite: " + exception.getMessage(),
+                "Startup error",
+                JOptionPane.ERROR_MESSAGE);
+          }
+        });
   }
 
-  private static void ensureDefaultDocument(DatabaseManager database) {
+  private static void ensureDefaultDocument(final DatabaseManager database) {
     String sql =
-        "INSERT OR IGNORE INTO documents " + "(id, title, pdf_path, page_count) VALUES (?,?,?,?)";
+      "INSERT OR IGNORE INTO documents "
+        + "(id, title, pdf_path, page_count) VALUES (?,?,?,?)";
     try (Connection connection = database.connect();
         PreparedStatement statement = connection.prepareStatement(sql)) {
       statement.setString(1, "unsaved-document");
       statement.setString(2, "Unsaved Document");
-      statement.setString(3, "");
-      statement.setInt(4, 1);
+      statement.setString(DOCUMENT_ID_INDEX, "");
+      statement.setInt(PAGE_COUNT_INDEX, 1);
       statement.executeUpdate();
     } catch (Exception exception) {
-      throw new RuntimeException("Could not initialise default document", exception);
+      throw new RuntimeException(
+          "Could not initialise default document", exception);
     }
   }
 }
