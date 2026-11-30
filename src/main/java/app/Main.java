@@ -29,7 +29,6 @@ public class Main {
               .addSearchView()
               .addStockDetailView()
               .addTradeTicketView()
-              .addOpenOrdersView()
               .addPortfolioView()
               .addTradeHistoryView()
               .addAccountStatementView()

@@ -325,17 +325,6 @@ public class AppBuilder {
     return this;
   }
 
-  // ---- 06 Open orders (US-10) ----
-
-  /** Adds the open limit orders screen. */
-  public AppBuilder addOpenOrdersView() {
-    return addScreen(
-        ViewNames.OPEN_ORDERS,
-        SidebarItem.ORDERS,
-        new PlaceholderView(
-            "Open orders", null, "US-10", "06-open-orders.svg", navigation, List.of()));
-  }
-
   // ---- 07 Portfolio (US-07) ----
 
   /** Adds the portfolio screen. */
