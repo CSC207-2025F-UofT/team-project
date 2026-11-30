@@ -31,7 +31,8 @@ public class StampDishPresenter implements StampDishOutputBoundary {
 
         state.setSuccessMessage(message);
         state.setErrorMessage("");
-        state.setPassportSummary(outputData.getTotalStamps(), outputData.getTotalCountries());
+        state.setPassportSummary(AddStampViewModel.passportSummary(
+                outputData.getTotalStamps(), outputData.getTotalCountries()));
         state.setClearForm(true);
 
         viewModel.notifyStateChanged();

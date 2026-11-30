@@ -48,4 +48,14 @@ public class AddStampViewModel {
             listener.stateChanged();
         }
     }
+    /**
+     * Formats the passport summary line shown under the form.
+     *
+     * @param stamps how many stamps the passport has
+     * @param countries how many different countries they cover
+     * @return text like "Passport: 3 stamps · 2 countries"
+     */
+    public static String passportSummary(int stamps, int countries) {
+        return "Passport: " + stamps + " stamps · " + countries + " countries";
+    }
 }
