@@ -7,8 +7,9 @@ import okhttp3.Response;
 import java.io.IOException;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import use_case.algorithm.AlgorithmDataAccessInterface;
 
-public class OpenWeatherData {
+public class OpenWeatherData implements AlgorithmDataAccessInterface {
     private static final String API_KEY =
             System.getenv("OPENWEATHER_API_KEY");
     public static String[] weatherCall = {"https://api.openweathermap.org/data/2.5/weather?lat=",
@@ -19,12 +20,12 @@ public class OpenWeatherData {
 
     /**
      * Uses the Geocoding API to find a city's latitude and longitude, then calls
-     * fetchWeather using its values.
+     * fetchWeatherByCoordinates using its values.
      *
      * @param zipCode the zip code of the city with no spaces (e.g. M5S1A1)
      * @param countryCode the 2 letter standard country code of the city (e.g. CA)
      */
-    public WeatherData fetchCoordinates(String zipCode, String countryCode) {
+    public WeatherData getWeather(String zipCode, String countryCode) {
         final String cityInfo = zipCode + "," + countryCode;
         Request geoRequest = new Request.Builder()
                 .url(geocodeCall[0] + cityInfo + geocodeCall[1] + API_KEY)
@@ -37,7 +38,7 @@ public class OpenWeatherData {
                 JSONObject city = new JSONObject(body);
                 double lat = city.getDouble("lat");
                 double lon = city.getDouble("lon");
-                return fetchWeather(lat, lon);
+                return fetchWeatherByCoordinates(lat, lon);
 
             } else if (geoResponse.code() == 404) {
                 System.out.println("Invalid zip code or country code. Please try again!");
@@ -51,13 +52,13 @@ public class OpenWeatherData {
 
     /**
      * Uses the OpenWeatherAPI to find the weather conditions of the city which holds
-     * the latitude and longitude values from fetchCoordinates and turns the reply into
+     * the latitude and longitude values from getWeather and turns the reply into
      * a WeatherData entity.
      *
      * @param lat latitude of city
      * @param lon longitude of city
      */
-    private WeatherData fetchWeather(double lat, double lon) {
+    public WeatherData fetchWeatherByCoordinates(double lat, double lon) {
         Request weatherRequest = new Request.Builder()
                 .url(weatherCall[0] + lat + weatherCall[1] + lon + weatherCall[2] +
                         API_KEY + weatherCall[3])
