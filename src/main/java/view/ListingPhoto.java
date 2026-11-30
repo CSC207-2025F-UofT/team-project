@@ -20,7 +20,29 @@ final class ListingPhoto {
     private static final String REFERENCE_LABEL = "TheCatAPI reference";
     private static final String RESOURCE_PREFIX = "classpath:";
 
+    private static final int CACHE_SIZE = 300;
+    /** Photos already cut to a box, so filtering or coming back to the gallery does not decode them again. */
+    private static final java.util.Map<String, ImageIcon> FILLED_CACHE =
+            new java.util.LinkedHashMap<>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(java.util.Map.Entry<String, ImageIcon> eldest) {
+                    return size() > CACHE_SIZE;
+                }
+            };
+
     private ListingPhoto() {
+    }
+
+    private static ImageIcon cached(String key) {
+        synchronized (FILLED_CACHE) {
+            return FILLED_CACHE.get(key);
+        }
+    }
+
+    private static void remember(String key, ImageIcon icon) {
+        synchronized (FILLED_CACHE) {
+            FILLED_CACHE.put(key, icon);
+        }
     }
 
     static Path saveReference(byte[] photo) throws IOException {
@@ -94,6 +116,12 @@ final class ListingPhoto {
         if (path.isBlank()) {
             return;
         }
+        final String cacheKey = path + "|" + width + "x" + height;
+        final ImageIcon ready = fill ? cached(cacheKey) : null;
+        if (ready != null) {
+            showIcon(label, path, ready);
+            return;
+        }
         new SwingWorker<ImageIcon, Void>() {
             @Override
             protected ImageIcon doInBackground() throws IOException {
@@ -102,7 +130,9 @@ final class ListingPhoto {
                     return null;
                 }
                 if (fill) {
-                    return new ImageIcon(fillBox(image, width, height));
+                    final ImageIcon filled = new ImageIcon(fillBox(image, width, height));
+                    remember(cacheKey, filled);
+                    return filled;
                 }
                 final double scale = Math.min((double) width / image.getWidth(), (double) height / image.getHeight());
                 final int fittedWidth = Math.max(1, (int) (image.getWidth() * scale));
@@ -119,10 +149,7 @@ final class ListingPhoto {
                 try {
                     final ImageIcon icon = get();
                     if (icon != null) {
-                        final String caption = isReference(path) ? REFERENCE_LABEL : "";
-                        label.setText(caption);
-                        label.setIcon(icon);
-                        label.getAccessibleContext().setAccessibleDescription(caption);
+                        showIcon(label, path, icon);
                     }
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
@@ -131,5 +158,12 @@ final class ListingPhoto {
                 }
             }
         }.execute();
+    }
+
+    private static void showIcon(JLabel label, String path, ImageIcon icon) {
+        final String caption = isReference(path) ? REFERENCE_LABEL : "";
+        label.setText(caption);
+        label.setIcon(icon);
+        label.getAccessibleContext().setAccessibleDescription(caption);
     }
 }

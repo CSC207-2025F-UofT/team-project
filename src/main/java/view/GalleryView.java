@@ -95,6 +95,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         filterScroll.setPreferredSize(new Dimension(filterPanel.getPreferredSize().width
                 + filterScroll.getVerticalScrollBar().getPreferredSize().width, 0));
         filterScroll.setBorder(BorderFactory.createEmptyBorder());
+        ScrollSpeed.apply(filterScroll);
         filterScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         add(filterScroll, BorderLayout.WEST);
 
@@ -102,6 +103,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         final JPanel gridHolder = new JPanel(new BorderLayout());
         gridHolder.add(cardGrid, BorderLayout.NORTH);
         final JScrollPane scrollPane = new JScrollPane(gridHolder);
+        ScrollSpeed.apply(scrollPane);
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         add(scrollPane, BorderLayout.CENTER);
         scrollPane.getViewport().addComponentListener(new ComponentAdapter() {

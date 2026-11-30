@@ -112,6 +112,7 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         content.add(details, BorderLayout.CENTER);
         final javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(content);
         scroll.setBorder(BorderFactory.createEmptyBorder());
+        ScrollSpeed.apply(scroll);
         add(scroll, BorderLayout.CENTER);
     }
 
