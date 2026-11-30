@@ -1,45 +1,50 @@
 package entity;
 
-import java.util.Collections;
-import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.Set;
 
-public final class Gene {
-    private String name;
-    private Set<String> geneNames;
+/**
+ * Represents a user-defined gene of interest,
+ * including its primary name and ortholog names.
+ */
+public class Gene {
 
-    public Gene(String name, Set<String> geneNames) {
-        rename(name);
-        setGeneNames(geneNames);
+    private final String name;
+    private final Set<String> orthologNames;
+
+    public Gene(String name, Set<String> orthologNames) {
+        validateName(name);
+
+        this.name = name.trim();
+        this.orthologNames = new HashSet<>();
+
+        // Automatically include the primary gene name.
+        this.orthologNames.add(this.name);
+
+        if (orthologNames != null) {
+            for (String orthologName : orthologNames) {
+                validateName(orthologName);
+                this.orthologNames.add(orthologName.trim());
+            }
+        }
     }
 
     public String getName() {
         return name;
     }
 
-    public Set<String> getGeneNames() {
-        return geneNames;
+    public Set<String> getOrthologNames() {
+        return new HashSet<>(orthologNames);
     }
 
-    public void rename(String newName) {
-        name = validateName(newName);
+    public boolean containsOrtholog(String orthologName) {
+        return orthologNames.contains(orthologName);
     }
 
-    public void setGeneNames(Set<String> newGeneNames) {
-        if (newGeneNames == null) {
-            throw new IllegalArgumentException("Gene names cannot be null.");
+    private void validateName(String name) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Gene name cannot be empty.");
         }
-        Set<String> copy = new LinkedHashSet<>();
-        for (String alias : newGeneNames) {
-            copy.add(validateName(alias));
-        }
-        geneNames = Collections.unmodifiableSet(copy);
-    }
-
-    private static String validateName(String value) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException("Gene name cannot be blank.");
-        }
-        return value.strip();
     }
 }
