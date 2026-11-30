@@ -93,7 +93,7 @@ class CheckCompatibilityInteractorTest {
         interactor(Map.of("a1", cannotTakeMedication)).execute(new CheckCompatibilityInputData("1", "a1"));
 
         assertEquals(List.of("compat:Miso"), events);
-        assertEquals(4, shown.size());
+        assertEquals(5, shown.size());
         assertTrue(shown.stream().anyMatch(r -> r.getStatus() == RuleResult.Status.CONFLICT
                 && "Medical needs".equals(r.getTrait())));
     }

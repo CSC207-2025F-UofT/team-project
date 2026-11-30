@@ -35,7 +35,7 @@ class CompatibilityEngineTest {
         final List<RuleResult> results = CompatibilityEngine.loadRegisteredRules()
                 .evaluate(pet, new AdopterPreferences(false, false, false, false, false, null));
 
-        assertEquals(4, results.size());
+        assertEquals(5, results.size());
         final long conflicts = results.stream().filter(r -> r.getStatus() == RuleResult.Status.CONFLICT).count();
         assertEquals(2, conflicts);
     }
@@ -45,7 +45,7 @@ class CompatibilityEngineTest {
         final List<RuleResult> results = CompatibilityEngine.loadRegisteredRules()
                 .evaluate(pet, new AdopterPreferences(true, true, true, true, true, null));
 
-        assertEquals(List.of("Children at home", "Other pets at home", "Medical needs", "Kitten care"),
+        assertEquals(List.of("Children at home", "Other pets at home", "Medical needs", "Kitten care", "Quiet home"),
                 results.stream().map(RuleResult::getTrait).toList());
     }
 }

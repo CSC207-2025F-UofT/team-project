@@ -13,6 +13,7 @@ public class AdopterPreferences {
     private final boolean canHandleKitten;
     private final boolean canHandlePregnantAnimal;
     private final Species preferredSpecies;
+    private final boolean hasQuietHome;
 
     /**
      * Creates a set of adopter preferences.
@@ -27,12 +28,31 @@ public class AdopterPreferences {
     public AdopterPreferences(boolean hasChildren, boolean hasOtherPets, boolean canHandleMedicalNeeds,
                               boolean canHandleKitten, boolean canHandlePregnantAnimal,
                               Species preferredSpecies) {
+        this(hasChildren, hasOtherPets, canHandleMedicalNeeds, canHandleKitten, canHandlePregnantAnimal,
+                preferredSpecies, true);
+    }
+
+    /**
+     * Creates a set of adopter preferences that also says whether the home is quiet.
+     *
+     * @param hasChildren whether there are children at home
+     * @param hasOtherPets whether there are other pets at home
+     * @param canHandleMedicalNeeds whether the adopter can care for a pet with medical needs
+     * @param canHandleKitten whether the adopter can take on a kitten
+     * @param canHandlePregnantAnimal whether the adopter can take on a pregnant animal
+     * @param preferredSpecies the species the adopter wants, or null for no preference
+     * @param hasQuietHome whether the home is quiet enough for a shy cat
+     */
+    public AdopterPreferences(boolean hasChildren, boolean hasOtherPets, boolean canHandleMedicalNeeds,
+                              boolean canHandleKitten, boolean canHandlePregnantAnimal,
+                              Species preferredSpecies, boolean hasQuietHome) {
         this.hasChildren = hasChildren;
         this.hasOtherPets = hasOtherPets;
         this.canHandleMedicalNeeds = canHandleMedicalNeeds;
         this.canHandleKitten = canHandleKitten;
         this.canHandlePregnantAnimal = canHandlePregnantAnimal;
         this.preferredSpecies = preferredSpecies;
+        this.hasQuietHome = hasQuietHome;
     }
 
     /**
@@ -89,6 +109,15 @@ public class AdopterPreferences {
         return preferredSpecies;
     }
 
+    /**
+     * Returns whether the home is quiet enough for a shy cat. Preferences made without this answer count as quiet.
+     *
+     * @return true if the home is quiet
+     */
+    public boolean hasQuietHome() {
+        return hasQuietHome;
+    }
+
     @Override
     public boolean equals(Object other) {
         if (this == other) {
@@ -103,12 +132,13 @@ public class AdopterPreferences {
                 && canHandleMedicalNeeds == that.canHandleMedicalNeeds
                 && canHandleKitten == that.canHandleKitten
                 && canHandlePregnantAnimal == that.canHandlePregnantAnimal
-                && preferredSpecies == that.preferredSpecies;
+                && preferredSpecies == that.preferredSpecies
+                && hasQuietHome == that.hasQuietHome;
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(hasChildren, hasOtherPets, canHandleMedicalNeeds, canHandleKitten,
-                canHandlePregnantAnimal, preferredSpecies);
+                canHandlePregnantAnimal, preferredSpecies, hasQuietHome);
     }
 }
