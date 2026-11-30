@@ -12,11 +12,13 @@ public class Main {
                     .addLoggedinView()
                     .addMoodInputView()
                     .addProductivityInputView()
+                    .addViewGraphView()
                     .addSignupUseCase()
                     .addLoginUseCase()
                     .addGetDataUseCase()
                     .addMoodInputUseCase()
                     .addProductivityUseCase()
+                    .addViewGraphUseCase()
                     .build();
 
             application.pack();

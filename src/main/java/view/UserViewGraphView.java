@@ -1,4 +1,5 @@
 package view;
+import ViewManager.ViewManagerModel;
 import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.graphs.GraphData;
 import interface_adapter.view_graph.*;
@@ -21,17 +22,18 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
 
     private JFrame graphFrame = new JFrame();
 
-    private final ViewGraphController viewGraphController;
+    private ViewGraphController viewGraphController;
     private final ViewGraphViewModel viewGraphViewModel;
+    private final ViewManagerModel viewManagerModel;
     private final LoggedinViewModel loggedinViewModel;
 
     JLabel testLabel = new JLabel("to test");
 
-    public UserViewGraphView(ViewGraphViewModel viewGraphViewModel, ViewGraphController viewGraphController,
-                             LoggedinViewModel loggedinViewModel) {
+    public UserViewGraphView(ViewGraphViewModel viewGraphViewModel,
+                             LoggedinViewModel loggedinViewModel, ViewManagerModel viewManagerModel) {
         this.viewGraphViewModel = viewGraphViewModel;
-        this.viewGraphController = viewGraphController;
         this.loggedinViewModel = loggedinViewModel;
+        this.viewManagerModel = viewManagerModel;
 
 
         // set button texts
@@ -163,4 +165,8 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
     }
 
     public void actionPerformed(ActionEvent evt){};
+
+    public void setController(ViewGraphController viewGraphController) {
+        this.viewGraphController = viewGraphController;
+    }
 }

@@ -25,8 +25,7 @@ public class TestView {
 
         ViewGraphOutputBoundry presenter = new ViewGraphPresenter(VMM, ViewGraphVM, loggedinViewModel);
         ViewGraphInputBoundry interactor = new ViewGraphInteractor(dBAccess, presenter);
-        UserViewGraphView u = new UserViewGraphView(ViewGraphVM, new ViewGraphController(interactor),
-                loggedinViewModel);
+//        UserViewGraphView u = new UserViewGraphView(ViewGraphVM, loggedinViewModel);
 
         ViewGraphVM.addListener(u);
 

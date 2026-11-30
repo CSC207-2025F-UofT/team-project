@@ -21,6 +21,9 @@ import interface_adapter.Signup.SignupPresenter;
 import interface_adapter.Signup.SignupViewModel;
 import interface_adapter.add_mood.*;
 import interface_adapter.add_productivity.*;
+import interface_adapter.view_graph.ViewGraphController;
+import interface_adapter.view_graph.ViewGraphPresenter;
+import interface_adapter.view_graph.ViewGraphViewModel;
 import use_case.get_data.get_dataInputBoundary;
 import use_case.get_data.get_dataInteractor;
 import use_case.get_data.get_dataOutputBoundary;
@@ -32,6 +35,10 @@ import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
 import use_case.add_mood.*;
 import use_case.add_productivity.*;
+import use_case.view_graph.ViewGraphInputBoundry;
+import use_case.view_graph.ViewGraphInteractor;
+import use_case.view_graph.ViewGraphOutputBoundry;
+import use_case.view_graph.ViewGraphOutputData;
 import view.LoggedinView;
 import view.LoginView;
 import view.SignupView;
@@ -65,6 +72,9 @@ public class AppBuilder {
     private MoodInputViewModel moodInputViewModel;
     private ProductivityInputView productivityInputView;
     private ProductivityInputViewModel productivityInputViewModel;
+
+    private UserViewGraphView viewGraphView;
+    private ViewGraphViewModel viewGraphViewModel;
 
 
     public AppBuilder() {
@@ -106,6 +116,13 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addViewGraphView() {
+        viewGraphViewModel = new ViewGraphViewModel();
+        viewGraphView = new UserViewGraphView(viewGraphViewModel, loggedinViewModel, viewManagerModel);
+        cardPanel.add(viewGraphView, viewGraphViewModel.VIEW_NAME);
+        return this;
+    }
+
     public AppBuilder addSignupUseCase() {
         final SignupOutputBoundary presenter =
                 new SignupPresenter(viewManagerModel, signupViewModel, loginViewModel);
@@ -143,6 +160,15 @@ public class AppBuilder {
         final AddProductivityInputBoundary interactor = new AddProductivityInteractor(cognitiveDataAccessObject,
                 presenter);
         productivityInputView.setController(new AddProductivityController(interactor));
+        return this;
+    }
+
+    public AppBuilder addViewGraphUseCase() {
+        final ViewGraphOutputBoundry presenter = new ViewGraphPresenter(viewManagerModel,
+                viewGraphViewModel, loggedinViewModel);
+        final ViewGraphInputBoundry interactor = new ViewGraphInteractor(cognitiveDataAccessObject,
+                presenter);
+        viewGraphView.setController(new ViewGraphController(interactor));
         return this;
     }
 
