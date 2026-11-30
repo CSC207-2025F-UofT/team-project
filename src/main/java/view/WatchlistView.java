@@ -91,7 +91,7 @@ public class WatchlistView extends JPanel implements PropertyChangeListener {
         runInBackground(() -> controller.showWatchList(username));
     }
 
-    private final ExecutorService worker = Executors.newSingleThreadExecutor(task ->{
+    private static final ExecutorService worker = Executors.newSingleThreadExecutor(task ->{
         Thread thread = new Thread(task);
         thread.setDaemon(true);
         return thread;
@@ -133,5 +133,9 @@ public class WatchlistView extends JPanel implements PropertyChangeListener {
     public void setGoBackAction(Runnable action){
         backButton.addActionListener(event -> action.run());
         backButton.setVisible(true);
+    }
+
+    public void dispose(){
+        // don't need to stop anything, executor is shared and finishes any requested save
     }
 }
