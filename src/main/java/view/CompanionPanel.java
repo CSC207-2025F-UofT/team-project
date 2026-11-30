@@ -38,6 +38,7 @@ public final class CompanionPanel extends JPanel {
     private static final Color ACCENT = new Color(118, 79, 82);
     private final JPanel card = new RoundedCard();
     private JPanel focusHud;
+    private JPanel musicOverlay;
     private JButton sessionsButton;
     private final JLabel name = new JLabel();
     private final JLabel userLabel = new JLabel();
@@ -162,6 +163,17 @@ public final class CompanionPanel extends JPanel {
         repaint();
     }
 
+    /** Adds a compact music view over the shared room. */
+    public void setMusicOverlay(JPanel music) {
+        if (musicOverlay != null) {
+            remove(musicOverlay);
+        }
+        musicOverlay = music;
+        add(music);
+        revalidate();
+        repaint();
+    }
+
     @Override
     public void doLayout() {
         int margin = Math.max(20, Math.min(42, getWidth() / 28));
@@ -173,6 +185,10 @@ public final class CompanionPanel extends JPanel {
             Dimension size = focusHud.getPreferredSize();
             focusHud.setBounds(getWidth() - margin - size.width, margin, size.width, size.height);
             sessionsButton.setBounds(margin, getHeight() - 52, 150, 32);
+        }
+        if (musicOverlay != null) {
+            int left = margin + cardWidth + 16;
+            musicOverlay.setBounds(left, getHeight() - 100, getWidth() - left - margin, 84);
         }
     }
 
