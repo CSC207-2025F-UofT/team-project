@@ -3,12 +3,14 @@ package data_access;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonDeserializer;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializer;
 import com.google.gson.reflect.TypeToken;
 import entity.Movie;
 import entity.Review;
 import entity.Watchlist;
+import use_case.recommendations.RatedMoviesDataAccessInterface;
 import use_case.stats.StatsDataAccessInterface;
 import use_case.watchlist.WatchlistDataAccessInterface;
 
@@ -17,12 +19,14 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.lang.reflect.Type;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-public class JsonMovieDataAccessObject implements WatchlistDataAccessInterface, StatsDataAccessInterface {
+public class JsonMovieDataAccessObject implements WatchlistDataAccessInterface, StatsDataAccessInterface, RatedMoviesDataAccessInterface {
 
     private final File jsonFile;
     private final Watchlist watchlist;
@@ -63,17 +67,27 @@ public class JsonMovieDataAccessObject implements WatchlistDataAccessInterface, 
                     watchlist.addReview(review);
                 }
             }
-        } catch (IOException e) {
-            throw new RuntimeException("Could not load watchlist data from file: " + jsonFile.getPath(), e);
+        } catch (IOException | JsonParseException e) {
+            // If the file is missing or corrupted, start with an empty watchlist without crashing the application.
         }
     }
 
     private void save() {
         createParentDirectories();
-        try (FileWriter writer = new FileWriter(jsonFile)) {
-            gson.toJson(watchlist.getReviews(), writer);
+        final File tempFile = new File(jsonFile.getAbsolutePath() + ".tmp");
+        try {
+            try (FileWriter writer = new FileWriter(tempFile)) {
+                gson.toJson(watchlist.getReviews(), writer);
+            }
+            Files.move(tempFile.toPath(), jsonFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
-            throw new RuntimeException("Could not save watchlist data to file: " + jsonFile.getPath(), e);
+            // Atomic move failed or not supported; attempt standard replace
+            try {
+                Files.move(tempFile.toPath(), jsonFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException ex) {
+                throw new RuntimeException("Could not save watchlist data to file: " + jsonFile.getPath(), ex);
+            }
         }
     }
 
