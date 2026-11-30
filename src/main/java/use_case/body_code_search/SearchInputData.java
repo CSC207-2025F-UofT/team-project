@@ -2,12 +2,20 @@ package use_case.body_code_search;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Map;
+import java.util.HashMap;
 
 public class SearchInputData {
 
     public enum ComparisonTypes {
         LESS_THAN, GREATER_THAN, NOT_EQUAL, EQUAL
     }
+
+    public static Map<ComparisonTypes, String> ComparisonTypeToString = new HashMap<>(
+            Map.of(ComparisonTypes.LESS_THAN, "<",
+                    ComparisonTypes.GREATER_THAN, ">",
+                    ComparisonTypes.NOT_EQUAL, "<>",
+                    ComparisonTypes.EQUAL, "="));
 
     public record ParameterComparison(float value, ComparisonTypes comparisonType) {
         public ParameterComparison {
