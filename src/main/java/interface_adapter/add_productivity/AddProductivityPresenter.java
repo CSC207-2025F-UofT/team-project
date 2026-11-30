@@ -1,8 +1,9 @@
 package interface_adapter.add_productivity;
 
-import interface_adapter.Loggedin.LoggedinState;
+import ViewManager.ViewManagerModel;
+import interface_adapter.Loggedin.LoggedinViewModel;
 import use_case.add_productivity.*;
-import view.add_productivity_views.ProductivityInputView;
+import view.LoggedinView;
 
 import java.time.LocalDate;
 
@@ -12,9 +13,11 @@ import java.time.LocalDate;
  */
 public class AddProductivityPresenter implements AddProductivityOutputBoundary {
     private final ProductivityInputViewModel viewModel;
+    private final ViewManagerModel viewManagerModel;
 
-    public AddProductivityPresenter(ProductivityInputViewModel viewModel){
+    public AddProductivityPresenter(ProductivityInputViewModel viewModel, ViewManagerModel viewManagerModel){
         this.viewModel = viewModel;
+        this.viewManagerModel = viewManagerModel;
     }
 
     /**
@@ -56,6 +59,8 @@ public class AddProductivityPresenter implements AddProductivityOutputBoundary {
         state.setError("");
         state.setUsername(username);
         viewModel.notifyStateChanged();
+        this.viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
+        this.viewManagerModel.notifyViewChanged();
     }
 
     /**
