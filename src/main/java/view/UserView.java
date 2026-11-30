@@ -6,6 +6,8 @@ import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.logged_in.LoggedInViewModelListener;
 import interface_adapter.logout.LogoutController;
 
+import interface_adapter.saved_queries.SavedQueriesController;
+
 import javax.swing.*;
 import java.awt.*;
 
@@ -20,9 +22,11 @@ public class UserView extends JPanel implements LoggedInViewModelListener {
     private final JLabel username = new JLabel();
     private final JButton logOut = new JButton("Log Out");
     private final JButton back = new JButton("Back");
+    private final JButton savedQueries = new JButton("Saved Queries");
 
     private LogoutController logoutController;
     private ViewSwitchController viewSwitchController;
+    private SavedQueriesController savedQueriesController;
 
     public UserView(LoggedInViewModel loggedInViewModel) {
         this.loggedInViewModel = loggedInViewModel;
@@ -39,9 +43,11 @@ public class UserView extends JPanel implements LoggedInViewModelListener {
         final JPanel buttons = new JPanel();
         buttons.add(back);
         buttons.add(logOut);
+        buttons.add(savedQueries);
 
         logOut.addActionListener(evt -> logoutController.execute());
         back.addActionListener(evt -> viewSwitchController.switchTo(LoggedInViewModel.VIEW_NAME));
+        savedQueries.addActionListener(evt -> savedQueriesController.execute());
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         this.add(title);
@@ -51,6 +57,14 @@ public class UserView extends JPanel implements LoggedInViewModelListener {
 
     public void setLogoutController(LogoutController logoutController) {
         this.logoutController = logoutController;
+    }
+
+    /**
+     * Sets the controller for the saved queries use case.
+     * @param savedQueriesController The controller of the saved queries use case.
+     */
+    public void setSavedQueriesController(SavedQueriesController savedQueriesController) {
+        this.savedQueriesController = savedQueriesController;
     }
 
     public void setViewSwitchController(ViewSwitchController viewSwitchController) {
