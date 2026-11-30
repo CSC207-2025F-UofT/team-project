@@ -1,42 +1,49 @@
 package use_case.add_annotation;
 
 import entity.Annotation;
+import entity.AnnotationPosition;
 
 /**
  * Interactor responsible for adding annotations to documents.
  */
-public final class AddAnnotationInteractor implements AddAnnotationInputBoundary {
+public final class AddAnnotationInteractor
+  implements AddAnnotationInputBoundary {
+  /** Data access used to persist annotations. */
   private final AddAnnotationDataAccessInterface annotationDataAccess;
+  /** Output boundary used to present use-case results. */
   private final AddAnnotationOutputBoundary output;
 
   /**
    * Constructs an annotation interactor.
    *
-   * @param annotationDataAccess the data access object used to save annotations
-   * @param output the presenter used to prepare success or failure views
+  * @param dataAccess the data access object used to save annotations
+  * @param outputBoundary boundary used to present use-case results
    */
   public AddAnnotationInteractor(
-      AddAnnotationDataAccessInterface annotationDataAccess, AddAnnotationOutputBoundary output) {
-    this.annotationDataAccess = annotationDataAccess;
-    this.output = output;
+      final AddAnnotationDataAccessInterface dataAccess,
+      final AddAnnotationOutputBoundary outputBoundary) {
+    this.annotationDataAccess = dataAccess;
+    this.output = outputBoundary;
   }
 
   @Override
-  public void addAnnotation(AddAnnotationInputData inputData) {
+  public void addAnnotation(final AddAnnotationInputData inputData) {
     try {
       Annotation annotation =
           new Annotation(
               inputData.getDocumentId(),
               inputData.getPage(),
-              inputData.getX(),
-              inputData.getY(),
-              inputData.getWidth(),
-              inputData.getHeight(),
+              new AnnotationPosition(
+                  inputData.getX(),
+                  inputData.getY(),
+                  inputData.getWidth(),
+                  inputData.getHeight()),
               inputData.getLatex(),
               inputData.getKind(),
               inputData.getRefersTo());
       annotationDataAccess.save(annotation);
-      output.prepareSuccessView(new AddAnnotationOutputData(annotation.getId()));
+        output.prepareSuccessView(
+          new AddAnnotationOutputData(annotation.getId()));
     } catch (RuntimeException exception) {
       output.prepareFailView(exception.getMessage());
     }
