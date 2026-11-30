@@ -151,7 +151,7 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         panel.setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
-        for (JComponent c : new JComponent[] {progressBar, questionArea, optionsPanel, buttonPanel}) {
+        for (JComponent c : new JComponent[] {progressBar, questionArea, optionsPanel, lastQuestionLabel, buttonPanel}) {
             c.setAlignmentX(Component.LEFT_ALIGNMENT);
             panel.add(c);
             panel.add(Box.createVerticalStrut(PADDING / 2));
