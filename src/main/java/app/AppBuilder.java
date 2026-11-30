@@ -471,6 +471,12 @@ public final class AppBuilder {
                 new BreedLookupInteractor(breedDataAccess));
         final ManagePetView view = new ManagePetView(controller, viewModel);
         controller.refresh();
+        // Reload both lists whenever the screen opens, so a pet adopted or returned elsewhere shows its new status.
+        viewManagerModel.addListener(() -> {
+            if (ManagePetViewModel.VIEW_NAME.equals(viewManagerModel.getActiveView())) {
+                controller.refresh();
+            }
+        });
         return view;
     }
 
