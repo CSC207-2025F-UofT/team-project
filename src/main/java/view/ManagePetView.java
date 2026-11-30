@@ -2,6 +2,7 @@ package view;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.util.List;
 import java.util.Locale;
@@ -29,6 +30,10 @@ import interface_adapter.manage_pet.PetViewData;
  */
 public final class ManagePetView extends JPanel {
     private static final Color ERROR_COLOR = new Color(150, 28, 28);
+    private static final String ADOPTED = "ADOPTED";
+    private static final Color ADOPTED_ROW = new Color(255, 205, 205);
+    private static final Color ADOPTED_TEXT = new Color(150, 0, 0);
+    private static final Color ADOPTED_SELECTED_ROW = new Color(190, 30, 30);
 
     private final ManagePetController controller;
     private final ManagePetViewModel viewModel;
@@ -143,12 +148,21 @@ public final class ManagePetView extends JPanel {
         final DefaultListCellRenderer renderer = new DefaultListCellRenderer();
         final ListCellRenderer<Object> petRenderer = (display, value, index, selected, hasFocus) -> {
             Object label = value;
+            boolean adopted = false;
             if (value instanceof PetViewData) {
                 final PetViewData pet = (PetViewData) value;
                 final String suffix = showStatus ? pet.getStatus() : pet.getSpecies();
                 label = pet.getName() + " (" + readable(suffix) + ")";
+                adopted = showStatus && ADOPTED.equalsIgnoreCase(pet.getStatus());
             }
-            return renderer.getListCellRendererComponent(display, label, index, selected, hasFocus);
+            final Component cell =
+                    renderer.getListCellRendererComponent(display, label, index, selected, hasFocus);
+            if (adopted) {
+                // Adopted pets stay listed but stand out as a red row, darker when selected.
+                cell.setBackground(selected ? ADOPTED_SELECTED_ROW : ADOPTED_ROW);
+                cell.setForeground(selected ? Color.WHITE : ADOPTED_TEXT);
+            }
+            return cell;
         };
         list.setCellRenderer(petRenderer);
         return list;
