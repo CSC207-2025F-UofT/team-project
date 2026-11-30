@@ -1,6 +1,6 @@
 # Static Companion — implementation and presentation notes
 
-The artwork, default name, stages, thresholds and dialogue are temporary values for team review. The demo is standalone. The real focus completion notification has not yet been connected.
+The artwork, stages, thresholds and dialogue are temporary values for team review. When there is no save, the companion name defaults to Lumi; an existing saved name is restored. The demo is standalone. The real focus completion notification has not yet been connected.
 
 ## Classes
 
@@ -32,7 +32,7 @@ SRP is visible in the separation of file storage and business rules. DIP is visi
 - Rename to Alice and reject empty or whitespace names, preserving Alice. This prevents invalid changes damaging the previous state.
 - Select the last available line at progress 0, 3 and 6. This checks the unlock thresholds and that interaction does not increase progress.
 - Notify the same ID twice, reload, and notify it again. Progress remains one and name and ID survive restart, preventing duplicate rewards.
-- Load without a file to check the first-start default.
+- Load without a file to check that the first-start name is Lumi. The restart test checks that an existing saved name is preserved.
 - Load a corrupt file and check that it is unchanged. This prevents silent overwrite.
 - Simulate a failed save for rename and reward. The previous in-memory snapshot remains active.
 - Queue repeated and distinct IDs with a rename, then close the controller. The saved state retains both distinct IDs and the name, and duplicate feedback appears on the EDT. A separate queued failure test checks that the displayed progress and state remain unchanged.
@@ -56,7 +56,7 @@ A should call `CompanionController.completedSession(session.getId())` once the t
 
 ## 60–90 second English presentation
 
-Our Static Companion gives the student a simple character in the study window. The student can change its name and press Interact to see a locally stored line. The available lines depend on companion progress. We currently use temporary stages at zero, three and six points.
+Our Static Companion gives the student a simple character in the study window. Its default name is Lumi on first launch, and a saved companion name is restored. The student can change its name and press Interact to see a locally stored line. The available lines depend on companion progress. We currently use temporary stages at zero, three and six points.
 
 The focus module will notify our controller when a real focus session finishes, passing the session's unique ID. The companion service checks whether it has processed that ID. For a new ID, it creates a new state containing both the additional point and the ID, and saves that state before showing encouragement. If the same notification arrives again, even after a restart, it does not award another point.
 

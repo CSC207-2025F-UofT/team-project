@@ -21,9 +21,9 @@ public final class CompanionController implements AutoCloseable {
         worker.execute(() -> {
             try {
                 service.rename(name);
-                presenter.present(service, "Name saved.");
+                presenter.present(service, "Companion name saved.");
             } catch (IllegalArgumentException | IOException e) {
-                presenter.present(service, "Could not save name: " + e.getMessage());
+                presenter.present(service, "Could not save companion name: " + e.getMessage());
             }
         });
     }

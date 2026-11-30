@@ -62,7 +62,7 @@ class CompanionTest {
     }
 
     @Test void noFileStartsNormally() throws Exception {
-        assertEquals("Companion", service().getState().getName());
+        assertEquals("Lumi", service().getState().getName());
         assertFalse(Files.exists(dir.resolve("state")));
     }
 
@@ -81,7 +81,7 @@ class CompanionTest {
         CompanionService service = new CompanionService(storage, bound -> 0);
         assertThrows(IOException.class, () -> service.rename("Alice"));
         assertThrows(IOException.class, () -> service.completedSession("id"));
-        assertEquals("Companion", service.getState().getName());
+        assertEquals("Lumi", service.getState().getName());
         assertEquals(0, service.getState().getProgress());
         assertTrue(service.getState().getProcessedIds().isEmpty());
     }

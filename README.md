@@ -30,7 +30,7 @@ I can set a duration and start, pause, resume, or reset the timer. The applicati
 
 As a student, I want to name and interact with a companion and see my companion progress as I complete focus sessions.
 
-- The application will show a static character image inside its window. I can set or change the character's name. The application will reject a name consisting entirely of whitespace or an empty name.
+- The application will show a static character image inside its window. The default companion name is Lumi when no save exists. I can set or change the companion's name, and a saved name is restored. The application will reject a name consisting entirely of whitespace or an empty name.
 - The interaction button will show a locally stored, prewritten line. The application will display my companion progress and unlock more prewritten lines when I reach the required thresholds. Thresholds, stage names, and line content are still to be decided.
 - Each valid completed focus session will add one point to companion progress and show an encouraging message. A session can earn credit only once, including after the application reopens. Reloading past sessions, clicking the interaction button, completing a task, or pausing, resuming, cancelling, or resetting a session will never add a point.
 - The application will save and restore the character's name and companion progress.

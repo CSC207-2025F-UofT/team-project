@@ -22,7 +22,7 @@ public final class Companion {
     }
 
     public static Companion initial() {
-        return new Companion("Companion", 0, Collections.emptySet());
+        return new Companion("Lumi", 0, Collections.emptySet());
     }
 
     public String getName() { return name; }
@@ -31,7 +31,7 @@ public final class Companion {
 
     public Companion renamed(String newName) {
         if (newName == null || newName.isBlank()) {
-            throw new IllegalArgumentException("Name cannot be blank");
+            throw new IllegalArgumentException("Companion name cannot be blank");
         }
         return new Companion(newName.trim(), progress, processedIds);
     }

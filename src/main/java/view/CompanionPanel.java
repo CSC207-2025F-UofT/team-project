@@ -43,7 +43,7 @@ public final class CompanionPanel extends JPanel {
     private final JTextField nameInput = new JTextField(14);
     private final JProgressBar progressBar = new JProgressBar(0, 6);
     private final JPanel editPanel = new JPanel(new BorderLayout(8, 0));
-    private final JButton editButton = new JButton("Edit name");
+    private final JButton editButton = new JButton("Edit companion name");
     private final Image character;
     private Image sceneBackground;
     private CompanionController controller;
@@ -58,7 +58,7 @@ public final class CompanionPanel extends JPanel {
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
 
-        JLabel heading = label("YOUR STUDY COMPANION", 12, Font.BOLD, MUTED);
+        JLabel heading = label("COMPANION NAME", 12, Font.BOLD, MUTED);
         heading.setAlignmentX(LEFT_ALIGNMENT);
         card.add(heading);
         card.add(Box.createVerticalStrut(15));
@@ -122,9 +122,10 @@ public final class CompanionPanel extends JPanel {
         editPanel.setOpaque(false);
         editPanel.setAlignmentX(LEFT_ALIGNMENT);
         editPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-        JButton rename = new JButton("Save name");
+        JButton rename = new JButton("Save companion name");
         rename.addActionListener(event -> controller.rename(nameInput.getText()));
         nameInput.addActionListener(event -> controller.rename(nameInput.getText()));
+        nameInput.getAccessibleContext().setAccessibleName("Companion name");
         editPanel.add(nameInput, BorderLayout.CENTER);
         editPanel.add(rename, BorderLayout.EAST);
         editPanel.setVisible(false);
