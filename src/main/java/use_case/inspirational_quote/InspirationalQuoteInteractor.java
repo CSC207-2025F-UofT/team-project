@@ -1,7 +1,7 @@
 package use_case.inspirational_quote;
 
 
-import entities.Game.InspirationalQuote;
+import entities.InspirationalQuote;
 import data_access.InspirationalQuoteDataAcessInterface;
 
 public class InspirationalQuoteInteractor implements InspirationalQuoteInputBoundary {

@@ -1,8 +1,6 @@
 package data_access;
 
-import entities.Game.InspirationalQuote;
-
-import java.io.IOException;
+import entities.InspirationalQuote;
 
 public interface InspirationalQuoteDataAcessInterface {
     InspirationalQuote getRandomQuote();

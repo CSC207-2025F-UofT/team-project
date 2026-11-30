@@ -2,7 +2,7 @@ package data_access;
 
 import java.io.IOException;
 
-import entities.Game.InspirationalQuote;
+import entities.InspirationalQuote;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;

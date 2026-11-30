@@ -1,4 +1,4 @@
-package entities.Game;
+package entities;
 
 public class InspirationalQuote {
     private String quote;
