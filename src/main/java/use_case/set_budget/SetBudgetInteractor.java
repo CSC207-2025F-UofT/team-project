@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 
 import entity.Budget;
 import entity.Wallet;
+import use_case.validation.MoneyInputValidator;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -58,10 +59,9 @@ public class SetBudgetInteractor implements SetBudgetInputBoundary {
         BigDecimal dailyLimit;
 
         try {
-            dailyLimit = new BigDecimal(limitText.trim());
-        } catch (NumberFormatException exception) {
-            presenter.prepareFailView(
-                    "Daily limit must be a valid number.");
+            dailyLimit = MoneyInputValidator.parsePositive(limitText, "Daily budget");
+        } catch (IllegalArgumentException exception) {
+            presenter.prepareFailView(exception.getMessage());
             return;
         }
 
@@ -80,10 +80,9 @@ public class SetBudgetInteractor implements SetBudgetInputBoundary {
             BigDecimal startingBalance;
 
             try {
-                startingBalance = new BigDecimal(balanceText.trim());
-            } catch (NumberFormatException exception) {
-                presenter.prepareFailView(
-                        "Starting balance must be a valid number.");
+                startingBalance = MoneyInputValidator.parseNonNegative(balanceText, "Starting balance");
+            } catch (IllegalArgumentException exception) {
+                presenter.prepareFailView(exception.getMessage());
                 return;
             }
 
