@@ -134,7 +134,7 @@ so that the next person using the same computer cannot see or change my account.
 3. The system shows each trait as a match or a conflict, with a short explanation (for example, "Needs daily medication: you said you cannot take this on").
 
 **Extensions:**
-- 2a. The adopter has not saved preferences yet: the system asks for them once (children at home, other pets, willingness to care for a pet with medical needs, a kitten or a pregnant cat), saves them, and continues at step 2.
+- 2a. The adopter has not saved preferences yet: the system asks for them once (children at home, other pets, willingness to care for a pet with medical needs, willingness to take on a kitten, and whether the home is quiet), saves them, and continues at step 2 with the same pet.
 
 ### Use Case 5: Submit an Application (Xiangyu Zhou)
 **Primary actor:** Adopter  
@@ -244,11 +244,12 @@ housingType, petExperience, householdMembers, contactInfo, note
 status: PENDING, INTERVIEW, APPROVED, or REJECTED
 adminNote, submittedAt
 ### AdopterPreferences
-hasChildren, 
-hasOtherPets, 
-canHandleMedicalNeeds, 
-canHandleKitten&Pregnancy,
-preferredSpecies
+hasChildren,
+hasOtherPets,
+canHandleMedicalNeeds,
+canHandleKitten,
+hasQuietHome (a shy cat needs a quiet home),
+canHandlePregnantAnimal and preferredSpecies (kept in the entity for the user file; the My profile page does not ask for them)
 
 ---
 ## API Usage
