@@ -53,7 +53,7 @@ public class EphemerisData {
 
     /**
      * Gets the relative location of the observed object.
-     * @return The relative location of the observed object as a
+     * @return The relative location of the observed object as a pair of relative azimuth and altitude angles.
      */
     public List<Float> getObservedObjectLocation() {
         return List.of(this.azimuth, this.altitude);
