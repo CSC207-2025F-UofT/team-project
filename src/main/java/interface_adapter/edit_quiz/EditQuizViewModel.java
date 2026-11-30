@@ -19,6 +19,8 @@ public class EditQuizViewModel {
     private List<String> questionTexts = List.of();
     private List<List<String>> optionTexts = List.of();
     private List<List<List<Integer>>> weights = List.of();
+    private int minOptions;
+    private int maxOptions;
     private boolean canUndo;
     private boolean unsavedChanges;
 
@@ -71,6 +73,22 @@ public class EditQuizViewModel {
 
     public void setWeights(List<List<List<Integer>>> weights) {
         this.weights = weights;
+    }
+
+    public int getMinOptions() {
+        return minOptions;
+    }
+
+    public void setMinOptions(int minOptions) {
+        this.minOptions = minOptions;
+    }
+
+    public int getMaxOptions() {
+        return maxOptions;
+    }
+
+    public void setMaxOptions(int maxOptions) {
+        this.maxOptions = maxOptions;
     }
 
     public boolean canUndo() {

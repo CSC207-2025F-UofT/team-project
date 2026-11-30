@@ -35,9 +35,9 @@ public class QuizDraft {
         current = new Quiz(current.getTitle(), questions);
     }
 
-    public void addQuestion(Question question) {
+    public void insertQuestion(int index, Question question) {
         List<Question> questions = new ArrayList<>(current.getQuestions());
-        questions.add(question);
+        questions.add(index, question);
         current = new Quiz(current.getTitle(), questions);
     }
 

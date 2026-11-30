@@ -24,8 +24,8 @@ public class EditQuizController {
         interactor.updateQuestion(new EditQuizInputData(questionIndex, questionText, optionTexts, weights));
     }
 
-    public void addQuestion() {
-        interactor.addQuestion();
+    public void addQuestionAfter(int questionIndex) {
+        interactor.addQuestionAfter(questionIndex);
     }
 
     public void removeQuestion(int questionIndex) {

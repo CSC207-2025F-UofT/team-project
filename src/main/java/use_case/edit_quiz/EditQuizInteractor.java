@@ -52,9 +52,10 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
     }
 
     @Override
-    public void addQuestion() {
+    public void addQuestionAfter(int questionIndex) {
+        checkQuestionIndex(questionIndex);
         history.push(draft.snapshot());
-        draft.addQuestion(new Question("New question", List.of(
+        draft.insertQuestion(questionIndex + 1, new Question("New question", List.of(
                 new AnswerOption("Option 1", Map.of()),
                 new AnswerOption("Option 2", Map.of()))));
         unsavedChanges = true;
@@ -93,7 +94,7 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
     }
 
     /**
-     * Checks the Edit quiz screen: a real question, at least 2 options,
+     * Checks the Edit quiz screen: a real question, 2 to 8 options,
      * one row of weights per option, a weight for every library, and no negative weights.
      *
      * @throws IllegalArgumentException if the input breaks one of these rules
@@ -102,8 +103,9 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
         checkQuestionIndex(input.getQuestionIndex());
         List<String> optionTexts = input.getOptionTexts();
         List<List<Integer>> weights = input.getWeights();
-        if (optionTexts.size() < 2) {
-            throw new IllegalArgumentException("A question needs at least 2 options.");
+        if (optionTexts.size() < Question.MIN_OPTIONS || optionTexts.size() > Question.MAX_OPTIONS) {
+            throw new IllegalArgumentException("A question needs"
+                    + Question.MIN_OPTIONS + " to " + Question.MAX_OPTIONS + " options.");
         }
         if (weights.size() != optionTexts.size()) {
             throw new IllegalArgumentException("Every option needs a row of weights.");
@@ -191,6 +193,6 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
         }
 
         return new EditQuizOutputData(quiz.getTitle(), libraryNames, questionTexts,
-                optionTexts, weights, history.canUndo(), unsavedChanges);
+                optionTexts, weights, Question.MIN_OPTIONS, Question.MAX_OPTIONS, history.canUndo(), unsavedChanges);
     }
 }

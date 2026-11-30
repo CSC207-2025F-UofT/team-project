@@ -129,6 +129,8 @@ public class EditQuizInteractorTest {
         assertEquals(List.of(0, 0, 3, 0, 0, 0), output.getWeights().get(1).get(2));
         assertFalse(output.canUndo());
         assertFalse(output.hasUnsavedChanges());
+        assertEquals(Question.MIN_OPTIONS, output.getMinOptions());
+        assertEquals(Question.MAX_OPTIONS, output.getMaxOptions());
     }
 
     /** A valid update changes the draft, can be undone, and is not saved yet. */
@@ -173,6 +175,26 @@ public class EditQuizInteractorTest {
         assertDraftUnchanged();
     }
 
+    @Test
+    void testUpdateQuestionNineOptionsThrows() {
+        List<String> texts = List.of("1", "2", "3", "4", "5", "6", "7", "8", "9");
+        List<List<Integer>> rows = texts.stream().map(t -> weights(0, 0)).toList();
+
+        assertThrows(IllegalArgumentException.class, () -> interactor.updateQuestion(
+                new EditQuizInputData(0, "Q1", texts, rows)));
+        assertDraftUnchanged();
+    }
+
+    @Test
+    void testUpdateQuestionEightOptionsWorks() {
+        List<String> texts = List.of("1", "2", "3", "4", "5", "6", "7", "8");
+        List<List<Integer>> rows = texts.stream().map(t -> weights(0, 0)).toList();
+
+        interactor.updateQuestion(new EditQuizInputData(0, "Q1", texts, rows));
+
+        assertEquals(8, presenter.editor.getOptionTexts().get(0).size());
+    }
+
     /** Empty text. */
     @Test
     void testUpdateQuestionEmptyTextFails() {
@@ -215,16 +237,30 @@ public class EditQuizInteractorTest {
         assertDraftUnchanged();
     }
 
-    /** Adding puts a blank question with two options and no points at the end. */
+    /** Adding puts a blank question with two options and no points. */
     @Test
-    void testAddQuestionAddsBlankQuestionAtEnd() {
-        interactor.addQuestion();
+    void testAddQuestionAfterFirstPutsBlankQuestionSecond() {
+        interactor.addQuestionAfter(0);
 
         EditQuizOutputData output = presenter.editor;
-        assertEquals(List.of("Q1", "Q2", "New question"), output.getQuestionTexts());
-        assertEquals(List.of("Option 1", "Option 2"), output.getOptionTexts().get(2));
-        assertEquals(weights(0, 0), output.getWeights().get(2).get(0));
+        assertEquals(List.of("Q1", "New question", "Q2"), output.getQuestionTexts());
+        assertEquals(List.of("Option 1", "Option 2"), output.getOptionTexts().get(1));
+        assertEquals(weights(0, 0), output.getWeights().get(1).get(0));
         assertTrue(output.canUndo());
+        assertTrue(output.hasUnsavedChanges());
+    }
+
+    @Test
+    void testAddQuestionAfterLastPutsItAtEnd() {
+        interactor.addQuestionAfter(1);
+
+        assertEquals(List.of("Q1", "Q2", "New question"), presenter.editor.getQuestionTexts());
+    }
+
+    @Test
+    void testAddQuestionAfterIndexOutOfRangeThrows() {
+        assertThrows(IllegalArgumentException.class, () -> interactor.addQuestionAfter(2));
+        assertDraftUnchanged();
     }
 
     /** Removing a question takes it out of the draft and can be undone. */
@@ -258,7 +294,7 @@ public class EditQuizInteractorTest {
     @Test
     void testUndoGoesBackOneChangeAtATime() {
         interactor.updateQuestion(validUpdate());
-        interactor.addQuestion();
+        interactor.addQuestionAfter(0);
 
         interactor.undo();
         assertEquals(List.of("Q1 edited", "Q2"), presenter.editor.getQuestionTexts());

@@ -77,12 +77,19 @@ public class QuizDraftTest {
         assertEquals("Test quiz", draft.snapshot().getTitle());
     }
 
-    /** A new question goes at the end. */
+    /** Inserting at the beginning, in the middle and at the end. */
     @Test
-    void testAddQuestionAddsAtEnd() {
-        draft.addQuestion(question("Q4"));
+    void testInsertQuestionBeginningMiddleEnd() {
+        draft.insertQuestion(0, question("New"));
+        assertEquals(List.of("New", "Q1", "Q2", "Q3"), texts(draft.snapshot()));
 
-        assertEquals(List.of("Q1", "Q2", "Q3", "Q4"), texts(draft.snapshot()));
+        draft.restore(original);
+        draft.insertQuestion(2, question("New"));
+        assertEquals(List.of("Q1", "Q2", "New", "Q3"), texts(draft.snapshot()));
+
+        draft.restore(original);
+        draft.insertQuestion(3, question("New"));
+        assertEquals(List.of("Q1", "Q2", "Q3", "New"), texts(draft.snapshot()));
     }
 
     /** Removing. */

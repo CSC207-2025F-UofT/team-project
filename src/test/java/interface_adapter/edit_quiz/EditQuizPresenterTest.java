@@ -26,7 +26,7 @@ public class EditQuizPresenterTest {
                 List.of(questionText),
                 List.of(List.of("A", "B")),
                 List.of(List.of(List.of(2, 0), List.of(0, 1))),
-                canUndo, canUndo);
+                2, 8, canUndo, canUndo);
     }
 
     @BeforeEach
@@ -50,6 +50,8 @@ public class EditQuizPresenterTest {
         assertEquals(List.of(0, 1), viewModel.getWeights().get(0).get(1));
         assertTrue(viewModel.canUndo());
         assertTrue(viewModel.hasUnsavedChanges());
+        assertEquals(2, viewModel.getMinOptions());
+        assertEquals(8, viewModel.getMaxOptions());
         assertNull(viewModel.getMessage());
         assertNull(viewModel.getError());
         assertEquals(List.of("state"), events);

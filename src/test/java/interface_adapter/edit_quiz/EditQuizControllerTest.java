@@ -33,8 +33,8 @@ public class EditQuizControllerTest {
         }
 
         @Override
-        public void addQuestion() {
-            calls.add("add");
+        public void addQuestionAfter(int questionIndex) {
+            calls.add("add after " + questionIndex);
         }
 
         @Override
@@ -74,11 +74,11 @@ public class EditQuizControllerTest {
     @Test
     void testOtherActionsCallTheUseCase() {
         controller.loadQuiz();
-        controller.addQuestion();
+        controller.addQuestionAfter(2);
         controller.removeQuestion(3);
         controller.undo();
         controller.save();
 
-        assertEquals(List.of("load", "add", "remove 3", "undo", "save"), interactor.calls);
+        assertEquals(List.of("load", "add after 2", "remove 3", "undo", "save"), interactor.calls);
     }
 }
