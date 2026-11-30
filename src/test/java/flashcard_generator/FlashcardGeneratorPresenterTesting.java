@@ -11,16 +11,16 @@ import org.junit.Test;
 import use_case.flashcard_generator.FlashcardGeneratorOutputData;
 import view.ViewNames;
 
-import javax.swing.text.View;
 import java.util.ArrayList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@SuppressWarnings("ALL")
 public class FlashcardGeneratorPresenterTesting {
 
   /**
-   * Tests to make sure presenter correctly updates Viewmodel when
+   * Tests to make sure presenter correctly updates VieModel when
    * flashcards are generated
    */
   @Test
@@ -76,6 +76,6 @@ public class FlashcardGeneratorPresenterTesting {
 
     presenter.prepareFailView("Incorrect format, please see tutorial");
 
-    assertEquals(viewModel.getState().getMessage(), "Incorrect format, please see tutorial");
+    assertEquals("Incorrect format, please see tutorial", viewModel.getState().getMessage());
   }
 }

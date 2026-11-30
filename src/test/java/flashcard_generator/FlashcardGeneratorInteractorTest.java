@@ -2,9 +2,7 @@ package flashcard_generator;
 
 
 import data_access.FlashcardDataAccessInterface;
-import entities.Card;
 import entities.Deck;
-import interface_adapters.flashcard_generator.FlashcardGeneratorPresenter;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -14,6 +12,7 @@ import use_case.flashcard_generator.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@SuppressWarnings("ExtractMethodRecommender")
 public class FlashcardGeneratorInteractorTest {
 
     /**

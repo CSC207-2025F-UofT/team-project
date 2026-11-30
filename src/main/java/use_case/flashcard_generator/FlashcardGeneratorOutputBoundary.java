@@ -2,7 +2,7 @@ package use_case.flashcard_generator;
 
 public interface FlashcardGeneratorOutputBoundary {
 
-    public void prepareFailView(String errorMessage);
-    public void prepareSuccessView(FlashcardGeneratorOutputData output);
+    void prepareFailView(String errorMessage);
+    void prepareSuccessView(FlashcardGeneratorOutputData output);
     }
 

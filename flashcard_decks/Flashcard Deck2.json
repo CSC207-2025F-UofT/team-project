@@ -1,0 +1,13 @@
+{
+  "title": "Flashcard Deck2",
+  "cards": [
+    {
+      "question": "What course are you taking?",
+      "answer": "CSC207"
+    },
+    {
+      "question": "What does CA stand for?",
+      "answer": "Clean Architecture"
+    }
+  ]
+}

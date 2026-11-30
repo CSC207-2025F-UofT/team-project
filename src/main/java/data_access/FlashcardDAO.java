@@ -1,9 +1,6 @@
 package data_access;
 
 import com.google.gson.*;
-import entities.Deck;
-
-import java.io.File;
 
 import entities.Card;
 import entities.Deck;
@@ -81,8 +78,7 @@ public class FlashcardDAO implements FlashcardDataAccessInterface {
                 cards.add(card);
 
             }
-            Deck deck = new Deck(title, cards);
-            return deck;
+          return new Deck(title, cards);
 
         } catch (IOException e) {
             throw new IllegalStateException("Could not read file", e);

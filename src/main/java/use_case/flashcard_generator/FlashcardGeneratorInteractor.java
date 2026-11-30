@@ -31,7 +31,7 @@ public class FlashcardGeneratorInteractor implements FlashcardGeneratorInputBoun
     @Override
     public void execute(FlashcardGeneratorInputData data) {
         List<FlashcardGeneratorInputData.TextPiece> formattedTextPieces = combineTextPieces(data);
-        if (formattedTextPieces == null || formattedTextPieces.isEmpty()) { // No text is entered
+        if (formattedTextPieces.isEmpty()) { // No text is entered
             presenter.prepareFailView("You have to enter at least one question and answer");
             return;
 
@@ -69,7 +69,6 @@ public class FlashcardGeneratorInteractor implements FlashcardGeneratorInputBoun
 
     /**
      * Combines all the questions and answers into condensed TextPieces
-     * @param data
      * @return the list of formatted TextPieces
      */
     private List<FlashcardGeneratorInputData.TextPiece> combineTextPieces(FlashcardGeneratorInputData data) {

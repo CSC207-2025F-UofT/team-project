@@ -1,7 +1,5 @@
 package use_case.flashcard_generator;
 
-import entities.Deck;
-
 /**
  * OutputData for flashcard generator use case.
  */
