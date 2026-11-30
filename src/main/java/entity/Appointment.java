@@ -1,6 +1,8 @@
 package entity;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class Appointment {
     private final int appointmentID;
@@ -25,35 +27,28 @@ public class Appointment {
         this.visitReason = visitReason;
     }
 
-    public int getAppointmentID() {
-        return appointmentID;
+    public String getTitle(){
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm");
+        String startMinutes = this.startTime.format(formatter);
+        String endMinutes = this.endTime.format(formatter);
+        return startMinutes + "-" + endMinutes;
     }
 
-    public String getPatientID() {
-        return patientID;
+    public String getDetail(){
+        DateTimeFormatter formatter1 = DateTimeFormatter.ofPattern("HH:mm");
+        DateTimeFormatter formatter2 = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+        String startMinutes = this.startTime.format(formatter1);
+        String endMinutes = this.endTime.format(formatter1);
+        String date = this.startTime.format(formatter2);
+        return "<html>Patient: " + this.patientName + "<br>" +
+                "Patient's Phone Number: " + this.patientPhoneNumber + "<br>" +
+                "Date: " + date + "<br>" +
+                "Start Time: " + startMinutes + "<br>" +
+                "End Time: " + endMinutes + "<br>" +
+                "Visit Reason: " + this.visitReason + "</html>";
     }
 
-    public String getPatientName() {
-        return patientName;
-    }
-
-    public User getDoctor() {
-        return doctor;
-    }
-
-    public LocalDateTime getStartTime() {
-        return startTime;
-    }
-
-    public LocalDateTime getEndTime() {
-        return endTime;
-    }
-
-    public String getPatientPhoneNumber() {
-        return patientPhoneNumber;
-    }
-
-    public String getVisitReason() {
-        return visitReason;
+    public LocalDate getDate(){
+        return this.startTime.toLocalDate();
     }
 }
