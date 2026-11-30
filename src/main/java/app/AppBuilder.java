@@ -128,7 +128,7 @@ public class AppBuilder {
      */
     public AppBuilder addFSView() {
         flashcardStudyingViewModel = new FlashcardStudyingViewModel();
-        flashcardStudyingView = new FlashcardStudyingView(flashcardStudyingViewModel);
+        flashcardStudyingView = new FlashcardStudyingView(viewManagerModel, flashcardStudyingViewModel, homeViewModel);
         cardPanel.add(flashcardStudyingView, ViewNames.STUDY_FLASHCARDS);
         return this;
     }
@@ -262,7 +262,7 @@ public class AppBuilder {
         // Initialize presenter and DAO
         final FlashcardGeneratorOutputBoundary presenter = new FlashcardGeneratorPresenter(
                 flashcardGeneratorViewModel
-                ,viewManagerModel,
+                ,viewManagerModel, navigationBarViewModel,
                 flashcardStudyingViewModel);
 
         FlashcardDataAccessInterface DAO = new FlashcardDAO();
