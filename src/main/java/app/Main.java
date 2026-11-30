@@ -37,10 +37,12 @@ public class Main {
         SwingUtilities.invokeLater(() -> {
             final Path dataDirectory = dataDirectory(System.getenv("PAWPORTAL_DATA_DIR"));
             try {
-                final JFrame frame = AppBuilder.forDataDirectory(dataDirectory, Path.of("."), DEFAULT_INVITE_CODE).build();
+                final JFrame frame = AppBuilder.forDataDirectory(dataDirectory, Path.of("."),
+                        DEFAULT_INVITE_CODE).build();
                 frame.setVisible(true);
             } catch (IOException | IllegalStateException exception) {
-                JOptionPane.showMessageDialog(null, "Could not open PawPortal data in " + dataDirectory + ".",
+                JOptionPane.showMessageDialog(null, "Could not open PawPortal data in " +
+                                dataDirectory + ".",
                         "PawPortal", JOptionPane.ERROR_MESSAGE);
             }
         });
