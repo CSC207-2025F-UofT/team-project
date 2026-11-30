@@ -19,17 +19,23 @@ public class WatchlistView extends JPanel implements PropertyChangeListener {
 
     private final DefaultListModel<String> listModel = new DefaultListModel<>();
     private final JList<String> stockList = new JList<>(listModel);
-    private final JTextField stockWatcherField = new JTextField(8);
+    private final StockSearchPanel stockWatcherField;
     private final JTextArea changesArea = new JTextArea(6, 25);
     private final JLabel messageLabel = new JLabel(" ");
 
     private final JButton backButton = new JButton("Back");
     private final JButton explorerButton = new JButton("Open Stock Explorer");
 
-    public WatchlistView(WatchListController controller, WatchListViewModel viewModel, String userName){
+    public WatchlistView(
+            WatchListController controller,
+            WatchListViewModel viewModel,
+            String userName,
+            StockSearchPanel stockSearchPanel) {
         this.controller = controller;
         this.viewModel = viewModel;
         this.username = userName;
+
+        this.stockWatcherField = stockSearchPanel;
 
         viewModel.addPropertyChangeListener(this);
         setLayout(new BorderLayout(5, 5));
@@ -92,6 +98,12 @@ public class WatchlistView extends JPanel implements PropertyChangeListener {
 
         refreshButton.addActionListener(event -> loadInBackground(() -> controller.getChanges(username)));
         loadInBackground(() -> controller.showWatchList(username));
+    }
+
+    public void showSearchError(String message) {
+        if (!disposed) {
+            messageLabel.setText(message);
+        }
     }
 
     private void runInBackground(Runnable task) {

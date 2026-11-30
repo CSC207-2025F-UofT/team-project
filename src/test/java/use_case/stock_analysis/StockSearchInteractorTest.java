@@ -95,8 +95,15 @@ class StockSearchInteractorTest {
     }
 
     @Test
-    void emptyInputTest() {
+    void emptyInputReturnsAllStocksTest() {
         FakeDataAccess dao = new FakeDataAccess();
+
+        dao.results = List.of(
+                new StockSearchResult("AAPL", "Apple Inc."),
+                new StockSearchResult("MSFT", "Microsoft Corporation"),
+                new StockSearchResult("AMD", "Advanced Micro Devices")
+        );
+
         FakePresenter presenter = new FakePresenter();
 
         StockSearchInteractor interactor =
@@ -104,6 +111,28 @@ class StockSearchInteractorTest {
 
         interactor.execute(
                 new StockSearchInputData(""));
+
+        assertEquals("", dao.receivedKeywords);
+        assertNotNull(presenter.outputData);
+        assertNull(presenter.errorMessage);
+
+        assertEquals(3,
+                presenter.outputData.getResults().size());
+
+        assertEquals("AAPL",
+                presenter.outputData.getResults()
+                        .get(0).getSymbol());
+    }
+
+    @Test
+    void nullInputTest() {
+        FakeDataAccess dao = new FakeDataAccess();
+        FakePresenter presenter = new FakePresenter();
+
+        StockSearchInteractor interactor =
+                new StockSearchInteractor(dao, presenter);
+
+        interactor.execute(null);
 
         assertNotNull(presenter.errorMessage);
         assertNull(presenter.outputData);

@@ -28,6 +28,8 @@ public class StockAnalysisView extends JPanel
     private final JLabel statusLabel;
     private final JTextArea resultArea;
     private final StockPriceChartPanel chartPanel;
+    private final JButton retryButton = new JButton("Retry");
+    private Runnable retryAction;
 
     public StockAnalysisView(
             StockAnalysisController controller,
@@ -54,10 +56,27 @@ public class StockAnalysisView extends JPanel
         resultArea.setFont(
                 new Font(Font.MONOSPACED, Font.PLAIN, 14));
 
+        retryButton.setVisible(false);
+        retryButton.setEnabled(false);
+
+        retryButton.addActionListener(event -> {
+            if (retryAction != null && retryButton.isEnabled()) {
+                setDirectoryLoading(true);
+                retryAction.run();
+            }
+        });
+
+        JPanel statusPanel = new JPanel(
+                new BorderLayout(10, 0));
+
+        statusPanel.add(statusLabel, BorderLayout.CENTER);
+        statusPanel.add(retryButton, BorderLayout.EAST);
+
         JPanel topPanel = new JPanel(
                 new BorderLayout(0, 10));
+
         topPanel.add(searchPanel, BorderLayout.NORTH);
-        topPanel.add(statusLabel, BorderLayout.SOUTH);
+        topPanel.add(statusPanel, BorderLayout.SOUTH);
 
         add(topPanel, BorderLayout.NORTH);
         chartPanel = new StockPriceChartPanel();
@@ -74,6 +93,34 @@ public class StockAnalysisView extends JPanel
         add(splitPane, BorderLayout.CENTER);
 
         viewModel.addPropertyChangeListener(this);
+    }
+
+    public void setRetryAction(Runnable retryAction) {
+        this.retryAction = Objects.requireNonNull(retryAction);
+    }
+
+    public void setDirectoryLoading(boolean loading) {
+        searchPanel.setLoading(loading);
+
+        retryButton.setVisible(false);
+        retryButton.setEnabled(false);
+
+        if (loading) {
+            statusLabel.setText("Loading stock directory...");
+        }
+        else {
+            statusLabel.setText("Enter a stock symbol.");
+        }
+    }
+
+    public void showDirectoryError() {
+        searchPanel.setLoading(true);
+
+        statusLabel.setText(
+                "Stock directory unavailable. Please try again.");
+
+        retryButton.setVisible(true);
+        retryButton.setEnabled(retryAction != null);
     }
 
 
