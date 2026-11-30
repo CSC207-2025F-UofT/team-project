@@ -2,7 +2,6 @@ package data_access;
 
 import com.opencsv.CSVReader;
 import com.opencsv.CSVReaderBuilder;
-import com.opencsv.CSVWriter;
 import com.opencsv.exceptions.CsvException;
 import entity.QuestStatus;
 import entity.UserQuest;
@@ -12,13 +11,13 @@ import use_case.complete_quest.CompleteQuestUserQuestDataAccessInterface;
 import use_case.view_dashboard.ViewDashboardUserQuestDataAccessInterface;
 
 import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -26,7 +25,8 @@ import java.util.List;
  * timestamps) to a CSV file, so it is still there after the app restarts.
  *
  * Reads the file once when created and keeps the rows in memory; every save
- * rewrites the whole file. That is plenty fast for one person's quests.
+ * rewrites the whole file safely (see SafeCsvWriter). That is plenty fast for
+ * one person's quests.
  *
  * File columns: username, questId, status, startedAt, completedAt, cancelledAt.
  * Times are ISO dates like 2026-11-29T11:30; a blank cell means "not yet".
@@ -102,13 +102,13 @@ public class FileUserQuestDataAccessObject implements
     }
 
     private void writeAll() throws IOException {
-        try (CSVWriter writer = new CSVWriter(new FileWriter(csvFile.toFile(), false))) {
-            writer.writeNext(HEADER);
-            for (UserQuest uq : rows.getAllUserQuests()) {
-                writer.writeNext(new String[] {uq.getUsername(), uq.getQuestId(), uq.getStatus().name(),
-                    uq.getStartedAt().toString(), textOrBlank(uq.getCompletedAt()), textOrBlank(uq.getCancelledAt())});
-            }
+        List<String[]> lines = new ArrayList<>();
+        lines.add(HEADER);
+        for (UserQuest uq : rows.getAllUserQuests()) {
+            lines.add(new String[] {uq.getUsername(), uq.getQuestId(), uq.getStatus().name(),
+                uq.getStartedAt().toString(), textOrBlank(uq.getCompletedAt()), textOrBlank(uq.getCancelledAt())});
         }
+        SafeCsvWriter.writeAll(csvFile, lines);
     }
 
     private static LocalDateTime parseOrNull(String text) {

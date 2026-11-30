@@ -51,12 +51,24 @@ class FileStarredQuestDataAccessObjectTest {
     }
 
     @Test
-    void savingFailsIfFileBecomesUnwritable() throws IOException {
+    void failedSaveLeavesLastGoodSaveIntact() throws IOException {
         Path file = folder.resolve("starred-quests.csv");
         FileStarredQuestDataAccessObject dao = new FileStarredQuestDataAccessObject(file);
-        Files.delete(file);
-        Files.createDirectory(file);
+        dao.setStarred("daniel", "1", true);
+        String lastGoodSave = Files.readString(file);
+        // Block the temporary file, so the next save fails partway, like a crash mid-save.
+        Files.createDirectory(folder.resolve("starred-quests.csv.tmp"));
 
-        assertThrows(UncheckedIOException.class, () -> dao.setStarred("daniel", "1", true));
+        assertThrows(UncheckedIOException.class, () -> dao.setStarred("daniel", "2", true));
+        assertEquals(lastGoodSave, Files.readString(file));
+        assertTrue(new FileStarredQuestDataAccessObject(file).isStarred("daniel", "1"));
+    }
+
+    @Test
+    void saveLeavesNoTemporaryFileBehind() throws IOException {
+        Path file = folder.resolve("starred-quests.csv");
+        FileStarredQuestDataAccessObject dao = new FileStarredQuestDataAccessObject(file);
+        dao.setStarred("daniel", "1", true);
+        assertFalse(Files.exists(folder.resolve("starred-quests.csv.tmp")));
     }
 }

@@ -83,13 +83,25 @@ class FileUserQuestDataAccessObjectTest {
     }
 
     @Test
-    void savingFailsIfFileBecomesUnwritable() throws IOException {
+    void failedSaveLeavesLastGoodSaveIntact() throws IOException {
         Path file = folder.resolve("user-quests.csv");
         FileUserQuestDataAccessObject dao = new FileUserQuestDataAccessObject(file);
-        Files.delete(file);
-        Files.createDirectory(file);   // a folder where the file should be: writing must fail
+        dao.saveUserQuest(new UserQuest("daniel", "1", T));
+        String lastGoodSave = Files.readString(file);
+        // Block the temporary file, so the next save fails partway, like a crash mid-save.
+        Files.createDirectory(folder.resolve("user-quests.csv.tmp"));
 
-        assertThrows(UncheckedIOException.class, () -> dao.saveUserQuest(new UserQuest("daniel", "1", T)));
+        assertThrows(UncheckedIOException.class, () -> dao.saveUserQuest(new UserQuest("daniel", "2", T)));
+        assertEquals(lastGoodSave, Files.readString(file));
+        assertNotNull(new FileUserQuestDataAccessObject(file).getUserQuest("daniel", "1"));
+    }
+
+    @Test
+    void saveLeavesNoTemporaryFileBehind() throws IOException {
+        Path file = folder.resolve("user-quests.csv");
+        FileUserQuestDataAccessObject dao = new FileUserQuestDataAccessObject(file);
+        dao.saveUserQuest(new UserQuest("daniel", "1", T));
+        assertFalse(Files.exists(folder.resolve("user-quests.csv.tmp")));
     }
 
     @Test

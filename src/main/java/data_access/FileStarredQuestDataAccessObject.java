@@ -2,17 +2,17 @@ package data_access;
 
 import com.opencsv.CSVReader;
 import com.opencsv.CSVReaderBuilder;
-import com.opencsv.CSVWriter;
 import com.opencsv.exceptions.CsvException;
 import use_case.star_quest.StarQuestDataAccessInterface;
 
 import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -87,11 +87,11 @@ public class FileStarredQuestDataAccessObject implements StarQuestDataAccessInte
     }
 
     private void writeAll() throws IOException {
-        try (CSVWriter writer = new CSVWriter(new FileWriter(csvFile.toFile(), false))) {
-            writer.writeNext(HEADER);
-            for (String star : stars) {
-                writer.writeNext(star.split("::", 2));
-            }
+        List<String[]> lines = new ArrayList<>();
+        lines.add(HEADER);
+        for (String star : stars) {
+            lines.add(star.split("::", 2));
         }
+        SafeCsvWriter.writeAll(csvFile, lines);
     }
 }
