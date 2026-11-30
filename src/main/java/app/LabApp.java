@@ -14,11 +14,13 @@ import adapter.controller.SpawnItemController;
 import adapter.controller.SubmitQuizController;
 import adapter.controller.TransferContentsController;
 import adapter.controller.UndoController;
+import adapter.controller.UseItemController;
 import adapter.presenter.AnswerCheckpointPresenter;
 import adapter.presenter.CheckQuizPresenter;
 import adapter.presenter.LoadDashboardPresenter;
 import adapter.presenter.MoveItemPresenter;
 import adapter.presenter.TransferContentsPresenter;
+import adapter.presenter.UseItemPresenter;
 import adapter.presenter.NavigateStepPresenter;
 import adapter.presenter.ResetModulePresenter;
 import adapter.presenter.SaveNotebookPresenter;
@@ -56,6 +58,7 @@ import usecase.checkquiz.CheckQuizInteractor;
 import usecase.loaddashboard.LoadDashboardInteractor;
 import usecase.moveitem.MoveItemInteractor;
 import usecase.transfercontents.TransferContentsInteractor;
+import usecase.useitem.UseItemInteractor;
 import usecase.navigatestep.NavigateStepInteractor;
 import usecase.resetmodule.ResetModuleInteractor;
 import usecase.savenotebook.SaveNotebookInteractor;
@@ -119,6 +122,8 @@ public class LabApp {
     TransferContentsController transferContentsController = new TransferContentsController(
         new TransferContentsInteractor(dataAccess, new TransferContentsPresenter(labViewModel),
             new ChemistryEngine(List.of(new AcidBaseRule()))));
+    UseItemController useItemController = new UseItemController(
+        new UseItemInteractor(dataAccess, new UseItemPresenter(labViewModel)));
     UndoController undoController = new UndoController(
         new UndoInteractor(dataAccess, new UndoPresenter(labViewModel)));
     ResetModuleController resetModuleController = new ResetModuleController(
@@ -153,6 +158,7 @@ public class LabApp {
           moveItemController, checkpointView);
       labView.setOnUndo(undoController::execute);
       labView.setTransferContents(transferContentsController);
+      labView.setUseItem(useItemController);
       DashboardView dashboard = new DashboardView(dashboardViewModel, loadDashboardController,
           saveNotebookController, resetModuleController, quizView, compoundSearchView, page -> {
             frame.setContentPane(page);
