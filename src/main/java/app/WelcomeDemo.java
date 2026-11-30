@@ -62,7 +62,8 @@ public class WelcomeDemo {
             final PlayerFactory playerFactory = new PlayerFactory();
             final PlayerDataAccessObject playerDAO = new PlayerDataAccessObject("players.csv", playerFactory);
             final CityDataAccessInterface cityData = new JSONCityDataAccessObject(
-                    "data/answer_cities.json", "data/guessable_cities.json");
+                    "src/main/resources/data/answer_cities.json",
+                    "src/main/resources/data/guessable_cities.json");
             final GameDataAccessObject gameDAO = new GameDataAccessObject(cityData);
 
             String token = System.getenv("MAPBOX_ACCESS_TOKEN");
