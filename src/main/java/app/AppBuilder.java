@@ -10,6 +10,8 @@ import ViewManager.ViewManager;
 import ViewManager.ViewManagerModel;
 import data_access.*;
 import interface_adapter.AttentionTest.*;
+import data_access.SupabaseCognitiveDataAccessObject;
+import data_access.SupabaseUserDataAccessObject;
 import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.Loggedin.get_dataController;
 import interface_adapter.Loggedin.get_dataPresenter;
@@ -20,9 +22,14 @@ import interface_adapter.MemoryTest.*;
 import interface_adapter.Signup.SignupController;
 import interface_adapter.Signup.SignupPresenter;
 import interface_adapter.Signup.SignupViewModel;
+import interface_adapter.add_mood.AddMoodPresenter;
+import interface_adapter.add_mood.AddMoodController;
+import interface_adapter.add_mood.MoodInputViewModel;
+import interface_adapter.add_productivity.AddProductivityController;
 import interface_adapter.TestSelection.TestSelectionController;
 import interface_adapter.TestSelection.TestSelectionPresenter;
 import interface_adapter.TestSelection.TestSelectionViewModel;
+import interface_adapter.add_productivity.ProductivityInputViewModel;
 import use_case.AttentionTest.AttentionTestInputBoundary;
 import use_case.AttentionTest.AttentionTestInteractor;
 import use_case.AttentionTest.AttentionTestOutputBoundary;
@@ -41,6 +48,11 @@ import use_case.login.LoginOutputBoundary;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
+import use_case.add_mood.*;
+import use_case.add_productivity.*;
+import view.LoggedinView;
+import view.LoginView;
+import view.SignupView;
 import view.*;
 
 /**
@@ -69,6 +81,12 @@ public class AppBuilder {
     private LoginViewModel loginViewModel;
     private LoggedinView loggedinView;
     private LoggedinViewModel loggedinViewModel;
+
+    private MoodInputView moodInputView;
+    private MoodInputViewModel moodInputViewModel;
+    private ProductivityInputView productivityInputView;
+    private ProductivityInputViewModel productivityInputViewModel;
+
 
     // cognitive tests views, view models
 
@@ -102,8 +120,22 @@ public class AppBuilder {
 
     public AppBuilder addLoggedinView() {
         loggedinViewModel = new LoggedinViewModel();
-        loggedinView = new LoggedinView(loggedinViewModel);
+        loggedinView = new LoggedinView(loggedinViewModel, viewManagerModel);
         cardPanel.add(loggedinView, LoggedinViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addMoodInputView() {
+        moodInputViewModel = new MoodInputViewModel();
+        moodInputView = new MoodInputView(moodInputViewModel, loggedinViewModel, viewManagerModel);
+        cardPanel.add(moodInputView, MoodInputViewModel.VIEW_NAME);
+        return this;
+    }
+    public AppBuilder addProductivityInputView() {
+        productivityInputViewModel = new ProductivityInputViewModel();
+        productivityInputView = new ProductivityInputView(productivityInputViewModel, loggedinViewModel,
+                viewManagerModel);
+        cardPanel.add(productivityInputView, ProductivityInputViewModel.VIEW_NAME);
         return this;
     }
 
@@ -127,6 +159,23 @@ public class AppBuilder {
         final get_dataOutputBoundary presenter = new get_dataPresenter(loggedinViewModel);
         final get_dataInputBoundary interactor = new get_dataInteractor(cognitiveDataAccessObject, presenter);
         loggedinView.setGetDataController(new get_dataController(interactor));
+        return this;
+    }
+
+    public AppBuilder addMoodInputUseCase() {
+//        final AddMoodOutputBoundary presenter =
+//                new AddMoodPresenter(moodInputViewModel, viewManagerModel);
+//        final AddMoodInputBoundary interactor = new AddMoodInteractor(cognitiveDataAccessObject, presenter);
+//        moodInputView.setController(new AddMoodController(interactor));
+        return this;
+    }
+
+    public AppBuilder addProductivityUseCase(){
+//        final AddProductivityOutputBoundary presenter =
+//                new AddProductivityPresenter(productivityInputViewModel, viewManagerModel);
+//        final AddProductivityInputBoundary interactor = new AddProductivityInteractor(cognitiveDataAccessObject,
+//                presenter);
+//        productivityInputView.setController(new AddProductivityController(interactor));
         return this;
     }
 
