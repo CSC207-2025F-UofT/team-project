@@ -1,6 +1,7 @@
 package audio;
 
 import javax.sound.sampled.Clip;
+import javax.sound.sampled.FloatControl;
 
 import java.net.URL;
 import java.io.IOException;
@@ -11,6 +12,8 @@ import javax.sound.sampled.UnsupportedAudioFileException;
 
 public class WavPlayer {
   private Clip clip;
+  private int volume = 100;
+  private boolean volumeSet;
 
   public WavPlayer(Clip clip) {
     this.clip = clip;
@@ -39,6 +42,9 @@ public class WavPlayer {
 
     clip.close();
     clip = nextClip;
+    if (volumeSet) {
+      applyVolume();
+    }
     play();
   }
 
@@ -49,6 +55,31 @@ public class WavPlayer {
 
   public boolean isAtEnd() {
     return clip.getFramePosition() >= clip.getFrameLength();
+  }
+
+  /** Applies a percentage to the active clip and remembers it for the next track. */
+  public boolean setVolume(int percent) {
+    if (percent < 0 || percent > 100) {
+      throw new IllegalArgumentException("Volume must be between 0 and 100");
+    }
+    volume = percent;
+    volumeSet = true;
+    return applyVolume();
+  }
+
+  private boolean applyVolume() {
+    if (!clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
+      return false;
+    }
+    FloatControl gain = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
+    float decibels = volume == 0 ? gain.getMinimum()
+        : (float) (20.0 * Math.log10(volume / 100.0));
+    gain.setValue(Math.max(gain.getMinimum(), Math.min(gain.getMaximum(), decibels)));
+    return true;
+  }
+
+  public void close() {
+    clip.close();
   }
 
   // stop() 会保留当前播放位置，供 Resume 接着播放。

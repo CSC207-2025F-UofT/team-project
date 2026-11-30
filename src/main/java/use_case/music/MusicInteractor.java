@@ -41,7 +41,7 @@ public class MusicInteractor implements MusicInputBoundary {
       case REFRESH: break;
       default: throw new IllegalArgumentException("Unknown action");
     }
-    presenter.present(new MusicOutputData(tracks, selected, player.isPlaying(), message));
+    presenter.present(new MusicOutputData(tracks, selected, tracks.indexOf(loaded), player.isPlaying(), message));
   }
 
   private void load() {

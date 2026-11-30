@@ -30,10 +30,10 @@ I can set a duration and start, pause, resume, or reset the timer. The applicati
 
 As a student, I want to interact with Luna and see my companion progress as I complete focus sessions.
 
-- The application will show a static character named Luna. I can set and change my own name as a local single-user preference. The application will reject an empty or whitespace-only user name and restore a saved user name when reopened.
+- The static study companion has the fixed name Luna, which cannot be changed. I can set and change my own display name as a local single-user preference. The application will reject an empty or whitespace-only user name and restore a saved user name when reopened.
 - The interaction button will show a locally stored, prewritten line, using my name when available and a generic line otherwise. The application will display my companion progress and unlock more prewritten lines when I reach the required thresholds. Thresholds, stage names, and line content are still to be decided.
-- Each valid completed focus session will add one point to companion progress and show an encouraging message. A session can earn credit only once, including after the application reopens. Reloading past sessions, clicking the interaction button, completing a task, or pausing, resuming, cancelling, or resetting a session will never add a point.
-- The application will save and restore my name and companion progress.
+- When a new, valid focus session has completed and been saved, its first confirmation adds one point to companion progress and shows an encouraging message. A session can earn credit only once, including after the application reopens. Reloading past sessions, clicking the interaction button, completing a task, or pausing, resuming, cancelling, or resetting a session will never add a point.
+- The application will save and restore my display name, companion progress, and processed session IDs.
 
 ### 4. Local WAV Music Player
 
@@ -43,7 +43,7 @@ As a student, I want to play built-in music and add compatible local WAV files t
 
 The first version will let me select a track, play it, pause it, and resume it. It will save and restore imported file paths and the selected track. Imported tracks will stay in their original locations. The application will show an error when a file is missing, unsupported, or cannot be played.
 
-**Current prototype.** The standalone music demo loads one built-in WAV track and accepts compatible local WAV files in the same playlist. It supports selecting tracks, playback, pausing, resuming, and moving to the previous or next track. It saves and restores imported file paths and the selected track, and displays basic errors for failed imports and playback. Integrating the player into the main application window is still planned.
+**Current prototype.** The standalone music demo loads one built-in WAV track and accepts compatible local WAV files in the same playlist. It supports selecting tracks, playback, pausing, resuming, and moving to the previous or next track. It saves and restores imported file paths and the selected track, and displays basic errors for failed imports and playback. The shared study-room window now includes a compact music dock using the existing music module.
 
 ### 5. Weather-Based Scenery
 
@@ -60,12 +60,13 @@ Each member is responsible for their module's user interface, application logic,
 | Team Member | Area | Responsibilities |
 | --- | --- | --- |
 | [Member A] | Task Management and Focus Timer | Task editing and completion, timer controls, completed-session tracking, and notifying the companion module when a session completes |
-| Yizhen He | Static Companion | Luna’s image, local user name, interaction, prewritten lines, companion progress, and responses to completed focus sessions |
+| Yizhen He | Static Companion | Luna’s image, local user display name, interaction, prewritten lines, companion progress, responses to completed focus sessions, and shared-window assembly |
 | Junwei Xu | Local WAV Music Player | Built-in and imported tracks, unified playlist, playback controls, persistence, and error handling |
 | [Member D] | Weather-Based Scenery | City selection, weather retrieval and display, background mapping, persistence, and fallback handling |
 
 ## Feature Integration
 
+- The shared study-room window displays Luna, a circular focus timer HUD, and a compact music dock. Member C owns music playback logic, and Member D owns weather background selection.
 - The focus module determines whether a session has completed and notifies the companion module. The companion module awards progress once per valid completed session and displays the encouragement.
 - The weather module owns the room background and updates it based on the selected city's weather.
 - Music can keep playing while the user works with the other features.
@@ -75,7 +76,7 @@ Each member is responsible for their module's user interface, application logic,
 Each module will use an appropriate local file format to save and restore its data when the application reopens.
 
 - Tasks and their completion status, plus completed focus-session records.
-- The user's name and companion progress. Restoring completed-session records will not award progress again.
+- The user's display name, companion progress, and processed focus-session IDs. Restoring completed-session records will not award progress again.
 - Imported WAV file paths and the selected track.
 - The selected city.
 

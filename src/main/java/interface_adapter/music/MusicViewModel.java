@@ -7,6 +7,7 @@ import java.util.List;
 public class MusicViewModel {
   private List<String> tracks = new ArrayList<>();
   private int selectedIndex;
+  private int loadedIndex;
   private boolean playing;
   private String message = "";
   private Runnable listener;
@@ -16,8 +17,14 @@ public class MusicViewModel {
   }
 
   public void update(List<String> tracks, int selectedIndex, boolean playing, String message) {
+    update(tracks, selectedIndex, selectedIndex, playing, message);
+  }
+
+  public void update(List<String> tracks, int selectedIndex, int loadedIndex,
+                     boolean playing, String message) {
     this.tracks = new ArrayList<>(tracks);
     this.selectedIndex = selectedIndex;
+    this.loadedIndex = loadedIndex;
     this.playing = playing;
     this.message = message;
     if (listener != null) {
@@ -27,6 +34,7 @@ public class MusicViewModel {
 
   public List<String> getTracks() { return new ArrayList<>(tracks); }
   public int getSelectedIndex() { return selectedIndex; }
+  public int getLoadedIndex() { return loadedIndex; }
   public boolean isPlaying() { return playing; }
   public String getMessage() { return message; }
 }
