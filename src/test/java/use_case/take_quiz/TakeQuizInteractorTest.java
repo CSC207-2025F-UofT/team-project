@@ -13,6 +13,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class TakeQuizInteractorTest {
     private RecordingPresenter presenter;
@@ -36,7 +37,6 @@ public class TakeQuizInteractorTest {
     private static class RecordingPresenter implements TakeQuizOutputBoundary {
         private TakeQuizQuestionOutputData question;
         private TakeQuizResultOutputData result;
-        private String error;
 
         @Override
         public void prepareQuestionView(TakeQuizQuestionOutputData outputData) {
@@ -46,11 +46,6 @@ public class TakeQuizInteractorTest {
         @Override
         public void prepareResultView(TakeQuizResultOutputData outputData) {
             result = outputData;
-        }
-
-        @Override
-        public void prepareFailView(String errorMessage) {
-            error = errorMessage;
         }
     }
 
@@ -120,26 +115,21 @@ public class TakeQuizInteractorTest {
 
     // ---- invalid input: error ----
     @Test
-    void testExecuteNoOptionChosenFails() {
-        execute(List.of(-1));
-
-        assertEquals("Please choose one of the options for question 1.", presenter.error);
+    void testExecuteNegativeOptionThrows() {
+        assertThrows(IllegalArgumentException.class, () -> execute(List.of(-1)));
         assertNull(presenter.question);
     }
 
     @Test
-    void testExecuteOptionJustOutOfRangeFails() {
-        execute(List.of(0, 3));
-
-        assertEquals("Please choose one of the options for question 2.", presenter.error);
+    void testExecuteOptionJustOutOfRangeThrows() {
+        assertThrows(IllegalArgumentException.class, () -> execute(List.of(0, 3)));
         assertNull(presenter.result);
     }
 
     @Test
-    void testExecuteTooManyAnswersFails() {
-        execute(List.of(0, 0, 0));
-
-        assertEquals("There are more answers than questions.", presenter.error);
+    void testExecuteTooManyAnswersThrows() {
+        assertThrows(IllegalArgumentException.class, () -> execute(List.of(0, 0, 0)));
+        assertNull(presenter.result);
     }
 
     @Test
