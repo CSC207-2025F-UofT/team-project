@@ -197,6 +197,11 @@ see it's analysis. In the same window they will have an option to add the stock 
 The second button will allow the user to search up two different stocks and see their relevant comparison. The third button will allow the user to view their watch list and see the current status of the stocks on the list. The fourth button will take the user to a screen where 
 they can use fake money to simulate buying stocks and view their portfolio performance. On all screens there will be a back button available for if the user wants to go back to the initial screen with the four buttons. 
 
+#### Code style checks
+
+Run `mvn verify` to run the test suite and Checkstyle over production and test
+Java sources. The Checkstyle rules are in `config/checkstyle/checkstyle.xml`.
+
 Notes 
 
 [Any additional project information.] 
