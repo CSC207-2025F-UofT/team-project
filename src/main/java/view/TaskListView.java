@@ -6,24 +6,26 @@ import interface_adapter.edit_task.EditTaskViewModel;
 import interface_adapter.create_task.CreateTaskController;
 import interface_adapter.create_task.CreateTaskViewModel;
 import use_case.create_task.CreateTaskOutputData;
+import use_case.delete_task.DeleteTaskOutputData;
 import use_case.edit_task.EditTaskOutputData;
 
 import javax.swing.*;
 import java.awt.*;
 import java.util.List;
 
-// TODO: Connect task editing to the main window. When the user selects a task and clicks Edit,
-//  call EditTaskView.open(...). After a successful save, refresh both lists using their respective
-//  sorting and filtering rules. For example, a task marked 100% complete should disappear from the
-//  incomplete-task list. Once this flow works, remove the temporary TaskListView.
+// TODO: Connect task editing and deletion to the main window. Reuse EditTaskView.open(...)
+//  and DeleteTaskView.confirmAndDelete(...), passing the selected task and the signed-in user's ID.
+//  After successful edits or deletion, refresh both lists with their sorting and filtering rules.
+//  Once the main window supplies these flows, remove this temporary TaskListView.
 
 /**
- * This is a temporary task list for exercising the Edit Task use case while the main view is in development.
+ * This is a temporary task list for exercising the Edit and Delete Task use cases.
  *
  * <p>The main view can reuse the selection listener and the Edit Task button handler below.
  * Enable editing when the user selects a task, then pass that task and the signed-in user's ID
  * to {@code EditTaskView.open(...)}. A successful save returns the updated task so the main
  * view can refresh its list. Cancelling returns an empty result and preserves the original row.
+ * Deletion uses the reusable DeleteTaskView and removes the row only upon successful deletion.
  *
  * <p>Once the main view provides this flow, remove this panel and its sample-list wiring
  * from {@code AppBuilder}.
@@ -31,7 +33,7 @@ import java.util.List;
 public class TaskListView extends JPanel {
     public TaskListView(int currentUserId, List<EditTaskOutputData> tasks,
                         EditTaskController editController, EditTaskViewModel editViewModel, CreateTaskController createController,
-                        CreateTaskViewModel createViewModel) {
+                        CreateTaskViewModel createViewModel, DeleteTaskView deleteTaskView) {
 
         super(new BorderLayout(6, 6));
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
@@ -52,8 +54,14 @@ public class TaskListView extends JPanel {
         );
 
         JButton edit = new JButton("Edit Task");
+        JButton delete = new JButton("Delete Task");
         edit.setEnabled(false);
-        list.addListSelectionListener(event -> edit.setEnabled(!list.isSelectionEmpty()));
+        delete.setEnabled(false);
+        list.addListSelectionListener(event -> {
+            boolean selected = !list.isSelectionEmpty();
+            edit.setEnabled(selected);
+            delete.setEnabled(selected);
+        });
         edit.addActionListener(event -> {
             int index = list.getSelectedIndex();
             if (index >= 0) {
@@ -61,10 +69,32 @@ public class TaskListView extends JPanel {
                         .ifPresent(saved -> model.set(index, saved));
             }
         });
+        delete.addActionListener(event -> {
+            EditTaskOutputData selected = list.getSelectedValue();
+            if (selected != null) {
+                deleteTaskView.confirmAndDelete(this, currentUserId, selected.getUniqueTaskId(),
+                        selected.getTitle(), deleted -> removeDeletedRow(model, deleted));
+            }
+        });
+
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.TRAILING));
         actions.add(edit);
+        actions.add(delete);
         actions.add(create);
         add(actions, BorderLayout.SOUTH);
+    }
+
+    /** Removes the exact deleted task without relying on a possibly changed selection index. */
+    private static void removeDeletedRow(DefaultListModel<EditTaskOutputData> model,
+                                         DeleteTaskOutputData deleted) {
+        for (int i = 0; i < model.size(); i++) {
+            EditTaskOutputData row = model.get(i);
+            if (row.getUniqueTaskId() == deleted.getUniqueTaskId()
+                    && row.getUniqueUserId() == deleted.getUniqueUserId()) {
+                model.remove(i);
+                return;
+            }
+        }
     }
 
     /**

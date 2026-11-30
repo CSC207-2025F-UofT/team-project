@@ -6,6 +6,9 @@ import entity.DifficultyLevel;
 import entity.StudentTask;
 import entity.StudentTaskFactory;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.delete_task.DeleteTaskController;
+import interface_adapter.delete_task.DeleteTaskPresenter;
+import interface_adapter.delete_task.DeleteTaskViewModel;
 import interface_adapter.create_task.CreateTaskController;
 import interface_adapter.create_task.CreateTaskPresenter;
 import interface_adapter.create_task.CreateTaskViewModel;
@@ -13,6 +16,7 @@ import interface_adapter.edit_task.EditTaskController;
 import interface_adapter.edit_task.EditTaskPresenter;
 import interface_adapter.edit_task.EditTaskViewModel;
 import interface_adapter.welcome.WelcomeViewModel;
+import use_case.delete_task.DeleteTaskInteractor;
 import interface_adapter.monitoring.MonitoringController;
 import interface_adapter.monitoring.MonitoringPresenter;
 import interface_adapter.monitoring.MonitoringViewModel;
@@ -21,6 +25,7 @@ import use_case.edit_task.EditTaskInteractor;
 import use_case.edit_task.EditTaskOutputData;
 import use_case.monitoring.HolidayService;
 import use_case.monitoring.MonitoringInteractor;
+import view.DeleteTaskView;
 import view.TaskListView;
 import view.ViewManager;
 import view.WelcomeView;
@@ -76,6 +81,14 @@ public class AppBuilder {
         EditTaskInteractor editTaskInteractor = new EditTaskInteractor(dao, editTaskPresenter);
         EditTaskController editTaskController = new EditTaskController(editTaskInteractor);
 
+        // Keep this chain when the real main view replaces the temporary task list.
+        // Edit and Delete must both use the same task DAO.
+        DeleteTaskViewModel deleteTaskViewModel = new DeleteTaskViewModel();
+        DeleteTaskPresenter deleteTaskPresenter = new DeleteTaskPresenter(deleteTaskViewModel);
+        DeleteTaskInteractor deleteTaskInteractor = new DeleteTaskInteractor(dao, deleteTaskPresenter);
+        DeleteTaskController deleteTaskController = new DeleteTaskController(deleteTaskInteractor);
+        DeleteTaskView deleteTaskView = new DeleteTaskView(deleteTaskController, deleteTaskViewModel);
+
         CreateTaskViewModel createTaskViewModel = new CreateTaskViewModel();
         CreateTaskPresenter createTaskPresenter = new CreateTaskPresenter(createTaskViewModel);
         CreateTaskInteractor createTaskInteractor = new CreateTaskInteractor(dao, createTaskPresenter, sampleTaskFactory);
@@ -98,11 +111,22 @@ public class AppBuilder {
         // TODO: Register the main view in cardPanel under its own view name and navigate
         //  there after sign-in. Then remove the sample button, this TaskListView registration,
         //  and the SAMPLE_TASKS constant.
-        cardPanel.add(new TaskListView(sampleUserId, rows, editTaskController, editTaskViewModel,
-                createTaskController, createTaskViewModel), SAMPLE_TASKS);
+        cardPanel.add(new TaskListView(
+                sampleUserId,
+                rows,
+                editTaskController,
+                editTaskViewModel,
+                createTaskController,
+                createTaskViewModel,
+                deleteTaskView
+        ), SAMPLE_TASKS);
+
         cardPanel.add(monitoringView, MONITORING);
 
-        openMonitoring.addActionListener(event -> {monitoringView.loadTasks();show(MONITORING);});
+        openMonitoring.addActionListener(event -> {
+            monitoringView.loadTasks();
+            show(MONITORING);
+        });
     }
 
     private void show(String name) {

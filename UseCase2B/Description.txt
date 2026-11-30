@@ -1,0 +1,23 @@
+Scenario WalkThrough: The user deletes an existing task.
+
+- A signed-in student selects "CSC207 Assignment" in their task list and clicks Delete Task.
+- The view shows a confirmation dialog for the selected task. If the student cancels or closes the
+  dialog, the confirmation closes and the saved task remains unchanged.
+- If the student confirms, the controller creates DeleteTaskInputData with the selected task ID
+  and the signed-in user's ID and calls the interactor through the input boundary.
+- The interactor asks the DAO to delete the task matching both IDs. The DAO reports whether deletion
+  succeeded. The final persistent implementation must save the deletion before reporting success.
+- On success, the interactor sends DeleteTaskOutputData to the presenter. The presenter updates the
+  view model. DeleteTaskView observes this result, calls the main view's success callback to remove
+  the matching row (using both IDs), and displays a deletion confirmation.
+- If the task cannot be found or the DAO cannot delete it, the interactor sends an error through
+  the output boundary. The view displays the error message and keeps the existing task list.
+
+Current implementation: AppBuilder assembles the Delete Task chain and uses the same temporary
+InMemoryTaskDataAccess instance as Edit Task. The temporary TaskListView disables Delete until a
+task is selected and reuses DeleteTaskView to confirm deletion. Cancel or failure leaves the row
+unchanged. The final main view can reuse DeleteTaskView and refresh all task lists in its callback.
+
+Remaining integration: replace the in-memory task store with the application's shared persistent
+DAO and use the authenticated user's ID. The task must remain deleted after restarting the
+application and when the Monitoring View is reopened.
