@@ -19,7 +19,7 @@ public class FocusTimerDemo {
             frame.setDefaultCloseOperation(
                     JFrame.EXIT_ON_CLOSE);
 
-            frame.setSize(550, 350);
+            frame.setSize(550, 550);
 
             frame.setLocationRelativeTo(null);
 

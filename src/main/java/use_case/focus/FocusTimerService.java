@@ -1,4 +1,7 @@
 package use_case.focus;
+import entity.FocusSession;
+import java.util.ArrayList;
+import java.util.List;
 
 public class FocusTimerService {
     private int durationSeconds = 25 * 60;
@@ -6,19 +9,27 @@ public class FocusTimerService {
 
     private int state = TimerState.READY;
 
+    private final List<FocusSession> sessions =
+            new ArrayList<>();
+
     public void setDuration(int minutes) {
         if (minutes < 1 || minutes > 1440) {
-            throw new IllegalArgumentException("Invalid duration.");
+            throw new IllegalArgumentException(
+                    "Invalid duration.");
         }
-        if (state == TimerState.RUNNING || state == TimerState.PAUSED) {
-            throw new IllegalStateException("Reset the timer first.");
+        if (state == TimerState.RUNNING
+                || state == TimerState.PAUSED) {
+            throw new IllegalStateException(
+                    "Reset the timer first.");
         }
         durationSeconds = minutes * 60;
         reset();
     }
 
     public void start() {
-        if (state == TimerState.READY || state == TimerState.COMPLETED) {
+        if (state == TimerState.READY
+                || state == TimerState.COMPLETED) {
+
             remainingSeconds = durationSeconds;
             state = TimerState.RUNNING;
         }
@@ -48,6 +59,9 @@ public class FocusTimerService {
         remainingSeconds--;
         if (remainingSeconds == 0) {
             state = TimerState.COMPLETED;
+            FocusSession session =
+                    new FocusSession(durationSeconds);
+            sessions.add(session);
         }
     }
 
@@ -62,4 +76,9 @@ public class FocusTimerService {
     public int getState() {
         return state;
     }
+
+    public List<FocusSession> getSessions() {
+        return new ArrayList<>(sessions);
+    }
 }
+

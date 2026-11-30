@@ -31,9 +31,13 @@ public class FocusTimerPanel extends JPanel{
 
     private final Timer timer;
 
+    private final FocusSessionHistoryPanel historyPanel;
+
     public FocusTimerPanel(FocusTimerService service) {
 
         this.service = service;
+
+        historyPanel = new FocusSessionHistoryPanel(service);
 
         setLayout(new BorderLayout(10, 10));
 
@@ -76,6 +80,9 @@ public class FocusTimerPanel extends JPanel{
 
         bottomPanel.add(durationPanel);
         bottomPanel.add(buttonPanel);
+
+        // Add the completed session history
+        bottomPanel.add(historyPanel);
 
         add(topPanel, BorderLayout.NORTH);
         add(timerLabel, BorderLayout.CENTER);
@@ -144,6 +151,8 @@ public class FocusTimerPanel extends JPanel{
     private void stopCompletedTimer() {
 
         timer.stop();
+
+        historyPanel.refreshHistory();
 
         JOptionPane.showMessageDialog(
                 this,
