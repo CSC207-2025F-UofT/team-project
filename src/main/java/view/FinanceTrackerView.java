@@ -86,10 +86,6 @@ public final class FinanceTrackerView extends JFrame {
         JButton add = new JButton("Add Transaction");
         add.addActionListener(event -> showAddDialog());
         actions.add(add);
-        addPlaceholderButton(actions, "Login");
-        addPlaceholderButton(actions, "Sign Up");
-
-        // addPlaceholderButton(actions, "Change Currency");
 
         JButton changeCurrency = new JButton("Change Currency");
         changeCurrency.addActionListener(event -> {
@@ -113,7 +109,6 @@ public final class FinanceTrackerView extends JFrame {
         JButton signUp = new JButton("Sign Up");
         signUp.addActionListener(event -> SignUpApp.open());
         actions.add(signUp);
-        addPlaceholderButton(actions, "Change Currency");
         addPlaceholderButton(actions, "Upload Receipt");
         top.add(titles, BorderLayout.WEST);
         top.add(actions, BorderLayout.EAST);
