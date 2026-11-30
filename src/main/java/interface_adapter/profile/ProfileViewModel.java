@@ -6,7 +6,8 @@ import java.util.List;
 /*
  * Adapted from the CSC207 ca-login example (LoggedIn* classes):
  * https://github.com/annie-yts/ca-login
- * Changes: renamed LoggedIn to Profile for Food Passport's profile screen.
+ * Changes: renamed LoggedIn to Profile for Food Passport's profile screen;
+ * removed notifyPasswordChangeUpdate() (change password is on the Account Settings screen).
  */
 
 /**
@@ -38,9 +39,4 @@ public class ProfileViewModel {
         }
     }
 
-    public void notifyPasswordChangeUpdate() {
-        for (ProfileViewModelListener listener : listeners) {
-            listener.passwordChanged();
-        }
-    }
 }
