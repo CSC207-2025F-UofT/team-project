@@ -15,7 +15,7 @@ Built in Java 17 with Swing (FlatLaf), SQLite and Maven, following Clean Archite
 | US-01 | Sign up | Efren Medina Arias | To do |
 | US-02 | Log in and log out | Efren Medina Arias | To do |
 | US-03 | Search stocks | Lifeable | To do |
-| US-04 | Stock details and chart | Andrei Mazin | To do |
+| US-04 | Stock details and chart | Andrei Mazin | In review |
 | US-05 | Buy shares, with no double-buys | Efren Medina Arias | To do |
 | US-06 | Sell shares | Abdulhadi Alnowailaty | To do |
 | US-07 | Portfolio and profit/loss | Abdulhadi Alnowailaty | To do |
@@ -23,7 +23,7 @@ Built in Java 17 with Swing (FlatLaf), SQLite and Maven, following Clean Archite
 | US-09 | Watchlist | Lifeable | To do |
 | US-10 | Limit orders (place, list, cancel, automatic fills) | Andrei Mazin, Abdulhadi Alnowailaty | To do |
 | US-11 | Account statement | Andrei Mazin | To do |
-| US-12 | Realized gains report | Efren Medina Arias | To do |
+| US-12 | Realized gains report | Abdulhadi Alnowailaty | To do |
 | US-13 | Stop-loss orders (stretch) | Efren Medina Arias | To do |
 | US-14 | Performance chart (stretch) | Abdulhadi Alnowailaty | To do |
 
@@ -144,6 +144,8 @@ By default the app uses **fake data**: a fake stock gateway and in-memory DAOs, 
    ```
 2. Run as above. To switch for one run without editing the file, pass `-Ddata.mode=real` (or `fake`), e.g. `mvn compile exec:java -Ddata.mode=real`. The command line wins over the file.
 
+The database is `data/papertrade.db`, created on the first `real` run from `src/main/resources/schema.sql`. Delete the file to start again. After changing an existing table there, raise `SqliteDatabase.SCHEMA_VERSION`, so an old file is refused with a clear message instead of failing later.
+
 ### Adding a screen
 
 `app/AppBuilder` has one `addXView()` method per screen and, once the feature has a use case, one `addXUseCase()` method. To build your feature, change only your own methods there: replace the `PlaceholderView` in your `addXView()` with your real view, add your `addXUseCase()` (pick the fake or real DAO from `config.dataMode()`), and call it from `app/Main`. Screen names live in `interfaceadapter/ViewNames`.
@@ -224,4 +226,7 @@ Every screen is sketched in [`docs/wireframes/`](docs/wireframes/), with a table
 
 ## Screenshots
 
-_Coming once the first screens are built._
+**Stock detail (US-04)**, running on `FakeStockDataGateway`'s recorded AAPL data. It isn't in the
+app window yet: the sidebar and navigation come with the app shell (SCRUM-23).
+
+![Stock detail screen showing Apple's price, 1M chart and key stats](docs/screenshots/04-stock-detail.png)

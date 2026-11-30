@@ -1,23 +1,54 @@
 package app;
 
 import dataaccess.FakeStockDataGateway;
-import dataaccess.InMemoryStockDataGateway;
+import dataaccess.InMemorySessionHolder;
+import dataaccess.InMemoryUserDataAccessObject;
+import dataaccess.Pbkdf2PasswordHasher;
+import dataaccess.SqliteDatabase;
+import dataaccess.SqliteTradingDataAccessObject;
+import dataaccess.SqliteUserDataAccessObject;
+import entity.UuidIdGenerator;
+import interfaceadapter.ClearedOnLogout;
+import interfaceadapter.LoggedInViewModel;
 import interfaceadapter.ViewManagerModel;
 import interfaceadapter.ViewNames;
+import interfaceadapter.buy.BuyController;
+import interfaceadapter.buy.BuyPresenter;
+import interfaceadapter.buy.BuyViewModel;
+import interfaceadapter.login.LoginController;
+import interfaceadapter.login.LoginPresenter;
+import interfaceadapter.login.LoginViewModel;
+import interfaceadapter.logout.LogoutController;
+import interfaceadapter.logout.LogoutPresenter;
 import interfaceadapter.navigation.NavigationController;
-import interfaceadapter.search.SearchController;
-import interfaceadapter.search.SearchPresenter;
-import interfaceadapter.search.SearchViewModel;
+import interfaceadapter.signup.SignupController;
+import interfaceadapter.signup.SignupPresenter;
+import interfaceadapter.signup.SignupViewModel;
+import interfaceadapter.tradehistory.TradeHistoryController;
+import interfaceadapter.tradehistory.TradeHistoryPresenter;
+import interfaceadapter.tradehistory.TradeHistoryViewModel;
 import java.awt.CardLayout;
 import java.awt.Dimension;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.nio.file.Path;
+import java.time.Clock;
 import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
-import usecase.search.SearchInputBoundary;
-import usecase.search.SearchInteractor;
-import usecase.search.SearchOutputBoundary;
+import usecase.buy.BuyDataAccessInterface;
+import usecase.buy.BuyInteractor;
+import usecase.login.AfterLoginStep;
+import usecase.login.LoginInteractor;
+import usecase.login.LoginUserDataAccessInterface;
+import usecase.logout.LogoutInteractor;
+import usecase.shared.PasswordHasher;
 import usecase.shared.StockDataGateway;
+import usecase.signup.SignupInteractor;
+import usecase.signup.SignupUserDataAccessInterface;
+import usecase.tradehistory.TradeHistoryDataAccessInterface;
+import usecase.tradehistory.TradeHistoryInteractor;
 import view.DashboardView;
 import view.LoginView;
 import view.NavLink;
@@ -27,6 +58,8 @@ import view.ShellView;
 import view.SidebarItem;
 import view.TabBar;
 import view.Theme;
+import view.TradeHistoryView;
+import view.TradeTicketView;
 import view.ViewManager;
 
 /**
@@ -42,14 +75,9 @@ import view.ViewManager;
  *       {@link Main} after the views.
  * </ul>
  *
- * <p>Pick data sources from {@link #config} in your {@code addXUseCase()}, so one setting switches
- * the whole app between fakes and the real thing:
- *
- * <pre>{@code
- * XDataAccessInterface dao = config.dataMode() == AppConfig.DataMode.REAL
- *     ? new SqliteXDataAccessObject(...)
- *     : new InMemoryXDataAccessObject();
- * }</pre>
+ * <p>The constructor picks every data store from {@link AppConfig#dataMode()}, so one setting
+ * switches the whole app between in-memory data and SQLite. If your feature has a new data access
+ * interface, add a field for it and set it in both branches there.
  *
  * <p>Until a feature is built, its {@code addXView()} adds a {@link PlaceholderView} with links
  * that follow {@code docs/wireframes/00-navigation-map.svg}.
@@ -57,6 +85,7 @@ import view.ViewManager;
 public class AppBuilder {
 
   private static final String TITLE = "Paper Trading App";
+  private static final Path DATABASE_FILE = Path.of("data", "papertrade.db");
   private static final Dimension WINDOW_SIZE = new Dimension(1280, 800);
 
   private final JPanel cardPanel = new JPanel();
@@ -69,13 +98,82 @@ public class AppBuilder {
   private SearchViewModel searchViewModel;
   private SearchView searchView;
 
+  // ---- Data stores, picked by the constructor ----
+
+  private final SignupUserDataAccessInterface signupDataAccess;
+  private final LoginUserDataAccessInterface loginDataAccess;
+  private final BuyDataAccessInterface buyDataAccess;
+  private final TradeHistoryDataAccessInterface tradeHistoryDataAccess;
+
+  /** Closes the data stores. */
+  private final Runnable closeData;
+
+  // ---- Shared by sign-up, login and logout (US-01, US-02) ----
+
+  /** Who is logged in, shown in every sidebar. */
+  private final LoggedInViewModel loggedInViewModel = new LoggedInViewModel();
+  private final LoginViewModel loginViewModel = new LoginViewModel();
+  private final SignupViewModel signupViewModel = new SignupViewModel();
+
+  private final InMemorySessionHolder sessionHolder = new InMemorySessionHolder();
+  private final PasswordHasher passwordHasher = new Pbkdf2PasswordHasher();
+  private LoginView loginView;
+
+  /** Set by {@link #addLogoutUseCase}; until then "Log out" does nothing. */
+  private LogoutController logoutController;
+
+  // ---- Buy (US-05) ----
+
+  private final BuyViewModel buyViewModel = new BuyViewModel();
+
+  /** The only stock data source so far; the real API gateway replaces it in its own ticket. */
+  private final StockDataGateway stockData = new FakeStockDataGateway();
+
+  private TradeTicketView tradeTicketView;
+
+  // ---- Trade history (US-08) ----
+
+  /** The Trade history screen's state. */
+  private final TradeHistoryViewModel tradeHistoryViewModel = new TradeHistoryViewModel();
+
+  private TradeHistoryView tradeHistoryView;
+
   /**
    * Starts an empty app.
    *
    * @param config start-up settings, including which data sources to use
+   * @throws dataaccess.DatabaseException if the database is needed and can't be opened
    */
   public AppBuilder(AppConfig config) {
+    this(config, DATABASE_FILE);
+  }
+
+  /**
+   * Starts an empty app with its database in a given file, so tests don't touch the real one.
+   *
+   * @param config start-up settings, including which data sources to use
+   * @param databaseFile where the database is kept; only used in {@code real} mode
+   * @throws dataaccess.DatabaseException if the database is needed and can't be opened
+   */
+  AppBuilder(AppConfig config, Path databaseFile) {
     this.config = config;
+    if (config.dataMode() == AppConfig.DataMode.REAL) {
+      SqliteDatabase database = SqliteDatabase.openFile(databaseFile);
+      SqliteUserDataAccessObject users = new SqliteUserDataAccessObject(database);
+      SqliteTradingDataAccessObject trading = new SqliteTradingDataAccessObject(database);
+      signupDataAccess = users;
+      loginDataAccess = users;
+      buyDataAccess = trading;
+      tradeHistoryDataAccess = trading;
+      closeData = database::close;
+    } else {
+      InMemoryUserDataAccessObject memory = new InMemoryUserDataAccessObject();
+      signupDataAccess = memory;
+      loginDataAccess = memory;
+      buyDataAccess = memory;
+      tradeHistoryDataAccess = memory;
+      closeData = () -> { };
+    }
     cardPanel.setLayout(cardLayout);
     cardPanel.setBackground(Theme.BACKGROUND);
     new ViewManager(cardPanel, cardLayout, viewManagerModel);
@@ -85,9 +183,74 @@ public class AppBuilder {
 
   /** Adds the login and sign-up screen. */
   public AppBuilder addLoginView() {
-    LoginView view = new LoginView(navigation);
-    cardPanel.add(view, ViewNames.LOGIN);
+    loginView = new LoginView(loginViewModel, signupViewModel);
+    cardPanel.add(loginView, ViewNames.LOGIN);
     return this;
+  }
+
+  /**
+   * Connects the Sign-up form to the sign-up use case. A new user is logged in and taken to
+   * the Dashboard.
+   *
+   * @return this builder
+   * @throws IllegalStateException if {@link #addLoginView} hasn't been called
+   */
+  public AppBuilder addSignupUseCase() {
+    SignupPresenter presenter =
+        new SignupPresenter(signupViewModel, loggedInViewModel, viewManagerModel);
+    SignupInteractor interactor = new SignupInteractor(
+        signupDataAccess, presenter, passwordHasher, new UuidIdGenerator(), Clock.systemUTC(),
+        sessionHolder);
+    requireLoginView().setSignupController(new SignupController(interactor));
+    return this;
+  }
+
+  /**
+   * Connects the Log-in form to the login use case. A user who logs in is taken to the
+   * Dashboard.
+   *
+   * @return this builder
+   * @throws IllegalStateException if {@link #addLoginView} hasn't been called
+   */
+  public AppBuilder addLoginUseCase() {
+    LoginPresenter presenter =
+        new LoginPresenter(loginViewModel, loggedInViewModel, viewManagerModel);
+    // SCRUM-41 replaces NONE with the open-order check.
+    LoginInteractor interactor = new LoginInteractor(
+        loginDataAccess, presenter, passwordHasher, sessionHolder, AfterLoginStep.NONE);
+    requireLoginView().setLoginController(new LoginController(interactor));
+    return this;
+  }
+
+  /**
+   * Connects every sidebar's "Log out" to the logout use case, which clears the user's data
+   * from the screens and goes back to Login.
+   *
+   * @return this builder
+   */
+  public AppBuilder addLogoutUseCase() {
+    // Add each new view model that holds user data to this list.
+    List<ClearedOnLogout> screensToClear =
+        List.of(
+            loggedInViewModel, loginViewModel, signupViewModel, buyViewModel,
+            tradeHistoryViewModel);
+    LogoutPresenter presenter = new LogoutPresenter(screensToClear, viewManagerModel);
+    logoutController = new LogoutController(new LogoutInteractor(sessionHolder, presenter));
+    return this;
+  }
+
+  private LoginView requireLoginView() {
+    if (loginView == null) {
+      throw new IllegalStateException("Call addLoginView() before adding its use cases");
+    }
+    return loginView;
+  }
+
+  /** Runs the logout use case, if it has been added. Used by every sidebar's "Log out". */
+  private void logOut() {
+    if (logoutController != null) {
+      logoutController.execute();
+    }
   }
 
   // ---- 02 Dashboard + watchlist (US-09) ----
@@ -136,20 +299,38 @@ public class AppBuilder {
 
   // ---- 05 Trade ticket (US-05, US-06, US-10) ----
 
-  /** Adds the buy/sell ticket. */
+  /**
+   * Adds the trade ticket. It buys at the market price (US-05); selling (US-06) and limit
+   * orders (US-10) are added to it by their own tickets. Each time the ticket is opened it
+   * gets a new order id.
+   */
   public AppBuilder addTradeTicketView() {
-    return addScreen(
-        ViewNames.TRADE_TICKET,
-        SidebarItem.SEARCH,
-        new PlaceholderView(
-            "Trade ticket",
-            null,
-            "US-05, US-06, US-10",
-            "05-trade-ticket.svg",
-            navigation,
-            List.of(
-                new NavLink("Filled → back to stock", ViewNames.STOCK_DETAIL, true),
-                new NavLink("Limit order placed", ViewNames.OPEN_ORDERS))));
+    tradeTicketView = new TradeTicketView(buyViewModel, navigation);
+    viewManagerModel.addPropertyChangeListener(event -> {
+      if (ViewNames.TRADE_TICKET.equals(viewManagerModel.getState())) {
+        tradeTicketView.open();
+      }
+    });
+    return addScreen(ViewNames.TRADE_TICKET, SidebarItem.SEARCH, tradeTicketView);
+  }
+
+  /**
+   * Connects the trade ticket's "Buy" button to the buy use case. Call after
+   * {@link #addTradeTicketView()}.
+   *
+   * @return this builder
+   * @throws IllegalStateException if the trade ticket hasn't been added
+   */
+  public AppBuilder addBuyUseCase() {
+    if (tradeTicketView == null) {
+      throw new IllegalStateException("Call addTradeTicketView() before addBuyUseCase()");
+    }
+    BuyPresenter presenter = new BuyPresenter(buyViewModel);
+    BuyInteractor interactor = new BuyInteractor(
+        buyDataAccess, presenter, stockData, sessionHolder, new UuidIdGenerator(),
+        Clock.systemUTC());
+    tradeTicketView.setBuyController(new BuyController(interactor));
+    return this;
   }
 
   // ---- 06 Open orders (US-10) ----
@@ -181,18 +362,34 @@ public class AppBuilder {
 
   // ---- 08 Trade history (US-08) ----
 
-  /** Adds the trade history screen. */
+  /** Adds the trade history screen. Each time it's opened it loads the trades again. */
   public AppBuilder addTradeHistoryView() {
-    return addScreen(
-        ViewNames.TRADE_HISTORY,
-        SidebarItem.HISTORY,
-        new PlaceholderView(
-            "Trade history",
-            null,
-            "US-08",
-            "08-trade-history.svg",
-            navigation,
-            List.of(new NavLink("Click a trade", ViewNames.STOCK_DETAIL))));
+    tradeHistoryView = new TradeHistoryView(tradeHistoryViewModel);
+    viewManagerModel.addPropertyChangeListener(event -> {
+      if (ViewNames.TRADE_HISTORY.equals(viewManagerModel.getState())) {
+        tradeHistoryView.open();
+      }
+    });
+    return addScreen(ViewNames.TRADE_HISTORY, SidebarItem.HISTORY, tradeHistoryView);
+  }
+
+  /**
+   * Connects the Trade history screen to the trade history use case. It reads the trades the
+   * buy use case saved, from the same data. Call after {@link #addTradeHistoryView()}.
+   *
+   * @return this builder
+   * @throws IllegalStateException if the trade history screen hasn't been added
+   */
+  public AppBuilder addTradeHistoryUseCase() {
+    if (tradeHistoryView == null) {
+      throw new IllegalStateException(
+          "Call addTradeHistoryView() before addTradeHistoryUseCase()");
+    }
+    TradeHistoryPresenter presenter = new TradeHistoryPresenter(tradeHistoryViewModel);
+    TradeHistoryInteractor interactor =
+        new TradeHistoryInteractor(tradeHistoryDataAccess, presenter, sessionHolder);
+    tradeHistoryView.setController(new TradeHistoryController(interactor, presenter));
+    return this;
   }
 
   // ---- 09 Account statement (US-11) ----
@@ -238,6 +435,12 @@ public class AppBuilder {
     String title = config.dataMode() == AppConfig.DataMode.FAKE ? TITLE + " (fake data)" : TITLE;
     JFrame frame = new JFrame(title);
     frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+    frame.addWindowListener(new WindowAdapter() {
+      @Override
+      public void windowClosing(WindowEvent event) {
+        close();
+      }
+    });
     frame.add(cardPanel);
     frame.setSize(WINDOW_SIZE);
     frame.setMinimumSize(new Dimension(1100, 720));
@@ -249,6 +452,14 @@ public class AppBuilder {
   /** Switches to the login screen. Split out of {@link #build()} so tests can run headless. */
   void showFirstScreen() {
     navigation.navigateTo(ViewNames.LOGIN);
+  }
+
+  /**
+   * Closes the data stores, waiting for a save that is still running. Split out of
+   * {@link #build()} so tests can run headless.
+   */
+  void close() {
+    closeData.run();
   }
 
   JPanel getCardPanel() {
@@ -289,7 +500,9 @@ public class AppBuilder {
    * @return this builder
    */
   private AppBuilder addScreen(String viewName, SidebarItem selected, JComponent content) {
-    cardPanel.add(new ShellView(viewName, selected, navigation, content), viewName);
+    cardPanel.add(
+        new ShellView(viewName, selected, navigation, loggedInViewModel, this::logOut, content),
+        viewName);
     return this;
   }
 
