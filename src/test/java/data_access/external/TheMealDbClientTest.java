@@ -1,4 +1,4 @@
-package data_access;
+package data_access.external;
 
 import org.junit.jupiter.api.Test;
 import use_case.meal_generator.RecipeCuisine;

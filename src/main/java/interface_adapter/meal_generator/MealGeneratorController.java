@@ -14,6 +14,10 @@ public final class MealGeneratorController {
         this.useCase = useCase;
     }
 
+    public void loadIngredients() {
+        useCase.loadIngredients();
+    }
+
     public void searchRecipes(List<FoodItem> ingredients, double targetCalories, RecipeCuisine cuisine)
             throws InterruptedException {
         useCase.execute(new MealGeneratorInputData(ingredients, targetCalories, cuisine));

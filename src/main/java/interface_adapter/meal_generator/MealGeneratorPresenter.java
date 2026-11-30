@@ -1,5 +1,6 @@
 package interface_adapter.meal_generator;
 
+import entity.FoodItem;
 import use_case.meal_generator.MealGeneratorOutputBoundary;
 import use_case.meal_generator.RecipeSearchResult;
 
@@ -8,12 +9,21 @@ import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 public final class MealGeneratorPresenter implements MealGeneratorOutputBoundary {
     private final MealGeneratorViewModel viewModel;
 
     public MealGeneratorPresenter(MealGeneratorViewModel viewModel) {
         this.viewModel = viewModel;
+    }
+
+    @Override
+    public void prepareIngredientChoices(List<FoodItem> foods) {
+        viewModel.setIngredients(foods.stream()
+                .map(food -> new MealGeneratorViewModel.Ingredient(food,
+                        food.getName() + " (" + format(food.getNutritionPer100g().getCalories()) + " kcal per 100 g)"))
+                .collect(Collectors.toList()));
     }
 
     @Override

@@ -1,12 +1,10 @@
 package view;
 
 import entity.FoodItem;
-import interface_adapter.import_food.SearchExternalFoodController;
-import interface_adapter.import_food.SearchExternalFoodViewModel;
 import interface_adapter.meal_generator.MealGeneratorController;
 import interface_adapter.meal_generator.MealGeneratorViewModel;
 import use_case.meal_generator.RecipeCuisine;
-import java.awt.GridLayout;
+
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
@@ -23,6 +21,7 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -32,14 +31,11 @@ import java.util.Set;
 import java.util.concurrent.ExecutionException;
 
 public final class MealGeneratorView extends JPanel {
-    private final SearchExternalFoodController foodController;
-    private final SearchExternalFoodViewModel foodViewModel;
     private final MealGeneratorController controller;
     private final MealGeneratorViewModel viewModel;
     private final JPanel choices = new JPanel();
     private final Map<JCheckBox, FoodItem> ingredients = new LinkedHashMap<>();
-    private final Set<String> ingredientIds = new HashSet<>();
-    private final JLabel emptyCatalog = new JLabel("Add a food to start selecting ingredients.");
+    private final JLabel emptyCatalog = new JLabel("Use the Add Food tab to save ingredients to your Food Bank.");
     private final JTextField calorieTarget = new JTextField(8);
     private final JComboBox<CuisineOption> cuisineChoice =
             new JComboBox<>(CuisineOption.values());
@@ -54,18 +50,13 @@ public final class MealGeneratorView extends JPanel {
         }
     };
 
-    public MealGeneratorView(MealGeneratorController controller, MealGeneratorViewModel viewModel,
-                             SearchExternalFoodController foodController,
-                             SearchExternalFoodViewModel foodViewModel) {
+    public MealGeneratorView(MealGeneratorController controller, MealGeneratorViewModel viewModel) {
         super(new BorderLayout(0, 12));
         this.controller = controller;
         this.viewModel = viewModel;
-        this.foodController = foodController;
-        this.foodViewModel = foodViewModel;
         setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
         choices.setLayout(new BoxLayout(choices, BoxLayout.Y_AXIS));
-        choices.add(emptyCatalog);
         refreshIngredients();
         JScrollPane ingredientList = new JScrollPane(choices);
         ingredientList.setPreferredSize(new Dimension(460, 190));
@@ -86,8 +77,6 @@ public final class MealGeneratorView extends JPanel {
         controls.add(cuisineChoice);
         controls.add(generate);
 
-        add(createFoodSearchControls(), BorderLayout.NORTH);
-
         JPanel inputs = new JPanel(new BorderLayout(0, 12));
         inputs.add(ingredientList, BorderLayout.CENTER);
         inputs.add(controls, BorderLayout.SOUTH);
@@ -106,131 +95,29 @@ public final class MealGeneratorView extends JPanel {
 
         add(meal, BorderLayout.CENTER);
         add(status, BorderLayout.SOUTH);
-
     }
 
     public void refreshIngredients() {
-        foodController.loadCatalog();
-        for (SearchExternalFoodViewModel.Ingredient ingredient : foodViewModel.getCatalog()) {
-            addIngredient(ingredient, false);
+        controller.loadIngredients();
+        Set<String> selectedIds = new HashSet<>();
+        ingredients.forEach((checkbox, food) -> {
+            if (checkbox.isSelected()) {
+                selectedIds.add(food.getId());
+            }
+        });
+
+        choices.removeAll();
+        ingredients.clear();
+        if (viewModel.getIngredients().isEmpty()) {
+            choices.add(emptyCatalog);
+        }
+        for (MealGeneratorViewModel.Ingredient ingredient : viewModel.getIngredients()) {
+            JCheckBox checkbox = new JCheckBox(ingredient.label, selectedIds.contains(ingredient.food.getId()));
+            ingredients.put(checkbox, ingredient.food);
+            choices.add(checkbox);
         }
         choices.revalidate();
         choices.repaint();
-    }
-
-    private boolean addIngredient(SearchExternalFoodViewModel.Ingredient item, boolean selected) {
-        FoodItem food = item.food;
-        if (!ingredientIds.add(food.getId())) {
-            return false;
-        }
-        JCheckBox choice = new JCheckBox(item.label);
-        choice.setSelected(selected);
-        ingredients.put(choice, food);
-        choices.add(choice);
-        emptyCatalog.setVisible(false);
-        return true;
-    }
-
-    private JPanel createFoodSearchControls() {
-        JTextField query = new JTextField(16);
-        JButton search = new JButton("Search ingredients");
-        JComboBox<SearchExternalFoodViewModel.Option> results = new JComboBox<>();
-        JButton add = new JButton("Add ingredient");
-        add.setEnabled(false);
-        JLabel searchStatus = new JLabel(" ");
-
-        Runnable enableControls = () -> {
-            search.setEnabled(true);
-            results.setEnabled(true);
-            add.setEnabled(results.getSelectedIndex() >= 0);
-        };
-        Runnable disableControls = () -> {
-            search.setEnabled(false);
-            add.setEnabled(false);
-            results.setEnabled(false);
-        };
-
-        search.addActionListener(event -> {
-            String foodName = query.getText();
-            disableControls.run();
-            results.removeAllItems();
-            searchStatus.setText("Searching for ingredients...");
-            runFoodRequest(() -> foodController.search(foodName), () -> {
-                foodViewModel.getOptions().forEach(results::addItem);
-                searchStatus.setText(foodViewModel.getSearchStatus());
-            }, searchStatus, enableControls);
-        });
-        query.addActionListener(event -> search.doClick(0));
-
-        add.addActionListener(event -> {
-            SearchExternalFoodViewModel.Option result = results.getItemAt(results.getSelectedIndex());
-            disableControls.run();
-            searchStatus.setText("Loading nutrition data...");
-            runFoodRequest(() -> foodController.select(result), () -> {
-                if (foodViewModel.getSelectionError() != null) {
-                    searchStatus.setText(foodViewModel.getSelectionError());
-                    return;
-                }
-                SearchExternalFoodViewModel.Ingredient item = foodViewModel.getSelectedFood();
-                if (!addIngredient(item, true)) {
-                    ingredients.forEach((choice, existing) -> {
-                        if (existing.getId().equals(item.food.getId())) {
-                            choice.setSelected(true);
-                        }
-                    });
-                }
-                choices.revalidate();
-                choices.repaint();
-                searchStatus.setText("Ingredient selected.");
-            }, searchStatus, enableControls);
-        });
-
-        JLabel queryLabel = new JLabel("Food name");
-        queryLabel.setLabelFor(query);
-        JPanel searchRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
-        searchRow.add(queryLabel);
-        searchRow.add(query);
-        searchRow.add(search);
-
-        JLabel resultsLabel = new JLabel("Search results");
-        resultsLabel.setLabelFor(results);
-        JPanel resultsRow = new JPanel(new BorderLayout(8, 0));
-        resultsRow.add(resultsLabel, BorderLayout.LINE_START);
-        resultsRow.add(results, BorderLayout.CENTER);
-        resultsRow.add(add, BorderLayout.LINE_END);
-        JPanel controls = new JPanel();
-        controls.setLayout(new BoxLayout(controls, BoxLayout.Y_AXIS));
-        searchRow.setAlignmentX(LEFT_ALIGNMENT);
-        resultsRow.setAlignmentX(LEFT_ALIGNMENT);
-        controls.add(searchRow);
-        controls.add(resultsRow);
-        controls.add(searchStatus);
-        return controls;
-    }
-
-    private void runFoodRequest(Runnable request, Runnable render, JLabel searchStatus, Runnable onFinished) {
-        new SwingWorker<Void, Void>() {
-            @Override
-            protected Void doInBackground() {
-                request.run();
-                return null;
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    get();
-                    render.run();
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
-                    searchStatus.setText("Ingredient request interrupted.");
-                } catch (ExecutionException exception) {
-                    searchStatus.setText("Could not complete the ingredient request.");
-                } finally {
-                    onFinished.run();
-                }
-            }
-        }.execute();
     }
 
     private void generate(JButton button) {

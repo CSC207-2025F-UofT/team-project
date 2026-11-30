@@ -3,17 +3,30 @@ package use_case.meal_generator;
 import entity.FoodItem;
 
 import java.io.IOException;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 public final class MealGeneratorInteractor implements MealGeneratorInputBoundary {
+    private final MealGeneratorFoodDataAccessInterface foodBank;
     private final MealGeneratorOutputBoundary outputBoundary;
     private final RecipeSearchService recipeSearch;
 
-    public MealGeneratorInteractor(MealGeneratorOutputBoundary outputBoundary,
+    public MealGeneratorInteractor(MealGeneratorFoodDataAccessInterface foodBank,
+                                   MealGeneratorOutputBoundary outputBoundary,
                                    RecipeSearchService recipeSearch) {
+        this.foodBank = foodBank;
         this.outputBoundary = outputBoundary;
         this.recipeSearch = recipeSearch;
+    }
+
+    @Override
+    public void loadIngredients() {
+        List<FoodItem> foods = foodBank.getAllFoods().stream()
+                .sorted(Comparator.comparing(FoodItem::getName, String.CASE_INSENSITIVE_ORDER))
+                .collect(Collectors.toList());
+        outputBoundary.prepareIngredientChoices(foods);
     }
 
     @Override

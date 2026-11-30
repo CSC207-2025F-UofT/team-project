@@ -1,7 +1,6 @@
 package use_case.meal_generator;
 
 import entity.FoodItem;
-import use_case.import_food.FoodDataGateway;
 import use_case.meal_generator.RecipePortionGateway.Estimate;
 import use_case.meal_generator.RecipeSearchResult.Row;
 
@@ -15,18 +14,15 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static use_case.meal_generator.IngredientNames.ingredientKey;
-import static use_case.meal_generator.IngredientNames.selectedIngredientKey;
 
 final class RecipeScaler {
     private static final Pattern MASS = Pattern.compile(
             "^(\\d+(?:\\.\\d+)?)\\s*(g|grams?|kg|kilograms?|oz|ounces?|lbs?|pounds?)$",
             Pattern.CASE_INSENSITIVE);
     private final RecipePortionGateway portionGateway;
-    private final FoodDataGateway nutritionGateway;
 
-    RecipeScaler(RecipePortionGateway portionGateway, FoodDataGateway nutritionGateway) {
+    RecipeScaler(RecipePortionGateway portionGateway) {
         this.portionGateway = portionGateway;
-        this.nutritionGateway = nutritionGateway;
     }
 
     RecipeSearchResult scale(String source, String title, List<MeasuredIngredient> ingredients,
@@ -44,11 +40,8 @@ final class RecipeScaler {
                 if (grams != null) {
                     if (ingredient.food == null && ingredient.recipeCalories != null) {
                         kcal = ingredient.recipeCalories;
-                    } else {
-                        Double kcalPer100g = mainCaloriesPer100g(ingredient);
-                        if (kcalPer100g != null) {
-                            kcal = kcalPer100g * (grams / 100.0);
-                        }
+                    } else if (ingredient.food != null) {
+                        kcal = caloriesForWeight(ingredient.food, grams);
                     }
                 }
                 if (grams == null || kcal == null) {
@@ -78,11 +71,10 @@ final class RecipeScaler {
                     grams = estimate.grams;
                 }
                 if (kcal == null) {
-                    Double kcalPer100g = mainCaloriesPer100g(ingredient);
-                    if (ingredient.food == null && ingredient.recipeCalories != null) {
+                    if (ingredient.food != null) {
+                        kcal = caloriesForWeight(ingredient.food, grams);
+                    } else if (ingredient.recipeCalories != null) {
                         kcal = ingredient.recipeCalories;
-                    } else if (kcalPer100g != null) {
-                        kcal = kcalPer100g * (grams / 100.0);
                     } else if (estimate.calories != null) {
                         kcal = estimate.calories * (grams / estimate.grams);
                     }
@@ -157,33 +149,8 @@ final class RecipeScaler {
                 && !key.endsWith(" vinegar");
     }
 
-    private Double mainCaloriesPer100g(MeasuredIngredient ingredient)
-            throws InterruptedException {
-        if (ingredient.food != null) {
-            return ingredient.food.getNutritionPer100g().getCalories();
-        }
-        if (nutritionGateway == null) {
-            return null;
-        }
-
-        String key = ingredientKey(ingredient.name);
-        try {
-            for (Map.Entry<Integer, String> match : nutritionGateway.search(key).entrySet()) {
-                String description = match.getValue();
-                boolean exact = ingredientKey(description).equals(key);
-                boolean rawMatch = description.toLowerCase(Locale.ROOT).strip().endsWith(", raw")
-                        && selectedIngredientKey(description).equals(key);
-
-                if (exact || rawMatch) {
-                    return nutritionGateway.getFood(match.getKey())
-                            .getNutritionPer100g().getCalories();
-                }
-            }
-        } catch (IOException exception) {
-            System.err.println("Nutrition lookup failed for " + ingredient.name
-                    + ": " + exception.getMessage());
-        }
-        return null;
+    private static double caloriesForWeight(FoodItem food, double grams) {
+        return food.getNutritionPer100g().getCalories() * (grams / 100.0);
     }
 
     private static final Pattern MEASURE = Pattern.compile(

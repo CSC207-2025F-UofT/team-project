@@ -1,4 +1,4 @@
-package data_access;
+package data_access.external;
 
 import use_case.meal_generator.RecipeCuisine;
 import use_case.meal_generator.RecipeGateway;

@@ -1,4 +1,4 @@
-package data_access;
+package data_access.external;
 
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;

@@ -3,6 +3,7 @@ package data_access;
 
 import entity.FoodItem;
 import use_case.add_food.AddFoodDataAccessInterface;
+import use_case.meal_generator.MealGeneratorFoodDataAccessInterface;
 import use_case.view_food_bank.ViewFoodBankDataAccessInterface;
 
 import java.util.ArrayList;
@@ -14,7 +15,7 @@ import java.util.Map;
 /**
  * In-memory implementation of food data access operations.
  *
- * Supports both the Add Food and View Food Bank use cases.
+ * Supports Add Food, View Food Bank, and Meal Generator.
  *
  * Food items are stored in a HashMap using their unique IDs.
  * Food names must also be unique, ignoring capitalization
@@ -24,7 +25,8 @@ import java.util.Map;
  */
 public class InMemoryFoodDataAccessObject
         implements AddFoodDataAccessInterface,
-        ViewFoodBankDataAccessInterface {
+        ViewFoodBankDataAccessInterface,
+        MealGeneratorFoodDataAccessInterface {
 
     // Stores food items using their unique IDs.
     private final Map<String, FoodItem> foods = new HashMap<>();

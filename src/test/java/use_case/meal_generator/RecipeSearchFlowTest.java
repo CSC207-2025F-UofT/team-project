@@ -6,11 +6,9 @@ import interface_adapter.meal_generator.MealGeneratorController;
 import interface_adapter.meal_generator.MealGeneratorPresenter;
 import interface_adapter.meal_generator.MealGeneratorViewModel;
 import org.junit.jupiter.api.Test;
-import use_case.import_food.FoodDataGateway;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
 
@@ -53,25 +51,12 @@ class RecipeSearchFlowTest {
     }
 
     @Test
-    void findsNutritionForUnselectedMainIngredientAndScalesTheWholeMeal() throws Exception {
+    void usesRecipeCaloriesForUnselectedMainIngredientAndScalesTheWholeMeal() throws Exception {
         RecipeGateway source = gateway("Spoonacular", (terms, cuisine) ->
                 List.of(new RecipeGateway.Match("123", "Salmon and Avocado", 1, List.of("Avocado"),
                         List.of(new RecipeGateway.Ingredient("Salmon", "100 g", null),
-                                new RecipeGateway.Ingredient("Avocado", "50 g", null)))));
-        FoodDataGateway usda = new FoodDataGateway() {
-            @Override
-            public Map<Integer, String> search(String query) {
-                assertEquals("avocado", query);
-                return Map.of(1, "Avocado");
-            }
-
-            @Override
-            public FoodItem getFood(int foodId) {
-                assertEquals(1, foodId);
-                return new FoodItem("avocado", "Avocado", new NutritionTotals(100, 0, 0, 0));
-            }
-        };
-        RecipeSearchService search = new RecipeSearchService(List.of(source), null, usda);
+                                new RecipeGateway.Ingredient("Avocado", "50 g", 50.0)))));
+        RecipeSearchService search = new RecipeSearchService(List.of(source), null);
         RecipeSearchResult result = search.search(List.of(salmon()), 500, RecipeCuisine.ANY);
         assertEquals(500, result.calories, 0.0001);
         assertEquals(500, result.rows.stream().mapToDouble(row -> row.calories).sum(), 0.0001);
@@ -86,7 +71,7 @@ class RecipeSearchFlowTest {
     void retainsOriginalPortionsWhenNutritionIsUnknown() throws Exception {
         RecipeGateway source = gateway("Spoonacular", (terms, cuisine) ->
                 List.of(recipe(new RecipeGateway.Ingredient("Avocado", "50 g", null))));
-        RecipeSearchService search = new RecipeSearchService(List.of(source), null, null);
+        RecipeSearchService search = new RecipeSearchService(List.of(source), null);
 
         controllerWith(search).searchRecipes(List.of(salmon()), 500, RecipeCuisine.ANY);
 
@@ -128,11 +113,26 @@ class RecipeSearchFlowTest {
             return List.of(recipe());
         });
 
-        controllerWith(search).searchRecipes(List.of(salmon()), -1, RecipeCuisine.ANY);
+        MealGeneratorController controller = controllerWith(search);
+        for (double target : new double[]{0, -1, Double.NaN, Double.POSITIVE_INFINITY}) {
+            controller.searchRecipes(List.of(salmon()), target, RecipeCuisine.ANY);
 
-        assertEquals(0, requests.get());
+            assertEquals(0, requests.get(), "target = " + target);
+            assertTrue(viewModel.getRows().isEmpty());
+            assertTrue(viewModel.getStatus().contains("positive, finite calorie target"));
+        }
+    }
+
+    @Test
+    void rejectsEmptySelectionBeforeCallingGateway() throws Exception {
+        RecipeSearchService search = service((terms, cuisine) -> {
+            throw new AssertionError("Recipe gateway should not be called");
+        });
+
+        controllerWith(search).searchRecipes(List.of(), 450, RecipeCuisine.ANY);
+
         assertTrue(viewModel.getRows().isEmpty());
-        assertTrue(viewModel.getStatus().contains("positive, finite calorie target"));
+        assertTrue(viewModel.getStatus().contains("Select at least one valid ingredient."));
     }
 
     @Test
@@ -181,12 +181,13 @@ class RecipeSearchFlowTest {
     }
 
     private MealGeneratorController controllerWith(RecipeSearchService search) {
-        return new MealGeneratorController(new MealGeneratorInteractor(new MealGeneratorPresenter(viewModel), search));
+        return new MealGeneratorController(new MealGeneratorInteractor(List::of,
+                new MealGeneratorPresenter(viewModel), search));
     }
 
     private static RecipeSearchService service(
             BiFunction<List<String>, RecipeCuisine, List<RecipeGateway.Match>> find) {
-        return new RecipeSearchService(List.of(gateway("TheMealDB", find)), null, null);
+        return new RecipeSearchService(List.of(gateway("TheMealDB", find)), null);
     }
 
     private static RecipeGateway gateway(

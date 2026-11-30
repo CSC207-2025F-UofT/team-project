@@ -13,7 +13,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
-import use_case.import_food.FoodDataGateway;
 import use_case.meal_generator.RecipeScaler.MeasuredIngredient;
 
 import static use_case.meal_generator.IngredientNames.ingredientKey;
@@ -24,10 +23,9 @@ public final class RecipeSearchService {
     private final List<RecipeGateway> gateways;
     private final RecipeScaler scaler;
 
-    public RecipeSearchService(List<RecipeGateway> gateways, RecipePortionGateway portionGateway,
-                               FoodDataGateway nutritionGateway) {
+    public RecipeSearchService(List<RecipeGateway> gateways, RecipePortionGateway portionGateway) {
         this.gateways = List.copyOf(gateways);
-        this.scaler = new RecipeScaler(portionGateway, nutritionGateway);
+        this.scaler = new RecipeScaler(portionGateway);
     }
 
     public RecipeSearchResult search(List<FoodItem> foods, double targetCalories)

@@ -106,6 +106,8 @@ Allow users to retrieve food information from an external nutrition API, review 
 3. When nutrition data is available, the application scales the portions so that the estimated calories of the main ingredients add up to the target.
 4. The application displays the recipe, the amount and available calories for each ingredient, and any recipe ingredients missing from the user's selection.
 
+To use a generated amount in a plan, select the saved food and enter the amount in grams in **Add Planned Meal**.
+
 **Alternative flows**
 
 - If no usable recipe is found in the selected cuisine, the application searches across all cuisines.
@@ -302,9 +304,9 @@ Both interfaces are currently under development.
 ## How to Run
 
 Run `mvn test` to verify the application. Launch `app.Main` in IntelliJ and open the
-**Meal Generator** tab. Set `SPOONACULAR_API_KEY` to enable Spoonacular and
-`USDA_API_KEY` for USDA FoodData Central lookups. TheMealDB uses its development
-key unless `THEMEALDB_API_KEY` is configured.
+**Meal Generator** tab to select ingredients saved through **Add Food**.
+TheMealDB uses its development key unless `THEMEALDB_API_KEY` is configured.
+Set `SPOONACULAR_API_KEY` to enable Spoonacular recipe search and portion estimates.
 
 ---
 
