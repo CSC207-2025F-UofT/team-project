@@ -7,6 +7,7 @@ public class AccountSettingsState {
     private String username = "";
     private String error;
     private String successMessage;
+    private boolean confirmDelete;
 
     public String getUsername() {
         return username;
@@ -30,5 +31,13 @@ public class AccountSettingsState {
 
     public void setSuccessMessage(String successMessage) {
         this.successMessage = successMessage;
+    }
+
+    public boolean isConfirmDelete() {
+        return confirmDelete;
+    }
+
+    public void setConfirmDelete(boolean confirmDelete) {
+        this.confirmDelete = confirmDelete;
     }
 }

@@ -22,6 +22,17 @@ public class DeleteAccountController {
      */
     public void execute(String currentUsername, String enteredUsername, String password) {
         deleteAccountInteractor.execute(
-                new DeleteAccountInputData(currentUsername, enteredUsername, password));
+                new DeleteAccountInputData(currentUsername, enteredUsername, password, false));
+    }
+
+    /**
+     * Deletes the account after the user said yes to the final confirmation.
+     * @param currentUsername the logged-in user's username
+     * @param enteredUsername the username the user typed to confirm
+     * @param password the password the user typed to confirm
+     */
+    public void confirm(String currentUsername, String enteredUsername, String password) {
+        deleteAccountInteractor.execute(
+                new DeleteAccountInputData(currentUsername, enteredUsername, password, true));
     }
 }

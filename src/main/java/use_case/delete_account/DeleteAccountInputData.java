@@ -8,11 +8,14 @@ public class DeleteAccountInputData {
     private final String currentUsername;
     private final String enteredUsername;
     private final String password;
+    private final boolean confirmed;
 
-    public DeleteAccountInputData(String currentUsername, String enteredUsername, String password) {
+    public DeleteAccountInputData(String currentUsername, String enteredUsername, String password,
+                                  boolean confirmed) {
         this.currentUsername = currentUsername;
         this.enteredUsername = enteredUsername;
         this.password = password;
+        this.confirmed = confirmed;
     }
 
     public String getCurrentUsername() {
@@ -25,5 +28,9 @@ public class DeleteAccountInputData {
 
     public String getPassword() {
         return password;
+    }
+
+    public boolean isConfirmed() {
+        return confirmed;
     }
 }

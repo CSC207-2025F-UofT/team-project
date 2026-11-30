@@ -69,4 +69,11 @@ public class DeleteAccountPresenter implements DeleteAccountOutputBoundary {
         state.setError(errorMessage);
         accountSettingsViewModel.notifyStateChanged();
     }
+
+    @Override
+    public void prepareConfirmView() {
+        final AccountSettingsState state = accountSettingsViewModel.getState();
+        state.setConfirmDelete(true);
+        accountSettingsViewModel.notifyStateChanged();
+    }
 }

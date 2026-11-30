@@ -16,4 +16,9 @@ public interface DeleteAccountOutputBoundary {
      * @param errorMessage the explanation of the failure
      */
     void prepareFailView(String errorMessage);
+
+    /**
+     * Asks the user for a final confirmation, once their username and password are correct.
+     */
+    void prepareConfirmView();
 }
