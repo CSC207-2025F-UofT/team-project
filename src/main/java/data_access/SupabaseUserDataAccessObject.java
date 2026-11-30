@@ -15,11 +15,14 @@ import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
+import use_case.MemoryTest.CognitiveTestDataAccessInterface;
+import use_case.TestSelection.TestSelectionDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
 
 public class SupabaseUserDataAccessObject
-        implements SignupUserDataAccessInterface, LoginUserDataAccessInterface {
+        implements SignupUserDataAccessInterface, LoginUserDataAccessInterface, CognitiveTestDataAccessInterface,
+        TestSelectionDataAccessInterface {
     private static final String BASE_URL =
             "https://lycetkmgbgkdgcbxhezw.supabase.co/rest/v1/Users";
     private static final String API_KEY = "sb_publishable_0dPA21pu1aHGE195Aw8YVw_lm45wA_b";
@@ -103,5 +106,15 @@ public class SupabaseUserDataAccessObject
         catch (IOException | JSONException ex) {
             throw new RuntimeException("Failed to load user", ex);
         }
+    }
+
+    @Override
+    public void saveUserAttemptTest(String username, boolean doneTest, String testType, double score) {
+
+    }
+
+    @Override
+    public boolean hasUserDoneTest(String username) {
+        return false;
     }
 }

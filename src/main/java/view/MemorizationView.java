@@ -9,7 +9,7 @@ import javax.swing.*;
 import java.awt.*;
 
 /**
- * One of the view for the Memory Use Case.
+ * First view for the Memory Test Use Case.
  */
 
 public class MemorizationView extends JPanel implements MemoryTestViewModelListener {
@@ -45,7 +45,7 @@ public class MemorizationView extends JPanel implements MemoryTestViewModelListe
 
     }
 
-    public void startMemorizationTest() {
+    private void startMemorizationTest() {
         if (!testStarted && memoryTestController != null) {
             testStarted = true;
 
@@ -56,6 +56,8 @@ public class MemorizationView extends JPanel implements MemoryTestViewModelListe
 
     @Override
     public void stateChanged() {
+
+        // Start Memory Test if not already
         startMemorizationTest();
 
         MemoryTestState state = memoryTestViewModel.getState();
@@ -71,9 +73,6 @@ public class MemorizationView extends JPanel implements MemoryTestViewModelListe
         wordsLabel.setText(words.toString());
 
         timerLabel.setText("Time remaining: " + state.getRemainingSeconds());
-
-        revalidate();
-        repaint();
     }
 
     public void setMemoryTestController(MemoryTestController memoryTestController) {

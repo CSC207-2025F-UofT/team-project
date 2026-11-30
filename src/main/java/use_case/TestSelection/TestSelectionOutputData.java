@@ -1,7 +1,7 @@
 package use_case.TestSelection;
 
 /**
- * Output data for the Test Selection Use Case.
+ * The Output data for the Test Selection Use Case.
  */
 
 public class TestSelectionOutputData {
@@ -12,6 +12,12 @@ public class TestSelectionOutputData {
     {
         this.username = username;
         this.testType = testType;
+    }
+
+    public TestSelectionOutputData(String username)
+    {
+        this.username = username;
+        this.testType = "";
     }
 
     public String getTestTypeUserSelected() {

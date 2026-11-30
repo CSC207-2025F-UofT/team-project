@@ -3,18 +3,20 @@ package use_case.MemoryTest;
 import java.util.List;
 
 /**
- * Output Boundary for the Memory Use Case.
+ * The Output Boundary for the Memory Use Case.
  */
 
 public interface MemoryTestOutputBoundary {
 
     /**
      * Starts the memory test.
+     * @param words the list of words user has to memorize
      */
     void prepareMemorizationView(List<String> words);
 
     /**
      * Updates the memorization timer during the memory test.
+     * @param seconds the timer of the memorization round
      */
     void updateTimer(int seconds);
 
@@ -32,4 +34,9 @@ public interface MemoryTestOutputBoundary {
      * User sees their final result.
      */
     void prepareResultsView(MemoryTestOutputData outputData);
+
+    /**
+     * Prepares the view for choosing to go back to the Main Menu View
+     */
+    void prepareChangeToHomeView(String outputData);
 }

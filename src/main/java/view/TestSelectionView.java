@@ -29,12 +29,16 @@ public class TestSelectionView extends JPanel implements ActionListener, TestSel
         this.testSelectionViewModel = testSelectionViewModel;
         this.testSelectionViewModel.addListener(this);
 
-        final JLabel title = new JLabel("Test Selection");
+        setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+
+        final JLabel title = new JLabel("Cognitive Tests");
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         final JPanel buttons = new JPanel();
         memoryTest = new JButton("Memory Test");
         buttons.add(memoryTest);
+
+        testErrorField.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         attentionTest = new JButton("Attention Test");
         buttons.add(attentionTest);
@@ -42,15 +46,15 @@ public class TestSelectionView extends JPanel implements ActionListener, TestSel
         back = new JButton("Back");
         buttons.add(back);
 
+        buttons.setAlignmentX(Component.CENTER_ALIGNMENT);
+
         memoryTest.addActionListener(
                 new ActionListener() {
                     public void actionPerformed(ActionEvent evt) {
                         if (evt.getSource().equals(memoryTest)) {
                             final TestSelectionState currentState = testSelectionViewModel.getState();
-
                             testSelectionController.execute(
                                     currentState.getUsername(),
-                                    currentState.getTestDone(),
                                     "MEMORY"
                             );
                         }
@@ -63,11 +67,9 @@ public class TestSelectionView extends JPanel implements ActionListener, TestSel
                     public void actionPerformed(ActionEvent evt) {
                         if (evt.getSource().equals(attentionTest)) {
                             final TestSelectionState currentState = testSelectionViewModel.getState();
-
                             testSelectionController.execute(
                                     currentState.getUsername(),
-                                    currentState.getTestDone(),
-                                    currentState.getTestType()
+                                    "ATTENTION"
                             );
                         }
                     }
@@ -78,19 +80,17 @@ public class TestSelectionView extends JPanel implements ActionListener, TestSel
                 new ActionListener() {
                     public void actionPerformed(ActionEvent evt) {
                         if (evt.getSource().equals(back)) {
-//                            final LoginState currentState = loginViewModel.getState();
-//
-//                            loginController.execute(
-//                                    currentState.getUsername(),
-//                                    currentState.getPassword()
-//                            );
+                            final TestSelectionState currentState = testSelectionViewModel.getState();
+                            testSelectionController.executeReturnHome(currentState.getUsername());
                         }
                     }
                 }
         );
 
         this.add(title);
+        this.add(Box.createVerticalStrut(15));
         this.add(testErrorField);
+        this.add(Box.createVerticalStrut(15));
         this.add(buttons);
     }
 

@@ -1,4 +1,5 @@
 package use_case.MemoryTest;
+import data_access.MemoryTestDataAccessInterface;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -8,7 +9,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Memory Test Interactor.
+ * The Memory Test Interactor.
  */
 
 public class MemoryTestInteractor implements MemoryTestInputBoundary {
@@ -18,9 +19,9 @@ public class MemoryTestInteractor implements MemoryTestInputBoundary {
     private final CognitiveTestDataAccessInterface cognitiveTestDataAccessInterface;
 
     private String username;
-    private List<String> selectedWords;
-    private final List<String> correctAnswers;
-    private final List<String> submittedAnswers;
+    private List<String> selectedWords;  // words selected i.e. the correct words overall
+    private final List<String> correctAnswers; // among the answers of the user which ones they got correct
+    private final List<String> submittedAnswers; // all submitted
     private boolean testFinished = false;
 
     private final ScheduledExecutorService scheduler =
@@ -34,9 +35,9 @@ public class MemoryTestInteractor implements MemoryTestInputBoundary {
         this.memoryTestPresenter = memoryTestPresenter;
         this.userDataAccessObject = userDataAccessObject;
         this.cognitiveTestDataAccessInterface = cognitiveTestDataAccessInterface;
-        this.selectedWords = new ArrayList<>(); // words selected i.e. the correct words overall
-        this.correctAnswers = new ArrayList<>(); // among the answers of the user which ones they got correct
-        this.submittedAnswers = new ArrayList<>(); // all submitted
+        this.selectedWords = new ArrayList<>();
+        this.correctAnswers = new ArrayList<>();
+        this.submittedAnswers = new ArrayList<>();
     }
 
     /**
@@ -69,7 +70,7 @@ public class MemoryTestInteractor implements MemoryTestInputBoundary {
             public void run() {
                 remainingSeconds--;
 
-                if (remainingSeconds > 0) {
+                if (remainingSeconds >= 0) {
                     memoryTestPresenter.updateTimer(remainingSeconds);
                 } else {
                     countdownTask.cancel(false);
@@ -164,13 +165,21 @@ public class MemoryTestInteractor implements MemoryTestInputBoundary {
         cognitiveTestDataAccessInterface.saveUserAttemptTest(username, true, "Memory", score);
 
         // Send output data i.e. results for users to see
-        MemoryTestOutputData outputData = new MemoryTestOutputData(
-                username,
-                score,
-                totalWords,
-                correctAnswers,
-                missedWords
-        );
+
+        MemoryTestOutputData outputData =
+                new MemoryTestOutputData.MemoryTestOutputDataBuilder(username)
+                        .score(score)
+                        .totalWords(totalWords)
+                        .correctWords(correctAnswers)
+                        .missedWords(missedWords)
+                        .build();
         memoryTestPresenter.prepareResultsView(outputData);
+    }
+
+    @Override
+    public void executeReturnHome(MemoryTestInputData CognitiveDataInput) {
+
+        final String username = CognitiveDataInput.getUsername();
+        this.memoryTestPresenter.prepareChangeToHomeView(username);
     }
 }

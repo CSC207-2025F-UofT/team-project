@@ -1,7 +1,7 @@
 package use_case.MemoryTest;
 
 /**
- * Input Data for the Memory Use Case.
+ * The Input Data for the Memory Test Use Case.
  */
 
 public class MemoryTestInputData {

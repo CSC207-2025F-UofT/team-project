@@ -11,7 +11,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
 /**
- * One of the view for the Memory Use Case.
+ * Last view for the Memory Test Use Case.
  */
 
 public class MemoryTestResultsView  extends JPanel implements ActionListener, MemoryTestViewModelListener {
@@ -46,21 +46,19 @@ public class MemoryTestResultsView  extends JPanel implements ActionListener, Me
         missedWordsLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         home = new JButton("Return");
+        home.setAlignmentX(Component.CENTER_ALIGNMENT);
         buttons.add(home);
 
-//        home.addActionListener(
-//                new ActionListener() {
-//                    public void actionPerformed(ActionEvent evt) {
-//                        if (evt.getSource().equals(home)) {
-//                            final MemoryTestState currentState = memoryTestViewModel.getState();
-//
-//                            memoryTestController.userReturnsToMenu(
-//                                    currentState.getUsername()
-//                            );
-//                        }
-//                    }
-//                }
-//        );
+        home.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        if (evt.getSource().equals(home)) {
+                            final MemoryTestState currentState = memoryTestViewModel.getState();
+                            memoryTestController.executeReturnHome(currentState.getUsername());
+                        }
+                    }
+                }
+        );
 
         add(title);
         add(Box.createVerticalStrut(30));
@@ -69,8 +67,8 @@ public class MemoryTestResultsView  extends JPanel implements ActionListener, Me
         add(correctWordsLabel);
         add(Box.createVerticalStrut(15));
         add(missedWordsLabel);
-//        add(Box.createVerticalStrut(30));
-//        add(returnButton);
+        add(Box.createVerticalStrut(30));
+        add(home);
     }
 
     @Override

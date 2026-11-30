@@ -9,6 +9,7 @@ public class CognitiveTestTesting {
                 .addMemoryTestView()
                 .addMemoryTestUseCase()
                 .addAttentionTestView()
+                .addAttentionTestUseCase()
                 .addTestSelectionView()
                 .addTestSelectionUseCase()
                 .build();

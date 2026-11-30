@@ -1,12 +1,12 @@
 package interface_adapter.MemoryTest;
 
 /**
- * The various states of the Memory Test Views.
+ * The View states of the Memory Test.
  *
  */
 
 public enum MemoryTestGameState {
     MEMORIZATION,
     ANSWER,
-    FINISH
+    MEMORY_TEST_RESULTS
 }

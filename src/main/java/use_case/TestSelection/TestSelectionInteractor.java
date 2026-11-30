@@ -19,7 +19,7 @@ public class TestSelectionInteractor implements TestSelectionInputBoundary {
     public void execute(TestSelectionInputData CognitiveDataInput) {
 
         final String username = CognitiveDataInput.getUsername();
-        final boolean doneTest = CognitiveDataInput.getUserHasDoneTest();
+        final boolean doneTest = userDataAccessObject.hasUserDoneTest(username);
 
         if (doneTest)
         {
@@ -27,15 +27,17 @@ public class TestSelectionInteractor implements TestSelectionInputBoundary {
         }
         else
         {
-            // make sure database is notified that this user has done a test for the day now
-            // and score is 0 for now
-            this.userDataAccessObject.saveUserAttemptTest(username, true,
-                    CognitiveDataInput.getTestType(), 0.0);
-
-            final TestSelectionOutputData loginOutputData = new TestSelectionOutputData(username,
+            final TestSelectionOutputData OutputData = new TestSelectionOutputData(username,
                     CognitiveDataInput.getTestType());
 
-            this.testSelectionPresenter.prepareSuccessView(loginOutputData);
+            this.testSelectionPresenter.prepareSuccessView(OutputData);
         }
+    }
+
+    public void executeReturnHome(TestSelectionInputData CognitiveDataInput)
+    {
+        final String username = CognitiveDataInput.getUsername();
+        final TestSelectionOutputData OutputData = new TestSelectionOutputData(username);
+        this.testSelectionPresenter.prepareChangeToHomeView(OutputData);
     }
 }

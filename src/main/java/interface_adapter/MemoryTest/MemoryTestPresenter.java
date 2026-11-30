@@ -1,6 +1,6 @@
 package interface_adapter.MemoryTest;
 
-import ForTestingCognitiveTests.ViewManager.CognitiveTestViewManagerModel;
+import ViewManager.ViewManagerModel;
 import use_case.MemoryTest.MemoryTestOutputBoundary;
 import use_case.MemoryTest.MemoryTestOutputData;
 
@@ -13,9 +13,9 @@ import java.util.List;
 public class MemoryTestPresenter implements MemoryTestOutputBoundary {
 
     private final MemoryTestViewModel memoryTestViewModel;
-    private final CognitiveTestViewManagerModel viewManagerModel;
+    private final ViewManagerModel viewManagerModel;
 
-    public MemoryTestPresenter(MemoryTestViewModel memoryTestViewModel, CognitiveTestViewManagerModel viewManagerModel) {
+    public MemoryTestPresenter(MemoryTestViewModel memoryTestViewModel, ViewManagerModel viewManagerModel) {
         this.memoryTestViewModel = memoryTestViewModel;
         this.viewManagerModel = viewManagerModel;
     }
@@ -25,14 +25,14 @@ public class MemoryTestPresenter implements MemoryTestOutputBoundary {
         MemoryTestState state = memoryTestViewModel.getState();
 
         state.setSelectedWords(words);
-        state.setGameState(MemoryTestGameState.MEMORIZATION);
         state.setScore(0);
         state.setTotalWords(words.size());
 
         memoryTestViewModel.setState(state);
+        memoryTestViewModel.notifyStateChanged();
 
         // Switch to the Memory Test screen
-        viewManagerModel.setState(MemoryTestViews.MEMORIZATION);
+        viewManagerModel.setState(state.getGameState().toString());
         viewManagerModel.notifyViewChanged();
     }
 
@@ -41,6 +41,7 @@ public class MemoryTestPresenter implements MemoryTestOutputBoundary {
         MemoryTestState state = memoryTestViewModel.getState();
         state.setRemainingSeconds(seconds);
         memoryTestViewModel.setState(state);
+        memoryTestViewModel.notifyStateChanged();
     }
 
     @Override
@@ -50,7 +51,7 @@ public class MemoryTestPresenter implements MemoryTestOutputBoundary {
 
         memoryTestViewModel.setState(state);
 
-        viewManagerModel.setState(MemoryTestViews.ANSWERING);
+        viewManagerModel.setState(state.getGameState().toString());
         viewManagerModel.notifyViewChanged();
     }
 
@@ -62,11 +63,14 @@ public class MemoryTestPresenter implements MemoryTestOutputBoundary {
         state.setSubmittedAnswers(submittedAnswers);
 
         memoryTestViewModel.setState(state);
+        memoryTestViewModel.notifyStateChanged();
     }
 
     @Override
     public void prepareResultsView(MemoryTestOutputData outputData) {
         MemoryTestState state = memoryTestViewModel.getState();
+
+        state.setGameState(MemoryTestGameState.MEMORY_TEST_RESULTS);
 
         state.setUsername(outputData.getUsername());
         state.setScore(outputData.getScore());
@@ -75,8 +79,29 @@ public class MemoryTestPresenter implements MemoryTestOutputBoundary {
         state.setMissedWords(outputData.getMissedWords());
 
         memoryTestViewModel.setState(state);
+        memoryTestViewModel.notifyStateChanged();
 
-        viewManagerModel.setState(MemoryTestViews.RESULTS);
+        viewManagerModel.setState(state.getGameState().toString());
         viewManagerModel.notifyViewChanged();
+    }
+
+    @Override
+    public void prepareChangeToHomeView(String outputData) {
+
+//        // On success, update the testSelectionViewModel's state
+//        final MainMenuTestState mainMenuState = MainMenuTestState.getState();
+//        // send user's username
+//        mainMenuState.setUsername(outputData);
+//
+//        this.mainMenuViewModel.setState(mainMenuTestState);
+//        this.mainMenuViewModel.notifyStateChanged();
+//
+//        // and clear everything from the testSelectionViewModel's state
+//        this.memoryTestViewModel.setState(new MemoryTestState());
+//        this.memoryTestViewModel.notifyStateChanged();
+//
+//        // switch to the AttentionTestViewModel in view
+//        this.viewManagerModel.setState(mainMenuViewModel.VIEW_NAME);
+//        this.viewManagerModel.notifyViewChanged();
     }
 }

@@ -41,4 +41,15 @@ public class MemoryTestController {
     public void userFinishesTest() {
         memoryTestInteractor.userFinishesTest();
     }
+
+    /**
+     * Executes the case of returning to home page
+     * @param username the username of the user who is logged in
+     */
+    public void executeReturnHome(String username)
+    {
+        // creating input data
+        final MemoryTestInputData inputData = new MemoryTestInputData(username);
+        memoryTestInteractor.executeReturnHome(inputData);
+    }
 }

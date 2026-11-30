@@ -13,7 +13,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
 /**
- * One of the view for the Memory Use Case.
+ * Second view for the Memory Test Use Case.
  */
 
 public class AnsweringView  extends JPanel implements ActionListener, MemoryTestViewModelListener {

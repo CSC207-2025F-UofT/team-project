@@ -13,6 +13,12 @@ public class Main {
                     .addSignupUseCase()
                     .addLoginUseCase()
                     .addGetDataUseCase()
+                    .addMemoryTestView()
+                    .addMemoryTestUseCase()
+                    .addAttentionTestView()
+                    .addAttentionTestUseCase()
+                    .addTestSelectionView()
+                    .addTestSelectionUseCase()
                     .build();
 
             application.pack();

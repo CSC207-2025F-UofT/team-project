@@ -1,9 +1,8 @@
 package interface_adapter.TestSelection;
-import ForTestingCognitiveTests.ViewManager.CognitiveTestViewManagerModel;
+import ViewManager.ViewManagerModel;
 import interface_adapter.AttentionTest.AttentionTestState;
 import interface_adapter.AttentionTest.AttentionTestViewModel;
 import interface_adapter.MemoryTest.MemoryTestState;
-import interface_adapter.MemoryTest.MemoryTestViews;
 import use_case.TestSelection.TestSelectionOutputBoundary;
 import use_case.TestSelection.TestSelectionOutputData;
 import interface_adapter.MemoryTest.MemoryTestViewModel;
@@ -17,12 +16,14 @@ import java.util.Objects;
 public class TestSelectionPresenter implements TestSelectionOutputBoundary {
 
     private final TestSelectionViewModel testSelectionViewModel;
-    private final CognitiveTestViewManagerModel viewManagerModel;
+    private final ViewManagerModel viewManagerModel;
 
     private final MemoryTestViewModel memoryTestViewModel;
     private final AttentionTestViewModel attentionTestViewModel;
 
-    public TestSelectionPresenter(CognitiveTestViewManagerModel viewManagerModel,
+    // private final MemoryTestViewModel mainMenuTestViewModel;
+
+    public TestSelectionPresenter(ViewManagerModel viewManagerModel,
                                   TestSelectionViewModel testSelectionViewModel,
                                   MemoryTestViewModel memoryTestViewModel,
                                   AttentionTestViewModel attentionTestViewModel)
@@ -37,8 +38,6 @@ public class TestSelectionPresenter implements TestSelectionOutputBoundary {
     public void prepareSuccessView(TestSelectionOutputData outputData)
     {
         // update to new state and notify
-
-        System.out.println(outputData.getUsername());
 
         if (Objects.equals(outputData.getTestTypeUserSelected(), "MEMORY"))
         {
@@ -57,13 +56,17 @@ public class TestSelectionPresenter implements TestSelectionOutputBoundary {
             this.testSelectionViewModel.notifyStateChanged();
 
             // switch to the MemoryTestViewModel in view
-            this.viewManagerModel.setState(MemoryTestViews.MEMORIZATION);
+            this.viewManagerModel.setState(memoryTestState.getGameState().toString());
             this.viewManagerModel.notifyViewChanged();
         }
         else if (Objects.equals(outputData.getTestTypeUserSelected(), "ATTENTION"))
         {
+            // On success, update the testSelectionViewModel's state
             final AttentionTestState attentionTestState = attentionTestViewModel.getState();
+            // send user's username
             attentionTestState.setUsername(outputData.getUsername());
+
+            this.attentionTestViewModel.setState(attentionTestState);
             this.attentionTestViewModel.notifyStateChanged();
 
             // and clear everything from the testSelectionViewModel's state
@@ -71,8 +74,9 @@ public class TestSelectionPresenter implements TestSelectionOutputBoundary {
             this.testSelectionViewModel.notifyStateChanged();
 
             // switch to the AttentionTestViewModel in view
-            this.viewManagerModel.setState(AttentionTestViewModel.VIEW_NAME);
+            this.viewManagerModel.setState(attentionTestState.getGameState().toString());
             this.viewManagerModel.notifyViewChanged();
+
         }
 
     }
@@ -83,5 +87,25 @@ public class TestSelectionPresenter implements TestSelectionOutputBoundary {
         final TestSelectionState testSelectionState = testSelectionViewModel.getState();
         testSelectionState.setTestError(errorMessage);
         testSelectionViewModel.notifyStateChanged();
+    }
+
+    @Override
+    public void prepareChangeToHomeView(TestSelectionOutputData outputData) {
+
+//        // On success, update the testSelectionViewModel's state
+//        final MemoryTestState mainMenuState = memoryTestViewModel.getState();
+//        // send user's username
+//        mainMenuState.setUsername(outputData.getUsername());
+//
+//        this.mainMenuViewModel.setState(attentionTestState);
+//        this.mainMenuViewModel.notifyStateChanged();
+//
+//        // and clear everything from the testSelectionViewModel's state
+//        this.testSelectionViewModel.setState(new TestSelectionState());
+//        this.testSelectionViewModel.notifyStateChanged();
+//
+//        // switch to the AttentionTestViewModel in view
+//        this.viewManagerModel.setState(mainMenuViewModel.VIEW_NAME);
+//        this.viewManagerModel.notifyViewChanged();
     }
 }

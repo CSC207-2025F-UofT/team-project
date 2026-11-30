@@ -4,9 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The View Model for the Memorization, Answering and TestResults View.
+ * The View Model for the Memorization, Answering and TestResults View part of the Memory Test Use Case.
  */
-
 
 public class MemoryTestViewModel {
 
@@ -22,7 +21,6 @@ public class MemoryTestViewModel {
 
     public void setState(MemoryTestState state) {
         this.state = state;
-        notifyStateChanged();
     }
 
     public void addListener(MemoryTestViewModelListener listener) {

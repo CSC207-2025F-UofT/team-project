@@ -1,23 +1,13 @@
 package interface_adapter.TestSelection;
 
 /**
- * The State information representing the user who is selecting tests.
+ * The state for the Test Selection View Model.
  */
 
 public class TestSelectionState {
 
     private String username = "";
-    private boolean hasDoneTest = false;
-    private String testType = "";
     private String testError;
-
-    public boolean getTestDone() {
-        return hasDoneTest;
-    }
-
-    public void setTestDone(boolean hasDoneTest) {
-        this.hasDoneTest = hasDoneTest;
-    }
 
     public String getUsername() {
         return username;
@@ -33,13 +23,5 @@ public class TestSelectionState {
 
     public void setTestError(String testError) {
         this.testError = testError;
-    }
-
-    public String getTestType() {
-        return testType;
-    }
-
-    public void setTestType(String testType) {
-        this.testType = testType;
     }
 }

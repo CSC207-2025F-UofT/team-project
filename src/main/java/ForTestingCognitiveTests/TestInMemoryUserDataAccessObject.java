@@ -20,13 +20,7 @@ public class TestInMemoryUserDataAccessObject implements TestSelectionDataAccess
         currentUsername = user.getUsername();
     }
 
-    @Override
-    public void save(RegularUser user) {
-        accounts.put(user, accounts.get(user));
-    }
-
-    @Override
-    public RegularUser get(String username) {
+    private RegularUser get(String username) {
         for (RegularUser user : accounts.keySet()) {
             if (user.getUsername().equals(username)) {
                 return user;
@@ -50,5 +44,10 @@ public class TestInMemoryUserDataAccessObject implements TestSelectionDataAccess
                 .build();
 
         accounts.put(user, newData);
+    }
+
+    @Override
+    public boolean hasUserDoneTest(String username) {
+        return false;
     }
 }

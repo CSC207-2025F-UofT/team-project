@@ -1,12 +1,18 @@
 package ForTestingCognitiveTests;
 
-import data_access.InMemoryTestDataAccessInterface;
+import ViewManager.ViewManager;
+import ViewManager.ViewManagerModel;
+import data_access.MemoryTestDataAccessInterface;
+import data_access.SupabaseUserDataAccessObject;
 import entities.RegularUser;
+import interface_adapter.AttentionTest.AttentionTestController;
+import interface_adapter.AttentionTest.AttentionTestGameState;
+import interface_adapter.AttentionTest.AttentionTestPresenter;
 import interface_adapter.AttentionTest.AttentionTestViewModel;
-import interface_adapter.MemoryTest.MemoryTestController;
-import interface_adapter.MemoryTest.MemoryTestPresenter;
-import interface_adapter.MemoryTest.MemoryTestViewModel;
-import interface_adapter.MemoryTest.MemoryTestViews;
+import interface_adapter.MemoryTest.*;
+import use_case.AttentionTest.AttentionTestInputBoundary;
+import use_case.AttentionTest.AttentionTestInteractor;
+import use_case.AttentionTest.AttentionTestOutputBoundary;
 import use_case.MemoryTest.MemoryTestInputBoundary;
 import use_case.MemoryTest.MemoryTestInteractor;
 import use_case.MemoryTest.MemoryTestOutputBoundary;
@@ -17,8 +23,6 @@ import interface_adapter.TestSelection.TestSelectionController;
 import interface_adapter.TestSelection.TestSelectionPresenter;
 import view.*;
 import interface_adapter.TestSelection.TestSelectionViewModel;
-import ForTestingCognitiveTests.ViewManager.CognitiveTestViewManager;
-import ForTestingCognitiveTests.ViewManager.CognitiveTestViewManagerModel;
 
 import javax.swing.*;
 import java.awt.*;
@@ -27,10 +31,9 @@ public class TestAppBuilder {
 
     private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
-//     final UserFactory userFactory = new UserFactory();
 
-    final CognitiveTestViewManagerModel viewManagerModel = new CognitiveTestViewManagerModel();
-    CognitiveTestViewManager viewManager = new CognitiveTestViewManager(cardPanel, cardLayout, viewManagerModel);
+    private final ViewManagerModel viewManagerModel = new ViewManagerModel();
+    private final ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
 
     private TestSelectionView testSelectionView;
     private TestSelectionViewModel testSelectionViewModel;
@@ -40,10 +43,11 @@ public class TestAppBuilder {
     private AttentionTestView attentionTestView;
     private AnsweringView answeringView;
     private MemoryTestResultsView memoryTestResultsView;
+    private AttentionTestResultsView attentionTestResultsView;
 
     final RegularUser regularUser = new RegularUser("TestUser");
-    final TestInMemoryUserDataAccessObject userDataAccessObject = new TestInMemoryUserDataAccessObject(regularUser);
-    final InMemoryTestDataAccessInterface memoryTestDataAccessObject = new InMemoryTestDataAccessInterface();
+    final SupabaseUserDataAccessObject userDataAccessObject = new SupabaseUserDataAccessObject();
+    final MemoryTestDataAccessInterface memoryTestDataAccessObject = new MemoryTestDataAccessInterface();
     public TestAppBuilder() {
         cardPanel.setLayout(cardLayout);
     }
@@ -63,16 +67,20 @@ public class TestAppBuilder {
         answeringView = new AnsweringView(memoryTestViewModel);
         memoryTestResultsView = new MemoryTestResultsView(memoryTestViewModel);
 
-        cardPanel.add(memorizationView, MemoryTestViews.MEMORIZATION);
-        cardPanel.add(answeringView, MemoryTestViews.ANSWERING);
-        cardPanel.add(memoryTestResultsView, MemoryTestViews.RESULTS);
+        cardPanel.add(memorizationView, MemoryTestGameState.MEMORIZATION.name());
+        cardPanel.add(answeringView, MemoryTestGameState.ANSWER.name());
+        cardPanel.add(memoryTestResultsView, MemoryTestGameState.MEMORY_TEST_RESULTS.name());
         return this;
     }
 
     public TestAppBuilder addAttentionTestView() {
         attentionTestViewModel = new AttentionTestViewModel();
+
         attentionTestView = new AttentionTestView(attentionTestViewModel);
-        cardPanel.add(attentionTestView, attentionTestViewModel.VIEW_NAME);
+        attentionTestResultsView = new AttentionTestResultsView(attentionTestViewModel);
+
+        cardPanel.add(attentionTestView, AttentionTestGameState.PLAY.name());
+        cardPanel.add(attentionTestResultsView, AttentionTestGameState.ATTENTION_TEST_RESULTS.name());
         return this;
     }
 
@@ -108,6 +116,20 @@ public class TestAppBuilder {
         return this;
     }
 
+    public TestAppBuilder addAttentionTestUseCase() {
+        AttentionTestOutputBoundary attentionTestOutputBoundary =
+                new AttentionTestPresenter(attentionTestViewModel, viewManagerModel);
+
+        AttentionTestInputBoundary attentionTestInteractor =
+                new AttentionTestInteractor(
+                        attentionTestOutputBoundary, userDataAccessObject);
+
+        AttentionTestController attentionTestController = new AttentionTestController(attentionTestInteractor);
+
+        attentionTestView.setAttentionTestController(attentionTestController);
+        return this;
+    }
+
     public JFrame build() {
         final JFrame application = new JFrame("User Test Selection Example");
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
@@ -123,4 +145,5 @@ public class TestAppBuilder {
 
         return application;
     }
+
 }

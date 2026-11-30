@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The State information representing the user who selected and is doing a cognitive memory test.
+ * The state for the Memory Test View Model.
  */
 
 public class MemoryTestState {
@@ -13,8 +13,8 @@ public class MemoryTestState {
     private MemoryTestGameState gameState = MemoryTestGameState.MEMORIZATION;
     private String answerInput = "";
     private int remainingSeconds = 0;
-    private List<String> selectedWords = new ArrayList<>(); // words to display
-    private List<String> submittedAnswers = new ArrayList<>();
+    private List<String> selectedWords = new ArrayList<>(); // words to display, selected by system
+    private List<String> submittedAnswers = new ArrayList<>(); // words submitted by user
     private List<String> correctWords = new ArrayList<>();
     private List<String> missedWords = new ArrayList<>();
     private int score = 0;

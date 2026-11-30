@@ -3,6 +3,10 @@ package interface_adapter.AttentionTest;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * The View Model for the Attention, and TestResults View part of the Attention Test Use Case.
+ */
+
 public class AttentionTestViewModel {
 
     private final List<AttentionTestViewModelListener> listeners = new ArrayList<>();

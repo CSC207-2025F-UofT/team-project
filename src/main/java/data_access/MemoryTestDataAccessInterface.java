@@ -7,14 +7,13 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
+import use_case.MemoryTest.MemoryTestAccessInterface;
 
-import use_case.MemoryTest.MemoryTestDataAccessInterface;
-
-public class InMemoryTestDataAccessInterface implements MemoryTestDataAccessInterface {
+public class MemoryTestDataAccessInterface implements MemoryTestAccessInterface {
 
     private final List<String> words;
 
-    public InMemoryTestDataAccessInterface() {
+    public MemoryTestDataAccessInterface() {
         try {
             InputStream input = getClass().getClassLoader().getResourceAsStream("memory_words.json");
 
