@@ -62,14 +62,10 @@ public final class CloudPresenter implements LoadStudySetsOutputBoundary,
     ui.execute(() -> {
       List<CreateStudySetState.Item> items = new ArrayList<>();
       for (SetSummary summary : summaries) {
-        int count = -1; // Cards are deliberately not loaded by the cloud list request.
-        for (CreateStudySetState.Item prior : list.getState().getStudySets()) {
-          if (prior.getId().equals(summary.id)) { count = prior.getCardCount(); break; }
-        }
-        items.add(new CreateStudySetState.Item(summary.id, summary.name, count));
+        items.add(new CreateStudySetState.Item(summary.id, summary.name, summary.cardCount));
       }
       list.getState().setStudySets(items); list.firePropertyChanged();
-      cloud.message("Study sets loaded. Unsaved local drafts were kept. Open a set to load its cards.");
+      cloud.message("Study sets and flashcards are ready. Unsaved local changes were kept.");
     });
   }
   @Override public void refreshed(List<SetSummary> summaries) {
@@ -77,10 +73,10 @@ public final class CloudPresenter implements LoadStudySetsOutputBoundary,
       resetViews.run();
       List<CreateStudySetState.Item> items = new ArrayList<>();
       for (SetSummary summary : summaries) {
-        items.add(new CreateStudySetState.Item(summary.id, summary.name, -1));
+        items.add(new CreateStudySetState.Item(summary.id, summary.name, summary.cardCount));
       }
       list.getState().setStudySets(items); list.firePropertyChanged();
-      cloud.message("Study sets reloaded from your account. Open a set to load its saved cards.");
+      cloud.message("Study sets and flashcards reloaded from your account.");
     });
   }
   @Override public void opened(SetSnapshot snapshot) {

@@ -113,7 +113,7 @@ public class SaveAllStudySetsTest {
     load.refresh(user);
     assertEquals("remote", local.summaries(user).get(0).id);
     assertTrue(local.pendingDeletions(user).isEmpty()); assertFalse(local.hasUnsaved(user));
-    assertNull(local.local(user, "remote")); assertFalse(local.contains(user, "draft"));
+    assertNotNull(local.local(user, "remote")); assertFalse(local.contains(user, "draft"));
     save.execute(user); assertTrue(gateway.calls.isEmpty());
     local.clear(); assertFalse(local.hasUnsaved(user)); assertTrue(local.pendingDeletions(user).isEmpty());
   }
@@ -155,8 +155,12 @@ public class SaveAllStudySetsTest {
     assertNull(local.local(user, "edited")); assertNull(local.local(user, "clean"));
     assertNull(local.local(user, "draft")); assertNull(local.local(user, "discarded"));
     assertFalse(local.hasUnsaved(user)); assertSame(otherPending, local.pendingOrCapture("account-b", "other"));
-    assertEquals(gateway.listed, out.refreshed);
-    assertNull(local.local(user, "restore"));
+    assertEquals(gateway.listed.size(), out.refreshed.size());
+    for (int i = 0; i < gateway.listed.size(); i++) {
+      assertEquals(gateway.listed.get(i).id, out.refreshed.get(i).id);
+      assertEquals(gateway.listed.get(i).name, out.refreshed.get(i).name);
+    }
+    assertNotNull(local.local(user, "restore"));
     load.open(user, "restore");
     assertEquals("Saved version", out.opened.name); assertEquals(9, out.opened.revision);
     assertTrue(out.opened.cards.isEmpty()); assertFalse(local.isDirty(user, "restore"));
@@ -230,10 +234,12 @@ public class SaveAllStudySetsTest {
     final List<SaveRequest> saves = new ArrayList<>();
     final Set<String> failedSaves = new HashSet<>(), failedDeletes = new HashSet<>();
     List<SetSummary> listed = List.of(); boolean failedList;
-    public List<SetSummary> list(String userId) throws CloudException {
-      if (failedList) { throw new CloudException("offline"); } return listed;
+    public List<SetSnapshot> loadWorkspace(String userId) throws CloudException {
+      if (failedList) { throw new CloudException("offline"); }
+      List<SetSnapshot> result = new ArrayList<>();
+      for (SetSummary set : listed) { result.add(new SetSnapshot(set.id, set.name, 9, List.of())); }
+      return result;
     }
-    public SetSnapshot load(String userId, String setId) { return new SetSnapshot(setId, "Saved version", 9, List.of()); }
     public long save(SaveRequest request) throws CloudException {
       calls.add("save:" + request.snapshot.id); saves.add(request);
       if (failedSaves.contains(request.snapshot.id)) { throw new CloudException("offline"); }

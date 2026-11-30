@@ -33,7 +33,7 @@ public class SaveAllEditStudySetIntegrationTest {
     LoadStudySetsInteractor load = new LoadStudySetsInteractor(local, cloud, initialList);
     load.list(user);
     assertEquals(2, initialList.listed.size());
-    assertFalse(local.contains(user, deletedSet));
+    assertTrue(local.contains(user, deletedSet));
 
     EditStudySetController edit = new EditStudySetController(
         new EditStudySetInteractor(local, new EditStudySetOutputBoundary() {
@@ -93,10 +93,12 @@ public class SaveAllEditStudySetIntegrationTest {
         new SetSummary("physics", "Physics"), new SetSummary("chemistry", "Chemistry")));
     private final List<String> deleted = new ArrayList<>();
 
-    @Override public List<SetSummary> list(String userId) { return List.copyOf(saved); }
+    public List<SetSummary> list(String userId) { return List.copyOf(saved); }
 
-    @Override public SetSnapshot load(String userId, String setId) {
-      throw new AssertionError("Deleting from the list should not fetch cards.");
+    @Override public List<SetSnapshot> loadWorkspace(String userId) {
+      List<SetSnapshot> result = new ArrayList<>();
+      for (SetSummary set : saved) { result.add(new SetSnapshot(set.id, set.name, 1, List.of())); }
+      return result;
     }
 
     @Override public long save(SaveRequest request) {

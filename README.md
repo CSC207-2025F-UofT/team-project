@@ -191,23 +191,26 @@ The Flashcards application turns course materials into practice quizzes and flas
 - The user is logged in (see Use Case 5).
 - The user has local study changes to save or wants to open a saved set.
 
-**Trigger:** The user selects "Save All", opens a saved study set, or selects "Refresh".
+**Trigger:** The user logs in, selects "Save All", opens a study set, or selects "Refresh".
 
 **Main success scenario:**
 1. The user selects "Save All". Changes stay local until this step.
 2. The system submits queued study-set deletions first, then saves every new or changed set's name, flashcards, and card order to the user's account. Each set saves atomically and keeps its identity.
 3. The system reports how many sets were saved and deleted.
-4. In a later session, the user logs in and the system lists their saved study sets.
+4. In a later session, the user logs in. The system loads all saved study sets and their flashcards in the background, then shows the complete list with card counts.
 5. The user selects the saved study set.
-6. The system opens it with its saved name, questions, answers, and card order.
+6. The system opens the shared local working copy with its name, questions, answers, and card order, without another cloud request.
 
 **Extensions:**
 - 1a. The user only wants to open a previously saved set: the user selects it from the list (continue at step 6).
 - 2a. An operation fails: the system continues with independent changes, reports partial results, and keeps failed changes or deletions for retry through "Save All" (return to step 1). The batch is not a transaction across sets.
 - 2b. A saved study set is deleted locally: it disappears and stays queued until "Save All" confirms deletion. A draft never submitted for saving is removed locally.
-- 4a. The user selects "Refresh": the system asks "Discard all unsaved changes and reload from your account?" Cancel keeps the current work and screen without making a request. On confirmation, a successful reload discards all local edits, new drafts, pending saves, and queued deletions, then returns to the saved-set list. Sets load fresh when opened. A failed reload keeps local work and the current screen intact.
+- 4a. The user selects "Refresh": the system asks "Discard all unsaved changes and reload from your account?" Cancel keeps the current work and screen without making a request. On confirmation, a successful reload discards all local edits, new drafts, pending saves, and queued deletions, then returns to the saved-set list. All sets and cards are downloaded and checked before local work is replaced together. A failed download or invalid response keeps local work, pending operations, and the current screen intact.
 - 6a. A local working copy already exists: the system opens that copy with any unsaved changes intact.
-- 6b. The study set fails to load: the system shows an error, keeps existing local drafts, and lets the user try again (return to step 5).
+- 4b. The initial load fails: the system keeps any local work and offers a retry through "Refresh". The list is populated only after the entire workspace is loaded and checked.
+- 4c. The user logs in again with the same account: existing working copies, unsaved edits, and queued deletions are kept. A successfully loaded workspace is reused.
+- 5a. The user renames a saved set from the list before opening it: Open uses the renamed local copy. "Save All" saves the changed name and keeps all its cards.
+- 6b. The selected set is unavailable locally: the system explains that the user can return to the list or use "Refresh" to reload their saved sets.
 
 **Success outcome:** The study set and its flashcards are stored in the cloud under the user's account and can be retrieved in later sessions.
 
@@ -406,7 +409,7 @@ SUPABASE_ANON_KEY=<publishable-key-or-legacy-anon-key>
 
 ### Login and manual Save
 
-Log in with a confirmed account, or sign up and confirm your email first. Changes stay local until you click **Save All**. It submits queued set deletions first, then saves all new and changed sets. **Refresh** asks before discarding all unsaved work and reloading the signed-in account's saved-set list. It keeps you signed in, and sets load fresh when opened. Cancel or a failed reload preserves your work. If some Save All operations fail, successful operations stay saved and failed work remains available for retry. The app also asks before discarding unsaved study changes when you log out or close it.
+Log in with a confirmed account, or sign up and confirm your email first. Login loads all your saved study sets and flashcards in the background before showing the list. Opening a set then uses memory, including any unsaved rename or card edits. Reauthenticating with the same account preserves this work. Changes stay local until you click **Save All**. It submits queued set deletions first, then saves all new and changed sets. **Refresh** asks before discarding all unsaved work and reloading all the signed-in account's saved sets and cards. It keeps you signed in and returns to the list only after the complete download is checked and installed. Cancel or a failed reload preserves your work and pending operations. Use **Refresh** to retry a failed initial load. If some Save All operations fail, successful operations stay saved and failed work remains available for retry. The app also asks before discarding unsaved study changes when you log out or close it.
 
 ### Validation
 

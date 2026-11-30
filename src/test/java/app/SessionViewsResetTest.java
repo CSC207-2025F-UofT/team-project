@@ -180,13 +180,12 @@ public class SessionViewsResetTest {
         Tasks worker = new Tasks(), ui = new Tasks(); final boolean[] offline = {true};
         final int[] lists = {0}, loads = {0};
         LoadStudySetsDataAccessInterface cloud = new LoadStudySetsDataAccessInterface() {
-          public List<SetSummary> list(String userId) throws CloudException {
+          public List<SetSnapshot> loadWorkspace(String userId) throws CloudException {
             lists[0]++; assertSame(draft, dao.getStudySetById("draft"));
             if (offline[0]) { throw new CloudException("offline"); }
-            return List.of(new SetSummary("fresh", "Saved set"));
-          }
-          public SetSnapshot load(String userId, String id) {
-            loads[0]++; return new SetSnapshot(id, "Saved set", 4, List.of());
+            loads[0]++;
+            return List.of(new SetSnapshot("fresh", "Saved set", 4,
+                List.of(new SetSnapshot.Card("card", "Saved question", "Saved answer", 0))));
           }
         };
         Method reset = AppBuilder.class.getDeclaredMethod("resetAfterRefresh"); reset.setAccessible(true);
@@ -220,7 +219,8 @@ public class SessionViewsResetTest {
         pdf.accept("Late result", List.of(new Flashcard("Old", "A")));
         assertFalse(dao.hasUnsaved("uid")); assertEquals(1, list.getState().getStudySets().size());
         assertEquals("fresh", list.getState().getStudySets().get(0).getId());
-        assertEquals(-1, list.getState().getStudySets().get(0).getCardCount()); assertEquals(0, loads[0]);
+        assertEquals(1, list.getState().getStudySets().get(0).getCardCount()); assertEquals(1, loads[0]);
+        assertEquals("Saved answer", dao.local("uid", "fresh").cards.get(0).answer);
         controller.open("fresh"); worker.drain(); ui.drain();
         assertEquals(1, loads[0]); assertEquals("fresh", set.getState().getStudySetId());
       } catch (ReflectiveOperationException exception) { throw new AssertionError(exception); }

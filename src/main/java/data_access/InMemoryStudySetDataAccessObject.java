@@ -32,6 +32,7 @@ public class InMemoryStudySetDataAccessObject implements CreateStudySetDataAcces
   private final Map<String, Set<String>> cloudListedIds = new LinkedHashMap<>();
   private final Map<String, Set<String>> deletions = new LinkedHashMap<>();
   private final Map<String, SaveRequest> deletionCreates = new LinkedHashMap<>();
+  private final Set<String> loadedWorkspaces = new LinkedHashSet<>();
 
   /** Whether any loaded/local sets exist, retained for the login session boundary. */
   public synchronized boolean hasStudySets() {
@@ -161,30 +162,53 @@ public class InMemoryStudySetDataAccessObject implements CreateStudySetDataAcces
     cloudListedIds.put(user, listed);
     indexes.put(user, replacement);
   }
-  @Override public synchronized void resetToSummaries(String user, List<SetSummary> summaries) {
-    Map<String, SetSummary> replacement = new LinkedHashMap<>();
+  @Override public synchronized boolean hasWorkspace(String user) {
+    return loadedWorkspaces.contains(user);
+  }
+  @Override public synchronized void installWorkspace(String user, List<SetSnapshot> snapshots,
+      boolean discardLocal) throws CloudException {
+    // Validate and build everything before mutating any map or pending operation.
+    List<SetSnapshot> validated = WorkspaceSnapshots.validate(snapshots);
+    Map<String, StudySet> replacement = new LinkedHashMap<>();
+    Map<String, SetSummary> index = new LinkedHashMap<>();
+    Map<String, SetSnapshot> saved = new LinkedHashMap<>();
     Set<String> listed = new LinkedHashSet<>();
-    for (SetSummary summary : summaries) { replacement.put(summary.id, summary); listed.add(summary.id); }
-    // Build the fresh index before discarding any local work. Other accounts keep
-    // their working copies, baselines, and operation receipts.
-    sets.remove(user); deletions.remove(user);
-    String prefix = user + "/";
-    baselines.keySet().removeIf(key -> key.startsWith(prefix));
-    pending.keySet().removeIf(key -> key.startsWith(prefix));
-    deletionCreates.keySet().removeIf(key -> key.startsWith(prefix));
-    indexes.put(user, replacement); cloudListedIds.put(user, listed);
+    for (SetSnapshot snapshot : validated) {
+      listed.add(snapshot.id);
+      if (discardLocal || !queuedForDeletion(user, snapshot.id)) {
+        replacement.put(snapshot.id, snapshot.toEntity());
+        index.put(snapshot.id, new SetSummary(snapshot.id, snapshot.name, snapshot.cards.size()));
+        saved.put(key(user, snapshot.id), snapshot);
+      }
+    }
+    if (discardLocal) {
+      String prefix = user + "/";
+      baselines.keySet().removeIf(key -> key.startsWith(prefix));
+      pending.keySet().removeIf(key -> key.startsWith(prefix));
+      deletionCreates.keySet().removeIf(key -> key.startsWith(prefix));
+      deletions.remove(user);
+    } else {
+      // A retry after an initial failure may encounter drafts created in the meantime.
+      for (StudySet working : sets.getOrDefault(user, Map.of()).values()) {
+        replacement.put(working.getId(), working);
+        saved.remove(key(user, working.getId()));
+      }
+    }
+    sets.put(user, replacement); indexes.put(user, index);
+    baselines.putAll(saved); cloudListedIds.put(user, listed);
+    loadedWorkspaces.add(user);
   }
   @Override public synchronized List<SetSummary> summaries(String user) {
     Map<String, SetSummary> result = new LinkedHashMap<>(indexes.getOrDefault(user, Map.of()));
     for (StudySet set : sets.getOrDefault(user, Map.of()).values()) {
-      result.put(set.getId(), new SetSummary(set.getId(), set.getName()));
+      result.put(set.getId(), new SetSummary(set.getId(), set.getName(), set.getCardsList().size()));
     }
     result.keySet().removeIf(id -> queuedForDeletion(user, id));
     return List.copyOf(result.values());
   }
   @Override public synchronized void clear() {
     sets.clear(); indexes.clear(); baselines.clear(); pending.clear();
-    cloudListedIds.clear(); deletions.clear(); deletionCreates.clear();
+    cloudListedIds.clear(); deletions.clear(); deletionCreates.clear(); loadedWorkspaces.clear();
   }
   @Override public synchronized void rename(String userId, String studySetId, String newName) {
     Map<String, StudySet> owned = sets.get(userId);

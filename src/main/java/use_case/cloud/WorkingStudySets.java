@@ -18,8 +18,11 @@ public interface WorkingStudySets {
   boolean contains(String userId, String setId);
   void install(String userId, SetSnapshot snapshot) throws CloudException;
   void mergeSummaries(String userId, List<SetSummary> summaries);
-  /** Discards only this account's work after a successful complete cloud list. */
-  void resetToSummaries(String userId, List<SetSummary> summaries);
+  boolean hasWorkspace(String userId);
+  /** Validates and installs all working copies and baselines in one local operation.
+   * Initial loads preserve existing drafts; explicit refresh discards this account's work.
+   */
+  void installWorkspace(String userId, List<SetSnapshot> snapshots, boolean discardLocal) throws CloudException;
   List<SetSummary> summaries(String userId);
   SetSnapshot local(String userId, String setId);
   void clear();
