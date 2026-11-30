@@ -1,6 +1,5 @@
 package interface_adapter.review_applications;
 
-import entity.ApplicationStatus;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.update_application_status.UpdateApplicationState;
 import interface_adapter.update_application_status.UpdateApplicationViewModel;

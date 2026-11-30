@@ -45,5 +45,10 @@ public class ReviewApplicationsController {
         return ApplicationStatus.valueOf(status);
     }
 
-    public void switchToUpdateApplicationView() {reviewApplicationsInteractor.switchToUpdateApplicationView();}
+    /**
+     * Switches to the update application view.
+     */
+    public void switchToUpdateApplicationView() {
+        reviewApplicationsInteractor.switchToUpdateApplicationView();
+    }
 }

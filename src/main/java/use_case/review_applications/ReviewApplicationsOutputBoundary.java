@@ -29,5 +29,8 @@ public interface ReviewApplicationsOutputBoundary {
      */
     void prepareDetailFailView(String errorMessage);
 
+    /**
+     * Switches to the update application view.
+     */
     void switchToUpdateApplicationView();
 }

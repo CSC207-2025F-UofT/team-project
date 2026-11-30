@@ -17,5 +17,8 @@ public interface ReviewApplicationsInputBoundary {
      */
     void viewApplication(String applicationId);
 
+    /**
+     * Switches to the update application view.
+     */
     void switchToUpdateApplicationView();
 }
