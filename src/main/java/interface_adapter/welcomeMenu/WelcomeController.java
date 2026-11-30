@@ -21,5 +21,10 @@ public class WelcomeController {
 //        final WelcomeInputData welcomeInputData = new WelcomeInputData(username);
 //
 //        welcomeUseCaseInteractor.execute(welcomeInputData);
+
+    public void startGame(String username){}
+    public void switchToStatsView(){
+
+    }
 //
 }
