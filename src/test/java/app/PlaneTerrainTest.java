@@ -64,6 +64,7 @@ class PlaneTerrainTest {
 
     @Test
     void playPauseAndStopDriveTheClockAndBalls() {
+        presenter.orbitCamera(10, -5);
         CameraPose camera = view.camera;
         // Give the ball a push so it visibly moves on the flat plane.
         initialScene.getBalls().get(0).setVelocity(new Vector3D(3, 0, 0));
@@ -142,21 +143,24 @@ class PlaneTerrainTest {
         assertTrue(Files.isRegularFile(file));
         assertEquals("Saved plane.json", view.state.getStatusText());
 
-        presenter.moveCamera(0, 1, 0);
-        assertNotEquals(0.0, view.camera.x);
+        CameraPose initial = view.camera;
+        presenter.orbitCamera(12, 9);
+        CameraPose turned = view.camera;
+        assertNotEquals(initial.yaw, turned.yaw);
+        assertNotEquals(initial.pitch, turned.pitch);
         view.loadPath = file;
         presenter.loadRequested();
 
         assertNotSame(initialScene, files.getCurrentScene());
         assertEquals("Loaded plane.json", view.state.getStatusText());
         assertPlaneWithBall(view.state);
-        assertEquals(0.0, view.camera.x);
-        assertEquals(0.0, view.camera.y);
+        assertEquals(turned.yaw, view.camera.yaw);
+        assertEquals(turned.pitch, view.camera.pitch);
     }
 
     @Test
     void cancellingAndFailedLoadsPreserveThePlane() {
-        presenter.moveCamera(0, 0, 1);
+        presenter.orbitCamera(8, -12);
         CameraPose camera = view.camera;
         SimulationState original = view.state;
         presenter.saveRequested();

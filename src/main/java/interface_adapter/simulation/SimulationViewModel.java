@@ -28,9 +28,6 @@ public final class SimulationViewModel {
     }
 
     public void setState(SimulationState newState) {
-        if (!newState.hasSameTerrain(state)) {
-            camera = camera.centered();
-        }
         state = newState;
         notifyPresenter();
     }

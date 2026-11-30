@@ -68,8 +68,13 @@ opt User selected a file
 end
 
 group Camera input
-    User -> View : Press a movement key or drag
-    View -> Presenter : moveCamera(...) or dragTo(mouseX)
+    alt Orbit
+        User -> View : Middle-drag or Alt + left-drag
+        View -> Presenter : orbitCamera(deltaX, deltaY)
+    else Zoom
+        User -> View : Scroll vertically over the 3D view
+        View -> Presenter : zoomCamera(steps)
+    end
     Presenter -> Display : setCamera(pose)
     Display -> Presenter : displayChanged(state, camera)
     Presenter -> View : display(state, camera)
