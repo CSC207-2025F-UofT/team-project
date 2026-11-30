@@ -1,7 +1,6 @@
 package view;
 
 import entity.TextStyle;
-import interface_adapter.create_document.CreationController;
 import interface_adapter.editor.EditorViewModel;
 import interface_adapter.format_text.FormatTextController;
 import interface_adapter.load_fonts.LoadFontsController;
