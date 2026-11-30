@@ -32,6 +32,7 @@ package "entity" #FFF4D6 {
     - canHandleKitten : boolean
     - canHandlePregnantAnimal : boolean
     - preferredSpecies : Species
+    - hasQuietHome : boolean
   }
 
   class Pet {
@@ -48,7 +49,15 @@ package "entity" #FFF4D6 {
     - spayedNeutered : boolean
     - adoptionFee : BigDecimal
     - photoPath : String
+    - profileDetails : PetProfileDetails
     - status : PetStatus
+    + updatePetStatus(status : PetStatus) : void
+  }
+
+  class PetProfileDetails {
+    - color : String
+    - hairLength : String
+    - microchipped : Boolean
   }
 
   enum Species {
@@ -109,6 +118,7 @@ AdopterPreferences --> "1" Species : preferredSpecies
 Pet --> "1" Species
 Pet --> "1" PetSex
 Pet --> "1" PetStatus
+Pet --> "1" PetProfileDetails : profileDetails
 Pet --> "0..*" Temperament : temperamentTags
 Application --> "1" ApplicationStatus
 Application ..> User : adopterId (stored as id)
