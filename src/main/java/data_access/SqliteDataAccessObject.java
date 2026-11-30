@@ -58,7 +58,7 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
             trip_id  TEXT    NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
             photo_id TEXT    NOT NULL REFERENCES photos(id),
             position INTEGER NOT NULL,
-            PRIMARY_KEY (trip_id, position)
+            PRIMARY KEY (trip_id, position)
         )""",
         "CREATE INDEX IF NOT EXISTS idx_trip_photos_trip ON trip_photos(trip_id)"
     };
@@ -75,7 +75,7 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
         """;
     private static final String UPSERT_PHOTO = 
         """
-        INSERT INTO photos (id, image_type, time, lat, lon, city, county, state, country, continent landmark)
+        INSERT INTO photos (id, image_type, time, lat, lon, city, county, state, country, continent, landmark)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             image_type = excluded.image_type,
