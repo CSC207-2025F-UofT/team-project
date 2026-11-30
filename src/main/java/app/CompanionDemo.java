@@ -39,6 +39,7 @@ public final class CompanionDemo {
         });
         frame.add(panel);
         frame.pack();
+        frame.setMinimumSize(new java.awt.Dimension(720, 520));
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
         controller.initialize();

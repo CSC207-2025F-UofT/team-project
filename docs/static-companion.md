@@ -9,7 +9,7 @@ The artwork, default name, stages, thresholds and dialogue are temporary values 
 - `CompanionService` implements rename, interaction, unlocks and idempotent rewards. Its injected selector makes dialogue selection testable.
 - `data_access.CompanionFileStore` stores one complete snapshot using a temporary file and atomic replacement. Corrupt saves cause an error instead of being overwritten.
 - `CompanionController` runs operations on a single worker. `CompanionPresenter` sends snapshots to the EDT. `CompanionViewModel` contains display data.
-- `CompanionPanel` displays the character and controls. `CompanionDemo` loads the store off the EDT and assembles the standalone window.
+- `CompanionPanel` displays the static character, scene, progress and controls. Its `setSceneBackground(Image)` method accepts an image on the EDT, scales it to the scene bounds, and restores the drawn default room when passed null. `CompanionDemo` loads the store off the EDT and assembles the standalone window.
 
 ## Request flows
 
@@ -48,7 +48,7 @@ The latest clean Java 11 run executed 18 JUnit tests, including 9 companion test
 
 The controller queues rename, interaction and completion operations on one worker. Accepted actions run sequentially, and a successful save precedes the next action. Closing the window calls `shutdown()`, which permits already queued operations to finish without blocking the EDT. Shutdown does not guarantee completion after a process crash or forced termination, and a failure after the window closes cannot be seen in the disposed window. The UI does not wait for saves before closing. The store requires atomic replacement; if it is unsupported, saving fails without deliberately replacing the original file.
 
-GUI acceptance is pending. A launch attempt from the automated execution environment exited with code 134 before a window appeared. On a normal desktop, run the demo, rename the character, attempt an all-blank name, interact, close and reopen, then check name restoration, picture, layout and process exit. Use a disposable home directory for a test save if needed.
+GUI acceptance is pending. The scene uses a locally drawn default room and the existing placeholder character image. The progress bar fills at six points, the final temporary stage threshold, while the text shows the actual total. A launch attempt from the automated execution environment exited with code 134 before a window appeared. On a normal desktop, run the demo, rename the character, attempt an all-blank name, interact, close and reopen, then check name restoration, picture, layout and process exit. Use a disposable home directory for a test save if needed.
 
 ## Focus integration agreement
 
@@ -79,4 +79,4 @@ Title: Implement static companion module
 
 The standalone companion supports naming, local dialogue, staged progress, and idempotent rewards for completed-session notifications. Companion state and processed IDs are saved together with atomic replacement. The Swing demo provides a temporary image and keeps storage operations off the EDT.
 
-Validation: 18 JUnit tests passed, including 9 companion tests. Checkstyle reported zero violations across 12 companion files. GUI acceptance is pending. The focus timer completion callback still requires integration.
+Validation: 18 JUnit tests passed, including 9 companion tests. Checkstyle reported zero violations across 12 companion files. GUI acceptance is pending. The scene uses a locally drawn default room and the existing placeholder character image. The progress bar fills at six points, the final temporary stage threshold, while the text shows the actual total. The focus timer completion callback still requires integration.
