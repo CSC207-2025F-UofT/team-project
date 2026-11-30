@@ -22,7 +22,6 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
-import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
@@ -34,6 +33,7 @@ import javax.swing.UIManager;
  */
 public class SetRiskProfileView extends JPanel implements PropertyChangeListener {
   private static final String CUSTOM_LABEL = "Custom";
+  private static final String FETCHING_STATUS = "Fetching price data…";
   private static final double MIN_GAIN_PERCENT = 0.01;
   private static final double MAX_GAIN_PERCENT = 1000.0;
   private static final int MAX_HOLDING_DAYS = 5040;
@@ -41,7 +41,7 @@ public class SetRiskProfileView extends JPanel implements PropertyChangeListener
   private final SetRiskProfileViewModel viewModel;
   private SetRiskProfileController controller;
 
-  private final JTextField tickerField = new JTextField(10);
+  private final JComboBox<String> tickerComboBox = new JComboBox<>();
   private final JSpinner amountSpinner =
           new JSpinner(new SpinnerNumberModel(1000.0, 0.01, 1e9, 100.0));
   private final JComboBox<String> profileComboBox = new JComboBox<>();
@@ -53,6 +53,8 @@ public class SetRiskProfileView extends JPanel implements PropertyChangeListener
   private final JButton estimateButton = new JButton("Estimate");
 
   private final JLabel statusLabel = new JLabel(" ");
+  /** The watchlist message currently in the status label, so it can be cleared later. */
+  private String watchlistStatus;
   private final JPanel resultPanel = new JPanel(new GridBagLayout());
   private final JLabel resultTitleLabel = new JLabel();
   private final JLabel buyPriceLabel = new JLabel();
@@ -61,6 +63,10 @@ public class SetRiskProfileView extends JPanel implements PropertyChangeListener
   private final JLabel priceRangeLabel = new JLabel();
   private final JLabel returnsLabel = new JLabel();
   private final JLabel targetMessageLabel = new JLabel();
+  private final JButton explorePriceChangeButton = new JButton("Explore a price change…");
+
+  /** Opens the Price Change view, or null if the application does not include it. */
+  private Runnable priceChangeNavigation;
 
   /** Set while the view is being updated from the view model, so listeners don't react. */
   private boolean updatingFromModel;
@@ -92,7 +98,12 @@ public class SetRiskProfileView extends JPanel implements PropertyChangeListener
 
     profileComboBox.addActionListener(e -> onProfileSelected());
     estimateButton.addActionListener(e -> onEstimate());
-    tickerField.addActionListener(e -> onEstimate());
+    explorePriceChangeButton.addActionListener(e -> {
+      if (priceChangeNavigation != null) {
+        priceChangeNavigation.run();
+      }
+    });
+    estimateButton.setEnabled(false);
   }
 
   public String getViewName() {
@@ -103,10 +114,19 @@ public class SetRiskProfileView extends JPanel implements PropertyChangeListener
     this.controller = controller;
   }
 
+  /**
+   * Offers the Price Change use case as an optional next step after an estimate is shown.
+   *
+   * @param navigation Opens the Price Change view when the user chooses to explore a price change
+   */
+  public void setPriceChangeNavigation(Runnable navigation) {
+    this.priceChangeNavigation = navigation;
+  }
+
   private JPanel buildForm() {
     JPanel form = new JPanel(new GridBagLayout());
     int row = 0;
-    addRow(form, row++, "Ticker:", tickerField);
+    addRow(form, row++, "Stock:", tickerComboBox);
     addRow(form, row++, "Amount to invest ($):", amountSpinner);
     addRow(form, row++, "Risk profile:", profileComboBox);
     addRow(form, row++, "Target gain (%):", targetGainSpinner);
@@ -156,6 +176,15 @@ public class SetRiskProfileView extends JPanel implements PropertyChangeListener
     c.insets = new Insets(4, 4, 4, 4);
     resultPanel.add(targetMessageLabel, c);
 
+    c = new GridBagConstraints();
+    c.gridx = 0;
+    c.gridy = row + 1;
+    c.gridwidth = 2;
+    c.anchor = GridBagConstraints.WEST;
+    c.insets = new Insets(8, 4, 4, 4);
+    resultPanel.add(explorePriceChangeButton, c);
+    explorePriceChangeButton.setVisible(false);
+
     resultPanel.setVisible(false);
     return resultPanel;
   }
@@ -203,7 +232,11 @@ public class SetRiskProfileView extends JPanel implements PropertyChangeListener
     }
     commitSpinnerEdits();
 
-    String ticker = tickerField.getText();
+    String ticker = (String) tickerComboBox.getSelectedItem();
+    if (ticker == null) {
+      setStatus("Add a stock to your watchlist to get an estimate.", true);
+      return;
+    }
     double amount = ((Number) amountSpinner.getValue()).doubleValue();
     double targetGainPercent = ((Number) targetGainSpinner.getValue()).doubleValue();
     int maxHoldingPeriod = ((Number) holdingPeriodSpinner.getValue()).intValue();
@@ -211,7 +244,7 @@ public class SetRiskProfileView extends JPanel implements PropertyChangeListener
             .get(Math.max(0, windowComboBox.getSelectedIndex()));
 
     estimateButton.setEnabled(false);
-    setStatus("Fetching price data…", false);
+    setStatus(FETCHING_STATUS, false);
 
     // Run the use case off the Event Dispatch Thread so the UI stays responsive during the
     // network call.
@@ -224,8 +257,8 @@ public class SetRiskProfileView extends JPanel implements PropertyChangeListener
 
       @Override
       protected void done() {
-        estimateButton.setEnabled(true);
-        if ("Fetching price data…".equals(statusLabel.getText())) {
+        estimateButton.setEnabled(tickerComboBox.getItemCount() > 0);
+        if (FETCHING_STATUS.equals(statusLabel.getText())) {
           setStatus(" ", false);
         }
         try {
@@ -264,6 +297,9 @@ public class SetRiskProfileView extends JPanel implements PropertyChangeListener
       case SetRiskProfileViewModel.SETTINGS_PROPERTY:
         showSettings(state);
         break;
+      case SetRiskProfileViewModel.WATCHLIST_PROPERTY:
+        showWatchlist(state);
+        break;
       case SetRiskProfileViewModel.RESULT_PROPERTY:
         showResult(state);
         break;
@@ -301,6 +337,42 @@ public class SetRiskProfileView extends JPanel implements PropertyChangeListener
     }
   }
 
+  /**
+   * Fills the ticker dropdown with the watchlist, keeping the current selection if that stock is
+   * still in the watchlist.
+   */
+  private void showWatchlist(SetRiskProfileState state) {
+    Object previous = tickerComboBox.getSelectedItem();
+    tickerComboBox.removeAllItems();
+    for (String ticker : state.getWatchlistTickers()) {
+      tickerComboBox.addItem(ticker);
+    }
+    if (previous != null && state.getWatchlistTickers().contains(previous)) {
+      tickerComboBox.setSelectedItem(previous);
+    }
+
+    boolean empty = tickerComboBox.getItemCount() == 0;
+    tickerComboBox.setEnabled(!empty);
+    // Don't re-enable the button while an estimate is still running.
+    if (empty || !FETCHING_STATUS.equals(statusLabel.getText())) {
+      estimateButton.setEnabled(!empty);
+    }
+
+    if (state.getWatchlistErrorMessage() != null) {
+      setStatus(state.getWatchlistErrorMessage(), true);
+      watchlistStatus = state.getWatchlistErrorMessage();
+    } else if (state.getWatchlistEmptyMessage() != null) {
+      setStatus(state.getWatchlistEmptyMessage(), false);
+      watchlistStatus = state.getWatchlistEmptyMessage();
+    } else {
+      // Clear an earlier watchlist message, but leave any other status alone.
+      if (statusLabel.getText().equals(watchlistStatus)) {
+        setStatus(" ", false);
+      }
+      watchlistStatus = null;
+    }
+  }
+
   private void showResult(SetRiskProfileState state) {
     resultTitleLabel.setText("Estimate for " + state.getResultTicker());
     buyPriceLabel.setText(state.getBuyPrice());
@@ -311,6 +383,7 @@ public class SetRiskProfileView extends JPanel implements PropertyChangeListener
     targetMessageLabel.setText(state.getTargetMessage());
     targetMessageLabel.setForeground(state.isTargetReached()
             ? new Color(0, 128, 0) : new Color(176, 112, 0));
+    explorePriceChangeButton.setVisible(priceChangeNavigation != null);
     resultPanel.setVisible(true);
     setStatus(" ", false);
     revalidateWindow();

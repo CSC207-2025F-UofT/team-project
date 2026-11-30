@@ -12,6 +12,9 @@ public class SetRiskProfileViewModel extends ViewModel<SetRiskProfileState> {
   /** Fired when the presets and current settings have been loaded. */
   public static final String SETTINGS_PROPERTY = "settings";
 
+  /** Fired when the watchlist tickers the user can choose from have been loaded. */
+  public static final String WATCHLIST_PROPERTY = "watchlist";
+
   /** Fired when an estimate has been calculated. */
   public static final String RESULT_PROPERTY = "result";
 

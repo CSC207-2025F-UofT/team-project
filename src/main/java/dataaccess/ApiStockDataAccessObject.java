@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import usecase.addtowatchlist.AddToWatchlistStockDataAccessInterface;
 import usecase.addtowatchlist.StockSearchResult;
+import usecase.pricechange.PriceChangeStockDataAccessInterface;
 import usecase.setriskprofile.SetRiskProfileStockDataAccessInterface;
 
 /**
@@ -26,7 +27,7 @@ import usecase.setriskprofile.SetRiskProfileStockDataAccessInterface;
  * API.
  */
 public class ApiStockDataAccessObject implements SetRiskProfileStockDataAccessInterface,
-        AddToWatchlistStockDataAccessInterface {
+        PriceChangeStockDataAccessInterface, AddToWatchlistStockDataAccessInterface {
   private static final int SEARCH_RESULT_LIMIT = 20;
 
   private final PolygonRestClient client;

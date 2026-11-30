@@ -3,14 +3,18 @@ package dataaccess;
 import entities.Stock;
 import entities.Watchlist;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONException;
 import usecase.addtowatchlist.AddToWatchlistWatchlistDataAccessInterface;
+import usecase.setriskprofile.SetRiskProfileWatchlistDataAccessInterface;
+import usecase.removefromwatchlist.RemoveFromWatchlistDataAccessInterface;
 import usecase.viewstockinfo.ViewStockInfoWatchlistDataAccessInterface;
 
 /**
@@ -18,7 +22,8 @@ import usecase.viewstockinfo.ViewStockInfoWatchlistDataAccessInterface;
  * persist the data.
  */
 public class FileWatchlistDataAccessObject implements ViewStockInfoWatchlistDataAccessInterface,
-        AddToWatchlistWatchlistDataAccessInterface {
+        AddToWatchlistWatchlistDataAccessInterface, SetRiskProfileWatchlistDataAccessInterface,
+        RemoveFromWatchlistDataAccessInterface {
   private final Path watchlistFile;
 
   /**
@@ -65,7 +70,8 @@ public class FileWatchlistDataAccessObject implements ViewStockInfoWatchlistData
   }
 
   /**
-   * Writes a watchlist entity to the JSON file.
+   * Writes a watchlist entity to the JSON file. The data is first written to a temporary file that
+   * then replaces the watchlist file, so a failed save leaves the previous watchlist intact.
    *
    * @param watchlist The watchlist to save
    * @throws IOException If the file could not be written to
@@ -73,6 +79,17 @@ public class FileWatchlistDataAccessObject implements ViewStockInfoWatchlistData
   @Override
   public void saveWatchlist(Watchlist watchlist) throws IOException {
     JSONArray array = new JSONArray(watchlist.getStocks().stream().map(Stock::getTicker).toArray());
-    Files.writeString(watchlistFile, array.toString());
+    Path tempFile = Files.createTempFile(watchlistFile.getParent(), "watchlist", ".tmp");
+    try {
+      Files.writeString(tempFile, array.toString());
+      try {
+        Files.move(tempFile, watchlistFile, StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE);
+      } catch (AtomicMoveNotSupportedException e) {
+        Files.move(tempFile, watchlistFile, StandardCopyOption.REPLACE_EXISTING);
+      }
+    } finally {
+      Files.deleteIfExists(tempFile);
+    }
   }
 }

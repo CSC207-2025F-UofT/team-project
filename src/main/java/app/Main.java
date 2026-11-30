@@ -11,7 +11,7 @@ import javax.swing.SwingUtilities;
 public class Main {
   /**
    * Builds and shows the application. Requires the MASSIVE_API_KEY environment variable to be set.
-   *
+   *g
    * @param args Command line arguments (unused)
    */
   public static void main(String[] args) {
@@ -27,9 +27,12 @@ public class Main {
       try {
         JFrame application = new AppBuilder(apiKey)
                 .addSetRiskProfileView()
+                .addPriceChangeView()
                 .addSetRiskProfileUseCase()
+                .addPriceChangeUseCase()
                 .addAddToWatchlistUseCase()
                 .addViewStockInfoUseCase()
+                .addRemoveFromWatchlistUseCase()
                 .build();
         application.setVisible(true);
       } catch (IOException e) {
