@@ -28,6 +28,14 @@ import view.SignupView;
 import view.UserView;
 import view.ViewManager;
 
+import interface_adapter.saved_queries.SavedQueriesController;
+import interface_adapter.saved_queries.SavedQueriesPresenter;
+import interface_adapter.saved_queries.SavedQueriesViewModel;
+import use_case.saved_queries.SavedQueriesInputBoundary;
+import use_case.saved_queries.SavedQueriesOutputBoundary;
+import use_case.saved_queries.SavedQueriesInteractor;
+import view.SavedQueriesView;
+
 import javax.swing.*;
 import java.awt.*;
 
@@ -130,6 +138,47 @@ public class AppBuilder {
 
         final LogoutController logoutController = new LogoutController(logoutInteractor);
         userView.setLogoutController(logoutController);
+        return this;
+    }
+
+    /**
+     * Adds the saved queries use case to the application.
+     * Creates and connects the required view model, presenter,
+     * interactor, controller and view.
+     * Must be called after addUserView().
+     * @return this builder
+     */
+    public AppBuilder addSavedQueriesUseCase() {
+        final SavedQueriesViewModel savedQueriesViewModel =
+                new SavedQueriesViewModel();
+
+        final SavedQueriesOutputBoundary savedQueriesOutputBoundary =
+                new SavedQueriesPresenter(
+                        savedQueriesViewModel, viewManagerModel);
+
+        final SavedQueriesInputBoundary savedQueriesInteractor =
+                new SavedQueriesInteractor(
+                        userDataAccessObject, savedQueriesOutputBoundary);
+
+        final SavedQueriesController savedQueriesController =
+                new SavedQueriesController(savedQueriesInteractor);
+
+        final ViewSwitchController navigation =
+                new ViewSwitchController(viewManagerModel);
+
+        final SavedQueriesView savedQueriesView =
+                new SavedQueriesView(
+                        savedQueriesViewModel,
+                        savedQueriesController,
+                        navigation);
+
+        cardPanel.add(savedQueriesView, SavedQueriesViewModel.VIEW_NAME);
+
+        userView.setSavedQueriesController(savedQueriesController);
+
+        // Clears the saved observations when the logged-in state changes.
+        loggedInViewModel.addListener(savedQueriesViewModel::clear);
+
         return this;
     }
 
