@@ -20,6 +20,7 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.function.Supplier;
 
 /**
  * The first view in the Review tab: lists the user's study sets, each with a
@@ -33,6 +34,7 @@ public class ReviewStudySetsView extends JPanel implements PropertyChangeListene
 
   private final CreateStudySetViewModel studySetListViewModel;
   private final PracticeStudySetViewModel practiceViewModel;
+  private final Supplier<String> currentUserId;
   private final JPanel rows = new JPanel();
   private final JLabel errorLabel = new JLabel(" ");
   private final JCheckBox shuffleBox = new JCheckBox("Shuffle flashcards");
@@ -43,11 +45,14 @@ public class ReviewStudySetsView extends JPanel implements PropertyChangeListene
    *
    * @param studySetListViewModel holds the user's study sets
    * @param practiceViewModel     holds any error from starting a practice session
+   * @param currentUserId         supplies the id of the logged-in user
    */
   public ReviewStudySetsView(CreateStudySetViewModel studySetListViewModel,
-                             PracticeStudySetViewModel practiceViewModel) {
+                             PracticeStudySetViewModel practiceViewModel,
+                             Supplier<String> currentUserId) {
     this.studySetListViewModel = studySetListViewModel;
     this.practiceViewModel = practiceViewModel;
+    this.currentUserId = currentUserId;
     studySetListViewModel.addPropertyChangeListener(this);
     practiceViewModel.addPropertyChangeListener(this);
 
@@ -115,7 +120,7 @@ public class ReviewStudySetsView extends JPanel implements PropertyChangeListene
 
     final JButton review = new JButton("Review");
     review.addActionListener(                                          // step 1, extension 2b
-        e -> controller.execute(item.getId(), shuffleBox.isSelected()));
+        e -> controller.execute(currentUserId.get(), item.getId(), shuffleBox.isSelected()));
 
     final JPanel row = new JPanel(new BorderLayout(12, 0));
     row.setBorder(BorderFactory.createCompoundBorder(

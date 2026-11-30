@@ -352,28 +352,14 @@ public class AppBuilder {
    */
   public AppBuilder addReviewViews() {
     reviewStudySetsView =
-            new ReviewStudySetsView(createStudySetViewModel, practiceStudySetViewModel);
+            new ReviewStudySetsView(createStudySetViewModel, practiceStudySetViewModel,
+                    this::currentUserId);
     final PracticeStudySetView practiceStudySetView = new PracticeStudySetView(
             practiceStudySetViewModel,
             () -> reviewViewManagerModel.setActiveView(ReviewStudySetsView.VIEW_NAME));
     reviewCardPanel.add(reviewStudySetsView, ReviewStudySetsView.VIEW_NAME);
     reviewCardPanel.add(practiceStudySetView, PracticeStudySetView.VIEW_NAME);
     reviewViewManagerModel.setActiveView(ReviewStudySetsView.VIEW_NAME);
-    return this;
-  }
-
-  /**
-   * Creates the Practice Study Set interactor, presenter and controller, and gives the
-   * controller to the review list. Requires {@link #addReviewViews()} to have been called.
-   *
-   * @return this builder, for chaining
-   */
-  public AppBuilder addPracticeStudySetUseCase() {
-    final PracticeStudySetPresenter presenter =
-            new PracticeStudySetPresenter(practiceStudySetViewModel, reviewViewManagerModel);
-    final PracticeStudySetInteractor interactor =
-            new PracticeStudySetInteractor(studySetDao, presenter);
-    reviewStudySetsView.setController(new PracticeStudySetController(interactor));
     return this;
   }
 
@@ -409,6 +395,7 @@ public class AppBuilder {
     });
     final CloudPresenter cloudPresenter = new CloudPresenter(loginModel, createStudySetViewModel,
         studySetViewModel, viewManagerModel, SwingUtilities::invokeLater);
+    addPracticeStudySetUseCase(gateway);
     cloudController = new CloudController(new SaveStudySetInteractor(studySetDao, gateway, cloudPresenter),
         new LoadStudySetsInteractor(studySetDao, gateway, cloudPresenter), loginModel,
         loginWorker, SwingUtilities::invokeLater);
@@ -452,6 +439,22 @@ public class AppBuilder {
     if (pages == null || pages.getSelectedComponent() != cardPanel
         || !StudySetView.VIEW_NAME.equals(viewManagerModel.getActiveView())) { return null; }
     return studySetViewModel.getState().getStudySetId();
+  }
+
+  /**
+   * Creates the Practice Study Set interactor, presenter and controller, and gives the
+   * controller to the review list. It uses the database gateway to load study sets
+   * that are not cached locally yet, so it is wired up in {@link #build()} like the
+   * other cloud use cases. Requires {@link #addReviewViews()} to have been called.
+   *
+   * @param database loads study sets from the user's account
+   */
+  private void addPracticeStudySetUseCase(SupabaseGateway database) {
+    final PracticeStudySetPresenter presenter =
+            new PracticeStudySetPresenter(practiceStudySetViewModel, reviewViewManagerModel);
+    final PracticeStudySetInteractor interactor =
+            new PracticeStudySetInteractor(studySetDao, database, presenter);
+    reviewStudySetsView.setController(new PracticeStudySetController(interactor));
   }
 
   private boolean confirmDiscard(Component parent, String action) {

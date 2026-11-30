@@ -21,10 +21,11 @@ public class PracticeStudySetController {
   /**
    * Asks the use case to start practising a study set.
    *
+   * @param userId     the id of the logged-in user
    * @param studySetId the id of the study set the user chose to review
    * @param shuffle    true to practise the flashcards in a random order
    */
-  public void execute(String studySetId, boolean shuffle) {
-    interactor.execute(new PracticeStudySetInputData(studySetId, shuffle));
+  public void execute(String userId, String studySetId, boolean shuffle) {
+    interactor.execute(new PracticeStudySetInputData(userId, studySetId, shuffle));
   }
 }
