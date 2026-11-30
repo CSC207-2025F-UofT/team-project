@@ -17,6 +17,10 @@ public class ViewManagerModel {
         this.currentViewName = currentViewName;
     }
 
+    public void setState(String currentViewName) {
+        this.currentViewName = currentViewName;
+    }
+
     public void addListener(ViewManagerModelListener listener) {
         listeners.add(listener);
     }
