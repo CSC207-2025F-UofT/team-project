@@ -250,12 +250,15 @@ Main Success Scenario:
 7. The user can later view the saved internship posting from the shortlist on the home page.
 
 Extensions:
+
 3a. The internship posting is already in the shortlist.
 - The system does not add a duplicate internship posting.
 - The system informs the user that the internship posting has already been saved.
+
 4a. The internship posting can no longer be saved or does not exist.
 - The system does not modify the shortlist.
 - The system informs the user that the posting could not be added.
+
 5a. The shortlist cannot be saved because of a system or data-storage error.
 - The system informs the user that the internship posting could not be saved.
 - The user's existing shortlist remains unchanged.
@@ -287,15 +290,19 @@ Main Success Scenario:
 5. The system displays the newly sorted shortlist to the user.
 
 Extensions:
+
 2a. The shortlist is empty.
 - The system informs the user that there are no internship postings to sort.
 - The shortlist remains unchanged.
+
 3a. One or more internship postings do not have a due date.
 - The system still sorts all internship postings that have known due dates.
 - Internship postings without a due date are displayed after internship postings with known due dates.
+
 3b. Due-date information cannot be retrieved for one or more internship postings.
 - The system sorts internship postings with available due-date information and places internship postings with 
 unavailable due dates at the bottom of the shortlist.
+
 4a. Multiple internship postings have the same due date.
 - Internship postings with the same due date are grouped together.
 - The system preserves their existing relative order.
@@ -330,15 +337,19 @@ matched.
 7. The system displays the sorted shortlist to the user.
 
 Extensions:
+
 2a. The shortlist is empty.
 - The system informs the user that there are no internship postings to sort.
-- The shortlist remains unchanged.
+- The shortlist remains unchanged. 
+
 2b. The user has not specified any preferred career fields.
 - The system informs the user that preferred career fields must be specified to sort internship postings by relevancy.
 - The shortlist remains in its existing order.
+
 4a. No keywords match any of the user's preferred fields.
 - The system assigns a relevancy score of zero to every internship posting.
 - The system preserves the existing order of the shortlist.
+
 5a. Multiple internship postings have the same relevancy score.
 - The system preserves their existing relative order.
 
@@ -349,12 +360,54 @@ career fields.
 - No internship postings are added to or removed from the shortlist.
 - The user's saved internship postings remain unchanged; only their displayed order is affected.
 
+### Use Case 11: View Shortlist
+
+Owner: Rui Zhou
+
+MVP: Yes, supporting functionality for UC8
+
+Primary actor: User
+
+Preconditions:
+- The application is running. 
+- The user has a saved profile.
+
+Trigger: The user opens the Shortlist tab.
+
+Success outcome:
+- The system displays the internship postings saved to the user's shortlist, including postings saved in previous
+sessions.
+
+Main Success Scenario:
+1. The user selects the Shortlist tab to view their saved internship postings.
+2. The system identifies the user through their saved profile. 
+3. The system retrieves the internship postings saved to the user's shortlist. 
+4. The system displays the saved postings, including their titles, companies, locations, and application links. 
+5. The user can select a saved posting to review its information and open its application page.
+
+Extensions:
+
+2a. The user does not have a saved profile. 
+- The system informs the user that a profile must be created before accessing the shortlist.
+
+3a. The shortlist cannot be retrieved because of a system or data-storage error. 
+- The system informs the user that the shortlist could not be loaded. 
+- The system does not incorrectly display the shortlist as empty.
+
+4a. The user's shortlist is empty. 
+- The system displays a message indicating that no internship postings have been saved. 
+- The user can return to Finder to search for internships to save.
+
+5a. The application page cannot be opened. 
+- The system informs the user that the application page could not be opened. 
+- The saved posting remains in the shortlist.
+
 ---
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case |
 |-------------|--------------|
 |Emily Kim| Use Case 2: Import Resume |
-|Jerry Zhou| Use Case 8: Add an Internship Posting to the Shortlist |
+|Jerry Zhou| Use Case 8: Add an Internship Posting to the Shortlist, Use Case 11: View Shortlist|
 |Austin Wu|          |
 |Lingnan Meng| UC7 View personalized internship recommendations, supported by UC5 Create profile and UC6 Update profile |
 |Yuheng Liu| UC4: Search Internship Opportunities |

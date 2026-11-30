@@ -71,7 +71,10 @@ public final class ProfileApplication {
             sourceLabel,
             connections.boardsLookup,
             connections.saveFromBoards);
-    return withFinder(finder, jobs, profiles, worker, ui, links, sourceLabel, connections);
+    JTabbedPane tabs = withFinder(
+        finder, jobs, profiles, worker, ui, links, sourceLabel, connections);
+    ShortlistTabApplication.addTab(tabs, profiles, shortlist, worker, ui, links);
+    return tabs;
   }
 
   /** Builds desktop tabs with both live search sources inside Finder. */
@@ -112,7 +115,10 @@ public final class ProfileApplication {
             connections.joobleLookup,
             connections.saveFromBoards,
             connections.saveFromJooble);
-    return withFinder(finder, jobs, profiles, worker, ui, links, sourceLabel, connections);
+    JTabbedPane tabs = withFinder(
+        finder, jobs, profiles, worker, ui, links, sourceLabel, connections);
+    ShortlistTabApplication.addTab(tabs, profiles, shortlist, worker, ui, links);
+    return tabs;
   }
 
   private static JTabbedPane withFinder(
