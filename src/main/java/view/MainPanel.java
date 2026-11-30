@@ -239,11 +239,20 @@ public class MainPanel extends JPanel {
         if (isDeck) {                                            // access only applies to decks
             JMenuItem access = new JMenuItem("Change deck access");
             access.addActionListener(e -> {
-                String[] options = {"Private", "Shared (link)", "Public"};
+                String[] options = {"Private", "Public"};            // "Shared (link)" removed
                 Object choice = JOptionPane.showInputDialog(this, "Who can access this deck?",
                         "Change access", JOptionPane.QUESTION_MESSAGE, null, options, tile.getAccess());
-                if (choice != null) {
-                    tile.setAccess(choice.toString());
+                if (choice == null) return;
+                if ("Private".equals(choice)) {
+                    // private decks need a permission: ask for it, and keep the old access if cancelled
+                    String perm = DeckDialogs.showSetPermission(
+                            SwingUtilities.getWindowAncestor(this), tile.getPermission());
+                    if (perm == null) return;
+                    tile.setAccess("Private");
+                    tile.setPermission(perm);
+                } else {
+                    tile.setAccess("Public");
+                    tile.setPermission("");
                 }
             });
             menu.add(access);
@@ -352,6 +361,7 @@ public class MainPanel extends JPanel {
         TileButton tile = addTile(info.name, true);
         tile.setDeckId(deckId);
         tile.setAccess(info.isPublic ? "Public" : "Private");
+        tile.setPermission(info.permission);
     }
 
     private void applyTheme() {

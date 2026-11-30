@@ -152,6 +152,7 @@ public class FolderPanel extends JPanel {
         tile.setKind("Deck");
         tile.setDeckId(deckId);
         tile.setAccess(info.isPublic ? "Public" : "Private");
+        tile.setPermission(info.permission);
         tile.setOnOpen(() -> { if (onDeckOpened != null) onDeckOpened.accept(tile); });
         tile.setOnMenu(() -> showTileMenu(tile));
         tiles.add(tile);
@@ -204,10 +205,20 @@ public class FolderPanel extends JPanel {
 
         JMenuItem access = new JMenuItem("Change deck access");
         access.addActionListener(e -> {
-            String[] options = {"Private", "Shared (link)", "Public"};
+            String[] options = {"Private", "Public"};            // "Shared (link)" removed
             Object choice = JOptionPane.showInputDialog(this, "Who can access this deck?",
                     "Change access", JOptionPane.QUESTION_MESSAGE, null, options, tile.getAccess());
-            if (choice != null) tile.setAccess(choice.toString());
+            if (choice == null) return;
+            if ("Private".equals(choice)) {
+                String perm = DeckDialogs.showSetPermission(
+                        SwingUtilities.getWindowAncestor(this), tile.getPermission());
+                if (perm == null) return;
+                tile.setAccess("Private");
+                tile.setPermission(perm);
+            } else {
+                tile.setAccess("Public");
+                tile.setPermission("");
+            }
         });
         menu.add(access);
 
