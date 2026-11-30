@@ -25,17 +25,16 @@ public class OpenAddStampPresenter implements OpenAddStampOutputBoundary {
 
     @Override
     public void prepareSuccessView(OpenAddStampOutputData outputData) {
-        if (outputData.getUserId() != addStampViewModel.getState().getUserId()) {
-            AddStampState addStampState = new AddStampState();
-            addStampState.setUserId(outputData.getUserId());
-            addStampState.setCountries(outputData.getCountryNamesByCode());
-            addStampState.setClearForm(true);
-            addStampViewModel.setState(addStampState);
-        }
-        AddStampState state = addStampViewModel.getState();
-        state.setPassportSummary(AddStampViewModel.passportSummary(outputData.getTotalStamps(),
-                outputData.getTotalCountries()));
+        // Every time the screen opens, start with a clean form and no old messages
+        AddStampState state = new AddStampState();
+        state.setUserId(outputData.getUserId());
+        state.setCountries(outputData.getCountryNamesByCode());
+        state.setPassportSummary(AddStampViewModel.passportSummary(
+                outputData.getTotalStamps(), outputData.getTotalCountries()));
+        state.setClearForm(true);
+        addStampViewModel.setState(state);
         addStampViewModel.notifyStateChanged();
+
         viewManagerModel.setState(AddStampViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
     }
