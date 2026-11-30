@@ -11,9 +11,9 @@ import javax.swing.JScrollPane;
  */
 final class GalleryScrollSpeed {
     /** Pixels moved for one step of the mouse wheel or one click on a scroll bar arrow. */
-    static final int UNIT_INCREMENT = 32;
+    static final int UNIT_INCREMENT = 16;
     /** Pixels moved by a click in the scroll bar track or the Page Down key. */
-    static final int BLOCK_INCREMENT = 320;
+    static final int BLOCK_INCREMENT = 160;
 
     private GalleryScrollSpeed() {
     }
