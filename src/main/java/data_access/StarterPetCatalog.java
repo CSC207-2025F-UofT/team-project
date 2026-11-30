@@ -84,7 +84,57 @@ public final class StarterPetCatalog {
                 false, true, true, null, "classpath:/listing-photos/cooper.jpg", PetStatus.AVAILABLE,
                 new PetProfileDetails("Black (Mostly)", "Long", null));
 
+        final Pet bailey = new Pet("ntcr-21607232", "Bailey", Species.CAT, "Domestic Longhair", 5,
+                PetSex.MALE, List.of(Temperament.SHY, Temperament.PLAYFUL), "",
+                false, true, true, null, "classpath:/listing-photos/bailey.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Brown Tabby", "Long", null));
+
+        final Pet casey = new Pet("ntcr-15072817", "Casey", Species.CAT, "Domestic Longhair", 7,
+                PetSex.MALE, List.of(Temperament.PLAYFUL, Temperament.GOOD_WITH_OTHER_PETS), "",
+                false, true, true, null, "classpath:/listing-photos/casey.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Gray Tabby", "Long", null));
+
+        final Pet grover = new Pet("ntcr-18547072", "Grover", Species.CAT, "Domestic Shorthair", 6,
+                PetSex.MALE, List.of(Temperament.PLAYFUL, Temperament.GOOD_WITH_OTHER_PETS), "",
+                false, true, true, null, "classpath:/listing-photos/grover.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Brown Tabby and White", "Short", null));
+
+        final Pet hobo = new Pet("ntcr-18437616", "Hobo", Species.CAT, "Domestic Shorthair", 10,
+                PetSex.MALE, List.of(Temperament.PLAYFUL, Temperament.ENERGETIC), "",
+                false, true, true, null, "classpath:/listing-photos/hobo.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Black & White or Tuxedo", "Short", null));
+
+        final Pet hope = new Pet("ntcr-22403457", "Hope", Species.CAT, "Domestic Shorthair", 1,
+                PetSex.FEMALE, List.of(Temperament.AFFECTIONATE, Temperament.PLAYFUL), "",
+                false, true, true, null, "classpath:/listing-photos/hope.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Gray and White", "Short", null));
+
+        final Pet inky = new Pet("ntcr-20256040", "Inky", Species.CAT, "Domestic Shorthair", 3,
+                PetSex.FEMALE, List.of(Temperament.SHY, Temperament.PLAYFUL), "",
+                false, true, true, null, "classpath:/listing-photos/inky.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Black (All)", "Short", null));
+
+        final Pet lucy = new Pet("ntcr-22794785", "Lucy", Species.CAT, "Domestic Shorthair", 2,
+                PetSex.FEMALE, List.of(Temperament.CALM, Temperament.PLAYFUL), "",
+                false, true, true, null, "classpath:/listing-photos/lucy.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Gray Tabby", "Short", null));
+
+        final Pet frankie = new Pet("ntcr-17724652", "Frankie", Species.CAT, "Domestic Shorthair", 7,
+                PetSex.MALE, List.of(Temperament.SHY, Temperament.PLAYFUL), "",
+                false, true, true, null, "classpath:/listing-photos/frankie.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Brown Tabby", "Short", null));
+
+        final Pet gabby = new Pet("ntcr-21991748", "Gabby", Species.CAT, "Domestic Longhair", 1,
+                PetSex.FEMALE, List.of(Temperament.SHY, Temperament.PLAYFUL), "",
+                false, true, true, null, "classpath:/listing-photos/gabby.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Tabby", "Long", null));
+
+        final Pet roxy = new Pet("ntcr-22048778", "Roxy", Species.CAT, "Domestic Longhair", 2,
+                PetSex.FEMALE, List.of(Temperament.SHY, Temperament.GOOD_WITH_OTHER_PETS), "",
+                false, true, true, null, "classpath:/listing-photos/roxy.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Black (Mostly)", "Long", null));
+
         return List.of(piggy, olivia, minerva, fenton, normaJean, noelle, duchess, meela, phoenix, kiwi, shiloh,
-                fonzie, cooper);
+                fonzie, cooper, bailey, casey, grover, hobo, hope, inky, lucy, frankie, gabby, roxy);
     }
 }
