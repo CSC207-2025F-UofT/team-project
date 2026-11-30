@@ -46,15 +46,15 @@ public class WelcomeDemo {
 
             // Use case wiring
             final PlayerFactory playerFactory = new PlayerFactory();
-            final PlayerDataAccessObject dao = new PlayerDataAccessObject("players.csv", playerFactory);
+            final PlayerDataAccessObject dao = new PlayerDataAccessObject("UserDatabase.db");
             final NewPlayerPresenter presenter =
                     new NewPlayerPresenter(viewManagerModel, newPlayerViewModel, welcomeViewModel);
             final NewPlayerInteractor interactor =
                     new NewPlayerInteractor(dao, presenter, playerFactory);
             newPlayerView.setNewPlayerController(new NewPlayerController(interactor));
 
-            final CityDataAccessInterface cityData = new JSONCityDataAccessObject("data" +
-              "/answer_cities.json", "data/guessable_cities.json");
+            final CityDataAccessInterface cityData = new JSONCityDataAccessObject("src/main/resources/data"+
+              "/answer_cities.json", "src/main/resources/data/guessable_cities.json");
             final GameDataAccessObject gameDAO = new GameDataAccessObject(cityData);
 
             final SubmitGuessPresenter guessPresenter = new SubmitGuessPresenter(viewManagerModel

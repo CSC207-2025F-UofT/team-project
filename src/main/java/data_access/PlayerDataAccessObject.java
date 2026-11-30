@@ -33,12 +33,27 @@ public class PlayerDataAccessObject implements NewPlayerDataAccessInterface {
     public PlayerDataAccessObject(String databasePath) {
         this.databasePath = databasePath;
 
+        createTableIfNeeded();
         loadPlayers();
     }
 
     private Connection connect() throws SQLException {
         return DriverManager.getConnection(
                 "jdbc:sqlite:" + databasePath);
+    }
+
+    private void createTableIfNeeded() {
+        String query = "CREATE TABLE IF NOT EXISTS Users"
+                + "( Username TEXT PRIMARY KEY, Points INTEGER NOT NULL, Points INTEGER NOT NULL,"
+                + "GamesPlayed INTEGER NOT NULL, Wins INTEGER NOT NULL, CurrentStreak INTEGER NOT NULL,"
+                + "LongestStreak INTEGER NOT NULL, Dist1 INTEGER NOT NULL, Dist2 INTEGER NOT NULL,"
+                + "Dist3 INTEGER NOT NULL, Dist4 INTEGER NOT NULL, Dist5 INTEGER NOT NULL)";
+        try (Connection connection = connect();
+            Statement statement = connection.createStatement()){
+            statement.execute(query);
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not create Users table", e);
+        }
     }
 
     public void loadPlayers(){
