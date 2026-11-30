@@ -3,7 +3,6 @@ package use_case.add_annotation;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 
 import entity.Annotation;
 import java.util.concurrent.atomic.AtomicReference;
@@ -25,7 +24,7 @@ class AddAnnotationInteractorTest {
     assertEquals(2, saved.get().getPage());
     assertEquals("x^2", saved.get().getLatex());
     assertNotNull(saved.get().getId());
-    assertSame(saved.get(), output.success.getAnnotation());
+    assertEquals(saved.get().getId(), output.success.getAnnotationId());
     assertNull(output.failure);
   }
 

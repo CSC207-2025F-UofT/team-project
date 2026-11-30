@@ -36,7 +36,7 @@ public final class AddAnnotationInteractor implements AddAnnotationInputBoundary
               inputData.getKind(),
               inputData.getRefersTo());
       annotationDataAccess.save(annotation);
-      output.prepareSuccessView(new AddAnnotationOutputData(annotation));
+      output.prepareSuccessView(new AddAnnotationOutputData(annotation.getId()));
     } catch (RuntimeException exception) {
       output.prepareFailView(exception.getMessage());
     }
