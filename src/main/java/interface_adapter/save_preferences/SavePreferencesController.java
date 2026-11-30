@@ -26,12 +26,12 @@ public class SavePreferencesController {
      * @param hasOtherPets whether there are other pets at home
      * @param canHandleMedicalNeeds whether the adopter can care for a cat with medical needs
      * @param canHandleKitten whether the adopter can take on a kitten
-     * @param canHandlePregnantAnimal whether the adopter can take on a pregnant cat
+     * @param hasQuietHome whether the adopter's home is quiet
      */
     public void save(String adopterId, boolean hasChildren, boolean hasOtherPets, boolean canHandleMedicalNeeds,
-                     boolean canHandleKitten, boolean canHandlePregnantAnimal) {
+                     boolean canHandleKitten, boolean hasQuietHome) {
         interactor.execute(new SavePreferencesInputData(adopterId, hasChildren, hasOtherPets,
-                canHandleMedicalNeeds, canHandleKitten, canHandlePregnantAnimal));
+                canHandleMedicalNeeds, canHandleKitten, hasQuietHome));
     }
 
     /**

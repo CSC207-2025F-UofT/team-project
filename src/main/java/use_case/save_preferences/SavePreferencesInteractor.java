@@ -32,7 +32,7 @@ public class SavePreferencesInteractor implements SavePreferencesInputBoundary {
         }
         final AdopterPreferences preferences = new AdopterPreferences(inputData.hasChildren(),
                 inputData.hasOtherPets(), inputData.canHandleMedicalNeeds(), inputData.canHandleKitten(),
-                inputData.canHandlePregnantAnimal(), null);
+                false, null, inputData.hasQuietHome());
         dataAccess.save(inputData.getAdopterId(), preferences);
         presenter.presentSaved(summarize(preferences));
     }
@@ -54,7 +54,7 @@ public class SavePreferencesInteractor implements SavePreferencesInputBoundary {
     private SavedPreferences summarize(AdopterPreferences preferences) {
         return new SavedPreferences(preferences.hasChildren(), preferences.hasOtherPets(),
                 preferences.canHandleMedicalNeeds(), preferences.canHandleKitten(),
-                preferences.canHandlePregnantAnimal());
+                preferences.hasQuietHome());
     }
 
     private boolean isBlank(String text) {

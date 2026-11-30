@@ -8,7 +8,7 @@ public class PreferencesState {
     private boolean hasOtherPets;
     private boolean canHandleMedicalNeeds;
     private boolean canHandleKitten;
-    private boolean canHandlePregnantAnimal;
+    private boolean hasQuietHome;
     private String message = "";
     private String error = "";
 
@@ -85,21 +85,21 @@ public class PreferencesState {
     }
 
     /**
-     * Returns whether the adopter can take on a pregnant cat.
+     * Returns whether the adopter's home is quiet.
      *
      * @return true if they can
      */
-    public boolean canHandlePregnantAnimal() {
-        return canHandlePregnantAnimal;
+    public boolean hasQuietHome() {
+        return hasQuietHome;
     }
 
     /**
-     * Sets whether the adopter can take on a pregnant cat.
+     * Sets whether the adopter's home is quiet.
      *
-     * @param canHandlePregnantAnimal true if they can
+     * @param hasQuietHome true if they can
      */
-    public void setCanHandlePregnantAnimal(boolean canHandlePregnantAnimal) {
-        this.canHandlePregnantAnimal = canHandlePregnantAnimal;
+    public void setHasQuietHome(boolean hasQuietHome) {
+        this.hasQuietHome = hasQuietHome;
     }
 
     /**

@@ -48,7 +48,7 @@ public class SavePreferencesPresenter implements SavePreferencesOutputBoundary {
         state.setHasOtherPets(preferences.hasOtherPets());
         state.setCanHandleMedicalNeeds(preferences.canHandleMedicalNeeds());
         state.setCanHandleKitten(preferences.canHandleKitten());
-        state.setCanHandlePregnantAnimal(preferences.canHandlePregnantAnimal());
+        state.setHasQuietHome(preferences.hasQuietHome());
         return state;
     }
 

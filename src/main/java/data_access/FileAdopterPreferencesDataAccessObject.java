@@ -23,7 +23,7 @@ public class FileAdopterPreferencesDataAccessObject implements AdopterPreference
     private static final String HAS_OTHER_PETS = "hasOtherPets";
     private static final String MEDICAL = "canHandleMedicalNeeds";
     private static final String KITTEN = "canHandleKitten";
-    private static final String PREGNANT = "canHandlePregnantAnimal";
+    private static final String QUIET_HOME = "hasQuietHome";
 
     private final Path jsonPath;
     private final Map<String, AdopterPreferences> saved = new HashMap<>();
@@ -56,7 +56,7 @@ public class FileAdopterPreferencesDataAccessObject implements AdopterPreference
                 final JSONObject json = root.getJSONObject(adopterId);
                 saved.put(adopterId, new AdopterPreferences(json.getBoolean(HAS_CHILDREN),
                         json.getBoolean(HAS_OTHER_PETS), json.getBoolean(MEDICAL), json.getBoolean(KITTEN),
-                        json.getBoolean(PREGNANT), null));
+                        false, null, json.optBoolean(QUIET_HOME, true)));
             }
         } catch (NoSuchFileException | JSONException error) {
             saved.clear();
@@ -74,7 +74,7 @@ public class FileAdopterPreferencesDataAccessObject implements AdopterPreference
             json.put(HAS_OTHER_PETS, preferences.hasOtherPets());
             json.put(MEDICAL, preferences.canHandleMedicalNeeds());
             json.put(KITTEN, preferences.canHandleKitten());
-            json.put(PREGNANT, preferences.canHandlePregnantAnimal());
+            json.put(QUIET_HOME, preferences.hasQuietHome());
             root.put(entry.getKey(), json);
         }
         try {

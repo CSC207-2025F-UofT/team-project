@@ -8,7 +8,7 @@ public class SavedPreferences {
     private final boolean hasOtherPets;
     private final boolean canHandleMedicalNeeds;
     private final boolean canHandleKitten;
-    private final boolean canHandlePregnantAnimal;
+    private final boolean hasQuietHome;
 
     /**
      * Creates the saved answers.
@@ -17,15 +17,15 @@ public class SavedPreferences {
      * @param hasOtherPets whether there are other pets at home
      * @param canHandleMedicalNeeds whether the adopter can care for a cat with medical needs
      * @param canHandleKitten whether the adopter can take on a kitten
-     * @param canHandlePregnantAnimal whether the adopter can take on a pregnant cat
+     * @param hasQuietHome whether the adopter's home is quiet
      */
     public SavedPreferences(boolean hasChildren, boolean hasOtherPets, boolean canHandleMedicalNeeds,
-                            boolean canHandleKitten, boolean canHandlePregnantAnimal) {
+                            boolean canHandleKitten, boolean hasQuietHome) {
         this.hasChildren = hasChildren;
         this.hasOtherPets = hasOtherPets;
         this.canHandleMedicalNeeds = canHandleMedicalNeeds;
         this.canHandleKitten = canHandleKitten;
-        this.canHandlePregnantAnimal = canHandlePregnantAnimal;
+        this.hasQuietHome = hasQuietHome;
     }
 
     /**
@@ -65,11 +65,11 @@ public class SavedPreferences {
     }
 
     /**
-     * Returns whether the adopter can take on a pregnant cat.
+     * Returns whether the adopter's home is quiet.
      *
      * @return true if they can
      */
-    public boolean canHandlePregnantAnimal() {
-        return canHandlePregnantAnimal;
+    public boolean hasQuietHome() {
+        return hasQuietHome;
     }
 }

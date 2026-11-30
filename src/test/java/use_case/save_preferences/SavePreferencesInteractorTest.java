@@ -62,7 +62,7 @@ class SavePreferencesInteractorTest {
     void savesTheAnswersForTheAdopter() {
         interactor.execute(new SavePreferencesInputData("a1", true, false, true, false, true));
 
-        assertEquals(new AdopterPreferences(true, false, true, false, true, null), store.get("a1"));
+        assertEquals(new AdopterPreferences(true, false, true, false, false, null, true), store.get("a1"));
         assertEquals(List.of("saved"), events);
     }
 
@@ -76,7 +76,7 @@ class SavePreferencesInteractorTest {
 
     @Test
     void loadShowsWhatWasSaved() {
-        final AdopterPreferences saved = new AdopterPreferences(true, false, true, false, false, null);
+        final AdopterPreferences saved = new AdopterPreferences(true, false, true, false, false, null, false);
         store.put("a1", saved);
 
         interactor.load("a1");
@@ -85,7 +85,7 @@ class SavePreferencesInteractorTest {
         assertEquals(false, loaded.hasOtherPets());
         assertEquals(true, loaded.canHandleMedicalNeeds());
         assertEquals(false, loaded.canHandleKitten());
-        assertEquals(false, loaded.canHandlePregnantAnimal());
+        assertEquals(false, loaded.hasQuietHome());
         assertEquals(List.of("loaded"), events);
     }
 

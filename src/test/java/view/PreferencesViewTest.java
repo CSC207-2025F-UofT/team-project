@@ -64,13 +64,13 @@ class PreferencesViewTest {
 
         button("Save profile").doClick();
 
-        assertEquals(new AdopterPreferences(true, false, false, true, false, null), saved);
+        assertEquals(new AdopterPreferences(true, false, false, true, false, null, false), saved);
         assertTrue(all(view, JLabel.class).stream().anyMatch(l -> "Your profile is saved.".equals(l.getText())));
     }
 
     @Test
     void loadFillsTheBoxesFromWhatWasSaved() {
-        saved = new AdopterPreferences(false, true, true, false, false, null);
+        saved = new AdopterPreferences(false, true, true, false, false, null, false);
 
         view.load();
 

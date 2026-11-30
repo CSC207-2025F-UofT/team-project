@@ -35,7 +35,7 @@ public class PreferencesView extends JPanel implements PreferencesViewModelListe
     private final JCheckBox otherPetsBox = new JCheckBox("There are other pets at home");
     private final JCheckBox medicalBox = new JCheckBox("I can care for a cat that needs daily medication");
     private final JCheckBox kittenBox = new JCheckBox("I can take on a kitten (under 1 year old)");
-    private final JCheckBox pregnantBox = new JCheckBox("I can take on a pregnant cat");
+    private final JCheckBox quietBox = new JCheckBox("My home is quiet (good for a shy cat)");
     private final JLabel messageLabel = new JLabel();
     private final JLabel errorLabel = new JLabel();
 
@@ -80,7 +80,7 @@ public class PreferencesView extends JPanel implements PreferencesViewModelListe
         addBox(content, otherPetsBox, KeyEvent.VK_O);
         addBox(content, medicalBox, KeyEvent.VK_M);
         addBox(content, kittenBox, KeyEvent.VK_K);
-        addBox(content, pregnantBox, KeyEvent.VK_P);
+        addBox(content, quietBox, KeyEvent.VK_Q);
         content.add(Box.createVerticalStrut(GAP));
         final JButton save = new JButton("Save profile");
         save.setMnemonic(KeyEvent.VK_S);
@@ -119,7 +119,7 @@ public class PreferencesView extends JPanel implements PreferencesViewModelListe
 
     private void save() {
         controller.save(adopterId.get(), childrenBox.isSelected(), otherPetsBox.isSelected(),
-                medicalBox.isSelected(), kittenBox.isSelected(), pregnantBox.isSelected());
+                medicalBox.isSelected(), kittenBox.isSelected(), quietBox.isSelected());
     }
 
     @Override
@@ -129,7 +129,7 @@ public class PreferencesView extends JPanel implements PreferencesViewModelListe
         otherPetsBox.setSelected(state.hasOtherPets());
         medicalBox.setSelected(state.canHandleMedicalNeeds());
         kittenBox.setSelected(state.canHandleKitten());
-        pregnantBox.setSelected(state.canHandlePregnantAnimal());
+        quietBox.setSelected(state.hasQuietHome());
         messageLabel.setText(state.getMessage());
         errorLabel.setText(state.getError());
     }
