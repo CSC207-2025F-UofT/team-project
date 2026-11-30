@@ -62,7 +62,7 @@ This use case covers everything tied to the user's account: authentication, acco
 
 **Main flow: profile and stats**
 1. The user opens their Profile.
-2. The system shows their username and calculates: countries tried / total, % per continent and subregion, dish stamps per month, and top-rated countries (by average rating).
+2. The system shows their username and calculates: countries tried / total, % per continent, dish stamps per month, and top-rated countries (by average rating).
 3. The system shows a **country → dish tree**: each tried country, expandable to the dishes stamped there.
 4. The user clicks **Export**. The system generates a stats card (username, countries tried, continent coverage, top-rated countries) and saves it as a PNG image the user can send to friends.
 
@@ -230,7 +230,7 @@ The OSM column below shows the intended tag mappings for nearby restaurant searc
 | API | Docs | Used for | Key? | Called successfully? |
 |---|---|---|---|---|
 | TheMealDB | https://www.themealdb.com/api.php | Dish search (UC2), dishes by area (UC4) | Free test key `1` (education use) | ☐ |
-| REST Countries v3.1 | https://restcountries.com | Country names, region/subregion, flags (UC1, UC3) | None | ☐ |
+| REST Countries v3.1 | https://restcountries.com | Country names, region/subregion, flags (UC3) | None | ☐ |
 | Nominatim (OSM) | https://nominatim.org/release-docs/latest/api/Search/ | Address → coordinates (UC5) | None (read its usage policy) | ☐ |
 | Overpass API (OSM) | https://wiki.openstreetmap.org/wiki/Overpass_API | Nearby restaurants with matching `cuisine=*` tags (UC5) | None | ☐ |
 
@@ -256,7 +256,7 @@ The OSM column below shows the intended tag mappings for nearby restaurant searc
 **Hard parts we chose on purpose (where the rigour is)**
 1. **Connecting two classification systems:** TheMealDB areas and OSM cuisine tags have no common key. The mapping table and its rules (what to include, what to exclude, splitting multi-value tags) are our own design, and they're what link UC2, UC4 and UC5.
 2. **Map rendering:** parsing GeoJSON, projecting it onto the screen, colouring countries, and detecting which country was clicked (`Path2D.contains`).
-3. **Statistics:** coverage per continent and subregion, rating aggregates, and the country → dish tree.
+3. **Statistics:** coverage per continent, rating aggregates, and the country → dish tree. Regions come from `country_mapping.json`.
 4. **Testability:** every interactor can be unit-tested with fake gateways and an in-memory DAO, with no network needed.
 
 **Decisions made**
