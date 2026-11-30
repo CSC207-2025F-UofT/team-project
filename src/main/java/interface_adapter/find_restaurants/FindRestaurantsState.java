@@ -9,6 +9,8 @@ public class FindRestaurantsState {
     private double radiusKm = 2.0;
     private List<String> resultLines = new ArrayList<>();
     private String errorMessage = "";
+    private boolean openedFromDiscover = false;
+    private String matchedLocation = "";
 
     public String getIsoCode() { return isoCode; }
     public void setIsoCode(String isoCode) { this.isoCode = isoCode; }
@@ -24,4 +26,10 @@ public class FindRestaurantsState {
 
     public String getErrorMessage() { return errorMessage; }
     public void setErrorMessage(String errorMessage) { this.errorMessage = errorMessage; }
+
+    public boolean isOpenedFromDiscover() { return openedFromDiscover; }
+    public void setOpenedFromDiscover(boolean openedFromDiscover) { this.openedFromDiscover = openedFromDiscover; }
+
+    public String getMatchedLocation() { return matchedLocation; }
+    public void setMatchedLocation(String matchedLocation) { this.matchedLocation = matchedLocation; }
 }

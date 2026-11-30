@@ -17,10 +17,11 @@ public class FindRestaurantsPresenter implements FindRestaurantsOutputBoundary {
     public void prepareSuccessView(FindRestaurantsOutputData outputData) {
         List<String> lines = new ArrayList<>();
         for (FindRestaurantsOutputData.RestaurantResult r : outputData.results()) {
-            lines.add(String.format("%s - %.1f km - %s",
-                    r.name(), r.distanceKm(), r.address()));
+            lines.add(String.format("%s - %.1f km - %s - %s",
+                    r.name(), r.distanceKm(), String.join(", ", r.matchingTags()), r.address()));
         }
         FindRestaurantsState state = viewModel.getState();
+        state.setMatchedLocation(outputData.matchedLocation());
         state.setResultLines(lines);
         state.setErrorMessage(lines.isEmpty() ? "No restaurants found nearby." : "");
         viewModel.notifyStateChanged();

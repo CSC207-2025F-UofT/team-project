@@ -108,7 +108,6 @@ public class AppBuilder {
         homeView.setOnWorldMap(() -> JOptionPane.showMessageDialog(homeView, "World Map is coming soon."));
         homeView.setOnDiscover(() -> switchTo(DiscoverDishesViewModel.VIEW_NAME));
         homeView.setOnProfile(() -> switchTo(ProfileViewModel.VIEW_NAME));
-        homeView.setOnFindRestaurants(() -> switchTo(FindRestaurantsViewModel.VIEW_NAME));
 
         cardPanel.add(homeView, HomeViewModel.VIEW_NAME);
         return this;
@@ -156,7 +155,7 @@ public class AppBuilder {
      */
     public AppBuilder addLogoutUseCase() {
         final LogoutOutputBoundary logoutOutputBoundary = new LogoutPresenter(viewManagerModel, homeViewModel,
-                profileViewModel, loginViewModel);
+                profileViewModel, loginViewModel, findRestaurantsViewModel);
 
         final LogoutInputBoundary logoutInteractor =
                 new LogoutInteractor(userDataAccessObject, logoutOutputBoundary);
@@ -170,6 +169,10 @@ public class AppBuilder {
         discoverDishesViewModel = new DiscoverDishesViewModel();
         discoverDishesView = new DiscoverDishesView(discoverDishesViewModel, countryMapping.getCountryNamesByCode());
         discoverDishesView.addBackToProfileButton(() -> switchTo(HomeViewModel.VIEW_NAME));
+        discoverDishesView.setOnFindRestaurants(countryCode -> {
+            findRestaurantsViewModel.showFrom(true, countryCode);
+            switchTo(FindRestaurantsViewModel.VIEW_NAME);
+        });
         cardPanel.add(discoverDishesView, DiscoverDishesViewModel.VIEW_NAME);
         return this;
     }
@@ -181,12 +184,6 @@ public class AppBuilder {
                 new DiscoverDishesInteractor(mealDbClient, presenter);
         final DiscoverDishesController controller = new DiscoverDishesController(interactor);
         discoverDishesView.setDiscoverDishesController(controller);
-        discoverDishesView.setOnFindRestaurants(countryCode -> {
-            if (countryCode != null) {
-                findRestaurantsView.selectCountry(countryCode);
-            }
-            switchTo(FindRestaurantsViewModel.VIEW_NAME);
-        });
         return this;
     }
 
@@ -194,6 +191,7 @@ public class AppBuilder {
         findRestaurantsViewModel = new FindRestaurantsViewModel();
         findRestaurantsView = new FindRestaurantsView(findRestaurantsViewModel, countryMapping.getCountryNamesByCode());
         findRestaurantsView.setOnBack(() -> switchTo(HomeViewModel.VIEW_NAME));
+        findRestaurantsView.setOnBackToDiscover(() -> switchTo(DiscoverDishesViewModel.VIEW_NAME));
         cardPanel.add(findRestaurantsView, FindRestaurantsViewModel.VIEW_NAME);
         return this;
     }

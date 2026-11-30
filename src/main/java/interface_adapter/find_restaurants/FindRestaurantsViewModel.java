@@ -10,14 +10,16 @@ import java.util.List;
 public class FindRestaurantsViewModel {
     public static final String VIEW_NAME = "find restaurants";
     public static final String TITLE_LABEL = "Find Restaurants Nearby";
-    public static final String COUNTRY_LABEL = "Country code";
+    public static final String COUNTRY_LABEL = "Country";
     public static final String ADDRESS_LABEL = "Address";
     public static final String RADIUS_LABEL = "Radius (km)";
     public static final String SEARCH_BUTTON_LABEL = "Search";
     public static final String BACK_BUTTON_LABEL = "Back to Home";
+    public static final String BACK_TO_DISCOVER_BUTTON_LABEL = "Back to Discover Dishes";
 
     private final List<FindRestaurantsViewModelListener> listeners = new ArrayList<>();
     private FindRestaurantsState state = new FindRestaurantsState();
+    private volatile int generation = 0;
 
     public FindRestaurantsState getState() {
         return state;
@@ -25,6 +27,10 @@ public class FindRestaurantsViewModel {
 
     public void setState(FindRestaurantsState state) {
         this.state = state;
+    }
+
+    public int getGeneration() {
+        return generation;
     }
 
     /**
@@ -43,5 +49,33 @@ public class FindRestaurantsViewModel {
         for (FindRestaurantsViewModelListener listener : listeners) {
             listener.stateChanged();
         }
+    }
+
+    /** Changes the country; old results and error belong to the old country, so they are cleared. */
+    public void selectCountry(String isoCode) {
+        if (isoCode != null && !isoCode.equals(state.getIsoCode())) {
+            state.setIsoCode(isoCode);
+            state.setResultLines(new ArrayList<>());
+            state.setMatchedLocation("");
+            state.setErrorMessage("");
+            notifyStateChanged();
+        }
+    }
+
+    /** Prepares the screen before it is shown. isoCode may be null (keeps the current country). */
+    public void showFrom(boolean fromDiscover, String isoCode) {
+        state.setOpenedFromDiscover(fromDiscover);
+        selectCountry(isoCode);
+        notifyStateChanged();
+    }
+
+    /** Clears everything the previous user typed or searched (keeps country and radius). */
+    public void reset() {
+        generation++;
+        final FindRestaurantsState old = state;
+        state = new FindRestaurantsState();
+        state.setIsoCode(old.getIsoCode());
+        state.setRadiusKm(old.getRadiusKm());
+        notifyStateChanged();
     }
 }

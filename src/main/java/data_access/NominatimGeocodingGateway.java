@@ -30,6 +30,7 @@ public class NominatimGeocodingGateway implements GeocodingGateway {
             final String query = URLEncoder.encode(address, StandardCharsets.UTF_8);
             final HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(URL + "?q=" + query + "&format=json&limit=1"))
+                    .timeout(java.time.Duration.ofSeconds(15))
                     .header("User-Agent", USER_AGENT)
                     .GET()
                     .build();
@@ -47,7 +48,8 @@ public class NominatimGeocodingGateway implements GeocodingGateway {
             final JSONObject first = results.getJSONObject(0);
             return Optional.of(new Coordinates(
                     Double.parseDouble(first.getString("lat")),
-                    Double.parseDouble(first.getString("lon"))));
+                    Double.parseDouble(first.getString("lon")),
+                    first.optString("display_name", "")));
         }
         catch (IOException | RuntimeException ex) {
             throw new GatewayException("Geocoding failed", ex);

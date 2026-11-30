@@ -3,11 +3,19 @@ package use_case.find_restaurants;
 import java.util.List;
 
 public class FindRestaurantsOutputData {
+    private final String matchedLocation;
     private final List<RestaurantResult> results;
 
-    public FindRestaurantsOutputData(List<RestaurantResult> results) {
+    public FindRestaurantsOutputData(String matchedLocation, List<RestaurantResult> results) {
+        this.matchedLocation = matchedLocation == null ? "" : matchedLocation;
         this.results = List.copyOf(results);
     }
+
+    public FindRestaurantsOutputData(List<RestaurantResult> results) {
+        this("", results);
+    }
+
+    public String matchedLocation() { return matchedLocation; }
 
     public List<RestaurantResult> results() { return results; }
 

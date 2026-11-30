@@ -14,10 +14,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Finds restaurants near a point using OpenStreetMap's Overpass service.
@@ -46,7 +43,7 @@ public class OverpassPlacesGateway implements PlacesGateway {
             if (response.statusCode() != 200) {
                 throw new GatewayException("Overpass returned status " + response.statusCode(), null);
             }
-            return parse(response.body());
+            return parse(response.body(), cuisineTags);
         }
         catch (IOException | RuntimeException ex) {
             throw new GatewayException("Restaurant search failed", ex);
@@ -58,15 +55,19 @@ public class OverpassPlacesGateway implements PlacesGateway {
     }
 
     private String buildQuery(Coordinates center, double radiusKm, Set<String> cuisineTags) {
-        final String regex = String.join("|", cuisineTags);
+        final String regex = "(^|;)[]*(" + String.join("|", cuisineTags) + ")[]*(;|$)";
         return String.format(Locale.US,
                 "[out:json][timeout:25];"
-                    + "node[\"amenity\"=\"restaurant\"][\"cuisine\"~\"%s\"](around:%d,%f,%f);"
-                    + "out;",
+                    + "nwr[\"amenity\"=\"restaurant\"][\"cuisine\"~\"%s\"](around:%d,%f,%f);"
+                    + "out center tags;",
                 regex, (int) (radiusKm * 1000), center.latitude(), center.longitude());
     }
 
-    private List<Restaurant> parse(String body) {
+    private List<Restaurant> parse(String body, Set<String> cuisineTags) {
+        final Set<String> wantedCuisines = new HashSet<>();
+        for (String tag: cuisineTags) {
+            wantedCuisines.add(tag.trim().toLowerCase());
+        }
         final JSONArray elements = new JSONObject(body).getJSONArray("elements");
         final List<Restaurant> restaurants = new ArrayList<>();
         for (int i = 0; i < elements.length(); i++) {
@@ -75,16 +76,20 @@ public class OverpassPlacesGateway implements PlacesGateway {
             if (tags == null || !tags.has("name")) {
                 continue;
             }
-            final List<String> cuisines = new ArrayList<>();
-            for (String tag: tags.optString("cuisine", "").split(";")) {
-                if (!tag.isBlank()) {
-                    cuisines.add(tag.trim().toLowerCase(Locale.ROOT));
-                }
+            final List<String> cuisines = matchingTags(tags.optString("cuisine", ""), wantedCuisines);
+            if (cuisines.isEmpty()) {
+                continue;
             }
+            final double lat = element.has("lat")
+                    ? element.getDouble("lat")
+                    : element.getJSONObject("center").getDouble("lat");
+            final double lon = element.has("lon")
+                    ? element.getDouble("lon")
+                    : element.getJSONObject("center").getDouble("lon");
             restaurants.add(new Restaurant(
                     tags.getString("name"),
-                    element.getDouble("lat"),
-                    element.getDouble("lon"),
+                    lat,
+                    lon,
                     cuisines,
                     buildAddress(tags)));
         }
@@ -96,5 +101,16 @@ public class OverpassPlacesGateway implements PlacesGateway {
         final String street = tags.optString("addr:street", "");
         final String address = (number + " " + street).trim();
         return address.isEmpty() ? "Address not listed" : address;
+    }
+
+    private static List<String> matchingTags(String cuisineValue, Set<String> wanted) {
+        final List<String> matches = new ArrayList<>();
+        for (String part : cuisineValue.split(";")) {
+            final String tag = part.trim().toLowerCase();
+            if (wanted.contains(tag)) {
+                matches.add(tag);
+            }
+        }
+        return matches;
     }
 }
