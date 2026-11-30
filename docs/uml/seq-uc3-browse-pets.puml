@@ -7,32 +7,36 @@ autonumber
 actor Visitor
 participant "GalleryView" as View
 participant "BrowsePetsController" as Controller
+participant "FilterSpec\n(one per filter)" as Spec
 participant "BrowsePetsInteractor\n<<BrowsePetsInputBoundary>>" as Interactor
-participant "FilePetDataAccessObject\n<<BrowsePetsDataAccessInterface>>" as DAO
+participant "PetCatalog\n<<BrowsePetsDataAccessInterface>>" as DAO
 participant "BrowsePetsPresenter\n<<BrowsePetsOutputBoundary>>" as Presenter
 participant "GalleryViewModel" as VM
 
-Visitor -> View : opens the gallery and chooses\nage, temperament and health filters
-View -> Controller : browse(age, temperaments,\nnoMedicalNeedsOnly)
-Controller -> Controller : create AgeRangeFilter,\nTemperamentFilter, HealthNeedsFilter
+Visitor -> View : chooses filters\n(age, breed, colour, sex, temperament, health...)
+View -> Controller : browse(choices)
+loop for each registered FilterSpec
+  Controller -> Spec : toFilters(chosen options)
+  Spec --> Controller : List<PetFilter>
+end
 Controller -> Interactor : execute(new BrowsePetsInputData(filters))
 
 Interactor -> DAO : getAvailablePets()
 DAO --> Interactor : AVAILABLE pets
-Interactor -> Interactor : keep pets that match every filter
-Interactor -> Presenter : presentPets(new BrowsePetsOutputData(pets))
+Interactor -> Interactor : keep pets that match every filter,\nturn each into a PetSummary
+Interactor -> Presenter : presentPets(new BrowsePetsOutputData(\nsummaries, availableCount))
 
-loop for each pet
-  Presenter -> Presenter : new PetCardData(name,\n"Cat, Tabby, 2 years old", status)
+loop for each summary
+  Presenter -> Presenter : new PetCardData(...)
 end
-Presenter -> VM : setCards(cards)
-VM -> View : property change "cards"
-View -> View : show the pet cards
+Presenter -> VM : setState(state with cards and empty message)\nnotifyStateChanged()
+VM -> View : stateChanged()
 View --> Visitor : cards of the matching pets
 
 note over Interactor, VM
-  If no pet matches, the gallery says so
-  and the visitor can clear the filters.
+  No pet available, or none matches the filters:
+  the cards are empty and the gallery shows the
+  empty message, so the visitor can clear the filters.
 end note
 
 @enduml
