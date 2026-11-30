@@ -4,26 +4,33 @@ import org.accessgraph.interface_adapter.plan_route.PlanRouteController;
 import org.accessgraph.interface_adapter.plan_route.PlanRouteState;
 import org.accessgraph.interface_adapter.plan_route.PlanRouteViewModel;
 
+import javax.accessibility.AccessibleContext;
+import javax.accessibility.AccessibleRole;
 import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import java.awt.BorderLayout;
-import java.awt.Component;
+import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.util.ArrayList;
 import java.util.List;
 
 /** Lets the passenger pick two stations and shows the planned route. */
 public final class PlanRoutePanel extends JPanel {
     private final JComboBox<StationChoice> origin;
     private final JComboBox<StationChoice> destination;
-    private final JLabel summary = Ui.label(" ", 14, true);
-    private final JLabel error = Ui.label(" ", 13, false);
-    private final JTextArea steps = new JTextArea();
+    private final JLabel time = Ui.label(" ", 24, true);
+    private final JLabel summary = Ui.label(" ", 13, false);
+    private final JTextArea error = Ui.prose();
+    private final Steps steps = new Steps();
+    private final JTextArea notes = Ui.prose();
+    private final Card result = new Card();
 
     /** A station shown in the drop-downs: the id is sent to the controller, the name is displayed. */
     public static final class StationChoice {
@@ -43,43 +50,67 @@ public final class PlanRoutePanel extends JPanel {
 
     public PlanRoutePanel(List<StationChoice> stations, PlanRouteController controller,
                           PlanRouteViewModel viewModel) {
-        super(new BorderLayout(0, 8));
-        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        setBackground(Ui.PAPER);
-        setPreferredSize(new Dimension(320, 0));
-        origin = new JComboBox<>(stations.toArray(new StationChoice[0]));
-        destination = new JComboBox<>(stations.toArray(new StationChoice[0]));
-        JButton search = Ui.button("Find route", true);
+        super(new BorderLayout());
+        setOpaque(false);
+        origin = GlassCombo.wide(new JComboBox<>(stations.toArray(new StationChoice[0])));
+        destination = GlassCombo.wide(new JComboBox<>(stations.toArray(new StationChoice[0])));
+        GlassButton search = new GlassButton("Find route", GlassButton.Kind.TINT);
         search.addActionListener(event -> controller.execute(selectedId(origin), selectedId(destination)));
+
+        Card places = new Card();
+        places.add(Ui.row("From", origin, 40));
+        places.add(Ui.hairline());
+        places.add(Ui.row("To", destination, 40));
+
+        time.setFont(Ui.display(24));
+        time.setBorder(BorderFactory.createEmptyBorder(14, 14, 0, 14));
+        summary.setForeground(Ui.MUTED);
+        summary.setBorder(BorderFactory.createEmptyBorder(2, 14, 12, 14));
         error.setForeground(Ui.ERROR);
+        error.setBorder(BorderFactory.createEmptyBorder(0, 14, 0, 14));
+        error.getAccessibleContext().setAccessibleName("Route planning problem");
+        error.setVisible(false);
+        result.add(time);
+        result.add(summary);
+        result.add(Ui.hairline());
+        result.add(steps);
+        result.add(Ui.hairline());
+        result.add(notes);
+        result.setVisible(false);
 
-        JPanel form = new JPanel();
-        form.setOpaque(false);
-        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        form.add(left(Ui.label("Plan an accessible route", 18, true)));
-        form.add(left(Ui.label("From", 13, false)));
-        form.add(left(origin));
-        form.add(left(Ui.label("To", 13, false)));
-        form.add(left(destination));
-        form.add(left(search));
-        form.add(left(summary));
-        form.add(left(error));
-
-        steps.setEditable(false);
-        steps.setLineWrap(true);
-        steps.setWrapStyleWord(true);
-        steps.setFont(Ui.font(13, false));
-        add(form, BorderLayout.NORTH);
-        add(new JScrollPane(steps), BorderLayout.CENTER);
+        Stack content = new Stack(14, 18, 16, 22, 16);
+        content.add(Ui.title("Plan an accessible route"));
+        content.add(places);
+        content.add(search);
+        content.add(error);
+        content.add(result);
+        add(Ui.scroll(content), BorderLayout.CENTER);
 
         viewModel.addPropertyChangeListener(event -> show(viewModel.getState()));
     }
 
     private void show(PlanRouteState state) {
-        summary.setText(state.getSummary().isEmpty() ? " " : state.getSummary());
-        error.setText(state.getError().isEmpty() ? " " : "<html>" + state.getError() + "</html>");
-        steps.setText(String.join("\n", state.getSteps()));
-        steps.setCaretPosition(0);
+        boolean found = !state.getSummary().isEmpty();
+        error.setText(state.getError());
+        error.setVisible(!state.getError().isEmpty());
+        result.setVisible(found);
+        if (!found) { return; }
+
+        // The summary leads with the travel time; whatever follows it is set smaller underneath.
+        int split = state.getSummary().indexOf(" · ");
+        time.setText(split < 0 ? state.getSummary() : state.getSummary().substring(0, split));
+        summary.setText(split < 0 ? " " : state.getSummary().substring(split + 3));
+
+        // The steps up to the first blank line are the instructions; the rest are notes about the route.
+        List<String> lines = state.getSteps();
+        int blank = lines.indexOf("");
+        steps.show(blank < 0 ? lines : lines.subList(0, blank));
+        List<String> rest = blank < 0 ? List.of() : lines.subList(blank + 1, lines.size());
+        notes.setText(String.join("\n", rest));
+        notes.setCaretPosition(0);
+        notes.setVisible(!rest.isEmpty());
+        result.appear();
+        revalidate();
     }
 
 
@@ -128,9 +159,65 @@ public final class PlanRoutePanel extends JPanel {
         return choice == null ? null : choice.id;
     }
 
-    private static Component left(javax.swing.JComponent component) {
-        component.setAlignmentX(Component.LEFT_ALIGNMENT);
-        component.setMaximumSize(new Dimension(Integer.MAX_VALUE, component.getPreferredSize().height));
-        return component;
+    /** The instructions of a route as a numbered list, each step arriving a moment after the one before. */
+    private static final class Steps extends JComponent {
+        private static final int ROW = 28;
+        private static final int STAGGER_MILLIS = 80;
+        private static final int RISE_MILLIS = 420;
+        private List<String> lines = List.of();
+        private double elapsed = -1;
+        private Anim running;
+
+        /** The steps are painted, not built from labels, so they are described to assistive technology here. */
+        @Override public AccessibleContext getAccessibleContext() {
+            if (accessibleContext == null) {
+                accessibleContext = new AccessibleJComponent() {
+                    @Override public AccessibleRole getAccessibleRole() { return AccessibleRole.LIST; }
+                };
+                accessibleContext.setAccessibleName("Route steps");
+            }
+            return accessibleContext;
+        }
+
+        void show(List<String> steps) {
+            lines = new ArrayList<>(steps);
+            getAccessibleContext().setAccessibleDescription(String.join(". ", lines));
+            if (running != null) { running.stop(); }
+            int total = 120 + RISE_MILLIS + STAGGER_MILLIS * Math.max(0, lines.size() - 1);
+            running = Anim.run(0, total, Anim.LINEAR, progress -> {
+                elapsed = progress >= 1 ? -1 : progress * total;
+                repaint();
+            });
+            revalidate();
+        }
+
+        @Override public Dimension getPreferredSize() { return new Dimension(0, lines.size() * ROW + 16); }
+
+        @Override protected void paintComponent(Graphics graphics) {
+            Graphics2D g = Ui.smooth(graphics);
+            try {
+                for (int index = 0; index < lines.size(); index++) {
+                    double arrived = elapsed < 0 ? 1
+                            : Anim.SETTLE.at(Math.max(0, Math.min(1, (elapsed - 120 - index * STAGGER_MILLIS) / RISE_MILLIS)));
+                    if (arrived <= 0) { continue; }
+                    int middle = 8 + index * ROW + ROW / 2 + (int) Math.round((1 - arrived) * 10);
+                    int alpha = (int) Math.round(255 * arrived);
+                    g.setColor(new Color(Ui.ACCENT.getRed(), Ui.ACCENT.getGreen(), Ui.ACCENT.getBlue(), alpha));
+                    g.fillOval(14, middle - 11, 22, 22);
+                    g.setFont(Ui.font(12, true));
+                    FontMetrics digits = g.getFontMetrics();
+                    String number = Integer.toString(index + 1);
+                    g.setColor(new Color(255, 255, 255, alpha));
+                    g.drawString(number, 25 - digits.stringWidth(number) / 2f,
+                            middle + (digits.getAscent() - digits.getDescent()) / 2f);
+                    g.setFont(Ui.font(14, false));
+                    FontMetrics text = g.getFontMetrics();
+                    g.setColor(new Color(Ui.INK.getRed(), Ui.INK.getGreen(), Ui.INK.getBlue(), alpha));
+                    g.drawString(lines.get(index), 46, middle + (text.getAscent() - text.getDescent()) / 2f);
+                }
+            } finally {
+                g.dispose();
+            }
+        }
     }
 }

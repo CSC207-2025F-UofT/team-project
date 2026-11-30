@@ -5,22 +5,15 @@ import org.accessgraph.interface_adapter.reroute.RerouteController;
 import org.accessgraph.interface_adapter.reroute.RerouteState;
 import org.accessgraph.interface_adapter.reroute.RerouteViewModel;
 
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.DefaultListModel;
-import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
-import java.awt.Component;
 import java.awt.Dimension;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -34,15 +27,16 @@ import java.util.Set;
 public final class DisruptionPanel extends JPanel {
     private static final String SIMULATED_ONLY = "Simulated conditions. Not live TTC data.";
     private final List<ConnectionChoice> connections;
-    private final JComboBox<String> line = new JComboBox<>();
-    private final JComboBox<ConnectionChoice> connection = new JComboBox<>();
+    private final JComboBox<String> line = GlassCombo.wide(new JComboBox<>());
+    private final JComboBox<ConnectionChoice> connection = GlassCombo.wide(new JComboBox<>());
     private final JComboBox<TypeChoice> type;
     private final DefaultListModel<RerouteState.ActiveDisruption> active = new DefaultListModel<>();
-    private final JList<RerouteState.ActiveDisruption> activeList = new JList<>(active);
-    private final JButton restore = Ui.button("Restore selected", false);
-    private final JButton clearLive = Ui.button("Clear", false);
-    private final JLabel conditions = Ui.label(SIMULATED_ONLY, 12, false);
-    private final JTextArea result = new JTextArea();
+    private final JList<RerouteState.ActiveDisruption> activeList = new GlassList<>(active);
+    private final GlassButton restore = new GlassButton("Restore selected", GlassButton.Kind.PLAIN);
+    private final GlassButton clearLive = new GlassButton("Clear", GlassButton.Kind.PLAIN);
+    private final JLabel conditions = Ui.caption(SIMULATED_ONLY);
+    private final JTextArea result = Ui.prose();
+    private final Card effect = new Card();
 
     /** A connection shown in the drop-downs: the ids are sent to the controller, the label is displayed. */
     public static final class ConnectionChoice {
@@ -87,11 +81,9 @@ public final class DisruptionPanel extends JPanel {
     public DisruptionPanel(List<ConnectionChoice> connections, List<TypeChoice> types,
                            RerouteController controller, LiveAlertsController liveAlerts,
                            RerouteViewModel viewModel) {
-        super(new BorderLayout(0, 8));
+        super(new BorderLayout());
         this.connections = List.copyOf(connections);
-        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        setBackground(Ui.PAPER);
-        setPreferredSize(new Dimension(320, 0));
+        setOpaque(false);
 
         Set<String> lines = new LinkedHashSet<>();
         for (ConnectionChoice choice : this.connections) {
@@ -100,9 +92,9 @@ public final class DisruptionPanel extends JPanel {
         lines.forEach(line::addItem);
         line.addActionListener(event -> showConnectionsOnSelectedLine());
         showConnectionsOnSelectedLine();
-        type = new JComboBox<>(types.toArray(new TypeChoice[0]));
+        type = GlassCombo.wide(new JComboBox<>(types.toArray(new TypeChoice[0])));
 
-        JButton simulate = Ui.button("Simulate disruption", true);
+        GlassButton simulate = new GlassButton("Simulate disruption", GlassButton.Kind.TINT);
         simulate.addActionListener(event -> {
             ConnectionChoice chosen = (ConnectionChoice) connection.getSelectedItem();
             TypeChoice chosenType = (TypeChoice) type.getSelectedItem();
@@ -117,14 +109,10 @@ public final class DisruptionPanel extends JPanel {
             }
         });
 
-        activeList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        activeList.setFont(Ui.font(13, false));
-        activeList.setFixedCellHeight(22);
-        activeList.setVisibleRowCount(3);
         activeList.getAccessibleContext().setAccessibleName("Active disruptions");
         activeList.addListSelectionListener(event -> restore.setEnabled(activeList.getSelectedValue() != null));
 
-        JButton loadLive = Ui.button("Load live TTC alerts", false);
+        GlassButton loadLive = new GlassButton("Load live TTC alerts", GlassButton.Kind.PLAIN);
         loadLive.addActionListener(event -> {
             // The request can take a few seconds, so say what is happening before it starts.
             result.setForeground(Ui.INK);
@@ -135,36 +123,40 @@ public final class DisruptionPanel extends JPanel {
         clearLive.setToolTipText("Stop applying live TTC alerts");
         clearLive.getAccessibleContext().setAccessibleName("Clear live TTC alerts");
         clearLive.addActionListener(event -> liveAlerts.clear());
-        JPanel live = new JPanel(new BorderLayout(8, 0));
-        live.setOpaque(false);
-        live.add(loadLive, BorderLayout.CENTER);
-        live.add(clearLive, BorderLayout.EAST);
-        conditions.setForeground(Ui.MUTED);
 
-        JPanel form = new JPanel();
-        form.setOpaque(false);
-        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        form.add(left(Ui.label("Disruptions", 18, true)));
-        form.add(left(conditions));
-        form.add(Box.createVerticalStrut(8));
-        form.add(left(live));
-        addField(form, "Line", line);
-        addField(form, "Between", connection);
-        addField(form, "Type", type);
-        form.add(Box.createVerticalStrut(8));
-        form.add(left(simulate));
-        addField(form, "Active disruptions", new JScrollPane(activeList));
-        form.add(Box.createVerticalStrut(8));
-        form.add(left(restore));
+        Card choices = new Card();
+        choices.add(Ui.row("Line", line, 62));
+        choices.add(Ui.hairline());
+        choices.add(Ui.row("Between", connection, 62));
+        choices.add(Ui.hairline());
+        choices.add(Ui.row("Type", type, 62));
 
-        result.setEditable(false);
-        result.setLineWrap(true);
-        result.setWrapStyleWord(true);
-        result.setFont(Ui.font(13, false));
+        JLabel activeLabel = Ui.header("Active disruptions");
+        activeLabel.setLabelFor(activeList);
+        JScrollPane activeScroll = Ui.scroll(activeList);
+        activeScroll.setPreferredSize(new Dimension(0, 2 * GlassList.ROW + 8));
+        Card activeCard = new Card();
+        activeCard.add(activeScroll);
+        Stack activeGroup = new Stack(6).bleeding(Card.PAD);
+        activeGroup.add(activeLabel);
+        activeGroup.add(activeCard);
+
         result.getAccessibleContext().setAccessibleName("Effect on your journey");
         result.setText("Simulate a disruption or load the live TTC alerts to see how they change your journey.");
-        add(form, BorderLayout.NORTH);
-        add(new JScrollPane(result), BorderLayout.CENTER);
+        effect.add(result);
+
+        Stack heading = new Stack(2);
+        heading.add(Ui.title("Disruptions"));
+        heading.add(conditions);
+        Stack content = new Stack(14, 18, 16, 22, 16);
+        content.add(heading);
+        content.add(new Row(8).with(loadLive, 1).with(clearLive, 0));
+        content.add(choices);
+        content.add(simulate);
+        content.add(activeGroup);
+        content.add(restore);
+        content.add(effect);
+        add(Ui.scroll(content), BorderLayout.CENTER);
 
         viewModel.addPropertyChangeListener(event -> show(viewModel.getState()));
     }
@@ -205,19 +197,7 @@ public final class DisruptionPanel extends JPanel {
         result.setForeground(failed ? Ui.ERROR : Ui.INK);
         result.setText(String.join("\n", lines));
         result.setCaretPosition(0);
-    }
-
-    private static void addField(JPanel form, String name, JComponent field) {
-        JLabel label = Ui.label(name, 13, false);
-        label.setLabelFor(field instanceof JScrollPane ? ((JScrollPane) field).getViewport().getView() : field);
-        form.add(Box.createVerticalStrut(8));
-        form.add(left(label));
-        form.add(left(field));
-    }
-
-    private static Component left(JComponent component) {
-        component.setAlignmentX(Component.LEFT_ALIGNMENT);
-        component.setMaximumSize(new Dimension(Integer.MAX_VALUE, component.getPreferredSize().height));
-        return component;
+        effect.appear();
+        revalidate();
     }
 }
