@@ -120,7 +120,7 @@ public class ReviewStudySetsView extends JPanel implements PropertyChangeListene
 
     final JButton review = new JButton("Review");
     review.addActionListener(                                          // step 1, extension 2b
-        e -> controller.execute(currentUserId.get(), item.getId(), shuffleBox.isSelected()));
+        e -> controller.start(currentUserId.get(), item.getId(), shuffleBox.isSelected()));
 
     final JPanel row = new JPanel(new BorderLayout(12, 0));
     row.setBorder(BorderFactory.createCompoundBorder(
