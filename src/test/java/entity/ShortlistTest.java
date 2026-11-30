@@ -84,4 +84,44 @@ class ShortlistTest {
         NullPointerException.class,
         () -> shortlist.addPosting(null));
   }
+
+  @Test
+  void testRemoveExistingPosting() {
+    Shortlist shortlist = new Shortlist("user1");
+    JobPosting first = createPosting("101", "Software Intern");
+    JobPosting second = createPosting("102", "Data Analyst");
+
+    shortlist.addPosting(first);
+    shortlist.addPosting(second);
+
+    Assertions.assertTrue(shortlist.removePosting(first.getStableId()));
+
+    Assertions.assertFalse(shortlist.containsPosting(first.getStableId()));
+    Assertions.assertTrue(shortlist.containsPosting(second.getStableId()));
+    Assertions.assertEquals(1, shortlist.getPostings().size());
+  }
+
+  @Test
+  void testRemoveNonexistentPosting() {
+    Shortlist shortlist = new Shortlist("user1");
+    JobPosting posting = createPosting("101", "Software Intern");
+
+    shortlist.addPosting(posting);
+
+    Assertions.assertFalse(shortlist.removePosting("unknown"));
+    Assertions.assertEquals(1, shortlist.getPostings().size());
+
+    Assertions.assertTrue(shortlist.removePosting(posting.getStableId()));
+    Assertions.assertFalse(shortlist.removePosting(posting.getStableId()));
+    Assertions.assertTrue(shortlist.getPostings().isEmpty());
+  }
+
+  @Test
+  void testRemoveInvalidPostingId() {
+    Shortlist shortlist = new Shortlist("user1");
+
+    Assertions.assertThrows(
+        NullPointerException.class,
+        () -> shortlist.removePosting(null));
+  }
 }
