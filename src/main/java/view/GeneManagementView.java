@@ -494,6 +494,12 @@ public class GeneManagementView extends JPanel
 
         if (!state.getErrorMessage().isEmpty()) {
             geneStatus.setText(state.getErrorMessage());
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    state.getErrorMessage(),
+                    "Operation Failed",
+                    JOptionPane.ERROR_MESSAGE);
         } else {
             geneStatus.setText(state.getMessage());
         }
