@@ -1,6 +1,7 @@
 package interface_adapter.login;
 
 import interface_adapter.ViewManagerModel;
+import interface_adapter.account_settings.AccountSettingsViewModel;
 import interface_adapter.home.HomeViewModel;
 import interface_adapter.profile.ProfileViewModel;
 import interface_adapter.signup.SignupViewModel;
@@ -17,9 +18,10 @@ class LoginPresenterTest {
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private final HomeViewModel homeViewModel = new HomeViewModel();
     private final ProfileViewModel profileViewModel = new ProfileViewModel();
+    private final AccountSettingsViewModel accountSettingsViewModel = new AccountSettingsViewModel();
     private final LoginViewModel loginViewModel = new LoginViewModel();
-    private final LoginPresenter presenter =
-            new LoginPresenter(viewManagerModel, homeViewModel, profileViewModel, loginViewModel);
+    private final LoginPresenter presenter = new LoginPresenter(viewManagerModel, homeViewModel,
+            profileViewModel, accountSettingsViewModel, loginViewModel);
 
     @Test
     void successGoesToHome() {
@@ -29,11 +31,12 @@ class LoginPresenterTest {
     }
 
     @Test
-    void successShowsUsernameOnHomeAndProfile() {
+    void successShowsUsernameOnHomeProfileAndAccountSettings() {
         presenter.prepareSuccessView(new LoginOutputData("arnab"));
 
         assertEquals("arnab", homeViewModel.getState().getUsername());
         assertEquals("arnab", profileViewModel.getState().getUsername());
+        assertEquals("arnab", accountSettingsViewModel.getState().getUsername());
     }
 
     @Test
