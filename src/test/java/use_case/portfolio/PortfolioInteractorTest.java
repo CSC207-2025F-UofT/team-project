@@ -55,6 +55,19 @@ public class PortfolioInteractorTest {
         }
     }
 
+    private static final class FailingSavePortfolioDataAccess
+            implements PortfolioDataAccessInterface {
+        @Override
+        public Portfolio loadPortfolio(String username) {
+            return new Portfolio();
+        }
+
+        @Override
+        public void savePortfolio(String username, Portfolio portfolio) {
+            throw new RuntimeException("Simulated database save failure");
+        }
+    }
+
     private static final class RecordingOutputBoundary implements PortfolioOutputBoundary {
         private TradeOutputData tradeOutput;
         private PortfolioViewOutputData portfolioOutput;
@@ -234,25 +247,34 @@ public class PortfolioInteractorTest {
 
     @Test
     public void presentsBuyFailureWhenDatabaseSaveFails() {
-        InMemoryPortfolioDataAccess dataAccess = new InMemoryPortfolioDataAccess();
-        dataAccess.setShouldFailOnSave(true);
+        FailingSavePortfolioDataAccess dataAccess =
+                new FailingSavePortfolioDataAccess();
         RecordingOutputBoundary presenter = new RecordingOutputBoundary();
 
         PortfolioInteractor interactor = new PortfolioInteractor(
                 dataAccess,
-                ticker -> new BigDecimal("100.00"),
+                ticker -> {
+                    assertEquals("IBM", ticker);
+                    return new BigDecimal("100.00");
+                },
                 presenter);
 
         interactor.execute(new PortfolioInputData(
-                "Alice", "AAPL", 1, PortfolioInputData.Operation.BUY));
+                "Alice", "IBM", 1, PortfolioInputData.Operation.BUY));
 
+        assertNotNull(presenter.tradeOutput);
         assertFalse(presenter.tradeOutput.isSuccess());
         assertEquals(
                 "Could not save your portfolio. Please try again.",
                 presenter.tradeOutput.getMessage());
         assertEquals(new BigDecimal("10000.00"),
                 presenter.tradeOutput.getAvailableCash());
-        assertNull(dataAccess.loadPortfolio("Alice"));
+
+        Portfolio persistedPortfolio = dataAccess.loadPortfolio("Alice");
+        assertEquals(new BigDecimal("10000.00"),
+                persistedPortfolio.getAvailableCash());
+        assertTrue(persistedPortfolio.getHoldings().isEmpty());
+        assertTrue(persistedPortfolio.getTransactions().isEmpty());
     }
 
     @Test
