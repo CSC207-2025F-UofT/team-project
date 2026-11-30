@@ -173,5 +173,11 @@ public final class Pet {
         return status;
     }
 
-    public void updatePetStatus(PetStatus status) {this.status = status;}
+    /**
+     * Updates the pet's adoption status.
+     * @param status the new adoption status
+     */
+    public void updatePetStatus(PetStatus status) {
+        this.status = status;
+    }
 }

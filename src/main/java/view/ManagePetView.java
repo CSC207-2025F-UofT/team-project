@@ -203,8 +203,7 @@ public final class ManagePetView extends JPanel {
         if (pet == null) {
             ListingPhoto.show(photo, "", 245, 130);
             details.setText("No pets are currently available.");
-        }
-        else {
+        } else {
             details.setText(describe(pet));
             details.setCaretPosition(0);
             photo.setVisible(!pet.getPhotoPath().isBlank());

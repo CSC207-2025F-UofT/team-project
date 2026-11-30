@@ -131,8 +131,7 @@ final class PetForm extends JPanel {
                     ListingPhoto.discard(savedReference);
                 }
                 error.setText(viewModel.getMessage());
-            }
-            else {
+            } else {
                 dialog.dispose();
             }
         });
@@ -295,13 +294,11 @@ final class PetForm extends JPanel {
             try {
                 if (ImageIO.read(file) == null) {
                     error.setText("Choose a readable image file.");
-                }
-                else {
+                } else {
                     showPhotoPath(file.getAbsolutePath());
                     error.setText("");
                 }
-            }
-            catch (IOException exception) {
+            } catch (IOException exception) {
                 error.setText("Choose a readable image file.");
             }
         }
@@ -344,8 +341,7 @@ final class PetForm extends JPanel {
             controller.add(name.getText(), selectedSpecies, breed.getText(), age.getText(), selectedSex,
                     tags, healthNotes.getText(), needsMedication.isSelected(), vaccinated.isSelected(),
                     spayedNeutered.isSelected(), fee.getText(), savedPhotoPath);
-        }
-        else {
+        } else {
             controller.edit(pet.getId(), name.getText(), selectedSpecies, breed.getText(), age.getText(), selectedSex,
                     tags, healthNotes.getText(), needsMedication.isSelected(), vaccinated.isSelected(),
                     spayedNeutered.isSelected(), fee.getText(), savedPhotoPath);

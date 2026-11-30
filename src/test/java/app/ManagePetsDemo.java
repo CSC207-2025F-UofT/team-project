@@ -39,8 +39,7 @@ public final class ManagePetsDemo {
             frame.pack();
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
-        }
-        catch (IOException | IllegalStateException exception) {
+        } catch (IOException | IllegalStateException exception) {
             JOptionPane.showMessageDialog(null, "Could not open the pet listings at " + dataPath + ".",
                     TITLE, JOptionPane.ERROR_MESSAGE);
         }
