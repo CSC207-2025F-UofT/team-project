@@ -38,6 +38,10 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addSignupView() {
+        return this;
+    }
+
     public AppBuilder addLoginUseCase() {
         final LoginOutputBoundary loginOutputBoundary = new LoginPresenter(loginViewModel, viewManagerModel);
         final LoginInputBoundary loginInteractor = new LoginInteractor(loginOutputBoundary, userDataAccessObject);
@@ -45,6 +49,10 @@ public class AppBuilder {
         LoginController loginController = new LoginController(loginInteractor);
         loginView.setLoginController(loginController);
 
+        return this;
+    }
+
+    public AppBuilder addSignupUseCase() {
         return this;
     }
 

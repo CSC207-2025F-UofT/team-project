@@ -7,7 +7,9 @@ public class Main {
         AppBuilder appBuilder = new AppBuilder();
         JFrame application = appBuilder
                 .addLoginView()
+                .addSignupView()
                 .addLoginUseCase()
+                .addSignupUseCase()
                 .build();
 
         application.pack();
