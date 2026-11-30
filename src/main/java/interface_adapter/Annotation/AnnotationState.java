@@ -6,30 +6,35 @@ import java.util.Objects;
  * State representing the result of an annotation operation.
  */
 public final class AnnotationState {
+  /** Status message presented to the user. */
   private final String message;
+  /** Whether the annotation operation succeeded. */
   private final boolean success;
 
   /**
    * Constructs an annotation state.
    *
-   * @param message the result message
-   * @param success whether the operation succeeded
+  * @param statusMessage the result message
+  * @param operationSucceeded whether the operation succeeded
    */
-  public AnnotationState(String message, boolean success) {
-    this.message = message;
-    this.success = success;
+  public AnnotationState(
+      final String statusMessage, final boolean operationSucceeded) {
+    this.message = statusMessage;
+    this.success = operationSucceeded;
   }
 
+  /** @return the status message */
   public String getMessage() {
     return message;
   }
 
+  /** @return whether the operation succeeded */
   public boolean isSuccess() {
     return success;
   }
 
   @Override
-  public boolean equals(Object other) {
+  public boolean equals(final Object other) {
     if (!(other instanceof AnnotationState)) {
       return false;
     }
