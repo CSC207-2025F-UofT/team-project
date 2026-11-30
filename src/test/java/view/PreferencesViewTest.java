@@ -79,4 +79,15 @@ class PreferencesViewTest {
                 List.of(boxes.get(0).isSelected(), boxes.get(1).isSelected(), boxes.get(2).isSelected(),
                         boxes.get(3).isSelected(), boxes.get(4).isSelected()));
     }
+
+    @Test
+    void theSavedHandlerRunsAfterASaveButNotAfterALoad() {
+        final List<String> calls = new ArrayList<>();
+        view.setSavedHandler(() -> calls.add("saved"));
+
+        view.load();
+        button("Save profile").doClick();
+
+        assertEquals(List.of("saved"), calls);
+    }
 }

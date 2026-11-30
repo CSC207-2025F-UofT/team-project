@@ -11,6 +11,7 @@ public class PreferencesState {
     private boolean hasQuietHome;
     private String message = "";
     private String error = "";
+    private boolean saved;
 
     /**
      * Returns whether there are children at home.
@@ -118,6 +119,24 @@ public class PreferencesState {
      */
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    /**
+     * Returns whether this state is the result of a successful save, as opposed to a page that was just opened.
+     *
+     * @return true right after the answers were saved
+     */
+    public boolean isSaved() {
+        return saved;
+    }
+
+    /**
+     * Sets whether this state is the result of a successful save.
+     *
+     * @param saved true right after the answers were saved
+     */
+    public void setSaved(boolean saved) {
+        this.saved = saved;
     }
 
     /**

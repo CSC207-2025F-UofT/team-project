@@ -119,6 +119,8 @@ public final class AppBuilder {
     private LogoutController logoutController;
     private ApplicationNavigator applicationNavigator;
     private PetDetailView petDetailView;
+    private PetDetailViewModel petDetailViewModel;
+    private boolean returnToPetAfterSave;
 
     /**
      * Returns the applications file in the data folder, next to users, pets and preferences.
@@ -175,6 +177,7 @@ public final class AppBuilder {
     private void addGalleryView(BrowsePetsDataAccessInterface petData, ViewPetDetailsDataAccessInterface detailData,
                                 AccountBar accountBar) {
         final PetDetailViewModel detailViewModel = new PetDetailViewModel();
+        petDetailViewModel = detailViewModel;
         final ViewPetDetailsPresenter detailsPresenter =
                 new ViewPetDetailsPresenter(detailViewModel, viewManagerModel);
         final ViewPetDetailsController detailsController =
@@ -213,15 +216,32 @@ public final class AppBuilder {
                         new CheckCompatibilityPresenter(compatibilityViewModel)));
         final CompatibilityPanel compatibilityPanel = new CompatibilityPanel(compatibilityViewModel);
         compatibilityPanel.setLogInAction(() -> viewManagerModel.setActiveView(LoginViewModel.VIEW_NAME));
-        compatibilityPanel.setProfileAction(() -> viewManagerModel.setActiveView(PreferencesViewModel.VIEW_NAME));
+        // Use Case 4, extension 2a: fill in the profile once, then continue with the cat the adopter was viewing.
+        compatibilityPanel.setProfileAction(() -> {
+            returnToPetAfterSave = true;
+            viewManagerModel.setActiveView(PreferencesViewModel.VIEW_NAME);
+        });
         petDetailView.setCompatibilityPanel(compatibilityPanel);
         petDetailView.setPetShownHandler(petId -> checkController.check(petId, adopterId.get()));
 
         final PreferencesViewModel preferencesViewModel = new PreferencesViewModel();
         final SavePreferencesController saveController = new SavePreferencesController(
                 new SavePreferencesInteractor(preferences, new SavePreferencesPresenter(preferencesViewModel)));
-        views.add(new PreferencesView(preferencesViewModel, saveController, adopterId,
-                new SwitchViewController(viewManagerModel), GalleryView.VIEW_NAME), PreferencesViewModel.VIEW_NAME);
+        final PreferencesView preferencesView = new PreferencesView(preferencesViewModel, saveController, adopterId,
+                new SwitchViewController(viewManagerModel), GalleryView.VIEW_NAME);
+        preferencesView.setSavedHandler(() -> {
+            if (returnToPetAfterSave) {
+                returnToPetAfterSave = false;
+                viewManagerModel.setActiveView(PetDetailViewModel.VIEW_NAME);
+                checkController.check(petDetailViewModel.getState().getPetId(), adopterId.get());
+            }
+        });
+        views.add(preferencesView, PreferencesViewModel.VIEW_NAME);
+        viewManagerModel.addListener(() -> {
+            if (!PreferencesViewModel.VIEW_NAME.equals(viewManagerModel.getActiveView())) {
+                returnToPetAfterSave = false;
+            }
+        });
     }
 
     private void connectApplyButton() {
