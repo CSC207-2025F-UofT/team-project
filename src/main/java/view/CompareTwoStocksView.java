@@ -6,6 +6,10 @@ import interfaceadapter.comparetwostocks.CompareTwoStocksViewModel;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.Locale;
 import java.util.Objects;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -29,6 +33,10 @@ public class CompareTwoStocksView extends JPanel {
   private static final String[] ROW_NAMES = {
     "Current price", "Shares bought", "Estimated value", "Profit/loss", "Return"
   };
+
+  private static final double DAYS_PER_MONTH = 30.44;
+  private static final DateTimeFormatter DATE_FORMAT =
+          DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US);
 
   private final CompareTwoStocksViewModel viewModel;
   private final CompareTwoStocksController controller;
@@ -104,8 +112,9 @@ public class CompareTwoStocksView extends JPanel {
     this.historyYears = historyYears;
 
     if (changed) {
-      // An old comparison no longer matches the new stock or estimate.
-      viewModel.clearResult();
+      // An old comparison no longer matches the new stock or estimate, and late results for it
+      // must be ignored.
+      viewModel.setParameters(ticker, amount, historyYears);
     }
     if (tickerChanged && ticker != null) {
       controller.loadOptions(ticker);
@@ -164,14 +173,24 @@ public class CompareTwoStocksView extends JPanel {
     }
     tablePane.setVisible(true);
 
-    String message = "Based on " + result.getHistoryLength() + " year(s) of history";
     if (result.isHistoryShortened()) {
-      // Extension 2b: tell the user a shorter period was used.
-      message += " (one stock has less than " + result.getRequestedHistoryLength()
-              + " years of history)";
+      // Extension 2b: tell the user a shorter period was used, and why.
+      messageLabel.setText(String.format("<html>Based on the %s both stocks have (since %s).<br>"
+              + "One stock has less than %d year(s) of history.</html>",
+              describePeriod(result.getStartDate(), result.getEndDate()),
+              DATE_FORMAT.format(result.getStartDate()), result.getRequestedHistoryLength()));
+    } else {
+      messageLabel.setText("Based on " + result.getRequestedHistoryLength()
+              + " year(s) of history");
     }
-    messageLabel.setText(message);
     revalidate();
+  }
+
+  /** Describes a period in whole months, for example "6 months". */
+  private static String describePeriod(LocalDate startDate, LocalDate endDate) {
+    final long months = Math.max(1, Math.round(ChronoUnit.DAYS.between(startDate, endDate)
+            / DAYS_PER_MONTH));
+    return months == 1 ? "1 month" : months + " months";
   }
 
   private static String format(RoiEstimate estimate, int row) {

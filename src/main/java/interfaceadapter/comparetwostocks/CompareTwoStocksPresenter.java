@@ -1,6 +1,8 @@
 package interfaceadapter.comparetwostocks;
 
 import java.util.List;
+import java.util.Objects;
+import usecase.comparetwostocks.CompareTwoStocksInputData;
 import usecase.comparetwostocks.CompareTwoStocksOutputBoundary;
 import usecase.comparetwostocks.CompareTwoStocksOutputData;
 
@@ -21,23 +23,52 @@ public class CompareTwoStocksPresenter implements CompareTwoStocksOutputBoundary
 
   @Override
   public void prepareSuccessView(CompareTwoStocksOutputData outputData) {
-    showResult(outputData, null);
+    // Checking and updating together means the user cannot switch stocks in between.
+    synchronized (viewModel) {
+      if (isCurrent(outputData.getCurrent().getTicker(), outputData.getAmount(),
+              outputData.getRequestedHistoryLength())) {
+        showResult(outputData, null);
+      }
+    }
   }
 
   @Override
-  public void prepareFailView(String errorMessage) {
-    // Extension 2a: no comparison is shown when it fails.
-    showResult(null, errorMessage);
+  public void prepareFailView(CompareTwoStocksInputData inputData, String errorMessage) {
+    synchronized (viewModel) {
+      if (isCurrent(inputData.getCurrentTicker(), inputData.getAmount(),
+              inputData.getHistoryLength())) {
+        // Extension 2a: no comparison is shown when it fails.
+        showResult(null, errorMessage);
+      }
+    }
   }
 
   @Override
-  public void prepareOptionsView(List<String> tickers) {
-    showOptions(tickers, null);
+  public void prepareOptionsView(String currentTicker, List<String> tickers) {
+    synchronized (viewModel) {
+      if (Objects.equals(currentTicker, viewModel.getCurrentTicker())) {
+        showOptions(tickers, null);
+      }
+    }
   }
 
   @Override
-  public void prepareOptionsFailView(String errorMessage) {
-    showOptions(List.of(), errorMessage);
+  public void prepareOptionsFailView(String currentTicker, String errorMessage) {
+    synchronized (viewModel) {
+      if (Objects.equals(currentTicker, viewModel.getCurrentTicker())) {
+        showOptions(List.of(), errorMessage);
+      }
+    }
+  }
+
+  /**
+   * Checks that a comparison is for the stock and estimate still on screen. A comparison can
+   * finish after the user has switched stocks or made a new estimate, and must then not be shown.
+   */
+  private boolean isCurrent(String currentTicker, double amount, int historyYears) {
+    return Objects.equals(currentTicker, viewModel.getCurrentTicker())
+            && Objects.equals(amount, viewModel.getAmount())
+            && Objects.equals(historyYears, viewModel.getHistoryYears());
   }
 
   private void showResult(CompareTwoStocksOutputData result, String errorMessage) {

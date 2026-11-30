@@ -16,21 +16,24 @@ public interface CompareTwoStocksOutputBoundary {
   /**
    * Shows why a comparison could not be produced.
    *
+   * @param inputData The comparison that was requested
    * @param errorMessage A message explaining the problem to the user
    */
-  void prepareFailView(String errorMessage);
+  void prepareFailView(CompareTwoStocksInputData inputData, String errorMessage);
 
   /**
    * Shows the stocks the user can compare with.
    *
+   * @param currentTicker The stock being viewed when the options were requested
    * @param tickers The watchlist tickers, without the stock currently being viewed
    */
-  void prepareOptionsView(List<String> tickers);
+  void prepareOptionsView(String currentTicker, List<String> tickers);
 
   /**
    * Shows why the stocks to compare with could not be loaded.
    *
+   * @param currentTicker The stock being viewed when the options were requested
    * @param errorMessage A message explaining the problem to the user
    */
-  void prepareOptionsFailView(String errorMessage);
+  void prepareOptionsFailView(String currentTicker, String errorMessage);
 }

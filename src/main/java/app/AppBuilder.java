@@ -221,7 +221,7 @@ public class AppBuilder {
     // Compare Two Stocks (Use Case 5)
     CompareTwoStocksViewModel compareViewModel = new CompareTwoStocksViewModel();
     CompareTwoStocksInputBoundary compareInteractor = new CompareTwoStocksInteractor(
-            new CompareTwoStocksDataAccessObject(roiDataAccessObject, watchlistDataAccessObject),
+            new CompareTwoStocksDataAccessObject(stockDataAccessObject, watchlistDataAccessObject),
             new CompareTwoStocksPresenter(compareViewModel));
     CompareTwoStocksView compareView = new CompareTwoStocksView(compareViewModel,
             new CompareTwoStocksController(compareInteractor));
