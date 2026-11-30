@@ -34,15 +34,10 @@ logOffController -> logOffInputBoundary: execute(ConfirmLogOffInputData)
 logOffInputBoundary -> logOffInteractor: execute(ConfirmLogOffInputData)
 logOffInteractor -> logOffOutputBoundary: logOff(LogOffOutputData)
 logOffOutputBoundary -> logOffPresenter: logOff(LogOffOutputData)
-logOffPresenter -> baseViewModel: setState(LogOffClearingState)
-logOffPresenter <-- baseViewModel
-logOffPresenter -> baseViewModel: firePropertyChange()
-baseViewModel -> baseView: propertyChange()
-baseView --> logOffPresenter
 logOffPresenter -> iStateResetter: clearAllState()
 iStateResetter -> stateResetter: clearAllState()
 logOffPresenter <-- stateResetter
-logOffPresenter -> viewModelManager: changeView("Welcome")
+logOffPresenter -> viewModelManager: setActiveView("Welcome")
 
 == "Cancel Log Off Request" ==
 humanStudentUser -> baseView: Cancel the log-off on the pop-up
@@ -53,7 +48,7 @@ logOffInteractor -> logOffOutputBoundary: logOff(CancelLogOffOutputData)
 logOffOutputBoundary -> logOffPresenter: logOff(CancelLogOffOutputData)
 logOffPresenter -> baseViewModel: setState(CancelLogOffState)
 logOffPresenter <-- baseViewModel
-logOffPresenter -> baseViewModel: firePropertyChange()
-baseViewModel -> baseView: propertyChange()
+logOffPresenter -> baseViewModel: notifyStateChange()
+baseViewModel -> baseView: stateChanged()
 
 @enduml

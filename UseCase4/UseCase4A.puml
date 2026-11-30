@@ -13,22 +13,22 @@ participant "TurnOnMonitoringOutputBoundary <<Interface>>" as turnOnMonitoringOu
 control "TurnOnMonitoringPresenter" as turnOnMonitoringPresenter
 participant "MonitoringViewModel" as monitoringViewModel
 participant "ViewModelManager" as viewModelManager
-boundary "MonitoringView<MonitoringState>" as monitoringView
+boundary "MonitoringView" as monitoringView
 
 humanStudentUser -> baseView: Turn on the Monitoring window
 baseView -> turnOnMonitoringController: execute()
-turnOnMonitoringController -> turnOnMonitoringInputBoundary: execute(MonitoringInputData)
-turnOnMonitoringInputBoundary -> turnOnMonitoringInteractor: execute(MonitoringInputData)
+turnOnMonitoringController -> turnOnMonitoringInputBoundary: execute(TurnOnMonitoringInputData)
+turnOnMonitoringInputBoundary -> turnOnMonitoringInteractor: execute(TurnOnMonitoringInputData)
 
 ref over turnOnMonitoringInteractor: Use Case 3
 
-turnOnMonitoringInteractor -> turnOnMonitoringOutputBoundary: prepareMonitoringView(MonitoringOutputData)
-turnOnMonitoringOutputBoundary -> turnOnMonitoringPresenter: prepareMonitoringView(MonitoringOutputData)
-turnOnMonitoringPresenter -> monitoringViewModel: setState(monitoringState)
+turnOnMonitoringInteractor -> turnOnMonitoringOutputBoundary: prepareMonitoringView(TurnOnMonitoringOutputData)
+turnOnMonitoringOutputBoundary -> turnOnMonitoringPresenter: prepareMonitoringView(TurnOnMonitoringOutputData)
+turnOnMonitoringPresenter -> monitoringViewModel: setState(TurnOnMonitoringState)
 turnOnMonitoringPresenter <-- monitoringViewModel
-turnOnMonitoringPresenter -> monitoringViewModel: firePropertyChange()
-monitoringViewModel -> monitoringView: propertyChange()
+turnOnMonitoringPresenter -> monitoringViewModel: notifyStateChanged()
+monitoringViewModel -> monitoringView: stateChanged()
 turnOnMonitoringPresenter <-- monitoringView
-turnOnMonitoringPresenter -> viewModelManager: changeView("Monitoring")
+turnOnMonitoringPresenter -> viewModelManager: setActiveView("Monitoring")
 
 @enduml

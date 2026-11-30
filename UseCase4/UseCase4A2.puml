@@ -1,0 +1,29 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+autonumber
+
+== "Turn off the Monitoring Window" ==
+actor "Human Student User" as humanStudentUser
+boundary "MonitoringView" as monitoringView
+control "TurnOffMonitoringController" as turnOffMonitoringController
+participant "TurnOffMonitoringInputBoundary <<Interface>>" as turnOffMonitoringInputBoundary
+control "TurnOffMonitoringInteractor" as turnOffMonitoringInteractor
+participant "TurnOffMonitoringOutputBoundary <<Interface>>" as turnOffMonitoringOutputBoundary
+control "TurnOnMonitoringPresenter" as turnOffMonitoringPresenter
+participant "MonitoringViewModel" as monitoringViewModel
+participant "ViewModelManager" as viewModelManager
+boundary "BaseView" as baseView
+
+humanStudentUser -> monitoringView: Turn off the Monitoring window
+monitoringView -> turnOffMonitoringController: execute()
+turnOffMonitoringController -> turnOffMonitoringInputBoundary: execute(TurnOffMonitoringInputData)
+turnOffMonitoringInputBoundary -> turnOffMonitoringInteractor: execute(TurnOffMonitoringInputData)
+turnOffMonitoringInteractor -> turnOffMonitoringOutputBoundary: exitMonitoringView(TurnOffMonitoringOutputData)
+turnOffMonitoringOutputBoundary -> turnOffMonitoringPresenter: exitMonitoringView(TurnOffMonitoringOutputData)
+turnOffMonitoringPresenter -> iStateResetter: clearState("Monitoring")
+iStateResetter -> stateResetter: clearState("Monitoring")
+turnOffMonitoringPresenter <-- stateResetter
+turnOffMonitoringPresenter -> viewModelManager: setActiveView("Base")
+
+@enduml

@@ -1,0 +1,31 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+autonumber
+
+== "User customize algorithms for task selection and task sorting" ==
+actor "Human Student User" as humanStudentUser
+boundary "MonitoringView" as monitoringView
+control "CustomizeMonitoringController" as customizeMonitoringController
+participant "CustomizeMonitoringInputBoundary <<Interface>>" as customizeMonitoringInputBoundary
+control "CustomizeMonitoringInteractor" as customizeMonitoringInteractor
+participant "CustomizeMonitoringOutputBoundary <<Interface>>" as customizeMonitoringOutputBoundary
+control "customizeMonitoringPresenter" as customizeMonitoringPresenter
+participant "MonitoringViewModel" as monitoringViewModel
+
+humanStudentUser -> monitoringView: Customize the Monitoring window algorithms
+monitoringView -> customizeMonitoringController: execute(RawCustomizeInputData)
+customizeMonitoringController -> customizeMonitoringInputBoundary: execute(CustomizedMonitoringInputData)
+customizeMonitoringInputBoundary -> customizeMonitoringInteractor: execute(CustomizedMonitoringInputData)
+customizeMonitoringInteractor -> dataAccessInterface: extractTasks()
+customizeMonitoringInteractor -> customizeMonitoringInteractor: removeCompletedTasks
+customizeMonitoringInteractor -> customizeMonitoringInteractor : Divide into overdue and upcoming tasks
+customizeMonitoringInteractor -> customizeMonitoringInteractor : Sort by deadline, then title
+customizeMonitoringInteractor -> customizeMonitoringOutputBoundary: prepareMonitoringView(CustomizedMonitoringOutputData)
+customizeMonitoringOutputBoundary -> customizeMonitoringPresenter: prepareMonitoringView(CustomizedMonitoringOutputData)
+customizeMonitoringPresenter -> monitoringViewModel: setState(CustomizeMonitoringState)
+customizeMonitoringPresenter <-- monitoringViewModel
+customizeMonitoringPresenter -> monitoringViewModel: notifyStateChanged()
+monitoringView <-- monitoringViewModel: changeStage()
+
+@enduml
