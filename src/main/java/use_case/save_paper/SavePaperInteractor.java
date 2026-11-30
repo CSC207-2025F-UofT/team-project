@@ -29,7 +29,7 @@ public class SavePaperInteractor implements SavePaperInputBoundary {
             dataAccess.saveLibrary(userId, library);
             outputBoundary.prepareSuccessView();
         } else {
-            outputBoundary.prepareFailView("This paper is already saved ");
+            outputBoundary.prepareFailView("Save failed: this paper is already in your library.");
         }
 
     }
