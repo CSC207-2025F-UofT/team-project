@@ -20,6 +20,8 @@ public class CanvasState {
     private int canvasHeight;
     private Color canvasColour;
     private String errorMessage;
+    private boolean canUndo;
+    private boolean canRedo;
 
     private List<String> layerNames = new ArrayList<>();
     private String selectedLayerName;
@@ -91,5 +93,22 @@ public class CanvasState {
         public int getX() {return x;}
         public int getY() {return y;}
         public boolean isVisible() {return visible;}
+    }
+
+
+    public boolean getCanUndo() {
+        return canUndo;
+    }
+
+    public void setCanUndo(boolean canUndo) {
+        this.canUndo = canUndo;
+    }
+
+    public boolean getCanRedo() {
+        return canRedo;
+    }
+
+    public void setCanRedo(boolean canRedo) {
+        this.canRedo = canRedo;
     }
 }
