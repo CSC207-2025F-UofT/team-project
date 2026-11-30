@@ -70,7 +70,7 @@ public class CreateTaskInteractor implements CreateTaskInputBoundary {
             userDataAccess.saveTask(inputData.getUserId(), newTask);
 
         CreateTaskOutputData outputData = new CreateTaskOutputData(
-                newTask.getUniqueTaskId(), // or whatever getter StudentTask uses for its ID
+                newTask.getUniqueTaskId(),
                 title,
                 description,
                 deadline,

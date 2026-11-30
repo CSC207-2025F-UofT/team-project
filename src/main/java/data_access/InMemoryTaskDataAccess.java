@@ -9,10 +9,13 @@ import java.util.Optional;
 import java.util.Set;
 import use_case.create_task.CreateTaskUserDataAccessInterface;
 import use_case.edit_task.EditTaskUserDataAccessInterface;
+import use_case.monitoring.MonitoringDataAccessInterface;
 
-public class InMemoryTaskDataAccess implements EditTaskUserDataAccessInterface, CreateTaskUserDataAccessInterface {
+public class InMemoryTaskDataAccess implements EditTaskUserDataAccessInterface, CreateTaskUserDataAccessInterface,
+        MonitoringDataAccessInterface {
     private final Map<Integer, Map<Integer, StudentTask>> tasksByUser = new HashMap<>();
     private final Set<Integer> registeredUsers = new HashSet<>();
+    private final Map<Integer, String> countryCodesByUser = new HashMap<>();
 
     public InMemoryTaskDataAccess(List<StudentTask> initialTasks) {
         if (initialTasks != null) {
@@ -34,6 +37,22 @@ public class InMemoryTaskDataAccess implements EditTaskUserDataAccessInterface, 
     public void registerUser(int userId) {
         registeredUsers.add(userId);
         tasksByUser.computeIfAbsent(userId, k -> new HashMap<>());
+    }
+
+    /** Registers an in-memory user with a country code for monitoring. */
+    public void registerUser(int userId, String countryCode) {
+        registerUser(userId);
+        countryCodesByUser.put(userId, countryCode);
+    }
+
+    @Override
+    public List<StudentTask> getTasksByUserId(int userId) {
+        return List.copyOf(tasksByUser.getOrDefault(userId, Map.of()).values());
+    }
+
+    @Override
+    public String getCountryCodeByUserId(int userId) {
+        return countryCodesByUser.get(userId);
     }
 
     @Override

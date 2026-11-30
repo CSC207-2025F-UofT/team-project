@@ -128,17 +128,12 @@ public class CreateTaskView extends JPanel {
                                                       CreateTaskViewModel viewModel) {
         Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
         JDialog dialog = new JDialog(owner, "Create Task", Dialog.ModalityType.APPLICATION_MODAL);
-        final CreateTaskOutputData[] result = new CreateTaskOutputData[1];
-        final CreateTaskView[] view = new CreateTaskView[1];
-        view[0] = new CreateTaskView(currentUserId, controller, viewModel, () -> {
-            result[0] = view[0].createdResult;
-            dialog.dispose();
-        });
-        dialog.setContentPane(view[0]);
+        CreateTaskView view = new CreateTaskView(currentUserId, controller, viewModel, dialog::dispose);
+        dialog.setContentPane(view);
         dialog.pack();
         dialog.setLocationRelativeTo(parent);
         dialog.setVisible(true);
-        return Optional.ofNullable(result[0]);
+        return Optional.ofNullable(view.createdResult);
     }
 
     private void addField(JPanel form, GridBagConstraints gbc, int row, String label, Component input) {

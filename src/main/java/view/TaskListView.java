@@ -1,5 +1,6 @@
 package view;
 
+import entity.DifficultyLevel;
 import interface_adapter.edit_task.EditTaskController;
 import interface_adapter.edit_task.EditTaskViewModel;
 import interface_adapter.create_task.CreateTaskController;
@@ -84,29 +85,29 @@ public class TaskListView extends JPanel {
     }
 
     private static EditTaskOutputData toListItem(int userId, CreateTaskOutputData created) {
-        byte difficultyByte;
+        DifficultyLevel difficulty;
         String displayName = created.getDifficultyDisplayName();
         switch (displayName == null ? "" : displayName.toLowerCase()) {
             case "easy":
-                difficultyByte = 1;
+                difficulty = DifficultyLevel.EASY;
                 break;
             case "difficult":
             case "hard":
-                difficultyByte = 3;
+                difficulty = DifficultyLevel.DIFFICULT;
                 break;
             default:
-                difficultyByte = 2;
+                difficulty = DifficultyLevel.AVERAGE;
                 break;
         }
         return new EditTaskOutputData(
                 created.getTaskId(),
                 userId,
                 created.getTitle(),
-                "",
+                created.getDescription(),
                 created.getDeadline(),
                 created.getEstimatedHours(),
                 created.getCompletionProgress(),
-                difficultyByte
+                difficulty
         );
     }
 }
