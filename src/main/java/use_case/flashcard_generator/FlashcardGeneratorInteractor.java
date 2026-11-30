@@ -63,7 +63,7 @@ public class FlashcardGeneratorInteractor implements FlashcardGeneratorInputBoun
 
         }
         DAO.saveDeck(deck);
-        FlashcardGeneratorOutputData output = new FlashcardGeneratorOutputData(deck.getTitle(), deck);
+        FlashcardGeneratorOutputData output = new FlashcardGeneratorOutputData(deck.getTitle());
         presenter.prepareSuccessView(output);
     }
 

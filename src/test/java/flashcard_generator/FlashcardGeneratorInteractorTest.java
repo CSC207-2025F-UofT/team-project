@@ -33,8 +33,8 @@ public class FlashcardGeneratorInteractorTest {
         FlashcardGeneratorOutputBoundary flashcardPresenter = new FlashcardGeneratorOutputBoundary() {
             @Override
             public void prepareSuccessView(FlashcardGeneratorOutputData data) {
-                Deck deck = data.getDeck();
-                assertEquals("Flashcard Deck1", data.getTitle());
+                Deck deck = flashcardRepository.loadDeck(data.getTitle());
+                assertEquals("Flashcard Deck1", deck.getTitle());
                 assertEquals(1, deck.getFlashcardDeck().size());
 
                 assertEquals("What course is this project for?", deck.getFlashcardDeck().get(0).getQuestion());
@@ -73,7 +73,7 @@ public class FlashcardGeneratorInteractorTest {
         FlashcardGeneratorOutputBoundary flashcardPresenter = new FlashcardGeneratorOutputBoundary() {
             @Override
             public void prepareSuccessView(FlashcardGeneratorOutputData data) {
-                Deck deck = data.getDeck();
+                Deck deck = flashcardRepository.loadDeck(data.getTitle());
                 assertEquals("Flashcard Deck1", data.getTitle());
                 assertEquals(1, deck.getFlashcardDeck().size());
 
@@ -112,7 +112,7 @@ public class FlashcardGeneratorInteractorTest {
         FlashcardGeneratorOutputBoundary flashcardPresenter = new FlashcardGeneratorOutputBoundary() {
             @Override
             public void prepareSuccessView(FlashcardGeneratorOutputData data) {
-                Deck deck = data.getDeck();
+                Deck deck = flashcardRepository.loadDeck(data.getTitle());
 
                 assertEquals("Flashcard Deck1", data.getTitle());
                 assertEquals(1, deck.getFlashcardDeck().size());
@@ -151,7 +151,7 @@ public class FlashcardGeneratorInteractorTest {
         FlashcardGeneratorOutputBoundary flashcardPresenter = new FlashcardGeneratorOutputBoundary() {
             @Override
             public void prepareSuccessView(FlashcardGeneratorOutputData data) {
-                Deck deck = data.getDeck();
+                Deck deck = flashcardRepository.loadDeck(data.getTitle());
                 assertEquals("Flashcard Deck1", data.getTitle());
                 assertEquals(2, deck.getFlashcardDeck().size());
 

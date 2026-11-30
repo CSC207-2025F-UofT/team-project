@@ -7,18 +7,11 @@ import entities.Deck;
  */
 public class FlashcardGeneratorOutputData {
     private final String title;
-    private final Deck deck;
 
-    public FlashcardGeneratorOutputData(String title, Deck deck){
+    public FlashcardGeneratorOutputData(String title){
         this.title = title;
-        this.deck = deck;
     }
 
-    /**
-     * Retrieves the Deck
-     * @return Deck Entity
-     */
-    public Deck getDeck() {return this.deck;}
 
     /**
      * Retrieved title of Deck

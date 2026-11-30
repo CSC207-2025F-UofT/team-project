@@ -42,7 +42,7 @@ public class FlashcardGeneratorPresenterTesting {
     Deck deck = new Deck("Flashcard Deck1", cards);
 
     FlashcardGeneratorOutputData outputData = new FlashcardGeneratorOutputData(
-        deck.getTitle(), deck
+        deck.getTitle()
     );
 
     presenter.prepareSuccessView(outputData);
