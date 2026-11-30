@@ -61,8 +61,7 @@ public class FileApplicationDataAccessObject implements SubmitApplicationDataAcc
                         ApplicationStatus.valueOf(json.getString("status")), json.getString("adminNote"));
                 applications.put(application.getId(), application);
             }
-        }
-        catch (IOException ex) {
+        } catch (IOException ex) {
             throw new RuntimeException(ex);
         }
     }
@@ -86,8 +85,7 @@ public class FileApplicationDataAccessObject implements SubmitApplicationDataAcc
         }
         try {
             replaceFile(array.toString(2));
-        }
-        catch (IOException ex) {
+        } catch (IOException ex) {
             throw new RuntimeException(ex);
         }
     }
@@ -106,8 +104,7 @@ public class FileApplicationDataAccessObject implements SubmitApplicationDataAcc
                     StandardOpenOption.WRITE, StandardOpenOption.SYNC);
             Files.move(temporaryFile, target,
                     StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        }
-        finally {
+        } finally {
             Files.deleteIfExists(temporaryFile);
         }
     }
@@ -129,12 +126,10 @@ public class FileApplicationDataAccessObject implements SubmitApplicationDataAcc
         final Application previous = applications.put(id, application.copy());
         try {
             write();
-        }
-        catch (RuntimeException ex) {
+        } catch (RuntimeException ex) {
             if (previous == null) {
                 applications.remove(id);
-            }
-            else {
+            } else {
                 applications.put(id, previous);
             }
             throw ex;

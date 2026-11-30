@@ -96,8 +96,7 @@ public final class MyApplicationsView extends JPanel implements TrackApplication
         final int selected = table.getSelectedRow();
         if (selected >= 0 && selected < rows.size()) {
             noteLabel.setText("Shelter's note: " + rows.get(selected).getAdminNote());
-        }
-        else {
+        } else {
             noteLabel.setText(BLANK);
         }
     }

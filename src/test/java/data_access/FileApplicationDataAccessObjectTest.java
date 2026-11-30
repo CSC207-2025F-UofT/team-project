@@ -92,8 +92,7 @@ class FileApplicationDataAccessObjectTest {
         assertTrue(path.toFile().setWritable(false));
         try {
             assertThrows(RuntimeException.class, () -> dataAccess.save(application));
-        }
-        finally {
+        } finally {
             assertTrue(path.toFile().setWritable(true));
         }
 
