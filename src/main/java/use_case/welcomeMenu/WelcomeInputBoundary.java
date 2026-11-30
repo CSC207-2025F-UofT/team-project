@@ -7,8 +7,8 @@ public interface WelcomeInputBoundary {
     void startGame();
 
 
-    /**
-     * Executes the switch to stats view. Onclick of the check stats button.
-     */
-    void switchToStatsView();
+//    /**
+//     * Executes the switch to stats view. Onclick of the check stats button.
+//     */
+//    void switchToStatsView();
 }

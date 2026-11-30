@@ -1,4 +1,4 @@
-package interface_adapter.welcome_menu;
+package interface_adapter.welcomeMenu;
 
 public interface WelcomeViewModelListener {
     /**

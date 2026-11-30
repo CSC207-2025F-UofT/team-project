@@ -1,4 +1,4 @@
-package use_case.welcome_menu;
+package use_case.welcomeMenu;
 
 import entity.Player;
 

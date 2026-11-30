@@ -11,7 +11,7 @@ public class GameViewModel {
     private GameState state = new GameState();
     private final PropertyChangeSupport support;
     //private final List<WelcomeViewModelListener> listeners = new ArrayList<>();
-    //public static final String VIEW_NAME = "game";
+    public static final String VIEW_NAME = "game";
 
     public GameViewModel() {
         this.support = new PropertyChangeSupport(this);

@@ -1,8 +1,8 @@
-package use_case.welcome_menu;
+package use_case.welcomeMenu;
 
 import use_case.start_round.StartRoundInputBoundary;
 
-public class WelcomeInteractor implements WelcomeInputBoundary {
+public class WelcomeInteractor implements use_case.welcomeMenu.WelcomeInputBoundary {
     //private final WelcomeDataAccessInterface welcomeDataAccessObject;
     private final WelcomeOutputBoundary welcomePresenter;
     private final StartRoundInputBoundary startRoundInteractor;
@@ -17,16 +17,13 @@ public class WelcomeInteractor implements WelcomeInputBoundary {
 
     @Override
     public void startGame() {
+        // Start the round first so the game view is already populated when it appears.
         startRoundInteractor.execute();
         welcomePresenter.prepareSuccessView();
-
-            // Start the round first so the game view is already populated when it appears.
-            startRoundInteractor.execute();
-            welcomePresenter.prepareSuccessView(new WelcomeOutputData());
     }
 
-    @Override
-    public void switchToStatsView() {
-        welcomePresenter.switchToStatsView();
-    }
+//    @Override
+//    public void switchToStatsView() {
+//        welcomePresenter.switchToStatsView();
+//    }
 }

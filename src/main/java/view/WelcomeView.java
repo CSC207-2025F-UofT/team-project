@@ -4,6 +4,7 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
+import interface_adapter.check_stats.CheckStatsController;
 import interface_adapter.welcomeMenu.WelcomeController;
 import interface_adapter.welcomeMenu.WelcomeState;
 import interface_adapter.welcomeMenu.WelcomeViewModel;
@@ -17,6 +18,7 @@ public class WelcomeView extends JPanel implements WelcomeViewModelListener {
 
     private final WelcomeViewModel welcomeViewModel;
     private WelcomeController welcomeController;
+    private CheckStatsController checkStatsController;
 
     private final JLabel greetingLabel = new JLabel();
     private final JLabel errorLabel = new JLabel();
@@ -40,12 +42,11 @@ public class WelcomeView extends JPanel implements WelcomeViewModelListener {
         final JPanel buttonPanel = new JPanel();
         buttonPanel.add(playButton);
         buttonPanel.add(statsButton);
+
         playButton.addActionListener(e -> welcomeController.startGame());
 
-        playButton.addActionListener(e ->
-                welcomeController.startGame(welcomeViewModel.getState().getUsername()));
         statsButton.addActionListener(e ->
-                welcomeController.switchToStatsView());
+                checkStatsController.execute(welcomeViewModel.getState().getUsername()));
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         add(titlePanel);
@@ -64,16 +65,18 @@ public class WelcomeView extends JPanel implements WelcomeViewModelListener {
     private void updateView() {
         final WelcomeState state = welcomeViewModel.getState();
         greetingLabel.setText("Hello, " + state.getUsername() + "!");
-        final String error = state.getLoginError();
-        errorLabel.setText(error == null ? "" : error);
     }
 
     public String getViewName() {
         return WelcomeViewModel.VIEW_NAME;
     }
 
-public void setWelcomeController(WelcomeController welcomeController) {
-    this.welcomeController = welcomeController;
-}
+    public void setWelcomeController(WelcomeController welcomeController) {
+        this.welcomeController = welcomeController;
+    }
+
+    public void setCheckStatsController(CheckStatsController checkStatsController) {
+        this.checkStatsController = checkStatsController;
+    }
 
 }
