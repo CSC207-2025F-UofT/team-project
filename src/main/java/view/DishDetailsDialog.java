@@ -46,7 +46,6 @@ public class DishDetailsDialog extends JDialog {
         instructionTitle.setFont(new Font("Arial", Font.BOLD, 14));
         instructionTitle.setVerticalAlignment(SwingConstants.TOP);
         instructionTitle.setBounds(300, 60, 100, 50);
-
         this.add(nameLabel);
         this.add(countryLabel);
         this.add(instructionTitle);
