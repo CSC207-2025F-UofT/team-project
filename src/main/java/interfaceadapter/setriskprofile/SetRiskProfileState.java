@@ -9,6 +9,7 @@ import java.util.List;
 public class SetRiskProfileState {
   private List<String> watchlistTickers = new ArrayList<>();
   private String watchlistErrorMessage;
+  private String watchlistEmptyMessage;
 
   private List<PresetOption> presets = new ArrayList<>();
   private int selectedPresetIndex = -1;
@@ -51,6 +52,20 @@ public class SetRiskProfileState {
 
   public void setWatchlistErrorMessage(String watchlistErrorMessage) {
     this.watchlistErrorMessage = watchlistErrorMessage;
+  }
+
+  /**
+   * Returns the message telling the user their watchlist is empty, or null if the watchlist has
+   * stocks in it or could not be loaded.
+   *
+   * @return The empty watchlist message
+   */
+  public String getWatchlistEmptyMessage() {
+    return watchlistEmptyMessage;
+  }
+
+  public void setWatchlistEmptyMessage(String watchlistEmptyMessage) {
+    this.watchlistEmptyMessage = watchlistEmptyMessage;
   }
 
   public List<PresetOption> getPresets() {

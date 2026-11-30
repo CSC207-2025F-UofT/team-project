@@ -53,6 +53,8 @@ public class SetRiskProfileView extends JPanel implements PropertyChangeListener
   private final JButton estimateButton = new JButton("Estimate");
 
   private final JLabel statusLabel = new JLabel(" ");
+  /** The watchlist message currently in the status label, so it can be cleared later. */
+  private String watchlistStatus;
   private final JPanel resultPanel = new JPanel(new GridBagLayout());
   private final JLabel resultTitleLabel = new JLabel();
   private final JLabel buyPriceLabel = new JLabel();
@@ -358,16 +360,17 @@ public class SetRiskProfileView extends JPanel implements PropertyChangeListener
 
     if (state.getWatchlistErrorMessage() != null) {
       setStatus(state.getWatchlistErrorMessage(), true);
-    } else if (empty) {
-      setStatus("Your watchlist is empty. Add stocks on the Add Stocks tab.", false);
-    } else if (isWatchlistStatus(statusLabel.getText())) {
-      setStatus(" ", false);
+      watchlistStatus = state.getWatchlistErrorMessage();
+    } else if (state.getWatchlistEmptyMessage() != null) {
+      setStatus(state.getWatchlistEmptyMessage(), false);
+      watchlistStatus = state.getWatchlistEmptyMessage();
+    } else {
+      // Clear an earlier watchlist message, but leave any other status alone.
+      if (statusLabel.getText().equals(watchlistStatus)) {
+        setStatus(" ", false);
+      }
+      watchlistStatus = null;
     }
-  }
-
-  private static boolean isWatchlistStatus(String status) {
-    return status.startsWith("Your watchlist is empty")
-            || status.startsWith("Could not load your watchlist");
   }
 
   private void showResult(SetRiskProfileState state) {

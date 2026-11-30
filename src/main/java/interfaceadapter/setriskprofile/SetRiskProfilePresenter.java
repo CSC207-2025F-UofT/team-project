@@ -17,6 +17,8 @@ import usecase.shared.projection.SellProjection;
  */
 public class SetRiskProfilePresenter implements SetRiskProfileOutputBoundary {
   private static final int TRADING_DAYS_PER_MONTH = 21;
+  private static final String EMPTY_WATCHLIST_MESSAGE =
+          "Your watchlist is empty. Add stocks on the Add Stocks tab.";
 
   private final SetRiskProfileViewModel viewModel;
   private final PriceChangeViewModel priceChangeViewModel;
@@ -140,6 +142,8 @@ public class SetRiskProfilePresenter implements SetRiskProfileOutputBoundary {
     SetRiskProfileState state = viewModel.getState();
     state.setWatchlistTickers(tickers);
     state.setWatchlistErrorMessage(errorMessage);
+    state.setWatchlistEmptyMessage(
+            errorMessage == null && tickers.isEmpty() ? EMPTY_WATCHLIST_MESSAGE : null);
     viewModel.setState(state);
     viewModel.firePropertyChange(SetRiskProfileViewModel.WATCHLIST_PROPERTY);
   }
