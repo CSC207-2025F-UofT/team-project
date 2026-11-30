@@ -59,7 +59,7 @@ Each member is responsible for their module's user interface, application logic,
 
 | Team Member | Area | Responsibilities |
 | --- | --- | --- |
-| [Member A] | Task Management and Focus Timer | Task editing and completion, timer controls, completed-session tracking, and notifying the companion module when a session completes |
+| Baoer Yuan | Task Management and Focus Timer | Task editing and completion, timer controls, completed-session tracking, and notifying the companion module when a session completes |
 | Yizhen He | Static Companion | Luna’s image, local user display name, interaction, prewritten lines, companion progress, responses to completed focus sessions, and shared-window assembly |
 | Junwei Xu | Local WAV Music Player | Built-in and imported tracks, unified playlist, playback controls, persistence, and error handling |
 | [Member D] | Weather-Based Scenery | City selection, weather retrieval and display, background mapping, persistence, and fallback handling |
