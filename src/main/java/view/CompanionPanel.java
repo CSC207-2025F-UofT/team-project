@@ -1,5 +1,6 @@
 package view;
 
+import entity.Companion;
 import interface_adapter.companion.CompanionController;
 import interface_adapter.companion.CompanionViewModel;
 import java.awt.BasicStroke;
@@ -19,6 +20,7 @@ import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
 import java.io.IOException;
 import java.net.URL;
+import java.util.Locale;
 import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -38,12 +40,13 @@ public final class CompanionPanel extends JPanel {
     private static final Color MUTED = new Color(103, 92, 92);
     private static final Color ACCENT = new Color(118, 79, 82);
     private final JLabel name = new JLabel();
+    private final JLabel userLabel = new JLabel();
     private final JLabel progress = new JLabel();
     private final JTextArea message = new JTextArea(3, 20);
     private final JTextField nameInput = new JTextField(14);
     private final JProgressBar progressBar = new JProgressBar(0, 6);
     private final JPanel editPanel = new JPanel(new BorderLayout(8, 0));
-    private final JButton editButton = new JButton("Edit companion name");
+    private final JButton editButton = new JButton("Set your name");
     private final Image character;
     private Image sceneBackground;
     private CompanionController controller;
@@ -51,21 +54,31 @@ public final class CompanionPanel extends JPanel {
     public CompanionPanel() {
         super(new GridBagLayout());
         setPreferredSize(new Dimension(1100, 700));
-        setMinimumSize(new Dimension(720, 520));
+        setMinimumSize(new Dimension(720, 580));
         character = loadCharacter();
 
         JPanel card = new RoundedCard();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
 
-        JLabel heading = label("COMPANION NAME", 12, Font.BOLD, MUTED);
+        JLabel heading = label("YOUR STUDY COMPANION", 12, Font.BOLD, MUTED);
         heading.setAlignmentX(LEFT_ALIGNMENT);
         card.add(heading);
         card.add(Box.createVerticalStrut(15));
         name.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 30));
         name.setForeground(INK);
         name.setAlignmentX(LEFT_ALIGNMENT);
+        name.setText(Companion.CHARACTER_NAME.toUpperCase(Locale.ROOT));
         card.add(name);
+        card.add(Box.createVerticalStrut(4));
+        JLabel description = label("Your study companion", 14, Font.PLAIN, MUTED);
+        description.setAlignmentX(LEFT_ALIGNMENT);
+        card.add(description);
+        card.add(Box.createVerticalStrut(7));
+        userLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        userLabel.setForeground(INK);
+        userLabel.setAlignmentX(LEFT_ALIGNMENT);
+        card.add(userLabel);
         card.add(Box.createVerticalStrut(7));
         progress.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
         progress.setForeground(MUTED);
@@ -122,10 +135,10 @@ public final class CompanionPanel extends JPanel {
         editPanel.setOpaque(false);
         editPanel.setAlignmentX(LEFT_ALIGNMENT);
         editPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-        JButton rename = new JButton("Save companion name");
-        rename.addActionListener(event -> controller.rename(nameInput.getText()));
-        nameInput.addActionListener(event -> controller.rename(nameInput.getText()));
-        nameInput.getAccessibleContext().setAccessibleName("Companion name");
+        JButton rename = new JButton("Save your name");
+        rename.addActionListener(event -> controller.setUserName(nameInput.getText()));
+        nameInput.addActionListener(event -> controller.setUserName(nameInput.getText()));
+        nameInput.getAccessibleContext().setAccessibleName("Your name");
         editPanel.add(nameInput, BorderLayout.CENTER);
         editPanel.add(rename, BorderLayout.EAST);
         editPanel.setVisible(false);
@@ -140,8 +153,8 @@ public final class CompanionPanel extends JPanel {
         constraints.anchor = GridBagConstraints.WEST;
         constraints.insets = new Insets(30, 55, 30, 0);
         constraints.fill = GridBagConstraints.NONE;
-        card.setPreferredSize(new Dimension(390, 440));
-        card.setMaximumSize(new Dimension(430, 500));
+        card.setPreferredSize(new Dimension(390, 490));
+        card.setMaximumSize(new Dimension(430, 520));
         add(card, constraints);
         constraints.gridx = 1;
         constraints.weightx = 1.2;
@@ -180,7 +193,9 @@ public final class CompanionPanel extends JPanel {
     }
 
     public void display(CompanionViewModel model) {
-        name.setText(model.name);
+        userLabel.setText(model.userName == null ? "Studying with: set your name"
+                : "Studying with: " + model.userName);
+        editButton.setText(model.userName == null ? "Set your name" : "Edit your name");
         progress.setText(model.progress + " points  ·  " + model.stage);
         progressBar.setValue(Math.min(model.progress, 6));
         progressBar.setToolTipText(model.progress >= 6

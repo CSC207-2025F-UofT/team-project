@@ -37,13 +37,13 @@ class CompanionControllerTest {
                 }));
         controller.completedSession("same");
         controller.completedSession("same");
-        controller.rename("Nova");
+        controller.setUserName("Nova");
         controller.completedSession("other");
         controller.close();
 
         assertTrue(displayed.await(5, TimeUnit.SECONDS));
         Companion restored = store.load();
-        assertEquals("Nova", restored.getName());
+        assertEquals("Nova", restored.getUserName());
         assertEquals(2, restored.getProgress());
         assertTrue(restored.getProcessedIds().contains("same"));
         assertTrue(restored.getProcessedIds().contains("other"));

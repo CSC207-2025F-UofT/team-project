@@ -17,13 +17,13 @@ public final class CompanionController implements AutoCloseable {
 
     public void initialize() { worker.execute(() -> presenter.present(service, "Hello!")); }
 
-    public void rename(String name) {
+    public void setUserName(String name) {
         worker.execute(() -> {
             try {
-                service.rename(name);
-                presenter.present(service, "Companion name saved.");
+                service.setUserName(name);
+                presenter.present(service, "Your name was saved.");
             } catch (IllegalArgumentException | IOException e) {
-                presenter.present(service, "Could not save companion name: " + e.getMessage());
+                presenter.present(service, "Could not save your name: " + e.getMessage());
             }
         });
     }
@@ -37,7 +37,7 @@ public final class CompanionController implements AutoCloseable {
         worker.execute(() -> {
             try {
                 boolean awarded = service.completedSession(sessionId);
-                presenter.present(service, awarded ? "Great work completing your focus session!"
+                presenter.present(service, awarded ? service.encouragement()
                         : "This session was already counted.");
             } catch (IllegalArgumentException | IOException e) {
                 presenter.present(service, "Could not save progress: " + e.getMessage());

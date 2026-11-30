@@ -22,15 +22,28 @@ public final class CompanionService implements CompletedSessionInput {
 
     public synchronized Companion getState() { return state; }
 
-    public synchronized void rename(String name) throws IOException {
-        Companion next = state.renamed(name);
+    public synchronized void setUserName(String name) throws IOException {
+        Companion next = state.withUserName(name);
         storage.save(next);
         state = next;
     }
 
     public synchronized String interact() {
         int count = state.getProgress() >= 6 ? 9 : state.getProgress() >= 3 ? 6 : 3;
-        return LINES.get(choose.applyAsInt(count));
+        int selection = choose.applyAsInt(count);
+        String userName = state.getUserName();
+        if (userName != null && selection == 0) {
+            return "Hello, " + userName + "!";
+        }
+        if (userName != null && selection == 3) {
+            return "Nice work, " + userName + ".";
+        }
+        return LINES.get(selection);
+    }
+
+    public synchronized String encouragement() {
+        String userName = state.getUserName();
+        return userName == null ? "Nice work!" : "Nice work, " + userName + ".";
     }
 
     @Override

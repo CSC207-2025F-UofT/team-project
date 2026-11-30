@@ -28,12 +28,12 @@ I can set a duration and start, pause, resume, or reset the timer. The applicati
 
 **Owner — Yizhen He**
 
-As a student, I want to name and interact with a companion and see my companion progress as I complete focus sessions.
+As a student, I want to interact with Luna and see my companion progress as I complete focus sessions.
 
-- The application will show a static character image inside its window. The default companion name is Lumi when no save exists. I can set or change the companion's name, and a saved name is restored. The application will reject a name consisting entirely of whitespace or an empty name.
-- The interaction button will show a locally stored, prewritten line. The application will display my companion progress and unlock more prewritten lines when I reach the required thresholds. Thresholds, stage names, and line content are still to be decided.
+- The application will show a static character named Luna. I can set and change my own name as a local single-user preference. The application will reject an empty or whitespace-only user name and restore a saved user name when reopened.
+- The interaction button will show a locally stored, prewritten line, using my name when available and a generic line otherwise. The application will display my companion progress and unlock more prewritten lines when I reach the required thresholds. Thresholds, stage names, and line content are still to be decided.
 - Each valid completed focus session will add one point to companion progress and show an encouraging message. A session can earn credit only once, including after the application reopens. Reloading past sessions, clicking the interaction button, completing a task, or pausing, resuming, cancelling, or resetting a session will never add a point.
-- The application will save and restore the character's name and companion progress.
+- The application will save and restore my name and companion progress.
 
 ### 4. Local WAV Music Player
 
@@ -60,7 +60,7 @@ Each member is responsible for their module's user interface, application logic,
 | Team Member | Area | Responsibilities |
 | --- | --- | --- |
 | [Member A] | Task Management and Focus Timer | Task editing and completion, timer controls, completed-session tracking, and notifying the companion module when a session completes |
-| Yizhen He | Static Companion | Character image and name, interaction, prewritten lines, companion progress, and responses to completed focus sessions |
+| Yizhen He | Static Companion | Luna’s image, local user name, interaction, prewritten lines, companion progress, and responses to completed focus sessions |
 | Junwei Xu | Local WAV Music Player | Built-in and imported tracks, unified playlist, playback controls, persistence, and error handling |
 | [Member D] | Weather-Based Scenery | City selection, weather retrieval and display, background mapping, persistence, and fallback handling |
 
@@ -75,7 +75,7 @@ Each member is responsible for their module's user interface, application logic,
 Each module will use an appropriate local file format to save and restore its data when the application reopens.
 
 - Tasks and their completion status, plus completed focus-session records.
-- The character's name and companion progress. Restoring completed-session records will not award progress again.
+- The user's name and companion progress. Restoring completed-session records will not award progress again.
 - Imported WAV file paths and the selected track.
 - The selected city.
 

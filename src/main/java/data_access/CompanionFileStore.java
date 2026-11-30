@@ -28,10 +28,21 @@ public final class CompanionFileStore implements CompanionStorage {
         Properties data = new Properties();
         try (InputStream input = Files.newInputStream(file)) {
             data.load(input);
-            if (!"1".equals(data.getProperty("version"))) {
+            String version = data.getProperty("version");
+            String userName = null;
+            if ("1".equals(version)) {
+                String oldName = decode(data.getProperty("name"));
+                if (oldName.isBlank()) {
+                    throw new IllegalArgumentException("Invalid old companion name");
+                }
+            } else if ("2".equals(version)) {
+                String savedName = data.getProperty("userName");
+                if (savedName != null) {
+                    userName = decode(savedName);
+                }
+            } else {
                 throw new IllegalArgumentException("Unknown save version");
             }
-            String name = decode(data.getProperty("name"));
             int count = Integer.parseInt(data.getProperty("progress"));
             if (count < 0 || count > 1000000) {
                 throw new IllegalArgumentException("Invalid progress");
@@ -42,7 +53,7 @@ public final class CompanionFileStore implements CompanionStorage {
                     throw new IllegalArgumentException("Duplicate session ID");
                 }
             }
-            return new Companion(name, count, ids);
+            return new Companion(userName, count, ids);
         } catch (IllegalArgumentException | NullPointerException e) {
             throw new IOException("Companion save is corrupt: " + file, e);
         }
@@ -53,8 +64,10 @@ public final class CompanionFileStore implements CompanionStorage {
         Path parent = file.toAbsolutePath().getParent();
         Files.createDirectories(parent);
         Properties data = new Properties();
-        data.setProperty("version", "1");
-        data.setProperty("name", encode(companion.getName()));
+        data.setProperty("version", "2");
+        if (companion.getUserName() != null) {
+            data.setProperty("userName", encode(companion.getUserName()));
+        }
         data.setProperty("progress", Integer.toString(companion.getProgress()));
         int index = 0;
         for (String id : companion.getProcessedIds()) {

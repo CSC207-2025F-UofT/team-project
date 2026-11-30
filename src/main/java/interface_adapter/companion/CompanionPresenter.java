@@ -10,7 +10,7 @@ public final class CompanionPresenter {
     public CompanionPresenter(Consumer<CompanionViewModel> display) { this.display = display; }
 
     public void present(CompanionService service, String message) {
-        CompanionViewModel model = new CompanionViewModel(service.getState().getName(),
+        CompanionViewModel model = new CompanionViewModel(service.getState().getUserName(),
                 service.getState().getProgress(), service.stage(), message);
         SwingUtilities.invokeLater(() -> display.accept(model));
     }
