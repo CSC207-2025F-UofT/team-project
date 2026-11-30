@@ -9,18 +9,21 @@ public final class ClothingItem {
     private final ClothingType type;
     private final String imagePath;
     private final List<String> extractedFeatures;
+    private final Embedding embedding;
 
-    public ClothingItem(String id, String name, ClothingType type,
-                        String imagePath, List<String> extractedFeatures) {
+    public ClothingItem(String id, String name, ClothingType type, String imagePath,
+                        List<String> extractedFeatures, Embedding embedding) {
         this.id = Objects.requireNonNull(id);
         this.name = Objects.requireNonNull(name);
         this.type = Objects.requireNonNull(type);
         this.imagePath = Objects.requireNonNull(imagePath);
         this.extractedFeatures = List.copyOf(extractedFeatures);
+        this.embedding = Objects.requireNonNull(embedding, "Every clothing item needs an embedding.");
     }
     public String getId() { return id; }
     public String getName() { return name; }
     public ClothingType getType() { return type; }
     public String getImagePath() { return imagePath; }
     public List<String> getExtractedFeatures() { return extractedFeatures; }
+    public Embedding getEmbedding() { return embedding; }
 }

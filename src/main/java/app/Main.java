@@ -2,6 +2,7 @@ package app;
 
 import data_access.InMemoryOutfitRepository;
 import data_access.LocalImageStore;
+import data_access.FakeClothingEmbedder;
 import entity.*;
 import interface_adapter.outfit.*;
 import interface_adapter.wardrobe.*;
@@ -19,18 +20,24 @@ public final class Main {
             // Demo wardrobe only. Replace repository with Ostap's implementation.
             // OutfitRepository and WardrobeRepository.
             InMemoryOutfitRepository repository = new InMemoryOutfitRepository(List.of(
-                    new ClothingItem("hat-1", "Blue cap", ClothingType.HAT, "", List.of("blue")),
-                    new ClothingItem("top-1", "White T-shirt", ClothingType.TOP, "", List.of("white")),
-                    new ClothingItem("top-2", "Black sweater", ClothingType.TOP, "", List.of("black")),
-                    new ClothingItem("bottom-1", "Blue jeans", ClothingType.BOTTOM, "", List.of("denim")),
-                    new ClothingItem("shoes-1", "Sneakers", ClothingType.SHOES, "", List.of("white"))
+                    new ClothingItem("hat-1", "Blue cap", ClothingType.HAT, "", List.of("blue"),
+                            FakeClothingEmbedder.forSeed("hat-1")),
+                    new ClothingItem("top-1", "White T-shirt", ClothingType.TOP, "", List.of("white"),
+                            FakeClothingEmbedder.forSeed("top-1")),
+                    new ClothingItem("top-2", "Black sweater", ClothingType.TOP, "", List.of("black"),
+                            FakeClothingEmbedder.forSeed("top-2")),
+                    new ClothingItem("bottom-1", "Blue jeans", ClothingType.BOTTOM, "", List.of("denim"),
+                            FakeClothingEmbedder.forSeed("bottom-1")),
+                    new ClothingItem("shoes-1", "Sneakers", ClothingType.SHOES, "", List.of("white"),
+                            FakeClothingEmbedder.forSeed("shoes-1"))
             ));
 
             // Wardrobe / Add Clothing use case (UC1)
             WardrobeViewModel wardrobeModel = new WardrobeViewModel();
             WardrobePresenter wardrobePresenter = new WardrobePresenter(wardrobeModel);
             AddClothingInputBoundary addClothing = new AddClothingInteractor(
-                    repository, new LocalImageStore(Path.of("wardrobe_images")), wardrobePresenter);
+                    repository, new LocalImageStore(Path.of("wardrobe_images")),
+                    new FakeClothingEmbedder(), wardrobePresenter);
             WardrobeController wardrobeController = new WardrobeController(addClothing, wardrobeModel);
 
             // Outfit use case (UC3)

@@ -24,8 +24,20 @@ public final class InMemoryOutfitRepository implements OutfitRepository, Wardrob
             }
         }
     }
+    /** Same contract as SqliteRepository: also removes the item from outfits, deleting empty ones. */
     public void deleteClothing(String clothingId) {
         clothing.removeIf(c -> c.getId().equals(clothingId));
+        for (Outfit outfit : new ArrayList<>(outfits.values())) {
+            if (!outfit.getClothingIds().contains(clothingId)) continue;
+            List<String> remaining = new ArrayList<>(outfit.getClothingIds());
+            remaining.remove(clothingId);
+            if (remaining.isEmpty()) {
+                outfits.remove(outfit.getId());
+            } else {
+                outfits.put(outfit.getId(), new Outfit(outfit.getId(), outfit.getName(),
+                        remaining, outfit.getTagIds()));
+            }
+        }
     }
     public List<Outfit> getOutfits() { return new ArrayList<>(outfits.values()); }
     public List<Tag> getTags() { return new ArrayList<>(tags.values()); }

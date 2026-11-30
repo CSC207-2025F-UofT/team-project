@@ -1,5 +1,6 @@
 package use_case.outfit;
 
+import data_access.FakeClothingEmbedder;
 import data_access.InMemoryOutfitRepository;
 import entity.*;
 import java.util.*;
@@ -14,7 +15,7 @@ public final class OutfitInteractorChecks {
     }
     private static final class FailingRepository implements OutfitRepository {
         public List<ClothingItem> getClothing() { return List.of(
-                new ClothingItem("c1", "Shirt", ClothingType.TOP, "", List.of())); }
+                new ClothingItem("c1", "Shirt", ClothingType.TOP, "", List.of(), FakeClothingEmbedder.forSeed("c1"))); }
         public List<Outfit> getOutfits() { return List.of(); }
         public List<Tag> getTags() { return List.of(); }
         public void saveOutfit(Outfit outfit) { throw new IllegalStateException("storage offline"); }
@@ -22,7 +23,7 @@ public final class OutfitInteractorChecks {
         public void deleteOutfit(String id) { throw new IllegalStateException("storage offline"); }
     }
     public static void main(String[] args) {
-        ClothingItem item = new ClothingItem("c1", "Shirt", ClothingType.TOP, "", List.of("white"));
+        ClothingItem item = new ClothingItem("c1", "Shirt", ClothingType.TOP, "", List.of("white"), FakeClothingEmbedder.forSeed("c1"));
         InMemoryOutfitRepository repo = new InMemoryOutfitRepository(List.of(item));
         Output output = new Output();
         OutfitInteractor useCase = new OutfitInteractor(repo, output);
