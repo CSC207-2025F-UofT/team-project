@@ -16,12 +16,16 @@ import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
+import use_case.MemoryTest.CognitiveTestDataAccessInterface;
+import use_case.TestSelection.TestSelectionDataAccessInterface;
 import use_case.add_mood.MoodDataAccessInterface;
 import use_case.add_productivity.ProductivityDataAccessInterface;
 import use_case.get_data.get_dataDataAccessInterface;
 
+
 public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInterface,
-        MoodDataAccessInterface, ProductivityDataAccessInterface {
+        MoodDataAccessInterface, ProductivityDataAccessInterface, CognitiveTestDataAccessInterface,
+        TestSelectionDataAccessInterface {
     private static final String BASE_URL =
             "https://lycetkmgbgkdgcbxhezw.supabase.co/rest/v1/CogSci";
     /** The two cognitive test types a row can hold. */
@@ -118,5 +122,15 @@ public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInte
         }
         throw new JSONException("Unknown test type '" + raw + "' in column '" + TEST_TYPE_COLUMN
                 + "' (expected " + ATTENTION + " or " + MEMORY + ")");
+    }
+
+    @Override
+    public void saveUserAttemptTest(String username, boolean doneTest, String testType, double score) {
+
+    }
+
+    @Override
+    public boolean hasUserDoneTest(String username) {
+        return false;
     }
 }

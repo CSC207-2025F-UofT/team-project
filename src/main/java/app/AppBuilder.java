@@ -195,7 +195,7 @@ public class AppBuilder {
 
 
         final TestSelectionInputBoundary testSelectionInteractor = new TestSelectionInteractor(
-                userDataAccessObject, testSelectionOutputBoundary);
+                cognitiveDataAccessObject, testSelectionOutputBoundary);
 
         TestSelectionController controller = new TestSelectionController(testSelectionInteractor);
         testSelectionView.setTestSelectionController(controller);
@@ -223,7 +223,7 @@ public class AppBuilder {
                 new MemoryTestInteractor(
                         memoryTestOutputBoundary,
                         memoryTestDataAccessObject,
-                        userDataAccessObject
+                        cognitiveDataAccessObject
 
                 );
 
@@ -251,7 +251,7 @@ public class AppBuilder {
                 new AttentionTestPresenter(attentionTestViewModel, viewManagerModel, loggedinViewModel);
 
         AttentionTestInputBoundary attentionTestInteractor =
-                new AttentionTestInteractor(attentionTestOutputBoundary, userDataAccessObject);
+                new AttentionTestInteractor(attentionTestOutputBoundary, cognitiveDataAccessObject);
 
         AttentionTestController attentionTestController = new AttentionTestController(attentionTestInteractor);
 
