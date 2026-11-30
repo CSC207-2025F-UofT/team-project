@@ -5,6 +5,7 @@ import entity.board.IllegalMoveException;
 import entity.board.BoardPosition;
 import entity.card.Card;
 import entity.card.CharacterCard;
+import entity.card.SpellCard;
 import entity.deck.Deck;
 import entity.deck.DeckFactory;
 
@@ -13,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 public class Game {
@@ -138,6 +140,24 @@ public class Game {
     }
 
     private String characterSelectionFailure(Player player, Card card) {
+        String failure = handSelectionFailure(player, card);
+        if (failure != null) {
+            return failure;
+        }
+        if (!(card instanceof CharacterCard)) {
+            return "Character placement requires a Character Card; Sorcery remains unsupported.";
+        }
+        if (isCardOnBoard(card)) {
+            return "The selected card is already on the board.";
+        }
+        if (players.size() != 2 || players.getFirst() == players.getLast()) {
+            return "Character placement requires two distinct players.";
+        }
+        return null;
+    }
+
+    /** Common authorization for selecting an actual hand instance, independent of card type. */
+    private String handSelectionFailure(Player player, Card card) {
         if (player == null || getCurrentPlayer() != player) {
             return "Only the current player can play a card.";
         }
@@ -153,14 +173,73 @@ public class Game {
         if (!handFor(player).containsCard(card)) {
             return "The selected card is not in your hand.";
         }
-        if (!(card instanceof CharacterCard)) {
-            return "Only Character Cards are supported; Spell Equipment and Sorcery are not implemented.";
+        return null;
+    }
+
+    /** Uses the same authorization and target rules as equipment execution. */
+    public synchronized Set<BoardPosition> getSpellEquipmentDestinations(Player player, Card card) {
+        if (spellSelectionFailure(player, card) != null) {
+            return Set.of();
+        }
+        Set<BoardPosition> destinations = new HashSet<>();
+        for (int x = 0; x < 6; x++) {
+            for (int y = 0; y < 6; y++) {
+                if (spellTargetFailure(player, card, x, y) == null) {
+                    destinations.add(new BoardPosition(x, y));
+                }
+            }
+        }
+        return Set.copyOf(destinations);
+    }
+
+    /**
+     * Appends the canonical hand spell without consuming or resetting character actions.
+     * KO/revival eligibility is temporarily withheld pending team confirmation, using the
+     * existing KO-history marker to detect ambiguity rather than defining a permanent ban.
+     */
+    public synchronized void equipSpellFromHand(Player player, Card card, int x, int y) {
+        String failure = spellSelectionFailure(player, card);
+        if (failure == null) {
+            failure = spellTargetFailure(player, card, x, y);
+        }
+        if (failure != null) {
+            throw new IllegalMoveException(failure);
+        }
+        transferHandCardToBoard(player, card, x, y);
+    }
+
+    private String spellSelectionFailure(Player player, Card card) {
+        String failure = handSelectionFailure(player, card);
+        if (failure != null) {
+            return failure;
+        }
+        if (!(card instanceof SpellCard)) {
+            return "Spell equipment requires a Spell Card.";
         }
         if (isCardOnBoard(card)) {
             return "The selected card is already on the board.";
         }
-        if (players.size() != 2 || players.getFirst() == players.getLast()) {
-            return "Character placement requires two distinct players.";
+        return null;
+    }
+
+    private String spellTargetFailure(Player player, Card card, int x, int y) {
+        if (!board.isInBounds(x, y)) {
+            return "Destination must be within the board.";
+        }
+        CharacterCard target = board.getTile(x, y).getCharacterCard();
+        if (target == null) {
+            return "A spell must target a character.";
+        }
+        if (target.getOwner() != player) {
+            return "You can only equip spells to your own character.";
+        }
+        if (target.getHP() <= 0 || target.hasBeenKnockedOut()) {
+            return "Spell equipment for KO'd or revived characters awaits rule confirmation.";
+        }
+        var spells = board.getTile(x, y).getSpells();
+        if (spells != null && spells.stream().anyMatch(spell -> spell != null
+                && Objects.equals(spell.getName(), card.getName()))) {
+            return "This character already has a spell named " + card.getName() + ".";
         }
         return null;
     }

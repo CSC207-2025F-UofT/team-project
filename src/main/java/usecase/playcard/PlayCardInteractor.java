@@ -3,6 +3,7 @@ package usecase.playcard;
 import entity.Game;
 import entity.Player;
 import entity.card.Card;
+import entity.card.SpellCard;
 import entity.board.BoardPosition;
 import entity.board.IllegalMoveException;
 
@@ -10,7 +11,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-/** Character placement for a canonical player supplied by trusted local/session wiring. */
+/** Character placement and spell equipment for a canonically bound local/session player. */
 public class PlayCardInteractor implements PlayCardInputBoundary {
     private final Game game;
     private final Player actingPlayer;
@@ -31,9 +32,13 @@ public class PlayCardInteractor implements PlayCardInputBoundary {
             if (failure == null) {
                 Card card = game.getHandCards(actingPlayer).get(inputData.handIndex());
                 try {
-                    game.placeCharacterFromHand(actingPlayer, card, inputData.destinationX(), inputData.destinationY());
+                    if (card instanceof SpellCard) {
+                        game.equipSpellFromHand(actingPlayer, card, inputData.destinationX(), inputData.destinationY());
+                    } else {
+                        game.placeCharacterFromHand(actingPlayer, card, inputData.destinationX(), inputData.destinationY());
+                    }
                     outputData = new PlayCardOutputData(inputData.handIndex(), inputData.destinationX(),
-                            inputData.destinationY(), card.getName());
+                            inputData.destinationY(), card.getName(), card instanceof SpellCard);
                 } catch (IllegalMoveException | IllegalArgumentException | IllegalStateException rejected) {
                     failure = rejected.getMessage() == null || rejected.getMessage().isBlank()
                             ? "The card could not be played." : rejected.getMessage();
@@ -57,7 +62,9 @@ public class PlayCardInteractor implements PlayCardInputBoundary {
             if (handIndex < 0 || handIndex >= hand.size()) {
                 return Set.of();
             }
-            return game.getCharacterPlacementDestinations(actingPlayer, hand.get(handIndex));
+            Card card = hand.get(handIndex);
+            return card instanceof SpellCard ? game.getSpellEquipmentDestinations(actingPlayer, card)
+                    : game.getCharacterPlacementDestinations(actingPlayer, card);
         }
     }
 

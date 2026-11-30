@@ -64,7 +64,7 @@ class PlayCardInteractorTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"spell", "sorcery"})
-    void otherCardTypesRemainUnimplementedWithoutMutation(String type) {
+    void spellWithoutTargetAndUnsupportedSorceryAreRejectedWithoutMutation(String type) {
         List<Card> hand = game.getHandCards(player);
         int selected = -1;
         for (int index = 0; index < hand.size(); index++) {
@@ -77,8 +77,9 @@ class PlayCardInteractorTest {
             }
         }
         assertTrue(selected >= 0);
-        assertRejected(player, new PlayCardInputData(selected, 0, 0),
-                "Only Character Cards are supported; Spell Equipment and Sorcery are not implemented.");
+        assertRejected(player, new PlayCardInputData(selected, 0, 0), type.equals("spell")
+                ? "A spell must target a character."
+                : "Character placement requires a Character Card; Sorcery remains unsupported.");
     }
 
     @ParameterizedTest
@@ -153,7 +154,7 @@ class PlayCardInteractorTest {
     }
 
     @Test
-    void repeatedRequestCannotPlaceAnotherCardOrEmitAnotherSuccess() {
+    void playedCanonicalCharacterCannotBeTransferredAgainOrProduceAnotherSuccess() {
         Card selected = characterInHand(player);
         PlayCardInputData request = new PlayCardInputData(handIndex(player, selected), 0, 5);
         PlayCardInteractor interactor = new PlayCardInteractor(game, player, presenter);
@@ -161,10 +162,12 @@ class PlayCardInteractorTest {
         assertEquals(1, presenter.successes.size());
         var afterFirstPlay = snapshot();
 
-        interactor.playCard(request);
+        var rejected = assertThrows(entity.board.IllegalMoveException.class,
+                () -> game.placeCharacterFromHand(player, selected, 1, 5));
 
+        assertEquals("The selected card is not in your hand.", rejected.getMessage());
         assertEquals(1, presenter.successes.size());
-        assertEquals(1, presenter.failures.size());
+        assertTrue(presenter.failures.isEmpty());
         assertEquals(afterFirstPlay, snapshot());
         assertSame(selected, game.getBoard().getTile(0, 5).getCharacterCard());
     }

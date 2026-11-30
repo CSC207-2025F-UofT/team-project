@@ -56,9 +56,11 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     private Point selectedSource;
     private Point selectedDestination;
     private Set<BoardPosition> validDestinations = Set.of();
-    private boolean submittingMove;
+    private boolean submittingAction;
     private InteractionMode mode = InteractionMode.NONE;
     private int selectedHandIndex = -1;
+    private GameViewModel selectedHandSnapshot;
+    private volatile GameViewModel latestSnapshot;
     private Portrait previewPortrait;
     private final JLabel cardPreview = new JLabel() {
         @Override
@@ -102,8 +104,8 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         cancelMove.setEnabled(false);
         confirmMove.addActionListener(event -> confirmSelectedAction());
         cancelMove.addActionListener(event -> {
-            if (!submittingMove) {
-                String action = mode == InteractionMode.PLACE ? "Play" : "Move";
+            if (!submittingAction) {
+                String action = isHandMode() ? "Play" : "Move";
                 clearSelection();
                 moveFeedback.setText(action + " canceled.");
             }
@@ -126,16 +128,23 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     @Override
     public void propertyChange(PropertyChangeEvent event) {
         if (ViewState.STATE_PROPERTY.equals(event.getPropertyName()) && event.getNewValue() instanceof GameViewModel snapshot) {
+            // Remember even a queued refresh so an old hand selection cannot submit first.
+            latestSnapshot = snapshot;
             if (SwingUtilities.isEventDispatchThread()) {
-                render(snapshot);
+                renderSnapshot(snapshot);
             } else {
-                SwingUtilities.invokeLater(() -> render(snapshot));
+                SwingUtilities.invokeLater(() -> renderSnapshot(snapshot));
             }
         }
     }
 
     /** Renders a presentation snapshot on the Swing event dispatch thread. */
     public void render(GameViewModel snapshot) {
+        latestSnapshot = Objects.requireNonNull(snapshot);
+        renderSnapshot(snapshot);
+    }
+
+    private void renderSnapshot(GameViewModel snapshot) {
         GameViewModel previous = model;
         model = Objects.requireNonNull(snapshot);
         gameStatus.setText(model.gameStatus());
@@ -171,21 +180,26 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     }
 
     private void selectBoardTile(Point position) {
-        if (submittingMove) {
+        if (submittingAction) {
             return;
         }
-        if (mode == InteractionMode.PLACE && validDestinations.contains(new BoardPosition(position.x, position.y))) {
+        if (isHandMode() && validDestinations.contains(new BoardPosition(position.x, position.y))) {
             selectedDestination = new Point(position);
             confirmMove.setEnabled(true);
-            moveFeedback.setText("Place hand card " + (selectedHandIndex + 1) + " at " + coordinate(position)
+            moveFeedback.setText((mode == InteractionMode.EQUIP ? "Equip" : "Place")
+                    + " hand card " + (selectedHandIndex + 1) + " at " + coordinate(position)
                     + "? Press Confirm Play.");
+            return;
+        }
+        // Equipment owns board clicks until canceled: excluded characters are not move requests.
+        if (mode == InteractionMode.EQUIP) {
             return;
         }
         selectMovementTile(position);
     }
 
     private void selectMovementTile(Point position) {
-        if (moveController == null || submittingMove) {
+        if (moveController == null || submittingAction) {
             return;
         }
         if (position.equals(selectedSource)) {
@@ -224,56 +238,71 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     }
 
     private void selectHandCard(int handIndex) {
-        if (playController == null || submittingMove || handIndex < 0 || handIndex >= model.hand().size()) {
+        if (playController == null || submittingAction || handIndex < 0 || handIndex >= model.hand().size()) {
             return;
         }
-        if (mode == InteractionMode.PLACE && selectedHandIndex == handIndex) {
+        if (isHandMode() && selectedHandIndex == handIndex) {
             clearSelection();
             moveFeedback.setText("Play canceled.");
             return;
         }
-        CardViewData card = model.hand().get(handIndex);
+        GameViewModel snapshot = model;
+        CardViewData card = snapshot.hand().get(handIndex);
         clearSelection();
-        if (card.type() != GameViewModel.CardType.CHARACTER) {
-            moveFeedback.setText("Only Character Cards can be placed. Spell Equipment and Sorcery are not available.");
+        if (card.type() != GameViewModel.CardType.CHARACTER && card.type() != GameViewModel.CardType.SPELL) {
+            moveFeedback.setText("Sorcery Cards and defensive responses are not available in Play Card.");
             return;
         }
         Set<BoardPosition> destinations = playController.getValidDestinations(handIndex);
-        mode = InteractionMode.PLACE;
+        if (!matchesCurrentSnapshot(snapshot)) {
+            rejectStaleSelection();
+            return;
+        }
+        mode = card.type() == GameViewModel.CardType.SPELL ? InteractionMode.EQUIP : InteractionMode.PLACE;
         selectedHandIndex = handIndex;
+        selectedHandSnapshot = snapshot;
         validDestinations = Set.copyOf(destinations);
         confirmMove.setText("Confirm Play");
         cancelMove.setText("Cancel Play");
         cancelMove.setEnabled(true);
         updateHandSelection();
         setHighlightedTiles(validDestinations.stream().map(tile -> new Point(tile.x(), tile.y())).toList());
-        moveFeedback.setText(destinations.isEmpty() ? "No valid placement destinations for this character."
-                : "Select a highlighted tile for hand card " + (handIndex + 1) + " (" + card.name() + ").");
+        moveFeedback.setText(destinations.isEmpty()
+                ? (mode == InteractionMode.EQUIP ? "No eligible equipment targets for this spell."
+                : "No valid placement destinations for this character.")
+                : "Select a highlighted " + (mode == InteractionMode.EQUIP ? "character" : "tile")
+                + " for hand card " + (handIndex + 1) + " (" + card.name() + ").");
     }
 
     private void confirmSelectedAction() {
-        if (submittingMove || selectedDestination == null
+        if (submittingAction || selectedDestination == null
                 || mode == InteractionMode.NONE
                 || mode == InteractionMode.MOVE && (selectedSource == null || moveController == null)
-                || mode == InteractionMode.PLACE && (selectedHandIndex < 0 || playController == null)) {
+                || isHandMode() && (selectedHandIndex < 0 || playController == null)) {
+            return;
+        }
+        if (isHandMode() && (!matchesCurrentSnapshot(selectedHandSnapshot)
+                || selectedHandIndex >= model.hand().size()
+                || !selectedHandSnapshot.hand().get(selectedHandIndex).equals(model.hand().get(selectedHandIndex)))) {
+            rejectStaleSelection();
             return;
         }
         InteractionMode action = mode;
         int handIndex = selectedHandIndex;
         Point source = selectedSource;
         Point destination = selectedDestination;
-        submittingMove = true;
+        submittingAction = true;
         confirmMove.setEnabled(false);
         cancelMove.setEnabled(false);
         try {
             // Final validation always runs in the interactor against the current game.
-            if (action == InteractionMode.PLACE) {
+            if (action == InteractionMode.PLACE || action == InteractionMode.EQUIP) {
                 playController.onPlayCardClicked(handIndex, destination.x, destination.y);
             } else {
                 moveController.onConfirmMoveClicked(source.x, source.y, destination.x, destination.y);
             }
         } finally {
-            submittingMove = false;
+            submittingAction = false;
             clearSelection();
         }
     }
@@ -284,6 +313,7 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         }
         mode = InteractionMode.NONE;
         selectedHandIndex = -1;
+        selectedHandSnapshot = null;
         selectedSource = null;
         selectedDestination = null;
         validDestinations = Set.of();
@@ -297,13 +327,35 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     private void updateHandSelection() {
         for (int index = 0; index < handButtons.size(); index++) {
             JButton button = handButtons.get(index);
-            boolean selected = mode == InteractionMode.PLACE && selectedHandIndex == index;
+            boolean selected = isHandMode() && selectedHandIndex == index;
             button.setSelected(selected);
             button.setBorderPainted(selected);
             button.setBorder(selected ? BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(GameViewStyle.RANGE_OUTLINE, 2),
                     BorderFactory.createEmptyBorder(4, 4, 4, 4)) : BorderFactory.createEmptyBorder(6, 6, 6, 6));
         }
+    }
+
+    private boolean isHandMode() {
+        return mode == InteractionMode.PLACE || mode == InteractionMode.EQUIP;
+    }
+
+    private boolean matchesCurrentSnapshot(GameViewModel expected) {
+        return sameInteractionSnapshot(expected, model) && sameInteractionSnapshot(expected, latestSnapshot);
+    }
+
+    /** Presentation consistency only; authoritative game validation remains in the use case. */
+    private boolean sameInteractionSnapshot(GameViewModel expected, GameViewModel current) {
+        return expected != null && current != null
+                && expected.movementRevision() == current.movementRevision()
+                && expected.hand().equals(current.hand())
+                && expected.board().equals(current.board())
+                && expected.gameStatus().equals(current.gameStatus());
+    }
+
+    private void rejectStaleSelection() {
+        clearSelection();
+        moveFeedback.setText("Selection changed. Select the card and target again.");
     }
 
     private String coordinate(Point position) {
@@ -594,7 +646,7 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     private sealed interface Inspection permits TileInspection, HandInspection {
     }
 
-    private enum InteractionMode { NONE, MOVE, PLACE }
+    private enum InteractionMode { NONE, MOVE, PLACE, EQUIP }
 
     private record TileInspection(Point position, int spellIndex) implements Inspection {
     }

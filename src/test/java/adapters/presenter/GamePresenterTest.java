@@ -166,6 +166,40 @@ class GamePresenterTest {
     }
 
     @Test
+    void equipmentPublishesTheExactSpellIdentityWithUpdatedHandAndPreservedHud() {
+        game.dealInitialHands(36);
+        game.getBoard().playCard(1, 3, new CharacterCard(player, "Aki", 200, 3));
+        game.getBoard().playCard(1, 3, new SpellCard(player, "Magic Missiles"));
+        presenter.presentGameStarted(game);
+        var before = state.getState();
+        int index = 0;
+        while (!before.hand().get(index).name().equals("Fireball")) index++;
+        var selected = before.hand().get(index);
+        AtomicInteger notifications = new AtomicInteger();
+        state.addPropertyChangeListener(event -> {
+            var snapshot = (GameViewModel) event.getNewValue();
+            assertEquals(35, snapshot.hand().size());
+            assertEquals(selected, snapshot.tileAt(1, 3).spells().getLast());
+            assertTrue(snapshot.hand().stream().noneMatch(card -> card.cardId() == selected.cardId()));
+            notifications.incrementAndGet();
+        });
+
+        new PlayCardInteractor(game, player, presenter).playCard(new PlayCardInputData(index, 1, 3));
+
+        var after = state.getState();
+        assertEquals(1, notifications.get());
+        assertEquals("Equipped Fireball at B4.", after.moveFeedback());
+        assertEquals(before.tileAt(1, 3).occupant(), after.tileAt(1, 3).occupant());
+        assertEquals(before.tileAt(1, 3).spells().getFirst(), after.tileAt(1, 3).spells().getFirst());
+        assertEquals(before.drawCount(), after.drawCount());
+        assertEquals(before.discardCount(), after.discardCount());
+        assertEquals(before.topDiscard(), after.topDiscard());
+        assertEquals(before.remainingTurnSeconds(), after.remainingTurnSeconds());
+        assertEquals(before.gameStatus(), after.gameStatus());
+        assertEquals(36, before.hand().size());
+    }
+
+    @Test
     void originalStartGameAndResultPresentationRemainCompatible() {
         GamePresenter original = new GamePresenter();
         AtomicInteger refreshes = new AtomicInteger();

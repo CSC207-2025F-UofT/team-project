@@ -38,13 +38,18 @@ class GameTransferRecoveryTest {
         List<Card> originalHand = game.getHandCards(player);
         List<Card> opponentHand = game.getHandCards(opponent);
         Card selected = originalHand.stream().filter(card -> cardType.equals("character")
-                ? card instanceof CharacterCard : card instanceof SpellCard).findFirst().orElseThrow();
+                ? card instanceof CharacterCard : card instanceof SpellCard && card.getName().equals("Fireball"))
+                .findFirst().orElseThrow();
         var destination = game.getBoard().getTile(0, 5);
-        CharacterCard originalCharacter = cardType.equals("spell")
+        CharacterCard originalCharacter = !cardType.equals("character")
                 ? new CharacterCard(player, "Kia", 200, 3) : null;
         destination.setCharacterCard(originalCharacter);
         var originalSpells = new ArrayList<SpellCard>();
-        if (originalCharacter != null) originalSpells.add(new SpellCard(player, "Magic Missiles"));
+        if (originalCharacter != null) {
+            originalSpells.add(new SpellCard(player, "Magic Missiles"));
+            originalCharacter.recordMove();
+            originalCharacter.recordCast();
+        }
         destination.setSpells(originalSpells);
         List<SpellCard> spellContents = List.copyOf(originalSpells);
         AtomicBoolean observedPlacement = new AtomicBoolean();
@@ -64,7 +69,10 @@ class GameTransferRecoveryTest {
         originalHand.forEach(faulty::addCard);
         replaceHandForFailureInjection(game, player, faulty);
 
-        assertThrows(IllegalStateException.class, () -> game.transferHandCardToBoard(player, selected, 0, 5));
+        assertThrows(IllegalStateException.class, () -> {
+            if (cardType.equals("equipment")) game.equipSpellFromHand(player, selected, 0, 5);
+            else game.transferHandCardToBoard(player, selected, 0, 5);
+        });
 
         assertTrue(observedPlacement.get(), "The fault must happen after board placement");
         assertEquals(originalHand.size(), game.getHandCards(player).size());
@@ -76,6 +84,11 @@ class GameTransferRecoveryTest {
         assertSame(originalSpells, destination.getSpells());
         assertEquals(spellContents, originalSpells);
         assertNull(destination.getSorceryCard());
+        if (originalCharacter != null) {
+            assertEquals(200, originalCharacter.getHP());
+            assertTrue(originalCharacter.hasMovedThisTurn());
+            assertTrue(originalCharacter.hasCastThisTurn());
+        }
         if (selected instanceof CharacterCard character) {
             assertFalse(character.hasMovedThisTurn());
             assertFalse(character.hasCastThisTurn());
@@ -83,19 +96,30 @@ class GameTransferRecoveryTest {
     }
 
     static Stream<Arguments> failureModes() {
-        return Stream.of("character", "spell").flatMap(type ->
+        return Stream.of("character", "spell", "equipment").flatMap(type ->
                 Stream.of("false-before", "throw-before", "false-after", "throw-after", "partial-hand")
                         .map(mode -> Arguments.of(type, mode)));
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void interactorReportsOneFailureAfterPartialRemovalAndRestoresCharacterToHand(boolean hasMessage) throws Exception {
+    @MethodSource("interactorFailures")
+    void interactorReportsOneFailureAfterPartialRemovalAndRestoresState(String type, boolean hasMessage) throws Exception {
         Player player = new Player("Player 1");
         Game game = new Game(new ArrayList<>(List.of(player, new Player("Player 2"))));
         game.dealInitialHands(36);
         List<Card> originalHand = game.getHandCards(player);
-        Card selected = originalHand.stream().filter(CharacterCard.class::isInstance).findFirst().orElseThrow();
+        Card selected = originalHand.stream().filter(card -> type.equals("character")
+                ? card instanceof CharacterCard : card instanceof SpellCard && card.getName().equals("Fireball"))
+                .findFirst().orElseThrow();
+        CharacterCard target = null;
+        if (type.equals("spell")) {
+            target = new CharacterCard(player, "Aki", 200, 3);
+            target.recordCast();
+            game.getBoard().playCard(0, 5, target);
+            game.getBoard().playCard(0, 5, new SpellCard(player, "Magic Missiles"));
+        }
+        var originalSpells = game.getBoard().getTile(0, 5).getSpells();
+        var originalSpellContents = originalSpells == null ? null : List.copyOf(originalSpells);
         Deck faulty = new Deck() {
             @Override
             public boolean removeCard(Card card) {
@@ -121,16 +145,33 @@ class GameTransferRecoveryTest {
         assertEquals(List.of(hasMessage ? "Injected removal failure." : "The card could not be played."), failures);
         assertTrue(successes.isEmpty());
         assertEquals(originalHand, game.getHandCards(player));
-        assertTrue(game.getBoard().getTile(0, 5).isEmpty());
+        var tile = game.getBoard().getTile(0, 5);
+        assertSame(target, tile.getCharacterCard());
+        assertSame(originalSpells, tile.getSpells());
+        assertEquals(originalSpellContents, tile.getSpells());
+        if (target != null) {
+            assertTrue(target.hasCastThisTurn());
+            assertFalse(target.hasMovedThisTurn());
+        }
     }
 
-    @Test
-    void concurrentRequestsForOneCanonicalCardCanOnlyTransferItOnce() throws Exception {
+    static Stream<Arguments> interactorFailures() {
+        return Stream.of("character", "spell").flatMap(type -> Stream.of(true, false).map(message -> Arguments.of(type, message)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"character", "spell"})
+    void concurrentRequestsForOneCanonicalCardCanOnlyTransferItOnce(String type) throws Exception {
         Player player = new Player("Player 1");
         Game game = new Game(new ArrayList<>(List.of(player, new Player("Player 2"))));
         game.dealInitialHands(36);
         List<Card> before = game.getHandCards(player);
-        Card selected = before.stream().filter(CharacterCard.class::isInstance).findFirst().orElseThrow();
+        Card selected = before.stream().filter(card -> type.equals("character")
+                ? card instanceof CharacterCard : card instanceof SpellCard && card.getName().equals("Fireball"))
+                .findFirst().orElseThrow();
+        if (type.equals("spell")) {
+            for (int x = 0; x < 2; x++) game.getBoard().playCard(x, 5, new CharacterCard(player, "Aki", 200, 3));
+        }
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
@@ -138,7 +179,8 @@ class GameTransferRecoveryTest {
                 ready.countDown();
                 assertTrue(start.await(5, TimeUnit.SECONDS));
                 try {
-                    game.placeCharacterFromHand(player, selected, x, 5);
+                    if (type.equals("spell")) game.equipSpellFromHand(player, selected, x, 5);
+                    else game.placeCharacterFromHand(player, selected, x, 5);
                     return true;
                 } catch (entity.board.IllegalMoveException rejected) {
                     assertEquals("The selected card is not in your hand.", rejected.getMessage());
@@ -153,7 +195,8 @@ class GameTransferRecoveryTest {
         }
         int placements = 0;
         for (int x = 0; x < 2; x++) {
-            if (game.getBoard().getTile(x, 5).getCharacterCard() == selected) placements++;
+            var tile = game.getBoard().getTile(x, 5);
+            if (tile.getCharacterCard() == selected || tile.getSpells() != null && tile.getSpells().contains(selected)) placements++;
         }
         assertEquals(1, placements);
         List<Card> expected = before.stream().filter(card -> card != selected).toList();
@@ -161,6 +204,38 @@ class GameTransferRecoveryTest {
         for (int index = 0; index < expected.size(); index++) {
             assertSame(expected.get(index), game.getHandCards(player).get(index));
         }
+    }
+
+    /** Documents the existing index-only contract; this is not a network replay guarantee. */
+    @Test
+    void unversionedHandIndexResolvesTheCurrentCardAndCannotIdentifyAnOldSelection() throws Exception {
+        Player player = new Player("Player 1");
+        Game game = new Game(new ArrayList<>(List.of(player, new Player("Player 2"))));
+        game.dealInitialHands(36);
+        var original = game.getHandCards(player);
+        Card character = original.stream().filter(CharacterCard.class::isInstance).findFirst().orElseThrow();
+        Card spell = original.stream().filter(SpellCard.class::isInstance).findFirst().orElseThrow();
+        Deck orderedHand = new Deck();
+        orderedHand.addCard(character);
+        orderedHand.addCard(spell);
+        replaceHandForFailureInjection(game, player, orderedHand);
+        List<PlayCardOutputData> successes = new ArrayList<>();
+        PlayCardInteractor interactor = new PlayCardInteractor(game, player, new PlayCardOutputBoundary() {
+            @Override
+            public void presentCardPlayed(PlayCardOutputData data) { successes.add(data); }
+            @Override
+            public void presentPlayFailure(String reason) { fail(reason); }
+        });
+        PlayCardInputData request = new PlayCardInputData(0, 0, 5);
+
+        interactor.playCard(request);
+        assertEquals(List.of(spell), game.getHandCards(player));
+        interactor.playCard(request);
+
+        assertEquals(2, successes.size(), "Separate index-only calls resolve against the current hand");
+        assertSame(character, game.getBoard().getTile(0, 5).getCharacterCard());
+        assertEquals(List.of(spell), game.getBoard().getTile(0, 5).getSpells());
+        assertTrue(game.getHandCards(player).isEmpty());
     }
 
     /** Test-only fault injection; no mutable-hand setter or storage seam is added to production. */

@@ -13,7 +13,7 @@ import java.awt.Dimension;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Standalone placement/movement preview, independent of unfinished lobby/session networking. */
+/** Standalone placement/equipment/movement preview, independent of lobby/session networking. */
 public final class LocalMoveMain {
     private LocalMoveMain() { }
 
@@ -29,7 +29,7 @@ public final class LocalMoveMain {
             game.getBoard().playCard(1, 2, new SpellCard(local, "Fireball"));
             game.getBoard().playCard(4, 3, new CharacterCard(local, "Cel", 150, 4));
             game.getBoard().playCard(2, 2, new CharacterCard(opponent, "Kia", 200, 3));
-            var state = new ViewState<>(GameViewModel.empty().withGameStatus("Local player's turn · placement and movement preview"));
+            var state = new ViewState<>(GameViewModel.empty().withGameStatus("Local player's turn · play, equip, or move"));
             var localGame = new ClientAppBuilder().buildLocalGame(game, local, state);
             JFrame frame = new JFrame("Spells to Save the World · Local Play Card and Confirm Move");
             frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);

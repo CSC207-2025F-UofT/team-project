@@ -317,15 +317,13 @@ class CharacterPlacementViewTest {
         });
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"spell", "sorcery"})
-    void unsupportedHandCardsCannotEnterPlacementOrSubmit(String type) throws Exception {
+    @Test
+    void sorceryCannotEnterPlacementOrSubmit() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             var hand = game.getHandCards(player);
             int index = -1;
             for (int position = 0; position < hand.size(); position++) {
-                if (type.equals("spell") && hand.get(position) instanceof SpellCard
-                        || type.equals("sorcery") && hand.get(position) instanceof SorceryCard) {
+                if (hand.get(position) instanceof SorceryCard) {
                     index = position;
                     break;
                 }
@@ -333,7 +331,7 @@ class CharacterPlacementViewTest {
             selectPlacement(characterIndex());
             handButton(index).doClick(0);
             assertSelectionCleared();
-            assertTrue(feedback().contains("Only Character Cards"));
+            assertTrue(feedback().contains("Sorcery Cards"));
             assertEquals(hand, game.getHandCards(player));
         });
     }

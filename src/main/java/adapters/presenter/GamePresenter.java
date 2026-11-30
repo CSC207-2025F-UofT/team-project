@@ -75,7 +75,7 @@ public class GamePresenter implements StartGameOutputBoundary,
 
     @Override
     public void presentCardPlayed(PlayCardOutputData outputData) {
-        publishGame("Placed " + outputData.cardName() + " at "
+        publishGame((outputData.spellEquipment() ? "Equipped " : "Placed ") + outputData.cardName() + " at "
                 + coordinate(outputData.destinationX(), outputData.destinationY()) + ".");
         refresh();
     }
@@ -85,7 +85,7 @@ public class GamePresenter implements StartGameOutputBoundary,
         publishGame(reason);
     }
 
-    /** Call on the local UI event thread after relevant board, turn or action changes. */
+    /** Call on the local UI event thread after relevant hand, board, turn, phase or action changes. */
     public void refreshGameView() {
         publishGame("");
     }

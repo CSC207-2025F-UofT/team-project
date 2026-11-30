@@ -79,13 +79,24 @@ select a Character Card, select a highlighted board destination, then press
 include the card's position to distinguish duplicate names; the selected card has
 a purple outline.
 
+Select **Magic Missiles** from the hand, then Aki at **B3**, and press **Confirm
+Play** to equip it. Its artwork joins Aki's existing Fireball, and the exact card
+leaves the hand. Hover the board's stacked cards to inspect the equipment. Select
+another Magic Missiles: B3 is now excluded from the highlights. Fireball also
+excludes B3 from the start; Cel at **E4** is initially eligible for either spell.
+Duplicate and other invalid targets cannot be selected. If all friendly characters
+already have a type, the selection reports no eligible targets and remains cancellable.
+
 Select the newly placed character (or Aki at B3 / Cel at E4), select a highlighted
 movement destination, then press **Confirm Move**. Each character can move once.
 The same action buttons show **Cancel Play** or **Cancel Move** for the current
-mode. Select another hand card or an eligible board character to change modes;
-canceling or changing selection never changes the game. Only one mode is active.
-This preview does not implement Spell Equipment, Sorcery placement, End Turn,
-Cast Spell, or multiplayer. The networking entry point is unchanged.
+mode. Select another hand card to switch placement/equipment modes. Cancel equipment
+(or click its selected hand card again) before selecting a character to move;
+equipment mode reserves board clicks for equipment targets. Character placement
+can also switch directly to movement by clicking an eligible board character.
+Canceling or changing selection never changes the game. Only one mode is active.
+This preview does not implement Sorcery placement, End Turn, Cast Spell, or
+multiplayer. The networking entry point and production five-card deal are unchanged.
 
 For an existing local match, call `ClientAppBuilder.buildLocalGame` on the Swing
 event dispatch thread with the authoritative `Game`, canonical local `Player`,
@@ -97,13 +108,23 @@ view state is preserved. After other hand, board, turn, phase or action changes,
 call the returned presenter's `refreshGameView()` on the event thread to publish
 the board and hand and invalidate pending selections. Timer-only updates retain
 selection. Build a new binding when the match changes. The view model's movement
-revision invalidates both interaction modes and is presentation-only, not a game
-revision. Final confirmation always revalidates through the relevant interactor.
+revision invalidates all three interaction modes and is presentation-only, not a
+game revision. Hand selections capture their presentation snapshot, including card
+IDs/order, board, status and revision. Selection and confirmation reject an outdated
+snapshot, including refreshes queued for rendering; timer-only updates remain safe.
+Confirm/cancel buttons are disabled during submission, and selections clear after
+completion. Final confirmation always revalidates through the relevant interactor.
+All local mutations and presenter refreshes must be serialized on the EDT; unpublished
+game changes cannot be detected by a presentation-only hand identity check.
 
 Multiplayer still requires authenticated connection-to-player/match binding,
 authoritative state publication, ordered responses, and a server-validated turn/
 board/hand revision or equivalent token to reject stale coordinate or hand-index
 requests. A changed hand index must not select a different card in delayed requests.
+An index-only replay can currently select the next hand card after removal; for
+example, replaying Character placement can equip the spell that shifts into that
+index. Local UI submission guards and refreshed selections protect its synchronous
+flow, but the core's index-only request is not an idempotent network command.
 All server-side board, action and turn mutations must use the same `Game` lock.
 Cast Spell must record successful casts; End Turn must call `beginNextTurn()` at
 its successful transition. No network protocol or shared revision system is
@@ -111,15 +132,24 @@ implemented by this local preview.
 
 ## Character Card Placement rules and integration
 
-`PlayCardController.getValidDestinations(handIndex)` uses the same authoritative
-rules as confirmation: an empty home-row tile or an empty orthogonal neighbor of
+For Character Cards, `PlayCardController.getValidDestinations(handIndex)` uses the
+same rules as confirmation: an empty home-row tile or an empty orthogonal neighbor of
 an owned character. World coordinates use `(column, row)`, with constructor player
 0 assigned row 5 (bottom) and player 1 row 0 (top). This uses canonical player order,
 not player names or hash-map order. Other player configurations have no placement
 orientation and are rejected.
 
-Only Character Cards are enabled. Spell Equipment and Sorcery are not implemented
-by Play Card. The Cast/Sorcery lifecycle must call
+The Play Card core and local GUI support Character placement and Spell equipment.
+Spell equipment appends the actual hand
+instance to a friendly character's existing Tile spell list. Canonical spell names
+identify duplicate types, so a second Fireball is rejected even if it is a different
+instance. Different types have no equipment cap or cost. Equipment is allowed after
+moving or casting and neither consumes nor resets action flags. Newly equipped
+spells are immediately available in that list; casting eligibility and resolution
+remain the Cast owner's responsibility. Equipment for KO'd characters or those with
+existing KO/revival history is temporarily rejected pending team confirmation; this
+is not a confirmed permanent restriction. Queries and execution share these checks.
+Sorcery is not implemented by Play Card. The Cast/Sorcery lifecycle must call
 `Game.setOrdinaryCardPlayAllowed(false)` before entering spell response/resolution
 and reopen it only after that phase ends, under the shared `Game` synchronization
 convention. New games start in ordinary play. This branch has no integrated pending-

@@ -7,6 +7,6 @@ import java.util.Set;
 public interface PlayCardInputBoundary {
     void playCard(PlayCardInputData inputData);
 
-    /** Read-only, authoritative Character Card destinations; invalid selections return empty. */
+    /** Read-only Character placement or Spell equipment targets; invalid selections return empty. */
     Set<BoardPosition> getValidDestinations(int handIndex);
 }
