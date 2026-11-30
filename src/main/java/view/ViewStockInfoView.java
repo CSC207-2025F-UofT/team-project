@@ -1,6 +1,9 @@
 package view;
 
 import entities.DailyAggregate;
+import interfaceadapter.removefromwatchlist.RemoveFromWatchlistController;
+import interfaceadapter.removefromwatchlist.RemoveFromWatchlistState;
+import interfaceadapter.removefromwatchlist.RemoveFromWatchlistViewModel;
 import interfaceadapter.viewstockinfo.ViewStockInfoController;
 import interfaceadapter.viewstockinfo.ViewStockInfoState;
 import interfaceadapter.viewstockinfo.ViewStockInfoViewModel;
@@ -9,6 +12,8 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Insets;
 import java.awt.Paint;
 import java.beans.PropertyChangeEvent;
 import java.text.DateFormat;
@@ -48,7 +53,10 @@ import org.jfree.data.xy.OHLCDataItem;
 import usecase.viewstockinfo.PricePoint;
 import usecase.viewstockinfo.ViewStockInfoOutputData;
 
-/** Shows a stock's end-of-day table and a year of weekly candlesticks. */
+/**
+ * Shows the watchlist, where each stock can be viewed or removed, and the selected stock's
+ * end-of-day table and a year of weekly candlesticks.
+ */
 public class ViewStockInfoView extends JPanel {
   private static final Color UP_CANDLE = new Color(0, 128, 96);
   private static final Color DOWN_CANDLE = new Color(190, 55, 64);
@@ -57,10 +65,13 @@ public class ViewStockInfoView extends JPanel {
 
   private final ViewStockInfoController controller;
   private final JPanel watchlistRows = new JPanel();
-  private final List<JButton> viewButtons = new ArrayList<>();
+  private final List<JButton> rowButtons = new ArrayList<>();
   private final JLabel statusLabel = new JLabel(" ");
   private final ChartPanel chartPanel = new ChartPanel(null, false);
-  private boolean lookupInProgress;
+  private RemoveFromWatchlistController removeController;
+  /** The ticker whose data is currently shown in the chart and table, or null if none. */
+  private String displayedTicker;
+  private boolean requestInProgress;
   private final DefaultTableModel tableModel = new DefaultTableModel(
           new String[] {"Date", "Latest close", "Change", "Change %", "High", "Low", "Volume"}, 0) {
     @Override
@@ -106,19 +117,42 @@ public class ViewStockInfoView extends JPanel {
     add(details, BorderLayout.CENTER);
   }
 
+  /**
+   * Enables the Remove button on each watchlist row.
+   *
+   * @param viewModel The view model holding the outcome of each removal
+   * @param controller The controller used to remove stocks from the watchlist
+   */
+  public void setRemoveFromWatchlist(RemoveFromWatchlistViewModel viewModel,
+                                     RemoveFromWatchlistController controller) {
+    this.removeController = controller;
+    viewModel.addPropertyChangeListener(this::onRemoveStateChanged);
+  }
+
   private void onLookup(String ticker) {
-    if (lookupInProgress) {
+    if (requestInProgress) {
       return;
     }
-    setLookupInProgress(true);
-    tableModel.setRowCount(0);
-    chartPanel.setChart(null);
+    clearResult();
     setStatus("Loading " + ticker + " data…", false);
+    runInBackground(() -> controller.execute(ticker), "stock lookup");
+  }
 
+  private void onRemove(String ticker) {
+    if (requestInProgress || removeController == null) {
+      return;
+    }
+    setStatus("Removing " + ticker + "…", false);
+    runInBackground(() -> removeController.execute(ticker), "removal");
+  }
+
+  /** Runs a controller call off the event dispatch thread, since it may use the network. */
+  private void runInBackground(Runnable request, String actionName) {
+    setRequestInProgress(true);
     new SwingWorker<Void, Void>() {
       @Override
       protected Void doInBackground() {
-        controller.execute(ticker);
+        request.run();
         return null;
       }
 
@@ -128,21 +162,43 @@ public class ViewStockInfoView extends JPanel {
           get();
         } catch (InterruptedException e) {
           Thread.currentThread().interrupt();
-          setStatus("Stock lookup was interrupted.", true);
+          setStatus("The " + actionName + " was interrupted.", true);
         } catch (ExecutionException e) {
-          setStatus("An unexpected error prevented the stock lookup.", true);
+          setStatus("An unexpected error prevented the " + actionName + ".", true);
         } finally {
-          setLookupInProgress(false);
+          setRequestInProgress(false);
         }
       }
     }.execute();
   }
 
-  private void setLookupInProgress(boolean inProgress) {
-    lookupInProgress = inProgress;
-    for (JButton button : viewButtons) {
+  private void setRequestInProgress(boolean inProgress) {
+    requestInProgress = inProgress;
+    for (JButton button : rowButtons) {
       button.setEnabled(!inProgress);
     }
+  }
+
+  private void onRemoveStateChanged(PropertyChangeEvent event) {
+    if (!SwingUtilities.isEventDispatchThread()) {
+      SwingUtilities.invokeLater(() -> onRemoveStateChanged(event));
+      return;
+    }
+
+    RemoveFromWatchlistState state = (RemoveFromWatchlistState) event.getNewValue();
+    if (!state.isError()) {
+      showTickers(state.getWatchlistTickers());
+      if (state.getRemovedTicker().equals(displayedTicker)) {
+        clearResult();
+      }
+    }
+    setStatus(state.getMessage(), state.isError());
+  }
+
+  private void clearResult() {
+    displayedTicker = null;
+    tableModel.setRowCount(0);
+    chartPanel.setChart(null);
   }
 
   private void onStateChanged(PropertyChangeEvent event) {
@@ -160,42 +216,66 @@ public class ViewStockInfoView extends JPanel {
   }
 
   private void showWatchlist(ViewStockInfoState state) {
+    if (state.getWatchlistErrorMessage() == null) {
+      showTickers(state.getTickers());
+      return;
+    }
     watchlistRows.removeAll();
-    viewButtons.clear();
-    if (state.getWatchlistErrorMessage() != null) {
-      watchlistRows.add(new JLabel("Could not load watchlist."));
-      JButton retry = new JButton("Retry");
-      retry.addActionListener(event -> controller.loadWatchlist());
-      watchlistRows.add(retry);
-    } else if (state.getTickers().isEmpty()) {
+    rowButtons.clear();
+    watchlistRows.add(new JLabel("Could not load watchlist."));
+    JButton retry = new JButton("Retry");
+    retry.addActionListener(event -> controller.loadWatchlist());
+    watchlistRows.add(retry);
+    watchlistRows.revalidate();
+    watchlistRows.repaint();
+  }
+
+  private void showTickers(List<String> tickers) {
+    watchlistRows.removeAll();
+    rowButtons.clear();
+    if (tickers.isEmpty()) {
       watchlistRows.add(new JLabel("Your watchlist is empty."));
-    } else {
-      for (String ticker : state.getTickers()) {
-        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 3));
-        row.setAlignmentX(Component.LEFT_ALIGNMENT);
-        // The button goes first so every row's button lines up regardless of ticker length.
-        JButton viewButton = new JButton("View");
-        viewButton.getAccessibleContext().setAccessibleName("View " + ticker);
-        viewButton.addActionListener(event -> onLookup(ticker));
-        viewButton.setEnabled(!lookupInProgress);
-        viewButtons.add(viewButton);
-        row.add(viewButton);
-        row.add(new JLabel(ticker));
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
-        watchlistRows.add(row);
+    }
+    for (String ticker : tickers) {
+      // The ticker sits on the left; the buttons are pinned to the right edge so every row's
+      // buttons line up regardless of ticker length.
+      JPanel row = new JPanel(new BorderLayout(6, 0));
+      row.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 4));
+      row.setAlignmentX(Component.LEFT_ALIGNMENT);
+      row.add(new JLabel(ticker), BorderLayout.CENTER);
+      JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING, 4, 0));
+      buttons.add(createRowButton("View", ticker, () -> onLookup(ticker)));
+      if (removeController != null) {
+        buttons.add(createRowButton("Remove", ticker, () -> onRemove(ticker)));
       }
+      row.add(buttons, BorderLayout.EAST);
+      row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
+      watchlistRows.add(row);
     }
     watchlistRows.revalidate();
     watchlistRows.repaint();
   }
 
+  private JButton createRowButton(String label, String ticker, Runnable action) {
+    JButton button = new JButton(label);
+    // Compact buttons so the ticker and both buttons fit the watchlist's width without scrolling.
+    button.setMargin(new Insets(1, 6, 1, 6));
+    Font font = button.getFont();
+    button.setFont(font.deriveFont(font.getSize2D() - 1));
+    button.getAccessibleContext().setAccessibleName(label + " " + ticker);
+    button.addActionListener(event -> action.run());
+    button.setEnabled(!requestInProgress);
+    rowButtons.add(button);
+    return button;
+  }
+
   private void showResult(ViewStockInfoOutputData result, String errorMessage) {
-    tableModel.setRowCount(0);
+    clearResult();
     if (result == null) {
-      chartPanel.setChart(null);
       setStatus(errorMessage, true);
       return;
     }
+    displayedTicker = result.getTicker();
 
     List<DailyAggregate> days = result.getDailyAggregates();
     List<PricePoint> prices = result.getPriceHistory();
