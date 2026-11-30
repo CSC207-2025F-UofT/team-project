@@ -22,6 +22,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 import javax.swing.JFrame;
+import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
 import use_case.common.InternshipClassifier;
 import use_case.port.JobFetchResult;
@@ -125,8 +126,10 @@ public final class Main {
         new FileShortlistDataAccessObject(profilePath.resolveSibling("shortlist.json"));
     DesktopLinkOpener links = new DesktopLinkOpener();
 
+    JTabbedPane tabs;
+
     if (offline) {
-      window.add(
+      tabs =
           ProfileApplication.createTabs(
               source,
               profiles,
@@ -135,9 +138,9 @@ public final class Main {
               links,
               sourceLabel,
               shortlist,
-              shortlist));
+              shortlist);
     } else {
-      window.add(
+      tabs =
           ProfileApplication.createLiveTabs(
               source,
               profiles,
@@ -149,9 +152,13 @@ public final class Main {
                   .filter(key -> !key.isBlank())
                   .map(JoobleJobSearch::new),
               shortlist,
-              shortlist));
+              shortlist);
     }
 
+    ResumeApplication.addResumesTab(
+        tabs, profiles, profilePath.resolveSibling("resumes.json"));
+
+    window.add(tabs);
     window.addWindowListener(
         new WindowAdapter() {
           @Override
