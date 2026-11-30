@@ -16,7 +16,8 @@ import java.awt.*;
 
 public class CandleGameView extends JPanel implements ActionListener, CandleGameViewModelListener {
 
-    // TODO add home view model
+    // TODO add inspirational view modal
+    // TODO make JLabel inspirational quote
     private final HomeViewModel homeViewModel;
     private final CandleGameViewModel candleGameViewModel;
     private EvaluateGuessController evaluateGuessController;
@@ -34,6 +35,9 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
     private final JButton quitButton;
     private final JButton instructionsButton;
     private final JButton submitButton;
+
+    //TODO constructor takes inspirational quote as well
+    //TODO and declare it
 
     /**
      * Constructs the Candle Game View
@@ -82,6 +86,7 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
         submitButton.addActionListener(this);
         this.add(submitButton);
 
+        //TODO new Jlabel, add Bounds of the Jlabel, Jlabel stuff
         // Background
         background = new JLabel(new ImageIcon("src/images/CANDLE_GAME_BG.png"));
         background.setBounds(0, 0, 800, 600);
@@ -301,6 +306,7 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
         printPastGuesses(candleGameViewModel.getPastGuesses(), candleGameViewModel.getPastFeedback());
         updateGameCondition(candleGameViewModel.getGameCondition());
     }
+    //TODO add quote methods
 
     private void updateCandles(List<String> feedback) {
         for (int i = 0; i < feedback.size(); i++) {

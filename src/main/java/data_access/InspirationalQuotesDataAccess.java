@@ -2,6 +2,7 @@ package data_access;
 
 import java.io.IOException;
 
+import app.AppBuilder;
 import entities.InspirationalQuote;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -9,6 +10,10 @@ import org.json.JSONObject;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
+import use_case.inspirational_quote.InspirationalQuoteOutputData;
+import view.FontManager;
+
+import javax.swing.*;
 
 public class InspirationalQuotesDataAccess implements InspirationalQuoteDataAcessInterface{
 
@@ -48,8 +53,18 @@ public class InspirationalQuotesDataAccess implements InspirationalQuoteDataAces
             throw new RuntimeException(event);
         }
     }
-//TODO CATH ERRORS
+//TODO CATCH ERRORS
+
+public static void main(String[] args) {
+    InspirationalQuotesDataAccess quote = new InspirationalQuotesDataAccess();
+    InspirationalQuote ranquote = quote.getRandomQuote();
+    System.out.println(ranquote.getQuote());
+    System.out.println(ranquote.getAuthor());
+
 }
+
+}
+
 
 
 

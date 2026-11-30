@@ -16,7 +16,7 @@ public class InspirationalQuotePresenter implements InspirationalQuoteOutputBoun
     @Override
     public void prepareSuccessView(InspirationalQuoteOutputData inspirationalQuoteOutputData) {
         String quote = inspirationalQuoteViewModel.getQuote() +
-                " - " +
+                "  -" +
                 inspirationalQuoteOutputData.getAuthor();
         inspirationalQuoteViewModel.setQuote(inspirationalQuoteOutputData.getQuote());
         inspirationalQuoteViewModel.setAuthor(inspirationalQuoteOutputData.getAuthor());
