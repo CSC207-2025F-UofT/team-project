@@ -32,6 +32,10 @@ public class UserDatabase implements SignUpAccessInterface {
         return users.containsKey(username);
     }
 
+    public User getUser(String username) {
+        return users.get(username);
+    }
+
     @Override
     public void save(User user) {
         users.put(user.getUsername(), user);
@@ -60,6 +64,37 @@ public class UserDatabase implements SignUpAccessInterface {
 
         return json;
 
+    }
+
+    private User fromJson(JSONObject json){
+        return new User(
+            json.getString("id"),
+            json.getString("username"),
+            json.getString("password"),
+            json.getString("name"),
+            json.getString("zipCode"),
+            json.getString("countryCode")
+        );
+    }
+
+    private void load() {
+        if (!Files.exists(jsonFile)) {
+            return;
+        }
+
+        try {
+            String content = Files.readString(jsonFile);
+            JSONObject root = new JSONObject(content);
+
+            for (String username : root.keySet()) {
+                JSONObject json = root.getJSONObject(username);
+                User user = fromJson(json);
+
+                users.put(username, user);
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("Unable to load users", e);
+        }
     }
 
     private void writeToFile() {
