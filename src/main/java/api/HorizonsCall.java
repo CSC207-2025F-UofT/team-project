@@ -12,6 +12,9 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 public class HorizonsCall implements HorizonsCallBoundary {
+    private static final String API_URL = "https://ssd.jpl.nasa.gov/api/horizons.api";
+    private static final String VERSION = "signature/version";
+    private static final String RESULT = "result";
 
     @Override
     public String getBodySearch(String command) {
