@@ -109,54 +109,20 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         this.add(title);
         this.add(Box.createVerticalStrut(10));
-        this.add(sectionHeader("Username"));
-        this.add(noStretch(usernameForm));
-        this.add(noStretch(usernameButtons));
+        this.add(Sections.header("Username"));
+        this.add(Sections.noStretch(usernameForm));
+        this.add(Sections.noStretch(usernameButtons));
         this.add(Box.createVerticalStrut(10));
-        this.add(sectionHeader("Password"));
-        this.add(noStretch(passwordForm));
-        this.add(noStretch(passwordButtons));
+        this.add(Sections.header("Password"));
+        this.add(Sections.noStretch(passwordForm));
+        this.add(Sections.noStretch(passwordButtons));
         this.add(Box.createVerticalStrut(10));
-        this.add(sectionHeader("Delete Account"));
-        this.add(noStretch(deleteNotePanel));
-        this.add(noStretch(deleteForm));
-        this.add(noStretch(deleteButtons));
+        this.add(Sections.header("Delete Account"));
+        this.add(Sections.noStretch(deleteNotePanel));
+        this.add(Sections.noStretch(deleteForm));
+        this.add(Sections.noStretch(deleteButtons));
         this.add(Box.createVerticalStrut(10));
-        this.add(noStretch(backButton));
-    }
-
-    /**
-     * Makes a section heading: a bold label followed by a line across the screen.
-     * @param text the heading text
-     * @return the heading panel
-     */
-    private JPanel sectionHeader(String text) {
-        final JLabel label = new JLabel(text);
-        label.setFont(label.getFont().deriveFont(Font.BOLD));
-
-        final JPanel header = new JPanel(new GridBagLayout());
-        final GridBagConstraints labelConstraints = new GridBagConstraints();
-        labelConstraints.insets = new Insets(0, 0, 0, 8);
-        header.add(label, labelConstraints);
-
-        final GridBagConstraints lineConstraints = new GridBagConstraints();
-        lineConstraints.gridx = 1;
-        lineConstraints.weightx = 1;
-        lineConstraints.fill = GridBagConstraints.HORIZONTAL;
-        header.add(new JSeparator(), lineConstraints);
-
-        return noStretch(header);
-    }
-
-    /**
-     * Stops BoxLayout from stretching a panel taller than it needs to be,
-     * so the sections stay together at the top when the window is big.
-     * @param panel the panel
-     * @return the same panel
-     */
-    private JPanel noStretch(JPanel panel) {
-        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, panel.getPreferredSize().height));
-        return panel;
+        this.add(Sections.noStretch(backButton));
     }
 
     /** What happens when Back is clicked (connected in AppBuilder). */

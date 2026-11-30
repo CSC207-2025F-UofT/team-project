@@ -5,27 +5,41 @@ import interface_adapter.profile.ProfileViewModel;
 import interface_adapter.profile.ProfileViewModelListener;
 
 import javax.swing.*;
+import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.DefaultTreeModel;
 import java.awt.*;
+import java.util.List;
+import java.util.Map;
 
 /*
  * Adapted from the CSC207 ca-login example (LoggedInView):
  * https://github.com/annie-yts/ca-login
  * Changes: renamed to ProfileView; removed the change-password controls
  * (they move to the Account Settings screen); Log Out moved to the Home screen;
- * added a Back button to Home and an Account Settings button.
+ * added a Back button to Home and an Account Settings button; shows the passport stats and a country to dish tree,
+ * or an empty state when there are no stamps.
  */
 
 /**
- * The Profile screen, reached from the Home screen.
- * Stats and Export will be added here.
+ * The Profile screen, reached from the Home screen: the user's passport stats.
  */
 public class ProfileView extends JPanel implements ProfileViewModelListener {
 
     private final ProfileViewModel profileViewModel;
 
-    private final JLabel username = new JLabel();
-    private final JButton back = new JButton("Back");
+    private final JLabel username = new JLabel(" ");
+    private final JLabel countries = new JLabel(" ");
+    private final JPanel continents = column();
+    private final JPanel months = column();
+    private final JPanel topRated = column();
+    private final DefaultMutableTreeNode treeRoot = new DefaultMutableTreeNode("Countries");
+    private final JTree dishTree = new JTree(treeRoot);
+
+    private final JPanel statsPanel = column();
+    private final JPanel emptyPanel = new JPanel();
+
     private final JButton accountSettings = new JButton("Account Settings");
+    private final JButton back = new JButton("Back");
 
     public ProfileView(ProfileViewModel profileViewModel) {
         this.profileViewModel = profileViewModel;
@@ -33,19 +47,55 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
 
         final JLabel title = new JLabel("Profile");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 16f));
-        title.setAlignmentX(Component.CENTER_ALIGNMENT);
-        username.setAlignmentX(Component.CENTER_ALIGNMENT);
-        back.setAlignmentX(Component.CENTER_ALIGNMENT);
-        accountSettings.setAlignmentX(Component.CENTER_ALIGNMENT);
-        this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+        final JPanel titlePanel = column();
+        titlePanel.add(centred(title));
+        titlePanel.add(centred(username));
 
-        this.add(title);
-        this.add(Box.createVerticalStrut(5));
-        this.add(username);
-        this.add(Box.createVerticalStrut(15));
-        this.add(accountSettings);
-        this.add(Box.createVerticalStrut(5));
-        this.add(back);
+        // Stats: shown when the user has at least one stamp
+        countries.setFont(countries.getFont().deriveFont(Font.BOLD, 14f));
+        statsPanel.add(Sections.header("Countries"));
+        statsPanel.add(centred(countries));
+        statsPanel.add(Box.createVerticalStrut(8));
+        statsPanel.add(Sections.header("By continent"));
+        statsPanel.add(continents);
+        statsPanel.add(Box.createVerticalStrut(8));
+        statsPanel.add(Sections.header("Stamps per month"));
+        statsPanel.add(months);
+        statsPanel.add(Box.createVerticalStrut(8));
+        statsPanel.add(Sections.header("Top-rated countries"));
+        statsPanel.add(topRated);
+        statsPanel.add(Box.createVerticalStrut(8));
+        statsPanel.add(Sections.header("Dishes by country"));
+        dishTree.setRootVisible(false);
+        dishTree.setShowsRootHandles(true);
+        final JScrollPane treeScroll = new JScrollPane(dishTree);
+        treeScroll.setPreferredSize(new Dimension(320, 140));
+        final JPanel treePanel = new JPanel();
+        treePanel.add(treeScroll);
+        statsPanel.add(Sections.noStretch(treePanel));
+
+        // Empty state: shown when the user has no stamps yet
+        emptyPanel.add(new JLabel("No stamps yet. Stamp your first dish with Add Stamp on the Home screen!"));
+
+        final JPanel buttons = new JPanel();
+        buttons.add(accountSettings);
+        buttons.add(back);
+
+        final JPanel content = column();
+        content.add(Sections.noStretch(titlePanel));
+        content.add(Box.createVerticalStrut(10));
+        content.add(statsPanel);
+        content.add(Sections.noStretch(emptyPanel));
+        content.add(Box.createVerticalStrut(10));
+        content.add(Sections.noStretch(buttons));
+
+        final JScrollPane scroll = new JScrollPane(content);
+        scroll.setBorder(null);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        this.setLayout(new BorderLayout());
+        this.add(scroll, BorderLayout.CENTER);
+
+        showStats(false);
     }
 
     /** What happens when Back is clicked (connected in AppBuilder). */
@@ -64,14 +114,61 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
     @Override
     public void stateChanged() {
         final ProfileState state = profileViewModel.getState();
+        if (state.getError() != null) {
+            JOptionPane.showMessageDialog(this, state.getError());
+            state.setError(null);
+            return;
+        }
+
         username.setText("Username: " + state.getUsername());
+        countries.setText(state.getCountriesLine());
+        fillLines(continents, state.getContinentLines());
+        fillLines(months, state.getMonthLines());
+        fillLines(topRated, state.getTopRatedLines());
+        fillTree(state.getDishesByCountry());
+        showStats(state.hasStamps());
     }
 
-    /**
-     * A password change attempt occurred.
-     * Not used on this screen yet: change password will live on the Account Settings screen.
-     */
-    @Override
-    public void passwordChanged() {
+    private void showStats(boolean hasStamps) {
+        statsPanel.setVisible(hasStamps);
+        emptyPanel.setVisible(!hasStamps);
+        revalidate();
+        repaint();
+    }
+
+    /** Replaces the lines in a stats panel, one centred label per line. */
+    private static void fillLines(JPanel panel, List<String> lines) {
+        panel.removeAll();
+        for (String line : lines) {
+            panel.add(centred(new JLabel(line)));
+        }
+    }
+
+    /** Rebuilds the country to dish tree, with every country collapsed. */
+    private void fillTree(Map<String, List<String>> dishesByCountry) {
+        treeRoot.removeAllChildren();
+        for (Map.Entry<String, List<String>> entry : dishesByCountry.entrySet()) {
+            final DefaultMutableTreeNode country = new DefaultMutableTreeNode(
+                    entry.getKey() + " (" + entry.getValue().size() + ")");
+            for (String dish : entry.getValue()) {
+                country.add(new DefaultMutableTreeNode(dish));
+            }
+            treeRoot.add(country);
+        }
+        ((DefaultTreeModel) dishTree.getModel()).reload();
+    }
+
+    /** A panel that stacks its contents top to bottom. */
+    private static JPanel column() {
+        final JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        return panel;
+    }
+
+    /** Wraps a component so it sits in the middle of its row. */
+    private static JPanel centred(JComponent component) {
+        final JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 1));
+        row.add(component);
+        return Sections.noStretch(row);
     }
 }

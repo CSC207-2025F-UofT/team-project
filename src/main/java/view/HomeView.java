@@ -4,6 +4,7 @@ import interface_adapter.home.HomeState;
 import interface_adapter.home.HomeViewModel;
 import interface_adapter.home.HomeViewModelListener;
 import interface_adapter.logout.LogoutController;
+import interface_adapter.profile.ViewProfileController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -24,6 +25,7 @@ public class HomeView extends JPanel implements HomeViewModelListener {
     private final JButton logOut = new JButton("Log Out");
 
     private LogoutController logoutController;
+    private ViewProfileController viewProfileController;
 
     public HomeView(HomeViewModel homeViewModel) {
         this.homeViewModel = homeViewModel;
@@ -45,6 +47,7 @@ public class HomeView extends JPanel implements HomeViewModelListener {
 
         logOut.setAlignmentX(Component.CENTER_ALIGNMENT);
         logOut.addActionListener(evt -> logoutController.execute());
+        profile.addActionListener(evt -> viewProfileController.execute(homeViewModel.getState().getUsername()));
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         this.add(title);
@@ -60,6 +63,10 @@ public class HomeView extends JPanel implements HomeViewModelListener {
         this.logoutController = logoutController;
     }
 
+    public void setViewProfileController(ViewProfileController viewProfileController) {
+        this.viewProfileController = viewProfileController;
+    }
+
     /** What happens when Add Stamp is clicked (connected in AppBuilder). */
     public void setOnAddStamp(Runnable action) {
         addStamp.addActionListener(evt -> action.run());
@@ -73,11 +80,6 @@ public class HomeView extends JPanel implements HomeViewModelListener {
     /** What happens when Discover is clicked (connected in AppBuilder). */
     public void setOnDiscover(Runnable action) {
         discover.addActionListener(evt -> action.run());
-    }
-
-    /** What happens when Profile is clicked (connected in AppBuilder). */
-    public void setOnProfile(Runnable action) {
-        profile.addActionListener(evt -> action.run());
     }
 
     /**
