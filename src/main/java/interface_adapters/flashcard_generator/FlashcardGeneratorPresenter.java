@@ -21,7 +21,6 @@ public class FlashcardGeneratorPresenter implements FlashcardGeneratorOutputBoun
 
     public FlashcardGeneratorPresenter(FlashcardGeneratorViewModel viewModel, ViewManagerModel viewManagerModel, NavigationBarViewModel barViewModel, FlashcardStudyingViewModel studyingViewModel){
         this.viewModel = viewModel;
-        // ADD other flashcard screen as constructor here
         this.viewManagerModel = viewManagerModel;
         this.navigationBarViewModel = barViewModel;
         this.studyingViewModel = studyingViewModel;
@@ -41,7 +40,6 @@ public class FlashcardGeneratorPresenter implements FlashcardGeneratorOutputBoun
     FlashcardStudyingState studyingState = studyingViewModel.getState();
     studyingState.setDeckTitle(output.getTitle());
     studyingViewModel.notifyStateChanged();
-    //TODO: Set actual deck for studyingViewModel here
     //Switches the screen to Studying View and notifies it changed. Then notify current view change
         NavigationBarState barState = navigationBarViewModel.getState();
         barState.setCurrentViewName(ViewNames.STUDY_FLASHCARDS);
