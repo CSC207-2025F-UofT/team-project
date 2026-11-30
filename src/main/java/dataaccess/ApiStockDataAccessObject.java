@@ -17,9 +17,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import usecase.pricechange.PriceChangeStockDataAccessInterface;
 import usecase.addtowatchlist.AddToWatchlistStockDataAccessInterface;
 import usecase.addtowatchlist.StockSearchResult;
+import usecase.pricechange.PriceChangeStockDataAccessInterface;
 import usecase.setriskprofile.SetRiskProfileStockDataAccessInterface;
 
 /**

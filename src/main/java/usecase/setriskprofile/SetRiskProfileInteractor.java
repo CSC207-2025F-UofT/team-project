@@ -11,6 +11,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import usecase.shared.projection.SellProjector;
 
 /**
@@ -23,6 +24,7 @@ public class SetRiskProfileInteractor implements SetRiskProfileInputBoundary {
 
   private final SetRiskProfileStockDataAccessInterface stockDataAccessObject;
   private final SetRiskProfileSettingsDataAccessInterface settingsDataAccessObject;
+  private final SetRiskProfileWatchlistDataAccessInterface watchlistDataAccessObject;
   private final SetRiskProfileOutputBoundary presenter;
   private final SellProjector projector;
 
@@ -31,27 +33,44 @@ public class SetRiskProfileInteractor implements SetRiskProfileInputBoundary {
    *
    * @param stockDataAccessInterface Data access object for stock price history
    * @param settingsDataAccessInterface Data access object for persisting the user's settings
+   * @param watchlistDataAccessInterface Data access object for the stocks the user can choose from
    * @param outputBoundary The presenter
    * @param projector Projector algorithm used to estimate when to sell
    */
   public SetRiskProfileInteractor(
           SetRiskProfileStockDataAccessInterface stockDataAccessInterface,
           SetRiskProfileSettingsDataAccessInterface settingsDataAccessInterface,
+          SetRiskProfileWatchlistDataAccessInterface watchlistDataAccessInterface,
           SetRiskProfileOutputBoundary outputBoundary,
           SellProjector projector) {
     this.stockDataAccessObject = stockDataAccessInterface;
     this.settingsDataAccessObject = settingsDataAccessInterface;
+    this.watchlistDataAccessObject = watchlistDataAccessInterface;
     this.presenter = outputBoundary;
     this.projector = projector;
   }
 
   @Override
   public void execute(SetRiskProfileInputData inputData) {
+    String ticker = inputData.getTicker();
+    if (ticker == null || ticker.isBlank()) {
+      presenter.prepareFailView("Select a stock from your watchlist.");
+      return;
+    }
+    Stock stock = new Stock(ticker);
+    try {
+      if (!watchlistDataAccessObject.getWatchlistStocks().contains(stock)) {
+        presenter.prepareFailView(ticker + " is not in your watchlist.");
+        return;
+      }
+    } catch (IOException e) {
+      presenter.prepareFailView("Could not load your watchlist: " + e.getMessage());
+      return;
+    }
+
     SetRiskProfileOutputData outputData;
     RiskProfileSettings settings;
     try {
-      String ticker = inputData.getTicker();
-      Stock stock = new Stock(ticker);
       double amount = inputData.getAmount();
       if (amount <= 0) {
         throw new IllegalArgumentException("Amount must be positive");
@@ -95,6 +114,20 @@ public class SetRiskProfileInteractor implements SetRiskProfileInputBoundary {
       presenter.prepareFailView("Estimate complete, but your settings could not be saved: "
               + e.getMessage());
     }
+  }
+
+  @Override
+  public void loadWatchlist() {
+    List<String> tickers;
+    try {
+      tickers = watchlistDataAccessObject.getWatchlistStocks().stream()
+              .map(Stock::getTicker)
+              .collect(Collectors.toList());
+    } catch (IOException e) {
+      presenter.prepareWatchlistFailView("Could not load your watchlist: " + e.getMessage());
+      return;
+    }
+    presenter.prepareWatchlistView(tickers);
   }
 
   @Override
