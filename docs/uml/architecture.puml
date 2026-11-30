@@ -6,15 +6,15 @@ skinparam rectangle {
 }
 skinparam defaultTextAlignment left
 
-rectangle "**view**  //(Frameworks & Drivers)//\nViewManager\nLoginView, SignupView, AdminSignupView\nGalleryView\nManagePetView, PetForm\nSubmitApplicationView\nMyApplicationsView" as view #E2F4E2
+rectangle "**view**  //(Frameworks & Drivers)//\nViewManager, AccountBar\nLoginView, SignupView, AdminSignupView\nGalleryView, GalleryPhoto, ListingPhoto, PetDetailView\nCompatibilityPanel, PreferencesView\nManagePetView, PetForm\nSubmitApplicationView, MyApplicationsView\nReviewApplicationsView, UpdateApplicationView" as view #E2F4E2
 rectangle "**app**  //(Frameworks & Drivers)//\nMain\nAppBuilder" as app #E2F4E2
-rectangle "**data_access**  //(Frameworks & Drivers)//\nFileUserDataAccessObject\nFilePetDataAccessObject\nInMemoryPetDataAccess\nCatApiBreedDataAccess (TheCatAPI)\nFileApplicationDataAccessObject\nInMemoryApplicationDataAccessObject" as da #E2F4E2
+rectangle "**data_access**  //(Frameworks & Drivers)//\nFileUserDataAccessObject\nFilePetDataAccessObject, PetCatalog, StarterPetCatalog\nInMemoryPetDataAccess\nCatApiBreedDataAccess (TheCatAPI)\nFileAdopterPreferencesDataAccessObject\nFileMarkedPetsDataAccessObject\nFileApplicationDataAccessObject\nInMemoryApplicationDataAccessObject" as da #E2F4E2
 
-rectangle "**interface_adapter**  //(Interface Adapters)//\nViewManagerModel, ApplicationNavigator\nsignup, admin_signup, login\nbrowse_pets\nmanage_pet\nsubmit_application\ntrack_applications\n(controllers, presenters, view models)" as ia #DDEBFF
+rectangle "**interface_adapter**  //(Interface Adapters)//\nViewManagerModel, SwitchViewController, ApplicationNavigator\nsignup, admin_signup, login, logout\nbrowse_pets (filter specs), view_pet_details\ncheck_compatibility, save_preferences\nmanage_pet\nsubmit_application, track_applications\nreview_applications, update_application_status\n(controllers, presenters, view models)" as ia #DDEBFF
 
-rectangle "**use_case**  //(Application Business Rules)//\nsignup, admin_signup, login\nmanage_pet (including breed lookup)\nbrowse_pets (including filters)\ncheck_compatibility (rules)\nsubmit_application\ntrack_applications\n(boundaries, input/output data, interactors,\ndata access interfaces)" as uc #FDE2E2
+rectangle "**use_case**  //(Application Business Rules)//\nsignup, admin_signup, login, logout\nmanage_pet (including breed lookup)\nbrowse_pets (filters), view_pet_details\nmark_pet, list_marked_pets\ncheck_compatibility (rules), save_preferences\nsubmit_application, track_applications\nreview_applications, update_application_status\n(boundaries, input/output data, interactors,\ndata access interfaces)" as uc #FDE2E2
 
-rectangle "**entity**  //(Enterprise Business Rules)//\nUser, UserFactory, AdopterPreferences\nPet, Species, PetSex, PetStatus, Temperament\nApplication, ApplicationStatus" as ent #FFF4D6
+rectangle "**entity**  //(Enterprise Business Rules)//\nUser, UserFactory, AdopterPreferences\nPet, PetProfileDetails, Species, PetSex, PetStatus, Temperament\nApplication, ApplicationStatus" as ent #FFF4D6
 
 app -right-> view : creates
 app -left-> da : creates
@@ -23,13 +23,12 @@ ia -down-> uc : calls input boundaries,\nimplements output boundaries
 da -down-> uc : implements data access\ninterfaces
 uc -down-> ent : uses
 da -down-> ent : creates and saves
-ia -[#red,dashed]-> ent : BrowsePetsPresenter, BrowsePetsController,\nManagePetViewModel, LoginPresenter use entities
-view -[#red,dashed]-> ent : GalleryView uses Temperament
+ia -[#red,dashed]-> ent : browse_pets filter specs, LoginPresenter,\nManagePetViewModel, review_applications,\nupdate_application_status use entity enums
 
 note right of ia
   All arrows point inwards (towards entity).
-  The red arrows skip the use case layer:
-  fix them or explain them in the presentation.
+  The red arrow skips the use case layer:
+  fix it or explain it in the presentation.
 end note
 
 @enduml

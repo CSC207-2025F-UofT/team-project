@@ -315,11 +315,15 @@ The diagrams are drawn with PlantUML. The source files are in [`docs/uml`](docs/
 
 #### Use Case 7: Review Applications
 
-_Diagram to be added when this use case is merged into `main`._
+![Use Case 7: Review Applications](docs/uml/uc7-review-applications.png)
 
 #### Use Case 8: Update Application Status
 
-_Diagram to be added when this use case is merged into `main`._
+![Use Case 8: Update Application Status](docs/uml/uc8-update-application-status.png)
+
+#### Use Case 9: Log Out
+
+![Use Case 9: Log Out](docs/uml/uc9-log-out.png)
 
 ### Sequence Diagrams
 
@@ -357,11 +361,15 @@ _Diagram to be added when this use case is merged into `main`._
 
 #### Use Case 7: Review Applications
 
-_Diagram to be added when this use case is merged into `main`._
+![Use Case 7: Review Applications](docs/uml/seq-uc7-review-applications.png)
 
 #### Use Case 8: Update Application Status
 
-_Diagram to be added when this use case is merged into `main`._
+![Use Case 8: Update Application Status](docs/uml/seq-uc8-update-application-status.png)
+
+#### Use Case 9: Log Out
+
+![Use Case 9: Log Out](docs/uml/seq-uc9-log-out.png)
 
 ---
 
