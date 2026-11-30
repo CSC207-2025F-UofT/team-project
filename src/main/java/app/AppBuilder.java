@@ -6,7 +6,6 @@ import entities.UserFactory;
 import data_access.CountryMapping;
 import data_access.FileCountryListDataAccessObject;
 import data_access.FileUserDataAccessObject;
-import data_access.InMemoryPassportDataAccessObject;
 import data_access.TheMealDBClient;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_stamp.AddStampState;
@@ -71,7 +70,7 @@ import java.awt.*;
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
  * Changes: uses entities.UserFactory; LoggedIn view replaced by ProfileView;
- * users saved to data/users.json;
+ * users saved to data/users.json; stamps saved to data/passports;
  * Account Settings screen with change username, change password, and delete account;
  * opens on the Log In screen; margin around every screen; Home screen after log in.
  */
@@ -106,7 +105,6 @@ public class AppBuilder {
 
     private final CountryMapping countryMapping = new CountryMapping();
     private final ApiAccessBoundary mealDbClient = new TheMealDBClient(countryMapping);
-    private final StampDishDataAccessInterface passports = new InMemoryPassportDataAccessObject();
     private final AddStampViewModel addStampViewModel = new AddStampViewModel();
     private DiscoverDishesViewModel discoverDishesViewModel;
     private DiscoverDishesView discoverDishesView;
@@ -162,7 +160,7 @@ public class AppBuilder {
 
     public AppBuilder addStampView() {
         final CountryListDataAccessInterface countries = new FileCountryListDataAccessObject(countryMapping);
-        final AddStampView view = createStampView(addStampViewModel, mealDbClient, countries, passports);
+        final AddStampView view = createStampView(addStampViewModel, mealDbClient, countries, passportDataAccessObject);
         view.addBackToHomeButton(() -> switchTo(HomeViewModel.VIEW_NAME));
         cardPanel.add(view, AddStampViewModel.VIEW_NAME);
         return this;
@@ -182,7 +180,7 @@ public class AppBuilder {
             return;
         }
         if (!user.getUserId().equals(addStampViewModel.getState().getUserId())) {
-            final Passport passport = passports.getPassport(user.getUserId());
+            final Passport passport = passportDataAccessObject.getPassport(user.getUserId());
             final AddStampState state = new AddStampState();
             state.setUserId(user.getUserId());
             state.setCountries(countryMapping.getCountryNamesByCode());
