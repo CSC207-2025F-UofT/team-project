@@ -12,6 +12,7 @@ public class Main {
                     .addAddItemUseCase()
                     .addEditItemUseCase()
                     .addMarkItemUseCase()
+                    .addDeleteItemUseCase()
                     .build();
 
             application.setVisible(true);
