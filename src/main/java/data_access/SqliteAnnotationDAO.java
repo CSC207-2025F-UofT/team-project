@@ -2,6 +2,7 @@ package data_access;
 
 import database.DatabaseManager;
 import entity.Annotation;
+import entity.AnnotationPosition;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -10,42 +11,65 @@ import java.util.ArrayList;
 import java.util.List;
 import use_case.add_annotation.AddAnnotationDataAccessInterface;
 
-/**
- * Data access object for the SQLite database.
- */
-public final class SqliteAnnotationDAO implements AddAnnotationDataAccessInterface {
-  private final DatabaseManager db;
+/** Data access object for the SQLite database. */
+public final class SqliteAnnotationDAO
+  implements AddAnnotationDataAccessInterface {
+  /** Prepared statement index for the annotation ID. */
+  private static final int ID_COLUMN = 1;
+  /** Prepared statement index for the document ID. */
+  private static final int DOCUMENT_ID_COLUMN = 2;
+  /** Prepared statement index for the page number. */
+  private static final int PAGE_COLUMN = 3;
+  /** Prepared statement index for the x-coordinate. */
+  private static final int X_COLUMN = 4;
+  /** Prepared statement index for the y-coordinate. */
+  private static final int Y_COLUMN = 5;
+  /** Prepared statement index for the annotation width. */
+  private static final int WIDTH_COLUMN = 6;
+  /** Prepared statement index for the annotation height. */
+  private static final int HEIGHT_COLUMN = 7;
+  /** Prepared statement index for the LaTeX content. */
+  private static final int LATEX_COLUMN = 8;
+  /** Prepared statement index for the annotation kind. */
+  private static final int KIND_COLUMN = 9;
+  /** Prepared statement index for the referenced annotation. */
+  private static final int REFERS_TO_COLUMN = 10;
+
+  /** Database manager used by this adapter. */
+  private final DatabaseManager databaseManager;
 
   /**
-   * Creates an annotation data access object backed by the given database manager.
+  * Creates an annotation data access object backed by a database manager.
    *
-   * @param db the database manager
+  * @param manager the database manager
    */
-  public SqliteAnnotationDAO(DatabaseManager db) {
-    this.db = db;
+  public SqliteAnnotationDAO(final DatabaseManager manager) {
+    this.databaseManager = manager;
   }
 
   @Override
-  public void save(Annotation annotation) {
+  public void save(final Annotation annotation) {
     String sql =
         "INSERT INTO annotations "
-            + "(id, document_id, page, x, y, width, height, latex, kind, refers_to) "
+          + "(id, document_id, page, x, y, width, height, latex, kind, "
+          + "refers_to) "
             + "VALUES (?,?,?,?,?,?,?,?,?,?)";
-    try (Connection connection = db.connect();
+    try (Connection connection = databaseManager.connect();
         PreparedStatement statement = connection.prepareStatement(sql)) {
-      statement.setString(1, annotation.getId());
-      statement.setString(2, annotation.getDocumentId());
-      statement.setInt(3, annotation.getPage());
-      setNullableDouble(statement, 4, annotation.getX());
-      setNullableDouble(statement, 5, annotation.getY());
-      setNullableDouble(statement, 6, annotation.getWidth());
-      setNullableDouble(statement, 7, annotation.getHeight());
-      statement.setString(8, annotation.getLatex());
-      statement.setString(9, annotation.getKind());
-      statement.setString(10, annotation.getRefersTo());
+      statement.setString(ID_COLUMN, annotation.getId());
+      statement.setString(DOCUMENT_ID_COLUMN, annotation.getDocumentId());
+      statement.setInt(PAGE_COLUMN, annotation.getPage());
+      setNullableDouble(statement, X_COLUMN, annotation.getX());
+      setNullableDouble(statement, Y_COLUMN, annotation.getY());
+      setNullableDouble(statement, WIDTH_COLUMN, annotation.getWidth());
+      setNullableDouble(statement, HEIGHT_COLUMN, annotation.getHeight());
+      statement.setString(LATEX_COLUMN, annotation.getLatex());
+      statement.setString(KIND_COLUMN, annotation.getKind());
+      statement.setString(REFERS_TO_COLUMN, annotation.getRefersTo());
       statement.executeUpdate();
     } catch (SQLException exception) {
-      throw new RuntimeException("Failed to save annotation", exception);
+        throw new RuntimeException(
+          "Failed to save annotation", exception);
     }
   }
 
@@ -56,10 +80,11 @@ public final class SqliteAnnotationDAO implements AddAnnotationDataAccessInterfa
    * @param page the page number
    * @return the matching annotations
    */
-  public List<Annotation> findByDocumentAndPage(String documentId, int page) {
+  public List<Annotation> findByDocumentAndPage(
+      final String documentId, final int page) {
     String sql = "SELECT * FROM annotations WHERE document_id = ? AND page = ?";
     List<Annotation> annotations = new ArrayList<>();
-    try (Connection connection = db.connect();
+    try (Connection connection = databaseManager.connect();
         PreparedStatement statement = connection.prepareStatement(sql)) {
       statement.setString(1, documentId);
       statement.setInt(2, page);
@@ -70,10 +95,11 @@ public final class SqliteAnnotationDAO implements AddAnnotationDataAccessInterfa
                   rows.getString("id"),
                   rows.getString("document_id"),
                   rows.getInt("page"),
-                  getNullableDouble(rows, "x"),
-                  getNullableDouble(rows, "y"),
-                  getNullableDouble(rows, "width"),
-                  getNullableDouble(rows, "height"),
+                  new AnnotationPosition(
+                      getNullableDouble(rows, "x"),
+                      getNullableDouble(rows, "y"),
+                      getNullableDouble(rows, "width"),
+                      getNullableDouble(rows, "height")),
                   rows.getString("latex"),
                   rows.getString("kind"),
                   rows.getString("refers_to")));
@@ -85,7 +111,8 @@ public final class SqliteAnnotationDAO implements AddAnnotationDataAccessInterfa
     return annotations;
   }
 
-  private static void setNullableDouble(PreparedStatement statement, int index, Double value)
+  private static void setNullableDouble(
+      final PreparedStatement statement, final int index, final Double value)
       throws SQLException {
     if (value == null) {
       statement.setNull(index, java.sql.Types.REAL);
@@ -94,7 +121,8 @@ public final class SqliteAnnotationDAO implements AddAnnotationDataAccessInterfa
     }
   }
 
-  private static Double getNullableDouble(ResultSet rows, String column) throws SQLException {
+  private static Double getNullableDouble(
+      final ResultSet rows, final String column) throws SQLException {
     double value = rows.getDouble(column);
     return rows.wasNull() ? null : value;
   }
