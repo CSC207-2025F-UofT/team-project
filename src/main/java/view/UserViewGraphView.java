@@ -103,8 +103,6 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
                 new ActionListener() {
                     public void actionPerformed(ActionEvent e) {
                         testLabel.setText("Return to home view");
-
-                        // remove graphFrame
                     }
                 }
         );
@@ -164,7 +162,14 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
         }
     }
 
-    public void actionPerformed(ActionEvent evt){};
+    public void actionPerformed(ActionEvent evt){
+        if (evt.getSource().equals(returnButton)) {
+            graphFrame.setVisible(false);
+
+            this.viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
+            this.viewManagerModel.notifyViewChanged();
+        }
+    };
 
     public void setController(ViewGraphController viewGraphController) {
         this.viewGraphController = viewGraphController;
