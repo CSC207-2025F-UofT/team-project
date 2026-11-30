@@ -1,9 +1,12 @@
 package app;
 
 import audio.WavPlayer;
+import data_access.PlaylistFileStore;
+import use_case.music.PlaylistStorage;
 import view.MusicPanel;
 
 import java.net.URL;
+import java.nio.file.Path;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
@@ -32,7 +35,10 @@ public class MusicDemo {
       frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
       // 曲目名称用于显示，audio 指向内置 WAV，true 表示它来自应用资源。
       MusicTrack builtInTrack = new MusicTrack("demo.wav", audio, true);
-      frame.add(new MusicPanel(new WavPlayer(clip), builtInTrack));
+      // 使用用户目录保存歌单，让应用重新启动后可以读取同一个文件。
+      Path playlistFile = Path.of(System.getProperty("user.home"), ".lofi-playlist.txt");
+      PlaylistStorage storage = new PlaylistFileStore(playlistFile);
+      frame.add(new MusicPanel(new WavPlayer(clip), builtInTrack, storage));
       frame.setSize(440, 320);
       frame.setLocationRelativeTo(null);
       frame.setVisible(true);

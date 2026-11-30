@@ -25,8 +25,12 @@ public class MusicTrack {
     return builtIn;
   }
 
+  // JList 会使用 toString() 显示曲目。根据来源给曲名加上对应标注。
   @Override
   public String toString() {
-    return name;
+    if (isBuiltIn()) {
+      return name + " (Built-in Music)";
+    }
+    return name + " (Imported Music)";
   }
 }
