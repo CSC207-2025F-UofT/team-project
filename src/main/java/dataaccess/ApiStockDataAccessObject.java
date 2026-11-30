@@ -27,9 +27,7 @@ import usecase.setriskprofile.SetRiskProfileStockDataAccessInterface;
  * API.
  */
 public class ApiStockDataAccessObject implements SetRiskProfileStockDataAccessInterface,
-        PriceChangeStockDataAccessInterface {
-  // TODO: After we add data access interfaces to our use cases, make this class implement them.
-        AddToWatchlistStockDataAccessInterface {
+        PriceChangeStockDataAccessInterface, AddToWatchlistStockDataAccessInterface {
   private static final int SEARCH_RESULT_LIMIT = 20;
 
   private final PolygonRestClient client;
