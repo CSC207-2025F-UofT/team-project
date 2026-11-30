@@ -14,17 +14,17 @@ public class WelcomeController {
     }
 
     /**
-     * Executes the Welcome menu.
-     * @param username the username of the user logging in
+     * Starts the game.
+     * @param username the username of the player pressing play.
      */
-//    public void execute(String username) {
-//        final WelcomeInputData welcomeInputData = new WelcomeInputData(username);
-//
-//        welcomeUseCaseInteractor.execute(welcomeInputData);
-
-    public void startGame(String username){}
-    public void switchToStatsView(){
-
+    public void startGame(String username){
+        welcomeUseCaseInteractor.startGame(new WelcomeInputData(username));
     }
-//
+
+    /**
+     * Switches to the stats view.
+     */
+    public void switchToStatsView(){
+        welcomeUseCaseInteractor.switchToStatsView();
+    }
 }
