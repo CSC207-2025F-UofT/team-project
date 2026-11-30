@@ -19,7 +19,6 @@ public class Review {
         this.dateWatched = dateWatched;
     }
 
-    /** Date the movie was watched, or null if not recorded. */
     public LocalDate getDateWatched() {
         return dateWatched;
     }

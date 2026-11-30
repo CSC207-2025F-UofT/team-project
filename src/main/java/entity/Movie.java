@@ -27,7 +27,6 @@ public class Movie {
         this.runtimeMinutes = runtimeMinutes;
     }
 
-    /** Runtime in minutes, or 0 if unknown. */
     public int getRuntimeMinutes() {
         return runtimeMinutes;
     }
