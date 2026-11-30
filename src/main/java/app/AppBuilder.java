@@ -52,9 +52,9 @@ public class AppBuilder {
     }
 
     /** Create the routine list and its embedded creation overlay. */
-    public AppBuilder addRoutineListView() {
+    public AppBuilder addRoutineAccessView() {
         if (routineAccessView != null) {
-            throw new IllegalStateException("Routine list view already added.");
+            throw new IllegalStateException("Routine access view already added.");
         }
         routineCreationViewModel = new RoutineCreationViewModel();
         routineAccessView = new RoutineAccessView(masterViewManager, routineCreationViewModel);
@@ -62,7 +62,7 @@ public class AppBuilder {
         return this;
     }
 
-    /** Create the editor with the same ViewModel that the presenter will update. */
+    /** Create the editor with the same ViewModel that the routine creation presenter will update. */
     public AppBuilder addRoutineAddExerciseView() {
 
         routineAddExerciseViewModel =

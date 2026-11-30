@@ -23,7 +23,7 @@ public class Main {
             );
 
             JFrame application = new AppBuilder()
-                    .addRoutineListView()
+                    .addRoutineAccessView()
                     .addRoutineAddExerciseView()
                     .addRoutineCreationUseCase()
                     .build();
