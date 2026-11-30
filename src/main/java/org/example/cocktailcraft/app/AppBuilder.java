@@ -3,6 +3,7 @@ package org.example.cocktailcraft.app;
 import org.example.cocktailcraft.data_access.CocktailJsonReader;
 import org.example.cocktailcraft.data_access.RecipeTranslations;
 import org.example.cocktailcraft.data_access.InMemoryUserDataAccessObject;
+import org.example.cocktailcraft.data_access.InMemorySessionDataAccessObject;
 import org.example.cocktailcraft.data_access.SearchCocktailDataAccessObject;
 import org.example.cocktailcraft.entity.Cocktail;
 import org.example.cocktailcraft.entity.User;
@@ -41,6 +42,22 @@ import org.example.cocktailcraft.use_case.customize.CustomizeInteractor;
 import org.example.cocktailcraft.view.customize.CustomizeView;
 import org.example.cocktailcraft.interface_adapter.customize.CustomizeState;
 
+import org.example.cocktailcraft.interface_adapter.signup.SignupController;
+import org.example.cocktailcraft.interface_adapter.signup.SignupPresenter;
+import org.example.cocktailcraft.interface_adapter.signup.SignupViewModel;
+import org.example.cocktailcraft.use_case.signup.SignupInputBoundary;
+import org.example.cocktailcraft.use_case.signup.SignupInteractor;
+import org.example.cocktailcraft.use_case.signup.SignupOutputBoundary;
+import org.example.cocktailcraft.view.signup.SignupView;
+import org.example.cocktailcraft.interface_adapter.login.LoginController;
+import org.example.cocktailcraft.interface_adapter.login.LoginPresenter;
+import org.example.cocktailcraft.interface_adapter.login.LoginViewModel;
+import org.example.cocktailcraft.use_case.login.LoginInputBoundary;
+import org.example.cocktailcraft.use_case.login.LoginInteractor;
+import org.example.cocktailcraft.use_case.login.LoginOutputBoundary;
+import org.example.cocktailcraft.view.login.LoginView;
+import org.example.cocktailcraft.use_case.customize.CustomizeDataAccessInterface;
+
 import java.util.List;
 import java.nio.file.Path;
 import java.util.function.Supplier;
@@ -54,7 +71,9 @@ public class AppBuilder {
     private final I18n i18n;
     private final CocktailJsonReader catalogReader;
 
-    private User user;
+    private final InMemoryUserDataAccessObject userDataAccessObject;
+    private final InMemorySessionDataAccessObject sessionDataAccessObject;
+
     private SearchViewModel searchViewModel;
     private SearchView searchView;
     private MainPageView mainPageView;
@@ -68,14 +87,29 @@ public class AppBuilder {
     private CustomizeViewModel customizeViewModel;
     private CustomizeView customizeView;
 
+    private SignupViewModel signupViewModel;
+    private SignupView signupView;
+
+    private LoginViewModel loginViewModel;
+    private LoginView loginView;
+
     public AppBuilder() {
         this(Language.ENGLISH);
     }
 
     public AppBuilder(Language language) {
         i18n = new I18n(language);
-        RecipeTranslations translations = new RecipeTranslations(language.getLocale().getLanguage());
+
+        RecipeTranslations translations =
+                new RecipeTranslations(language.getLocale().getLanguage());
+
         catalogReader = new CocktailJsonReader(translations::translate);
+
+        userDataAccessObject =
+                new InMemoryUserDataAccessObject(catalogReader);
+
+        sessionDataAccessObject =
+                new InMemorySessionDataAccessObject();
     }
 
     public AppBuilder addSearchView() {
@@ -125,17 +159,65 @@ public class AppBuilder {
         favouriteViewModel = new FavouriteViewModel();
         favouriteView = new FavouriteView(favouriteViewModel);
 
-        final FavouriteDataAccessInterface FavouriteDataAccessObject =
-                new InMemoryUserDataAccessObject(catalogReader);
+        final FavouriteDataAccessInterface favouriteDataAccess =
+                userDataAccessObject;
 
-        final FavouriteOutputBoundary FavouriteOutputBoundary =
+        final FavouriteOutputBoundary favouriteOutputBoundary =
                 new FavouritePresenter(favouriteViewModel);
 
-        final FavouriteInputBoundary FavouriteInteractor =
-                new FavouriteInteractor(FavouriteDataAccessObject, FavouriteOutputBoundary);
+        final FavouriteInputBoundary favouriteInteractor =
+                new FavouriteInteractor(
+                        favouriteDataAccess,
+                        favouriteOutputBoundary
+                );
 
-        favouriteController = new FavouriteController(FavouriteInteractor);
+        favouriteController =
+                new FavouriteController(favouriteInteractor);
+
         favouriteView.setFavouriteController(favouriteController);
+
+        return this;
+    }
+
+    public AppBuilder addSignupUseCase() {
+        signupViewModel = new SignupViewModel();
+        signupView = new SignupView(signupViewModel, i18n);
+
+        final SignupOutputBoundary signupOutputBoundary =
+                new SignupPresenter(signupViewModel);
+
+        final SignupInputBoundary signupInteractor =
+                new SignupInteractor(
+                        userDataAccessObject,
+                        signupOutputBoundary
+                );
+
+        final SignupController signupController =
+                new SignupController(signupInteractor);
+
+        signupView.setSignupController(signupController);
+
+        return this;
+    }
+
+    public AppBuilder addLoginUseCase() {
+        loginViewModel = new LoginViewModel();
+        loginView = new LoginView(loginViewModel, i18n);
+
+        final LoginOutputBoundary loginOutputBoundary =
+                new LoginPresenter(loginViewModel);
+
+        final LoginInputBoundary loginInteractor =
+                new LoginInteractor(
+                        userDataAccessObject,
+                        loginOutputBoundary,
+                        sessionDataAccessObject
+                );
+
+        final LoginController loginController =
+                new LoginController(loginInteractor);
+
+        loginView.setLoginController(loginController);
 
         return this;
     }
@@ -146,19 +228,33 @@ public class AppBuilder {
                 clickController,
                 clickView,
                 searchViewModel,
-                user,
+                null,
                 favouriteView,
                 i18n);
         return this;
     }
 
-    public AppBuilder addCustomizeUseCase(Supplier<String> currentUserId) {
-        customizeViewModel = new CustomizeViewModel();
 
+    public AppBuilder addCustomizeUseCase() {
+        return addCustomizeUseCase(
+                sessionDataAccessObject::getCurrentUserId
+        );
+    }
+
+    public AppBuilder addCustomizeUseCase(Supplier<String> currentUserId) {
         final FileCustomRecipeDataAccessObject dataAccess =
                 new FileCustomRecipeDataAccessObject(
                         Path.of("data", "custom-recipes.json")
                 );
+
+        return addCustomizeUseCase(currentUserId, dataAccess);
+    }
+
+    public AppBuilder addCustomizeUseCase(
+            Supplier<String> currentUserId,
+            CustomizeDataAccessInterface dataAccess) {
+
+        customizeViewModel = new CustomizeViewModel();
 
         final CustomizePresenter presenter =
                 new CustomizePresenter(customizeViewModel);
@@ -179,6 +275,16 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addCustomizeUseCase(
+            CustomizeDataAccessInterface dataAccess) {
+
+        return addCustomizeUseCase(
+                sessionDataAccessObject::getCurrentUserId,
+                dataAccess
+        );
+    }
+
+
     public JFrame build() {
         final JFrame frame = new JFrame("CocktailCraft");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -186,8 +292,50 @@ public class AppBuilder {
         final CardLayout cardLayout = new CardLayout();
         final JPanel pages = new JPanel(cardLayout);
 
+        if ((loginView == null) != (signupView == null)) {
+            throw new IllegalStateException(
+                    "Signup and Login must be configured together."
+            );
+        }
+
+        final boolean authenticationEnabled =
+                loginView != null && signupView != null;
+
+        if (authenticationEnabled) {
+            pages.add(loginView, "login");
+            pages.add(signupView, "signup");
+        }
+
         pages.add(mainPageView, "home");
         pages.add(customizeView, "customize");
+
+        if (authenticationEnabled) {
+            loginView.setSignupAction(() ->
+                    cardLayout.show(pages, "signup"));
+
+            signupView.setLoginAction(() ->
+                    cardLayout.show(pages, "login"));
+
+            signupView.setSignupSuccessAction(() ->
+                    cardLayout.show(pages, "login"));
+
+            loginView.setLoginSuccessAction(() -> {
+                final String currentUserId =
+                        sessionDataAccessObject.getCurrentUserId();
+
+                final User currentUser =
+                        userDataAccessObject.get(currentUserId);
+
+                if (currentUser == null) {
+                    throw new IllegalStateException(
+                            "Logged-in user could not be found."
+                    );
+                }
+
+                mainPageView.setCurrentUser(currentUser);
+                cardLayout.show(pages, "home");
+            });
+        }
 
         mainPageView.setCustomizeAction(cocktail -> {
             CustomizeState state = new CustomizeState();
@@ -214,7 +362,12 @@ public class AppBuilder {
         content.add(pages, BorderLayout.CENTER);
         content.add(new JLabel(i18n.text("language.current", i18n.getLanguage())), BorderLayout.SOUTH);
         frame.setContentPane(content);
-        cardLayout.show(pages, "home");
+
+        if (authenticationEnabled) {
+            cardLayout.show(pages, "login");
+        } else {
+            cardLayout.show(pages, "home");
+        }
 
         return frame;
     }

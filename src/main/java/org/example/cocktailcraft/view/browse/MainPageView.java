@@ -27,6 +27,8 @@ public class MainPageView extends JPanel {
     private List<Cocktail> displayedCocktails;
     private Cocktail selectedCocktail;
     private final JButton customizeButton;
+    private User currentUser;
+    private final FavouriteView favouriteView;
 
     public MainPageView(SearchView search, List<Cocktail> cocktails,
                         ClickController clickController, ClickView clickView, SearchViewModel searchViewModel,
@@ -39,6 +41,8 @@ public class MainPageView extends JPanel {
                         ClickController clickController, ClickView clickView, SearchViewModel searchViewModel,
                         User user, FavouriteView favouriteView, I18n i18n) {
         super(new BorderLayout(12, 12));
+        this.currentUser = user;
+        this.favouriteView = favouriteView;
         customizeButton = new JButton(i18n.text("customize"));
         displayedCocktails = List.copyOf(cocktails);
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
@@ -69,7 +73,7 @@ public class MainPageView extends JPanel {
                     selectedCocktail = null;
                     customizeButton.setEnabled(false);
                     if (favouriteView != null) {
-                        favouriteView.setCurrentCocktail(user, null);
+                        favouriteView.setCurrentCocktail(currentUser, null);
                     }
                     return;
                 }
@@ -77,7 +81,8 @@ public class MainPageView extends JPanel {
                 selectedCocktail = displayedCocktails.get(index);
                 customizeButton.setEnabled(true);
                 if (favouriteView != null) {
-                    favouriteView.setCurrentCocktail(user, selectedCocktail.getId());
+                    favouriteView.setCurrentCocktail(
+                            currentUser, selectedCocktail.getId());
                 }
                 clickController.execute(selectedCocktail.getId());
             }
@@ -123,6 +128,17 @@ public class MainPageView extends JPanel {
         );
 
         add(splitPane, BorderLayout.CENTER);
+    }
+
+    public void setCurrentUser(User user) {
+        this.currentUser = user;
+
+        if (favouriteView != null) {
+            final String cocktailId = selectedCocktail == null
+                    ? null : selectedCocktail.getId();
+
+            favouriteView.setCurrentCocktail(user, cocktailId);
+        }
     }
 
     public void setCustomizeAction(Consumer<Cocktail> action) {
