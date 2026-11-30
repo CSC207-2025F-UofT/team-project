@@ -3,17 +3,21 @@ package view;
 import app.SignUpApp;
 import entity.Transaction;
 import entity.TransactionType;
+import frameworks_and_drivers.currency.CurrencyListDataAccess;
+import frameworks_and_drivers.currency.CurrencySymbolDataAccess;
 import frameworks_and_drivers.currency.GetIDDataAccess;
 import frameworks_and_drivers.currency.ViewCurrencyDataAccess;
 import interface_adapter.change_currency.*;
 import interface_adapter.transactions.TransactionDashboardController;
 import interface_adapter.transactions.TransactionDashboardViewModel;
+import org.json.JSONArray;
+import use_case.change_currency.CurrencyListInteractor;
+import use_case.change_currency.CurrencySymbolInteractor;
 import use_case.change_currency.GetIDInteractor;
 import use_case.change_currency.ViewCurrencyInteractor;
 import app.LoginApp;
 import app.MultiUserManager;
 import interface_adapter.login.LoginViewModel;
-
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
@@ -21,135 +25,321 @@ import java.awt.*;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 
 /** Swing-only presentation. It renders View Model state and forwards user actions to the Controller. */
 public final class FinanceTrackerView extends JFrame {
-    private final TransactionDashboardController controller;
-    private final TransactionDashboardViewModel viewModel;
-    private final JComboBox<String> users = new JComboBox<>();
-    private final DefaultListModel<Transaction> incomeRows = new DefaultListModel<>();
-    private final DefaultListModel<Transaction> expenseRows = new DefaultListModel<>();
-    private final JList<Transaction> incomeList = new JList<>(incomeRows);
-    private final JList<Transaction> expenseList = new JList<>(expenseRows);
-    private final JLabel incomeTotal = new JLabel();
-    private final JLabel expenseTotal = new JLabel();
-    private final JLabel balance = new JLabel();
-    private boolean updatingUsers;
-    private final  MultiUserManager manager;
+  private final TransactionDashboardController controller;
+  private final TransactionDashboardViewModel viewModel;
+  private final JComboBox<String> users = new JComboBox<>();
+  private final DefaultListModel<Transaction> incomeRows = new DefaultListModel<>();
+  private final DefaultListModel<Transaction> expenseRows = new DefaultListModel<>();
+  private final JList<Transaction> incomeList = new JList<>(incomeRows);
+  private final JList<Transaction> expenseList = new JList<>(expenseRows);
+  private final JLabel incomeTotal = new JLabel();
+  private final JLabel expenseTotal = new JLabel();
+  private final JLabel balance = new JLabel();
+  private boolean updatingUsers;
+  private final MultiUserManager manager;
 
-    public FinanceTrackerView(TransactionDashboardController controller,
-                              TransactionDashboardViewModel viewModel,MultiUserManager manager) {
-        this.controller = controller;
-        this.viewModel = viewModel;
-        buildWindow();
+  public FinanceTrackerView(TransactionDashboardController controller,
+                            TransactionDashboardViewModel viewModel, MultiUserManager manager) {
+    this.controller = controller;
+    this.viewModel = viewModel;
+    buildWindow();
+    controller.loadUsers();
+    refresh();
+    if (viewModel.isError()) showMessage();
+    if (users.getItemCount() > 0) {
+      users.setSelectedIndex(0);
+      loadSelectedUser();
+    }
+    setVisible(true);
+    this.manager = manager;
+  }
+
+  private void buildWindow() {
+    setTitle("Finance Tracker");
+    setSize(1200, 700);
+    setLocationRelativeTo(null);
+    setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+
+    JPanel root = new JPanel(new BorderLayout(18, 18));
+    root.setBorder(new EmptyBorder(24, 28, 24, 28));
+    root.setBackground(new Color(245, 247, 250));
+
+    JLabel heading = new JLabel("Finance Tracker");
+    heading.setFont(new Font("SansSerif", Font.BOLD, 28));
+    JLabel subtitle = new JLabel("Your financial overview");
+    subtitle.setForeground(new Color(100, 110, 125));
+
+    JPanel top = new JPanel(new BorderLayout());
+    top.setOpaque(false);
+    JPanel titles = new JPanel();
+    titles.setOpaque(false);
+    titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
+    titles.add(heading);
+    titles.add(subtitle);
+
+    JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
+    actions.setOpaque(false);
+    users.addActionListener(event -> {
+      if (!updatingUsers) loadSelectedUser();
+    });
+    actions.add(new JLabel("Account:"));
+    actions.add(users);
+    JButton add = new JButton("Add Transaction");
+    add.addActionListener(event -> {
+      try {
+        showAddDialog();
+      } catch (IOException e) {
+        throw new RuntimeException(e);
+      }
+    });
+    actions.add(add);
+    // addPlaceholderButton(actions, "Login");
+    // addPlaceholderButton(actions, "Sign Up");
+    // addPlaceholderButton(actions, "Change Currency");
+
+    JButton changeCurrency = new JButton("Change Currency");
+    changeCurrency.addActionListener(event -> {
+      try {
+        showCurrencyDialog();
+      } catch (IOException e) {
+        throw new RuntimeException(e);
+      }
+    });
+    actions.add(changeCurrency);
+
+    JButton login = new JButton("Login");
+    login.addActionListener(e -> {
+      LoginViewModel model = LoginApp.open();
+      if (model.isSuccessful()) {
+        manager.login(model.getId());
         controller.loadUsers();
         refresh();
-        if (viewModel.isError()) showMessage();
-        if (users.getItemCount() > 0) {
-            users.setSelectedIndex(0);
-            loadSelectedUser();
-        }
-        setVisible(true);
-        this.manager = manager;
-    }
+      }
+    });
+    actions.add(login);
+    JButton signUp = new JButton("Sign Up");
+    signUp.addActionListener(event -> SignUpApp.open());
+    actions.add(signUp);
 
-    private void buildWindow() {
-        setTitle("Finance Tracker");
-        setSize(1200, 700);
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+    // addPlaceholderButton(actions, "Change Currency");
 
-        JPanel root = new JPanel(new BorderLayout(18, 18));
-        root.setBorder(new EmptyBorder(24, 28, 24, 28));
-        root.setBackground(new Color(245, 247, 250));
+    addPlaceholderButton(actions, "Upload Receipt");
+    top.add(titles, BorderLayout.WEST);
+    top.add(actions, BorderLayout.EAST);
+    root.add(top, BorderLayout.NORTH);
 
-        JLabel heading = new JLabel("Finance Tracker");
-        heading.setFont(new Font("SansSerif", Font.BOLD, 28));
-        JLabel subtitle = new JLabel("Your financial overview");
-        subtitle.setForeground(new Color(100, 110, 125));
+    incomeList.setCellRenderer(transactionRenderer());
+    expenseList.setCellRenderer(transactionRenderer());
+    JPanel lists = new JPanel(new GridLayout(1, 2, 18, 0));
+    lists.setOpaque(false);
+    lists.add(transactionPanel("Income", incomeList, TransactionType.INCOME));
+    lists.add(transactionPanel("Expenses", expenseList, TransactionType.EXPENSE));
+    root.add(lists, BorderLayout.CENTER);
 
-        JPanel top = new JPanel(new BorderLayout());
-        top.setOpaque(false);
-        JPanel titles = new JPanel();
-        titles.setOpaque(false);
-        titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
-        titles.add(heading);
-        titles.add(subtitle);
-
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
-        actions.setOpaque(false);
-        users.addActionListener(event -> {
-            if (!updatingUsers) loadSelectedUser();
-        });
-        actions.add(new JLabel("Account:"));
-        actions.add(users);
-        JButton add = new JButton("Add Transaction");
-        add.addActionListener(event -> showAddDialog());
-        actions.add(add);
-        addPlaceholderButton(actions, "Login");
-        addPlaceholderButton(actions, "Sign Up");
-
-        // addPlaceholderButton(actions, "Change Currency");
-
-        JButton changeCurrency = new JButton("Change Currency");
-        changeCurrency.addActionListener(event -> {
-          try {
-            showCurrencyDialog();
-          } catch (IOException e) {
-            throw new RuntimeException(e);
-          }
-        });
-        actions.add(changeCurrency);
-
-        JButton login = new JButton("Login");
-        login.addActionListener(e -> {
-            LoginViewModel model = LoginApp.open();
-            if (model.isSuccessful()) {
-                manager.login(model.getId());
-                controller.loadUsers();
-                refresh();}
-        });
-        actions.add(login);
-        JButton signUp = new JButton("Sign Up");
-        signUp.addActionListener(event -> SignUpApp.open());
-        actions.add(signUp);
-        addPlaceholderButton(actions, "Change Currency");
-        addPlaceholderButton(actions, "Upload Receipt");
-        top.add(titles, BorderLayout.WEST);
-        top.add(actions, BorderLayout.EAST);
-        root.add(top, BorderLayout.NORTH);
-
-        incomeList.setCellRenderer(transactionRenderer());
-        expenseList.setCellRenderer(transactionRenderer());
-        JPanel lists = new JPanel(new GridLayout(1, 2, 18, 0));
-        lists.setOpaque(false);
-        lists.add(transactionPanel("Income", incomeList, TransactionType.INCOME));
-        lists.add(transactionPanel("Expenses", expenseList, TransactionType.EXPENSE));
-        root.add(lists, BorderLayout.CENTER);
-
-        JPanel totals = new JPanel(new GridLayout(1, 3, 18, 0));
-        totals.setBackground(Color.WHITE);
-        totals.setBorder(new LineBorder(new Color(220, 226, 234), 1, true));
-        styleTotal(incomeTotal, new Color(30, 140, 85));
-        styleTotal(expenseTotal, new Color(190, 65, 65));
-        styleTotal(balance, new Color(35, 48, 65));
-        totals.add(incomeTotal);
-        totals.add(expenseTotal);
-        totals.add(balance);
-        root.add(totals, BorderLayout.SOUTH);
-        setContentPane(root);
-    }
+    JPanel totals = new JPanel(new GridLayout(1, 3, 18, 0));
+    totals.setBackground(Color.WHITE);
+    totals.setBorder(new LineBorder(new Color(220, 226, 234), 1, true));
+    styleTotal(incomeTotal, new Color(30, 140, 85));
+    styleTotal(expenseTotal, new Color(190, 65, 65));
+    styleTotal(balance, new Color(35, 48, 65));
+    totals.add(incomeTotal);
+    totals.add(expenseTotal);
+    totals.add(balance);
+    root.add(totals, BorderLayout.SOUTH);
+    setContentPane(root);
+  }
 
   private void showCurrencyDialog() throws IOException {
+    String defaultCurrency = this.getDefaultCurrency();
+    JComboBox<String> currencies = new JComboBox<>(this.getCurrencyList());
+    currencies.setSelectedItem(defaultCurrency);
+
+    JOptionPane.showMessageDialog(this,
+        new Object[]{"Default Currency: " + defaultCurrency, currencies});
+  }
+
+  private void addPlaceholderButton(JPanel actions, String feature) {
+    JButton button = new JButton(feature);
+    button.addActionListener(event -> JOptionPane.showMessageDialog(this,
+        feature + " is a placeholder for now. The team can implement this feature later.",
+        "Coming Soon", JOptionPane.INFORMATION_MESSAGE));
+    actions.add(button);
+  }
+
+  private void styleTotal(JLabel label, Color color) {
+    label.setFont(new Font("SansSerif", Font.BOLD, 17));
+    label.setForeground(color);
+    label.setBorder(new EmptyBorder(18, 18, 18, 18));
+  }
+
+  private JPanel transactionPanel(String title, JList<Transaction> list, TransactionType type) {
+    JPanel panel = new JPanel(new BorderLayout(0, 10));
+    panel.setOpaque(false);
+    JLabel label = new JLabel(title);
+    label.setFont(new Font("SansSerif", Font.BOLD, 19));
+    panel.add(label, BorderLayout.NORTH);
+    JPanel body = new JPanel(new BorderLayout(0, 10));
+    body.setBackground(Color.WHITE);
+    body.setBorder(new EmptyBorder(12, 12, 12, 12));
+    body.add(new JScrollPane(list), BorderLayout.CENTER);
+    JButton delete = new JButton("Delete Selected");
+    delete.addActionListener(event -> deleteSelected(type, list));
+    body.add(delete, BorderLayout.SOUTH);
+    panel.add(body, BorderLayout.CENTER);
+    return panel;
+  }
+
+  private ListCellRenderer<? super Transaction> transactionRenderer() {
+    return (list, transaction, index, selected, focus) -> {
+      JLabel label = null;
+      try {
+        label = new JLabel(transaction.getDate() + " | "
+            + transaction.getDescription() + " | " + getSymbol(transaction.getCurrency())
+            + transaction.getAmount().toPlainString());
+      } catch (IOException e) {
+        throw new RuntimeException(e);
+      }
+      label.setOpaque(true);
+      label.setBorder(new EmptyBorder(7, 7, 7, 7));
+      label.setBackground(selected ? new Color(215, 230, 248) : Color.WHITE);
+      return label;
+    };
+  }
+
+  private void loadSelectedUser() {
+    Object selected = users.getSelectedItem();
+    if (selected == null) return;
+    controller.loadUser(selected.toString());
+    refresh();
+    if (viewModel.isError()) showMessage();
+  }
+
+  private void showAddDialog() throws IOException {
+    JComboBox<String> type = new JComboBox<>(new String[]{"Income", "Expense"});
+    JTextField amount = new JTextField();
+    JTextField description = new JTextField();
+    JTextField date = new JTextField(LocalDate.now().toString());
+    JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
+    form.add(new JLabel("Type:"));
+    form.add(type);
+    form.add(new JLabel("Amount:"));
+    form.add(amount);
+    form.add(new JLabel("Description:"));
+    form.add(description);
+    form.add(new JLabel("Date (YYYY-MM-DD):"));
+    form.add(date);
+    form.add(new JLabel("Transaction Currency:"));
+
+    JComboBox<String> currencies = new JComboBox<>(this.getCurrencyList());
+    currencies.setSelectedItem(this.getDefaultCurrency());
+    JComboBox<String> currenciesList = new JComboBox<>(this.getCurrencyList());
+    currencies.setSelectedItem(currenciesList);
+    form.add(currencies);
+
+    int choice = JOptionPane.showConfirmDialog(this, form, "Add Transaction",
+        JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+    if (choice != JOptionPane.OK_OPTION) return;
+
+    try {
+      TransactionType transactionType = type.getSelectedIndex() == 0
+          ? TransactionType.INCOME : TransactionType.EXPENSE;
+
+      String selectedCurrency = currencies.getSelectedItem().toString();
+
+      controller.addTransaction(selectedUser(), transactionType,
+          new BigDecimal(amount.getText().trim()), description.getText().trim(),
+          LocalDate.parse(date.getText().trim()), selectedCurrency);
+      refresh();
+      showMessage();
+    } catch (NumberFormatException exception) {
+      showError("Enter a valid amount.");
+    } catch (RuntimeException exception) {
+      showError(exception.getMessage());
+    }
+  }
+
+  private void deleteSelected(TransactionType type, JList<Transaction> list) {
+    Transaction selected = list.getSelectedValue();
+    if (selected == null) {
+      showError("Select a transaction first.");
+      return;
+    }
+    int answer = JOptionPane.showConfirmDialog(this,
+        "Delete " + selected.getDescription() + "?", "Confirm deletion",
+        JOptionPane.YES_NO_OPTION);
+    if (answer != JOptionPane.YES_OPTION) return;
+    controller.deleteTransaction(selectedUser(), type, selected.getId());
+    refresh();
+    showMessage();
+  }
+
+  private String selectedUser() {
+    Object selected = users.getSelectedItem();
+    if (selected == null) throw new IllegalStateException("Select a user profile.");
+    return selected.toString();
+  }
+
+  private void refresh() {
+    String selected = (String) users.getSelectedItem();
+    updatingUsers = true;
+    users.removeAllItems();
+    for (String user : viewModel.getUsers()) users.addItem(user);
+    if (selected != null) users.setSelectedItem(selected);
+    updatingUsers = false;
+
+    incomeRows.clear();
+    for (Transaction transaction : viewModel.getIncome()) incomeRows.addElement(transaction);
+    expenseRows.clear();
+    for (Transaction transaction : viewModel.getExpenses()) expenseRows.addElement(transaction);
+
+    incomeTotal.setText("Income: $" + viewModel.getTotalIncome().toPlainString());
+    expenseTotal.setText("Expenses: $" + viewModel.getTotalExpenses().toPlainString());
+    balance.setText("Balance: $" + viewModel.getBalance().toPlainString());
+  }
+
+  private void showMessage() {
+    if (!viewModel.getMessage().isEmpty()) {
+      JOptionPane.showMessageDialog(this, viewModel.getMessage(),
+          "Finance Tracker", viewModel.isError()
+              ? JOptionPane.ERROR_MESSAGE : JOptionPane.INFORMATION_MESSAGE);
+    }
+  }
+
+  private void showError(String message) {
+    JOptionPane.showMessageDialog(this, message, "Finance Tracker",
+        JOptionPane.ERROR_MESSAGE);
+  }
+
+  public GetIDViewModel getSelectedInformation() throws IOException {
     String selectedUser = selectedUser();
-    GetIDDataAccess dataAccess = new GetIDDataAccess(selectedUser);
-    GetIDViewModel viewModel = new GetIDViewModel(0, 0);
-    GetIDPresenter presenter = new GetIDPresenter(viewModel);
-    GetIDInteractor interactor = new GetIDInteractor(dataAccess, presenter);
-    GetIDController controller = new GetIDController(interactor);
-    controller.execute(selectedUser);
-    int profileID = viewModel.getProfileID();
-    int accountID = viewModel.getAccountID();
+    GetIDDataAccess getIDdataAccess = new GetIDDataAccess(selectedUser);
+    GetIDViewModel getIDviewModel = new GetIDViewModel(0, 0);
+    GetIDPresenter getIDpresenter = new GetIDPresenter(getIDviewModel);
+    GetIDInteractor getIDinteractor = new GetIDInteractor(getIDdataAccess, getIDpresenter);
+    GetIDController getIDcontroller = new GetIDController(getIDinteractor);
+    getIDcontroller.execute(selectedUser);
+    return getIDviewModel;
+  }
+
+  public int getSelectedAccountID() throws IOException {
+    GetIDViewModel getIDViewModel = this.getSelectedInformation();
+    int accountID = getIDViewModel.getAccountID();
+    return accountID;
+  }
+
+  public int getSelectedProfileID() throws IOException {
+    GetIDViewModel getIDViewModel = this.getSelectedInformation();
+    int profileID = getIDViewModel.getProfileID();
+    return profileID;
+  }
+
+  public String getDefaultCurrency() throws IOException {
+    int profileID = this.getSelectedProfileID();
+    int accountID = this.getSelectedAccountID();
 
     ViewCurrencyDataAccess currencyDataAccess = new ViewCurrencyDataAccess(profileID, accountID);
     ViewCurrencyViewModel currencyViewModel = new ViewCurrencyViewModel("NaN");
@@ -158,142 +348,37 @@ public final class FinanceTrackerView extends JFrame {
     ViewCurrencyController currencyController = new ViewCurrencyController(currencyInteractor);
 
     currencyController.execute(profileID, accountID);
-
     String defaultCurrency = currencyViewModel.getDefaultCurrency();
-
-    System.out.println("Default currency: " + defaultCurrency);
-    JOptionPane.showMessageDialog(this, "Default currency: " + defaultCurrency);
+    return defaultCurrency;
   }
 
-  private void addPlaceholderButton(JPanel actions, String feature) {
-        JButton button = new JButton(feature);
-        button.addActionListener(event -> JOptionPane.showMessageDialog(this,
-            feature + " is a placeholder for now. The team can implement this feature later.",
-            "Coming Soon", JOptionPane.INFORMATION_MESSAGE));
-        actions.add(button);
-    }
+  public String[] getCurrencyList() throws IOException {
+    String source = "data/Currencies.json";
+    CurrencyListDataAccess currencyListDataAccess = new CurrencyListDataAccess(source);
 
-    private void styleTotal(JLabel label, Color color) {
-        label.setFont(new Font("SansSerif", Font.BOLD, 17));
-        label.setForeground(color);
-        label.setBorder(new EmptyBorder(18, 18, 18, 18));
-    }
+    String[] defaultCurrencyList = new String[0];
+    JSONArray defaultCurrencyJSON = new JSONArray();
+    ArrayList<String> defaultCurrencyArray = new ArrayList<>();
 
-    private JPanel transactionPanel(String title, JList<Transaction> list, TransactionType type) {
-        JPanel panel = new JPanel(new BorderLayout(0, 10));
-        panel.setOpaque(false);
-        JLabel label = new JLabel(title);
-        label.setFont(new Font("SansSerif", Font.BOLD, 19));
-        panel.add(label, BorderLayout.NORTH);
-        JPanel body = new JPanel(new BorderLayout(0, 10));
-        body.setBackground(Color.WHITE);
-        body.setBorder(new EmptyBorder(12, 12, 12, 12));
-        body.add(new JScrollPane(list), BorderLayout.CENTER);
-        JButton delete = new JButton("Delete Selected");
-        delete.addActionListener(event -> deleteSelected(type, list));
-        body.add(delete, BorderLayout.SOUTH);
-        panel.add(body, BorderLayout.CENTER);
-        return panel;
-    }
+    CurrencyListViewModel currencyListViewModel = new CurrencyListViewModel(defaultCurrencyList, defaultCurrencyJSON, defaultCurrencyArray);
+    CurrencyListPresenter currencyListPresenter = new CurrencyListPresenter(currencyListViewModel);
+    CurrencyListInteractor currencyListInteractor = new CurrencyListInteractor(currencyListDataAccess, currencyListPresenter);
+    CurrencyListController currencyListController = new CurrencyListController(currencyListInteractor);
+    currencyListController.execute(source);
 
-    private ListCellRenderer<? super Transaction> transactionRenderer() {
-        return (list, transaction, index, selected, focus) -> {
-            JLabel label = new JLabel(transaction.getDate() + " | "
-                + transaction.getDescription() + " | $"
-                + transaction.getAmount().toPlainString());
-            label.setOpaque(true);
-            label.setBorder(new EmptyBorder(7, 7, 7, 7));
-            label.setBackground(selected ? new Color(215, 230, 248) : Color.WHITE);
-            return label;
-        };
-    }
+    String[] currencyList = currencyListViewModel.getCurrencyList(source);
+    return currencyList;
+  }
 
-    private void loadSelectedUser() {
-        Object selected = users.getSelectedItem();
-        if (selected == null) return;
-        controller.loadUser(selected.toString());
-        refresh();
-        if (viewModel.isError()) showMessage();
-    }
-
-    private void showAddDialog() {
-        JComboBox<String> type = new JComboBox<>(new String[]{"Income", "Expense"});
-        JTextField amount = new JTextField();
-        JTextField description = new JTextField();
-        JTextField date = new JTextField(LocalDate.now().toString());
-        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
-        form.add(new JLabel("Type:")); form.add(type);
-        form.add(new JLabel("Amount:")); form.add(amount);
-        form.add(new JLabel("Description:")); form.add(description);
-        form.add(new JLabel("Date (YYYY-MM-DD):")); form.add(date);
-        int choice = JOptionPane.showConfirmDialog(this, form, "Add Transaction",
-            JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-        if (choice != JOptionPane.OK_OPTION) return;
-
-        try {
-            TransactionType transactionType = type.getSelectedIndex() == 0
-                ? TransactionType.INCOME : TransactionType.EXPENSE;
-            controller.addTransaction(selectedUser(), transactionType,
-                new BigDecimal(amount.getText().trim()), description.getText().trim(),
-                LocalDate.parse(date.getText().trim()));
-            refresh();
-            showMessage();
-        } catch (NumberFormatException exception) {
-            showError("Enter a valid amount.");
-        } catch (RuntimeException exception) {
-            showError(exception.getMessage());
-        }
-    }
-
-    private void deleteSelected(TransactionType type, JList<Transaction> list) {
-        Transaction selected = list.getSelectedValue();
-        if (selected == null) {
-            showError("Select a transaction first.");
-            return;
-        }
-        int answer = JOptionPane.showConfirmDialog(this,
-            "Delete " + selected.getDescription() + "?", "Confirm deletion",
-            JOptionPane.YES_NO_OPTION);
-        if (answer != JOptionPane.YES_OPTION) return;
-        controller.deleteTransaction(selectedUser(), type, selected.getId());
-        refresh();
-        showMessage();
-    }
-
-    private String selectedUser() {
-        Object selected = users.getSelectedItem();
-        if (selected == null) throw new IllegalStateException("Select a user profile.");
-        return selected.toString();
-    }
-
-    private void refresh() {
-        String selected = (String) users.getSelectedItem();
-        updatingUsers = true;
-        users.removeAllItems();
-        for (String user : viewModel.getUsers()) users.addItem(user);
-        if (selected != null) users.setSelectedItem(selected);
-        updatingUsers = false;
-
-        incomeRows.clear();
-        for (Transaction transaction : viewModel.getIncome()) incomeRows.addElement(transaction);
-        expenseRows.clear();
-        for (Transaction transaction : viewModel.getExpenses()) expenseRows.addElement(transaction);
-
-        incomeTotal.setText("Income: $" + viewModel.getTotalIncome().toPlainString());
-        expenseTotal.setText("Expenses: $" + viewModel.getTotalExpenses().toPlainString());
-        balance.setText("Balance: $" + viewModel.getBalance().toPlainString());
-    }
-
-    private void showMessage() {
-        if (!viewModel.getMessage().isEmpty()) {
-            JOptionPane.showMessageDialog(this, viewModel.getMessage(),
-                "Finance Tracker", viewModel.isError()
-                    ? JOptionPane.ERROR_MESSAGE : JOptionPane.INFORMATION_MESSAGE);
-        }
-    }
-
-    private void showError(String message) {
-        JOptionPane.showMessageDialog(this, message, "Finance Tracker",
-            JOptionPane.ERROR_MESSAGE);
-    }
+  public String getSymbol(String currencyCode) throws IOException {
+    String source = "data/Currencies.json";
+    CurrencySymbolDataAccess csDataAccess = new CurrencySymbolDataAccess(source);
+    CurrencySymbolViewModel csViewModel = new CurrencySymbolViewModel(currencyCode);
+    CurrencySymbolPresenter csPresenter = new CurrencySymbolPresenter(csViewModel);
+    CurrencySymbolInteractor csInteractor = new CurrencySymbolInteractor(csDataAccess, csPresenter);
+    CurrencySymbolController csController = new CurrencySymbolController(csInteractor);
+    csController.execute(source, currencyCode);
+    return csViewModel.getDefaultSymbol();
+  }
 }
+
