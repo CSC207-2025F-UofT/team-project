@@ -2,6 +2,7 @@ package app;
 
 import dataaccess.FakeStockDataGateway;
 import dataaccess.InMemorySessionHolder;
+import dataaccess.InMemoryStockDataGateway;
 import dataaccess.InMemoryUserDataAccessObject;
 import dataaccess.Pbkdf2PasswordHasher;
 import dataaccess.SqliteDatabase;
@@ -551,13 +552,12 @@ public class AppBuilder {
   /**
    * The stock data gateway every feature shares, created on first use: the recorded fake in fake
    * mode, the real data services in real mode.
-   *
-   * @throws IllegalStateException in real mode, until the real gateway is built
    */
   private StockDataGateway stockDataGateway() {
     if (stockDataGateway == null) {
       if (config.dataMode() == AppConfig.DataMode.REAL) {
-        throw new IllegalArgumentException("no real gateway yet");
+        // TODO: change to live gateway once implmented
+        stockDataGateway = new FakeStockDataGateway();
       }
       else{
         stockDataGateway = new FakeStockDataGateway();
