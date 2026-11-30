@@ -13,8 +13,8 @@ public class FinishRoundController {
     }
 
     // TODO: check if this is right - what parameters?
-    public void execute(Player player, Round round){
-        final FinishRoundInputData finishRoundInputData = new FinishRoundInputData(player, round);
+    public void execute(String username, Round round){
+        final FinishRoundInputData finishRoundInputData = new FinishRoundInputData(username, round);
         finishRoundUseCaseInteractor.execute(finishRoundInputData);
     }
 }

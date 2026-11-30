@@ -4,15 +4,15 @@ import entity.Player;
 import entity.Round;
 
 public class FinishRoundInputData {
-    private final Player player;
+    private final String username;
     private final Round round;
 
-    public FinishRoundInputData(Player player, Round round){
-        this.player = player;
+    public FinishRoundInputData(String username, Round round){
+        this.username = username;
         this.round = round;
     }
 
-    public Player getPlayer() {return player; }
+    public String getUsername() {return username; }
 
     public Round getRound() { return round;}
 }
