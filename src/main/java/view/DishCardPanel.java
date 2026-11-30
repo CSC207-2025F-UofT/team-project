@@ -32,7 +32,7 @@ public class DishCardPanel extends JPanel {
         JLabel countryLabel = new JLabel(country);
         countryLabel.setBounds(175, 60, 75, 20);
 
-        JButton details = new JButton("Details");
+        JButton details = new JButton("Recipe");
         details.setBounds(175, 90, 75, 20);
 
         details.addActionListener(
@@ -72,7 +72,7 @@ public class DishCardPanel extends JPanel {
         JLabel countryLabel = new JLabel(country);
         countryLabel.setBounds(175, 60, 75, 20);
 
-        JButton details = new JButton("Details");
+        JButton details = new JButton("Recipe");
         details.setBounds(175, 90, 75, 20);
         details.addActionListener(
                 new ActionListener() {

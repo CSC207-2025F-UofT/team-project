@@ -14,7 +14,7 @@ public class DishDetailsDialog extends JDialog {
                              String imageUrl,
                              String dishInstruction) {
         this.setTitle("Dish Details");
-        this.setSize(900, 400);
+        this.setSize(620, 400);
         this.setLayout(null);
         this.setModal(false);
 
@@ -39,9 +39,11 @@ public class DishDetailsDialog extends JDialog {
             this.add(imageLabel);
         }
 
-        JLabel instructionLabel = new JLabel("<html>" + dishInstruction + "<html>");
+        JLabel instructionLabel = new JLabel("<html><body style='width: 215px;'>" + dishInstruction + "<html>");
         instructionLabel.setVerticalAlignment(SwingConstants.TOP);
-        instructionLabel.setBounds(300, 90, 590, 345);
+        JScrollPane instructionScrollPane = new JScrollPane(instructionLabel);
+
+        instructionScrollPane.setBounds(300, 90, 300, 250);
         JLabel instructionTitle = new JLabel("Instructions");
         instructionTitle.setFont(new Font("Arial", Font.BOLD, 14));
         instructionTitle.setVerticalAlignment(SwingConstants.TOP);
@@ -49,7 +51,7 @@ public class DishDetailsDialog extends JDialog {
         this.add(nameLabel);
         this.add(countryLabel);
         this.add(instructionTitle);
-        this.add(instructionLabel);
+        this.add(instructionScrollPane);
 
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
