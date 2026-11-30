@@ -3,6 +3,7 @@ package view;
 import interface_adapter.Annotation.AnnotationController;
 import interface_adapter.Annotation.AnnotationState;
 import interface_adapter.Annotation.AnnotationViewModel;
+import entity.AnnotationPosition;
 import java.awt.BorderLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
@@ -18,30 +19,51 @@ import javax.swing.WindowConstants;
  * Swing implementation of the annotation workspace view.
  */
 public final class SwingView extends JFrame implements PropertyChangeListener {
+  /** Serialization version. */
+  private static final long serialVersionUID = 1L;
+  /** Gap between the main view regions. */
+  private static final int BORDER_GAP = 8;
+  /** Gap between annotation editor components. */
+  private static final int EDITOR_GAP = 4;
+  /** Initial row count for the annotation editor. */
+  private static final int INITIAL_TEXT_ROWS = 4;
+  /** Initial column count for the annotation editor. */
+  private static final int INITIAL_TEXT_COLUMNS = 30;
+  /** Initial workspace width. */
+  private static final int WINDOW_WIDTH = 900;
+  /** Initial workspace height. */
+  private static final int WINDOW_HEIGHT = 650;
+
+  /** Controller receiving annotation actions. */
   private final AnnotationController controller;
-  private final JTextArea annotationText = new JTextArea(4, 30);
+  /** Editor for annotation LaTeX content. */
+  private final JTextArea annotationText =
+      new JTextArea(INITIAL_TEXT_ROWS, INITIAL_TEXT_COLUMNS);
+  /** Current operation status label. */
   private final JLabel status = new JLabel("Ready");
 
   /**
    * Constructs the annotation workspace.
    *
-   * @param controller the annotation controller
+  * @param annotationController the annotation controller
    * @param viewModel the annotation view model
    */
-  public SwingView(AnnotationController controller, AnnotationViewModel viewModel) {
+  public SwingView(
+      final AnnotationController annotationController,
+      final AnnotationViewModel viewModel) {
     super("PDF Annotation Workspace");
-    this.controller = controller;
+    this.controller = annotationController;
     viewModel.addPropertyChangeListener(this);
     buildUi();
   }
 
   private void buildUi() {
     setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-    setLayout(new BorderLayout(8, 8));
+    setLayout(new BorderLayout(BORDER_GAP, BORDER_GAP));
     PdfPanel pdfPanel = new PdfPanel();
     add(pdfPanel, BorderLayout.CENTER);
 
-    JPanel editor = new JPanel(new BorderLayout(4, 4));
+    JPanel editor = new JPanel(new BorderLayout(EDITOR_GAP, EDITOR_GAP));
     editor.add(new JLabel("LaTeX annotation:"), BorderLayout.NORTH);
     editor.add(new JScrollPane(annotationText), BorderLayout.CENTER);
     JButton save = new JButton("Save annotation");
@@ -50,10 +72,7 @@ public final class SwingView extends JFrame implements PropertyChangeListener {
           controller.addAnnotation(
               "unsaved-document",
               pdfPanel.getPage(),
-              null,
-              null,
-              null,
-              null,
+              new AnnotationPosition(null, null, null, null),
               annotationText.getText(),
               "manual",
               null);
@@ -61,12 +80,12 @@ public final class SwingView extends JFrame implements PropertyChangeListener {
     editor.add(save, BorderLayout.SOUTH);
     add(editor, BorderLayout.SOUTH);
     add(status, BorderLayout.NORTH);
-    setSize(900, 650);
+    setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
     setLocationByPlatform(true);
   }
 
   @Override
-  public void propertyChange(PropertyChangeEvent event) {
+  public void propertyChange(final PropertyChangeEvent event) {
     AnnotationState state = (AnnotationState) event.getNewValue();
     status.setText(state.getMessage());
     if (state.isSuccess()) {
