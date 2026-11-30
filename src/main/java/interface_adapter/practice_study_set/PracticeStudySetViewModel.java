@@ -8,6 +8,7 @@ import java.beans.PropertyChangeSupport;
  */
 public class PracticeStudySetViewModel {
   public static final String VIEW_NAME = "practice study set";
+  public static final String SUMMARY_VIEW_NAME = "practice summary";
   public static final String STATE_PROPERTY = "state";
 
   private final PropertyChangeSupport support = new PropertyChangeSupport(this);

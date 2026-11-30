@@ -1,6 +1,7 @@
 package use_case.practice_study_set;
 
 import entity.Flashcard;
+import entity.PracticeSession;
 import entity.StudySet;
 
 import java.util.ArrayList;
@@ -9,54 +10,60 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * The Interactor for the Practice Study Set use case (Use Case 7). It starts a
- * session on the study set's flashcards, in their saved order or shuffled.
+ * The Interactor for the Practice Study Set use case (Use Case 7). It runs a
+ * practice session: showing flashcards one at a time, recording whether the user
+ * got each one, and summarising the results.
  */
 public class PracticeStudySetInteractor implements PracticeStudySetInputBoundary {
-  private final PracticeStudySetDataAccessInterface dataAccess;
+  private final PracticeStudySetDataAccessInterface localStudySets;
+  private final PracticeSessionDataAccessInterface sessions;
   private final PracticeStudySetOutputBoundary presenter;
   private final Random random;
 
   /**
    * Creates the interactor.
    *
-   * @param dataAccess storage for study sets
-   * @param presenter  receives the success or failure result
+   * @param localStudySets the locally cached study sets
+   * @param sessions       stores the session in progress
+   * @param presenter      receives the results
    */
-  public PracticeStudySetInteractor(PracticeStudySetDataAccessInterface dataAccess,
+  public PracticeStudySetInteractor(PracticeStudySetDataAccessInterface localStudySets,
+                                    PracticeSessionDataAccessInterface sessions,
                                     PracticeStudySetOutputBoundary presenter) {
-    this(dataAccess, presenter, new Random());
+    this(localStudySets, sessions, presenter, new Random());
   }
 
   /**
    * Creates the interactor with a given source of randomness for shuffling, so
    * that tests can make the shuffled order predictable.
    *
-   * @param dataAccess storage for study sets
-   * @param presenter  receives the success or failure result
-   * @param random     used to shuffle the flashcards
+   * @param localStudySets the locally cached study sets
+   * @param sessions       stores the session in progress
+   * @param presenter      receives the results
+   * @param random         used to shuffle the flashcards
    */
-  public PracticeStudySetInteractor(PracticeStudySetDataAccessInterface dataAccess,
+  public PracticeStudySetInteractor(PracticeStudySetDataAccessInterface localStudySets,
+                                    PracticeSessionDataAccessInterface sessions,
                                     PracticeStudySetOutputBoundary presenter,
                                     Random random) {
-    this.dataAccess = dataAccess;
+    this.localStudySets = localStudySets;
+    this.sessions = sessions;
     this.presenter = presenter;
     this.random = random;
   }
 
   /**
-   * Starts a practice session on the study set's flashcards, shuffling them first
-   * if asked to. The study set's own order is never changed. Fails if the study
-   * set's flashcards are not loaded or it has none.
+   * Starts a session on the study set's flashcards, shuffled if asked to. The
+   * study set's own order is never changed. Fails if the study set is missing
+   * from the local workspace or has no flashcards.
    *
-   * @param inputData the id of the study set to practice, and whether to shuffle
+   * @param inputData the user, the study set to practice, and whether to shuffle
    */
   @Override
-  public void execute(PracticeStudySetInputData inputData) {
-    final StudySet studySet = dataAccess.getStudySetById(inputData.getStudySetId());
+  public void start(PracticeStudySetInputData inputData) {
+    final StudySet studySet = localStudySets.getStudySetById(inputData.getStudySetId());
     if (studySet == null) {
-      presenter.prepareFailView("This study set's flashcards aren't loaded yet. "
-          + "Open it once in the Study sets tab, then review it here.");
+      presenter.prepareFailView("Could not find this study set. Please try again.");
       return;
     }
     if (studySet.getCardsList().isEmpty()) {                 // extension 2a
@@ -65,13 +72,111 @@ public class PracticeStudySetInteractor implements PracticeStudySetInputBoundary
       return;
     }
 
-    final List<PracticeStudySetOutputData.Card> cards = new ArrayList<>();
-    for (Flashcard flashcard : studySet.getCardsList().getCards()) {
-      cards.add(new PracticeStudySetOutputData.Card(flashcard.getQuestion(), flashcard.getAnswer()));
-    }
+    final List<Flashcard> cards = new ArrayList<>(studySet.getCardsList().getCards());
     if (inputData.isShuffle()) {                             // extension 2b
       Collections.shuffle(cards, random);
     }
-    presenter.prepareSuccessView(new PracticeStudySetOutputData(studySet.getName(), cards));
+    startSession(new PracticeSession(studySet.getName(), cards));
+  }
+
+  /**
+   * Records the result for the current flashcard, then shows the next flashcard,
+   * or the summary if this was the last one.
+   *
+   * @param gotIt true for "Got it", false for "Still learning"
+   */
+  @Override
+  public void markCurrent(boolean gotIt) {
+    final PracticeSession session = currentSessionOrFail();
+    if (session == null) {
+      return;
+    }
+    session.markCurrent(gotIt);                              // step 6
+    if (session.hasNext()) {
+      session.next();
+      presentCard(session);
+    }
+    else {
+      presentSummary(session);                               // step 8
+    }
+  }
+
+  /**
+   * Shows the next flashcard without marking the current one.
+   */
+  @Override
+  public void next() {
+    final PracticeSession session = currentSessionOrFail();
+    if (session != null) {
+      session.next();
+      presentCard(session);
+    }
+  }
+
+  /**
+   * Shows the previous flashcard.
+   */
+  @Override
+  public void previous() {
+    final PracticeSession session = currentSessionOrFail();
+    if (session != null) {                                   // extension 6a
+      session.previous();
+      presentCard(session);
+    }
+  }
+
+  /**
+   * Ends the session and shows the summary so far.
+   */
+  @Override
+  public void endSession() {
+    final PracticeSession session = currentSessionOrFail();
+    if (session != null) {                                   // extension 7a
+      presentSummary(session);
+    }
+  }
+
+  /**
+   * Starts a new session with only the flashcards marked "Still learning". Fails
+   * if no flashcards were marked "Still learning".
+   */
+  @Override
+  public void practiceMissedCards() {
+    final PracticeSession session = currentSessionOrFail();
+    if (session == null) {
+      return;
+    }
+    final List<Flashcard> missed = session.getStillLearningCards();
+    if (missed.isEmpty()) {
+      presenter.prepareFailView("No flashcards were marked \"Still learning\".");
+      return;
+    }
+    startSession(new PracticeSession(session.getStudySetName(), missed));   // extension 8a
+  }
+
+  private void startSession(PracticeSession session) {
+    sessions.saveCurrentSession(session);
+    presentCard(session);
+  }
+
+  private PracticeSession currentSessionOrFail() {
+    final PracticeSession session = sessions.getCurrentSession();
+    if (session == null) {
+      presenter.prepareFailView("No practice session is in progress. Choose a study set to review.");
+    }
+    return session;
+  }
+
+  private void presentCard(PracticeSession session) {
+    final Flashcard card = session.getCurrentCard();
+    presenter.prepareCardView(new PracticeStudySetOutputData(
+        session.getStudySetName(), card.getQuestion(), card.getAnswer(),
+        session.getCurrentIndex() + 1, session.size(), session.getCurrentResult(),
+        session.hasPrevious(), session.hasNext()));
+  }
+
+  private void presentSummary(PracticeSession session) {
+    presenter.prepareSummaryView(new PracticeSummaryOutputData(session.getStudySetName(),
+        session.countGotIt(), session.countStillLearning(), session.size()));
   }
 }

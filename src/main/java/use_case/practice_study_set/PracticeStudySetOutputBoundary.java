@@ -5,11 +5,18 @@ package use_case.practice_study_set;
  */
 public interface PracticeStudySetOutputBoundary {
   /**
-   * Prepares the practice view, starting on the first flashcard.
+   * Prepares the view of one flashcard in the session.
    *
-   * @param outputData the study set's name and its flashcards
+   * @param outputData the flashcard to show and the user's place in the session
    */
-  void prepareSuccessView(PracticeStudySetOutputData outputData);
+  void prepareCardView(PracticeStudySetOutputData outputData);
+
+  /**
+   * Prepares the summary shown at the end of a session.
+   *
+   * @param outputData how many flashcards were marked "Got it" and "Still learning"
+   */
+  void prepareSummaryView(PracticeSummaryOutputData outputData);
 
   /**
    * Prepares the fail view for the use case.

@@ -1,5 +1,6 @@
 package app;
 
+import data_access.InMemoryPracticeSessionDataAccessObject;
 import data_access.InMemoryStudySetDataAccessObject;
 import data_access.SupabaseConfig;
 import data_access.SupabaseGateway;
@@ -67,6 +68,7 @@ import view.CreateStudySetView;
 import view.EditFlashcardView;
 import view.EditStudySetView;
 import view.PracticeStudySetView;
+import view.PracticeSummaryView;
 import view.ReviewStudySetsView;
 import view.StudySetView;
 import view.UploadNotesPanel;
@@ -125,6 +127,8 @@ public class AppBuilder {
   private final PracticeStudySetViewModel practiceStudySetViewModel =
           new PracticeStudySetViewModel();
   private ReviewStudySetsView reviewStudySetsView;
+  private PracticeStudySetView practiceStudySetView;
+  private PracticeSummaryView practiceSummaryView;
 
   /**
    * Creates an empty builder.
@@ -344,8 +348,9 @@ public class AppBuilder {
   }
 
   /**
-   * Creates the two views in the Review tab: the list of study sets to review, and
-   * the practice view that flips through one study set's flashcards. Requires
+   * Creates the three views in the Review tab: the list of study sets to review, the
+   * practice view that goes through one study set's flashcards, and the summary
+   * shown at the end of a session. Requires
    * {@link #addCreateStudySetView()} to have been called, since the list shows the
    * same study sets as the Study sets tab.
    *
@@ -353,28 +358,15 @@ public class AppBuilder {
    */
   public AppBuilder addReviewViews() {
     reviewStudySetsView =
-            new ReviewStudySetsView(createStudySetViewModel, practiceStudySetViewModel);
-    final PracticeStudySetView practiceStudySetView = new PracticeStudySetView(
-            practiceStudySetViewModel,
+            new ReviewStudySetsView(createStudySetViewModel, practiceStudySetViewModel,
+                    this::currentUserId);
+    practiceStudySetView = new PracticeStudySetView(practiceStudySetViewModel);
+    practiceSummaryView = new PracticeSummaryView(practiceStudySetViewModel,
             () -> reviewViewManagerModel.setActiveView(ReviewStudySetsView.VIEW_NAME));
     reviewCardPanel.add(reviewStudySetsView, ReviewStudySetsView.VIEW_NAME);
     reviewCardPanel.add(practiceStudySetView, PracticeStudySetView.VIEW_NAME);
+    reviewCardPanel.add(practiceSummaryView, PracticeSummaryView.VIEW_NAME);
     reviewViewManagerModel.setActiveView(ReviewStudySetsView.VIEW_NAME);
-    return this;
-  }
-
-  /**
-   * Creates the Practice Study Set interactor, presenter and controller, and gives the
-   * controller to the review list. Requires {@link #addReviewViews()} to have been called.
-   *
-   * @return this builder, for chaining
-   */
-  public AppBuilder addPracticeStudySetUseCase() {
-    final PracticeStudySetPresenter presenter =
-            new PracticeStudySetPresenter(practiceStudySetViewModel, reviewViewManagerModel);
-    final PracticeStudySetInteractor interactor =
-            new PracticeStudySetInteractor(studySetDao, presenter);
-    reviewStudySetsView.setController(new PracticeStudySetController(interactor));
     return this;
   }
 
@@ -410,6 +402,7 @@ public class AppBuilder {
     });
     final CloudPresenter cloudPresenter = new CloudPresenter(loginModel, createStudySetViewModel,
         studySetViewModel, viewManagerModel, SwingUtilities::invokeLater, this::resetAfterRefresh);
+    addPracticeStudySetUseCase();
     cloudController = new CloudController(new SaveStudySetInteractor(studySetDao, gateway, cloudPresenter),
         new SaveAllStudySetsInteractor(studySetDao, gateway, cloudPresenter),
         new LoadStudySetsInteractor(studySetDao, gateway, cloudPresenter), loginModel,
@@ -447,6 +440,22 @@ public class AppBuilder {
     frame.setMinimumSize(new Dimension(1100, 700));
     frame.setSize(1250, 760);
     return frame;
+  }
+
+  /**
+   * Creates the Practice Study Set interactor, presenter and controller, and gives the
+   * controller to the three Review tab views. Review uses the shared local workspace.
+   * Requires {@link #addReviewViews()} to have been called.
+   */
+  private void addPracticeStudySetUseCase() {
+    final PracticeStudySetPresenter presenter =
+            new PracticeStudySetPresenter(practiceStudySetViewModel, reviewViewManagerModel);
+    final PracticeStudySetInteractor interactor = new PracticeStudySetInteractor(
+            studySetDao, new InMemoryPracticeSessionDataAccessObject(), presenter);
+    final PracticeStudySetController controller = new PracticeStudySetController(interactor);
+    reviewStudySetsView.setController(controller);
+    practiceStudySetView.setController(controller);
+    practiceSummaryView.setController(controller);
   }
 
   private boolean confirmDiscard(Component parent, String action) {

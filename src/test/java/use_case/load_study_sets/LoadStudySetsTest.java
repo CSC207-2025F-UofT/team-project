@@ -1,5 +1,6 @@
 package use_case.load_study_sets;
 
+import data_access.InMemoryPracticeSessionDataAccessObject;
 import data_access.InMemoryStudySetDataAccessObject;
 import entity.Flashcard;
 import entity.StudySet;
@@ -9,6 +10,11 @@ import java.util.List;
 import org.junit.Test;
 import use_case.cloud.*;
 import use_case.edit_study_set.*;
+import use_case.practice_study_set.PracticeStudySetInputData;
+import use_case.practice_study_set.PracticeStudySetInteractor;
+import use_case.practice_study_set.PracticeStudySetOutputBoundary;
+import use_case.practice_study_set.PracticeStudySetOutputData;
+import use_case.practice_study_set.PracticeSummaryOutputData;
 import use_case.save_study_set.*;
 import static org.junit.Assert.*;
 
@@ -63,6 +69,30 @@ public class LoadStudySetsTest {
     load.open(user, saved.id);
     assertEquals("Renamed", output.opened.name); assertEquals(saved.cards, output.opened.cards);
     assertEquals(1, loads[0]);
+  }
+
+  @Test public void reviewStartsFromTheLoadedWorkingCopyBeforeTheFirstOpen() {
+    LoadStudySetsInteractor load = new LoadStudySetsInteractor(local, owner -> List.of(saved), output);
+    load.list(user);
+    assertNull(output.opened);
+    local.rename(user, saved.id, "Local name");
+
+    List<PracticeStudySetOutputData> cards = new ArrayList<>();
+    PracticeStudySetInteractor review = new PracticeStudySetInteractor(
+        local, new InMemoryPracticeSessionDataAccessObject(), new PracticeStudySetOutputBoundary() {
+          public void prepareCardView(PracticeStudySetOutputData card) { cards.add(card); }
+          public void prepareSummaryView(PracticeSummaryOutputData summary) { fail("Review has just started"); }
+          public void prepareFailView(String message) { fail(message); }
+        });
+    review.start(new PracticeStudySetInputData(user, saved.id, false));
+
+    assertEquals(1, cards.size());
+    PracticeStudySetOutputData first = cards.get(0);
+    assertEquals("Local name", first.getStudySetName());
+    assertEquals("Q1", first.getQuestion());
+    assertEquals("A1", first.getAnswer());
+    assertEquals(2, first.getCardCount());
+    assertNull(output.opened);
   }
 
   @Test public void openAlwaysReadsMemoryAndMissingOrDeletedSetHasFriendlyFailure() throws Exception {

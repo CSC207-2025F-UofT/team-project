@@ -269,7 +269,7 @@ The Flashcards application turns course materials into practice quizzes and flas
 
 **Extensions:**
 - 4a. The user chooses to delete the study set: the system asks the user to confirm the deletion.
-- 4a. The user chooses to edit the name: the system will reject the new name if the name is invalid.
+- 4b. The user chooses to edit the name: the system will reject the new name if the name is invalid.
 
 **Success outcome:** The study set is deleted, renamed or moved, and the updated list is shown
 ---
@@ -409,7 +409,7 @@ SUPABASE_ANON_KEY=<publishable-key-or-legacy-anon-key>
 
 ### Login and manual Save
 
-Log in with a confirmed account, or sign up and confirm your email first. Login loads all your saved study sets and flashcards in the background before showing the list. Opening a set then uses memory, including any unsaved rename or card edits. Reauthenticating with the same account preserves this work. Changes stay local until you click **Save All**. It submits queued set deletions first, then saves all new and changed sets. **Refresh** asks before discarding all unsaved work and reloading all the signed-in account's saved sets and cards. It keeps you signed in and returns to the list only after the complete download is checked and installed. Cancel or a failed reload preserves your work and pending operations. Use **Refresh** to retry a failed initial load. If some Save All operations fail, successful operations stay saved and failed work remains available for retry. The app also asks before discarding unsaved study changes when you log out or close it.
+Log in with a confirmed account, or sign up and confirm your email first. Login loads all your saved study sets and flashcards in the background before showing the list. Opening or reviewing a set uses the loaded working copy, including any unsaved rename or card edits. Reauthenticating with the same account preserves this work. Changes stay local until you click **Save All**. It submits queued set deletions first, then saves all new and changed sets. **Refresh** asks before discarding all unsaved work and reloading all the signed-in account's saved sets and cards. It keeps you signed in and returns to the list only after the complete download is checked and installed. Cancel or a failed reload preserves your work and pending operations. Use **Refresh** to retry a failed initial load. If some Save All operations fail, successful operations stay saved and failed work remains available for retry. The app also asks before discarding unsaved study changes when you log out or close it.
 
 ### Validation
 
