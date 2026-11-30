@@ -3,6 +3,7 @@ package data_access;
 import entity.Player;
 import entity.PlayerFactory;
 import use_case.make_new_player.NewPlayerDataAccessInterface;
+import use_case.check_stats.CheckStatsDataAccessInterface;
 
 import java.io.*;
 import java.util.HashMap;
@@ -12,7 +13,7 @@ import java.util.Map;
 /**
  * DAO for player data implemented using a File to persist the data.
  */
-public class PlayerDataAccessObject implements NewPlayerDataAccessInterface {
+public class PlayerDataAccessObject implements NewPlayerDataAccessInterface, CheckStatsDataAccessInterface {
     private static final String HEADER = "username";
 
     private final File csvFile;
@@ -91,4 +92,6 @@ public class PlayerDataAccessObject implements NewPlayerDataAccessInterface {
     public boolean existsByName(String identifier) {
         return accounts.containsKey(identifier);
     }
+
 }
+

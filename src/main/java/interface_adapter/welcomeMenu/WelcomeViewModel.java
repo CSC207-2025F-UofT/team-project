@@ -1,4 +1,4 @@
-package interface_adapter.welcome_menu;
+package interface_adapter.welcomeMenu;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,7 +9,7 @@ import java.util.List;
 public class WelcomeViewModel {
     private final List<WelcomeViewModelListener> listeners = new ArrayList<>();
 
-    public static final String VIEW_NAME = "log in";
+    public static final String VIEW_NAME = "welcome";
 
     private WelcomeState state = new WelcomeState();
 

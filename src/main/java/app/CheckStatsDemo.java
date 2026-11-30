@@ -15,7 +15,7 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.check_stats.CheckStatsController;
 import interface_adapter.check_stats.CheckStatsPresenter;
 import interface_adapter.check_stats.CheckStatsViewModel;
-import interface_adapter.welcome_menu.WelcomeViewModel;
+import interface_adapter.welcomeMenu.WelcomeViewModel;
 import use_case.check_stats.CheckStatsDataAccessInterface;
 import use_case.check_stats.CheckStatsInteractor;
 import view.CheckStatsView;
