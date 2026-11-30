@@ -42,8 +42,7 @@ public class SubmitApplicationInteractor implements SubmitApplicationInputBounda
         try {
             available = petId != null && petDataAccess.isAvailable(petId);
             alreadyApplied = applicationDataAccess.hasActiveApplication(adopterId, petId);
-        }
-        catch (RuntimeException ex) {
+        } catch (RuntimeException ex) {
             presenter.prepareFailView("Your application could not be checked. Please try again.");
             return;
         }
@@ -61,8 +60,7 @@ public class SubmitApplicationInteractor implements SubmitApplicationInputBounda
         final String petName;
         try {
             petName = petDataAccess.getPetName(petId);
-        }
-        catch (RuntimeException ex) {
+        } catch (RuntimeException ex) {
             presenter.prepareFailView("The pet's details could not be loaded. Please try again.");
             return;
         }
@@ -72,16 +70,14 @@ public class SubmitApplicationInteractor implements SubmitApplicationInputBounda
             application = new Application(UUID.randomUUID().toString(), adopterId, petId,
                     inputData.getHousingType(), inputData.getPetExperience(), inputData.getHouseholdMembers(),
                     inputData.getContactInfo(), inputData.getNote(), LocalDate.now());
-        }
-        catch (IllegalArgumentException ex) {
+        } catch (IllegalArgumentException ex) {
             presenter.prepareFailView(ex.getMessage());
             return;
         }
 
         try {
             applicationDataAccess.save(application);
-        }
-        catch (RuntimeException ex) {
+        } catch (RuntimeException ex) {
             presenter.prepareFailView("The application could not be saved. Please try again.");
             return;
         }
