@@ -30,33 +30,10 @@ public class PlayerDataAccessObject implements NewPlayerDataAccessInterface {
      * @param databasePath the path of the file to save to
      * @throws RuntimeException if there is an IOException when accessing the file
      */
-    public PlayerDataAccessObject(String databasePath, ) {
+    public PlayerDataAccessObject(String databasePath) {
         this.databasePath = databasePath;
 
         loadPlayers();
-
-//        if (csvFile.length() == 0) {
-//            save();
-//        }
-//        else {
-//            try (BufferedReader reader = new BufferedReader(new FileReader(csvFile))) {
-//                final String header = reader.readLine();
-//
-//                if (!header.equals(HEADER)) {
-//                    throw new RuntimeException(String.format("header should be%n: %s%n but was:%n%s", HEADER, header));
-//                }
-//
-//                String row;
-//                while ((row = reader.readLine()) != null) {
-//                    final String username = row;
-//                    final Player player = playerFactory.create(username);
-//                    accounts.put(username, player);
-//                }
-//            }
-//            catch (IOException ex) {
-//                throw new RuntimeException(ex);
-//            }
-//        }
     }
 
     private Connection connect() throws SQLException {
@@ -96,34 +73,8 @@ public class PlayerDataAccessObject implements NewPlayerDataAccessInterface {
             }
     }
 
-
-//    private void save() {
-//        final BufferedWriter writer;
-//        try {
-//            writer = new BufferedWriter(new FileWriter(csvFile));
-//            writer.write(HEADER);
-//            writer.newLine();
-//
-//            for (Player player : accounts.values()) {
-//                writer.write(player.getName());
-//                writer.newLine();
-//            }
-//
-//            writer.close();
-//
-//        }
-//        catch (IOException ex) {
-//            throw new RuntimeException(ex);
-//        }
-//    }
-
     @Override
     public void save(Player player) {
-//        accounts.put(player.getName(), player);
-//        currentUsername = player.getName();
-//        this.save();
-
-
         String query = "INSERT OR REPLACE INTO Users"
             + "(Username, Points, GamesPlayed, Wins, CurrentStreak, LongestStreak, Dist1, Dist2, Dist3, Dist4, Dist5)"
             + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
