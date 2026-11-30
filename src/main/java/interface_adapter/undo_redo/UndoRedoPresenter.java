@@ -2,31 +2,41 @@ package interface_adapter.undo_redo;
 
 import java.util.Objects;
 
+import interface_adapter.canvas.CanvasState;
+import interface_adapter.canvas.CanvasViewModel;
 import use_case.undo_redo.UndoRedoOutputBoundary;
 import use_case.undo_redo.UndoRedoOutputData;
 
+/**
+ * Presents undo/redo results through the shared canvas view model.
+ */
 public class UndoRedoPresenter implements UndoRedoOutputBoundary {
-    private final UndoRedoViewModel viewModel;
+    private final CanvasViewModel canvasViewModel;
 
-    public UndoRedoPresenter(UndoRedoViewModel viewModel) {
-        this.viewModel = Objects.requireNonNull(
-                viewModel, "View model cannot be null.");
+    public UndoRedoPresenter(CanvasViewModel canvasViewModel) {
+        this.canvasViewModel = Objects.requireNonNull(
+                canvasViewModel, "Canvas view model cannot be null.");
     }
 
     @Override
     public void prepareSuccessView(UndoRedoOutputData outputData) {
-        viewModel.update(
-                outputData.canUndo(),
-                outputData.canRedo(),
-                "");
+        updateState(outputData, "");
     }
 
     @Override
     public void prepareFailView(String message,
                                 UndoRedoOutputData outputData) {
-        viewModel.update(
-                outputData.canUndo(),
-                outputData.canRedo(),
-                message);
+        updateState(outputData, message);
+    }
+
+    private void updateState(UndoRedoOutputData outputData,
+                             String message) {
+        CanvasState currentState = canvasViewModel.getState();
+
+        currentState.setCanUndo(outputData.canUndo());
+        currentState.setCanRedo(outputData.canRedo());
+        currentState.setErrorMessage(message);
+
+        canvasViewModel.notifyStateChanged();
     }
 }

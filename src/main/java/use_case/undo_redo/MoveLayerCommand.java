@@ -9,23 +9,17 @@ import entity.Layer;
  */
 public class MoveLayerCommand implements EditCommand {
     private final Layer layer;
-    private final double newX;
-    private final double newY;
+    private final int newX;
+    private final int newY;
 
-    private double oldX;
-    private double oldY;
+    private int oldX;
+    private int oldY;
     private boolean initialized;
     private boolean applied;
 
-    public MoveLayerCommand(Layer layer, double newX, double newY) {
+    public MoveLayerCommand(Layer layer, int newX, int newY) {
         this.layer = Objects.requireNonNull(
                 layer, "Layer cannot be null.");
-
-        if (!Double.isFinite(newX) || !Double.isFinite(newY)) {
-            throw new IllegalArgumentException(
-                    "Coordinates must be finite.");
-        }
-
         this.newX = newX;
         this.newY = newY;
     }
