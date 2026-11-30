@@ -24,22 +24,22 @@ public class ViewDoctorCalendarPresenter implements ViewDoctorCalendarOutputBoun
     public void prepareSuccessView(ViewDoctorCalendarOutputData response) {
         final DoctorCalendarState doctorCalendarState = calendarViewModel.getState();
 
-        HashMap<LocalDate, List<String[]>> appointmentMap = new HashMap<>();
-        Appointment[] appointments = response.getDoctorAppointment();
-        for (Appointment appointment : appointments){
-            LocalDate date = appointment.getDate();
-            String title = appointment.getTitle();
-            String details = appointment.getDetail();
-            String[] info_appointment = {title, details};
-            if (!appointmentMap.containsKey(date)){
-                List<String[]> appointmentListDate = new ArrayList<>();
-                appointmentListDate.add(info_appointment);
-                appointmentMap.put(date, appointmentListDate);
-            }
-            else{
-                appointmentMap.get(date).add(info_appointment);
-            }
-        }
+        HashMap<LocalDate, List<String[]>> appointmentMap = response.getDoctorAppointment();
+
+//        for (Appointment appointment : appointments){
+//            LocalDate date = appointment.getDate();
+//            String title = appointment.getTitle();
+//            String details = appointment.getDetail();
+//            String[] info_appointment = {title, details};
+//            if (!appointmentMap.containsKey(date)){
+//                List<String[]> appointmentListDate = new ArrayList<>();
+//                appointmentListDate.add(info_appointment);
+//                appointmentMap.put(date, appointmentListDate);
+//            }
+//            else{
+//                appointmentMap.get(date).add(info_appointment);
+//            }
+//        }
 
         doctorCalendarState.setAppointmentMap(appointmentMap);
         doctorCalendarState.setCurrentMonth(response.getSelectedMonth());
