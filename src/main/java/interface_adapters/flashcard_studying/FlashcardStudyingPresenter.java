@@ -14,12 +14,15 @@ public class FlashcardStudyingPresenter implements FlashcardStudyingOutputBounda
     public void prepareSuccessView(FlashcardStudyingOutputData outputData) {
         final FlashcardStudyingState studyingState = viewModel.getState();
         studyingState.setText(outputData.getText());
+        studyingState.setError("");
+        studyingState.setTitle("Time to review!");
         viewModel.notifyStateChanged();
     }
 
     public void prepareFailView(String message) {
         final FlashcardStudyingState studyingState = viewModel.getState();
         studyingState.setError(message);
+        studyingState.setTitle("");
         viewModel.notifyStateChanged();
     }
 

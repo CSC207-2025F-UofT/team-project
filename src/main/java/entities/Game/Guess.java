@@ -23,7 +23,7 @@ public class Guess {
      *
      * @return the feedback list .
      */
-    private List<CandleType> generateFeedback(String secretCode) {
+    public List<CandleType> generateFeedback(String secretCode) {
         List<CandleType> feedback = new ArrayList<>();
         for (int i = 0; i < getGuessedCode().length(); i++ ) {
             char digit = getGuessedCode().charAt(i);
