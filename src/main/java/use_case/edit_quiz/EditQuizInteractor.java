@@ -37,7 +37,8 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
 
     @Override
     public void updateQuestion(EditQuizInputData inputData) {
-        String error = findError(inputData);
+        checkShape(inputData);
+        String error = findUserError(inputData);
         if (error != null) {
             presenter.prepareFailView(error);
             return;
@@ -58,13 +59,10 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
 
     @Override
     public void removeQuestion(int questionIndex) {
-        if (questionIndex < 0 || questionIndex >= draft.getQuestionCount()) {
-            presenter.prepareFailView("There is no question " + (questionIndex + 1) + ".");
-            return;
-        }
+        checkQuestionIndex(questionIndex);
+        // The Remove question button is disabled when only one question is left
         if (draft.getQuestionCount() == 1) {
-            presenter.prepareFailView("The quiz needs at least one question.");
-            return;
+            throw new IllegalStateException("The quiz needs at least one question.");
         }
         history.push(draft.snapshot());
         draft.removeQuestion(questionIndex);
@@ -73,9 +71,9 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
 
     @Override
     public void undo() {
+        // The Undo button is disabled when there is nothing to undo
         if (!history.canUndo()) {
-            presenter.prepareFailView("There is nothing to undo.");
-            return;
+            throw new IllegalStateException("There is nothing to undo.");
         }
         draft.restore(history.pop());
         presenter.prepareEditorView(buildOutput());
@@ -87,35 +85,53 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
         presenter.prepareSavedView(buildOutput());
     }
 
-    /** Returns a message describing what is wrong with the input. */
-    private String findError(EditQuizInputData input) {
-        int index = input.getQuestionIndex();
-        if (index < 0 || index >= draft.getQuestionCount()) {
-            return "There is no question " + (index + 1) + ".";
+    /**
+     * Checks the Edit quiz screen: a real question, at least 2 options,
+     * one row of weights per option, a weight for every library, and no negative weights.
+     *
+     * @throws IllegalArgumentException if the input breaks one of these rules
+     */
+    private void checkShape(EditQuizInputData input) {
+        checkQuestionIndex(input.getQuestionIndex());
+        List<String> optionTexts = input.getOptionTexts();
+        List<List<Integer>> weights = input.getWeights();
+        if (optionTexts.size() < 2) {
+            throw new IllegalArgumentException("A question needs at least 2 options.");
         }
+        if (weights.size() != optionTexts.size()) {
+            throw new IllegalArgumentException("Every option needs a row of weights.");
+        }
+        int libraryCount = Library.values().length;
+        for (int o = 0; o < optionTexts.size(); o++) {
+            if (weights.get(o).size() != libraryCount) {
+                throw new IllegalArgumentException("Option " + (o + 1) + " needs a weight for every library.");
+            }
+            for (int weight : weights.get(o)) {
+                if (weight < 0) {
+                    throw new IllegalArgumentException("Option " + (o + 1) + " has a negative weight.");
+                }
+            }
+        }
+    }
+
+    /**
+     * @throws IllegalArgumentException if there is no question at this index
+     */
+    private void checkQuestionIndex(int index) {
+        if (index < 0 || index >= draft.getQuestionCount()) {
+            throw new IllegalArgumentException("There is no question at index " + index + ".");
+        }
+    }
+
+    /** Returns a message for a mistake the user can make. */
+    private String findUserError(EditQuizInputData input) {
         if (isBlank(input.getQuestionText())) {
             return "The question can't be empty.";
         }
         List<String> optionTexts = input.getOptionTexts();
-        List<List<Integer>> weights = input.getWeights();
-        if (optionTexts.size() < 2) {
-            return "A question needs at least 2 options.";
-        }
-        if (weights.size() != optionTexts.size()) {
-            return "Every option needs a row of weights.";
-        }
-        int libraryCount = Library.values().length;
         for (int o = 0; o < optionTexts.size(); o++) {
             if (isBlank(optionTexts.get(o))) {
                 return "Option " + (o + 1) + " can't be empty.";
-            }
-            if (weights.get(o).size() != libraryCount) {
-                return "Option " + (o + 1) + " needs a weight for every library.";
-            }
-            for (int weight : weights.get(o)) {
-                if (weight < 0) {
-                    return "Weights can't be negative (option " + (o + 1) + ").";
-                }
             }
         }
         return null;

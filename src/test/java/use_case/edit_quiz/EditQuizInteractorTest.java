@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class EditQuizInteractorTest {
@@ -101,12 +102,13 @@ public class EditQuizInteractorTest {
     private void assertFailedWithoutChange(String expectedError) {
         assertEquals(expectedError, presenter.error);
         assertNull(presenter.editor);
+        assertDraftUnchanged();
+    }
 
-        presenter.clear();
-        interactor.undo();
-        assertEquals("There is nothing to undo.", presenter.error);
-
+    /** Saves the draft and checks it is still the original quiz. */
+    private void assertDraftUnchanged() {
         interactor.save();
+        assertFalse(presenter.saved.canUndo());
         assertEquals("Q1", dataAccess.getQuiz().getQuestions().get(0).getText());
         assertEquals(2, dataAccess.getQuiz().getQuestionCount());
     }
@@ -155,20 +157,18 @@ public class EditQuizInteractorTest {
 
     /** Boundary for invalid index. */
     @Test
-    void testUpdateQuestionIndexOutOfRangeFails() {
-        interactor.updateQuestion(new EditQuizInputData(2, "Q3",
-                List.of("A", "B"), List.of(weights(0, 0), weights(0, 0))));
-
-        assertFailedWithoutChange("There is no question 3.");
+    void testUpdateQuestionIndexOutOfRangeThrows() {
+        assertThrows(IllegalArgumentException.class, () -> interactor.updateQuestion(
+                new EditQuizInputData(2, "Q3", List.of("A", "B"), List.of(weights(0, 0), weights(0, 0)))));
+        assertDraftUnchanged();
     }
 
     /** Boundary for options. */
     @Test
-    void testUpdateQuestionOneOptionFails() {
-        interactor.updateQuestion(new EditQuizInputData(0, "Q1",
-                List.of("A"), List.of(weights(0, 0))));
-
-        assertFailedWithoutChange("A question needs at least 2 options.");
+    void testUpdateQuestionOneOptionThrows() {
+        assertThrows(IllegalArgumentException.class, () -> interactor.updateQuestion(
+                new EditQuizInputData(0, "Q1", List.of("A"), List.of(weights(0, 0)))));
+        assertDraftUnchanged();
     }
 
     /** Empty text. */
@@ -182,11 +182,10 @@ public class EditQuizInteractorTest {
 
     /** Each option needs its own row of weights. */
     @Test
-    void testUpdateQuestionMissingWeightRowFails() {
-        interactor.updateQuestion(new EditQuizInputData(0, "Q1",
-                List.of("A", "B"), List.of(weights(0, 0))));
-
-        assertFailedWithoutChange("Every option needs a row of weights.");
+    void testUpdateQuestionMissingWeightRowThrows() {
+        assertThrows(IllegalArgumentException.class, () -> interactor.updateQuestion(
+                new EditQuizInputData(0, "Q1", List.of("A", "B"), List.of(weights(0, 0)))));
+        assertDraftUnchanged();
     }
 
     /** An empty option is rejected, and the message says which one. */
@@ -200,20 +199,18 @@ public class EditQuizInteractorTest {
 
     /** A row with fewer weights than libraries is rejected. */
     @Test
-    void testUpdateQuestionShortWeightRowFails() {
-        interactor.updateQuestion(new EditQuizInputData(0, "Q1",
-                List.of("A", "B"), List.of(weights(0, 0), List.of(1, 2))));
-
-        assertFailedWithoutChange("Option 2 needs a weight for every library.");
+    void testUpdateQuestionShortWeightRowThrows() {
+        assertThrows(IllegalArgumentException.class, () -> interactor.updateQuestion(
+                new EditQuizInputData(0, "Q1", List.of("A", "B"), List.of(weights(0, 0), List.of(1, 2)))));
+        assertDraftUnchanged();
     }
 
     /** Boundary for weights. */
     @Test
-    void testUpdateQuestionNegativeWeightFails() {
-        interactor.updateQuestion(new EditQuizInputData(0, "Q1",
-                List.of("A", "B"), List.of(weights(-1, 0), weights(0, 0))));
-
-        assertFailedWithoutChange("Weights can't be negative (option 1).");
+    void testUpdateQuestionNegativeWeightThrows() {
+        assertThrows(IllegalArgumentException.class, () -> interactor.updateQuestion(
+                new EditQuizInputData(0, "Q1", List.of("A", "B"), List.of(weights(-1, 0), weights(0, 0)))));
+        assertDraftUnchanged();
     }
 
     /** Adding puts a blank question with two options and no points at the end. */
@@ -240,21 +237,18 @@ public class EditQuizInteractorTest {
 
     /** Boundary before the first question. */
     @Test
-    void testRemoveQuestionIndexOutOfRangeFails() {
-        interactor.removeQuestion(-1);
-
-        assertFailedWithoutChange("There is no question 0.");
+    void testRemoveQuestionIndexOutOfRangeThrows() {
+        assertThrows(IllegalArgumentException.class, () -> interactor.removeQuestion(-1));
+        assertDraftUnchanged();
     }
 
     /** The quiz must keep at least one question. */
     @Test
-    void testRemoveLastQuestionFails() {
+    void testRemoveLastQuestionThrows() {
         interactor.removeQuestion(1);
         presenter.clear();
 
-        interactor.removeQuestion(0);
-
-        assertEquals("The quiz needs at least one question.", presenter.error);
+        assertThrows(IllegalStateException.class, () -> interactor.removeQuestion(0));
         assertNull(presenter.editor);
     }
 
@@ -275,10 +269,8 @@ public class EditQuizInteractorTest {
 
     /** Undo with no earlier change shows an error. */
     @Test
-    void testUndoWithNothingToUndoFails() {
-        interactor.undo();
-
-        assertEquals("There is nothing to undo.", presenter.error);
+    void testUndoWithNothingToUndoThrows() {
+        assertThrows(IllegalStateException.class, () -> interactor.undo());
         assertNull(presenter.editor);
     }
 
