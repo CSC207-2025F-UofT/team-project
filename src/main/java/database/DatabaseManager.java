@@ -9,15 +9,16 @@ import java.sql.Statement;
  * Provides database connections and initialises the SQLite schema.
  */
 public final class DatabaseManager {
+  /** JDBC URL for the SQLite database. */
   private final String url;
 
   /**
    * Creates a database manager for the specified SQLite file.
    *
-   * @param filePath the path to the SQLite database file
+    * @param databaseFilePath the path to the SQLite database file
    */
-  public DatabaseManager(String filePath) {
-    this.url = "jdbc:sqlite:" + filePath;
+  public DatabaseManager(final String databaseFilePath) {
+    this.url = "jdbc:sqlite:" + databaseFilePath;
   }
 
   /**
@@ -50,7 +51,8 @@ public final class DatabaseManager {
       statement.execute(
           "CREATE TABLE IF NOT EXISTS annotations ("
               + "id TEXT PRIMARY KEY,"
-              + "document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,"
+              + "document_id TEXT NOT NULL REFERENCES documents(id) "
+              + "ON DELETE CASCADE,"
               + "page INTEGER NOT NULL,"
               + "x REAL, y REAL, width REAL, height REAL,"
               + "latex TEXT NOT NULL,"
@@ -58,8 +60,11 @@ public final class DatabaseManager {
               + "refers_to TEXT REFERENCES annotations(id)"
               + ")");
       statement.execute(
-          "CREATE INDEX IF NOT EXISTS idx_ann_doc_page " + "ON annotations(document_id, page)");
-      statement.execute("CREATE INDEX IF NOT EXISTS idx_ann_refers " + "ON annotations(refers_to)");
+          "CREATE INDEX IF NOT EXISTS idx_ann_doc_page "
+              + "ON annotations(document_id, page)");
+      statement.execute(
+          "CREATE INDEX IF NOT EXISTS idx_ann_refers "
+              + "ON annotations(refers_to)");
     } catch (SQLException exception) {
       throw new RuntimeException("Could not initialise database", exception);
     }
