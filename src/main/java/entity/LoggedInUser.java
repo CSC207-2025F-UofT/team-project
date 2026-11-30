@@ -12,10 +12,11 @@ public class LoggedInUser implements User {
   private final HashMap<String, HashSet<String>> outfitList;
 
   /**
-   * Creates a LoggedInUser with username as provided and a copy of outfitList, add a "Saved"
-   * outfit if not existed
-   * @param username
-   * @param outfitList
+   * Creates a user with the given username and a copy of the given outfits.
+   * Add "Saved" outfit if the given outfits do not already include one.
+   *
+   * @param username the user's username
+   * @param outfitList a map from outfit name to the IDs of the products in that outfit
    */
   public LoggedInUser(String username, HashMap<String, HashSet<String>> outfitList) {
     this.username = username;
@@ -26,35 +27,33 @@ public class LoggedInUser implements User {
     this.outfitList.putIfAbsent(SAVED, new HashSet<>());
   }
 
-  /**
-   * Returns this LoggedInUser's username
-   */
   @Override
   public String getUsername() {
     return this.username;
   }
 
-  /**
-   * Returns true because this user is logged in
-   */
   @Override
   public boolean isLoggedIn() {
     return true;
   }
 
   /**
-   * Returns whether the product is saved
-   * @param productID
+   * Checks whether a product is saved.
+   *
+   * @param productID the ID of the product to look for
+   * @return true if the product is saved, false otherwise
    */
   public boolean productIsSaved(String productID) {
     return outfitContainsProduct(SAVED, productID);
   }
 
   /**
-   * Returns whether the product is in the outfit, throws an exception if there is no
-   * such outfit
-   * @param outfitName
-   * @param productID
+   * Checks the product is in the outfit.
+   *
+   * @param outfitName the name of the outfit to look into
+   * @param productID the ID of the product to look for
+   * @return true if the product is in the outfit, false otherwise
+   * @throws IllegalArgumentException if no such outfit exists
    */
   public boolean outfitContainsProduct(String outfitName, String productID) {
     HashSet<String> outfit = outfitList.get(outfitName);
@@ -65,17 +64,20 @@ public class LoggedInUser implements User {
   }
 
   /**
-   * Returns a HashSet of saved products' IDs
-   * @return
+   * Returns the IDs of the saved products.
+   *
+   * @return a copy of the set of saved product IDs; changes to it do not affect this user
    */
   public HashSet<String> getSavedItemIDs() {
     return getOutfitItemIds(SAVED);
   }
 
   /**
-   * Returns a HashSet of productIDs of products in the outfit, throws an exception if no such
-   * outfit exists
-   * @param outfitName
+   * Returns the IDs of products in the given outfit.
+   *
+   * @param outfitName the name of the outfit to look into
+   * @return a copy of the set of this outfit's product IDs; changes to it do not affect this user
+   * @throws IllegalArgumentException if no such outfit exists
    */
   public HashSet<String> getOutfitItemIds(String outfitName) {
     HashSet<String> outfit = outfitList.get(outfitName);
@@ -86,50 +88,58 @@ public class LoggedInUser implements User {
   }
 
   /**
-   * Adds a product to an outfit, throws an exception if the outfit doesn't exist
-   * @param outfitName
-   * @param productID
+   * Adds a product to an outfit. Adding a product that is already in the outfit has no effect.
+   *
+   * @param outfitName the name of the outfit to add into
+   * @param productID the ID of the product to add
+   * @throws IllegalArgumentException if no such outfit exists
    */
   public void addProductToOutfit(String outfitName, String productID) {
     HashSet<String> outfit = outfitList.get(outfitName);
     if (outfit == null) {
       throw new IllegalArgumentException("No such outfit: " + outfitName);
     }
-    outfit.add(productID);   // already present is fine, no exception
+    outfit.add(productID);
   }
 
   /**
-   * Removes a product from an outfit, throws an exception if the outfit doesn't exist
-   * @param outfitName
-   * @param productID
+   * Removes a product from an outfit. Removing a product that is not in the outfit has no effect.
+   *
+   * @param outfitName the name of the outfit to remove from
+   * @param productID the ID of the product to remove
+   * @throws IllegalArgumentException if no such outfit exists
    */
   public void removeProductFromOutfit(String outfitName, String productID) {
     HashSet<String> outfit = outfitList.get(outfitName);
     if (outfit == null) {
       throw new IllegalArgumentException("No such outfit: " + outfitName);
     }
-    outfit.remove(productID);   // not present is fine
+    outfit.remove(productID);
   }
 
   /**
-   * Saves a product
-   * @param productID
+   * Saves a product.
+   *
+   * @param productID the ID of the product being saved
    */
-  public void saveProduct(String productID){
+  public void saveProduct(String productID) {
     addProductToOutfit(SAVED, productID);
   }
 
   /**
-   * Unsaves a product
-   * @param productID
+   * Unsaves a product.
+   *
+   * @param productID the ID of the product being unsaved
    */
-  public void unsaveProduct(String productID){
+  public void unsaveProduct(String productID) {
     removeProductFromOutfit(SAVED, productID);
   }
 
   /**
-   * Adds an outfit, throws an exception if the outfit already exists
-   * @param outfitName
+   * Adds a new, empty outfit.
+   *
+   * @param outfitName the name of the outfit being added
+   * @throws IllegalArgumentException if outfit already exists
    */
   public void addOutfit(String outfitName) {
     if (outfitList.containsKey(outfitName)) {
@@ -139,8 +149,10 @@ public class LoggedInUser implements User {
   }
 
   /**
-   * Removes an outfit, throws an exception if it is Saved outfit or no such outfit exists
-   * @param outfitName
+   * Removes an outfit and the product IDs in it. The "Saved" outfit cannot be removed.
+   *
+   * @param outfitName the name of the outfit being removed
+   * @throws IllegalArgumentException if it is Saved outfit or no such outfit exists
    */
   public void removeOutfit(String outfitName) {
     if (SAVED.equals(outfitName)) {
@@ -152,7 +164,9 @@ public class LoggedInUser implements User {
   }
 
   /**
-   * Returns a HashSet of outfits' names
+   * Returns the names of this user's outfits.
+   *
+   * @return a copy of the set of outfit names; changes to it do not affect this user
    */
   public HashSet<String> getOutfitNames() {
     return new HashSet<>(outfitList.keySet());
