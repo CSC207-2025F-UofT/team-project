@@ -9,8 +9,19 @@ public interface LoadedProjectDataAccessInterface {
      * @param projectId the id of the project to search for
      * @return project
      */
-
     Project getProject(String projectId);
+
+    /**
+     * Sets the project that is currently open.
+     * @param project the project to open
+     */
+    void setCurrentProject(Project project);
+
+    /**
+     * returns the current project
+     * @return current project
+     */
+    Project getCurrentProject();
 
     /**
      * check if the database holds the project

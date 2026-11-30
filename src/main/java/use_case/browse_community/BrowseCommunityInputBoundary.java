@@ -6,5 +6,6 @@ import java.util.List;
 
 public interface BrowseCommunityInputBoundary {
     void loadCommunity();
-    void execute(BrowseCommunityInputData inputData);
+    void toggleLike(BrowseCommunityLikeInputData inputData);
+    void addComment(BrowseCommunityCommentInputData inputData);
 }

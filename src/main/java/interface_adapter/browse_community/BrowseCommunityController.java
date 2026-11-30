@@ -4,6 +4,7 @@ import entity.User;
 import use_case.browse_community.BrowseCommunityCommentInputData;
 import use_case.browse_community.BrowseCommunityInputBoundary;
 import use_case.browse_community.BrowseCommunityInputData;
+import use_case.browse_community.BrowseCommunityLikeInputData;
 
 public class BrowseCommunityController {
     private final BrowseCommunityInputBoundary browseCommunityInputBoundary;
@@ -13,13 +14,13 @@ public class BrowseCommunityController {
     }
 
     public void execute(User user, String projectId) {
-        BrowseCommunityInputData inputData = new BrowseCommunityInputData(user, projectId);
-        browseCommunityInputBoundary.execute(inputData);
+        BrowseCommunityLikeInputData inputData = new BrowseCommunityLikeInputData(user, projectId);
+        browseCommunityInputBoundary.toggleLike(inputData);
     }
 
     public void execute(User user, String projectId, String comment) {
         BrowseCommunityCommentInputData inputData = new BrowseCommunityCommentInputData(user, projectId, comment);
-        browseCommunityInputBoundary.execute(inputData);
+        browseCommunityInputBoundary.addComment(inputData);
     }
 
     public void loadCommunity() {

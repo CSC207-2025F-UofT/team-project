@@ -2,7 +2,7 @@ package use_case.browse_community;
 
 import entity.User;
 
-public class BrowseCommunityInputData {
+public abstract class BrowseCommunityInputData {
     private final User user;
     private final String projectId;
 

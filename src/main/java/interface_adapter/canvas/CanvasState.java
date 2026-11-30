@@ -24,7 +24,6 @@ public class CanvasState {
     private String errorMessage;
     private String userId;
     private String displayName;
-    private List<CommunityPost> posts;
 
     public String getProjectId() {
         return projectId;
@@ -79,13 +78,5 @@ public class CanvasState {
     }
     public void setDisplayName(String displayName) {
         this.displayName = displayName;
-    }
-
-
-    public List<CommunityPost> getPosts() {
-        return posts;
-    }
-    public void setPosts(List<CommunityPost> posts) {
-        this.posts = posts;
     }
 }

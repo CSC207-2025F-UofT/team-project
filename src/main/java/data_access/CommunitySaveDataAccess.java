@@ -1,27 +1,28 @@
 package data_access;
 
 import entity.*;
-import use_case.CommunityDataAccessInterface;
+import use_case.browse_community.BrowseCommunityDataAccessInterface;
+import use_case.publish_project.PublishProjectDataAccessInterface;
 
 import javax.imageio.ImageIO;
-import java.awt.geom.Point2D;
+import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /**
- * DAO for project data implemented using a File to convert the data.
+ * DAO for project data implemented using a File to convert the data. (read & write)
  */
-public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
+public class CommunitySaveDataAccess
+        implements PublishProjectDataAccessInterface, BrowseCommunityDataAccessInterface {
     private static final Path COMMUNITY_DIR = Paths.get("community_data", "published_projects");
-    private static final Path PROJECTS_DIR = Paths.get("community_data", "projects");
     private static final Path IMAGES_DIR = Paths.get("community_data", "images");
     private static final Path COMMUNITY_CSV = COMMUNITY_DIR.resolve("communitydata.csv");
+    private final ProjectImageRenderer imageRenderer = new ProjectImageRenderer();
 
     @Override
     public void addToCommunity(Project project, String projectId, String name, String description, String userId, String displayName) {
@@ -48,7 +49,7 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
 
                 if (columns.length > 0 && columns[0].equals(projectId)) {
                     deleteOldProjectImages(projectId);
-                    String projectFilePath = convertProjectToWriteable(project);
+                    String projectFilePath = saveProjectAsPng(project);
 
                     String likes = (columns.length > 4 && !columns[4].isBlank()) ? columns[4].trim() : "0";
                     String comments = (columns.length > 5) ? columns[5] : "";
@@ -72,7 +73,7 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
     }
 
     @Override
-    public List<CommunityPost> getAllCommunityPosts() {
+    public List<CommunityPost> getPosts() {
         List<CommunityPost> posts = new ArrayList<>();
         if (!Files.exists(COMMUNITY_CSV)) {
             return posts;
@@ -85,29 +86,23 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
                     continue;
                 }
 
-                String[] columns = parseCsvLine(line);
-                if (columns.length == 0) {
+                String[] col = parseCsvLine(line);
+                if (col.length == 0) {
                     continue;
                 }
 
-                String projectId = columns[0];
-                String title = columns.length > 1 ? columns[1] : "";
-                String description = columns.length > 2 ? columns[2] : "";
-                String projectFilePath = columns.length > 3 ? columns[3] : "";
-                List<String> likes = columns.length > 4 ? splitSemicolonList(columns[4]) : new ArrayList<>();
-                List<String> comments = columns.length > 5 ? splitSemicolonList(columns[5]) : new ArrayList<>();
-                String authorUserId = columns.length > 6 ? columns[6] : "";
-                String authorDisplayName = columns.length > 7 ? columns[7] : "";
+                String projectId = col[0];
+                String title = col.length > 1 ? col[1] : "";
+                String description = col.length > 2 ? col[2] : "";
+                String projectFilePath = col.length > 3 ? col[3] : "";
+                List<String> likes = col.length > 4 ? getListFromString(col[4]) : new ArrayList<>();
+                List<String> comments = col.length > 5 ? getListFromString(col[5]) : new ArrayList<>();
+                String authorUserId = col.length > 6 ? col[6] : "";
+                String authorDisplayName = col.length > 7 ? col[7] : "";
 
                 posts.add(new CommunityPost(
-                        projectId,
-                        title,
-                        description,
-                        projectFilePath,
-                        likes,
-                        comments,
-                        authorUserId,
-                        authorDisplayName
+                        projectId, title, description, projectFilePath,
+                        likes, comments, authorUserId, authorDisplayName
                 ));
             }
         } catch (IOException e) {
@@ -117,7 +112,7 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
         return posts;
     }
 
-    private List<String> splitSemicolonList(String raw) {
+    private List<String> getListFromString(String raw) {
         List<String> items = new ArrayList<>();
         if (raw == null || raw.isBlank()) {
             return items;
@@ -131,7 +126,7 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
     }
 
     @Override
-    public List<String> getLikesFromCommunity(String projectId) {
+    public List<String> getLikes(String projectId) {
         List<String> likes = new ArrayList<>();
         if (projectId == null || !Files.exists(COMMUNITY_CSV)) {
             return likes;
@@ -143,11 +138,11 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
                 if (line.isBlank()) {
                     continue;
                 }
-                String[] columns = parseCsvLine(line);
-                if (columns.length > 4 && columns[0].equals(projectId)) {
-                    String rawLikes = columns[4].trim();
-                    if (!rawLikes.isEmpty()) {
-                        for (String userId : rawLikes.split(";")) {
+                String[] col = parseCsvLine(line);
+                if (col.length > 4 && col[0].equals(projectId)) {
+                    String stringLike = col[4].trim();
+                    if (!stringLike.isEmpty()) {
+                        for (String userId : stringLike.split(";")) {
                             if (!userId.isBlank()) {
                                 likes.add(userId.trim());
                             }
@@ -176,13 +171,13 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
 
             String joinedLikes = "";
             if (likes != null && !likes.isEmpty()) {
-                List<String> sanitizedLikes = new ArrayList<>();
+                List<String> likesToBeAdded = new ArrayList<>();
                 for (String likerId : likes) {
                     if (likerId != null && !likerId.isBlank()) {
-                        sanitizedLikes.add(likerId.trim().replace(";", ""));
+                        likesToBeAdded.add(likerId.trim().replace(";", ""));
                     }
                 }
-                joinedLikes = String.join(";", sanitizedLikes);
+                joinedLikes = String.join(";", likesToBeAdded);
             }
 
             for (String line : lines) {
@@ -190,18 +185,18 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
                     continue;
                 }
 
-                String[] rawColumns = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", -1);
+                String[] col = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", -1);
                 String[] parsedColumns = parseCsvLine(line);
 
                 if (parsedColumns.length > 0 && parsedColumns[0].equals(id)) {
-                    String projectId = rawColumns.length > 0 ? rawColumns[0] : escapeCsv(id);
-                    String name = rawColumns.length > 1 ? rawColumns[1] : "";
-                    String description = rawColumns.length > 2 ? rawColumns[2] : "";
-                    String projectFilePath = rawColumns.length > 3 ? rawColumns[3] : "";
+                    String projectId = col.length > 0 ? col[0] : escapeCsv(id);
+                    String name = col.length > 1 ? col[1] : "";
+                    String description = col.length > 2 ? col[2] : "";
+                    String projectFilePath = col.length > 3 ? col[3] : "";
                     String updatedLikes = escapeCsv(joinedLikes);
-                    String comments = rawColumns.length > 5 ? rawColumns[5] : "";
-                    String authorUserId = rawColumns.length > 6 ? rawColumns[6] : "";
-                    String displayName = rawColumns.length > 7 ? rawColumns[7] : "";
+                    String comments = col.length > 5 ? col[5] : "";
+                    String authorUserId = col.length > 6 ? col[6] : "";
+                    String displayName = col.length > 7 ? col[7] : "";
 
                     String updatedRow = projectId + "," + name + "," + description + ","
                             + projectFilePath + "," + updatedLikes + "," + comments + ","
@@ -222,7 +217,7 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
     }
 
     @Override
-    public List<String> getCommentsFromCommunity(String projectId) {
+    public List<String> getComments(String projectId) {
         List<String> comments = new ArrayList<>();
         if (projectId == null || !Files.exists(COMMUNITY_CSV)) {
             return comments;
@@ -234,9 +229,9 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
                 if (line.isBlank()) {
                     continue;
                 }
-                String[] columns = parseCsvLine(line);
-                if (columns.length > 5 && columns[0].equals(projectId)) {
-                    String rawComments = columns[5];
+                String[] col = parseCsvLine(line);
+                if (col.length > 5 && col[0].equals(projectId)) {
+                    String rawComments = col[5];
                     if (!rawComments.isEmpty()) {
                         for (String comment : rawComments.split(";")) {
                             comments.add(comment);
@@ -265,13 +260,13 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
 
             String joinedComments = "";
             if (comments != null && !comments.isEmpty()) {
-                List<String> sanitizedComments = new ArrayList<>();
+                List<String> commentsToBeAdded = new ArrayList<>();
                 for (String comment : comments) {
                     if (comment != null) {
-                        sanitizedComments.add(comment.replace(";", ","));
+                        commentsToBeAdded.add(comment.replace(";", ","));
                     }
                 }
-                joinedComments = String.join(";", sanitizedComments);
+                joinedComments = String.join(";", commentsToBeAdded);
             }
 
             for (String line : lines) {
@@ -279,18 +274,18 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
                     continue;
                 }
 
-                String[] rawColumns = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", -1);
+                String[] col = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", -1);
                 String[] parsedColumns = parseCsvLine(line);
 
                 if (parsedColumns.length > 0 && parsedColumns[0].equals(id)) {
-                    String projectId = rawColumns.length > 0 ? rawColumns[0] : escapeCsv(id);
-                    String name = rawColumns.length > 1 ? rawColumns[1] : "";
-                    String description = rawColumns.length > 2 ? rawColumns[2] : "";
-                    String projectFilePath = rawColumns.length > 3 ? rawColumns[3] : "";
-                    String likes = rawColumns.length > 4 ? rawColumns[4] : "0";
+                    String projectId = col.length > 0 ? col[0] : escapeCsv(id);
+                    String name = col.length > 1 ? col[1] : "";
+                    String description = col.length > 2 ? col[2] : "";
+                    String projectFilePath = col.length > 3 ? col[3] : "";
+                    String likes = col.length > 4 ? col[4] : "0";
                     String updatedComments = escapeCsv(joinedComments);
-                    String userId = rawColumns.length > 6 ? rawColumns[6] : "";
-                    String displayName = rawColumns.length > 7 ? rawColumns[7] : "";
+                    String userId = col.length > 6 ? col[6] : "";
+                    String displayName = col.length > 7 ? col[7] : "";
 
                     String updatedRow = projectId + "," + name + "," + description + ","
                             + projectFilePath + "," + likes + "," + updatedComments + ","
@@ -331,7 +326,7 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
         try {
             Files.createDirectories(COMMUNITY_DIR);
 
-            String projectFilePath = convertProjectToWriteable(project);
+            String projectFilePath = saveProjectAsPng(project);
 
             try (BufferedWriter writer = new BufferedWriter(new FileWriter(COMMUNITY_CSV.toFile(), true))) {
                 writer.write(projectId + ","
@@ -349,104 +344,18 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
         }
     }
 
-    private String convertProjectToWriteable(Project project) {
-        Path projectPath = PROJECTS_DIR.resolve(project.getId() + ".csv");
+    private String saveProjectAsPng(Project project) {
+        Path imagePath = IMAGES_DIR.resolve(project.getId() + ".png");
 
         try {
-            Files.createDirectories(PROJECTS_DIR);
             Files.createDirectories(IMAGES_DIR);
-
-            try (BufferedWriter writer = new BufferedWriter(new FileWriter(projectPath.toFile(), false))) {
-                writeProjectRow(project, writer);
-
-                Canvas canvas = project.getCanvas();
-                writeCanvasRow(writer, canvas);
-
-                ColourPalette palette = project.getPalette();
-                writePaletteRow(palette, writer);
-
-                writeLayerRow(project, canvas, writer);
-            }
+            BufferedImage outputImage = imageRenderer.render(project);
+            ImageIO.write(outputImage, "png", imagePath.toFile());
         } catch (IOException e) {
             e.printStackTrace();
         }
 
-        return projectPath.toString();
-    }
-
-    private void writeProjectRow(Project project, BufferedWriter writer) throws IOException {
-        writer.write("PROJECT" + "," +
-                project.getId() + ","
-                + escapeCsv(project.getName()) + ","
-                + project.getIsPublished());
-        writer.newLine();
-    }
-
-    private static void writeCanvasRow(BufferedWriter writer, Canvas canvas) throws IOException {
-        writer.write("CANVAS" + ","
-                + canvas.getWidth() + ","
-                + canvas.getHeight() + ","
-                + canvas.getBackgroundColor());
-        writer.newLine();
-    }
-
-    private void writePaletteRow(ColourPalette palette, BufferedWriter writer) throws IOException {
-        String baseColour = palette.getBaseColour() != null ? palette.getBaseColour() : "";
-        String schemeType = palette.getSchemeType() != null ? escapeCsv(palette.getSchemeType()) : "";
-        String colours = String.join(";", palette.getColours());
-        writer.write("PALETTE" + ","
-                + escapeCsv(palette.getName())  + ","
-                + baseColour + ","
-                + schemeType + ","
-                + colours);
-        writer.newLine();
-    }
-
-    private void writeLayerRow(Project project, Canvas canvas, BufferedWriter writer) throws IOException {
-        for (Layer layer : canvas.getLayers()) {
-            if (layer instanceof Drawing) {
-                Drawing drawing = (Drawing) layer;
-                writer.write("DRAWING" + ","
-                        + drawing.getLayerId() + ","
-                        + escapeCsv(drawing.getName()) + ","
-                        + drawing.isVisible() + ","
-                        + drawing.getX() + ","
-                        + drawing.getY() + ","
-                        + drawing.getTransparency());
-                writer.newLine();
-
-                for (Stroke stroke : drawing.getStrokes()) {
-                    List<String> pointStrings = new ArrayList<>();
-                    for (Point2D.Double p : stroke.getPoints()) {
-                        pointStrings.add(p.x + ":" + p.y);
-                    }
-                    String points = String.join(";", pointStrings);
-
-                    writer.write("STROKE,"
-                            + stroke.getColour() + ","
-                            + stroke.getWidth() + ","
-                            + points);
-                    writer.newLine();
-                }
-            } else if (layer instanceof Image) {
-                Image image = (Image) layer;
-                Path imagePath = IMAGES_DIR.resolve(
-                        project.getId() + "_" + image.getX() + "_" + image.getY() + ".png"
-                );
-                ImageIO.write(image.getEditedImage(), "png", imagePath.toFile());
-
-                writer.write("IMAGE" + ","
-                        + image.getLayerId() + ","
-                        + escapeCsv(image.getName()) + ","
-                        + image.isVisible() + ","
-                        + image.getX() + ","
-                        + image.getY() + ","
-                        + image.getTransparency() + ","
-                        + escapeCsv(imagePath.toString()
-                ));
-                writer.newLine();
-            }
-        }
+        return imagePath.toString();
     }
 
     private String escapeCsv(String value) {

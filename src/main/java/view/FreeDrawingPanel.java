@@ -20,7 +20,7 @@ import java.util.List;
  * Records the mouse while the user drags, shows the stroke as it's drawn,
  * and sends the finished stroke to the Free Draw controller when the mouse is released.
  */
-public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
+public class FreeDrawingPanel extends JPanel implements FreeDrawViewModelListener {
 
     private final FreeDrawViewModel freeDrawViewModel;
     private FreeDrawController freeDrawController;
@@ -30,7 +30,7 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
     // The stroke the user is drawing right now (before the mouse is released)
     private final List<Point2D.Double> currentPoints = new ArrayList<>();
 
-    public DrawingPanel(FreeDrawViewModel freeDrawViewModel) {
+    public FreeDrawingPanel(FreeDrawViewModel freeDrawViewModel) {
         this.freeDrawViewModel = freeDrawViewModel;
         freeDrawViewModel.addListener(this);
 

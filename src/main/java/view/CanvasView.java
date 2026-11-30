@@ -7,10 +7,10 @@ import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.canvas.CanvasViewModelListener;
 import interface_adapter.import_image.ImportImageController;
-import interface_adapter.CanvasController;
-import interface_adapter.CanvasState;
-import interface_adapter.CanvasViewModel;
-import interface_adapter.CanvasViewModelListener;
+import interface_adapter.canvas.CanvasController;
+import interface_adapter.canvas.CanvasState;
+import interface_adapter.canvas.CanvasViewModel;
+import interface_adapter.canvas.CanvasViewModelListener;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.publish_project.PublishProjectController;
@@ -34,7 +34,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final JPanel toolbarPanel = new JPanel();
     private final JPanel sidebarPanel = new JPanel();
     private final JPanel bottomPanel = new JPanel();
-    private final DrawingPanel canvasPanel;
+    private final FreeDrawingPanel canvasPanel;
 
     // Top bar
     private final JButton homeButton = new JButton("Home");
@@ -67,7 +67,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     public CanvasView(CanvasViewModel canvasViewModel, FreeDrawViewModel freeDrawViewModel) {
         this.canvasViewModel = canvasViewModel;
         canvasViewModel.addListener(this);
-        this.canvasPanel = new DrawingPanel(freeDrawViewModel);
+        this.canvasPanel = new FreeDrawingPanel(freeDrawViewModel);
         // Show new drawing layers in the Layers list as soon as they're created
         freeDrawViewModel.addListener(() -> updateLayerList(freeDrawViewModel.getState().getLayerNames()));
 

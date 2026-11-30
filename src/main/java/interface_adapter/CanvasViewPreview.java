@@ -1,7 +1,9 @@
 package interface_adapter;
 
-import data_access.InMemoryProjectDataAccessObject;
+import data_access.SavedProjectsDataAccess;
 import entity.Project;
+import interface_adapter.canvas.CanvasState;
+import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawPresenter;
 import interface_adapter.free_draw.FreeDrawViewModel;
@@ -32,7 +34,7 @@ public class CanvasViewPreview {
             // An empty project: the first stroke after clicking Draw creates a drawing layer
             Project project = new Project("1", "My Drawing");
 
-            InMemoryProjectDataAccessObject projectDataAccessObject = new InMemoryProjectDataAccessObject();
+            SavedProjectsDataAccess projectDataAccessObject = new SavedProjectsDataAccess();
             projectDataAccessObject.setCurrentProject(project);
 
             FreeDrawViewModel freeDrawViewModel = new FreeDrawViewModel();

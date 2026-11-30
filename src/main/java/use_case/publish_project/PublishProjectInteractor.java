@@ -1,21 +1,20 @@
 package use_case.publish_project;
 
 import entity.Project;
-import use_case.CommunityDataAccessInterface;
 
 /**
  * The Publishing Project Interactor.
  */
 public class PublishProjectInteractor implements PublishProjectInputBoundary {
     private final LocalDataAccessInterface localDataAccessObject;
-    private final CommunityDataAccessInterface communityDataAccessObject;
+    private final PublishProjectDataAccessInterface communityDataAccessObject;
     private final PublishProjectOutputBoundary publishProjectPresenter;
 
     public PublishProjectInteractor(LocalDataAccessInterface localDataAccessInterface,
-                                    CommunityDataAccessInterface communityDataAccessInterface,
+                                    PublishProjectDataAccessInterface publishProjectDataAccessInterface,
                                     PublishProjectOutputBoundary publishProjectOutputBoundary) {
         this.localDataAccessObject = localDataAccessInterface;
-        this.communityDataAccessObject = communityDataAccessInterface;
+        this.communityDataAccessObject = publishProjectDataAccessInterface;
         this.publishProjectPresenter = publishProjectOutputBoundary;
     }
 

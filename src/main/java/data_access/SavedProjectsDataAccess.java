@@ -21,6 +21,7 @@ import java.util.*;
 public class SavedProjectsDataAccess implements LocalDataAccessInterface, LoadedProjectDataAccessInterface {
     private static final Path LOCAL_PROJECTS_CSV = Paths.get("local_data/projects.csv");
     private final Map<String, Project> loadedProjects = new HashMap<>();
+    private Project currentProject;
 
     @Override
     public Project findProject(String projectId) {
@@ -104,6 +105,19 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface, Loaded
         }
 
         return project;
+    }
+
+    @Override
+    public void setCurrentProject(Project project) {
+        this.currentProject = project;
+        if (project != null) {
+            loadedProjects.put(project.getId(), project);
+        }
+    }
+
+    @Override
+    public Project getCurrentProject() {
+        return currentProject;
     }
 
     private static Project getProjectRowInfo(String[] col) {

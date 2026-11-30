@@ -11,22 +11,32 @@ public class BrowseCommunityPresenter implements BrowseCommunityOutputBoundary {
     }
 
     @Override
-    public void prepareSuccessView(BrowseCommunityOutputData outputData) {
+    public void prepareLoadSuccessView(BrowseCommunityLoadOutputData outputData) {
         CommunityState state = viewModel.getState();
         state.setMessage(outputData.getMessage());
+        state.setPosts(outputData.getPosts());
 
-        if (outputData instanceof BrowseCommunityLikeOutputData) {
-            BrowseCommunityLikeOutputData likeOutputData = (BrowseCommunityLikeOutputData) outputData;
-            state.setLikes(likeOutputData.getLikes());
-        } else if (outputData instanceof BrowseCommunityCommentOutputData) {
-            BrowseCommunityCommentOutputData commentOutputData = (BrowseCommunityCommentOutputData) outputData;
-            state.setComments(commentOutputData.getComments());
-        } else if (outputData instanceof BrowseCommunityLoadOutputData) {
-            BrowseCommunityLoadOutputData loadOutputData = (BrowseCommunityLoadOutputData) outputData;
-            state.setPosts(loadOutputData.getPosts());
-        }
         viewModel.notifyStateChanged();
     }
+
+    @Override
+    public void prepareLikeSuccessView(BrowseCommunityLikeOutputData outputData) {
+        CommunityState state = viewModel.getState();
+        state.setMessage(outputData.getMessage());
+        state.setLikes(outputData.getLikes());
+
+        viewModel.notifyStateChanged();
+    }
+
+    @Override
+    public void prepareCommentSuccessView(BrowseCommunityCommentOutputData outputData) {
+        CommunityState state = viewModel.getState();
+        state.setMessage(outputData.getMessage());
+        state.setComments(outputData.getComments());
+
+        viewModel.notifyStateChanged();
+    }
+
 
     @Override
     public void prepareFailView(String message) {

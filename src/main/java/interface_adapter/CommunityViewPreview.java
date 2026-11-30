@@ -1,85 +1,62 @@
 package interface_adapter;
 
 import data_access.CommunitySaveDataAccess;
-import entity.CommunityPost;
+import data_access.SavedProjectsDataAccess;
+import entity.Drawing;
+import entity.Project;
+import entity.Stroke;
 import entity.User;
 import interface_adapter.browse_community.BrowseCommunityController;
 import interface_adapter.browse_community.BrowseCommunityPresenter;
 import interface_adapter.browse_community.CommunityState;
 import interface_adapter.browse_community.CommunityViewModel;
+import interface_adapter.canvas.CanvasViewModel;
+import interface_adapter.publish_project.PublishProjectController;
+import interface_adapter.publish_project.PublishProjectPresenter;
 import use_case.browse_community.BrowseCommunityInteractor;
+import use_case.publish_project.PublishProjectInteractor;
 import view.CommunityView;
 
 import javax.swing.*;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 
 public class CommunityViewPreview {
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            // Create a dummy ViewModel and State
+            CommunitySaveDataAccess communityDao = new CommunitySaveDataAccess();
+            SavedProjectsDataAccess localDao = new SavedProjectsDataAccess();
+
+            // make 10 demo projects
+            for (int i = 0; i < 17; i++) {
+                Project testProject = new Project(i + " drawing", "test" + i);
+                Drawing drawing = new Drawing("Layer 1");
+                Stroke stroke = new Stroke("#FF0000", 8.0);
+                stroke.addPoint(i * 10, i * 10);
+                stroke.addPoint(i * 10 + 300, i * 10 + 200);
+                stroke.addPoint(i * 10 + 150, i * 10 + 350);
+                drawing.addStroke(stroke);
+                testProject.getCanvas().addLayer(drawing);
+                localDao.saveProject(testProject);
+
+                PublishProjectInteractor publishInteractor = new PublishProjectInteractor(
+                        localDao, communityDao, new PublishProjectPresenter(new CanvasViewModel())
+                );
+                PublishProjectController publishController = new PublishProjectController(publishInteractor);
+                publishController.execute(testProject.getId(), testProject.getName(), "testing prays", "1351", "Alex");
+            }
+
             CommunityViewModel viewModel = new CommunityViewModel();
             CommunityState state = new CommunityState();
-
-            User dummyUser = new User("1234", "Alex", "email", "1234");
-            state.setUser(dummyUser);
-
-            List<CommunityPost> dummyPosts = new ArrayList<>();
-            dummyPosts.add(new CommunityPost(
-                    "1111",
-                    "myProject",
-                    "praying emoji",
-                    "community_data/projects/123456.csv",
-                    new ArrayList<>(Arrays.asList("1234", "user2")),
-                    new ArrayList<>(Arrays.asList("nice: nice use case", "awesome: awesome use case")),
-                    "user",
-                    "username!"
-            ));
-            dummyPosts.add(new CommunityPost(
-                    "2222",
-                    "uploaded Porject",
-                    "2nd project dummy",
-                    "community_data/projects/2222.csv",
-                    new ArrayList<>(Arrays.asList("user3")),
-                    new ArrayList<>(Arrays.asList("user3name: Clean lines")),
-                    "user3",
-                    "user3name"
-            ));
-            dummyPosts.add(new CommunityPost(
-                    "3333",
-                    "project3",
-                    "descrition for project3",
-                    "community_data/projects/3333.csv",
-                    new ArrayList<>(),
-                    new ArrayList<>(),
-                    "1234",
-                    "Alex"
-            ));
-            dummyPosts.add(new CommunityPost(
-                    "4444",
-                    "proecjt4",
-                    "",
-                    "community_data/projects/4444.csv",
-                    new ArrayList<>(Arrays.asList("1234", "user", "1245")),
-                    new ArrayList<>(Arrays.asList("username!: getting hard to keep track of")),
-                    "user4",
-                    "User4name"
-            ));
-
-            state.setPosts(dummyPosts);
+            state.setUser(new User("1351", "Alex", "email", "1234"));
             viewModel.setState(state);
 
-            // Create the view and trigger initial grid render
             CommunityView communityView = new CommunityView(viewModel);
-            CommunitySaveDataAccess dao = new CommunitySaveDataAccess();
             BrowseCommunityPresenter presenter = new BrowseCommunityPresenter(viewModel);
-            BrowseCommunityInteractor interactor = new BrowseCommunityInteractor(dao, presenter);
+            BrowseCommunityInteractor interactor = new BrowseCommunityInteractor(communityDao, presenter);
             BrowseCommunityController controller = new BrowseCommunityController(interactor);
 
             communityView.setBrowseCommunityController(controller);
-            viewModel.notifyStateChanged();
+            controller.loadCommunity();
 
             // Display it
             JFrame frame = new JFrame("Community Preview");
