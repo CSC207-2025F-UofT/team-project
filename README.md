@@ -272,6 +272,8 @@ Implementation contracts and test coverage: [Package 2 notes](docs/package-2-imp
 
 **Tests and completion:** Verify complete snapshot coverage, both gate orders, missing/corrupt/incompatible saves, invalid locations or room progress, and failed writes preserving the old save. Save, restart, and load the same inventory, values, actions, and question without new acquisition or obtained-item notices. Check restoration performs no HTTP or random generation.
 
+The shared snapshot types live in `entity.state`. Use the existing `Interactable.snapshot()` for `ObjectState`. A lock snapshot uses `LockState(String lockId, boolean unlocked, Optional<TriviaState> trivia)`. Item locks supply an empty optional. Trivia locks supply an empty optional until initialized, then retain the question across attempts and after unlocking. Use `TriviaState(String prompt, List<String> choices, String expectedAnswer)` with the original text and choice order. An empty list represents a free-response question. The expected answer belongs in saved state and stays out of UI output. Both the trivia and save adapters report I/O failures with `use_case.DataAccessException`, passing the original cause when available.
+
 #### Shared-File Ownership and Delivery
 
 Method ownership below defines implementation and testing responsibility. The file coordinator keeps changes compatible and does not take over the other packages' methods.
