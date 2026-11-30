@@ -55,4 +55,24 @@ class DeckTest {
         Deck deck = new Deck(1, "D", "o");
         assertDoesNotThrow(() -> deck.remove_card(1));
     }
+
+    @Test
+    void rename_changesName() {
+        Deck deck = new Deck(1, "Old", "o");
+        deck.rename("New");
+        assertEquals("New", deck.getName());
+    }
+
+    @Test
+    void rename_rejectsBlankNameAndKeepsOldOne() {
+        Deck deck = new Deck(1, "Old", "o");
+        assertThrows(IllegalArgumentException.class, () -> deck.rename("  "));
+        assertThrows(IllegalArgumentException.class, () -> deck.rename(null));
+        assertEquals("Old", deck.getName());
+    }
+
+    @Test
+    void constructor_rejectsBlankName() {
+        assertThrows(IllegalArgumentException.class, () -> new Deck(1, "", "o"));
+    }
 }

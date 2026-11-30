@@ -76,8 +76,8 @@ class WorkflowIntegrationTest {
 
         AddCardViewModel addVm = new AddCardViewModel();
         EditCardViewModel editVm = new EditCardViewModel();
-        AddCardController add = new AddCardController(new AddCardInteractor(repo, new AddCardPresenter(addVm)));
-        EditCardController edit = new EditCardController(new EditCardInteractor(repo, new EditCardPresenter(editVm)));
+        AddCardController add = new AddCardController(new AddCardInteractor(repo, new AddCardPresenter(addVm), () -> "alice", repo));
+        EditCardController edit = new EditCardController(new EditCardInteractor(repo, new EditCardPresenter(editVm), () -> "alice", repo));
 
         add.execute(1, "Capital of Peru?", "Lima");
         assertEquals("", addVm.getError());
@@ -97,8 +97,8 @@ class WorkflowIntegrationTest {
         InMemoryDeckRepository repo = new InMemoryDeckRepository(List.of(deck));
         AddCardViewModel addVm = new AddCardViewModel();
         EditCardViewModel editVm = new EditCardViewModel();
-        AddCardController add = new AddCardController(new AddCardInteractor(repo, new AddCardPresenter(addVm)));
-        EditCardController edit = new EditCardController(new EditCardInteractor(repo, new EditCardPresenter(editVm)));
+        AddCardController add = new AddCardController(new AddCardInteractor(repo, new AddCardPresenter(addVm), () -> "alice", repo));
+        EditCardController edit = new EditCardController(new EditCardInteractor(repo, new EditCardPresenter(editVm), () -> "alice", repo));
 
         add.execute(1, "", "A");
         assertEquals("Question cannot be blank.", addVm.getError());
@@ -112,16 +112,51 @@ class WorkflowIntegrationTest {
 
     @Test
     void cardIdsStayUniqueAcrossDecks() {
-        Deck d1 = new Deck(1, "A", "o");
-        Deck d2 = new Deck(2, "B", "o");
+        Deck d1 = new Deck(1, "A", "alice");
+        Deck d2 = new Deck(2, "B", "alice");
         InMemoryDeckRepository repo = new InMemoryDeckRepository(List.of(d1, d2));
         AddCardViewModel vm = new AddCardViewModel();
-        AddCardController add = new AddCardController(new AddCardInteractor(repo, new AddCardPresenter(vm)));
+        AddCardController add = new AddCardController(new AddCardInteractor(repo, new AddCardPresenter(vm), () -> "alice", repo));
 
         add.execute(1, "q1", "a1");
         add.execute(2, "q2", "a2");
 
         assertEquals("", vm.getError());
         assertNotEquals(d1.getCards().get(0).getId(), d2.getCards().get(0).getId());
+    }
+
+    @Test
+    void userWhoDoesNotOwnTheDeck_cannotAddOrEditCards() {
+        Deck deck = new Deck(1, "Geo", "alice");
+        deck.add_card(new Card(1, "q", "a"));
+        InMemoryDeckRepository repo = new InMemoryDeckRepository(List.of(deck));
+        AddCardViewModel addVm = new AddCardViewModel();
+        EditCardViewModel editVm = new EditCardViewModel();
+        AddCardController add = new AddCardController(
+                new AddCardInteractor(repo, new AddCardPresenter(addVm), () -> "mallory", repo));
+        EditCardController edit = new EditCardController(
+                new EditCardInteractor(repo, new EditCardPresenter(editVm), () -> "mallory", repo));
+
+        add.execute(1, "new q", "new a");
+        edit.execute(1, 1, "hacked", "hacked");
+
+        assertFalse(addVm.getError().isEmpty());
+        assertFalse(editVm.getError().isEmpty());
+        assertEquals(1, deck.getCards().size());
+        assertEquals("q", deck.getCards().get(0).getQuestion());
+    }
+
+    @Test
+    void signedOutUser_cannotAddCards() {
+        Deck deck = new Deck(1, "Geo", "alice");
+        InMemoryDeckRepository repo = new InMemoryDeckRepository(List.of(deck));
+        AddCardViewModel addVm = new AddCardViewModel();
+        AddCardController add = new AddCardController(
+                new AddCardInteractor(repo, new AddCardPresenter(addVm), () -> null, repo));
+
+        add.execute(1, "q", "a");
+
+        assertEquals("User must be signed in to add cards.", addVm.getError());
+        assertTrue(deck.getCards().isEmpty());
     }
 }

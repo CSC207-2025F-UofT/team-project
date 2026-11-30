@@ -3,6 +3,7 @@ package use_case.add_card;
 import entity.Card;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import use_case.access_deck.DeckPermissionException;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -15,6 +16,8 @@ class AddCardInteractorTest {
 
     private FakeDao dao;
     private FakePresenter presenter;
+    private String currentUser;
+    private Set<String> editors;
     private AddCardInteractor interactor;
 
     @BeforeEach
@@ -22,7 +25,11 @@ class AddCardInteractorTest {
         dao = new FakeDao();
         dao.decks.add(1);
         presenter = new FakePresenter();
-        interactor = new AddCardInteractor(dao, presenter);
+        currentUser = "alice";
+        editors = new HashSet<>(Set.of("alice"));
+        interactor = new AddCardInteractor(dao, presenter,
+                () -> currentUser,
+                (deckId, username) -> editors.contains(username));
     }
 
     @Test
@@ -43,10 +50,34 @@ class AddCardInteractorTest {
     }
 
     @Test
+    void validInput_passesActingUsernameToDataAccess() {
+        interactor.execute(new AddCardInputData(1, "Q", "A"));
+        assertEquals("alice", dao.actingUsers.get(0));
+    }
+
+    @Test
     void validInput_trimsWhitespaceBeforeSavingAndReporting() {
         interactor.execute(new AddCardInputData(1, "  Q  ", "  A  "));
         assertEquals("Q", dao.saved.get(0).getQuestion());
         assertEquals("A", presenter.success.getAnswer());
+    }
+
+    @Test
+    void nobodySignedIn_failsWithoutTouchingDataAccess() {
+        currentUser = null;
+        interactor.execute(new AddCardInputData(1, "Q", "A"));
+        assertEquals("User must be signed in to add cards.", presenter.error);
+        assertNull(presenter.success);
+        assertTrue(dao.saved.isEmpty());
+        assertEquals(0, dao.generateCalls);
+    }
+
+    @Test
+    void blankUsername_isTreatedAsSignedOut() {
+        currentUser = "   ";
+        interactor.execute(new AddCardInputData(1, "Q", "A"));
+        assertEquals("User must be signed in to add cards.", presenter.error);
+        assertTrue(dao.saved.isEmpty());
     }
 
     @Test
@@ -55,6 +86,24 @@ class AddCardInteractorTest {
         assertEquals("Deck does not exist.", presenter.error);
         assertNull(presenter.success);
         assertTrue(dao.saved.isEmpty());
+    }
+
+    @Test
+    void userWithoutEditPermission_isRejected() {
+        editors.clear();
+        interactor.execute(new AddCardInputData(1, "Q", "A"));
+        assertEquals("User does not have permission to edit this deck", presenter.error);
+        assertNull(presenter.success);
+        assertTrue(dao.saved.isEmpty());
+        assertEquals(0, dao.generateCalls);
+    }
+
+    @Test
+    void permissionExceptionFromDataAccess_isReportedToPresenter() {
+        dao.failWithPermission = true;
+        interactor.execute(new AddCardInputData(1, "Q", "A"));
+        assertEquals("You do not have permission to edit this deck.", presenter.error);
+        assertNull(presenter.success);
     }
 
     @Test
@@ -96,11 +145,19 @@ class AddCardInteractorTest {
         final Set<Integer> decks = new HashSet<>();
         final List<Card> saved = new ArrayList<>();
         final List<Integer> savedDeckIds = new ArrayList<>();
+        final List<String> actingUsers = new ArrayList<>();
         int nextId = 1;
+        int generateCalls;
+        boolean failWithPermission;
 
         public boolean deckExists(int deckId) { return decks.contains(deckId); }
-        public int generateCardId() { return nextId++; }
-        public void saveCard(int deckId, Card card) { savedDeckIds.add(deckId); saved.add(card); }
+        public int generateCardId() { generateCalls++; return nextId++; }
+        public void saveCard(int deckId, Card card, String actingUsername) {
+            if (failWithPermission) throw new DeckPermissionException("You do not have permission to edit this deck.");
+            savedDeckIds.add(deckId);
+            actingUsers.add(actingUsername);
+            saved.add(card);
+        }
     }
 
     private static class FakePresenter implements AddCardOutputBoundary {
