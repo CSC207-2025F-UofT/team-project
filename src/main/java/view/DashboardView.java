@@ -7,12 +7,15 @@ import interface_adapter.dashboard.DashboardViewModelListener;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.GridLayout;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -69,6 +72,50 @@ public class DashboardView extends JPanel implements DashboardViewModelListener 
     public void setDeleteItemAction(Consumer<String> deleteItemAction) {
         this.deleteItemAction = deleteItemAction;
         stateChanged();
+    }
+
+    public void showDeleteItemSuccess() {
+        showSuccessPopup("Item successfully deleted.");
+    }
+
+    public void showMarkItemSuccess(EventType eventType) {
+        showSuccessPopup("<html>Item successfully removed from pantry.<br>"
+                + "REMOVAL REASON: " + eventType.name() + "</html>");
+    }
+
+    private void showSuccessPopup(String messageText) {
+        final Color darkGreen = new Color(20, 100, 55);
+        final Color lightGreen = new Color(232, 247, 237);
+        final Color borderGreen = new Color(105, 173, 126);
+
+        final JLabel checkmark = new JLabel("\u2713");
+        checkmark.setForeground(darkGreen);
+        checkmark.setFont(checkmark.getFont().deriveFont(Font.BOLD, 26f));
+
+        final JLabel message = new JLabel(messageText);
+        message.setForeground(darkGreen);
+
+        final JPanel messagePanel = new JPanel(new BorderLayout(10, 0));
+        messagePanel.setBackground(lightGreen);
+        messagePanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(borderGreen),
+                BorderFactory.createEmptyBorder(10, 12, 10, 12)));
+        messagePanel.add(checkmark, BorderLayout.WEST);
+        messagePanel.add(message, BorderLayout.CENTER);
+
+        final JButton okButton = new JButton("OK");
+
+        final JOptionPane popup = new JOptionPane(
+                messagePanel,
+                JOptionPane.INFORMATION_MESSAGE,
+                JOptionPane.DEFAULT_OPTION,
+                null,
+                new Object[] {okButton});
+
+        final JDialog dialog = popup.createDialog(this, "Success");
+        okButton.addActionListener(event -> dialog.dispose());
+        dialog.getRootPane().setDefaultButton(okButton);
+        dialog.setVisible(true);
     }
 
     public void showDeleteItemError(String errorMessage) {

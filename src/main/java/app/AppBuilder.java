@@ -119,7 +119,9 @@ public class AppBuilder {
 
     public AppBuilder addMarkItemUseCase() {
         final MarkItemPresenter presenter = new MarkItemPresenter(
-                loadPantryController::execute, dashboardView::showMarkItemError);
+                loadPantryController::execute,
+                dashboardView::showMarkItemSuccess,
+                dashboardView::showMarkItemError);
         final MarkItemInteractor interactor = new MarkItemInteractor(
                 pantryDataAccessObject, presenter, historyDataAccessObject);
         final MarkItemController controller = new MarkItemController(interactor);
@@ -130,7 +132,9 @@ public class AppBuilder {
 
     public AppBuilder addDeleteItemUseCase() {
         final DeleteItemPresenter presenter = new DeleteItemPresenter(
-                loadPantryController::execute, dashboardView::showDeleteItemError);
+                loadPantryController::execute,
+                dashboardView::showDeleteItemSuccess,
+                dashboardView::showDeleteItemError);
         final DeleteItemInteractor interactor =
                 new DeleteItemInteractor(pantryDataAccessObject, presenter);
         final DeleteItemController controller = new DeleteItemController(interactor);

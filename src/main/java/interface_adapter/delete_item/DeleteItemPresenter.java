@@ -6,16 +6,20 @@ import java.util.function.Consumer;
 
 public class DeleteItemPresenter implements DeleteItemOutputBoundary {
     private final Runnable refreshPantry;
+    private final Runnable showSuccess;
     private final Consumer<String> showError;
 
-    public DeleteItemPresenter(Runnable refreshPantry, Consumer<String> showError) {
+    public DeleteItemPresenter(Runnable refreshPantry, Runnable showSuccess,
+                               Consumer<String> showError) {
         this.refreshPantry = refreshPantry;
+        this.showSuccess = showSuccess;
         this.showError = showError;
     }
 
     @Override
     public void prepareSuccessView() {
         refreshPantry.run();
+        showSuccess.run();
     }
 
     @Override
