@@ -1,6 +1,5 @@
 package view;
 
-import entity.Round;
 import interface_adapter.submit_guess.SubmitGuessController;
 import interface_adapter.submit_guess.SubmitGuessState;
 import interface_adapter.submit_guess.SubmitGuessViewModel;
@@ -59,11 +58,10 @@ public class SubmitGuessView extends JPanel implements SubmitGuessViewModelListe
 
   private void submit() {
     String guess = guessField.getText().trim();
-    Round round = viewModel.getState().getRound();
-    if (controller == null || round == null || guess.isEmpty()) {
+    if (controller == null || guess.isEmpty()) {
       return;
     }
-    controller.execute(guess, round);
+    controller.execute(guess);
     guessField.setText("");
     guessField.requestFocusInWindow();
   }

@@ -91,8 +91,8 @@ public class Main {
 
             // Use case 3: submit guess
             final SubmitGuessPresenter guessPresenter =
-              new SubmitGuessPresenter(viewManagerModel, submitGuessViewModel, resultsViewModel);
-            final SubmitGuessInteractor guessInteractor = new SubmitGuessInteractor(gameDAO, guessPresenter);
+                    new SubmitGuessPresenter(viewManagerModel, submitGuessViewModel, resultsViewModel, gameViewModel);
+            final SubmitGuessInteractor guessInteractor = new SubmitGuessInteractor(gameDAO, guessPresenter, imageProvider);
             final SubmitGuessController submitGuessController = new SubmitGuessController(guessInteractor);
 
             // Use case 5: check stats (needs PlayerDataAccessObject to implement CheckStatsDataAccessInterface)
@@ -113,7 +113,11 @@ public class Main {
 
             // Connect controllers to views
             newPlayerView.setNewPlayerController(new NewPlayerController(newPlayerInteractor));
-            welcomeView.setWelcomeController(new WelcomeController(welcomeInteractor));
+            final WelcomeController welcomeController = new WelcomeController(welcomeInteractor);
+            welcomeView.setWelcomeController(welcomeController);
+            resultsView.setPlayAgainAction(() -> welcomeController.startGame());
+            resultsView.setViewStatsAction(() ->
+                    checkStatsController.execute(welcomeViewModel.getState().getUsername()));
             welcomeView.setCheckStatsController(checkStatsController);
             checkStatsView.setCheckStatsController(checkStatsController);
             submitGuessView.setController(submitGuessController);

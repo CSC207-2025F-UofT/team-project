@@ -72,12 +72,13 @@ class SubmitGuessInteractorTest {
     dataAccess.add("tokyo", new City("Tokyo", 35.68, 139.69));
 
     presenter = new RecordingPresenter();
-    interactor = new SubmitGuessInteractor(dataAccess, presenter);
+    interactor = new SubmitGuessInteractor(dataAccess, presenter, (city, zoom) -> "test-url");
     round = new Round(target);
+    dataAccess.saveRound(round);
   }
 
   private void guess(String text) {
-    interactor.execute(new SubmitGuessInputData(text, round));
+    interactor.execute(new SubmitGuessInputData(text));
   }
 
   @Test
@@ -90,6 +91,8 @@ class SubmitGuessInteractorTest {
     assertEquals(RoundStatus.WON, round.getStatus());
     assertEquals(Round.MAX_ATTEMPTS - 1, presenter.success.getGuessesRemaining());
     assertTrue(presenter.success.getPreviouslyGuessed().contains("New York"));
+    assertEquals("", presenter.success.getImageURL());
+    assertEquals("New York", presenter.success.getCorrectCityName());
   }
 
   @Test
@@ -100,6 +103,7 @@ class SubmitGuessInteractorTest {
     assertFalse(presenter.success.isCorrectGuess());
     assertEquals(RoundStatus.IN_PROGRESS, round.getStatus());
     assertEquals(Round.MAX_ATTEMPTS - 1, presenter.success.getGuessesRemaining());
+    assertEquals("test-url", presenter.success.getImageURL());
   }
 
   @Test
@@ -172,6 +176,7 @@ class SubmitGuessInteractorTest {
   void aliasAndCanonicalNameCountAsSameGuess() {
     dataAccess.add("big apple", target);
     round = new Round(new AnswerCity("Paris", "Eiffel Tower", 48.86, 2.35));
+    dataAccess.saveRound(round);
 
     guess("New York");
     guess("nyc");
