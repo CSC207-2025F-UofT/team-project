@@ -4,23 +4,38 @@ package entity;
 
 public class Card {
     private final int id;
+    private String title;
     private String question;
     private String answer;
 
     public Card(int id, String question, String answer) {
+        this(id, "Card", question, answer);
+    }
+
+    public Card(int id, String title, String question, String answer) {
         this.id = id;
-        updateContent(question, answer);
+        updateContent(title, question, answer);
     }
 
     public void updateContent(String question, String answer) {
+        updateContent(this.title == null ? "Card" : this.title, question, answer);
+    }
+
+    public void updateContent(String title, String question, String answer) {
+        String validTitle = requireText(title, "Card title");
         String validQuestion = requireText(question, "Question");
         String validAnswer = requireText(answer, "Answer");
+        this.title = validTitle;
         this.question = validQuestion;
         this.answer = validAnswer;
     }
 
     public int getId() {
         return this.id;
+    }
+
+    public String getTitle() {
+        return this.title;
     }
 
     public String getQuestion() {

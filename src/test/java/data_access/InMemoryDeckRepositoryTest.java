@@ -2,9 +2,13 @@ package data_access;
 
 import entity.Card;
 import entity.Deck;
+import entity.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import use_case.access_deck.DeckPermissionException;
+import use_case.add_deck.AddDeckDataAccessInterfaceException;
 import use_case.edit_card.EditCardDataAccessException;
+import use_case.edit_deck.EditDeckDataAccessException;
 
 import java.util.List;
 import java.util.Optional;
@@ -13,8 +17,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class InMemoryDeckRepositoryTest {
 
-    private Deck deck1;
-    private Deck deck2;
+    private Deck deck1;   // owned by alice
+    private Deck deck2;   // owned by bob
     private InMemoryDeckRepository repo;
 
     @BeforeEach
@@ -25,6 +29,8 @@ class InMemoryDeckRepositoryTest {
         deck2.add_card(new Card(9, "q9", "a9"));
         repo = new InMemoryDeckRepository(List.of(deck1, deck2));
     }
+
+    // ---- existence and ids ----
 
     @Test
     void deckExists_trueOnlyForKnownDecks() {
@@ -47,35 +53,97 @@ class InMemoryDeckRepositoryTest {
 
     @Test
     void generateCardId_startsAtOneForEmptyRepository() {
-        InMemoryDeckRepository empty = new InMemoryDeckRepository(List.of());
-        assertEquals(1, empty.generateCardId());
+        assertEquals(1, new InMemoryDeckRepository(List.of()).generateCardId());
     }
 
     @Test
     void generateCardId_neverRepeats() {
         int a = repo.generateCardId();
         int b = repo.generateCardId();
-        assertNotEquals(a, b);
         assertEquals(a + 1, b);
     }
 
     @Test
-    void saveCard_addsCardToCorrectDeck() {
-        repo.saveCard(1, new Card(100, "q", "a"));
+    void generateDeckId_startsAboveHighestExistingId() {
+        assertEquals(3, repo.generateDeckId());
+        assertEquals(4, repo.generateDeckId());
+    }
+
+    @Test
+    void generateDeckId_startsAtOneForEmptyRepository() {
+        assertEquals(1, new InMemoryDeckRepository(List.of()).generateDeckId());
+    }
+
+    // ---- permissions ----
+
+    @Test
+    void canEditDeck_ownerCan() {
+        assertTrue(repo.canEditDeck(1, "alice"));
+    }
+
+    @Test
+    void canEditDeck_strangerCannot() {
+        assertFalse(repo.canEditDeck(1, "bob"));
+    }
+
+    @Test
+    void canEditDeck_listedEditorCan() {
+        deck1.getEditors().add(new User("carol", "pw"));
+        assertTrue(repo.canEditDeck(1, "carol"));
+        assertFalse(repo.canEditDeck(2, "carol"));
+    }
+
+    @Test
+    void canEditDeck_nullBlankOrUnknownDeckIsFalse() {
+        assertFalse(repo.canEditDeck(1, null));
+        assertFalse(repo.canEditDeck(1, "  "));
+        assertFalse(repo.canEditDeck(99, "alice"));
+    }
+
+    // ---- saveCard ----
+
+    @Test
+    void saveCard_ownerAddsCardToCorrectDeck() {
+        repo.saveCard(1, new Card(100, "q", "a"), "alice");
         assertEquals(2, deck1.getCards().size());
         assertEquals(1, deck2.getCards().size());
     }
 
     @Test
-    void saveCard_toUnknownDeck_throws() {
-        assertThrows(IllegalArgumentException.class, () -> repo.saveCard(77, new Card(100, "q", "a")));
+    void saveCard_editorMayAdd() {
+        deck1.getEditors().add(new User("carol", "pw"));
+        repo.saveCard(1, new Card(100, "q", "a"), "carol");
+        assertEquals(2, deck1.getCards().size());
+    }
+
+    @Test
+    void saveCard_withoutPermission_throwsAndLeavesDeckUnchanged() {
+        assertThrows(DeckPermissionException.class,
+                () -> repo.saveCard(1, new Card(100, "q", "a"), "bob"));
+        assertEquals(1, deck1.getCards().size());
+    }
+
+    @Test
+    void saveCard_nullActingUser_isRejected() {
+        assertThrows(DeckPermissionException.class,
+                () -> repo.saveCard(1, new Card(100, "q", "a"), null));
+    }
+
+    @Test
+    void saveCard_toUnknownDeck_isRejectedAsNoPermission() {
+        // permission is checked first, and nobody can edit a deck that does not exist
+        assertThrows(DeckPermissionException.class,
+                () -> repo.saveCard(77, new Card(100, "q", "a"), "alice"));
     }
 
     @Test
     void saveCard_withIdUsedInAnyDeck_throws() {
-        assertThrows(IllegalArgumentException.class, () -> repo.saveCard(1, new Card(9, "q", "a")));
+        assertThrows(IllegalArgumentException.class,
+                () -> repo.saveCard(1, new Card(9, "q", "a"), "alice"));
         assertEquals(1, deck1.getCards().size());
     }
+
+    // ---- findCard ----
 
     @Test
     void findCard_returnsCopyOfStoredCard() {
@@ -98,21 +166,94 @@ class InMemoryDeckRepositoryTest {
         assertTrue(repo.findCard(1, 9).isEmpty());
     }
 
+    // ---- updateCard ----
+
     @Test
-    void updateCard_changesStoredContent() {
-        repo.updateCard(1, new Card(4, "new q", "new a"));
+    void updateCard_ownerChangesStoredContent() {
+        repo.updateCard(1, new Card(4, "new q", "new a"), "alice");
         assertEquals("new q", deck1.getCards().get(0).getQuestion());
         assertEquals("new a", deck1.getCards().get(0).getAnswer());
     }
 
     @Test
-    void updateCard_unknownDeck_throwsDataAccessException() {
-        assertThrows(EditCardDataAccessException.class, () -> repo.updateCard(99, new Card(4, "q", "a")));
+    void updateCard_withoutPermission_throwsAndLeavesCardUnchanged() {
+        assertThrows(DeckPermissionException.class,
+                () -> repo.updateCard(1, new Card(4, "hacked", "hacked"), "bob"));
+        assertEquals("q4", deck1.getCards().get(0).getQuestion());
+    }
+
+    @Test
+    void updateCard_unknownDeck_isRejectedAsNoPermission() {
+        assertThrows(DeckPermissionException.class,
+                () -> repo.updateCard(99, new Card(4, "q", "a"), "alice"));
     }
 
     @Test
     void updateCard_unknownCard_throwsDataAccessExceptionAndDoesNotInsert() {
-        assertThrows(EditCardDataAccessException.class, () -> repo.updateCard(1, new Card(555, "q", "a")));
+        assertThrows(EditCardDataAccessException.class,
+                () -> repo.updateCard(1, new Card(555, "q", "a"), "alice"));
         assertEquals(1, deck1.getCards().size());
+    }
+
+    // ---- saveDeck ----
+
+    @Test
+    void saveDeck_makesDeckAvailable() {
+        Deck d = new Deck(repo.generateDeckId(), "Three", "carol");
+        repo.saveDeck(d);
+        assertTrue(repo.deckExists(d.getId()));
+        assertTrue(repo.canEditDeck(d.getId(), "carol"));
+    }
+
+    @Test
+    void saveDeck_withExistingId_throws() {
+        assertThrows(AddDeckDataAccessInterfaceException.class,
+                () -> repo.saveDeck(new Deck(1, "Clash", "x")));
+    }
+
+    // ---- findDeck / renameDeck ----
+
+    @Test
+    void findDeck_returnsIndependentSnapshot() {
+        deck1.getEditors().add(new User("carol", "pw"));
+        Deck copy = repo.findDeck(1).orElseThrow();
+
+        assertEquals("One", copy.getName());
+        assertEquals("alice", copy.getOwner());
+        assertEquals(1, copy.getCards().size());
+        assertEquals(1, copy.getEditors().size());
+
+        copy.getCards().get(0).updateContent("changed", "changed");
+        copy.rename("Renamed");
+        assertEquals("q4", deck1.getCards().get(0).getQuestion());
+        assertEquals("One", deck1.getName());
+    }
+
+    @Test
+    void findDeck_unknownId_returnsEmpty() {
+        assertTrue(repo.findDeck(99).isEmpty());
+    }
+
+    @Test
+    void renameDeck_ownerCanRename() {
+        repo.renameDeck(1, "Renamed", "alice");
+        assertEquals("Renamed", deck1.getName());
+    }
+
+    @Test
+    void renameDeck_nonOwnerIsRejected() {
+        assertThrows(EditDeckDataAccessException.class, () -> repo.renameDeck(1, "Renamed", "bob"));
+        assertEquals("One", deck1.getName());
+    }
+
+    @Test
+    void renameDeck_editorWhoIsNotOwnerIsRejected() {
+        deck1.getEditors().add(new User("carol", "pw"));
+        assertThrows(EditDeckDataAccessException.class, () -> repo.renameDeck(1, "Renamed", "carol"));
+    }
+
+    @Test
+    void renameDeck_unknownDeckIsRejected() {
+        assertThrows(EditDeckDataAccessException.class, () -> repo.renameDeck(99, "X", "alice"));
     }
 }

@@ -3,8 +3,11 @@ package use_case.edit_card;
 import entity.Card;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import use_case.access_deck.DeckPermissionException;
 
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -12,6 +15,8 @@ class EditCardInteractorTest {
 
     private FakeDao dao;
     private FakePresenter presenter;
+    private String currentUser;
+    private Set<String> editors;
     private EditCardInteractor interactor;
 
     @BeforeEach
@@ -20,7 +25,11 @@ class EditCardInteractorTest {
         dao.deckId = 1;
         dao.card = new Card(5, "old q", "old a");
         presenter = new FakePresenter();
-        interactor = new EditCardInteractor(dao, presenter);
+        currentUser = "alice";
+        editors = new HashSet<>(Set.of("alice"));
+        interactor = new EditCardInteractor(dao, presenter,
+                () -> currentUser,
+                (deckId, username) -> editors.contains(username));
     }
 
     @Test
@@ -41,6 +50,12 @@ class EditCardInteractorTest {
     }
 
     @Test
+    void validEdit_passesActingUsernameToDataAccess() {
+        interactor.execute(new EditCardInputData(1, 5, "q", "a"));
+        assertEquals("alice", dao.actingUser);
+    }
+
+    @Test
     void validEdit_trimsWhitespace() {
         interactor.execute(new EditCardInputData(1, 5, "  q ", " a  "));
         assertEquals("q", presenter.success.getQuestion());
@@ -48,9 +63,35 @@ class EditCardInteractorTest {
     }
 
     @Test
+    void nobodySignedIn_isRejected() {
+        currentUser = null;
+        interactor.execute(new EditCardInputData(1, 5, "q", "a"));
+        assertEquals("Please sign in before editing cards.", presenter.error);
+        assertNull(presenter.success);
+        assertEquals(0, dao.updateCalls);
+    }
+
+    @Test
+    void blankUsername_isTreatedAsSignedOut() {
+        currentUser = "";
+        interactor.execute(new EditCardInputData(1, 5, "q", "a"));
+        assertEquals("Please sign in before editing cards.", presenter.error);
+        assertEquals(0, dao.updateCalls);
+    }
+
+    @Test
     void unknownDeck_fails() {
         interactor.execute(new EditCardInputData(42, 5, "q", "a"));
         assertEquals("Deck does not exist", presenter.error);
+        assertNull(presenter.success);
+        assertEquals(0, dao.updateCalls);
+    }
+
+    @Test
+    void userWithoutEditPermission_isRejected() {
+        editors.clear();
+        interactor.execute(new EditCardInputData(1, 5, "q", "a"));
+        assertEquals("You do not have permission to edit this deck.", presenter.error);
         assertNull(presenter.success);
         assertEquals(0, dao.updateCalls);
     }
@@ -87,22 +128,34 @@ class EditCardInteractorTest {
         assertNull(presenter.success);
     }
 
+    @Test
+    void permissionExceptionFromDataAccess_isReportedWithItsMessage() {
+        dao.failWithPermission = true;
+        interactor.execute(new EditCardInputData(1, 5, "q", "a"));
+        assertEquals("You do not have permission to edit this deck.", presenter.error);
+        assertNull(presenter.success);
+    }
+
     // ---- fakes ----
     private static class FakeDao implements EditCardDataAccessInterface {
         int deckId;
         Card card;
         Card updated;
+        String actingUser;
         int updateCalls;
         boolean failOnUpdate;
+        boolean failWithPermission;
 
         public boolean deckExists(int id) { return id == deckId; }
         public Optional<Card> findCard(int id, int cardId) {
             return (id == deckId && card.getId() == cardId) ? Optional.of(card) : Optional.empty();
         }
-        public void updateCard(int id, Card c) {
+        public void updateCard(int id, Card c, String actingUsername) {
             updateCalls++;
+            if (failWithPermission) throw new DeckPermissionException("You do not have permission to edit this deck.");
             if (failOnUpdate) throw new EditCardDataAccessException("boom");
             updated = c;
+            actingUser = actingUsername;
         }
     }
 

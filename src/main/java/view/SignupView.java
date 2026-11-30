@@ -13,6 +13,7 @@ import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import view.style.Theme;
 
 /**
  * The View for the Signup Use Case.
@@ -85,12 +86,37 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
         addRepeatPasswordListener();
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+        JLabel usernameLabel = (JLabel) usernameInfo.getComponent(0);
+        JLabel passwordLabel = (JLabel) passwordInfo.getComponent(0);
+        JLabel repeatPasswordLabel = (JLabel) repeatPasswordInfo.getComponent(0);
+        usernameInfo.setOpaque(false);
+        passwordInfo.setOpaque(false);
+        repeatPasswordInfo.setOpaque(false);
+        AuthViewStyle.style(this, title, usernameLabel, passwordLabel, repeatPasswordLabel);
+        AuthViewStyle.styleField(usernameInputField);
+        AuthViewStyle.styleField(passwordInputField);
+        AuthViewStyle.styleField(repeatPasswordInputField);
+        AuthViewStyle.styleButton(signUp, true);
+        AuthViewStyle.styleButton(toLogin, false);
+        AuthViewStyle.styleButton(cancel, false);
+        title.setBorder(BorderFactory.createEmptyBorder(0, 0, 24, 0));
+        usernameInfo.setMaximumSize(new Dimension(340, 58));
+        passwordInfo.setMaximumSize(new Dimension(340, 58));
+        repeatPasswordInfo.setMaximumSize(new Dimension(340, 58));
+        buttons.setOpaque(false);
+        buttons.setBorder(BorderFactory.createEmptyBorder(18, 0, 0, 0));
+        add(Box.createVerticalGlue());
 
         this.add(title);
         this.add(usernameInfo);
         this.add(passwordInfo);
         this.add(repeatPasswordInfo);
         this.add(buttons);
+        add(Box.createVerticalGlue());
+        Theme.addListener(() -> AuthViewStyle.refresh(this, title, null,
+                new JLabel[]{usernameLabel, passwordLabel, repeatPasswordLabel},
+                new JTextField[]{usernameInputField, passwordInputField, repeatPasswordInputField},
+                new JButton[]{toLogin, signUp, cancel}));
     }
 
     private void addUsernameListener() {
