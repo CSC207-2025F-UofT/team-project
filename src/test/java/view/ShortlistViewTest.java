@@ -211,4 +211,135 @@ class ShortlistViewTest {
     SwingUtilities.invokeAndWait(task);
     return task.get();
   }
+
+  @Test
+  void testRemoveButtonAndCallback() throws Exception {
+    onEdt(
+        () -> {
+          ViewShortlistViewModel viewModel = new ViewShortlistViewModel();
+          List<String> removed = new ArrayList<>();
+
+          ShortlistView view =
+              new ShortlistView(viewModel, url -> {}, () -> {}, removed::add);
+
+          ViewShortlistState.Row posting =
+              createRow("101", "Software Intern", "https://example.com/101");
+
+          viewModel.setState(
+              new ViewShortlistState(List.of(posting), "", false, false));
+
+          JButton remove = button(view, "Remove from Shortlist");
+          JTable table = components(view, JTable.class).get(0);
+
+          // Removal requires a selected posting.
+          Assertions.assertFalse(remove.isEnabled());
+
+          table.setRowSelectionInterval(0, 0);
+          Assertions.assertTrue(remove.isEnabled());
+
+          remove.doClick();
+
+          Assertions.assertEquals(List.of("101"), removed);
+          Assertions.assertFalse(remove.isEnabled());
+
+          // A second click must not trigger another removal.
+          remove.doClick();
+          Assertions.assertEquals(1, removed.size());
+
+          return null;
+        });
+  }
+
+  @Test
+  void testRemoveCorrectPostingAfterSorting() throws Exception {
+    onEdt(
+        () -> {
+          ViewShortlistViewModel viewModel = new ViewShortlistViewModel();
+          List<String> removed = new ArrayList<>();
+
+          ShortlistView view =
+              new ShortlistView(viewModel, url -> {}, () -> {}, removed::add);
+
+          ViewShortlistState.Row first =
+              createRow("101", "Zulu Intern", "https://example.com/101");
+          ViewShortlistState.Row second =
+              createRow("102", "Alpha Intern", "https://example.com/102");
+
+          viewModel.setState(
+              new ViewShortlistState(List.of(first, second), "", false, false));
+
+          JTable table = components(view, JTable.class).get(0);
+
+          // Sort alphabetically, changing the displayed row order.
+          table.getRowSorter().toggleSortOrder(0);
+          table.setRowSelectionInterval(0, 0);
+
+          Assertions.assertEquals("Alpha Intern", table.getValueAt(0, 0));
+
+          button(view, "Remove from Shortlist").doClick();
+
+          // The stable ID must correspond to Alpha Intern, not Zulu Intern.
+          Assertions.assertEquals(List.of("102"), removed);
+
+          // Simulate the successful presenter update.
+          viewModel.setState(
+              new ViewShortlistState(
+                  List.of(first),
+                  "Alpha Intern removed from shortlist.",
+                  false,
+                  false));
+
+          Assertions.assertEquals(1, table.getRowCount());
+          Assertions.assertEquals("Zulu Intern", table.getValueAt(0, 0));
+
+          return null;
+        });
+  }
+
+  @Test
+  void testRemoveDisabledWhenUnavailable() throws Exception {
+    onEdt(
+        () -> {
+          ViewShortlistViewModel viewModel = new ViewShortlistViewModel();
+          List<String> removed = new ArrayList<>();
+
+          // The original UC11 constructor must not show a Remove button.
+          ShortlistView original =
+              new ShortlistView(viewModel, url -> {}, () -> {});
+
+          Assertions.assertTrue(
+              components(original, JButton.class).stream()
+                  .noneMatch(button ->
+                      "Remove from Shortlist".equals(button.getText())));
+
+          ShortlistView view =
+              new ShortlistView(viewModel, url -> {}, () -> {}, removed::add);
+
+          JButton remove = button(view, "Remove from Shortlist");
+          JTable table = components(view, JTable.class).get(0);
+
+          ViewShortlistState.Row posting =
+              createRow("101", "Software Intern", "https://example.com/101");
+
+          viewModel.setState(
+              new ViewShortlistState(List.of(posting), "", true, false));
+
+          table.setRowSelectionInterval(0, 0);
+          Assertions.assertFalse(remove.isEnabled());
+
+          // A posting without a valid stable ID cannot be removed.
+          ViewShortlistState.Row invalid =
+              createRow("", "Unknown Intern", "https://example.com/unknown");
+
+          viewModel.setState(
+              new ViewShortlistState(List.of(invalid), "", false, false));
+
+          table.setRowSelectionInterval(0, 0);
+          Assertions.assertFalse(remove.isEnabled());
+
+          Assertions.assertTrue(removed.isEmpty());
+
+          return null;
+        });
+  }
 }
