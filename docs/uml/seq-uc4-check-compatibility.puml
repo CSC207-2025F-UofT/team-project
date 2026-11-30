@@ -1,0 +1,42 @@
+@startuml seq-uc4-check-compatibility
+title UC4 Check Pet Compatibility: sequence (preferences already saved)
+
+skinparam sequenceMessageAlign left
+autonumber
+
+actor Adopter
+participant "CompatibilityPanel\n(on PetDetailView)" as View
+participant "CheckCompatibilityController" as Controller
+participant "CheckCompatibilityInteractor\n<<CheckCompatibilityInputBoundary>>" as Interactor
+participant "PetCatalog\n<<CheckCompatibilityPetDataAccessInterface>>" as PetDAO
+participant "FileAdopterPreferencesDataAccessObject\n<<AdopterPreferencesDataAccessInterface>>" as PrefDAO
+participant "CompatibilityEngine" as Engine
+participant "CheckCompatibilityPresenter\n<<CheckCompatibilityOutputBoundary>>" as Presenter
+participant "CompatibilityViewModel" as VM
+
+Adopter -> View : Check compatibility
+View -> Controller : check(petId, adopterId)
+Controller -> Interactor : execute(new CheckCompatibilityInputData(petId, adopterId))
+Interactor -> PetDAO : findById(petId)
+PetDAO --> Interactor : Optional<Pet>
+Interactor -> PrefDAO : findByAdopterId(adopterId)
+PrefDAO --> Interactor : Optional<AdopterPreferences>
+Interactor -> Engine : evaluate(pet, preferences)
+loop for each CompatibilityRule
+  Engine -> Engine : rule.evaluate(pet, preferences)
+end
+Engine --> Interactor : List<RuleResult>
+Interactor -> Presenter : presentCompatibility(\nnew CheckCompatibilityOutputData(petName, results))
+Presenter -> VM : setState(headline, lines, conflicts)\nnotifyStateChanged()
+VM -> View : stateChanged()
+View --> Adopter : each trait as a match or a conflict,\nwith a short explanation
+
+note over Interactor, Presenter
+  Pet not found: presentNotFound(message).
+  Not logged in: presentLoginRequired().
+  No preferences saved (2a): presentNoPreferences(); the adopter
+  fills in PreferencesView, SavePreferencesInteractor saves them,
+  and the check runs again for the same pet.
+end note
+
+@enduml
