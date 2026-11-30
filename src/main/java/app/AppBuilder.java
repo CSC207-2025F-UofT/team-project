@@ -10,6 +10,9 @@ import interfaceadapter.pricechange.PriceChangeViewModel;
 import interfaceadapter.addtowatchlist.AddToWatchlistController;
 import interfaceadapter.addtowatchlist.AddToWatchlistPresenter;
 import interfaceadapter.addtowatchlist.AddToWatchlistViewModel;
+import interfaceadapter.removefromwatchlist.RemoveFromWatchlistController;
+import interfaceadapter.removefromwatchlist.RemoveFromWatchlistPresenter;
+import interfaceadapter.removefromwatchlist.RemoveFromWatchlistViewModel;
 import interfaceadapter.setriskprofile.SetRiskProfileController;
 import interfaceadapter.setriskprofile.SetRiskProfilePresenter;
 import interfaceadapter.setriskprofile.SetRiskProfileViewModel;
@@ -25,6 +28,8 @@ import usecase.pricechange.PriceChangeInputBoundary;
 import usecase.pricechange.PriceChangeInteractor;
 import usecase.addtowatchlist.AddToWatchlistInputBoundary;
 import usecase.addtowatchlist.AddToWatchlistInteractor;
+import usecase.removefromwatchlist.RemoveFromWatchlistInputBoundary;
+import usecase.removefromwatchlist.RemoveFromWatchlistInteractor;
 import usecase.setriskprofile.SetRiskProfileInputBoundary;
 import usecase.setriskprofile.SetRiskProfileInteractor;
 import usecase.shared.projection.SellProjector;
@@ -54,6 +59,7 @@ public class AppBuilder {
   private SetRiskProfileView setRiskProfileView;
   private SetRiskProfileController setRiskProfileController;
 
+  private ViewStockInfoView viewStockInfoView;
   private PriceChangeViewModel priceChangeViewModel;
   private PriceChangeView priceChangeView;
 
@@ -172,6 +178,28 @@ public class AppBuilder {
       }
     });
     tabs.addTab("Stock Info", view);
+    viewStockInfoView = view;
+    return this;
+  }
+
+  /**
+   * Adds the Remove button to each stock in the Stock Info tab's watchlist. Must be called after
+   * {@link #addViewStockInfoUseCase()}.
+   *
+   * @return This builder
+   * @throws IllegalStateException If {@link #addViewStockInfoUseCase()} has not been called yet
+   */
+  public AppBuilder addRemoveFromWatchlistUseCase() {
+    if (viewStockInfoView == null) {
+      throw new IllegalStateException(
+              "addViewStockInfoUseCase() must be called before addRemoveFromWatchlistUseCase()");
+    }
+    RemoveFromWatchlistViewModel viewModel = new RemoveFromWatchlistViewModel();
+    RemoveFromWatchlistPresenter presenter = new RemoveFromWatchlistPresenter(viewModel);
+    RemoveFromWatchlistInputBoundary interactor = new RemoveFromWatchlistInteractor(
+            watchlistDataAccessObject, presenter);
+    RemoveFromWatchlistController controller = new RemoveFromWatchlistController(interactor);
+    viewStockInfoView.setRemoveFromWatchlist(viewModel, controller);
     return this;
   }
 
