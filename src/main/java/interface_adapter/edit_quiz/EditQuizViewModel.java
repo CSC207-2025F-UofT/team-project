@@ -20,6 +20,7 @@ public class EditQuizViewModel {
     private List<List<String>> optionTexts = List.of();
     private List<List<List<Integer>>> weights = List.of();
     private boolean canUndo;
+    private boolean unsavedChanges;
 
     // Feedback for the user
     private String message;
@@ -78,6 +79,14 @@ public class EditQuizViewModel {
 
     public void setCanUndo(boolean canUndo) {
         this.canUndo = canUndo;
+    }
+
+    public boolean hasUnsavedChanges() {
+        return unsavedChanges;
+    }
+
+    public void setUnsavedChanges(boolean unsavedChanges) {
+        this.unsavedChanges = unsavedChanges;
     }
 
     public String getMessage() {

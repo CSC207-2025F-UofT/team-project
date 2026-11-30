@@ -17,14 +17,16 @@ public class EditQuizPresenterTest {
     private EditQuizPresenter presenter;
     private List<String> events;
 
-    /** A question draft with two options and two libraries. */
+    /** A question draft with two options and two libraries.
+     *  The same flag is used for "can undo" and "has unsaved changes"
+     *  */
     private static EditQuizOutputData draft(String questionText, boolean canUndo) {
         return new EditQuizOutputData("Test quiz",
                 List.of("Robarts Library", "Gerstein Library"),
                 List.of(questionText),
                 List.of(List.of("A", "B")),
                 List.of(List.of(List.of(2, 0), List.of(0, 1))),
-                canUndo);
+                canUndo, canUndo);
     }
 
     @BeforeEach
@@ -47,6 +49,7 @@ public class EditQuizPresenterTest {
         assertEquals(List.of("A", "B"), viewModel.getOptionTexts().get(0));
         assertEquals(List.of(0, 1), viewModel.getWeights().get(0).get(1));
         assertTrue(viewModel.canUndo());
+        assertTrue(viewModel.hasUnsavedChanges());
         assertNull(viewModel.getMessage());
         assertNull(viewModel.getError());
         assertEquals(List.of("state"), events);

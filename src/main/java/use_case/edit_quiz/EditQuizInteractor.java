@@ -20,6 +20,7 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
     private final EditQuizOutputBoundary presenter;
     private final QuizDraft draft;
     private final EditHistory history = new EditHistory();
+    private boolean unsavedChanges;
 
     public EditQuizInteractor(EditQuizDataAccessInterface quizDataAccess,
                               EditQuizOutputBoundary presenter) {
@@ -32,6 +33,7 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
     public void loadQuiz() {
         draft.restore(quizDataAccess.getQuiz());
         history.clear();
+        unsavedChanges = false;
         presenter.prepareEditorView(buildOutput());
     }
 
@@ -45,6 +47,7 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
         }
         history.push(draft.snapshot());
         draft.replaceQuestion(inputData.getQuestionIndex(), toQuestion(inputData));
+        unsavedChanges = true;
         presenter.prepareEditorView(buildOutput());
     }
 
@@ -54,6 +57,7 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
         draft.addQuestion(new Question("New question", List.of(
                 new AnswerOption("Option 1", Map.of()),
                 new AnswerOption("Option 2", Map.of()))));
+        unsavedChanges = true;
         presenter.prepareEditorView(buildOutput());
     }
 
@@ -66,6 +70,7 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
         }
         history.push(draft.snapshot());
         draft.removeQuestion(questionIndex);
+        unsavedChanges = true;
         presenter.prepareEditorView(buildOutput());
     }
 
@@ -76,12 +81,14 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
             throw new IllegalStateException("There is nothing to undo.");
         }
         draft.restore(history.pop());
+        unsavedChanges = true;
         presenter.prepareEditorView(buildOutput());
     }
 
     @Override
     public void save() {
         quizDataAccess.saveQuiz(draft.snapshot());
+        unsavedChanges = false;
         presenter.prepareSavedView(buildOutput());
     }
 
@@ -184,6 +191,6 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
         }
 
         return new EditQuizOutputData(quiz.getTitle(), libraryNames, questionTexts,
-                optionTexts, weights, history.canUndo());
+                optionTexts, weights, history.canUndo(), unsavedChanges);
     }
 }

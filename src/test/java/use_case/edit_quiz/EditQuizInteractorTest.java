@@ -128,6 +128,7 @@ public class EditQuizInteractorTest {
         assertEquals(weights(2, 0), output.getWeights().get(0).get(0));
         assertEquals(List.of(0, 0, 3, 0, 0, 0), output.getWeights().get(1).get(2));
         assertFalse(output.canUndo());
+        assertFalse(output.hasUnsavedChanges());
     }
 
     /** A valid update changes the draft, can be undone, and is not saved yet. */
@@ -139,6 +140,7 @@ public class EditQuizInteractorTest {
         assertEquals(List.of("Q1 edited", "Q2"), presenter.editor.getQuestionTexts());
         assertEquals(weights(0, 5), presenter.editor.getWeights().get(0).get(1));
         assertTrue(presenter.editor.canUndo());
+        assertTrue(presenter.editor.hasUnsavedChanges());
         assertEquals("Q1", dataAccess.getQuiz().getQuestions().get(0).getText());
     }
 
@@ -283,6 +285,7 @@ public class EditQuizInteractorTest {
 
         assertNotNull(presenter.saved);
         assertTrue(presenter.saved.canUndo());
+        assertFalse(presenter.saved.hasUnsavedChanges());
         assertEquals("Q1 edited", dataAccess.getQuiz().getQuestions().get(0).getText());
         assertEquals(5, dataAccess.getQuiz().getQuestions().get(0).getOption(1).getWeight(Library.GERSTEIN));
     }
@@ -296,5 +299,6 @@ public class EditQuizInteractorTest {
 
         assertEquals(List.of("Q1", "Q2"), presenter.editor.getQuestionTexts());
         assertFalse(presenter.editor.canUndo());
+        assertFalse(presenter.editor.hasUnsavedChanges());
     }
 }

@@ -13,24 +13,18 @@ public class EditQuizOutputData {
     private final List<List<String>> optionTexts;
     private final List<List<List<Integer>>> weights;
     private final boolean canUndo;
-
-    /**
-     * @param libraryNames  the libraries, in the order used for every row of weights
-     * @param questionTexts one entry per question
-     * @param optionTexts   optionTexts.get(q) are the options of question q
-     * @param weights       weights.get(q).get(o).get(l) is the points option o of question q gives library l
-     * @param canUndo       whether there is a change to undo
-     */
+    private final boolean hasUnsavedChanges;
 
     public EditQuizOutputData(String title, List<String> libraryNames, List<String> questionTexts,
                               List<List<String>> optionTexts, List<List<List<Integer>>> weights,
-                              boolean canUndo) {
+                              boolean canUndo, boolean hasUnsavedChanges) {
         this.title = title;
         this.libraryNames = List.copyOf(libraryNames);
         this.questionTexts = List.copyOf(questionTexts);
         this.optionTexts = List.copyOf(optionTexts);
         this.weights = List.copyOf(weights);
         this.canUndo = canUndo;
+        this.hasUnsavedChanges = hasUnsavedChanges;
     }
 
     public String getTitle() {
@@ -59,5 +53,9 @@ public class EditQuizOutputData {
 
     public boolean canUndo() {
         return canUndo;
+    }
+
+    public boolean hasUnsavedChanges() {
+        return hasUnsavedChanges;
     }
 }

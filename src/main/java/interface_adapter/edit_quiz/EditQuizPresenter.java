@@ -46,6 +46,7 @@ public class EditQuizPresenter implements EditQuizOutputBoundary {
         viewModel.setOptionTexts(outputData.getOptionTexts());
         viewModel.setWeights(outputData.getWeights());
         viewModel.setCanUndo(outputData.canUndo());
+        viewModel.setUnsavedChanges(outputData.hasUnsavedChanges());
     }
 }
 
