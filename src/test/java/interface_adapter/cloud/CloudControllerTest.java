@@ -67,6 +67,45 @@ public class CloudControllerTest {
     worker.drain(); ui.drain();
     assertEquals(1, lists[0]); assertEquals("Reauthentication failed; drafts kept", model.getMessage());
   }
+  @Test public void successfulSameAccountReauthenticationReusesFullWorkspaceAndPendingEdits() throws Exception {
+    LoginViewModel model = new LoginViewModel(); Tasks worker = new Tasks(), ui = new Tasks();
+    InMemoryStudySetDataAccessObject local = new InMemoryStudySetDataAccessObject();
+    final int[] downloads = {0};
+    Auth auth = new Auth() {
+      @Override public User login(String email, char[] password, String required) {
+        if (required != null) { assertEquals("user", required); }
+        return new User("user", email);
+      }
+    };
+    CreateStudySetViewModel list = new CreateStudySetViewModel();
+    CloudPresenter presenter = new CloudPresenter(model, list, new StudySetViewModel(),
+        new ViewManagerModel(), ui, () -> fail("Reauthentication must not reset views"));
+    CloudController cloud = new CloudController(input -> fail(),
+        new use_case.load_study_sets.LoadStudySetsInteractor(local, user -> {
+          downloads[0]++;
+          return List.of(new use_case.cloud.SetSnapshot("set", "Saved", 3,
+              List.of(new use_case.cloud.SetSnapshot.Card("card", "Q", "A", 0))));
+        }, presenter), model, worker, ui);
+    LoginController login = new LoginController(new LoginInteractor(auth, new LoginPresenter(model, ui)),
+        auth, model, worker, ui, () -> fail("No clearing on reauthentication"), cloud::list);
+    login.login("student@example.test", "fixture".toCharArray(), false);
+    worker.drain(); ui.drain();
+    assertTrue(model.isBusy()); assertTrue(list.getState().getStudySets().isEmpty());
+    worker.drain(); assertTrue(list.getState().getStudySets().isEmpty()); ui.drain();
+    assertEquals(1, list.getState().getStudySets().get(0).getCardCount());
+    local.rename("user", "set", "Keep rename");
+    StudySet working = local.getStudySetById("set");
+    working.getCardsList().addCard(new entity.Flashcard("Unsaved", "Answer"));
+    use_case.cloud.SaveRequest pending = local.pendingOrCapture("user", "set");
+    String oldScope = model.scope();
+    login.login("student@example.test", "fixture".toCharArray(), false);
+    worker.drain(); ui.drain(); worker.drain(); ui.drain();
+    assertNotEquals(oldScope, model.scope()); assertEquals(1, downloads[0]);
+    assertSame(working, local.getStudySetById("set")); assertSame(pending, local.pendingOrCapture("user", "set"));
+    assertTrue(local.hasUnsaved("user")); assertFalse(model.isBusy());
+    assertEquals("Keep rename", list.getState().getStudySets().get(0).getName());
+    assertEquals(2, list.getState().getStudySets().get(0).getCardCount());
+  }
   @Test public void saveAllButtonNeedsNoOpenSetAndBusyWorkerGuardsQueuedDeletionUntilExplicitLogout() throws Exception {
     SwingUtilities.invokeAndWait(() -> {
       LoginViewModel model = new LoginViewModel(); model.setUser(new User("user", "email"));

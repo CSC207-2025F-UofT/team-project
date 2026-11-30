@@ -402,7 +402,7 @@ public class AppBuilder {
     });
     final CloudPresenter cloudPresenter = new CloudPresenter(loginModel, createStudySetViewModel,
         studySetViewModel, viewManagerModel, SwingUtilities::invokeLater, this::resetAfterRefresh);
-    addPracticeStudySetUseCase(gateway);
+    addPracticeStudySetUseCase();
     cloudController = new CloudController(new SaveStudySetInteractor(studySetDao, gateway, cloudPresenter),
         new SaveAllStudySetsInteractor(studySetDao, gateway, cloudPresenter),
         new LoadStudySetsInteractor(studySetDao, gateway, cloudPresenter), loginModel,
@@ -444,17 +444,14 @@ public class AppBuilder {
 
   /**
    * Creates the Practice Study Set interactor, presenter and controller, and gives the
-   * controller to the three Review tab views. It uses the database gateway to load study sets
-   * that are not cached locally yet, so it is wired up in {@link #build()} like the
-   * other cloud use cases. Requires {@link #addReviewViews()} to have been called.
-   *
-   * @param database loads study sets from the user's account
+   * controller to the three Review tab views. Review uses the shared local workspace.
+   * Requires {@link #addReviewViews()} to have been called.
    */
-  private void addPracticeStudySetUseCase(SupabaseGateway database) {
+  private void addPracticeStudySetUseCase() {
     final PracticeStudySetPresenter presenter =
             new PracticeStudySetPresenter(practiceStudySetViewModel, reviewViewManagerModel);
     final PracticeStudySetInteractor interactor = new PracticeStudySetInteractor(
-            studySetDao, new InMemoryPracticeSessionDataAccessObject(), database, presenter);
+            studySetDao, new InMemoryPracticeSessionDataAccessObject(), presenter);
     final PracticeStudySetController controller = new PracticeStudySetController(interactor);
     reviewStudySetsView.setController(controller);
     practiceStudySetView.setController(controller);

@@ -1,9 +1,8 @@
 package use_case.load_study_sets;
 
-import java.util.List;
 import use_case.cloud.*;
 
-/** Lists without discarding work; explicit refresh resets it only after a successful cloud list. */
+/** Loads complete working copies once; only confirmed Refresh discards local work. */
 public final class LoadStudySetsInteractor implements LoadStudySetsInputBoundary {
   private final WorkingStudySets local;
   private final LoadStudySetsDataAccessInterface cloud;
@@ -15,23 +14,28 @@ public final class LoadStudySetsInteractor implements LoadStudySetsInputBoundary
   @Override public void list(String userId) {
     try {
       requireUser(userId);
-      local.mergeSummaries(userId, cloud.list(userId));
+      // Same-account reauthentication must never overwrite edits or pending receipts.
+      if (!local.hasWorkspace(userId)) {
+        local.installWorkspace(userId, cloud.loadWorkspace(userId), false);
+      }
       output.listed(local.summaries(userId));
     } catch (CloudException exception) { output.failed(exception.getMessage()); }
   }
   @Override public void open(String userId, String setId) {
     try {
       requireUser(userId);
-      if (!local.contains(userId, setId)) { local.install(userId, cloud.load(userId, setId)); }
-      output.opened(local.local(userId, setId));
+      SetSnapshot snapshot = local.local(userId, setId);
+      if (snapshot == null) {
+        throw new CloudException("This study set is unavailable locally. Return to the list or use Refresh to reload your saved sets.");
+      }
+      output.opened(snapshot);
     } catch (CloudException exception) { output.failed(exception.getMessage()); }
   }
   @Override public void refresh(String userId) {
     try {
       requireUser(userId);
-      List<SetSummary> summaries = cloud.list(userId);
-      local.resetToSummaries(userId, summaries);
-      output.refreshed(summaries);
+      local.installWorkspace(userId, cloud.loadWorkspace(userId), true);
+      output.refreshed(local.summaries(userId));
     } catch (CloudException exception) { output.failed(exception.getMessage()); }
   }
   private void requireUser(String userId) throws CloudException {
