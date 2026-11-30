@@ -2,22 +2,18 @@ package data_access;
 
 import entity.Project;
 import use_case.create_project.CreateProjectDataAccessInterface;
-public class InMemoryProjectDataAccess implements CreateProjectDataAccessInterface {
-    private long nextProjectID = 1;
+
+public class InMemoryProjectDataAccess
+        implements CreateProjectDataAccessInterface {
+
     private Project currentProject;
 
     @Override
-    public long generateProjectID() {
-        return nextProjectID++;
+    public void setCurrentProject(Project project) {
+        this.currentProject = project;
     }
 
-    @Override
-    public void setCurrentProject(Project currentProject) {
-        this.currentProject = currentProject;
-    }
-
-    public Project getCurrentProject(){
+    public Project getCurrentProject() {
         return currentProject;
     }
 }
-

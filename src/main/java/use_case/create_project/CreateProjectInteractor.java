@@ -25,8 +25,7 @@ public class CreateProjectInteractor implements CreateProjectInputBoundary {
             return;
         }
 
-        long projectID = dataAccess.generateProjectID();
-        Project project = new Project(projectID, localName);
+        Project project = new Project(localName);
         project.getCanvas().resize(width, height);
 
         dataAccess.setCurrentProject(project);
