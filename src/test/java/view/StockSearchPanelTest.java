@@ -36,6 +36,10 @@ class StockSearchPanelTest {
     private final List<String> errors = new ArrayList<>();
 
     private StockSearchPanel createPanel() {
+        return createPanel(true);
+    }
+
+    private StockSearchPanel createPanel(boolean showSearchButton) {
         StockSearchViewModel viewModel =
                 new StockSearchViewModel();
 
@@ -60,7 +64,8 @@ class StockSearchPanelTest {
                 new StockSearchController(interactor),
                 viewModel,
                 searches::add,
-                errors::add
+                errors::add,
+                showSearchButton
         );
     }
 
@@ -454,6 +459,169 @@ class StockSearchPanelTest {
                 dropdown.setVisible(false);
                 frame.dispose();
             }
+        });
+    }
+
+
+    @Test
+    void inputOnlyModeHasNoSearchButtonTest() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            StockSearchPanel panel = createPanel(false);
+
+            for (Component component : panel.getComponents()) {
+                assertFalse(component instanceof JButton);
+            }
+
+            assertNotNull(getSearchField(panel));
+        });
+    }
+
+    @Test
+    void inputOnlyModeStartsEmptyTest() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            StockSearchPanel panel = createPanel(false);
+
+            assertEquals("", panel.getText());
+        });
+    }
+
+    @Test
+    void inputOnlyModeEnterDoesNotSubmitTest() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            StockSearchPanel panel = createPanel(false);
+
+            panel.setText("AAPL");
+            getSearchField(panel).postActionEvent();
+
+            assertEquals("AAPL", panel.getText());
+            assertTrue(searches.isEmpty());
+            assertTrue(errors.isEmpty());
+        });
+    }
+
+    @Test
+    void sharedPanelTextAccessTest() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            StockSearchPanel panel = createPanel(false);
+
+            panel.setText("MSFT");
+            assertEquals("MSFT", panel.getText());
+
+            panel.setText("");
+            assertEquals("", panel.getText());
+
+            assertTrue(searches.isEmpty());
+            assertTrue(errors.isEmpty());
+        });
+    }
+
+    @Test
+    void manualEntryModeAllowsTypingTest() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            List<String> directoryRequests = new ArrayList<>();
+
+            StockSearchPanel panel = new StockSearchPanel(
+                    new StockSearchController(
+                            input -> directoryRequests.add("request")),
+                    new StockSearchViewModel(),
+                    searches::add,
+                    errors::add,
+                    false
+            );
+
+            panel.setLoading(true);
+            panel.setManualEntryMode(true);
+            panel.setLoading(false);
+
+            JTextField field = getSearchField(panel);
+
+            assertTrue(field.isEnabled());
+
+            field.setText("MSFT");
+
+            pressKey(field, KeyEvent.VK_DOWN);
+            pressKey(field, KeyEvent.VK_UP);
+
+            field.dispatchEvent(new MouseEvent(
+                    field,
+                    MouseEvent.MOUSE_CLICKED,
+                    System.currentTimeMillis(),
+                    0,
+                    5, 5,
+                    1,
+                    false,
+                    MouseEvent.BUTTON1
+            ));
+
+            assertEquals("MSFT", panel.getText());
+            assertFalse(getDropdown(panel).isVisible());
+            assertTrue(directoryRequests.isEmpty());
+            assertTrue(searches.isEmpty());
+            assertTrue(errors.isEmpty());
+        });
+    }
+
+    @Test
+    void loadingCompletionRespectsDisabledStateTest() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            StockSearchPanel panel = createPanel(false);
+            JTextField field = getSearchField(panel);
+
+            panel.setLoading(true);
+            panel.setEnabled(false);
+
+            assertFalse(field.isEnabled());
+
+            panel.setLoading(false);
+
+            assertFalse(field.isEnabled());
+
+            panel.setEnabled(true);
+
+            assertTrue(field.isEnabled());
+
+            panel.setLoading(true);
+            panel.setEnabled(true);
+
+            assertFalse(field.isEnabled());
+
+            panel.setLoading(false);
+
+            assertTrue(field.isEnabled());
+        });
+    }
+
+    @Test
+    void separatePanelsKeepIndependentStateTest() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            StockSearchPanel buyPanel = createPanel(false);
+            StockSearchPanel sellPanel = createPanel(false);
+
+            buyPanel.setText("AAPL");
+            sellPanel.setText("MSFT");
+
+            assertEquals("AAPL", buyPanel.getText());
+            assertEquals("MSFT", sellPanel.getText());
+
+            buyPanel.setText("");
+
+            assertEquals("", buyPanel.getText());
+            assertEquals("MSFT", sellPanel.getText());
+
+            buyPanel.setLoading(true);
+
+            assertFalse(getSearchField(buyPanel).isEnabled());
+            assertTrue(getSearchField(sellPanel).isEnabled());
+
+            assertNotSame(
+                    getPrivateField(buyPanel, "viewModel"),
+                    getPrivateField(sellPanel, "viewModel")
+            );
+
+            assertNotSame(
+                    getMatches(buyPanel),
+                    getMatches(sellPanel)
+            );
         });
     }
 }

@@ -46,12 +46,23 @@ public class StockSearchPanel extends JPanel {
     private boolean selecting = false;
     private boolean loading = false;
     private boolean showSuggestions = false;
+    private boolean manualEntryMode = false;
 
     public StockSearchPanel(
             StockSearchController controller,
             StockSearchViewModel viewModel,
             Consumer<String> onSearch,
             Consumer<String> onError) {
+
+        this(controller, viewModel, onSearch, onError, true);
+    }
+
+    public StockSearchPanel(
+            StockSearchController controller,
+            StockSearchViewModel viewModel,
+            Consumer<String> onSearch,
+            Consumer<String> onError,
+            boolean showSearchButton) {
 
         this.controller = Objects.requireNonNull(controller);
         this.viewModel = Objects.requireNonNull(viewModel);
@@ -61,7 +72,14 @@ public class StockSearchPanel extends JPanel {
         setLayout(new BorderLayout(10, 0));
 
         add(searchField, BorderLayout.CENTER);
-        add(searchButton, BorderLayout.EAST);
+
+        if (showSearchButton) {
+            add(searchButton, BorderLayout.EAST);
+        }
+        else {
+            searchField.setText("");
+            searchField.setColumns(12);
+        }
 
         searchField.setToolTipText(
                 "Search by stock symbol or company name");
@@ -108,6 +126,8 @@ public class StockSearchPanel extends JPanel {
             @Override
             public void mouseClicked(MouseEvent event) {
                 if (!loading
+                        && !manualEntryMode
+                        && isEnabled()
                         && SwingUtilities.isLeftMouseButton(event)
                         && !dropdown.isVisible()) {
 
@@ -136,7 +156,7 @@ public class StockSearchPanel extends JPanel {
             if (dropdown.isVisible() && selected != null) {
                 selectStock(selected);
             }
-            else {
+            else if (showSearchButton) {
                 submitSearch();
             }
         });
@@ -260,7 +280,7 @@ public class StockSearchPanel extends JPanel {
 
     private void moveSelection(int direction) {
 
-        if (loading) {
+        if (loading || manualEntryMode || !isEnabled()) {
             return;
         }
 
@@ -293,7 +313,8 @@ public class StockSearchPanel extends JPanel {
 
     private void updateSearch() {
 
-        if (selecting || loading
+        if (selecting || loading || manualEntryMode
+                || !isEnabled()
                 || !searchField.isFocusOwner()) {
             return;
         }
@@ -308,6 +329,8 @@ public class StockSearchPanel extends JPanel {
 
         if (!showSuggestions
                 || loading
+                || manualEntryMode
+                || !isEnabled()
                 || !searchField.isShowing()
                 || !searchField.isFocusOwner()) {
             return;
@@ -419,13 +442,59 @@ public class StockSearchPanel extends JPanel {
     }
 
     public void setLoading(boolean loading) {
-
         this.loading = loading;
-
-        searchButton.setEnabled(!loading);
-        searchField.setEnabled(!loading);
+        searchButton.setEnabled(isEnabled() && !loading);
+        searchField.setEnabled(isEnabled() && !loading);
 
         if (loading) {
+            hideDropdown();
+        }
+    }
+
+    public void setManualEntryMode(boolean manualEntryMode) {
+        this.manualEntryMode = manualEntryMode;
+
+        if (manualEntryMode) {
+            hideDropdown();
+            searchField.setToolTipText(
+                    "Stock directory unavailable. Enter a ticker manually.");
+        }
+        else {
+            searchField.setToolTipText(
+                    "Search by stock symbol or company name");
+        }
+    }
+
+    public String getText() {
+        return searchField.getText();
+    }
+
+    public void setText(String text) {
+        selecting = true;
+
+        try {
+            searchField.setText(text);
+        }
+        finally {
+            selecting = false;
+        }
+
+        hideDropdown();
+    }
+
+    @Override
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
+
+        if (searchField != null) {
+            searchField.setEnabled(enabled && !loading);
+        }
+
+        if (searchButton != null) {
+            searchButton.setEnabled(enabled && !loading);
+        }
+
+        if (!enabled && dropdown != null) {
             hideDropdown();
         }
     }
