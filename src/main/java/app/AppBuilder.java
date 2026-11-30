@@ -29,6 +29,7 @@ import interface_adapter.add_productivity.AddProductivityController;
 import interface_adapter.TestSelection.TestSelectionController;
 import interface_adapter.TestSelection.TestSelectionPresenter;
 import interface_adapter.TestSelection.TestSelectionViewModel;
+import interface_adapter.add_productivity.AddProductivityPresenter;
 import interface_adapter.add_productivity.ProductivityInputViewModel;
 import use_case.AttentionTest.AttentionTestInputBoundary;
 import use_case.AttentionTest.AttentionTestInteractor;
@@ -163,19 +164,19 @@ public class AppBuilder {
     }
 
     public AppBuilder addMoodInputUseCase() {
-//        final AddMoodOutputBoundary presenter =
-//                new AddMoodPresenter(moodInputViewModel, viewManagerModel);
-//        final AddMoodInputBoundary interactor = new AddMoodInteractor(cognitiveDataAccessObject, presenter);
-//        moodInputView.setController(new AddMoodController(interactor));
+        final AddMoodOutputBoundary presenter =
+                new AddMoodPresenter(moodInputViewModel, viewManagerModel);
+        final AddMoodInputBoundary interactor = new AddMoodInteractor(cognitiveDataAccessObject, presenter);
+        moodInputView.setController(new AddMoodController(interactor));
         return this;
     }
 
     public AppBuilder addProductivityUseCase(){
-//        final AddProductivityOutputBoundary presenter =
-//                new AddProductivityPresenter(productivityInputViewModel, viewManagerModel);
-//        final AddProductivityInputBoundary interactor = new AddProductivityInteractor(cognitiveDataAccessObject,
-//                presenter);
-//        productivityInputView.setController(new AddProductivityController(interactor));
+        final AddProductivityOutputBoundary presenter =
+                new AddProductivityPresenter(productivityInputViewModel, viewManagerModel);
+        final AddProductivityInputBoundary interactor = new AddProductivityInteractor(cognitiveDataAccessObject,
+                presenter);
+        productivityInputView.setController(new AddProductivityController(interactor));
         return this;
     }
 
