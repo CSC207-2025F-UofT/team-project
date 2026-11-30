@@ -18,5 +18,5 @@ at the end of the term.
 | --- | --- | --- |
 | As a quiz creator, I want to build a quiz from a set of trivia questions so that I have a saved quiz ready for someone to play. | 1. Create a quiz | (who's doing this again pls put your name here) |
 | As a quiz player, I want to answer a saved quiz one question at a time with a progress indicator, so that I can test my knowledge and see my score. | 2: Play a quiz | Mohammed Aljelaidan |
-| As a quiz player, I want to see a breakdown of my answers after finishing a quiz so that I know my score and which questions I got wrong. | 3: View results | (who's doing this again pls put your name here) |
+| As a quiz player, I want to see a breakdown of my answers after finishing a quiz so that I know my score and which questions I got wrong. | 3: View results | Kolby Katz |
 | As a quiz player, I want to see my saved quizzes and past attempts so that I can replay a quiz or check how I did before. | 4: Browse saved quizzes and history | Sophie Wang |
