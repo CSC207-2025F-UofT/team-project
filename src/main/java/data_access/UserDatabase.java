@@ -35,6 +35,17 @@ public class UserDatabase implements SignUpAccessInterface {
     @Override
     public void save(User user) {
         users.put(user.getUsername(), user);
+
+        try {
+            writeToFile();
+        } catch (IllegalStateException e) {
+            if(previous = null){
+                users.remove(username);
+            } else {
+                users.put(username, previous);
+            }
+            throw e;
+        }
     }
 
     private JSONObject toJson(User user) {
@@ -50,4 +61,22 @@ public class UserDatabase implements SignUpAccessInterface {
         return json;
 
     }
+
+    private void writeToFile() {
+        JSONObject root = new JSONObject();
+
+        for (User user: users.values()) {
+            root.put(user.getUsername(), toJson(user));
+        }
+
+        try {
+            if (jsonFile.getParent() != null) {
+                Files.createDirectories(jsonFile.getParent());
+            }
+            Files.writeString(jsonFile, root.toString(2));
+        } catch (IOException e) {
+            throw new IllegalStateException("Unable to save users.", e);
+        }
+    }
+
 }
