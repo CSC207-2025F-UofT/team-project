@@ -6,6 +6,13 @@ package interface_adapter.add_question;
 public class AddQuestionState {
     private String successMessage = null;
     private String errorMessage = null;
+    private int questionsAdded = 0;
+
+    public int getQuestionsAdded() {return questionsAdded;}
+
+    public void setQuestionsAdded(int questionsAdded) {
+        this.questionsAdded = questionsAdded;
+    }
 
     public String getSuccessMessage() {
         return successMessage;

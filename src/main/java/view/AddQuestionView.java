@@ -14,7 +14,6 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
     private final JTextField questionInput = new JTextField(30);
     private final int MAX_ANSWERS = 10;
     private final int MAX_QUESTIONS = 8;
-    private int questionsAdded = 0;
 
     private final JLabel countLabel = new JLabel("Questions Added: 0 / " + MAX_QUESTIONS);
     private final JTextField[] answerFields = new JTextField[MAX_ANSWERS];
@@ -132,10 +131,10 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
         if (state.getErrorMessage() != null) {
             JOptionPane.showMessageDialog(this, state.getErrorMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         } else if (state.getSuccessMessage() != null) {
-            questionsAdded++;
-            countLabel.setText("Questions Added: " + questionsAdded + " / " + MAX_QUESTIONS);
+            int count = state.getQuestionsAdded();
+            countLabel.setText("Questions Added: " + count + " / " + MAX_QUESTIONS);
 
-            if (questionsAdded >= MAX_QUESTIONS) {
+            if (count >= MAX_QUESTIONS) {
                 JOptionPane.showMessageDialog(this,
                         "All " + MAX_QUESTIONS + " questions have been added for this game!",
                         "Completed", JOptionPane.INFORMATION_MESSAGE);

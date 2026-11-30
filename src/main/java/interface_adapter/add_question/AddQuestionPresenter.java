@@ -21,6 +21,7 @@ public class AddQuestionPresenter implements AddQuestionOutputBoundary {
         final AddQuestionState state = addQuestionViewModel.getState();
         state.setErrorMessage(null);
         state.setSuccessMessage(response.getMessage());
+        state.setQuestionsAdded(response.getQuestionsAdded());
         addQuestionViewModel.notifyStateChanged();
     }
 
