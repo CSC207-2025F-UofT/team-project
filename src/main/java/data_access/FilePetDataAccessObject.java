@@ -195,13 +195,11 @@ public class FilePetDataAccessObject implements ManagePetDataAccessInterface, Br
             temporaryPath = Files.createTempFile(jsonPath.getParent(), "pets-", ".tmp");
             Files.writeString(temporaryPath, array.toString(2));
             Files.move(temporaryPath, jsonPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        }
-        catch (IOException ex) {
+        } catch (IOException ex) {
             if (temporaryPath != null) {
                 try {
                     Files.deleteIfExists(temporaryPath);
-                }
-                catch (IOException cleanupFailure) {
+                } catch (IOException cleanupFailure) {
                     ex.addSuppressed(cleanupFailure);
                 }
             }
