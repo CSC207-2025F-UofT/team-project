@@ -1,8 +1,8 @@
 package interface_adapter.make_new_player;
 
 import interface_adapter.ViewManagerModel;
-import interface_adapter.welcome_menu.WelcomeState;
-import interface_adapter.welcome_menu.WelcomeViewModel;
+import interface_adapter.welcomeMenu.WelcomeState;
+import interface_adapter.welcomeMenu.WelcomeViewModel;
 import use_case.make_new_player.NewPlayerOutputBoundary;
 import use_case.make_new_player.NewPlayerOutputData;
 

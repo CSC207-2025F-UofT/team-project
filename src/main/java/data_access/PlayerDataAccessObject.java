@@ -3,6 +3,7 @@ package data_access;
 import entity.Player;
 import entity.PlayerFactory;
 import use_case.make_new_player.NewPlayerDataAccessInterface;
+import use_case.check_stats.CheckStatsDataAccessInterface;
 
 import java.io.*;
 import java.sql.*;
@@ -15,6 +16,8 @@ import java.util.Map;
  */
 public class PlayerDataAccessObject implements NewPlayerDataAccessInterface {
 //    private static final String HEADER = "username";
+public class PlayerDataAccessObject implements NewPlayerDataAccessInterface, CheckStatsDataAccessInterface {
+    private static final String HEADER = "username";
 
 //    private final File csvFile;
 //    private final Map<String, Integer> headers = new LinkedHashMap<>();
@@ -144,4 +147,6 @@ public class PlayerDataAccessObject implements NewPlayerDataAccessInterface {
             throw new RuntimeException(ex);
         }
     }
+
 }
+
