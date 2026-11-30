@@ -53,25 +53,29 @@ public class CreateTaskInteractor implements CreateTaskInputBoundary {
                 ? inputData.getDifficultyLevel()
                 : DEFAULT_DIFFICULTY;
 
-        StudentTask newTask = taskFactory.createStudentTask(
-                title,
-                description,
-                deadline,
-                estimatedHours,
-                INITIAL_PROGRESS,
-                difficulty
-        );
+        try {
+            StudentTask newTask = taskFactory.createStudentTask(
+                    title,
+                    description,
+                    deadline,
+                    estimatedHours,
+                    INITIAL_PROGRESS,
+                    difficulty
+            );
 
-        userDataAccess.saveTask(inputData.getUserId(), newTask);
+            userDataAccess.saveTask(inputData.getUserId(), newTask);
 
-        CreateTaskOutputData outputData = new CreateTaskOutputData(
-                newTask.getUniqueTaskId(), // or whatever getter StudentTask uses for its ID
-                title,
-                deadline,
-                estimatedHours,
-                difficulty.getDisplayName(),
-                INITIAL_PROGRESS
-        );
-        presenter.prepareSuccessView(outputData);
+            CreateTaskOutputData outputData = new CreateTaskOutputData(
+                    newTask.getUniqueTaskId(),
+                    title,
+                    deadline,
+                    estimatedHours,
+                    difficulty.getDisplayName(),
+                    INITIAL_PROGRESS
+            );
+            presenter.prepareSuccessView(outputData);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            presenter.prepareFailView(ex.getMessage());
+        }
     }
 }
