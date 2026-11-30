@@ -62,23 +62,23 @@ This use case covers everything tied to the user's account: authentication, acco
 
 **Main flow: profile and stats**
 1. The user opens their Profile.
-2. The system shows their username and calculates: countries tried / total, % per continent and subregion, dish stamps per month, and top-rated countries (by average rating).
+2. The system shows their username and calculates: countries tried / total, % per continent, dish stamps per month, and top-rated countries (by average rating).
 3. The system shows a **country → dish tree**: each tried country, expandable to the dishes stamped there.
 4. The user clicks **Export**. The system generates a stats card (username, countries tried, continent coverage, top-rated countries) and saves it as a PNG image the user can send to friends.
 
 **Main flow: account settings** (from the Profile)
 - **Change username:** user enters a new username. The system checks it's free and saves it. The user ID stays the same, so the passport is unaffected.
 - **Change password:** user enters their current password and a new one (twice). The system verifies the current password, then saves the new password.
-- **Delete account:** user confirms with their password. The system deletes the user from `data/users.json`, deletes their passport file, and returns to the Log In screen.
+- **Delete account:** a note warns that all data, including the passport, is permanently deleted. The user types their username and password, then confirms in an "Are you sure?" popup. The system deletes the user from `data/users.json`, deletes their passport file, and returns to the Log In screen.
 
 **Alternative flows**
-- Any field left empty (sign up or log in) → a popup names every empty field, e.g. "Username and Password cannot be empty.", and nothing is saved.
+- Any field left empty (sign up, log in or account settings) → a popup names every empty field, e.g. "Username and Password cannot be empty.", and nothing is saved.
 - Passwords don't match (sign up) → "Passwords don't match." is shown and nothing is saved.
 - Username already taken (sign up or change username) → "Username is already taken." is shown and nothing is saved.
 - Unknown username at log in → "Username does not exist." is shown.
 - Wrong password at log in → "Incorrect password." is shown.
-- Wrong current password (change password or delete account) → error is shown and nothing changes.
-- User cancels the delete confirmation → nothing is deleted.
+- Wrong current password (change password) or wrong username/password (delete account) → error is shown and nothing changes.
+- User says No to the "Are you sure?" popup → nothing is deleted.
 - New user with no stamps → the profile shows an empty state with a prompt to stamp a first dish. Export is disabled.
 - Image can't be saved (e.g. no write permission) → error is shown and the profile stays open.
 
@@ -230,7 +230,7 @@ The OSM column below shows the intended tag mappings for nearby restaurant searc
 | API | Docs | Used for | Key? | Called successfully? |
 |---|---|---|---|---|
 | TheMealDB | https://www.themealdb.com/api.php | Dish search (UC2), dishes by area (UC4) | Free test key `1` (education use) | ☐ |
-| REST Countries v3.1 | https://restcountries.com | Country names, region/subregion, flags (UC1, UC3) | None | ☐ |
+| REST Countries v3.1 | https://restcountries.com | Country names, region/subregion, flags (UC3) | None | ☐ |
 | Nominatim (OSM) | https://nominatim.org/release-docs/latest/api/Search/ | Address → coordinates (UC5) | None (read its usage policy) | ☐ |
 | Overpass API (OSM) | https://wiki.openstreetmap.org/wiki/Overpass_API | Nearby restaurants with matching `cuisine=*` tags (UC5) | None | ☐ |
 
@@ -256,7 +256,7 @@ The OSM column below shows the intended tag mappings for nearby restaurant searc
 **Hard parts we chose on purpose (where the rigour is)**
 1. **Connecting two classification systems:** TheMealDB areas and OSM cuisine tags have no common key. The mapping table and its rules (what to include, what to exclude, splitting multi-value tags) are our own design, and they're what link UC2, UC4 and UC5.
 2. **Map rendering:** parsing GeoJSON, projecting it onto the screen, colouring countries, and detecting which country was clicked (`Path2D.contains`).
-3. **Statistics:** coverage per continent and subregion, rating aggregates, and the country → dish tree.
+3. **Statistics:** coverage per continent, rating aggregates, and the country → dish tree. Regions come from `country_mapping.json`.
 4. **Testability:** every interactor can be unit-tested with fake gateways and an in-memory DAO, with no network needed.
 
 **Decisions made**

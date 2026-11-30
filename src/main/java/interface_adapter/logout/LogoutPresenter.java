@@ -9,12 +9,14 @@ import interface_adapter.profile.ProfileState;
 import interface_adapter.profile.ProfileViewModel;
 import use_case.logout.LogoutOutputBoundary;
 import use_case.logout.LogoutOutputData;
+import interface_adapter.account_settings.AccountSettingsState;
+import interface_adapter.account_settings.AccountSettingsViewModel;
 
 /*
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
  * Changes: uses the Home and Profile views instead of LoggedIn; completes the lab's TODOs
- * (clears the home and profile state and clears the login screen).
+ * (clears the home, profile and account settings state and clears the login screen).
  */
 
 /**
@@ -26,14 +28,17 @@ public class LogoutPresenter implements LogoutOutputBoundary {
     private final ProfileViewModel profileViewModel;
     private final ViewManagerModel viewManagerModel;
     private final LoginViewModel loginViewModel;
+    private final AccountSettingsViewModel accountSettingsViewModel;
 
     public LogoutPresenter(ViewManagerModel viewManagerModel,
                            HomeViewModel homeViewModel,
                            ProfileViewModel profileViewModel,
+                           AccountSettingsViewModel accountSettingsViewModel,
                            LoginViewModel loginViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.homeViewModel = homeViewModel;
         this.profileViewModel = profileViewModel;
+        this.accountSettingsViewModel = accountSettingsViewModel;
         this.loginViewModel = loginViewModel;
     }
 
@@ -47,6 +52,10 @@ public class LogoutPresenter implements LogoutOutputBoundary {
         final ProfileState profileState = profileViewModel.getState();
         profileState.setUsername("");
         this.profileViewModel.notifyStateChanged();
+
+        final AccountSettingsState accountSettingsState = accountSettingsViewModel.getState();
+        accountSettingsState.setUsername("");
+        this.accountSettingsViewModel.notifyStateChanged();
 
         final LoginState loginState = loginViewModel.getState();
         loginState.setUsername("");

@@ -8,12 +8,14 @@ import interface_adapter.profile.ProfileViewModel;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginOutputData;
 import interface_adapter.signup.SignupViewModel;
+import interface_adapter.account_settings.AccountSettingsState;
+import interface_adapter.account_settings.AccountSettingsViewModel;
 
 /*
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
- * Changes: switches to the Home view instead of LoggedIn (and sets the
- * username on Home and Profile); adds switchToSignupView().
+ * Changes: switches to the Home view instead of LoggedIn (sets the username on Home, Profile and Account Settings);
+ * adds switchToSignupView().
  */
 
 /**
@@ -25,14 +27,17 @@ public class LoginPresenter implements LoginOutputBoundary {
     private final HomeViewModel homeViewModel;
     private final ProfileViewModel profileViewModel;
     private final ViewManagerModel viewManagerModel;
+    private final AccountSettingsViewModel accountSettingsViewModel;
 
     public LoginPresenter(ViewManagerModel viewManagerModel,
                           HomeViewModel homeViewModel,
                           ProfileViewModel profileViewModel,
+                          AccountSettingsViewModel accountSettingsViewModel,
                           LoginViewModel loginViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.homeViewModel = homeViewModel;
         this.profileViewModel = profileViewModel;
+        this.accountSettingsViewModel = accountSettingsViewModel;
         this.loginViewModel = loginViewModel;
     }
 
@@ -46,6 +51,10 @@ public class LoginPresenter implements LoginOutputBoundary {
         final ProfileState profileState = profileViewModel.getState();
         profileState.setUsername(response.getUsername());
         this.profileViewModel.notifyStateChanged();
+
+        final AccountSettingsState accountSettingsState = accountSettingsViewModel.getState();
+        accountSettingsState.setUsername(response.getUsername());
+        this.accountSettingsViewModel.notifyStateChanged();
 
         // and clear everything from the LoginViewModel's state
         this.loginViewModel.setState(new LoginState());

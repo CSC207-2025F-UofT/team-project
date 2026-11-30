@@ -4,6 +4,10 @@ import entities.User;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
+import use_case.change_password.ChangePasswordUserDataAccessInterface;
+import use_case.change_username.ChangeUsernameUserDataAccessInterface;
+import use_case.delete_account.DeleteAccountUserDataAccessInterface;
+import use_case.view_profile.ViewProfileUserDataAccessInterface;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -12,7 +16,7 @@ import java.util.Map;
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
  * Changes: uses entities.User (getUserName instead of getName);
- * change password support to be added with that use case.
+ * implements the Change Password, Change Username, Delete Account and View Profile interfaces.
  */
 
 /**
@@ -21,7 +25,11 @@ import java.util.Map;
  */
 public class InMemoryUserDataAccessObject implements SignupUserDataAccessInterface,
         LoginUserDataAccessInterface,
-        LogoutUserDataAccessInterface {
+        LogoutUserDataAccessInterface,
+        ChangePasswordUserDataAccessInterface,
+        ChangeUsernameUserDataAccessInterface,
+        DeleteAccountUserDataAccessInterface,
+        ViewProfileUserDataAccessInterface {
 
     private final Map<String, User> users = new HashMap<>();
 
@@ -34,6 +42,17 @@ public class InMemoryUserDataAccessObject implements SignupUserDataAccessInterfa
 
     @Override
     public void save(User user) {
+        users.put(user.getUserName(), user);
+    }
+
+    @Override
+    public void delete(String username) {
+        users.remove(username);
+    }
+
+    @Override
+    public void updateUsername(String oldUsername, User user) {
+        users.remove(oldUsername);
         users.put(user.getUserName(), user);
     }
 

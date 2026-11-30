@@ -1,4 +1,31 @@
 package interface_adapter.profile;
 
-public class ExportStatsPresenter {
+import use_case.export_stats.ExportStatsOutputBoundary;
+import use_case.export_stats.ExportStatsOutputData;
+
+/**
+ * The Presenter for the Export Stats Use Case. Shows a popup on the Profile
+ * screen saying where the image was saved, or why it wasn't.
+ */
+public class ExportStatsPresenter implements ExportStatsOutputBoundary {
+
+    private final ProfileViewModel profileViewModel;
+
+    public ExportStatsPresenter(ProfileViewModel profileViewModel) {
+        this.profileViewModel = profileViewModel;
+    }
+
+    @Override
+    public void prepareSuccessView(ExportStatsOutputData outputData) {
+        final ProfileState state = profileViewModel.getState();
+        state.setMessage("Saved your stats card to:\n" + outputData.getFilePath());
+        profileViewModel.notifyStateChanged();
+    }
+
+    @Override
+    public void prepareFailView(String errorMessage) {
+        final ProfileState state = profileViewModel.getState();
+        state.setError(errorMessage);
+        profileViewModel.notifyStateChanged();
+    }
 }

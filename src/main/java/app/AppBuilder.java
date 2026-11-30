@@ -1,10 +1,19 @@
 package app;
 
+import entities.Passport;
+import entities.User;
 import entities.UserFactory;
 import data_access.CountryMapping;
+import data_access.FileCountryListDataAccessObject;
 import data_access.FileUserDataAccessObject;
 import data_access.TheMealDBClient;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.add_stamp.AddStampState;
+import interface_adapter.add_stamp.AddStampViewModel;
+import interface_adapter.add_stamp.SearchDishController;
+import interface_adapter.add_stamp.SearchDishPresenter;
+import interface_adapter.add_stamp.StampDishController;
+import interface_adapter.add_stamp.StampDishPresenter;
 import interface_adapter.discover_dishes.DiscoverDishesController;
 import interface_adapter.discover_dishes.DiscoverDishesPresenter;
 import interface_adapter.discover_dishes.DiscoverDishesViewModel;
@@ -28,10 +37,43 @@ import use_case.login.LoginOutputBoundary;
 import use_case.logout.LogoutInputBoundary;
 import use_case.logout.LogoutInteractor;
 import use_case.logout.LogoutOutputBoundary;
+import use_case.search_dish.SearchDishInteractor;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
+import use_case.stamp_dish.CountryListDataAccessInterface;
+import use_case.stamp_dish.StampDishDataAccessInterface;
+import use_case.stamp_dish.StampDishInteractor;
 import view.*;
+import interface_adapter.account_settings.AccountSettingsViewModel;
+import interface_adapter.account_settings.ChangePasswordController;
+import interface_adapter.account_settings.ChangePasswordPresenter;
+import use_case.change_password.ChangePasswordInputBoundary;
+import use_case.change_password.ChangePasswordInteractor;
+import use_case.change_password.ChangePasswordOutputBoundary;
+import interface_adapter.account_settings.ChangeUsernameController;
+import interface_adapter.account_settings.ChangeUsernamePresenter;
+import use_case.change_username.ChangeUsernameInputBoundary;
+import use_case.change_username.ChangeUsernameInteractor;
+import use_case.change_username.ChangeUsernameOutputBoundary;
+import data_access.FilePassportDataAccessObject;
+import interface_adapter.account_settings.DeleteAccountController;
+import interface_adapter.account_settings.DeleteAccountPresenter;
+import use_case.delete_account.DeleteAccountInputBoundary;
+import use_case.delete_account.DeleteAccountInteractor;
+import use_case.delete_account.DeleteAccountOutputBoundary;
+import data_access.FileCountryRegionDataAccessObject;
+import data_access.PNGStatsExporter;
+import interface_adapter.profile.ExportStatsController;
+import interface_adapter.profile.ExportStatsPresenter;
+import use_case.export_stats.ExportStatsInputBoundary;
+import use_case.export_stats.ExportStatsInteractor;
+import use_case.export_stats.ExportStatsOutputBoundary;
+import interface_adapter.profile.ProfilePresenter;
+import interface_adapter.profile.ViewProfileController;
+import use_case.view_profile.ViewProfileInputBoundary;
+import use_case.view_profile.ViewProfileInteractor;
+import use_case.view_profile.ViewProfileOutputBoundary;
 
 import javax.swing.*;
 import java.awt.*;
@@ -40,8 +82,10 @@ import java.awt.*;
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
  * Changes: uses entities.UserFactory; LoggedIn view replaced by ProfileView;
- * users saved to data/users.json; change password to be added with that use case;
- * opens on the Log In screen; margin around every screen; Home screen after log in.
+ * users saved to data/users.json; stamps saved to data/passports;
+ * Account Settings screen with change username, change password, and delete account;
+ * opens on the Log In screen; margin around every screen;
+ * Home screen after log in; Profile shows passport stats with Export.
  */
 
 /**
@@ -57,6 +101,9 @@ public class AppBuilder {
     // DAO version using local file storage
     final FileUserDataAccessObject userDataAccessObject =
             new FileUserDataAccessObject("data/users.json", userFactory);
+    // DAO for passports, one JSON file per user
+    final FilePassportDataAccessObject passportDataAccessObject =
+            new FilePassportDataAccessObject("data/passports");
 
     private SignupView signupView;
     private SignupViewModel signupViewModel;
@@ -65,10 +112,13 @@ public class AppBuilder {
     private HomeView homeView;
     private ProfileViewModel profileViewModel;
     private ProfileView profileView;
+    private AccountSettingsViewModel accountSettingsViewModel;
+    private AccountSettingsView accountSettingsView;
     private LoginView loginView;
 
     private final CountryMapping countryMapping = new CountryMapping();
     private final ApiAccessBoundary mealDbClient = new TheMealDBClient(countryMapping);
+    private final AddStampViewModel addStampViewModel = new AddStampViewModel();
     private DiscoverDishesViewModel discoverDishesViewModel;
     private DiscoverDishesView discoverDishesView;
 
@@ -95,10 +145,9 @@ public class AppBuilder {
         homeViewModel = new HomeViewModel();
         homeView = new HomeView(homeViewModel);
 
-        homeView.setOnAddStamp(() -> JOptionPane.showMessageDialog(homeView, "Add Stamp is coming soon."));
+        homeView.setOnAddStamp(this::openAddStamp);
         homeView.setOnWorldMap(() -> JOptionPane.showMessageDialog(homeView, "World Map is coming soon."));
         homeView.setOnDiscover(() -> switchTo(DiscoverDishesViewModel.VIEW_NAME));
-        homeView.setOnProfile(() -> switchTo(ProfileViewModel.VIEW_NAME));
 
         cardPanel.add(homeView, HomeViewModel.VIEW_NAME);
         return this;
@@ -108,8 +157,51 @@ public class AppBuilder {
         profileViewModel = new ProfileViewModel();
         profileView = new ProfileView(profileViewModel);
         profileView.setOnBack(() -> switchTo(HomeViewModel.VIEW_NAME));
+        profileView.setOnAccountSettings(() -> switchTo(AccountSettingsViewModel.VIEW_NAME));
         cardPanel.add(profileView, ProfileViewModel.VIEW_NAME);
         return this;
+    }
+
+    public AppBuilder addAccountSettingsView() {
+        accountSettingsViewModel = new AccountSettingsViewModel();
+        accountSettingsView = new AccountSettingsView(accountSettingsViewModel);
+        accountSettingsView.setOnBack(() -> switchTo(ProfileViewModel.VIEW_NAME));
+        cardPanel.add(accountSettingsView, AccountSettingsViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addStampView() {
+        final CountryListDataAccessInterface countries = new FileCountryListDataAccessObject(countryMapping);
+        final AddStampView view = createStampView(addStampViewModel, mealDbClient, countries, passportDataAccessObject);
+        view.addBackToHomeButton(() -> switchTo(HomeViewModel.VIEW_NAME));
+        cardPanel.add(view, AddStampViewModel.VIEW_NAME);
+        return this;
+    }
+
+    static AddStampView createStampView(AddStampViewModel model, ApiAccessBoundary api,
+                                        CountryListDataAccessInterface countries, StampDishDataAccessInterface passports) {
+        final SearchDishInteractor search = new SearchDishInteractor(api, countries, new SearchDishPresenter(model));
+        final StampDishInteractor stamp = new StampDishInteractor(passports, countries, new StampDishPresenter(model));
+        return new AddStampView(model, new SearchDishController(search), new StampDishController(stamp));
+    }
+
+    private void openAddStamp() {
+        final User user = userDataAccessObject.get(userDataAccessObject.getCurrentUsername());
+        if (user == null) {
+            switchTo(LoginViewModel.VIEW_NAME);
+            return;
+        }
+        if (!user.getUserId().equals(addStampViewModel.getState().getUserId())) {
+            final Passport passport = passportDataAccessObject.getPassport(user.getUserId());
+            final AddStampState state = new AddStampState();
+            state.setUserId(user.getUserId());
+            state.setCountries(countryMapping.getCountryNamesByCode());
+            state.setPassportSummary(passport.getStamps().size(), passport.countriesTried().size());
+            state.setClearForm(true);
+            addStampViewModel.setState(state);
+            addStampViewModel.notifyStateChanged();
+        }
+        switchTo(AddStampViewModel.VIEW_NAME);
     }
 
     /** Shows the screen with the given view name. */
@@ -131,7 +223,7 @@ public class AppBuilder {
 
     public AppBuilder addLoginUseCase() {
         final LoginOutputBoundary loginOutputBoundary = new LoginPresenter(viewManagerModel, homeViewModel,
-                profileViewModel, loginViewModel);
+                profileViewModel, accountSettingsViewModel, loginViewModel);
         final LoginInputBoundary loginInteractor = new LoginInteractor(
                 userDataAccessObject, loginOutputBoundary);
 
@@ -146,13 +238,96 @@ public class AppBuilder {
      */
     public AppBuilder addLogoutUseCase() {
         final LogoutOutputBoundary logoutOutputBoundary = new LogoutPresenter(viewManagerModel, homeViewModel,
-                profileViewModel, loginViewModel);
+                profileViewModel, accountSettingsViewModel, loginViewModel);
 
         final LogoutInputBoundary logoutInteractor =
                 new LogoutInteractor(userDataAccessObject, logoutOutputBoundary);
 
         final LogoutController logoutController = new LogoutController(logoutInteractor);
         homeView.setLogoutController(logoutController);
+        return this;
+    }
+
+    /**
+     * Adds the Change Password Use Case to the application.
+     * @return this builder
+     */
+    public AppBuilder addChangePasswordUseCase() {
+        final ChangePasswordOutputBoundary changePasswordOutputBoundary =
+                new ChangePasswordPresenter(viewManagerModel, accountSettingsViewModel);
+        final ChangePasswordInputBoundary changePasswordInteractor =
+                new ChangePasswordInteractor(userDataAccessObject, changePasswordOutputBoundary);
+
+        final ChangePasswordController changePasswordController =
+                new ChangePasswordController(changePasswordInteractor);
+        accountSettingsView.setChangePasswordController(changePasswordController);
+        return this;
+    }
+
+    /**
+     * Adds the Delete Account Use Case to the application.
+     * @return this builder
+     */
+    public AppBuilder addDeleteAccountUseCase() {
+        final DeleteAccountOutputBoundary deleteAccountOutputBoundary =
+                new DeleteAccountPresenter(viewManagerModel, homeViewModel,
+                        profileViewModel, accountSettingsViewModel, loginViewModel);
+        final DeleteAccountInputBoundary deleteAccountInteractor =
+                new DeleteAccountInteractor(userDataAccessObject, passportDataAccessObject,
+                        deleteAccountOutputBoundary);
+
+        final DeleteAccountController deleteAccountController =
+                new DeleteAccountController(deleteAccountInteractor);
+        accountSettingsView.setDeleteAccountController(deleteAccountController);
+        return this;
+    }
+
+    /**
+     * Adds the Change Username Use Case to the application.
+     * @return this builder
+     */
+    public AppBuilder addChangeUsernameUseCase() {
+        final ChangeUsernameOutputBoundary changeUsernameOutputBoundary =
+                new ChangeUsernamePresenter(viewManagerModel, homeViewModel,
+                        profileViewModel, accountSettingsViewModel);
+        final ChangeUsernameInputBoundary changeUsernameInteractor =
+                new ChangeUsernameInteractor(userDataAccessObject, changeUsernameOutputBoundary);
+
+        final ChangeUsernameController changeUsernameController =
+                new ChangeUsernameController(changeUsernameInteractor);
+        accountSettingsView.setChangeUsernameController(changeUsernameController);
+        return this;
+    }
+
+    /**
+     * Adds the View Profile Use Case to the application.
+     * @return this builder
+     */
+    public AppBuilder addViewProfileUseCase() {
+        final ViewProfileOutputBoundary viewProfileOutputBoundary =
+                new ProfilePresenter(viewManagerModel, profileViewModel);
+        final ViewProfileInputBoundary viewProfileInteractor = new ViewProfileInteractor(
+                userDataAccessObject, passportDataAccessObject,
+                new FileCountryRegionDataAccessObject(countryMapping), viewProfileOutputBoundary);
+
+        final ViewProfileController viewProfileController = new ViewProfileController(viewProfileInteractor);
+        homeView.setViewProfileController(viewProfileController);
+        return this;
+    }
+
+    /**
+     * Adds the Export Stats Use Case to the application.
+     * @return this builder
+     */
+    public AppBuilder addExportStatsUseCase() {
+        final ExportStatsOutputBoundary exportStatsOutputBoundary = new ExportStatsPresenter(profileViewModel);
+        final ExportStatsInputBoundary exportStatsInteractor = new ExportStatsInteractor(
+                userDataAccessObject, passportDataAccessObject,
+                new FileCountryRegionDataAccessObject(countryMapping),
+                new PNGStatsExporter(), exportStatsOutputBoundary);
+
+        final ExportStatsController exportStatsController = new ExportStatsController(exportStatsInteractor);
+        profileView.setExportStatsController(exportStatsController);
         return this;
     }
 
