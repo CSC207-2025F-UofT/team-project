@@ -11,6 +11,7 @@ import use_case.signup.SignupUserDataAccessInterface;
 import use_case.change_password.ChangePasswordUserDataAccessInterface;
 import use_case.change_username.ChangeUsernameUserDataAccessInterface;
 import use_case.delete_account.DeleteAccountUserDataAccessInterface;
+import use_case.view_profile.ViewProfileUserDataAccessInterface;
 
 import java.io.File;
 import java.io.IOException;
@@ -24,7 +25,7 @@ import java.util.Map;
  * https://github.com/annie-yts/ca-login
  * Changes: uses entities.User and entities.UserFactory; saves users as JSON
  * (userId, username, password) instead of CSV; creates the parent folder (e.g. data/) if it doesn't exist;
- * implements the Change Password, Change Username and Delete Account interfaces.
+ * implements the Change Password, Change Username, Delete Account and View Profile interfaces.
  */
 
 /**
@@ -36,6 +37,7 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
         ChangePasswordUserDataAccessInterface,
         ChangeUsernameUserDataAccessInterface,
         DeleteAccountUserDataAccessInterface,
+        ViewProfileUserDataAccessInterface,
         OpenAddStampUserDataAccessInterface {
 
     private static final String USER_ID = "userId";
