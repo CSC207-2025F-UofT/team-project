@@ -1,17 +1,3 @@
-# Team Project
-
-Please keep this up-to-date with information about your project throughout the term.
-
-The readme should include information such as:
-- a summary of what your application is all about
-- a list of the user stories, along with who is responsible for each one
-- information about the API(s) that your project uses 
-- screenshots or animations demonstrating current functionality
-
-By keeping this README up-to-date,
-your team will find it easier to prepare for the final presentation
-at the end of the term.
-
 # PawPortal
 
 ## Team Information
@@ -63,6 +49,10 @@ so that animals are matched with suitable adopters efficiently.
 ### User Story 6 (Xiangyu Zhou)
 As a logged-in adopter or shelter admin, I want to log out when I am done,
 so that the next person using the same computer cannot see or change my account.
+
+### User Story 7 (Xinmeng Zhang)
+As an adopter, I want to sign up and log in to my account so that I can submit applications
+and the system can keep track of my information.
 
 ---
 ## Use Cases
