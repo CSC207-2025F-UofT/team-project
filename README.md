@@ -113,9 +113,9 @@ Spell Check API
 
 https://api-ninjas.com/api/spellcheck
 
-**How it is
+How it is
  
-used in the program:**
+used in the program:
 
 This API supports the spellcheck feature of the text editor. Requests return suggested corrections for potentially misspelled words in a document.
 
