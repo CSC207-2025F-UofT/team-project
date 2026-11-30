@@ -4,6 +4,8 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -128,7 +130,7 @@ public final class ManagePetView extends JPanel {
     }
 
     private void update() {
-        updateList(managedPets, viewModel.getPets());
+        updateList(managedPets, adoptedLast(viewModel.getPets()));
         updateList(availablePets, viewModel.getAvailablePets());
         updateEditButtons();
         message.setForeground(viewModel.hasError() ? ERROR_COLOR : getForeground());
@@ -166,6 +168,15 @@ public final class ManagePetView extends JPanel {
         };
         list.setCellRenderer(petRenderer);
         return list;
+    }
+
+    /**
+     * Keeps the order of the other pets and moves adopted pets to the bottom of the list.
+     */
+    static List<PetViewData> adoptedLast(List<PetViewData> pets) {
+        final List<PetViewData> sorted = new ArrayList<>(pets);
+        sorted.sort(Comparator.comparing(pet -> ADOPTED.equalsIgnoreCase(pet.getStatus())));
+        return sorted;
     }
 
     private static void updateList(JList<PetViewData> list, List<PetViewData> pets) {
