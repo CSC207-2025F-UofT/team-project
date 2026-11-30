@@ -4,6 +4,4 @@ public interface TakeQuizOutputBoundary {
     void prepareQuestionView(TakeQuizQuestionOutputData outputData);
 
     void prepareResultView(TakeQuizResultOutputData outputData);
-
-    void prepareFailView(String errorMessage);
 }

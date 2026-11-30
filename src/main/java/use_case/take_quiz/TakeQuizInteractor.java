@@ -30,12 +30,7 @@ public class TakeQuizInteractor implements TakeQuizInputBoundary {
         Quiz quiz = quizDataAccess.getQuiz();
         List<Integer> chosen = inputData.getChosenIndices();
 
-        // check the answers
-        String error = findError(quiz, chosen);
-        if (error != null) {
-            presenter.prepareFailView(error);
-            return;
-        }
+        checkAnswers(quiz, chosen);
 
         // not finished -> next question; finished -> result
         if (chosen.size() < quiz.getQuestionCount()) {
@@ -45,18 +40,23 @@ public class TakeQuizInteractor implements TakeQuizInputBoundary {
         }
     }
 
-    private String findError(Quiz quiz, List<Integer> chosen) {
+    /**
+     * Check that each answer is an option of its question.
+     *
+     * @throws IllegalArgumentException if an answer is not valid
+     */
+    private void checkAnswers(Quiz quiz, List<Integer> chosen) {
         if (chosen.size() > quiz.getQuestionCount()) {
-            return "There are more answers than questions.";
+            throw new IllegalArgumentException("There are more answers than questions.");
         }
         for (int i = 0; i < chosen.size(); i++) {
             int optionCount = quiz.getQuestions().get(i).getOptions().size();
             int choice = chosen.get(i);
             if (choice < 0 || choice >= optionCount) {
-                return "Please choose one of the options for question " + (i + 1) + ".";
+                throw new IllegalArgumentException(
+                        "Answer " + (i + 1) + " is not one of the options: " + choice);
             }
         }
-        return null;
     }
 
     private TakeQuizQuestionOutputData buildQuestionOutput(Quiz quiz, List<Integer> chosen) {

@@ -13,12 +13,15 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class TakeQuizInteractorTest {
     private RecordingPresenter presenter;
     private TakeQuizInteractor interactor;
 
-    /** a 2 question quiz */
+    /**
+     * a 2 question quiz
+     */
 
     private static Quiz smallQuiz() {
         return new Quiz("Test quiz", List.of(
@@ -26,7 +29,7 @@ public class TakeQuizInteractorTest {
                         new AnswerOption("Robarts option", Map.of(Library.ROBARTS, 2)),
                         new AnswerOption("Gerstein option", Map.of(Library.GERSTEIN, 2)))),
                 new Question("Q2", List.of(
-                        new AnswerOption("A", Map.of(Library.ROBARTS,1)),
+                        new AnswerOption("A", Map.of(Library.ROBARTS, 1)),
                         new AnswerOption("B", Map.of(Library.GERSTEIN, 1)),
                         new AnswerOption("C", Map.of(Library.GRAHAM, 3))))));
     }
@@ -34,7 +37,6 @@ public class TakeQuizInteractorTest {
     private static class RecordingPresenter implements TakeQuizOutputBoundary {
         private TakeQuizQuestionOutputData question;
         private TakeQuizResultOutputData result;
-        private String error;
 
         @Override
         public void prepareQuestionView(TakeQuizQuestionOutputData outputData) {
@@ -45,24 +47,21 @@ public class TakeQuizInteractorTest {
         public void prepareResultView(TakeQuizResultOutputData outputData) {
             result = outputData;
         }
-
-        @Override
-        public void prepareFailView(String errorMessage) {
-            error = errorMessage;
-        }
     }
 
     @BeforeEach
     void setUp() {
         presenter = new RecordingPresenter();
-        interactor = new TakeQuizInteractor(TakeQuizInteractorTest:: smallQuiz, presenter);
+        interactor = new TakeQuizInteractor(TakeQuizInteractorTest::smallQuiz, presenter);
     }
 
     private void execute(List<Integer> answers) {
         interactor.execute(new TakeQuizInputData(answers));
     }
 
-    /** No answers yet, the first question is shown with its options. */
+    /**
+     * No answers yet, the first question is shown with its options.
+     */
     @Test
     void testExecuteNoAnswersShowsFirstQuestion() {
         execute(List.of());
@@ -74,7 +73,9 @@ public class TakeQuizInteractorTest {
         assertEquals(List.of("Robarts option", "Gerstein option"), presenter.question.getOptionTexts());
     }
 
-    /** One answer, the second question is shown and the answer is handed back. */
+    /**
+     * One answer, the second question is shown and the answer is handed back.
+     */
     @Test
     void testExecuteOneAnswerShowsSecondQuestion() {
         execute(List.of(0));
@@ -85,7 +86,9 @@ public class TakeQuizInteractorTest {
         assertNull(presenter.result);
     }
 
-    /** All answers, the library with the highest score is matched.*/
+    /**
+     * All answers, the library with the highest score is matched.
+     */
     @Test
     void testExecuteAllAnswersShowsMatchedLibrary() {
         execute(List.of(1, 1));
@@ -99,7 +102,9 @@ public class TakeQuizInteractorTest {
         assertNull(presenter.question);
     }
 
-    /** Scores are listed highest first. */
+    /**
+     * Scores are listed highest first.
+     */
     @Test
     void testExecuteScoresListedHighestFirst() {
         execute(List.of(0, 2));
@@ -109,27 +114,23 @@ public class TakeQuizInteractorTest {
         assertEquals("Robarts Library", order.get(1));
     }
 
-    // ---- invalid input: error ----
+    // ---- invalid input: programming error ----
     @Test
-    void testExecuteNoOptionChosenFails() {
-        execute(List.of(-1));
-
-        assertEquals("Please choose one of the options for question 1.", presenter.error);
+    void testExecuteNegativeOptionThrows() {
+        assertThrows(IllegalArgumentException.class, () -> execute(List.of(-1)));
         assertNull(presenter.question);
     }
 
     @Test
-    void testExecuteOptionJustOutOfRangeFails() {
-        execute(List.of(0, 3));
-
-        assertEquals("Please choose one of the options for question 2.", presenter.error);
+    void testExecuteOptionJustOutOfRangeThrows() {
+        assertThrows(IllegalArgumentException.class, () -> execute(List.of(0, 3)));
         assertNull(presenter.result);
     }
 
     @Test
-    void testExecuteTooManyAnswersFails() {
-        execute(List.of(0, 0, 0));
-
-        assertEquals("There are more answers than questions.", presenter.error);
+    void testExecuteTooManyAnswersThrows() {
+        assertThrows(IllegalArgumentException.class, () -> execute(List.of(0, 0, 0)));
+        assertNull(presenter.result);
     }
 }
+

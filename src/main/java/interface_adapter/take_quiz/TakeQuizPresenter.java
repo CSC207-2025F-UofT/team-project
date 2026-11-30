@@ -25,7 +25,6 @@ public class TakeQuizPresenter implements TakeQuizOutputBoundary {
         int number = outputData.getQuestionNumber();
         int total = outputData.getTotalQuestions();
 
-        viewModel.setError(null);
         viewModel.setShowingResult(false);
         viewModel.setChosenIndices(outputData.getChosenSoFar());
         viewModel.setProgressText("Question " + number + " of " + total);
@@ -40,19 +39,11 @@ public class TakeQuizPresenter implements TakeQuizOutputBoundary {
     // Quiz finished: show the matched library
     @Override
     public void prepareResultView(TakeQuizResultOutputData outputData) {
-        viewModel.setError(null);
         viewModel.setShowingResult(true);
         viewModel.setChosenIndices(outputData.getChosenIndices());
         viewModel.setMatchedLibraryId(outputData.getMatchedLibraryId());
         viewModel.setMatchedLibraryName(outputData.getMatchedLibraryName());
         viewModel.setMatchedLibraryDescription(pickOne(outputData.getMatchedLibraryDescriptions()));
-        viewModel.firePropertyChanged();
-    }
-
-    // No option chosen or invalid answers: keep the current screen and show a warning
-    @Override
-    public void prepareFailView(String errorMessage) {
-        viewModel.setError(errorMessage);
         viewModel.firePropertyChanged();
     }
 

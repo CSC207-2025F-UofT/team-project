@@ -10,7 +10,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class TakeQuizPresenterTest {
@@ -30,7 +29,7 @@ public class TakeQuizPresenterTest {
         assertFalse(viewModel.isShowingResult());
     }
 
-    /** The last question is marked, so the button can say "See my result". */
+    /** The last question is marked, so the screen can ask for a final "See my result" click.*/
     @Test
     void testPrepareQuestionViewMarksLastQuestion() {
         TakeQuizViewModel viewModel = new TakeQuizViewModel();
@@ -40,12 +39,11 @@ public class TakeQuizPresenterTest {
         assertTrue(viewModel.isLastQuestion());
     }
 
-    /** The result screen shows the matched library, and an earlier error is cleared. */
+    /** The result screen shows the matched library and one of its descriptions. */
     @Test
-    void testPrepareResultViewShowsLibraryAndClearsError() {
+    void testPrepareResultViewShowsLibrary() {
         TakeQuizViewModel viewModel = new TakeQuizViewModel();
         TakeQuizPresenter presenter = new TakeQuizPresenter(viewModel);
-        presenter.prepareFailView("old error");
 
         Map<String, Integer> scores = new LinkedHashMap<>();
         scores.put("Gerstein Library", 3);
@@ -54,22 +52,9 @@ public class TakeQuizPresenterTest {
                 List.of("Description A", "Description B"), scores, List.of(1, 1)));
 
         assertTrue(viewModel.isShowingResult());
-        assertNull(viewModel.getError());
         assertEquals("GERSTEIN", viewModel.getMatchedLibraryId());
         assertEquals("Gerstein Library", viewModel.getMatchedLibraryName());
         assertTrue(List.of("Description A", "Description B").contains(viewModel.getMatchedLibraryDescription()));
         assertEquals(List.of(1, 1), viewModel.getChosenIndices());
-    }
-
-    /** An error keeps the current question on screen and only adds the warning. */
-    @Test
-    void testPrepareFailViewKeepsCurrentQuestion() {
-        TakeQuizViewModel viewModel = new TakeQuizViewModel();
-        TakeQuizPresenter presenter = new TakeQuizPresenter(viewModel);
-        presenter.prepareQuestionView(new TakeQuizQuestionOutputData(1, 9, "Q1", List.of("A"), List.of()));
-        presenter.prepareFailView("Please choose one of the options for question 1.");
-
-        assertEquals("Please choose one of the options for question 1.", viewModel.getError());
-        assertEquals("Q1", viewModel.getQuestionText());
     }
 }

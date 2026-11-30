@@ -26,9 +26,6 @@ public class TakeQuizViewModel {
     private String matchedLibraryName = "";
     private String matchedLibraryDescription = "";
 
-
-    private String error;
-
     public List<Integer> getChosenIndices() {
         return chosenIndices;
     }
@@ -117,14 +114,6 @@ public class TakeQuizViewModel {
 
     public void setMatchedLibraryDescription(String matchedLibraryDescription) {
         this.matchedLibraryDescription = matchedLibraryDescription;
-    }
-
-    public String getError() {
-        return error;
-    }
-
-    public void setError(String error) {
-        this.error = error;
     }
 
     /** Listening view. */

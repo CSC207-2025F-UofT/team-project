@@ -60,7 +60,6 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
     private final JTextArea questionArea = new JTextArea(2, TEXT_COLUMNS);
     private final JPanel optionsPanel = new JPanel();
     private final JLabel hintLabel = new JLabel(" ");
-    private final JLabel errorLabel = new JLabel(" ");
     private final JButton backButton = new JButton("Back");
 
     // Result screen
@@ -103,11 +102,6 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
     // presenter -> firePropertyChanged() -> callback -> this
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
-        if (viewModel.getError() != null) {
-            errorLabel.setText(viewModel.getError());   // Stay on the same question
-            return;
-        }
-        errorLabel.setText(" ");
         if (viewModel.isShowingResult()) {
             showResult();
         } else {
@@ -126,7 +120,6 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
         questionArea.setFont(questionArea.getFont().deriveFont(Font.BOLD));
 
         optionsPanel.setLayout(new BoxLayout(optionsPanel, BoxLayout.Y_AXIS));
-        errorLabel.setForeground(Color.RED);
         hintLabel.setForeground(Color.GRAY);
 
         JPanel buttonPanel = new JPanel();
@@ -135,7 +128,7 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         panel.setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
-        for (JComponent c : new JComponent[] {progressBar, questionArea, optionsPanel, errorLabel, buttonPanel}) {
+        for (JComponent c : new JComponent[] {progressBar, questionArea, optionsPanel, buttonPanel}) {
             c.setAlignmentX(Component.LEFT_ALIGNMENT);
             panel.add(c);
             panel.add(Box.createVerticalStrut(PADDING / 2));
