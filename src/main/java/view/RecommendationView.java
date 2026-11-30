@@ -7,6 +7,7 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.io.IOException;
 import java.util.List;
+import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
@@ -35,6 +36,9 @@ public final class RecommendationView extends JPanel {
   private final JTextField url = new JTextField();
   private final JButton open = new JButton("Open application page");
   private final JButton refresh = new JButton("Refresh recommendations");
+  private final JButton saveToShortlist = new JButton("Save to Shortlist");
+  private final Consumer<String> onSaveToShortlist;
+  private boolean loading;
   private List<RecommendationRow> displayed = List.of();
 
   /** Binds the ranked table and its navigation to the supplied adapters. */
@@ -44,7 +48,19 @@ public final class RecommendationView extends JPanel {
       LinkOpener links,
       String sourceLabel,
       Runnable editProfile) {
+    this(controller, model, links, sourceLabel, editProfile, null);
+  }
+
+  /** Builds the Recommendations page with an optional shortlist action. */
+  public RecommendationView(
+      RecommendationController controller,
+      RecommendationViewModel model,
+      LinkOpener links,
+      String sourceLabel,
+      Runnable editProfile,
+      Consumer<String> onSaveToShortlist) {
     super(new BorderLayout(8, 8));
+    this.onSaveToShortlist = onSaveToShortlist;
     setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
     JPanel header = new JPanel();
     header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
@@ -83,6 +99,24 @@ public final class RecommendationView extends JPanel {
     actions.add(refresh);
     actions.add(edit);
     actions.add(open);
+    if (onSaveToShortlist != null) {
+      actions.add(saveToShortlist);
+      saveToShortlist.addActionListener(
+          event -> {
+            int selected = table.getSelectedRow();
+            if (selected < 0 || loading) {
+              return;
+            }
+
+            int index = table.convertRowIndexToModel(selected);
+            if (index >= 0 && index < displayed.size()) {
+              String stableId = displayed.get(index).getStableId();
+              if (stableId != null && !stableId.isBlank()) {
+                onSaveToShortlist.accept(stableId);
+              }
+            }
+          });
+    }
     JPanel footer = new JPanel(new BorderLayout(0, 6));
     footer.add(address, BorderLayout.NORTH);
     footer.add(actions, BorderLayout.SOUTH);
@@ -104,6 +138,7 @@ public final class RecommendationView extends JPanel {
   }
 
   private void render(RecommendationViewModel.State state) {
+    loading = state.isLoading();
     table.clearSelection();
     rows.setRowCount(0);
     displayed = state.getRows();
@@ -126,7 +161,19 @@ public final class RecommendationView extends JPanel {
 
   private void selectRow() {
     int selected = table.getSelectedRow();
-    url.setText(selected < 0 ? "" : displayed.get(table.convertRowIndexToModel(selected)).getUrl());
-    open.setEnabled(selected >= 0);
+    int index = selected < 0 ? -1 : table.convertRowIndexToModel(selected);
+    boolean valid = index >= 0 && index < displayed.size();
+
+    url.setText(valid ? displayed.get(index).getUrl() : "");
+    open.setEnabled(valid);
+
+    boolean canSave =
+        valid
+            && !loading
+            && onSaveToShortlist != null
+            && displayed.get(index).getStableId() != null
+            && !displayed.get(index).getStableId().isBlank();
+
+    saveToShortlist.setEnabled(canSave);
   }
 }
