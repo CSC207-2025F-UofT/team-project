@@ -7,17 +7,24 @@ import interface_adapter.ViewNames;
 import interface_adapter.add_clothing.AddClothingController;
 import interface_adapter.add_clothing.AddClothingPresenter;
 import interface_adapter.add_clothing.AddClothingViewModel;
+import interface_adapter.view_closet.ViewClosetController;
+import interface_adapter.view_closet.ViewClosetPresenter;
+import interface_adapter.view_closet.ViewClosetViewModel;
 import interface_adapter.welcome.WelcomeController;
 import interface_adapter.welcome.WelcomeViewModel;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
+import use_case.view_closet.ViewClosetFilter;
+import use_case.view_closet.ViewClosetInteractor;
 import view.AddClothingView;
+import view.ClosetView;
 import view.ViewManager;
 import view.WelcomeView;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.HierarchyEvent;
 
 /**
  * Builds the whole app: creates each screen and connects its
@@ -65,7 +72,28 @@ public class AppBuilder {
     public AppBuilder addGenerateOutfitView() {return this;}
     public AppBuilder addSetStyleView() {return this;}
     public AppBuilder addSaveOutfitView() {return this;}
-    public AppBuilder addViewClosetView() {return this;}
+    public AppBuilder addViewClosetView() {
+        final ViewClosetViewModel viewModel = new ViewClosetViewModel();
+        final ClosetView view = new ClosetView(viewModel);
+        final ViewClosetPresenter presenter = new ViewClosetPresenter(viewModel);
+        final ViewClosetInteractor interactor = new ViewClosetInteractor(
+                () -> closetData.getAllItems(closetData.getCurrentUsername()),
+                presenter);
+        final ViewClosetController controller = new ViewClosetController(interactor);
+
+        view.setViewClosetController(controller);
+        view.setNavigationController(new WelcomeController(viewManagerModel));
+
+        view.addHierarchyListener(event -> {
+            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
+                    && view.isShowing()) {
+                controller.execute(ViewClosetFilter.ALL);
+            }
+        });
+
+        cardPanel.add(view, viewModel.getViewName());
+        return this;
+    }
 
 
     // for evryone so dont change it!
