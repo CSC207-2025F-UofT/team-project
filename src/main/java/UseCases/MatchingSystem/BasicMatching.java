@@ -7,9 +7,4 @@ public class BasicMatching implements MatchingSystemInterface {
     public UserContainer[] suggest(UserContainer source, MatchingSystemConfig config) {
         return new UserContainer[0];
     }
-
-    @Override
-    public UserContainer[] suggest(UserContainer source) {
-        return suggest(source, new MatchingSystemConfig());
-    }
 }
