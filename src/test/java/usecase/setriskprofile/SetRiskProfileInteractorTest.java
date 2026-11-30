@@ -45,7 +45,7 @@ class SetRiskProfileInteractorTest {
   @Test
   void executeSuccessPresentsProjectionAndSavesSettings() {
     stockDao.history = PriceHistories.growing(10);
-    double lastClose = stockDao.history.get(9).getClose();
+    final double lastClose = stockDao.history.get(9).getClose();
 
     interactor.execute(new SetRiskProfileInputData("AAPL", 1000, 0.05, 100, 6));
 

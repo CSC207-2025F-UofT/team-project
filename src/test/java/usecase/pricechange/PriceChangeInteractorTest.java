@@ -36,7 +36,7 @@ class PriceChangeInteractorTest {
   @Test
   void executeSmallChangeOnRisingStockRecommendsHolding() {
     stockDao.history = PriceHistories.growing(10);
-    double purchasePrice = stockDao.history.get(9).getClose();
+    final double purchasePrice = stockDao.history.get(9).getClose();
 
     interactor.execute(new PriceChangeInputData("AAPL", 1000, 0.05, 100, 6, 0.01));
 
@@ -46,7 +46,7 @@ class PriceChangeInteractorTest {
     assertEquals("AAPL", out.getTicker());
 
     SellProjection projection = out.getProjection();
-    double changedPrice = purchasePrice * 1.01;
+    final double changedPrice = purchasePrice * 1.01;
     assertEquals(purchasePrice, projection.getStartPrice(), EPS);
     assertEquals(changedPrice, projection.getCurrentPrice(), EPS);
 
@@ -65,8 +65,8 @@ class PriceChangeInteractorTest {
   @Test
   void executeChangePastTargetRecommendsSellingNow() {
     stockDao.history = PriceHistories.growing(10);
-    double purchasePrice = stockDao.history.get(9).getClose();
-    int shares = (int) (1000 / purchasePrice);
+    final double purchasePrice = stockDao.history.get(9).getClose();
+    final int shares = (int) (1000 / purchasePrice);
 
     interactor.execute(new PriceChangeInputData("AAPL", 1000, 0.05, 100, 6, 0.10));
 
