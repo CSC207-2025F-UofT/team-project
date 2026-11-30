@@ -15,11 +15,14 @@ import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
 import interface_adapter.publish_project.PublishProjectController;
 
+import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -249,16 +252,10 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             Window parentWindow = SwingUtilities.getWindowAncestor(this);
             final CanvasState currentState = canvasViewModel.getState();
 
-            JPanel previewPanel = new JPanel();
-            previewPanel.setBackground(currentState.getCanvasColour());
-            previewPanel.setPreferredSize(new Dimension(
-                    currentState.getCanvasWidth(),
-                    currentState.getCanvasHeight()));
-
             PublishProjectDialogView dialog = new PublishProjectDialogView(
                     parentWindow,
                     currentState.getTitle(),
-                    previewPanel
+                    canvasPanel
             );
             dialog.setVisible(true);
 

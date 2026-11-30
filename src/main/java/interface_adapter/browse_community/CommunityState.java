@@ -22,9 +22,6 @@ public class CommunityState {
     public void setMessage(String message) {
         this.message = message;
     }
-    public String getMessage() {
-        return message;
-    }
 
     public void setLikes(List<String> likes) {
         this.likes = likes;

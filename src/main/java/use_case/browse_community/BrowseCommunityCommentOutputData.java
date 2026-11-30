@@ -2,11 +2,10 @@ package use_case.browse_community;
 
 import java.util.List;
 
-public class BrowseCommunityCommentOutputData extends BrowseCommunityOutputData{
+public class BrowseCommunityCommentOutputData {
     private final List<String> comments;
 
-    public BrowseCommunityCommentOutputData(String message, List<String> comments) {
-        super(message);
+    public BrowseCommunityCommentOutputData(List<String> comments) {
         this.comments = comments;
     }
 

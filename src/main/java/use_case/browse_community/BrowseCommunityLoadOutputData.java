@@ -4,11 +4,10 @@ import entity.CommunityPost;
 
 import java.util.List;
 
-public class BrowseCommunityLoadOutputData extends BrowseCommunityOutputData {
+public class BrowseCommunityLoadOutputData {
     private final List<CommunityPost> posts;
 
-    public BrowseCommunityLoadOutputData(String message, List<CommunityPost> posts) {
-        super(message);
+    public BrowseCommunityLoadOutputData(List<CommunityPost> posts) {
         this.posts = posts;
     }
 

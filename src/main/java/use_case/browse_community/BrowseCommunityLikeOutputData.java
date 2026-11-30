@@ -2,11 +2,10 @@ package use_case.browse_community;
 
 import java.util.List;
 
-public class BrowseCommunityLikeOutputData extends BrowseCommunityOutputData {
+public class BrowseCommunityLikeOutputData {
     private final List<String> likes;
 
-    public BrowseCommunityLikeOutputData(String message, List<String> likes) {
-        super(message);
+    public BrowseCommunityLikeOutputData(List<String> likes) {
         this.likes = likes;
     }
 

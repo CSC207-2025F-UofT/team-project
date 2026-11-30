@@ -63,7 +63,7 @@ public class AppBuilder {
     private CanvasView canvasView;
     private CommunityView communityView;
 
-    // Temporary demo user & project until Login / Create Project use cases are wired
+    // temp until open project is ready
     private final User demoUser = new User("1351", "Alex", "email", "1234");
     private final Project demoProject = new Project("My Drawing");
 

@@ -18,9 +18,7 @@ public class BrowseCommunityInteractor implements BrowseCommunityInputBoundary {
     @Override
     public void loadCommunity() {
         List<CommunityPost> posts = browseCommunityDataAccess.getPosts();
-        BrowseCommunityLoadOutputData outputData = new BrowseCommunityLoadOutputData(
-                "Loaded community posts.", posts
-        );
+        BrowseCommunityLoadOutputData outputData = new BrowseCommunityLoadOutputData(posts);
         browseCommunityPresenter.prepareLoadSuccessView(outputData);
     }
 
@@ -34,19 +32,12 @@ public class BrowseCommunityInteractor implements BrowseCommunityInputBoundary {
             List<String> totalLike = getLikes(projectId);
             if (!totalLike.contains(inputData.getUser().getUserId())) {
                 totalLike.add(inputData.getUser().getUserId());
-                updateLike(projectId, totalLike);
-                BrowseCommunityLikeOutputData outputData = new BrowseCommunityLikeOutputData(
-                        "Liked post!", totalLike
-                );
-                browseCommunityPresenter.prepareLikeSuccessView(outputData);
             } else {
                 totalLike.remove(inputData.getUser().getUserId());
-                updateLike(projectId, totalLike);
-                BrowseCommunityLikeOutputData outputData = new BrowseCommunityLikeOutputData(
-                        "Removed like.", totalLike
-                );
-                browseCommunityPresenter.prepareLikeSuccessView(outputData);
             }
+            updateLike(projectId, totalLike);
+            BrowseCommunityLikeOutputData outputData = new BrowseCommunityLikeOutputData(totalLike);
+            browseCommunityPresenter.prepareLikeSuccessView(outputData);
         }
     }
 
@@ -61,9 +52,8 @@ public class BrowseCommunityInteractor implements BrowseCommunityInputBoundary {
             comments.add(inputData.getUser().getDisplayName() + ": " + inputData.getComment());
             updateComment(projectId, comments);
 
-            BrowseCommunityCommentOutputData outputData = new BrowseCommunityCommentOutputData(
-                    "Comment posted!", comments
-            );
+            BrowseCommunityCommentOutputData outputData = new BrowseCommunityCommentOutputData(comments);
+
             browseCommunityPresenter.prepareCommentSuccessView(outputData);
         }
     }
