@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import javax.swing.JButton;
@@ -19,6 +20,7 @@ import javax.swing.WindowConstants;
 import data_access.CatApiBreedDataAccess;
 import data_access.FileApplicationDataAccessObject;
 import data_access.FileAdopterPreferencesDataAccessObject;
+import data_access.FileMarkedPetsDataAccessObject;
 import data_access.FilePetDataAccessObject;
 import data_access.FileUserDataAccessObject;
 import data_access.InMemoryPetDataAccess;
@@ -27,6 +29,11 @@ import data_access.StarterPetCatalog;
 import entity.Pet;
 import entity.UserFactory;
 import interface_adapter.ApplicationNavigator;
+import interface_adapter.list_marked_pets.ListMarkedPetsController;
+import interface_adapter.list_marked_pets.ListMarkedPetsPresenter;
+import interface_adapter.list_marked_pets.MarkedViewModel;
+import interface_adapter.mark_pet.ToggleMarkController;
+import interface_adapter.mark_pet.ToggleMarkPresenter;
 import interface_adapter.SwitchViewController;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.admin_signup.AdminSignupController;
@@ -71,6 +78,10 @@ import interface_adapter.update_application_status.UpdateApplicationController;
 import interface_adapter.update_application_status.UpdateApplicationPresenter;
 import interface_adapter.update_application_status.UpdateApplicationViewModel;
 import use_case.admin_signup.AdminSignupInteractor;
+import use_case.list_marked_pets.ListMarkedPetsInteractor;
+import use_case.list_marked_pets.ListMarkedPetsPetDataAccessInterface;
+import use_case.mark_pet.MarkedPetsDataAccessInterface;
+import use_case.mark_pet.ToggleMarkInteractor;
 import use_case.browse_pets.BrowsePetsDataAccessInterface;
 import use_case.browse_pets.BrowsePetsInteractor;
 import use_case.check_compatibility.AdopterPreferencesDataAccessInterface;
@@ -94,6 +105,7 @@ import view.AccountBar;
 import view.AdminSignupView;
 import view.CompatibilityPanel;
 import view.GalleryView;
+import view.MarkedView;
 import view.LoginView;
 import view.ManagePetView;
 import view.PetDetailView;
@@ -121,6 +133,9 @@ public final class AppBuilder {
     private PetDetailView petDetailView;
     private PetDetailViewModel petDetailViewModel;
     private boolean returnToPetAfterSave;
+    private GalleryView galleryView;
+    private ViewPetDetailsController detailsController;
+    private ListMarkedPetsController listMarkedController;
 
     /**
      * Returns the applications file in the data folder, next to users, pets and preferences.
@@ -157,6 +172,8 @@ public final class AppBuilder {
         builder.addPetManagementView(pets);
         final PetCatalog catalog = new PetCatalog(pets);
         builder.addGalleryView(pets, catalog, builder.buildAccountBar(users));
+        builder.addMarkedViews(catalog::findById,
+                new FileMarkedPetsDataAccessObject(dataDirectory.resolve("marked_pets.json")));
         builder.addCompatibilityViews(catalog,
                 new FileAdopterPreferencesDataAccessObject(dataDirectory.resolve("adopter_preferences.json")));
         return builder.addApplicationViews(pets, users,
@@ -180,7 +197,7 @@ public final class AppBuilder {
         petDetailViewModel = detailViewModel;
         final ViewPetDetailsPresenter detailsPresenter =
                 new ViewPetDetailsPresenter(detailViewModel, viewManagerModel);
-        final ViewPetDetailsController detailsController =
+        detailsController =
                 new ViewPetDetailsController(new ViewPetDetailsInteractor(detailData, detailsPresenter));
         petDetailView = new PetDetailView(
                 detailViewModel, new SwitchViewController(viewManagerModel), GalleryView.VIEW_NAME);
@@ -192,12 +209,48 @@ public final class AppBuilder {
         final BrowsePetsPresenter presenter = new BrowsePetsPresenter(galleryViewModel);
         final BrowsePetsInteractor interactor = new BrowsePetsInteractor(petData, presenter);
         final BrowsePetsController controller = new BrowsePetsController(interactor, filterSpecs);
-        final GalleryView galleryView = new GalleryView(controller, galleryViewModel, detailsController, filterSpecs);
-        final JPanel gallery = accountBar == null ? galleryView : withTopBar(accountBar, galleryView);
-        views.add(gallery, GalleryView.VIEW_NAME);
+        galleryView = new GalleryView(controller, galleryViewModel, detailsController, filterSpecs);
+        if (accountBar != null) {
+            galleryView.setSidebarHeader(accountBar);
+        }
+        views.add(galleryView, GalleryView.VIEW_NAME);
         viewManagerModel.addListener(() -> {
             if (GalleryView.VIEW_NAME.equals(viewManagerModel.getActiveView())) {
                 galleryView.loadAll();
+            }
+        });
+    }
+
+    /**
+     * Adds the Mark buttons on the gallery and the detail page, and the Marked page (Use Case 3).
+     * A visitor who is not signed in is sent to the login screen when pressing Mark.
+     */
+    private void addMarkedViews(ListMarkedPetsPetDataAccessInterface pets, MarkedPetsDataAccessInterface marked) {
+        final MarkedViewModel markedViewModel = new MarkedViewModel();
+        final ToggleMarkController toggleController = new ToggleMarkController(
+                new ToggleMarkInteractor(marked, new ToggleMarkPresenter(markedViewModel)));
+        listMarkedController = new ListMarkedPetsController(
+                new ListMarkedPetsInteractor(marked, pets, new ListMarkedPetsPresenter(markedViewModel)));
+        final Consumer<String> mark = petId -> {
+            if (currentAdopterId().isEmpty()) {
+                viewManagerModel.setActiveView(LoginViewModel.VIEW_NAME);
+            } else {
+                toggleController.toggle(currentAdopterId(), petId);
+            }
+        };
+        galleryView.setMarkHandler(mark);
+        galleryView.setMarkedViewModel(markedViewModel);
+        petDetailView.setMarkHandler(mark);
+        petDetailView.setMarkedViewModel(markedViewModel);
+        final MarkedView markedView = new MarkedView(markedViewModel, detailsController,
+                new SwitchViewController(viewManagerModel), GalleryView.VIEW_NAME,
+                () -> viewManagerModel.setActiveView(LoginViewModel.VIEW_NAME));
+        markedView.setMarkHandler(mark);
+        views.add(markedView, MarkedViewModel.VIEW_NAME);
+        viewManagerModel.addListener(() -> {
+            final String active = viewManagerModel.getActiveView();
+            if (GalleryView.VIEW_NAME.equals(active) || MarkedViewModel.VIEW_NAME.equals(active)) {
+                listMarkedController.list(currentAdopterId());
             }
         });
     }
@@ -270,6 +323,7 @@ public final class AppBuilder {
         final AccountBar bar = new AccountBar(
                 () -> viewManagerModel.setActiveView(LoginViewModel.VIEW_NAME),
                 () -> viewManagerModel.setActiveView(PreferencesViewModel.VIEW_NAME),
+                () -> viewManagerModel.setActiveView(MarkedViewModel.VIEW_NAME),
                 () -> {
                     if (applicationNavigator != null) {
                         applicationNavigator.showMyApplications();
@@ -351,13 +405,6 @@ public final class AppBuilder {
         final JButton button = new JButton(label);
         button.addActionListener(event -> viewManagerModel.setActiveView(destination));
         return button;
-    }
-
-    private static JPanel withTopBar(JPanel bar, JPanel screen) {
-        final JPanel panel = new JPanel(new BorderLayout());
-        panel.add(bar, BorderLayout.NORTH);
-        panel.add(screen, BorderLayout.CENTER);
-        return panel;
     }
 
     private static JPanel withNavigation(JPanel screen, JButton... buttons) {
