@@ -21,94 +21,106 @@ import use_case.stock_analysis.StockSearchInteractor;
 import view.StockAnalysisView;
 
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
 /**
- * Standalone launcher for the stock analysis feature.
+ * Builds and launches the stock analysis feature.
  */
 public final class StockAnalysisApp {
 
     private StockAnalysisApp() {
     }
 
-    public static void main(String[] args) {
+    public static StockAnalysisView createStockAnalysisView() {
 
         String keyId = System.getenv("APCA_API_KEY_ID");
         String secretKey = System.getenv("APCA_API_SECRET_KEY");
 
         if (keyId == null || keyId.isBlank()
                 || secretKey == null || secretKey.isBlank()) {
-            System.err.println(
+            throw new IllegalArgumentException(
                     "Please configure Alpaca API credentials.");
-            return;
         }
 
+        // Step 1: Create the Stock Analysis ViewModel.
+        StockAnalysisViewModel viewModel =
+                new StockAnalysisViewModel();
+
+        // Step 2: Create the Stock Analysis Presenter.
+        StockAnalysisPresenter presenter =
+                new StockAnalysisPresenter(viewModel);
+
+        // Step 3: Connect the Alpaca API.
+        AlpacaClient apiClient =
+                AlpacaClient.fromEnvironment();
+
+        StockAnalysisDataAccessInterface dataAccess =
+                new StockAnalysisDataAccessAdapter(apiClient);
+
+        // Step 4: Create the Stock Analysis Interactor.
+        StockAnalysisInputBoundary interactor =
+                new StockAnalysisInteractor(
+                        dataAccess, presenter);
+
+        // Step 5: Create the Stock Analysis Controller.
+        StockAnalysisController controller =
+                new StockAnalysisController(interactor);
+
+        // Step 6: Create the Stock Search ViewModel.
+        StockSearchViewModel searchViewModel =
+                new StockSearchViewModel();
+
+        // Step 7: Create the Stock Search Presenter.
+        StockSearchPresenter searchPresenter =
+                new StockSearchPresenter(searchViewModel);
+
+        // Step 8: Create the In-Memory Search Data Access.
+        InMemoryStockSearchDataAccessObject searchDataAccess =
+                new InMemoryStockSearchDataAccessObject();
+
+        // Step 9: Create the Stock Search Interactor.
+        StockSearchInputBoundary searchInteractor =
+                new StockSearchInteractor(
+                        searchDataAccess, searchPresenter);
+
+        // Step 10: Create the Stock Search Controller.
+        StockSearchController searchController =
+                new StockSearchController(searchInteractor);
+
+        // Step 11: Return the Stock Analysis View.
+        return new StockAnalysisView(
+                controller,
+                viewModel,
+                searchController,
+                searchViewModel
+        );
+    }
+
+    public static void main(String[] args) {
+
         SwingUtilities.invokeLater(() -> {
+            try {
+                StockAnalysisView view =
+                        createStockAnalysisView();
 
-            // Step 1: Create the Stock Analysis ViewModel.
-            StockAnalysisViewModel viewModel =
-                    new StockAnalysisViewModel();
+                JFrame frame = new JFrame("Stock Analysis");
 
-            // Step 2: Create the Stock Analysis Presenter.
-            StockAnalysisPresenter presenter =
-                    new StockAnalysisPresenter(viewModel);
+                frame.setDefaultCloseOperation(
+                        JFrame.EXIT_ON_CLOSE);
 
-            // Step 3: Connect the Alpaca API.
-            AlpacaClient apiClient =
-                    AlpacaClient.fromEnvironment();
+                frame.setContentPane(view);
+                frame.setSize(900, 650);
+                frame.setLocationRelativeTo(null);
+                frame.setVisible(true);
 
-            StockAnalysisDataAccessInterface dataAccess =
-                    new StockAnalysisDataAccessAdapter(apiClient);
-
-            // Step 4: Create the Stock Analysis Interactor.
-            StockAnalysisInputBoundary interactor =
-                    new StockAnalysisInteractor(
-                            dataAccess, presenter);
-
-            // Step 5: Create the Stock Analysis Controller.
-            StockAnalysisController controller =
-                    new StockAnalysisController(interactor);
-
-            // Step 6: Create the Stock Search ViewModel.
-            StockSearchViewModel searchViewModel =
-                    new StockSearchViewModel();
-
-            // Step 7: Create the Stock Search Presenter.
-            StockSearchPresenter searchPresenter =
-                    new StockSearchPresenter(searchViewModel);
-
-            // Step 8: Create the In-Memory Search Data Access.
-            InMemoryStockSearchDataAccessObject searchDataAccess =
-                    new InMemoryStockSearchDataAccessObject();
-
-            // Step 9: Create the Stock Search Interactor.
-            StockSearchInputBoundary searchInteractor =
-                    new StockSearchInteractor(
-                            searchDataAccess, searchPresenter);
-
-            // Step 10: Create the Stock Search Controller.
-            StockSearchController searchController =
-                    new StockSearchController(searchInteractor);
-
-            // Step 11: Create the Stock Analysis View.
-            StockAnalysisView view =
-                    new StockAnalysisView(
-                            controller,
-                            viewModel,
-                            searchController,
-                            searchViewModel
-                    );
-
-            // Step 12: Display the application.
-            JFrame frame = new JFrame("Stock Analysis");
-
-            frame.setDefaultCloseOperation(
-                    JFrame.EXIT_ON_CLOSE);
-
-            frame.setContentPane(view);
-            frame.setSize(900, 650);
-            frame.setLocationRelativeTo(null);
-            frame.setVisible(true);
+            } catch (IllegalArgumentException e) {
+                JOptionPane.showMessageDialog(
+                        null,
+                        e.getMessage(),
+                        "Stock Analysis",
+                        JOptionPane.ERROR_MESSAGE);
+            }
         });
     }
 }

@@ -134,4 +134,8 @@ public class WatchlistView extends JPanel implements PropertyChangeListener {
         backButton.addActionListener(event -> action.run());
         backButton.setVisible(true);
     }
+
+    public void dispose() {
+        worker.shutdownNow();
+    }
 }
