@@ -137,8 +137,13 @@ public class AppBuilder {
    * {@link #addViewStockInfoUseCase()}.
    *
    * @return This builder
+   * @throws IllegalStateException If {@link #addViewStockInfoUseCase()} has not been called yet
    */
   public AppBuilder addRemoveFromWatchlistUseCase() {
+    if (viewStockInfoView == null) {
+      throw new IllegalStateException(
+              "addViewStockInfoUseCase() must be called before addRemoveFromWatchlistUseCase()");
+    }
     RemoveFromWatchlistViewModel viewModel = new RemoveFromWatchlistViewModel();
     RemoveFromWatchlistPresenter presenter = new RemoveFromWatchlistPresenter(viewModel);
     RemoveFromWatchlistInputBoundary interactor = new RemoveFromWatchlistInteractor(
