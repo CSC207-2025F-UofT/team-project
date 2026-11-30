@@ -1,0 +1,205 @@
+
+@startuml AccessGraph
+
+title AccessGraph - UML Class Diagram
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+hide empty members
+
+package "Application" #EEEEEE {
+    class AppFactory
+    class AccessGraphPanel
+    class JourneyTabs
+}
+
+package "Views" #F3E5F5 {
+    class PlanRoutePanel
+    class ProfilePanel
+    class DisruptionPanel
+    class SavedTripsPanel
+}
+
+package "Interface Adapters" #FFF3E0 {
+    class PlanRouteController
+    class PlanRoutePresenter
+    class ManageProfileController
+    class ManageProfilePresenter
+    class RerouteController
+    class ReroutePresenter
+    class LiveAlertsController
+    class LiveAlertsPresenter
+    class SavedTripsController
+    class SavedTripsPresenter
+
+    class JourneyRecorder <<Decorator>>
+}
+
+package "Use Cases" #E3F2FD {
+    interface PlanRouteInputBoundary
+    interface PlanRouteOutputBoundary
+    class PlanRouteInteractor
+
+    interface ManageProfileInputBoundary
+    interface ManageProfileOutputBoundary
+    class ManageProfileInteractor
+
+    interface RerouteInputBoundary
+    interface RerouteOutputBoundary
+    class RerouteInteractor
+
+    interface LiveAlertsInputBoundary
+    interface LiveAlertsOutputBoundary
+    class LiveAlertsInteractor
+
+    interface SavedTripsInputBoundary
+    interface SavedTripsOutputBoundary
+    class SavedTripsInteractor
+
+    interface RouteFinder
+    class DijkstraRouteFinder <<Strategy>>
+
+    interface ProfileDataAccessInterface
+    interface ManageProfileDataAccessInterface
+    interface TransitNetworkDataAccessInterface
+    interface DisruptionDataAccessInterface
+    interface SavedTripDataAccessInterface
+    interface ServiceAlertDataAccessInterface
+
+    class SignIn
+    class MapSession
+}
+
+package "Entities" #E8F5E9 {
+    class Station
+    class Connection
+    class TransitNetwork
+    class Route
+    class AccessibilityProfile
+    class Disruption
+    class SavedTrip
+    class RouteSnapshot
+    class ServiceAlert
+}
+
+package "Data Access" #FCE4EC {
+    class FileProfileDataAccess
+    class FileTransitNetworkDataAccess
+    class FileSavedTripDataAccess
+    class InMemoryDisruptionDataAccess
+    class DisruptionAwareNetworkDataAccess <<Decorator>>
+    class TtcAlertGateway
+    class OpenStreetMapGateway
+    class BrowserLocationGateway
+    class DemoAccount
+}
+
+' Feature 1: Route planning
+
+PlanRoutePanel --> PlanRouteController
+PlanRouteController --> PlanRouteInputBoundary
+PlanRouteInteractor ..|> PlanRouteInputBoundary
+PlanRouteInteractor --> PlanRouteOutputBoundary
+PlanRoutePresenter ..|> PlanRouteOutputBoundary
+
+PlanRouteInteractor --> RouteFinder
+PlanRouteInteractor --> TransitNetworkDataAccessInterface
+PlanRouteInteractor --> ProfileDataAccessInterface
+
+DijkstraRouteFinder ..|> RouteFinder
+DijkstraRouteFinder ..> Route
+DijkstraRouteFinder ..> TransitNetwork
+
+' Feature 2: Accessibility profile
+
+ProfilePanel --> ManageProfileController
+ManageProfileController --> ManageProfileInputBoundary
+ManageProfileInteractor ..|> ManageProfileInputBoundary
+ManageProfileInteractor --> ManageProfileOutputBoundary
+ManageProfilePresenter ..|> ManageProfileOutputBoundary
+
+ManageProfileInteractor --> ManageProfileDataAccessInterface
+ManageProfileDataAccessInterface --|> ProfileDataAccessInterface
+FileProfileDataAccess ..|> ManageProfileDataAccessInterface
+
+' Feature 3: Disruptions
+
+DisruptionPanel --> RerouteController
+RerouteController --> RerouteInputBoundary
+RerouteInteractor ..|> RerouteInputBoundary
+RerouteInteractor --> RerouteOutputBoundary
+ReroutePresenter ..|> RerouteOutputBoundary
+
+RerouteInteractor --> DisruptionDataAccessInterface
+
+' Live TTC alerts
+
+DisruptionPanel --> LiveAlertsController
+LiveAlertsController --> LiveAlertsInputBoundary
+LiveAlertsInteractor ..|> LiveAlertsInputBoundary
+LiveAlertsInteractor --> LiveAlertsOutputBoundary
+LiveAlertsPresenter ..|> LiveAlertsOutputBoundary
+
+LiveAlertsInteractor --> ServiceAlertDataAccessInterface
+LiveAlertsInteractor --> DisruptionDataAccessInterface
+TtcAlertGateway ..|> ServiceAlertDataAccessInterface
+TtcAlertGateway ..> ServiceAlert
+
+' Feature 4: Saved trips and comparison
+
+SavedTripsPanel --> SavedTripsController
+SavedTripsController --> SavedTripsInputBoundary
+SavedTripsInteractor ..|> SavedTripsInputBoundary
+SavedTripsInteractor --> SavedTripsOutputBoundary
+SavedTripsPresenter ..|> SavedTripsOutputBoundary
+
+SavedTripsInteractor --> SavedTripDataAccessInterface
+SavedTripsInteractor --> TransitNetworkDataAccessInterface
+SavedTripsInteractor --> ProfileDataAccessInterface
+SavedTripsInteractor --> RouteFinder
+SavedTripsInteractor ..> SavedTrip
+SavedTripsInteractor ..> RouteSnapshot
+
+FileSavedTripDataAccess ..|> SavedTripDataAccessInterface
+
+' Shared dependencies and design patterns
+
+JourneyRecorder ..|> PlanRouteInputBoundary
+JourneyRecorder --> PlanRouteInputBoundary : wraps
+
+FileTransitNetworkDataAccess ..|> TransitNetworkDataAccessInterface
+InMemoryDisruptionDataAccess ..|> DisruptionDataAccessInterface
+
+DisruptionAwareNetworkDataAccess ..|> TransitNetworkDataAccessInterface
+DisruptionAwareNetworkDataAccess --> TransitNetworkDataAccessInterface : wraps
+DisruptionAwareNetworkDataAccess --> DisruptionDataAccessInterface
+
+' Entity relationships
+
+TransitNetwork --> "0..*" Station
+TransitNetwork --> "0..*" Connection
+Route --> "1..*" Station
+SavedTrip --> "0..1" RouteSnapshot
+RouteSnapshot ..> Route
+AccessibilityProfile ..> Station
+TransitNetwork ..> Disruption
+
+' Application, sign-in and map
+
+AppFactory ..> AccessGraphPanel : creates
+AppFactory ..> JourneyTabs : creates
+AccessGraphPanel --> SignIn
+AccessGraphPanel --> MapSession
+
+SignIn ..> DemoAccount
+
+AccessGraphPanel ..> OpenStreetMapGateway
+AccessGraphPanel ..> BrowserLocationGateway
+
+JourneyTabs --> PlanRoutePanel
+JourneyTabs --> ProfilePanel
+JourneyTabs --> DisruptionPanel
+JourneyTabs --> SavedTripsPanel
+
+@enduml
