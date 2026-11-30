@@ -5,6 +5,7 @@ import entity.ApplicationStatus;
 import entity.Pet;
 import entity.PetStatus;
 
+/** Updates an application's status and marks the pet adopted when it is approved. */
 public class UpdateApplicationInteractor implements UpdateApplicationInputBoundary {
     static final String ADOPTED_BY_SOMEONE_ELSE = "This pet has been adopted by another applicant.";
 
@@ -12,6 +13,7 @@ public class UpdateApplicationInteractor implements UpdateApplicationInputBounda
     private final UpdateApplicationPetDataAccessInterface petDataAccess;
     private final UpdateApplicationDataAccessInterface applicationDataAccess;
 
+    /** Creates the interactor with its presenter and data access objects. */
     public UpdateApplicationInteractor(UpdateApplicationOutputBoundary presenter,
                                        UpdateApplicationPetDataAccessInterface petDataAccess,
                                        UpdateApplicationDataAccessInterface applicationDataAccess) {
@@ -46,8 +48,7 @@ public class UpdateApplicationInteractor implements UpdateApplicationInputBounda
                 pet.updatePetStatus(PetStatus.ADOPTED);
                 petDataAccess.update(pet);
             }
-        }
-        catch (RuntimeException ex) {
+        } catch (RuntimeException ex) {
             presenter.prepareFailView("Could not save the change.");
             return;
         }

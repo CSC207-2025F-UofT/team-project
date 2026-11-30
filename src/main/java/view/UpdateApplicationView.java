@@ -6,21 +6,30 @@ import interface_adapter.update_application_status.UpdateApplicationState;
 import interface_adapter.update_application_status.UpdateApplicationViewModel;
 import interface_adapter.update_application_status.UpdateApplicationViewModelListener;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
 
+/** The view where an admin changes an application's status. */
 public class UpdateApplicationView extends JPanel implements UpdateApplicationViewModelListener {
     private  UpdateApplicationController updateApplicationController;
     private final UpdateApplicationViewModel updateApplicationViewModel;
 
     private final JTextField adminNoteInputField = new JTextField(15);
     private final JComboBox<String> newStatusBox = new JComboBox<>(new String[] {"INTERVIEW", "APPROVED", "REJECTED"});
-    private final JButton UpdateApplication;
+    private final JButton updateApplication;
     private final JButton cancel;
     private final JLabel subtitle = new JLabel("");
     private final JLabel updateErrorField = new JLabel();
 
 
+    /** Creates the view and registers it with the view model. */
     public UpdateApplicationView(UpdateApplicationViewModel updateApplicationViewModel) {
         this.updateApplicationViewModel = updateApplicationViewModel;
         this.updateApplicationViewModel.addListener(this);
@@ -39,12 +48,12 @@ public class UpdateApplicationView extends JPanel implements UpdateApplicationVi
         final JPanel newStatusInfo = row("New Status", newStatusBox);
 
         final JPanel buttons = new JPanel();
-        UpdateApplication = new JButton("update application");
-        buttons.add(UpdateApplication);
+        updateApplication = new JButton("update application");
+        buttons.add(updateApplication);
         cancel = new JButton("cancel");
         buttons.add(cancel);
 
-        UpdateApplication.addActionListener(event -> {
+        updateApplication.addActionListener(event -> {
             if (updateApplicationController != null) {
                 updateApplicationController.execute(updateApplicationViewModel.getState().getApplicationId(),
                         (String) newStatusBox.getSelectedItem(), adminNoteInputField.getText());
@@ -86,8 +95,7 @@ public class UpdateApplicationView extends JPanel implements UpdateApplicationVi
         adminNoteInputField.setText(state.getAdminNote());
         if (state.getUpdateError().isEmpty()) {
             updateErrorField.setText(" ");
-        }
-        else {
+        } else {
             updateErrorField.setText(state.getUpdateError());
         }
     }
