@@ -8,7 +8,7 @@ import javax.swing.JScrollPane;
 
 import org.junit.jupiter.api.Test;
 
-class ScrollSpeedTest {
+class GalleryScrollSpeedTest {
 
     @Test
     void aScrollPaneStartsAtOnePixelPerStep() {
@@ -21,12 +21,12 @@ class ScrollSpeedTest {
     void applyMakesBothBarsMoveInBiggerSteps() {
         final JScrollPane pane = new JScrollPane(new JPanel());
 
-        ScrollSpeed.apply(pane);
+        GalleryScrollSpeed.apply(pane);
 
-        assertEquals(ScrollSpeed.UNIT_INCREMENT, pane.getVerticalScrollBar().getUnitIncrement());
-        assertEquals(ScrollSpeed.UNIT_INCREMENT, pane.getHorizontalScrollBar().getUnitIncrement());
-        assertEquals(ScrollSpeed.BLOCK_INCREMENT, pane.getVerticalScrollBar().getBlockIncrement());
-        assertTrue(ScrollSpeed.UNIT_INCREMENT > 10);
+        assertEquals(GalleryScrollSpeed.UNIT_INCREMENT, pane.getVerticalScrollBar().getUnitIncrement());
+        assertEquals(GalleryScrollSpeed.UNIT_INCREMENT, pane.getHorizontalScrollBar().getUnitIncrement());
+        assertEquals(GalleryScrollSpeed.BLOCK_INCREMENT, pane.getVerticalScrollBar().getBlockIncrement());
+        assertTrue(GalleryScrollSpeed.UNIT_INCREMENT > 10);
     }
 
     @Test
@@ -51,7 +51,7 @@ class ScrollSpeedTest {
 
         assertEquals(2, panes.size());
         for (JScrollPane pane : panes) {
-            assertEquals(ScrollSpeed.UNIT_INCREMENT, pane.getVerticalScrollBar().getUnitIncrement());
+            assertEquals(GalleryScrollSpeed.UNIT_INCREMENT, pane.getVerticalScrollBar().getUnitIncrement());
         }
     }
 

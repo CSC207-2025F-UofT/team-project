@@ -13,11 +13,11 @@ import javax.swing.JLabel;
 import javax.swing.SwingWorker;
 
 /**
- * Shows a cat's photo in a gallery card or on the detail page so that every photo fills the same box, whatever
- * its shape. The photo is scaled until it covers the box and the extra is cut off from the middle. Photos that
+ * Use Case 3 (Browse and Filter Pets): shows a cat's photo on a gallery card and on the cat's detail page so that
+ * every photo fills the same box, whatever its shape. Only {@link GalleryView} and {@link PetDetailView} use it. The photo is scaled until it covers the box and the extra is cut off from the middle. Photos that
  * were already cut to size are remembered, so filtering or coming back to the gallery shows them at once.
  */
-final class CatPhoto {
+final class GalleryPhoto {
     private static final int CACHE_SIZE = 300;
     private static final Map<String, ImageIcon> CACHE = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
@@ -26,7 +26,7 @@ final class CatPhoto {
         }
     };
 
-    private CatPhoto() {
+    private GalleryPhoto() {
     }
 
     /**
@@ -63,7 +63,7 @@ final class CatPhoto {
      */
     static void show(JLabel label, String path, int width, int height) {
         final Object request = new Object();
-        label.putClientProperty(CatPhoto.class, request);
+        label.putClientProperty(GalleryPhoto.class, request);
         label.setIcon(null);
         label.setText(path.isBlank() ? "No photo yet" : "Loading photo…");
         label.getAccessibleContext().setAccessibleDescription(null);
@@ -90,7 +90,7 @@ final class CatPhoto {
 
             @Override
             protected void done() {
-                if (label.getClientProperty(CatPhoto.class) != request) {
+                if (label.getClientProperty(GalleryPhoto.class) != request) {
                     return;
                 }
                 label.setText("Photo unavailable");

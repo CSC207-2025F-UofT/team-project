@@ -95,7 +95,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         filterScroll.setPreferredSize(new Dimension(filterPanel.getPreferredSize().width
                 + filterScroll.getVerticalScrollBar().getPreferredSize().width, 0));
         filterScroll.setBorder(BorderFactory.createEmptyBorder());
-        ScrollSpeed.apply(filterScroll);
+        GalleryScrollSpeed.apply(filterScroll);
         filterScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         add(filterScroll, BorderLayout.WEST);
 
@@ -103,7 +103,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         final JPanel gridHolder = new JPanel(new BorderLayout());
         gridHolder.add(cardGrid, BorderLayout.NORTH);
         final JScrollPane scrollPane = new JScrollPane(gridHolder);
-        ScrollSpeed.apply(scrollPane);
+        GalleryScrollSpeed.apply(scrollPane);
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         add(scrollPane, BorderLayout.CENTER);
         scrollPane.getViewport().addComponentListener(new ComponentAdapter() {
@@ -283,7 +283,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         photo.setMinimumSize(photoSize);
         photo.setMaximumSize(photoSize);
         photo.getAccessibleContext().setAccessibleName("Cat photo");
-        CatPhoto.show(photo, data.getPhotoPath(), PHOTO_WIDTH, PHOTO_HEIGHT);
+        GalleryPhoto.show(photo, data.getPhotoPath(), PHOTO_WIDTH, PHOTO_HEIGHT);
         final JLabel name = new JLabel(data.getName());
         name.setFont(name.getFont().deriveFont(Font.BOLD, 15f));
         card.add(photo);

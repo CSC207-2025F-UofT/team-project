@@ -8,7 +8,7 @@ import java.awt.image.BufferedImage;
 
 import org.junit.jupiter.api.Test;
 
-class CatPhotoTest {
+class GalleryPhotoTest {
 
     private BufferedImage solid(int width, int height, Color color) {
         final BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
@@ -21,9 +21,9 @@ class CatPhotoTest {
 
     @Test
     void photosOfAnyShapeFillTheSameBox() {
-        final BufferedImage wide = CatPhoto.fillBox(solid(800, 200, Color.RED), 200, 150);
-        final BufferedImage tall = CatPhoto.fillBox(solid(100, 600, Color.RED), 200, 150);
-        final BufferedImage small = CatPhoto.fillBox(solid(40, 30, Color.RED), 200, 150);
+        final BufferedImage wide = GalleryPhoto.fillBox(solid(800, 200, Color.RED), 200, 150);
+        final BufferedImage tall = GalleryPhoto.fillBox(solid(100, 600, Color.RED), 200, 150);
+        final BufferedImage small = GalleryPhoto.fillBox(solid(40, 30, Color.RED), 200, 150);
 
         for (BufferedImage box : new BufferedImage[] {wide, tall, small}) {
             assertEquals(200, box.getWidth());
@@ -33,7 +33,7 @@ class CatPhotoTest {
 
     @Test
     void theBoxIsFilledWithNoEmptyBorder() {
-        final BufferedImage box = CatPhoto.fillBox(solid(800, 200, Color.RED), 200, 150);
+        final BufferedImage box = GalleryPhoto.fillBox(solid(800, 200, Color.RED), 200, 150);
 
         assertEquals(Color.RED.getRGB(), box.getRGB(0, 0));
         assertEquals(Color.RED.getRGB(), box.getRGB(199, 0));
@@ -49,7 +49,7 @@ class CatPhotoTest {
         graphics.fillRect(150, 0, 100, 100);
         graphics.dispose();
 
-        final BufferedImage box = CatPhoto.fillBox(image, 100, 100);
+        final BufferedImage box = GalleryPhoto.fillBox(image, 100, 100);
 
         assertEquals(Color.GREEN.getRGB(), box.getRGB(50, 50));
     }
