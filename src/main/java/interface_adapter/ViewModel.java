@@ -5,8 +5,7 @@ import java.beans.PropertyChangeSupport;
 
 /**
  * Base class for every screen's ViewModel. Holds that screen's state and
- * tells the View to redraw when the state changes (Observer pattern).
- * SHARED: agree with the team before changing.
+ * tells the View to redraw when the state changes.
  *
  * @param <T> the type of state this ViewModel holds
  */
