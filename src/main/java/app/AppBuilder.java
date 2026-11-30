@@ -1,5 +1,6 @@
 package app;
 
+import data_access.FilePostDataAccessObject;
 import data_access.FileUserDataAccessObject;
 import entity.UserFactory;
 import interface_adapter.ViewManagerModel;
@@ -13,6 +14,9 @@ import interface_adapter.logout.LogoutPresenter;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
+import interface_adapter.upload.UploadController;
+import interface_adapter.upload.UploadPresenter;
+import interface_adapter.upload.UploadViewModel;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
 import use_case.login.LoginOutputBoundary;
@@ -22,9 +26,13 @@ import use_case.logout.LogoutOutputBoundary;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
+import use_case.upload.UploadInputBoundary;
+import use_case.upload.UploadInteractor;
+import use_case.upload.UploadOutputBoundary;
 import view.LoginView;
 import view.MainView;
 import view.SignupView;
+import view.UploadView;
 import view.UserView;
 import view.ViewManager;
 
@@ -43,6 +51,8 @@ public class AppBuilder {
 
     private final FileUserDataAccessObject userDataAccessObject =
             new FileUserDataAccessObject("users.csv", userFactory);
+    private final FilePostDataAccessObject postDataAccessObject =
+            new FilePostDataAccessObject("uploads");
 
     private LoginViewModel loginViewModel;
     private LoginView loginView;
@@ -51,6 +61,8 @@ public class AppBuilder {
     private UserView userView;
     private SignupViewModel signupViewModel;
     private SignupView signupView;
+    private UploadViewModel uploadViewModel;
+    private UploadView uploadView;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -89,6 +101,17 @@ public class AppBuilder {
     }
 
     /**
+     * Adds the upload view. Must be called after addMainView(), since it reads the logged-in username.
+     * @return This builder.
+     */
+    public AppBuilder addUploadView() {
+        uploadViewModel = new UploadViewModel();
+        uploadView = new UploadView(uploadViewModel, loggedInViewModel);
+        cardPanel.add(centered(uploadView), UploadViewModel.VIEW_NAME);
+        return this;
+    }
+
+    /**
      * Connects the navigation buttons (e.g. Sign up, User, Back) to the view manager.
      * @return this builder
      */
@@ -97,6 +120,7 @@ public class AppBuilder {
         loginView.setViewSwitchController(viewSwitchController);
         mainView.setViewSwitchController(viewSwitchController);
         userView.setViewSwitchController(viewSwitchController);
+        uploadView.setViewSwitchController(viewSwitchController);
         return this;
     }
 
@@ -130,6 +154,20 @@ public class AppBuilder {
 
         final LogoutController logoutController = new LogoutController(logoutInteractor);
         userView.setLogoutController(logoutController);
+        return this;
+    }
+
+    /**
+     * Adds the Upload Use Case. Must be called after addUploadView().
+     * @return This builder.
+     */
+    public AppBuilder addUploadUseCase() {
+        final UploadOutputBoundary uploadOutputBoundary = new UploadPresenter(uploadViewModel);
+        final UploadInputBoundary uploadInteractor =
+                new UploadInteractor(postDataAccessObject, uploadOutputBoundary);
+
+        final UploadController uploadController = new UploadController(uploadInteractor);
+        uploadView.setUploadController(uploadController);
         return this;
     }
 
