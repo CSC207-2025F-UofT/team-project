@@ -36,7 +36,7 @@ public class SignUpInteractor implements SignUpInputBoundary {
             presenter.prepareFailView("Password must be between 6 and 12 character long.");
             return;
         }
-        if (zipCode == null || zipCode.isBlank() || postalCode.codePoints().anyMatch(c -> Character.isWhitespace(c) || Character.isSpaceChar(c))) {
+        if (zipCode == null || zipCode.isBlank() || zipCode.codePoints().anyMatch(c -> Character.isWhitespace(c) || Character.isSpaceChar(c))) {
             presenter.prepareFailView("Zip Code is required and cannot have spaces.");
             return;
         }
