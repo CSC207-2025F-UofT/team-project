@@ -79,4 +79,34 @@ class FileUserDataAccessObjectTest {
         dao.setCurrentUsername(null);
         assertNull(dao.getCurrentUsername());
     }
+
+    @Test
+    void changedUsernameIsSavedAndOldNameIsGone() throws IOException {
+        final String path = newUsersFile();
+        final FileUserDataAccessObject dao = new FileUserDataAccessObject(path, factory);
+        final User user = factory.create("arnab", "pw");
+        dao.save(user);
+
+        user.setUserName("arnab2");
+        dao.updateUsername("arnab", user);
+        final FileUserDataAccessObject reloaded = new FileUserDataAccessObject(path, factory);
+
+        assertFalse(reloaded.existsByName("arnab"));
+        assertTrue(reloaded.existsByName("arnab2"));
+        assertEquals(user.getUserId(), reloaded.get("arnab2").getUserId());
+    }
+
+    @Test
+    void deletedUserIsGoneFromTheFile() throws IOException {
+        final String path = newUsersFile();
+        final FileUserDataAccessObject dao = new FileUserDataAccessObject(path, factory);
+        dao.save(factory.create("arnab", "pw1"));
+        dao.save(factory.create("annie", "pw2"));
+
+        dao.delete("arnab");
+        final FileUserDataAccessObject reloaded = new FileUserDataAccessObject(path, factory);
+
+        assertFalse(reloaded.existsByName("arnab"));
+        assertTrue(reloaded.existsByName("annie"));
+    }
 }
