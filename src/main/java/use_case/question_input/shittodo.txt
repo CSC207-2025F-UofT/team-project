@@ -44,3 +44,33 @@ Testing
   - a blank guess,
   - the 3-strike block,
   - logging with no active round.
+
+
+
+ // TODO (game summary): Add an addLogInputUseCase() method that creates a LogInputPresenter (taking
+      //  gameSummaryViewModel), a LogInputInteractor(dataAccessObject, presenter), and a LogInputController,
+      //  and gives the controller to GameRunningView so Submit can call it.
+      //  DataAccessObject will need to implement LogInputDataAccessInterface.
+
+ // TODO (game summary): Whatever ends the game needs to fill in teamWon/teamLost/questionCount on
+      //  GameSummaryState and switch screens with viewManagerModel.setState(GameSummaryViewModel.VIEW_NAME)
+      //  and viewManagerModel.notifyViewChanged().
+
+
+ Presenter
+
+ 3. Since the success view is the console hand-off for your teammate, print something useful instead of "suck"/"fail". For example: team, guess, correct or not, and points. Print the error message in the fail view.
+ 4. ViewManagerModel is stored but never used, and the GameSummaryViewModel import is unused. You can drop both unless your teammate needs them.
+
+ Cleanups
+
+ 5. points_gained should be pointsGained, since Java uses camelCase and checkstyle will flag the underscore.
+ 6. The two ifs on points_gained can be an if/else. Then correct can simply be pointsGained > 0.
+ 7. import entity.*; is used in both the interactor and the data access interface. Your recent "removed group imports" commit suggests the team avoids wildcard imports, so list the classes explicitly.
+ 8. Boolean/Integer in QuestionInputOutputData can be boolean/int, since they're never null.
+ 9. Reword the "Idk which will actually happen…" comment before you submit.
+
+ Not yours, but worth knowing
+
+ - Guessing an answer that's already been revealed scores again, because verifyAnswer doesn't track revealed answers. You said earlier this belongs to someone else, so just make sure they know.
+ - Nothing updates the board display on a correct guess yet. Whoever picks up your console output will need to change the GameRunningState from the presenter.
