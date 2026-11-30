@@ -4,10 +4,7 @@ import interface_adapter.AddToWatchlist.AddToWatchlistController;
 import interface_adapter.MovieDetail.MovieDetailController;
 import interface_adapter.Reviews.ReviewsController;
 import interface_adapter.Search.*;
-//import interface_adapter.login.LoginState;
-//import interface_adapter.login.LoginViewModel;
 
-//import interface_adapter.login.LoginViewModelListener;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -20,7 +17,7 @@ import java.net.URL;
 import java.util.function.IntFunction;
 
 /**
- * The View for when the user is logging into the program.
+ * The View for displaying the searched movie results.
  */
 public class SearchedResultsPageView extends JPanel implements ActionListener, SearchViewModelListener {
 
@@ -34,7 +31,6 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
     private final JButton favourites;
     private final JButton watchlist;
     private final JButton logout;
-//    private final JButton home;
     private SearchController searchController = null;
     private ReviewsController reviewsController = null;
     private MovieDetailController movieDetailController = null;
@@ -80,12 +76,7 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
         logout.setFont(new Font("SanSerif", Font.PLAIN, 16));
         buttons.add(logout);
 
-//        home = new JButton("Home");
-//        home.setFont(new Font("Serif", Font.PLAIN, 16));
-//        buttons.add(home);
-
         final JPanel searchResults = new JPanel();
-//        searchResults.setOpaque(false);
         searchResults.setBackground(new Color(240, 249, 250));
         // helps each movie data be properly laid out
         searchResults.setLayout(new BoxLayout(searchResults, BoxLayout.Y_AXIS));
@@ -95,7 +86,7 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
             results = new String[0][];
         }
 
-        //results returned in the form of {name, description, poster path}
+        //results returned in the form of {movie title, description, movie title, release date, poster path, movie ID}
 
         for(String[] data: results){
             int movieId = Integer.parseInt(data[3]);
@@ -119,7 +110,6 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
                 ImageIcon icon = new ImageIcon(scaledImage);
 
                 movieData.add(new JLabel(icon), BorderLayout.WEST);
-//                movieData.add(new JLabel(new ImageIcon(poster)));
             } catch (Exception e) {
                 JLabel noPoster = new JLabel("No Poster Available");
                 noPoster.setPreferredSize(new Dimension(150, 225));
@@ -139,9 +129,6 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
             releaseDate.setFont(new Font("SansSerif", Font.PLAIN, 16));
             releaseDate.setAlignmentX(Component.CENTER_ALIGNMENT);
             details.add(releaseDate);
-
-//            details.add(Box.createRigidArea(new Dimension(0, 15)));
-
 
 
             JPanel button = new JPanel(new FlowLayout(FlowLayout.CENTER, 5, 0));
@@ -178,7 +165,6 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
 
             JButton watchlistButton = new JButton("Add to Watchlist");
             watchlistButton.setFont(reviews.getFont());
-//            watchlistButton.setEnabled(false);
             button.add(watchlistButton);
 
             viewDetails.addActionListener(
@@ -224,22 +210,6 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
             movieData.add(details, BorderLayout.CENTER);
 
             searchResults.add(movieData);
-
-//            details.add(button);
-//            details.add(Box.createRigidArea(new Dimension(0, 5)));
-//            details.add(favoriteFeedback);
-//            details.add(Box.createVerticalGlue());
-//
-//            movieData.add(details, BorderLayout.CENTER);
-//
-//            movieData.setMaximumSize(new Dimension(
-//                    Integer.MAX_VALUE,
-//                    movieData.getPreferredSize().height
-//            ));
-//
-//            searchResults.add(movieData);
-//            searchResults.add(new JSeparator(SwingConstants.HORIZONTAL));
-
         }
         JScrollPane scrollPane = new JScrollPane(searchResults);
 
@@ -249,7 +219,6 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
                         if (evt.getSource().equals(search)) {
                             final SearchState currentState = searchedViewModel.getState();
 
-                            // TODO: the controller needs to be the get description page
                             searchController.execute(
                                     currentState.getTitle()
                             );
@@ -257,35 +226,6 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
                     }
                 }
         );
-
-
-//        watchlist.addActionListener(
-//                new ActionListener() {
-//                    public void actionPerformed(ActionEvent evt) {
-//                        if (evt.getSource().equals(watchlist)) {
-//                            final SearchState currentState = searchBarViewModel.getState();
-//
-//                            watchlistController.execute(
-//                                    "Still need to add user",
-//                            );
-//                        }
-//                    }
-//                }
-//        );
-//        home.addActionListener(
-//                new ActionListener() {
-//                    public void actionPerformed(ActionEvent evt) {
-//                        if (evt.getSource().equals(search)) {
-//                            final SearchState currentState = searchedViewModel.getState();
-//
-//                            searchController.execute(
-//                                    currentState.getTitle()
-//                            );
-//                        }
-//                    }
-//                }
-//        );
-
 
         searchInputField.getDocument().addDocumentListener(new DocumentListener() {
 
@@ -311,14 +251,19 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
             }
         });
 
+        searchErrorField.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        searchErrorField.setAlignmentX(Component.CENTER_ALIGNMENT);
+
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-
-
         this.add(title);
         this.add(searchInfo);
+        this.add(Box.createRigidArea(new Dimension(0, 5)));
         this.add(searchErrorField);
+        this.add(Box.createRigidArea(new Dimension(0, 5)));
         this.add(buttons);
         this.add(scrollPane);
+
+        stateChanged();
     }
 
     /**
@@ -333,7 +278,6 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
     public void stateChanged() {
         setFields(searchedViewModel.getState());
         searchErrorField.setText(searchedViewModel.getState().getSearchError());
-        // TODO: confirm if the error of the state should be different
     }
 
     private void setFields(SearchState state) {

@@ -1,7 +1,7 @@
 package use_case.Search;
 
 /**
- * The Search Use Case.
+ * The Search Use Case input boundary.
  */
 public interface SearchInputBoundary {
 

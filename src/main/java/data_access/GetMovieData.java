@@ -4,15 +4,13 @@ package data_access;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
-import okhttp3.RequestBody;
-import okhttp3.MediaType;
 
-import java.io.FileWriter;
 import java.io.IOException;
-import java.util.Arrays;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
+/**
+ * The main class which makes the relevant API calls to the TMDB database based on each use case's relevant
+ * API url required
+ */
 
 public class GetMovieData {
 
@@ -22,7 +20,6 @@ public class GetMovieData {
     private final OkHttpClient client;
     private final String token;
 
-    // Constructor
     public GetMovieData(String token) {
         if (token == null || token.isBlank()) {
             throw new IllegalArgumentException(
@@ -33,7 +30,10 @@ public class GetMovieData {
         this.token = token;
     }
 
-    // GET: Retrieve information from TMDB
+    /**
+     * Creates an API request based on endpoint URL and returns the relevant String data retrieved
+     * @param endpoint the relevant API call end url
+     */
     public String get(String endpoint) throws IOException {
 
         String url = BASE_URL + endpoint;
@@ -48,29 +48,10 @@ public class GetMovieData {
         return executeRequest(request);
     }
 
-    // POST: Send information to TMDB
-    public String post(String endpoint, String jsonBody)
-            throws IOException {
-
-        String url = BASE_URL + endpoint;
-
-        MediaType mediaType =
-                MediaType.get("application/json; charset=utf-8");
-
-        RequestBody body =
-                RequestBody.create(jsonBody, mediaType);
-
-        Request request = new Request.Builder()
-                .url(url)
-                .post(body)
-                .addHeader("accept", "application/json")
-                .addHeader("Authorization", "Bearer " + token)
-                .build();
-
-        return executeRequest(request);
-    }
-
-    // Execute the HTTP request
+    /**
+     * Returns the String representation of the JSON retrieved from the API call made
+     * @param request the API request
+     */
     private String executeRequest(Request request)
             throws IOException {
 
