@@ -16,4 +16,10 @@ public interface SetRiskProfileInputBoundary {
    * risk profile presets, and passes them to the presenter.
    */
   void loadSettings();
+
+  /**
+   * Loads the tickers in the user's watchlist, which are the stocks the user can estimate for,
+   * and passes them to the presenter.
+   */
+  void loadWatchlist();
 }

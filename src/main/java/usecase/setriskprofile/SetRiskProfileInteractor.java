@@ -1,20 +1,18 @@
 package usecase.setriskprofile;
 
 import entities.DailyAggregate;
-import entities.GrowthStats;
 import entities.RiskProfile;
 import entities.RiskProfilePreset;
 import entities.RiskProfileSettings;
-import entities.SellEstimate;
 import entities.Stock;
 import java.io.IOException;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import usecase.shared.projection.SellStrategy;
+import java.util.stream.Collectors;
+import usecase.shared.projection.SellProjector;
 
 /**
  * The Set Risk Profile Interactor.
@@ -26,35 +24,53 @@ public class SetRiskProfileInteractor implements SetRiskProfileInputBoundary {
 
   private final SetRiskProfileStockDataAccessInterface stockDataAccessObject;
   private final SetRiskProfileSettingsDataAccessInterface settingsDataAccessObject;
+  private final SetRiskProfileWatchlistDataAccessInterface watchlistDataAccessObject;
   private final SetRiskProfileOutputBoundary presenter;
-  private final SellStrategy strategy;
+  private final SellProjector projector;
 
   /**
    * Creates a new SetRiskProfileInteractor.
    *
    * @param stockDataAccessInterface Data access object for stock price history
    * @param settingsDataAccessInterface Data access object for persisting the user's settings
+   * @param watchlistDataAccessInterface Data access object for the stocks the user can choose from
    * @param outputBoundary The presenter
-   * @param strategy Algorithm used to estimate when to sell
+   * @param projector Projector algorithm used to estimate when to sell
    */
   public SetRiskProfileInteractor(
           SetRiskProfileStockDataAccessInterface stockDataAccessInterface,
           SetRiskProfileSettingsDataAccessInterface settingsDataAccessInterface,
+          SetRiskProfileWatchlistDataAccessInterface watchlistDataAccessInterface,
           SetRiskProfileOutputBoundary outputBoundary,
-          SellStrategy strategy) {
+          SellProjector projector) {
     this.stockDataAccessObject = stockDataAccessInterface;
     this.settingsDataAccessObject = settingsDataAccessInterface;
+    this.watchlistDataAccessObject = watchlistDataAccessInterface;
     this.presenter = outputBoundary;
-    this.strategy = strategy;
+    this.projector = projector;
   }
 
   @Override
   public void execute(SetRiskProfileInputData inputData) {
+    String ticker = inputData.getTicker();
+    if (ticker == null || ticker.isBlank()) {
+      presenter.prepareFailView("Select a stock from your watchlist.");
+      return;
+    }
+    Stock stock = new Stock(ticker);
+    try {
+      if (!watchlistDataAccessObject.getWatchlistStocks().contains(stock)) {
+        presenter.prepareFailView(ticker + " is not in your watchlist.");
+        return;
+      }
+    } catch (IOException e) {
+      presenter.prepareFailView("Could not load your watchlist: " + e.getMessage());
+      return;
+    }
+
     SetRiskProfileOutputData outputData;
     RiskProfileSettings settings;
     try {
-      String ticker = inputData.getTicker();
-      Stock stock = new Stock(ticker);
       double amount = inputData.getAmount();
       if (amount <= 0) {
         throw new IllegalArgumentException("Amount must be positive");
@@ -79,21 +95,12 @@ public class SetRiskProfileInteractor implements SetRiskProfileInputBoundary {
         throw new IllegalArgumentException("No price data found for " + ticker);
       }
 
-      GrowthStats stats = new GrowthStats(history);
       DailyAggregate latest = history.get(history.size() - 1);
       double startPrice = latest.getClose();
-      if (amount < startPrice) {
-        throw new IllegalArgumentException(String.format(
-                "Amount must be at least the price of one share ($%.2f)", startPrice));
-      }
-
-      SellEstimate estimate = strategy.estimate(amount, startPrice, stats, profile);
-      LocalDate lastTradingDay = latest.getTime().atZone(MARKET_TIME_ZONE).toLocalDate();
-      LocalDate sellDate = addTradingDays(lastTradingDay, estimate.getHoldPeriod());
-
-      outputData = new SetRiskProfileOutputData(ticker, startPrice, sellDate,
-              estimate.getHoldPeriod(), estimate.getSellPrice(), estimate.getError(),
-              estimate.getReturns(), estimate.isTargetReached());
+      outputData = new SetRiskProfileOutputData(ticker,
+              projector.project(MARKET_TIME_ZONE, history, amount, startPrice, profile),
+              amount, profile.getTargetGain(), profile.getMaxHoldingPeriod(),
+              settings.getPriceWindowMonths());
     } catch (IllegalArgumentException e) {
       // Any validation error was encountered
       presenter.prepareFailView(e.getMessage());
@@ -107,6 +114,20 @@ public class SetRiskProfileInteractor implements SetRiskProfileInputBoundary {
       presenter.prepareFailView("Estimate complete, but your settings could not be saved: "
               + e.getMessage());
     }
+  }
+
+  @Override
+  public void loadWatchlist() {
+    List<String> tickers;
+    try {
+      tickers = watchlistDataAccessObject.getWatchlistStocks().stream()
+              .map(Stock::getTicker)
+              .collect(Collectors.toList());
+    } catch (IOException e) {
+      presenter.prepareWatchlistFailView("Could not load your watchlist: " + e.getMessage());
+      return;
+    }
+    presenter.prepareWatchlistView(tickers);
   }
 
   @Override
@@ -139,25 +160,5 @@ public class SetRiskProfileInteractor implements SetRiskProfileInputBoundary {
     if (loadError != null) {
       presenter.prepareFailView(loadError);
     }
-  }
-
-  /**
-   * Adds a number of trading days (weekdays) to a date. Market holidays are not accounted for.
-   *
-   * @param start The starting date
-   * @param tradingDays Number of trading days to add
-   * @return The date the given number of trading days after the start date
-   */
-  private static LocalDate addTradingDays(LocalDate start, int tradingDays) {
-    LocalDate date = start;
-    int added = 0;
-    while (added < tradingDays) {
-      date = date.plusDays(1);
-      DayOfWeek day = date.getDayOfWeek();
-      if (day != DayOfWeek.SATURDAY && day != DayOfWeek.SUNDAY) {
-        added++;
-      }
-    }
-    return date;
   }
 }

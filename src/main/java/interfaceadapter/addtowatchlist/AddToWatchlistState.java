@@ -31,7 +31,7 @@ public class AddToWatchlistState {
    * Returns whether the given ticker is known to be in the watchlist already.
    *
    * @param ticker The ticker to check
-   * @return true if this ticker was added during this session
+   * @return true if this ticker was in the watchlist as of the latest search or addition
    */
   public boolean isInWatchlist(String ticker) {
     return watchlistTickers.contains(ticker);

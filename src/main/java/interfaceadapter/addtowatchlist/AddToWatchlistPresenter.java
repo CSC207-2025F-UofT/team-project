@@ -41,7 +41,7 @@ public class AddToWatchlistPresenter implements AddToWatchlistOutputBoundary {
     int count = rows.size();
     String message = count + (count == 1 ? " stock matches" : " stocks match")
             + " \"" + outputData.getQuery() + "\".";
-    update(rows, currentWatchlistTickers(), message, false,
+    update(rows, Set.copyOf(outputData.getWatchlistTickers()), message, false,
             AddToWatchlistViewModel.SEARCH_PROPERTY);
   }
 

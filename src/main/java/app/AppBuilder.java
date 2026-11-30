@@ -11,6 +11,12 @@ import interfaceadapter.addtowatchlist.AddToWatchlistViewModel;
 import interfaceadapter.estimateroi.EstimateRoiController;
 import interfaceadapter.estimateroi.EstimateRoiPresenter;
 import interfaceadapter.estimateroi.EstimateRoiViewModel;
+import interfaceadapter.pricechange.PriceChangeController;
+import interfaceadapter.pricechange.PriceChangePresenter;
+import interfaceadapter.pricechange.PriceChangeViewModel;
+import interfaceadapter.removefromwatchlist.RemoveFromWatchlistController;
+import interfaceadapter.removefromwatchlist.RemoveFromWatchlistPresenter;
+import interfaceadapter.removefromwatchlist.RemoveFromWatchlistViewModel;
 import interfaceadapter.setriskprofile.SetRiskProfileController;
 import interfaceadapter.setriskprofile.SetRiskProfilePresenter;
 import interfaceadapter.setriskprofile.SetRiskProfileViewModel;
@@ -28,14 +34,20 @@ import usecase.addtowatchlist.AddToWatchlistInputBoundary;
 import usecase.addtowatchlist.AddToWatchlistInteractor;
 import usecase.estimateroi.EstimateRoiInputBoundary;
 import usecase.estimateroi.EstimateRoiInteractor;
+import usecase.pricechange.PriceChangeInputBoundary;
+import usecase.pricechange.PriceChangeInteractor;
+import usecase.removefromwatchlist.RemoveFromWatchlistInputBoundary;
+import usecase.removefromwatchlist.RemoveFromWatchlistInteractor;
 import usecase.setriskprofile.SetRiskProfileInputBoundary;
 import usecase.setriskprofile.SetRiskProfileInteractor;
+import usecase.shared.projection.SellProjector;
 import usecase.shared.projection.TargetGainSellStrategy;
 import usecase.viewstockinfo.ViewStockInfoInputBoundary;
 import usecase.viewstockinfo.ViewStockInfoInteractor;
 import usecase.viewstockinfo.ViewStockInfoOutputData;
 import view.AddToWatchlistView;
 import view.EstimateRoiView;
+import view.PriceChangeView;
 import view.SetRiskProfileView;
 import view.ViewStockInfoView;
 
@@ -56,6 +68,10 @@ public class AppBuilder {
   private SetRiskProfileViewModel setRiskProfileViewModel;
   private SetRiskProfileView setRiskProfileView;
   private SetRiskProfileController setRiskProfileController;
+
+  private ViewStockInfoView viewStockInfoView;
+  private PriceChangeViewModel priceChangeViewModel;
+  private PriceChangeView priceChangeView;
 
   /**
    * Creates a new AppBuilder.
@@ -83,18 +99,66 @@ public class AppBuilder {
   }
 
   /**
+   * Adds the Price Change view to the application, as an optional next step after a Set Risk
+   * Profile estimate. Its tab stays disabled until an estimate is available. Must be called after
+   * {@link #addSetRiskProfileView()} and before {@link #addSetRiskProfileUseCase()}.
+   *
+   * @return This builder
+   */
+  public AppBuilder addPriceChangeView() {
+    priceChangeViewModel = new PriceChangeViewModel();
+    priceChangeView = new PriceChangeView(priceChangeViewModel);
+    tabs.addTab("Price Change", priceChangeView);
+    int tabIndex = tabs.indexOfComponent(priceChangeView);
+    tabs.setEnabledAt(tabIndex, false);
+
+    priceChangeViewModel.addPropertyChangeListener(event -> {
+      if (PriceChangeViewModel.SCENARIO_PROPERTY.equals(event.getPropertyName())) {
+        SwingUtilities.invokeLater(() -> tabs.setEnabledAt(tabIndex, true));
+      }
+    });
+    setRiskProfileView.setPriceChangeNavigation(() -> tabs.setSelectedComponent(priceChangeView));
+    return this;
+  }
+
+  /**
+   * Adds the Price Change use case to the application. Must be called after
+   * {@link #addPriceChangeView()}.
+   *
+   * @return This builder
+   */
+  public AppBuilder addPriceChangeUseCase() {
+    PriceChangePresenter presenter = new PriceChangePresenter(priceChangeViewModel);
+    PriceChangeInputBoundary interactor = new PriceChangeInteractor(stockDataAccessObject,
+            presenter, new SellProjector(new TargetGainSellStrategy()));
+    priceChangeView.setController(new PriceChangeController(interactor));
+    return this;
+  }
+
+  /**
    * Adds the Set Risk Profile use case to the application. Must be called after
-   * {@link #addSetRiskProfileView()}.
+   * {@link #addSetRiskProfileView()}, and after {@link #addPriceChangeView()} if the Price Change
+   * use case is included.
    *
    * @return This builder
    */
   public AppBuilder addSetRiskProfileUseCase() {
-    SetRiskProfilePresenter presenter = new SetRiskProfilePresenter(setRiskProfileViewModel);
+    // priceChangeViewModel is null unless addPriceChangeView() was called first
+    SetRiskProfilePresenter presenter = new SetRiskProfilePresenter(setRiskProfileViewModel,
+            priceChangeViewModel);
     SetRiskProfileInputBoundary interactor = new SetRiskProfileInteractor(
-            stockDataAccessObject, riskProfileSettingsDataAccessObject, presenter,
-            new TargetGainSellStrategy());
+            stockDataAccessObject, riskProfileSettingsDataAccessObject,
+            watchlistDataAccessObject, presenter,
+            new SellProjector(new TargetGainSellStrategy()));
     setRiskProfileController = new SetRiskProfileController(interactor);
     setRiskProfileView.setController(setRiskProfileController);
+    // Refresh the ticker choices whenever the tab is opened, since stocks may have been added to
+    // or removed from the watchlist on another tab.
+    tabs.addChangeListener(event -> {
+      if (tabs.getSelectedComponent() == setRiskProfileView) {
+        setRiskProfileController.loadWatchlist();
+      }
+    });
     return this;
   }
 
@@ -155,6 +219,28 @@ public class AppBuilder {
       }
     });
     tabs.addTab("Stock Info", stockTab);
+    viewStockInfoView = view;
+    return this;
+  }
+
+  /**
+   * Adds the Remove button to each stock in the Stock Info tab's watchlist. Must be called after
+   * {@link #addViewStockInfoUseCase()}.
+   *
+   * @return This builder
+   * @throws IllegalStateException If {@link #addViewStockInfoUseCase()} has not been called yet
+   */
+  public AppBuilder addRemoveFromWatchlistUseCase() {
+    if (viewStockInfoView == null) {
+      throw new IllegalStateException(
+              "addViewStockInfoUseCase() must be called before addRemoveFromWatchlistUseCase()");
+    }
+    RemoveFromWatchlistViewModel viewModel = new RemoveFromWatchlistViewModel();
+    RemoveFromWatchlistPresenter presenter = new RemoveFromWatchlistPresenter(viewModel);
+    RemoveFromWatchlistInputBoundary interactor = new RemoveFromWatchlistInteractor(
+            watchlistDataAccessObject, presenter);
+    RemoveFromWatchlistController controller = new RemoveFromWatchlistController(interactor);
+    viewStockInfoView.setRemoveFromWatchlist(viewModel, controller);
     return this;
   }
 
@@ -171,6 +257,7 @@ public class AppBuilder {
     if (setRiskProfileController != null) {
       // Restore the user's saved risk profile settings from the previous run.
       setRiskProfileController.loadSettings();
+      setRiskProfileController.loadWatchlist();
       tabs.setSelectedComponent(setRiskProfileView);
     }
     application.pack();
