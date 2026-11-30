@@ -295,6 +295,8 @@ The Flashcards application turns course materials into practice quizzes and flas
 - 4a. If the user makes a new edit after undoing a change, the system clears the redo history.
 - 4b. If there are no undone changes to restore, "Redo" is disabled.
 
+On the study-set home page, one Undo/Redo pair follows the order of name-field typing, study-set changes (create, rename, delete, or drag), and flashcard changes across loaded sets. The buttons and shortcuts use the same history, including when the name field has focus. Restoring a deleted local set restores its cards and list position. Typing a name is grouped by word. Collection history belongs to the signed-in user and is cleared at logout.
+
 **Success outcome:** The user can continue working from the restored version of their text or flashcards.
 
 ---

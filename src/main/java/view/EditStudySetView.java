@@ -28,6 +28,7 @@ public final class EditStudySetView extends JPanel implements PropertyChangeList
   private final EditStudySetViewModel viewModel;
   private final JLabel titleLabel = new JLabel(" ");
   private final JTextField nameField = new JTextField(20);
+  private final DraftHistory nameHistory = new DraftHistory(nameField);
   private final JLabel errorLabel = new JLabel(" ");
   private final Runnable onDone;
   private EditStudySetController controller;
@@ -78,6 +79,8 @@ public final class EditStudySetView extends JPanel implements PropertyChangeList
     add(titleLabel);
     add(nameLabel);
     add(nameField);
+    nameHistory.bindShortcuts(this);
+    add(nameHistory);
     add(rename);
     add(errorLabel);
     add(otherButtons);
@@ -121,6 +124,7 @@ public final class EditStudySetView extends JPanel implements PropertyChangeList
       onDone.run();
     } else if (state.getErrorMessage() == null) {
       nameField.setText(state.getName());
+      nameHistory.reset();
     }
   }
 }

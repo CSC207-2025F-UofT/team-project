@@ -109,6 +109,7 @@ public class AppBuilder {
   private UploadNotesPanel uploadNotesPanel;
   private UploadNotesInteractor uploadNotes;
   private JTabbedPane pages;
+  private boolean focusHomeAfterLogin;
   private JFrame applicationFrame;
   private long sessionGeneration;
   private CreateStudySetInteractor createStudySet;
@@ -143,8 +144,18 @@ public class AppBuilder {
       if (pages != null) {
         setTreeEnabled(pages, loginModel.getUser() != null && !loginModel.isBusy());
       }
+      focusHomeWhenReady();
       drainGeneratedResults();
     });
+  }
+
+  private void focusHomeWhenReady() {
+    if (focusHomeAfterLogin && !loginModel.isBusy()) {
+      focusHomeAfterLogin = false;
+      if (loginModel.getUser() != null && createStudySetView.isShowing()) {
+        createStudySetView.requestFocusInWindow();
+      }
+    }
   }
 
   /**
@@ -178,8 +189,32 @@ public class AppBuilder {
             createStudySetViewModel,
             this::currentUserId,
             this::openStudySet);
+    createStudySetView.bindHomeHistory(() -> studySetDao.homeHistories(currentUserId()),
+            this::refreshCollectionAfterHistory);
     cardPanel.add(createStudySetView, CreateStudySetView.VIEW_NAME);
     return this;
+  }
+
+  private void refreshCollectionAfterHistory() {
+    List<CreateStudySetState.Item> items = new ArrayList<>();
+    for (entity.StudySet set : studySetDao.getStudySets(currentUserId())) {
+      items.add(new CreateStudySetState.Item(set.getId(), set.getName(), set.getCardsList().size()));
+    }
+    CreateStudySetState state = createStudySetViewModel.getState();
+    state.setStudySets(items);
+    state.setErrorMessage(null);
+    state.setCreatedStudySetId(null);
+    createStudySetViewModel.firePropertyChanged();
+    String openId = studySetViewModel.getState().getStudySetId();
+    for (CreateStudySetState.Item item : items) {
+      if (item.getId().equals(openId)) {
+        studySetViewModel.getState().open(openId, item.getName(), item.getCardCount());
+        studySetViewModel.firePropertyChanged();
+        return;
+      }
+    }
+    studySetViewModel.getState().open("", "", 0);
+    studySetViewModel.firePropertyChanged();
   }
 
   /**
@@ -423,7 +458,11 @@ public class AppBuilder {
         new LoadStudySetsInteractor(studySetDao, gateway, cloudPresenter), loginModel,
         loginWorker, SwingUtilities::invokeLater);
     loginController = new LoginController(new LoginInteractor(gateway, presenter), gateway,
-        loginModel, loginWorker, SwingUtilities::invokeLater, studySetDao::clear, cloudController::refresh);
+        loginModel, loginWorker, SwingUtilities::invokeLater, studySetDao::clear, () -> {
+          cloudController.refresh();
+          focusHomeAfterLogin = true;
+          focusHomeWhenReady();
+        });
     JTabbedPane pages = buildPages(new UploadNotesInteractor(new PdfBoxTextReader()));
     JPanel root = new JPanel(new BorderLayout());
     JPanel account = new JPanel(new BorderLayout());
@@ -514,6 +553,7 @@ public class AppBuilder {
     }
     if (editStudySetViewModel != null) {
       editStudySetViewModel.getState().select("", "");
+      editStudySetViewModel.firePropertyChanged();
     }
     replaceUploadPanel();
     createStudySetViewModel.getState().setStudySets(java.util.List.of());
@@ -611,7 +651,7 @@ public class AppBuilder {
         editStudySetViewModel,
         this::currentUserId,
         name -> JOptionPane.showConfirmDialog(cardPanel,
-            "Delete \"" + name + "\"? This cannot be undone.",
+            "Delete \"" + name + "\"?",
             "Delete study set", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION,
         () -> viewManagerModel.setActiveView(CreateStudySetView.VIEW_NAME),
         () -> viewManagerModel.setActiveView(CreateStudySetView.VIEW_NAME));
@@ -634,15 +674,8 @@ public class AppBuilder {
         new EditStudySetInteractor(studySetDao, presenter);
     final EditStudySetController controller = new EditStudySetController(interactor);
     editStudySetView.setController(controller);
-    createStudySetView.setMoveHandler((item, delta) -> {
-      for (int step = 0; step < Math.abs(delta); step++) {
-        if (delta < 0) {
-          controller.moveUp(currentUserId(), item.getId());
-        } else {
-          controller.moveDown(currentUserId(), item.getId());
-        }
-      }
-    });
+    createStudySetView.setMoveHandler((item, delta) ->
+        controller.moveBy(currentUserId(), item.getId(), delta));
     return this;
   }
 

@@ -60,6 +60,10 @@ public class EditStudySetController {
     execute(userId, studySetId, EditStudySetAction.DELETE, null);
   }
 
+  public void moveBy(String userId, String studySetId, int delta) {
+    interactor.execute(new EditStudySetInputData(userId, studySetId, delta));
+  }
+
   private void execute(String userId, String studySetId,
                        EditStudySetAction action, String newName) {
     interactor.execute(new EditStudySetInputData(userId, studySetId, action, newName));

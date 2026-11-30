@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * The flashcards section of a {@link StudySet}.
  */
-public class CardsList {
+public class CardsList implements EditTimeline {
   private final List<Flashcard> cards = new ArrayList<>();
 
   private final MementoHistory<List<Flashcard>> history = new MementoHistory<>();
@@ -19,6 +19,10 @@ public class CardsList {
 
   /** Rehydrates a working copy with an empty local edit history. */
   public CardsList(List<Flashcard> initialCards) { cards.addAll(initialCards); }
+
+  public long undoOrder() { return history.undoOrder(); }
+  public long redoOrder() { return history.redoOrder(); }
+  public long lastEdit() { return history.lastEdit(); }
 
   public boolean canUndo() { return history.canUndo(); }
   public boolean canRedo() { return history.canRedo(); }

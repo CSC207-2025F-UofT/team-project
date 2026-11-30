@@ -36,8 +36,43 @@ public class CreateStudySetView extends JPanel implements PropertyChangeListener
   public static final String VIEW_NAME = "create study set";
   public static final String ARROW_ENABLED = "arrowEnabled";
 
+  private final MouseAdapter focusHome = new MouseAdapter() {
+    @Override public void mousePressed(MouseEvent event) {
+      if (isEnabled() && SwingUtilities.isLeftMouseButton(event)) {
+        requestFocusInWindow();
+      }
+    }
+  };
+
   private final CreateStudySetViewModel viewModel;
   private final JTextField nameField = new JTextField(20);
+  private HistoryControls homeControls;
+  private final HomeNameHistory nameHistory = new HomeNameHistory(nameField, this::refreshHistory);
+
+  private void refreshHistory() {
+    if (homeControls != null) { homeControls.refresh(); }
+  }
+
+  public void bindHomeHistory(Supplier<List<entity.EditTimeline>> savedHistories, Runnable afterChange) {
+    entity.EditTimeline timeline = entity.EditTimeline.combine(() -> {
+      List<entity.EditTimeline> sources = new java.util.ArrayList<>(savedHistories.get());
+      sources.add(nameHistory);
+      return sources;
+    });
+    homeControls = new HistoryControls() {
+      public void refresh() {
+        undo.setEnabled(isEnabled() && timeline.undoOrder() > 0);
+        redo.setEnabled(isEnabled() && timeline.redoOrder() > 0);
+      }
+    };
+    homeControls.undo.addActionListener(e -> { timeline.undo(); afterChange.run(); });
+    homeControls.redo.addActionListener(e -> { timeline.redo(); afterChange.run(); });
+    homeControls.bindShortcuts(this);
+    homeControls.bindFocusedField(nameField);
+    add(homeControls, BorderLayout.SOUTH);
+    addHierarchyListener(e -> { if (isShowing()) { refreshHistory(); } });
+    refreshHistory();
+  }
   private final JLabel errorLabel = new JLabel(" ");
   private final JPanel itemsPanel = new JPanel();
   private final Consumer<CreateStudySetState.Item> onOpen;
@@ -65,6 +100,8 @@ public class CreateStudySetView extends JPanel implements PropertyChangeListener
     this.onOpen = onOpen;
     viewModel.addPropertyChangeListener(this);
 
+    setFocusable(true);
+    addMouseListener(focusHome);
     setLayout(new BorderLayout());
     errorLabel.setForeground(Color.RED);
     nameField.setMaximumSize(new Dimension(Integer.MAX_VALUE, nameField.getPreferredSize().height));
@@ -84,6 +121,12 @@ public class CreateStudySetView extends JPanel implements PropertyChangeListener
 
     itemsPanel.setLayout(new BoxLayout(itemsPanel, BoxLayout.Y_AXIS));
     final JScrollPane scrollPane = new JScrollPane(itemsPanel);
+    // Swing mouse presses on passive containers do not normally transfer keyboard focus.
+    form.addMouseListener(focusHome);
+    buttons.addMouseListener(focusHome);
+    itemsPanel.addMouseListener(focusHome);
+    scrollPane.addMouseListener(focusHome);
+    scrollPane.getViewport().addMouseListener(focusHome);
     scrollPane.setBorder(BorderFactory.createTitledBorder("Your study sets"));
 
     add(form, BorderLayout.NORTH);
@@ -98,7 +141,7 @@ public class CreateStudySetView extends JPanel implements PropertyChangeListener
       }
     });
     cancel.addActionListener(e -> {          // extension 3a: nothing is created
-      nameField.setText("");
+      clearInput();
       errorLabel.setText(" ");
     });
 
@@ -169,7 +212,7 @@ public class CreateStudySetView extends JPanel implements PropertyChangeListener
    * Clears the study set name the user has typed.
    */
   public void clearInput() {
-    nameField.setText("");
+    nameHistory.reset();
   }
 
   /**
@@ -182,6 +225,7 @@ public class CreateStudySetView extends JPanel implements PropertyChangeListener
     final CreateStudySetState state = viewModel.getState();
     errorLabel.setText(state.getErrorMessage() == null ? " " : state.getErrorMessage());
     refreshList();
+    refreshHistory();
   }
 
   /**
@@ -221,6 +265,7 @@ public class CreateStudySetView extends JPanel implements PropertyChangeListener
           }
         }
       };
+      handle.addMouseListener(focusHome);
       handle.addMouseListener(drag);
       handle.addMouseMotionListener(drag);
 

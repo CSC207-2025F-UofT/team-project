@@ -4,26 +4,43 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /** Keeps the most recent 100 immutable snapshots for one working copy. */
-final class MementoHistory<T> {
-  private final Deque<T> past = new ArrayDeque<>();
-  private final Deque<T> future = new ArrayDeque<>();
+public final class MementoHistory<T> {
+  private final Deque<Entry<T>> past = new ArrayDeque<>();
+  private final Deque<Entry<T>> future = new ArrayDeque<>();
 
-  void record(T before) {
+  private static final java.util.concurrent.atomic.AtomicLong sequence = new java.util.concurrent.atomic.AtomicLong();
+  private long lastEdit;
+
+  private static final class Entry<T> {
+    final long order = sequence.incrementAndGet();
+    final T value;
+    Entry(T value) { this.value = value; }
+  }
+
+  public long undoOrder() { return past.isEmpty() ? 0 : past.element().order; }
+  public long redoOrder() { return future.isEmpty() ? 0 : future.element().order; }
+  public long lastEdit() { return lastEdit; }
+
+  public void record(T before) {
     if (past.size() == 100) { past.removeLast(); }
-    past.push(before);
+    past.push(new Entry<>(before));
+    lastEdit = undoOrder();
     future.clear();
   }
 
-  boolean canUndo() { return !past.isEmpty(); }
-  boolean canRedo() { return !future.isEmpty(); }
+  public boolean canUndo() { return !past.isEmpty(); }
+  public boolean canRedo() { return !future.isEmpty(); }
 
-  T undo(T current) {
-    future.push(current);
-    return past.pop();
+  public T previous() { return past.element().value; }
+  public T next() { return future.element().value; }
+
+  public T undo(T current) {
+    future.push(new Entry<>(current));
+    return past.pop().value;
   }
 
-  T redo(T current) {
-    past.push(current);
-    return future.pop();
+  public T redo(T current) {
+    past.push(new Entry<>(current));
+    return future.pop().value;
   }
 }

@@ -1,14 +1,14 @@
 package view;
 
 import java.util.function.Supplier;
-import use_case.card_history.CardHistory;
+import use_case.edit_study_set.LocalHistory;
 
 public final class CardHistoryButtons extends HistoryControls {
 
-  private final CardHistory history;
+  private final LocalHistory history;
   private final Supplier<String> currentSet;
 
-  public CardHistoryButtons(CardHistory history, Supplier<String> currentSet, Runnable afterChange) {
+  public CardHistoryButtons(LocalHistory history, Supplier<String> currentSet, Runnable afterChange) {
     this.history = history;
     this.currentSet = currentSet;
     undo.addActionListener(e -> {

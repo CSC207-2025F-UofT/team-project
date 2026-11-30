@@ -2,7 +2,7 @@ package view;
 
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
-import javax.swing.JTextArea;
+import javax.swing.text.JTextComponent;
 import javax.swing.event.DocumentEvent;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.Document;
@@ -18,8 +18,8 @@ final class DraftHistory extends HistoryControls {
   private int nextOffset;
   private boolean afterWhitespace;
 
-  DraftHistory(JTextArea... fields) {
-    for (JTextArea field : fields) {
+  DraftHistory(JTextComponent... fields) {
+    for (JTextComponent field : fields) {
       field.getDocument().addUndoableEditListener(event -> record(event.getEdit()));
       field.addFocusListener(new FocusAdapter() {
         @Override public void focusLost(FocusEvent event) { finishWord(); }
