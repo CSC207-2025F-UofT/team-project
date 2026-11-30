@@ -9,10 +9,16 @@ public class FocusSession {
     private final LocalDateTime completedAt;
 
     public FocusSession(int durationSeconds) {
+        this(UUID.randomUUID().toString(),
+                durationSeconds,
+                LocalDateTime.now());
+    }
 
-        this.id = UUID.randomUUID().toString();
+    public FocusSession(String id, int durationSeconds, LocalDateTime completedAt) {
+
+        this.id = id;
         this.durationSeconds = durationSeconds;
-        this.completedAt = LocalDateTime.now();
+        this.completedAt = completedAt;
     }
 
     public String getId() {

@@ -91,13 +91,21 @@ public class FocusTimerPanel extends JPanel{
         // Update the countdown every second
         timer = new Timer(1000, e -> {
 
-            service.tick();
-            refreshDisplay();
+            try {service.tick(); refreshDisplay();
 
-            if (service.getState()
-                    == TimerState.COMPLETED) {
+                if (service.getState() == TimerState.COMPLETED) {stopCompletedTimer();}
 
-                stopCompletedTimer();
+            } catch (IllegalStateException exception) {
+
+                ((Timer) e.getSource()).stop(); refreshDisplay();
+                historyPanel.refreshHistory();
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Your session is completed, but "
+                                + "the history could not be saved.",
+                        "Storage Error",
+                        JOptionPane.ERROR_MESSAGE);
             }
         });
 
