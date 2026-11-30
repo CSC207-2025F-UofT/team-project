@@ -11,8 +11,12 @@ import use_case.login.LoginInputBoundary;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginInteractor;
 
+import interface_adapter.doctor_calendar.CalendarViewModel;
+import views.DoctorCalendarView;
+
 import javax.swing.*;
 import java.awt.*;
+import java.util.Calendar;
 
 public class AppBuilder {
     private final JPanel mainPanel = new JPanel();
@@ -26,6 +30,9 @@ public class AppBuilder {
 
     private LoginView loginView;
     private LoginViewModel loginViewModel;
+
+    private DoctorCalendarView doctorCalendarView;
+    private CalendarViewModel calendarViewModel;
 
     public AppBuilder() {
         mainPanel.setLayout(cardLayout);
@@ -42,8 +49,15 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addDoctorCalendarView() {
+        calendarViewModel = new CalendarViewModel();
+        doctorCalendarView = new DoctorCalendarView(calendarViewModel);
+        mainPanel.add(doctorCalendarView, CalendarViewModel.VIEW_NAME);
+        return this;
+    }
+
     public AppBuilder addLoginUseCase() {
-        final LoginOutputBoundary loginOutputBoundary = new LoginPresenter(loginViewModel, viewManagerModel);
+        final LoginOutputBoundary loginOutputBoundary = new LoginPresenter(loginViewModel, calendarViewModel, viewManagerModel);
         final LoginInputBoundary loginInteractor = new LoginInteractor(loginOutputBoundary, userDataAccessObject);
 
         LoginController loginController = new LoginController(loginInteractor);

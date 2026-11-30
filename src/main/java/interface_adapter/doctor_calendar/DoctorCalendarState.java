@@ -9,9 +9,19 @@ import java.util.HashMap;
 import java.util.List;
 
 public class DoctorCalendarState {
+    private String username;
+
     HashMap<LocalDate, List<String[]>> appointmentMap = new HashMap<>();
     private String userError = null;
     private YearMonth currentMonth= YearMonth.now();
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
 
     public YearMonth getCurrentMonth() {
         return currentMonth;
