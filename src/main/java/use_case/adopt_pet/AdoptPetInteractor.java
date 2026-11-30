@@ -27,7 +27,18 @@ public class AdoptPetInteractor implements AdoptPetInputBoundary {
             return;
         }
 
-        if (petDataAccess.findByOwnerUsername(username) != null) {
+        Pet existingPet;
+
+        try {
+            existingPet = petDataAccess.findByOwnerUsername(username);
+        }
+        catch (UncheckedIOException | IllegalStateException exception) {
+            presenter.prepareFailView(
+                    "Could not check your saved pet. Please try again.");
+            return;
+        }
+
+        if (existingPet != null) {
             presenter.prepareFailView("You already have a pet.");
             return;
         }

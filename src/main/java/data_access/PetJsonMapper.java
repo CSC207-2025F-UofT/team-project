@@ -2,6 +2,7 @@ package data_access;
 
 import entity.Pet;
 import org.json.JSONObject;
+import java.time.Instant;
 
 public class PetJsonMapper {
 
@@ -15,11 +16,16 @@ public class PetJsonMapper {
         json.put("hunger", pet.getHunger());
         json.put("happiness", pet.getHappiness());
         json.put("health", pet.getHealth());
+        json.put("lastUpdated", pet.getLastUpdated().toString());
 
         return json;
     }
 
     public static Pet fromJson(JSONObject json) {
+        Instant lastUpdated = json.has("lastUpdated")
+                ? Instant.parse(json.getString("lastUpdated"))
+                : Instant.now();
+
         return new Pet(
                 json.getString("owner"),
                 json.getString("name"),
@@ -27,7 +33,8 @@ public class PetJsonMapper {
                 json.getString("imageUrl"),
                 json.getInt("hunger"),
                 json.getInt("happiness"),
-                json.getInt("health")
+                json.getInt("health"),
+                lastUpdated
         );
     }
 }

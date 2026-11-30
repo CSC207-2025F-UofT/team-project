@@ -25,7 +25,16 @@ public class PlayWithPetInteractor
             return;
         }
 
-        Pet pet = petDataAccess.findByOwnerUsername(username);
+        Pet pet;
+
+        try {
+            pet = petDataAccess.findByOwnerUsername(username);
+        }
+        catch (UncheckedIOException | IllegalStateException exception) {
+            presenter.prepareFailView(
+                    "Could not update your pet's progress. Please try again.");
+            return;
+        }
 
         if (pet == null) {
             presenter.prepareFailView("Please adopt a pet first.");
@@ -43,8 +52,11 @@ public class PlayWithPetInteractor
             return;
         }
 
-        PlayWithPetOutputData outputData =
-                new PlayWithPetOutputData(pet.getHappiness());
+        PlayWithPetOutputData outputData = new PlayWithPetOutputData(
+                pet.getHunger(),
+                pet.getHappiness(),
+                pet.getHealth()
+        );
 
         presenter.prepareSuccessView(outputData);
     }

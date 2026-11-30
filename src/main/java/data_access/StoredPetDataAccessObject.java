@@ -7,6 +7,7 @@ import use_case.interact_with_pet.PetDataAccessInterface;
 import use_case.play_with_pet.PlayWithPetDataAccessInterface;
 import use_case.purchase_pet_item.PurchasePetItemDataAccessInterface;
 import use_case.use_pet_item.UsePetItemDataAccessInterface;
+import java.time.Clock;
 
 public class StoredPetDataAccessObject
         implements PetDataAccessInterface,
@@ -16,17 +17,20 @@ public class StoredPetDataAccessObject
 
     private final FileBudgetDataAccessObject store;
     private final PurchasePetItemDataAccessInterface itemCatalogue;
+    private final Clock clock;
 
     public StoredPetDataAccessObject(
             FileBudgetDataAccessObject store,
-            PurchasePetItemDataAccessInterface itemCatalogue) {
+            PurchasePetItemDataAccessInterface itemCatalogue,
+            Clock clock) {
         this.store = store;
         this.itemCatalogue = itemCatalogue;
+        this.clock = clock;
     }
 
     @Override
     public Pet findByOwnerUsername(String username) {
-        return store.findPetByOwnerUsername(username);
+        return store.getUpdatedPet(username, clock.instant());
     }
 
     @Override

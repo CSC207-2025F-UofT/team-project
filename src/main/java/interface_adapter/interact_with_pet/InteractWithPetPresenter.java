@@ -5,6 +5,7 @@ import interface_adapter.adopt_pet.AdoptPetState;
 import interface_adapter.adopt_pet.AdoptPetViewModel;
 import use_case.interact_with_pet.InteractWithPetOutputBoundary;
 import use_case.interact_with_pet.InteractWithPetOutputData;
+import java.util.function.Consumer;
 
 public class InteractWithPetPresenter
         implements InteractWithPetOutputBoundary {
@@ -12,14 +13,17 @@ public class InteractWithPetPresenter
     private final AdoptPetViewModel adoptPetViewModel;
     private final InteractWithPetViewModel interactWithPetViewModel;
     private final ViewManagerModel viewManagerModel;
+    private final Consumer<String> showError;
 
     public InteractWithPetPresenter(
             AdoptPetViewModel adoptPetViewModel,
             InteractWithPetViewModel interactWithPetViewModel,
-            ViewManagerModel viewManagerModel) {
+            ViewManagerModel viewManagerModel,
+            Consumer<String> showError) {
         this.adoptPetViewModel = adoptPetViewModel;
         this.interactWithPetViewModel = interactWithPetViewModel;
         this.viewManagerModel = viewManagerModel;
+        this.showError = showError;
     }
 
     @Override
@@ -52,5 +56,10 @@ public class InteractWithPetPresenter
 
         viewManagerModel.setState(InteractWithPetViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
+    }
+
+    @Override
+    public void prepareFailView(String errorMessage) {
+        showError.accept(errorMessage);
     }
 }

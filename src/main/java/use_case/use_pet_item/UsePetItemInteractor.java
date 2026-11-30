@@ -32,7 +32,16 @@ public class UsePetItemInteractor implements UsePetItemInputBoundary {
             return;
         }
 
-        Pet pet = dataAccess.findByOwnerUsername(username);
+        Pet pet;
+
+        try {
+            pet = dataAccess.findByOwnerUsername(username);
+        }
+        catch (UncheckedIOException | IllegalStateException exception) {
+            presenter.prepareFailView(
+                    "Could not update your pet's progress. Please try again.");
+            return;
+        }
 
         if (pet == null) {
             presenter.prepareFailView("Please adopt a pet first.");

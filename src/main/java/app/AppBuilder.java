@@ -181,7 +181,8 @@ public class AppBuilder {
     private final StoredPetDataAccessObject petDataAccessObject =
             new StoredPetDataAccessObject(
                     budgetDataAccessObject,
-                    petItemDataAccessObject
+                    petItemDataAccessObject,
+                    applicationClock
             );
 
     public AppBuilder() {
@@ -191,6 +192,9 @@ public class AppBuilder {
                 new FilePetDataAccessObject("pets.json");
 
         budgetDataAccessObject.migratePets(oldPetStore.getAllPets());
+
+        budgetDataAccessObject.initializePetTimestamps(
+                applicationClock.instant());
 
         // cardPanel is created before this constructor runs.
         SwingUtilities.updateComponentTreeUI(cardPanel);
@@ -289,7 +293,12 @@ public class AppBuilder {
                 new InteractWithPetPresenter(
                         adoptPetViewModel,
                         interactWithPetViewModel,
-                        viewManagerModel
+                        viewManagerModel,
+                        message -> JOptionPane.showMessageDialog(
+                                loggedInView,
+                                message,
+                                "Cannot Open Pet",
+                                JOptionPane.ERROR_MESSAGE)
                 );
 
         InteractWithPetInteractor interactor =
