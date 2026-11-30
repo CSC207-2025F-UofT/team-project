@@ -5,16 +5,22 @@ package use_case.delete_account;
  */
 public class DeleteAccountInputData {
 
-    private final String username;
+    private final String currentUsername;
+    private final String enteredUsername;
     private final String password;
 
-    public DeleteAccountInputData(String username, String password) {
-        this.username = username;
+    public DeleteAccountInputData(String currentUsername, String enteredUsername, String password) {
+        this.currentUsername = currentUsername;
+        this.enteredUsername = enteredUsername;
         this.password = password;
     }
 
-    public String getUsername() {
-        return username;
+    public String getCurrentUsername() {
+        return currentUsername;
+    }
+
+    public String getEnteredUsername() {
+        return enteredUsername;
     }
 
     public String getPassword() {

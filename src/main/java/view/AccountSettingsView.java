@@ -29,6 +29,7 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
     private final JPasswordField currentPasswordField = new JPasswordField(15);
     private final JPasswordField newPasswordField = new JPasswordField(15);
     private final JPasswordField repeatNewPasswordField = new JPasswordField(15);
+    private final JTextField deleteUsernameField = new JTextField(15);
     private final JPasswordField deletePasswordField = new JPasswordField(15);
 
     private final JButton changeUsername = new JButton("Change Username");
@@ -64,7 +65,14 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
         passwordButtons.add(changePassword);
 
         // Delete Account section
+        final JLabel deleteNote = new JLabel("<html><div style='text-align:center'>"
+                + "Deleting your account permanently removes all your data, including your passport.<br>"
+                + "This CANNOT be undone. Type your username and password to confirm."
+                + "</div></html>");
+        final JPanel deleteNotePanel = new JPanel();
+        deleteNotePanel.add(deleteNote);
         final FormPanel deleteForm = new FormPanel();
+        deleteForm.addRow("Username", deleteUsernameField);
         deleteForm.addRow("Password", deletePasswordField);
         final JPanel deleteButtons = new JPanel();
         deleteButtons.add(deleteAccount);
@@ -84,22 +92,18 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
                 new String(repeatNewPasswordField.getPassword())
         ));
 
-        deleteAccount.addActionListener(evt -> {
-            final int choice = JOptionPane.showConfirmDialog(this,
-                    "Delete your account and passport? This can't be undone.",
-                    "Delete Account", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-            if (choice == JOptionPane.YES_OPTION) {
-                deleteAccountController.execute(
-                        accountSettingsViewModel.getState().getUsername(),
-                        new String(deletePasswordField.getPassword()));
-            }
-        });
+        deleteAccount.addActionListener(evt -> deleteAccountController.execute(
+                accountSettingsViewModel.getState().getUsername(),
+                deleteUsernameField.getText().trim(),
+                new String(deletePasswordField.getPassword())
+        ));
 
         // Pressing Enter in a field clicks the button in the same section
         newUsernameField.addActionListener(evt -> changeUsername.doClick());
         currentPasswordField.addActionListener(evt -> changePassword.doClick());
         newPasswordField.addActionListener(evt -> changePassword.doClick());
         repeatNewPasswordField.addActionListener(evt -> changePassword.doClick());
+        deleteUsernameField.addActionListener(evt -> deleteAccount.doClick());
         deletePasswordField.addActionListener(evt -> deleteAccount.doClick());
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -114,6 +118,7 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
         this.add(noStretch(passwordButtons));
         this.add(Box.createVerticalStrut(10));
         this.add(sectionHeader("Delete Account"));
+        this.add(noStretch(deleteNotePanel));
         this.add(noStretch(deleteForm));
         this.add(noStretch(deleteButtons));
         this.add(Box.createVerticalStrut(10));
@@ -193,6 +198,7 @@ public class AccountSettingsView extends JPanel implements AccountSettingsViewMo
         currentPasswordField.setText("");
         newPasswordField.setText("");
         repeatNewPasswordField.setText("");
+        deleteUsernameField.setText("");
         deletePasswordField.setText("");
     }
 }

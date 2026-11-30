@@ -16,10 +16,12 @@ public class DeleteAccountController {
 
     /**
      * Executes the Delete Account Use Case.
-     * @param username the logged-in user's username
+     * @param currentUsername the logged-in user's username
+     * @param enteredUsername the username the user typed to confirm
      * @param password the password the user typed to confirm
      */
-    public void execute(String username, String password) {
-        deleteAccountInteractor.execute(new DeleteAccountInputData(username, password));
+    public void execute(String currentUsername, String enteredUsername, String password) {
+        deleteAccountInteractor.execute(
+                new DeleteAccountInputData(currentUsername, enteredUsername, password));
     }
 }

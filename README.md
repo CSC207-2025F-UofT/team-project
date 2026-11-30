@@ -69,16 +69,15 @@ This use case covers everything tied to the user's account: authentication, acco
 **Main flow: account settings** (from the Profile)
 - **Change username:** user enters a new username. The system checks it's free and saves it. The user ID stays the same, so the passport is unaffected.
 - **Change password:** user enters their current password and a new one (twice). The system verifies the current password, then saves the new password.
-- **Delete account:** user confirms with their password. The system deletes the user from `data/users.json`, deletes their passport file, and returns to the Log In screen.
+- **Delete account:** a note warns that all data, including the passport, is permanently deleted. The user types their username and password to confirm. The system deletes the user from `data/users.json`, deletes their passport file, and returns to the Log In screen.
 
 **Alternative flows**
-- Any field left empty (sign up or log in) → a popup names every empty field, e.g. "Username and Password cannot be empty.", and nothing is saved.
+- Any field left empty (sign up, log in or account settings) → a popup names every empty field, e.g. "Username and Password cannot be empty.", and nothing is saved.
 - Passwords don't match (sign up) → "Passwords don't match." is shown and nothing is saved.
 - Username already taken (sign up or change username) → "Username is already taken." is shown and nothing is saved.
 - Unknown username at log in → "Username does not exist." is shown.
 - Wrong password at log in → "Incorrect password." is shown.
-- Wrong current password (change password or delete account) → error is shown and nothing changes.
-- User cancels the delete confirmation → nothing is deleted.
+- Wrong current password (change password) or wrong username/password (delete account) → error is shown and nothing changes.
 - New user with no stamps → the profile shows an empty state with a prompt to stamp a first dish. Export is disabled.
 - Image can't be saved (e.g. no write permission) → error is shown and the profile stays open.
 

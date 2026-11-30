@@ -3,11 +3,12 @@ package use_case.delete_account;
 import entities.User;
 import use_case.EmptyFieldsMessage;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Delete Account Interactor. The user must enter their password before
- * their account and passport are deleted.
+ * The Delete Account Interactor. The user must type their username and password
+ * before their account and passport are deleted.
  */
 public class DeleteAccountInteractor implements DeleteAccountInputBoundary {
 
@@ -25,21 +26,32 @@ public class DeleteAccountInteractor implements DeleteAccountInputBoundary {
 
     @Override
     public void execute(DeleteAccountInputData inputData) {
-        final String username = inputData.getUsername();
+        final String currentUsername = inputData.getCurrentUsername();
+        final String enteredUsername = inputData.getEnteredUsername();
         final String password = inputData.getPassword();
-        final User user = userDataAccessObject.get(username);
 
-        if ("".equals(password)) {
-            presenter.prepareFailView(EmptyFieldsMessage.of(List.of("Password")));
+        final List<String> emptyFields = new ArrayList<>();
+        if ("".equals(enteredUsername)) {
+            emptyFields.add("Username");
         }
-        else if (user == null || !password.equals(user.getPassword())) {
-            presenter.prepareFailView("Incorrect password.");
+        if ("".equals(password)) {
+            emptyFields.add("Password");
+        }
+
+        final User user = userDataAccessObject.get(currentUsername);
+
+        if (!emptyFields.isEmpty()) {
+            presenter.prepareFailView(EmptyFieldsMessage.of(emptyFields));
+        }
+        else if (user == null || !enteredUsername.equals(currentUsername)
+                || !password.equals(user.getPassword())) {
+            presenter.prepareFailView("Incorrect username or password.");
         }
         else {
             passportDataAccessObject.deletePassport(user.getUserId());
-            userDataAccessObject.delete(username);
+            userDataAccessObject.delete(currentUsername);
             userDataAccessObject.setCurrentUsername(null);
-            presenter.prepareSuccessView(new DeleteAccountOutputData(username));
+            presenter.prepareSuccessView(new DeleteAccountOutputData(currentUsername));
         }
     }
 }
