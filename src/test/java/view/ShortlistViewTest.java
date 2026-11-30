@@ -211,4 +211,68 @@ class ShortlistViewTest {
     SwingUtilities.invokeAndWait(task);
     return task.get();
   }
+
+  @Test
+  void testSuccessfulBrowserOpenClearsPreviousBrowserError() throws Exception {
+    onEdt(
+        () -> {
+          ViewShortlistViewModel viewModel = new ViewShortlistViewModel();
+          List<String> opened = new ArrayList<>();
+
+          ShortlistView view =
+              new ShortlistView(
+                  viewModel,
+                  applicationUrl -> {
+                    opened.add(applicationUrl);
+
+                    if (applicationUrl.endsWith("/101")) {
+                      throw new IOException("Browser unavailable.");
+                    }
+                  },
+                  () -> {});
+
+          ViewShortlistState.Row first =
+              createRow("101", "First Intern", "https://example.com/101");
+          ViewShortlistState.Row second =
+              createRow("102", "Second Intern", "https://example.com/102");
+
+          viewModel.setState(
+              new ViewShortlistState(
+                  List.of(first, second), "", false, false));
+
+          JTable table = components(view, JTable.class).get(0);
+          JButton open = button(view, "Open application page");
+
+          table.setRowSelectionInterval(0, 0);
+          open.doClick();
+
+          JLabel status =
+              components(view, JLabel.class).stream()
+                  .filter(label ->
+                      label.getText().contains("Could not open the browser"))
+                  .findFirst()
+                  .orElseThrow();
+
+          Assertions.assertEquals(
+              "Could not open the browser. Copy the application URL instead.",
+              status.getText());
+
+          table.setRowSelectionInterval(1, 1);
+          open.doClick();
+
+          Assertions.assertEquals(
+              List.of(
+                  "https://example.com/101",
+                  "https://example.com/102"),
+              opened);
+
+          Assertions.assertEquals(
+              "2 saved internship postings.", status.getText());
+          Assertions.assertEquals(
+              view.getForeground(), status.getForeground());
+          Assertions.assertEquals(2, table.getRowCount());
+
+          return null;
+        });
+  }
 }
