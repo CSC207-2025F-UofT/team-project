@@ -1,5 +1,6 @@
 package use_case.browse_community;
 
+import entity.CommunityPost;
 import use_case.CommunityDataAccessInterface;
 
 import java.util.List;
@@ -57,6 +58,15 @@ public class BrowseCommunityInteractor implements BrowseCommunityInputBoundary {
                 }
             }
         }
+    }
+
+    @Override
+    public void loadCommunity() {
+        List<CommunityPost> posts = communitySaveDataAccess.getAllCommunityPosts();
+        BrowseCommunityLoadOutputData outputData = new BrowseCommunityLoadOutputData(
+                "Loaded community posts.", posts
+        );
+        browseCommunityPresenter.prepareSuccessView(outputData);
     }
 
     private List<String> getLikes(String projectId) {

@@ -1,5 +1,6 @@
 package use_case;
 
+import entity.CommunityPost;
 import entity.Project;
 
 import java.util.List;
@@ -31,9 +32,37 @@ public interface CommunityDataAccessInterface {
      */
     void modifyInCommunity(Project project, String projectId, String name, String description, String userId, String displayName);
 
-    List<String> getLikesFromCommunity(String id);
-    void updateLikes(String id, List<String> likes);
+    /**
+     * Returns the lists of community posts used in loading projects in community collage
+     * @return community posts
+     */
+    List<CommunityPost> getAllCommunityPosts();
 
-    List<String> getCommentsFromCommunity(String id);
-    void updateComments(String id, List<String> comments);
+    /**
+     * Returns the list of people who liked the post, given id for which project to search for
+     * @param projectId id of the project
+     * @return list of user's id who liked the post
+     */
+    List<String> getLikesFromCommunity(String projectId);
+
+    /**
+     * Updates the liked list in the database
+     * @param projectId the id of the project's like to modify
+     * @param likes updated list of likes
+     */
+    void updateLikes(String projectId, List<String> likes);
+
+    /**
+     * Returns the list of people who commented on the post, given id for which project to search for
+     * @param projectId id of the project
+     * @return list of string comments in the project
+     */
+    List<String> getCommentsFromCommunity(String projectId);
+
+    /**
+     * Updates the comments in the database
+     * @param projectId the id of the project's comment to modify
+     * @param comments updated list of comments
+     */
+    void updateComments(String projectId, List<String> comments);
 }

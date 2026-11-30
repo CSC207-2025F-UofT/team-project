@@ -72,9 +72,69 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
     }
 
     @Override
+    public List<CommunityPost> getAllCommunityPosts() {
+        List<CommunityPost> posts = new ArrayList<>();
+        if (!Files.exists(COMMUNITY_CSV)) {
+            return posts;
+        }
+
+        try {
+            List<String> lines = Files.readAllLines(COMMUNITY_CSV);
+            for (String line : lines) {
+                if (line.isBlank()) {
+                    continue;
+                }
+
+                String[] columns = parseCsvLine(line);
+                if (columns.length == 0) {
+                    continue;
+                }
+
+                String projectId = columns[0];
+                String title = columns.length > 1 ? columns[1] : "";
+                String description = columns.length > 2 ? columns[2] : "";
+                String projectFilePath = columns.length > 3 ? columns[3] : "";
+                List<String> likes = columns.length > 4 ? splitSemicolonList(columns[4]) : new ArrayList<>();
+                List<String> comments = columns.length > 5 ? splitSemicolonList(columns[5]) : new ArrayList<>();
+                String authorUserId = columns.length > 6 ? columns[6] : "";
+                String authorDisplayName = columns.length > 7 ? columns[7] : "";
+
+                posts.add(new CommunityPost(
+                        projectId,
+                        title,
+                        description,
+                        projectFilePath,
+                        likes,
+                        comments,
+                        authorUserId,
+                        authorDisplayName
+                ));
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+        return posts;
+    }
+
+    private List<String> splitSemicolonList(String raw) {
+        List<String> items = new ArrayList<>();
+        if (raw == null || raw.isBlank()) {
+            return items;
+        }
+        for (String item : raw.split(";")) {
+            if (!item.isBlank()) {
+                items.add(item);
+            }
+        }
+        return items;
+    }
+
+    @Override
     public List<String> getLikesFromCommunity(String projectId) {
+        List<String> likes = new ArrayList<>();
         if (projectId == null || !Files.exists(COMMUNITY_CSV)) {
-            return new ArrayList<>();
+            return likes;
         }
 
         try {
@@ -85,18 +145,22 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
                 }
                 String[] columns = parseCsvLine(line);
                 if (columns.length > 4 && columns[0].equals(projectId)) {
-                    String likes = columns[4].trim();
-                    if (likes.isEmpty()) {
-                        return 0;
+                    String rawLikes = columns[4].trim();
+                    if (!rawLikes.isEmpty()) {
+                        for (String userId : rawLikes.split(";")) {
+                            if (!userId.isBlank()) {
+                                likes.add(userId.trim());
+                            }
+                        }
                     }
-                    return Integer.parseInt(likes);
+                    break;
                 }
             }
-        } catch (IOException | NumberFormatException e) {
+        } catch (IOException e) {
             e.printStackTrace();
         }
 
-        return 0;
+        return likes;
     }
 
     @Override

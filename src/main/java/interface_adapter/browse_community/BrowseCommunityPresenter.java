@@ -1,9 +1,6 @@
 package interface_adapter.browse_community;
 
-import use_case.browse_community.BrowseCommunityCommentOutputData;
-import use_case.browse_community.BrowseCommunityLikeOutputData;
-import use_case.browse_community.BrowseCommunityOutputBoundary;
-import use_case.browse_community.BrowseCommunityOutputData;
+import use_case.browse_community.*;
 
 
 public class BrowseCommunityPresenter implements BrowseCommunityOutputBoundary {
@@ -21,10 +18,12 @@ public class BrowseCommunityPresenter implements BrowseCommunityOutputBoundary {
         if (outputData instanceof BrowseCommunityLikeOutputData) {
             BrowseCommunityLikeOutputData likeOutputData = (BrowseCommunityLikeOutputData) outputData;
             state.setLikes(likeOutputData.getLikes());
-        }
-        else {
+        } else if (outputData instanceof BrowseCommunityCommentOutputData) {
             BrowseCommunityCommentOutputData commentOutputData = (BrowseCommunityCommentOutputData) outputData;
             state.setComments(commentOutputData.getComments());
+        } else if (outputData instanceof BrowseCommunityLoadOutputData) {
+            BrowseCommunityLoadOutputData loadOutputData = (BrowseCommunityLoadOutputData) outputData;
+            state.setPosts(loadOutputData.getPosts());
         }
         viewModel.notifyStateChanged();
     }

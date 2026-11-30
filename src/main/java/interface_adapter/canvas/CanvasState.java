@@ -1,7 +1,10 @@
 package interface_adapter.canvas;
 
 import java.awt.*;
+import java.util.List;
+
 import entity.Canvas;
+import entity.CommunityPost;
 import entity.Layer;
 
 /**
@@ -21,6 +24,7 @@ public class CanvasState {
     private String errorMessage;
     private String userId;
     private String displayName;
+    private List<CommunityPost> posts;
 
     public String getProjectId() {
         return projectId;
@@ -62,4 +66,26 @@ public class CanvasState {
     public void setCanvas(Canvas canvas) {this.canvas = canvas;}
 
     public Layer getselectedLayer() {return selectedLayer;}
+
+    public String getUserId() {
+        return userId;
+    }
+    public void setUserId(String userId) {
+        this.userId = userId;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
+    }
+
+
+    public List<CommunityPost> getPosts() {
+        return posts;
+    }
+    public void setPosts(List<CommunityPost> posts) {
+        this.posts = posts;
+    }
 }
