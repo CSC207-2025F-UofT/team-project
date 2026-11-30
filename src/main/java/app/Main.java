@@ -14,6 +14,8 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.add_pet.AddPetController;
 import interface_adapter.add_pet.AddPetPresenter;
 import interface_adapter.add_pet.AddPetViewModel;
+import data_access.Sha256PasswordHasher;
+import interface_adapter.ViewManagerModel;
 import interface_adapter.adopter_login.AdopterLoginController;
 import interface_adapter.adopter_login.AdopterLoginPresenter;
 import interface_adapter.adopter_login.AdopterLoginViewModel;
@@ -32,6 +34,9 @@ import use_case.adopter_login.AdopterLoginInteractor;
 import use_case.adopter_signup.AdopterSignupInteractor;
 import use_case.admin_login.AdminLoginInteractor;
 import view.AddPetView;
+import use_case.adopter_login.AdopterLoginInteractor;
+import use_case.adopter_signup.AdopterSignupInteractor;
+import use_case.admin_login.AdminLoginInteractor;
 import view.AdminLoginView;
 import view.AdopterLoginView;
 import view.AdopterSignupView;
@@ -103,12 +108,14 @@ public final class Main {
         cards.add(new LoggedInView(loggedInViewModel, navigationController), LoggedInViewModel.VIEW_NAME);
         cards.add(new AddPetView(addPetViewModel, addPetController, navigationController),
                 AddPetViewModel.VIEW_NAME);
+        cards.add(new LoggedInView(loggedInViewModel), LoggedInViewModel.VIEW_NAME);
         new ViewManager(cards, cardLayout, viewManagerModel);
 
         final JFrame frame = new JFrame("Pet Adoption");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.add(cards);
         frame.setSize(460, 640);
+        frame.setSize(420, 360);
         frame.setLocationRelativeTo(null);
         viewManagerModel.switchTo(RoleSelectViewModel.VIEW_NAME);
         frame.setVisible(true);

@@ -12,6 +12,11 @@ import interface_adapter.add_pet.AddPetViewModel;
 import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.navigation.NavigationController;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+
+import interface_adapter.logged_in.LoggedInState;
+import interface_adapter.logged_in.LoggedInViewModel;
 
 /**
  * Placeholder shown after logging in. Replace with the adopter home page
@@ -23,6 +28,8 @@ public class LoggedInView extends JPanel implements PropertyChangeListener {
     private final JButton addPetButton = new JButton("Add a pet");
 
     public LoggedInView(LoggedInViewModel viewModel, NavigationController navigationController) {
+
+    public LoggedInView(LoggedInViewModel viewModel) {
         setLayout(new BorderLayout());
         setName(LoggedInViewModel.VIEW_NAME);
         viewModel.addPropertyChangeListener(this);
@@ -34,6 +41,8 @@ public class LoggedInView extends JPanel implements PropertyChangeListener {
         final JPanel content = FormUtils.verticalPanel();
         content.add(welcomeLabel);
         content.add(FormUtils.centered(addPetButton));
+        final JPanel content = FormUtils.verticalPanel();
+        content.add(welcomeLabel);
         add(content, BorderLayout.CENTER);
     }
 
