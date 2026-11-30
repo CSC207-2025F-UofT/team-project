@@ -102,7 +102,7 @@ public class TaskListView extends JPanel {
                 created.getTaskId(),
                 userId,
                 created.getTitle(),
-                "",
+                created.getDescription(),
                 created.getDeadline(),
                 created.getEstimatedHours(),
                 created.getCompletionProgress(),
