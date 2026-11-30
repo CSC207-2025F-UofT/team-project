@@ -1,9 +1,13 @@
 package data_access;
 
 import entity.JobPosting;
+import entity.WorkArrangement;
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.jsoup.Jsoup;
@@ -32,16 +36,76 @@ final class GreenhouseJobMapper {
       if (post.has("location") && !post.isNull("location")) {
         location = optionalText(post.getJSONObject("location"), "name");
       }
+      WorkArrangement arrangement = arrangement(location);
       jobs.add(
           new JobPosting.Builder("greenhouse", board.getToken(), id)
               .title(post.getString("title"))
               .company(board.getCompany())
-              .location(location)
+              .location(postingLocation(post, location, arrangement))
+              .workArrangement(arrangement)
               .descriptionText(plainText(optionalText(post, "content")))
               .applicationUrl(url)
               .build());
     }
     return jobs;
+  }
+
+  private static WorkArrangement arrangement(String label) {
+    switch (label.strip().toLowerCase(Locale.ROOT)) {
+      case "in-office":
+      case "in office":
+      case "on-site":
+      case "on site":
+      case "onsite":
+        return WorkArrangement.ONSITE;
+      case "remote":
+        return WorkArrangement.REMOTE;
+      case "hybrid":
+        return WorkArrangement.HYBRID;
+      default:
+        return WorkArrangement.UNKNOWN;
+    }
+  }
+
+  private static String postingLocation(JSONObject post, String label, WorkArrangement mode) {
+    if (!label.isBlank() && mode == WorkArrangement.UNKNOWN) {
+      return label;
+    }
+    Set<String> places = new LinkedHashSet<>();
+    for (Object item : post.optJSONArray("metadata", new JSONArray())) {
+      if (item instanceof JSONObject) {
+        JSONObject field = (JSONObject) item;
+        if ("Job Posting Location".equalsIgnoreCase(field.optString("name"))) {
+          Object value = field.opt("value");
+          if (value instanceof JSONArray) {
+            ((JSONArray) value).forEach(place -> addPlace(places, place));
+          } else {
+            addPlace(places, value);
+          }
+        }
+      }
+    }
+    if (places.isEmpty() && (mode == WorkArrangement.ONSITE || mode == WorkArrangement.HYBRID)) {
+      for (Object office : post.optJSONArray("offices", new JSONArray())) {
+        if (office instanceof JSONObject) {
+          addPlace(places, ((JSONObject) office).opt("location"));
+        }
+      }
+    }
+    if (places.isEmpty()) {
+      return label;
+    }
+    String geography = String.join(" / ", places);
+    return label.isBlank() ? geography : geography + " (" + label.strip() + ")";
+  }
+
+  private static void addPlace(Set<String> places, Object value) {
+    if (value instanceof String) {
+      String place = ((String) value).strip();
+      if (!place.isEmpty() && arrangement(place) == WorkArrangement.UNKNOWN) {
+        places.add(place);
+      }
+    }
   }
 
   private String optionalText(JSONObject object, String key) {

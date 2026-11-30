@@ -40,24 +40,21 @@ public final class SearchJobsInteractor implements SearchJobsInputBoundary {
     activeSearch = null;
     String query = normalize(input.getQuery());
     String location = normalize(input.getLocation());
-    if (jobs instanceof PagedJobSearchSource) {
-      String company = normalize(input.getCompany());
-      if (query.isEmpty() && company.isEmpty() && location.isEmpty()) {
-        output.prepareFailView("Enter keywords, a company, or a location.");
-        return;
-      }
+    boolean paged = jobs instanceof PagedJobSearchSource;
+    String company = normalize(paged ? input.getCompany() : input.getBoard());
+    if (query.isEmpty() && company.isEmpty() && location.isEmpty()) {
+      output.prepareFailView("Enter keywords, a company, or a location.");
+      return;
+    }
+    if (paged) {
       SearchJobsInputData criteria = SearchJobsInputData.withFilters(query, company, location);
       activeSearch = new PagedInternshipSearch((PagedJobSearchSource) jobs, criteria);
       publishNextBatch();
       return;
     }
-    if (query.isEmpty()) {
-      output.prepareFailView("Enter at least one keyword.");
-      return;
-    }
     try {
-      JobFetchResult fetched =
-          jobs.search(new SearchJobsInputData(query, location, input.getBoard()));
+      String board = company.isEmpty() ? null : company;
+      JobFetchResult fetched = jobs.search(new SearchJobsInputData(query, location, board));
       List<JobPosting> matches =
           fetched.getJobs().stream()
               .filter(job -> InternshipClassifier.isInternship(job.getTitle()))

@@ -19,6 +19,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -67,6 +69,38 @@ class GreenhouseJobSourceTest {
     assertEquals("", job.getLocation());
     assertEquals(WorkArrangement.UNKNOWN, job.getWorkArrangement());
     assertEquals(1, result.getSuccessCount());
+  }
+
+  @Test
+  void separatesWorkingModeFromExplicitPostingGeography() throws Exception {
+    JSONObject basePost =
+        new JSONObject()
+            .put("id", 1)
+            .put("title", "Product Manager Intern")
+            .put("absolute_url", "https://example.com/jobs/1");
+    JSONArray offices = new JSONArray().put(new JSONObject().put("location", "London, UK"));
+    basePost.put("offices", offices).put("location", new JSONObject().put("name", "In-Office"));
+    JSONObject field =
+        new JSONObject()
+            .put("name", "Job Posting Location")
+            .put("value", List.of("Lisbon, Portugal", "Porto, Portugal", "Lisbon, Portugal"));
+    basePost.put("metadata", new JSONArray().put(field));
+    JSONObject officeOnly = new JSONObject(basePost.toString());
+    officeOnly.remove("metadata");
+    JSONObject remote = new JSONObject(officeOnly.toString());
+    remote.put("location", new JSONObject().put("name", "Remote"));
+    JSONObject geographic = new JSONObject(basePost.toString());
+    geographic.put("location", new JSONObject().put("name", "Augsburg, Germany"));
+    JSONArray posts = new JSONArray().put(basePost).put(officeOnly).put(remote).put(geographic);
+    respond("good", 200, new JSONObject().put("jobs", posts).toString());
+
+    List<JobPosting> jobs = source(Duration.ofSeconds(2), "good").fetch().getJobs();
+    assertEquals("Lisbon, Portugal / Porto, Portugal (In-Office)", jobs.get(0).getLocation());
+    assertEquals(WorkArrangement.ONSITE, jobs.get(0).getWorkArrangement());
+    assertEquals("London, UK (In-Office)", jobs.get(1).getLocation());
+    assertEquals("Remote", jobs.get(2).getLocation());
+    assertEquals(WorkArrangement.REMOTE, jobs.get(2).getWorkArrangement());
+    assertEquals("Augsburg, Germany", jobs.get(3).getLocation());
   }
 
   @Test

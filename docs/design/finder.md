@@ -63,10 +63,10 @@ participant I as SearchJobsInteractor
 participant D as JobSearchSource
 participant P as SearchJobsPresenter
 participant M as SearchJobsViewModel
-V->>C: execute(keywords, optional company, optional location) on EDT
+V->>C: submit search criteria on EDT
 C->>M: publish loading state, retain rows for Load more
 C->>I: execute(input), on worker via InputBoundary
-alt Query has no non-whitespace terms
+alt All search fields are blank
     I->>P: prepareFailView(validation message)
 else Provider supports pagination
     loop Until the next batch is filled, pages are exhausted, or an error occurs
@@ -76,7 +76,7 @@ else Provider supports pagination
     end
     I->>P: present matches or a retrieval error
 else Single retrieval
-    I->>D: search(keywords, location)
+    I->>D: search(criteria)
     alt No source succeeded or interrupted
         D-->>I: JobSourceException
         I->>P: prepareFailView(retry message)
@@ -99,13 +99,17 @@ closes the worker when the window closes.
 
 ## Search behaviour
 
-- Company boards require keywords. Jooble requires at least one nonblank field among keywords, company and location; validation precedes the default to Canada.
+- Both tabs require at least one nonblank field among keywords, company and location. Greenhouse uses the selected board as the company criterion. Jooble defaults the location to Canada after validation.
 - The Company selector defaults to all configured boards. Each search captures the current board
   on the UI thread. `CompanyBoardSource.fetchCompany` retrieves a selected token or the board
   identified by a hosted URL. Shared callers continue to use `JobSource.fetch()` for all configured boards.
 - Company boards use whitespace-separated query terms and case folding with `Locale.ROOT`.
-  Every term must occur as a literal substring in the title or plain description.
-  Terms can match across the two fields; this is not stemming or eligibility analysis.
+  Every term must match the title or plain description. One- or two-character alphanumeric terms
+  match whole words. `AI` also matches `GenAI` and `artificial intelligence`. Other terms use
+  literal substring matching. Different terms can match different fields.
+- If the Greenhouse location contains only a work arrangement, Finder shows any explicit
+  job posting locations alongside it. For onsite and hybrid jobs, the posting's office
+  locations provide a fallback. An ordinary location is displayed as supplied.
 - Jooble sends one POST per page. Supplied job keywords search titles and descriptions.
   A company without job keywords uses employer-name search; a location alone sends empty keywords.
   A blank location searches Canada. If the optional company field is filled, Finder checks

@@ -54,15 +54,17 @@ class FinderViewTest {
           FinderView view =
               FinderApplication.createView(
                   new DemoJobSource(), Runnable::run, Runnable::run, opened::add, "OFFLINE DEMO");
-          JTextField input =
-              components(view, JTextField.class).stream()
-                  .filter(JTextField::isEditable)
-                  .findFirst()
-                  .orElseThrow();
           JButton search = button(view, "Search");
           final JTable table = components(view, JTable.class).get(0);
           search.doClick();
-          assertTrue(text(view).contains("Enter at least one keyword."));
+          assertTrue(text(view).contains("Enter keywords, a company, or a location."));
+          JTextField location = fieldWithLabel(view, "Location (optional)");
+          location.setText("  tOrOnTo  ");
+          search.doClick();
+          assertEquals(1, table.getRowCount());
+          assertEquals("Software Engineering Intern", table.getValueAt(0, 0));
+          location.setText("");
+          JTextField input = fieldWithLabel(view, "Keywords (optional)");
           input.setText("PYTHON");
           search.doClick();
           assertEquals(2, table.getRowCount());
@@ -110,7 +112,7 @@ class FinderViewTest {
           assertEquals("Jooble Canada", tabs.getTitleAt(tabs.getSelectedIndex()));
           tabs.setSelectedIndex(tabs.indexOfTab("Company boards"));
           Container view = (Container) tabs.getSelectedComponent();
-          JTextField keywords = fieldWithLabel(view, "Keywords");
+          JTextField keywords = fieldWithLabel(view, "Keywords (optional)");
           JTextField employer = fieldWithLabel(view, "Company (optional)");
           keywords.setText("software");
           button(view, "Search").doClick();
@@ -142,6 +144,33 @@ class FinderViewTest {
           assertEquals(
               List.of("[software, Unknown Startup, TORONTO]", "[, Unknown Startup, ]"),
               joobleRequests);
+          return null;
+        });
+  }
+
+  @Test
+  void boardSearchWithoutKeywordsUsesTheSelectedCompanyAndOptionalLocation() throws Exception {
+    onEdt(
+        () -> {
+          List<String> requests = new ArrayList<>();
+          FinderView view =
+              FinderApplication.createView(
+                  directory(requests), Runnable::run, Runnable::run, url -> {}, "Company boards");
+          button(view, "Search").doClick();
+          assertTrue(requests.isEmpty());
+          JTextField employer = fieldWithLabel(view, "Company (optional)");
+          employer.setText("Alpha Labs");
+          employer.postActionEvent();
+          JTable table = components(view, JTable.class).get(0);
+          assertEquals(2, table.getRowCount());
+          JTextField location = fieldWithLabel(view, "Location (optional)");
+          location.setText("toronto");
+          location.postActionEvent();
+          assertEquals(1, table.getRowCount());
+          assertEquals("Toronto", table.getValueAt(0, 2));
+          employer.setText("");
+          location.postActionEvent();
+          assertEquals(List.of("opaque-token", "opaque-token", "all"), requests);
           return null;
         });
   }
@@ -455,7 +484,7 @@ class FinderViewTest {
       onEdt(
           () -> {
             assertFalse(button(view, "Search").isEnabled());
-            assertTrue(text(view).contains("Searching configured boards"));
+            assertTrue(text(view).contains("Searching company boards"));
             button(view, "Search").doClick();
             return null;
           });
@@ -588,7 +617,7 @@ class FinderViewTest {
           JButton save = button(view, "Save to Shortlist");
           assertFalse(save.isEnabled());
 
-          fieldWithLabel(view, "Keywords").setText("python");
+          fieldWithLabel(view, "Keywords (optional)").setText("python");
           button(view, "Search").doClick();
 
           JTable table = components(view, JTable.class).get(0);
@@ -610,7 +639,7 @@ class FinderViewTest {
 
           assertEquals(List.of(expected.getStableId()), savedIds);
 
-          fieldWithLabel(view, "Keywords").setText("does-not-match");
+          fieldWithLabel(view, "Keywords (optional)").setText("does-not-match");
           button(view, "Search").doClick();
 
           assertFalse(save.isEnabled());
@@ -635,7 +664,7 @@ class FinderViewTest {
                   lookup,
                   savedIds::add);
 
-          fieldWithLabel(view, "Keywords").setText("python");
+          fieldWithLabel(view, "Keywords (optional)").setText("python");
           button(view, "Search").doClick();
 
           JTable table = components(view, JTable.class).get(0);

@@ -39,7 +39,7 @@ import javax.swing.table.TableColumn;
 public final class FinderView extends JPanel {
   /** Listing sources supported by the search form. */
   public enum Source {
-    BOARDS("", "", "Every keyword must match the title or description. Example: software java"),
+    BOARDS("", "", "Enter at least one search criterion. Keywords match the title or description."),
     JOOBLE(
         "Jooble",
         "https://ca.jooble.org/",
@@ -154,19 +154,11 @@ public final class FinderView extends JPanel {
       header.add(companies);
     }
     JPanel form = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
+    form.add(labeledField("Keywords (optional)", query));
     if (source == Source.JOOBLE) {
-      form.add(labeledField("Keywords (optional)", query));
       form.add(labeledField("Company (optional)", company));
-      form.add(labeledField("Location (optional)", location));
-    } else {
-      JLabel label = new JLabel("Keywords");
-      label.setLabelFor(query);
-      form.add(label);
-      form.add(query);
-      if (companies != null) {
-        form.add(labeledField("Location (optional)", location));
-      }
     }
+    form.add(labeledField("Location (optional)", location));
     form.add(search);
     header.add(form);
     header.add(new JLabel(source.hint));
@@ -180,7 +172,7 @@ public final class FinderView extends JPanel {
               controller.executeForBoard(query.getText(), location.getText(), token);
             }
           } else {
-            controller.execute(query.getText());
+            controller.executeForBoard(query.getText(), location.getText(), null);
           }
         });
     query.addActionListener(event -> search.doClick());
