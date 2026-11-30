@@ -9,7 +9,7 @@ A Java Swing simulator for dropping spheres onto 3D terrain. The plan is to use 
 | Person A | Describe a landscape and generate terrain. |
 | Person B | Pick an object, set its drop speed, and drop it on the mini-map. |
 | Person C | Play, pause, stop, rewind, and change simulation speed. |
-| Nick Wang (Person D) | Save a scene and reopen it later. Person D also owns the 3D renderer. |
+| Person D | Save a scene and reopen it later. Person D also owns the 3D renderer. |
 
 The planned terrain APIs and shared architecture are described in [plan.md](plan.md). The preview starts on a 48 × 48 rolling-hills heightmap with one bowling ball. Heights are in metres and adjacent samples are two metres apart. A flat 16 × 16 scene remains available in code for debugging.
 
