@@ -37,7 +37,7 @@ As a student, I want to name and interact with a companion and see my companion 
 
 ### 4. Local WAV Music Player
 
-**Owner — [Member C]**
+**Owner — Junwei Xu**
 
 As a student, I want to play built-in music and add compatible local WAV files to a single playlist so I can choose what to listen to while studying.
 
@@ -61,7 +61,7 @@ Each member is responsible for their module's user interface, application logic,
 | --- | --- | --- |
 | [Member A] | Task Management and Focus Timer | Task editing and completion, timer controls, completed-session tracking, and notifying the companion module when a session completes |
 | Yizhen He | Static Companion | Character image and name, interaction, prewritten lines, companion progress, and responses to completed focus sessions |
-| [Member C] | Local WAV Music Player | Built-in and imported tracks, unified playlist, playback controls, persistence, and error handling |
+| Junwei Xu | Local WAV Music Player | Built-in and imported tracks, unified playlist, playback controls, persistence, and error handling |
 | [Member D] | Weather-Based Scenery | City selection, weather retrieval and display, background mapping, persistence, and fallback handling |
 
 ## Feature Integration
