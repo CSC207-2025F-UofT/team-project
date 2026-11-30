@@ -4,17 +4,27 @@ import java.util.Locale;
 
 import entity.Pet;
 
-/** Keeps pets whose listed coat color contains the search text. */
+/**
+ * Use Case 3 filter: keeps the cats whose coat colour contains the text the user typed, ignoring case.
+ */
 public final class ColorFilter implements PetFilter {
-    private final String text;
+    private final String wanted;
 
-    /** Creates a case-insensitive color search. */
+    /**
+     * Creates the filter.
+     *
+     * @param text the colour text to look for
+     */
     public ColorFilter(String text) {
-        this.text = text.strip().toLowerCase(Locale.ROOT);
+        this.wanted = normalize(text);
+    }
+
+    private static String normalize(String text) {
+        return text.trim().toLowerCase(Locale.ROOT);
     }
 
     @Override
     public boolean matches(Pet pet) {
-        return pet.getProfileDetails().getColor().toLowerCase(Locale.ROOT).contains(text);
+        return normalize(pet.getProfileDetails().getColor()).contains(wanted);
     }
 }
