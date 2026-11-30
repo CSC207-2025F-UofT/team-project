@@ -7,24 +7,25 @@ import use_case.add_annotation.AddAnnotationOutputData;
  * Presenter for the annotation use case.
  */
 public final class AnnotationPresenter implements AddAnnotationOutputBoundary {
+  /** View model updated by this presenter. */
   private final AnnotationViewModel viewModel;
 
   /**
    * Constructs an annotation presenter.
    *
-   * @param viewModel the view model to update
+  * @param annotationViewModel the view model to update
    */
-  public AnnotationPresenter(AnnotationViewModel viewModel) {
-    this.viewModel = viewModel;
+  public AnnotationPresenter(final AnnotationViewModel annotationViewModel) {
+    this.viewModel = annotationViewModel;
   }
 
   @Override
-  public void prepareSuccessView(AddAnnotationOutputData outputData) {
+  public void prepareSuccessView(final AddAnnotationOutputData outputData) {
     viewModel.showSuccess("Annotation saved: " + outputData.getAnnotationId());
   }
 
   @Override
-  public void prepareFailView(String error) {
+  public void prepareFailView(final String error) {
     viewModel.showError(error == null ? "Unable to save annotation." : error);
   }
 }

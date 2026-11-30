@@ -7,20 +7,28 @@ import java.beans.PropertyChangeSupport;
  * Stores and publishes the current annotation operation state.
  */
 public final class AnnotationViewModel {
+  /** Property name published when the annotation state changes. */
   public static final String STATE_PROPERTY = "annotationState";
 
+  /** Current status message. */
   private String message = "";
+  /** Whether the most recent operation succeeded. */
   private boolean success;
-  private final PropertyChangeSupport propertyChangeSupport = new PropertyChangeSupport(this);
+  /** State change event support. */
+  private final PropertyChangeSupport propertyChangeSupport =
+      new PropertyChangeSupport(this);
 
+  /** @return the current status message */
   public String getMessage() {
     return message;
   }
 
+  /** @return whether the latest operation succeeded */
   public boolean isSuccess() {
     return success;
   }
 
+  /** @return an immutable snapshot of the current state */
   public AnnotationState getState() {
     return new AnnotationState(message, success);
   }
@@ -29,7 +37,8 @@ public final class AnnotationViewModel {
    * Adds a listener for annotation state changes.
    * @param listener the listener to add
    */
-  public void addPropertyChangeListener(PropertyChangeListener listener) {
+  public void addPropertyChangeListener(
+      final PropertyChangeListener listener) {
     propertyChangeSupport.addPropertyChangeListener(STATE_PROPERTY, listener);
   }
 
@@ -37,30 +46,34 @@ public final class AnnotationViewModel {
    * Removes a listener for annotation state changes.
    * @param listener the listener to remove
    */
-  public void removePropertyChangeListener(PropertyChangeListener listener) {
-    propertyChangeSupport.removePropertyChangeListener(STATE_PROPERTY, listener);
+  public void removePropertyChangeListener(
+      final PropertyChangeListener listener) {
+    propertyChangeSupport.removePropertyChangeListener(
+        STATE_PROPERTY, listener);
   }
 
   /**
    * Records a successful annotation operation.
-   * @param value the success message
+  * @param statusMessage the success message
    */
-  public void showSuccess(String value) {
-    updateState(value, true);
+  public void showSuccess(final String statusMessage) {
+    updateState(statusMessage, true);
   }
 
   /**
    * Records a failed annotation operation.
-   * @param value the error message
+  * @param statusMessage the error message
    */
-  public void showError(String value) {
-    updateState(value, false);
+  public void showError(final String statusMessage) {
+    updateState(statusMessage, false);
   }
 
-  private void updateState(String value, boolean newSuccess) {
+  private void updateState(
+      final String statusMessage, final boolean operationSucceeded) {
     AnnotationState previousState = getState();
-    message = value;
-    success = newSuccess;
-    propertyChangeSupport.firePropertyChange(STATE_PROPERTY, previousState, getState());
+    message = statusMessage;
+    success = operationSucceeded;
+    propertyChangeSupport.firePropertyChange(
+        STATE_PROPERTY, previousState, getState());
   }
 }
