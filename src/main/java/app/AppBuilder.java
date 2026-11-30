@@ -3,18 +3,26 @@ package app;
 import data_access.DefaultUserLocationDataAccess;
 import data_access.FileQuestLocationDataAccess;
 import data_access.FileUserDataAccessObject;
-import data_access.InMemoryUserQuestDataAccessObject;
+import data_access.FileStarredQuestDataAccessObject;
+import data_access.FileUserQuestDataAccessObject;
+import data_access.PerUserStarredQuests;
 import data_access.JournalEntryStorage;
 import data_access.LanguageToolJournalSpellingGateway;
 import data_access.RecommendQuestDataAccess;
 import data_access.SideQuestDataAccessObject;
 import entity.SearchArea;
+import entity.User;
 import entity.UserQuest;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.accept_quest.AcceptQuestController;
 import interface_adapter.accept_quest.AcceptQuestPresenter;
 import interface_adapter.accept_quest.AcceptQuestViewModel;
 import interface_adapter.add_side_quest.AddSideQuestController;
+import interface_adapter.cancel_quest.CancelQuestController;
+import interface_adapter.cancel_quest.CancelQuestPresenter;
+import interface_adapter.complete_quest.CompleteQuestController;
+import interface_adapter.complete_quest.CompleteQuestPresenter;
+import interface_adapter.dashboard.DashboardViewModel;
 import interface_adapter.add_side_quest.AddSideQuestPresenter;
 import interface_adapter.add_side_quest.AddSideQuestViewModel;
 import interface_adapter.find_nearby_quests.FindNearbyQuestsController;
@@ -32,8 +40,12 @@ import interface_adapter.set_profile_picture.SetProfilePictureController;
 import interface_adapter.set_profile_picture.SetProfilePicturePresenter;
 import interface_adapter.set_profile_picture.SetProfilePictureViewModel;
 import interface_adapter.sign_up.SignUpController;
+import interface_adapter.star_quest.StarQuestController;
+import interface_adapter.star_quest.StarQuestPresenter;
 import interface_adapter.sign_up.SignUpPresenter;
 import interface_adapter.sign_up.SignUpViewModel;
+import interface_adapter.view_dashboard.ViewDashboardController;
+import interface_adapter.view_dashboard.ViewDashboardPresenter;
 import interface_adapter.view_profile.ViewProfileController;
 import interface_adapter.view_profile.ViewProfilePresenter;
 import interface_adapter.view_profile.ViewProfileViewModel;
@@ -44,9 +56,12 @@ import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.HierarchyEvent;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -54,6 +69,9 @@ import javax.swing.*;
 
 import use_case.accept_quest.AcceptQuestInteractor;
 import use_case.add_side_quest.AddSideQuestInteractor;
+import use_case.cancel_quest.CancelQuestInteractor;
+import use_case.complete_quest.CompleteQuestInteractor;
+import use_case.complete_quest.CompleteQuestUserDataAccessInterface;
 import use_case.find_nearby_quests.FindNearbyQuestsInteractor;
 import use_case.find_nearby_quests.QuestLocationDataAccessInterface;
 import use_case.journal.JournalEntryInteractor;
@@ -61,9 +79,13 @@ import use_case.log_in.LoginInteractor;
 import use_case.recommend.RecommendInteractor;
 import use_case.set_profile_picture.SetProfilePictureInteractor;
 import use_case.sign_up.SignupInteractor;
+import use_case.star_quest.StarQuestInteractor;
+import use_case.view_dashboard.ViewDashboardInteractor;
 import use_case.view_profile.ViewProfileInteractor;
 import view.MapView;
 import view.add_side_quest.AddSideQuestView;
+import view.dashboard.HomeCurrentQuestsBinder;
+import view.dashboard.QuestHistoryView;
 import view.homepage.HomePageView;
 import view.homepage.NavigationBar;
 import view.homepage.NavigationBar.Tab;
@@ -98,9 +120,21 @@ public class AppBuilder {
     private final SideQuestDataAccessObject sideQuestDataAccess = new SideQuestDataAccessObject(SIDE_QUEST_CSV);
     private final QuestLocationDataAccessInterface questDataAccess =
             new FileQuestLocationDataAccess(sideQuestDataAccess);
-    // Users' quest progress (Daniel's storage), shared by every page that starts quests.
-    private final InMemoryUserQuestDataAccessObject userQuestDataAccess =
-            new InMemoryUserQuestDataAccessObject();
+    // Users' quest progress and stars (Daniel's storage), shared by every page that starts,
+    // completes, cancels or stars quests. Saved in ~/.linkedout so they survive restarts.
+    private static final Path LINKEDOUT_FOLDER = Path.of(System.getProperty("user.home"), ".linkedout");
+    private final FileUserQuestDataAccessObject userQuestDataAccess =
+            new FileUserQuestDataAccessObject(LINKEDOUT_FOLDER.resolve("user-quests.csv"));
+    private final FileStarredQuestDataAccessObject starredQuestDataAccess =
+            new FileStarredQuestDataAccessObject(LINKEDOUT_FOLDER.resolve("starred-quests.csv"));
+    private boolean dashboardEnabled;
+    private DashboardViewModel dashboardViewModel;
+    private ViewDashboardController viewDashboardController;
+    private CompleteQuestController completeQuestController;
+    private CancelQuestController cancelQuestController;
+    private StarQuestController starQuestController;
+    private AcceptQuestViewModel homeAcceptQuestViewModel;
+    private AcceptQuestController homeAcceptQuestController;
     private boolean journalEnabled;
     private boolean homePageEnabled;
 
@@ -172,7 +206,9 @@ public class AppBuilder {
     public AppBuilder addRecommendUseCase() {
         recommendViewModel = new RecommendViewModel();
         // Sample quests for now; switch to the file-based storage together with the map.
-        recommendDataAccess = new RecommendQuestDataAccess(sideQuestDataAccess::getAllQuests);
+        // Hearts show the logged-in user's own stars, not the shared column in the quest CSV.
+        recommendDataAccess = new RecommendQuestDataAccess(new PerUserStarredQuests(
+                sideQuestDataAccess::getAllQuests, starredQuestDataAccess::isStarred, this::currentUsername));
         RecommendPresenter presenter = new RecommendPresenter(recommendViewModel, viewManagerModel);
         recommendController = new RecommendController(
                 new RecommendInteractor(recommendDataAccess, presenter));
@@ -267,6 +303,64 @@ public class AppBuilder {
         });
     }
 
+    /**
+     * Adds Daniel's dashboard use cases: the homepage's current quests become the user's real
+     * in-progress quests with working Complete and Cancel buttons (Use Cases 2.2, 2.3, 2.4),
+     * "Start Quest" on recommended quests accepts them (2.1), hearts star them (2.5), and the
+     * History tab lists completed and cancelled quests.
+     *
+     * @return this builder
+     */
+    public AppBuilder addDashboardUseCases() {
+        dashboardEnabled = true;
+        Clock clock = Clock.systemDefaultZone();
+        dashboardViewModel = new DashboardViewModel();
+        viewDashboardController = new ViewDashboardController(new ViewDashboardInteractor(
+                userQuestDataAccess, sideQuestDataAccess::getQuestById,
+                new ViewDashboardPresenter(dashboardViewModel)), this::currentUsername);
+        completeQuestController = new CompleteQuestController(new CompleteQuestInteractor(
+                userQuestDataAccess, sideQuestDataAccess::getQuestById, userDataAccessForExp(),
+                new CompleteQuestPresenter(dashboardViewModel), clock), this::currentUsername);
+        cancelQuestController = new CancelQuestController(new CancelQuestInteractor(
+                userQuestDataAccess, new CancelQuestPresenter(dashboardViewModel), clock), this::currentUsername);
+        starQuestController = new StarQuestController(new StarQuestInteractor(
+                starredQuestDataAccess, sideQuestDataAccess::getQuestById,
+                new StarQuestPresenter(dashboardViewModel)), this::currentUsername);
+        // Like the map, the homepage gets its own Accept Quest presenter and view model.
+        homeAcceptQuestViewModel = new AcceptQuestViewModel();
+        homeAcceptQuestController = new AcceptQuestController(new AcceptQuestInteractor(
+                userQuestDataAccess, sideQuestDataAccess::getQuestById,
+                new AcceptQuestPresenter(homeAcceptQuestViewModel), clock), this::currentUsername);
+        return this;
+    }
+
+    /**
+     * Where Complete Quest reads and saves users to award EXP: the account storage for logged-in
+     * users, or one in-memory guest user when nobody has logged in.
+     */
+    private CompleteQuestUserDataAccessInterface userDataAccessForExp() {
+        Map<String, User> guests = new HashMap<>();
+        return new CompleteQuestUserDataAccessInterface() {
+            @Override
+            public User getUser(String username) {
+                if (userDataAccess != null && userDataAccess.existsByName(username)) {
+                    return userDataAccess.getUser(username);
+                }
+                // User needs a password; a guest never logs in, so this one is never checked.
+                return guests.computeIfAbsent(username, name -> new User(name, "guest-without-login"));
+            }
+
+            @Override
+            public void saveUser(User user) {
+                if (userDataAccess != null && userDataAccess.existsByName(user.getUsername())) {
+                    userDataAccess.saveUser(user);
+                } else {
+                    guests.put(user.getUsername(), user);
+                }
+            }
+        };
+    }
+
     /** Enables Home as the startup page. */
     public AppBuilder addHomePage() {
         homePageEnabled = true;
@@ -278,7 +372,7 @@ public class AppBuilder {
         JournalEntryInteractor interactor = new JournalEntryInteractor(
                 new JournalEntryStorage(directory), new LanguageToolJournalSpellingGateway());
         return new JournalPanel(sideQuestDataAccess::getAllQuests, quest -> {
-            UserQuest progress = userQuestDataAccess.getUserQuest(GUEST_USERNAME, quest.getId());
+            UserQuest progress = userQuestDataAccess.getUserQuest(currentUsername(), quest.getId());
             return progress == null ? quest.getProgressLevel() : progress.getStatus().name().replace('_', ' ');
         }, new JournalEntryController(interactor), goBack);
     }
@@ -320,7 +414,14 @@ public class AppBuilder {
         }
         pages.add(mapView == null ? unavailablePage("Map", showHome) : pageWithBackArrow(mapView, showHome),
                 Tab.MAP.name());
-        pages.add(unavailablePage("History", showHome), Tab.HISTORY.name());
+        if (dashboardEnabled) {
+            connectDashboard(home, homePage, pages, layout);
+            QuestHistoryView history = new QuestHistoryView(dashboardViewModel);
+            refreshWhenShown(history, viewDashboardController::execute);
+            pages.add(pageWithBackArrow(history, showHome), Tab.HISTORY.name());
+        } else {
+            pages.add(unavailablePage("History", showHome), Tab.HISTORY.name());
+        }
         pages.add(addSideQuestView == null ? unavailablePage("Add Side Quest", showHome)
                 : pageWithBackArrow(addSideQuestView, showHome), Tab.ADD_SIDE_QUEST.name());
         return pages;
@@ -336,12 +437,16 @@ public class AppBuilder {
 
         pages.add(new QuestionnaireView(recommendController, recommendViewModel,
                 recommendDataAccess.getAllTags(), showHome), RecommendViewModel.QUESTIONNAIRE_VIEW);
-        // Placeholder until the quest page exists: the quest page's owner replaces this.
-        Consumer<QuestSummary> openQuest = quest -> JOptionPane.showMessageDialog(pages,
-                "The quest page for \"" + quest.getName() + "\" will open here.",
-                "Open quest", JOptionPane.INFORMATION_MESSAGE);
-        // Placeholder until starring exists.
-        BiConsumer<QuestSummary, Boolean> starQuest = (quest, starred) -> { };
+        // "Start Quest" accepts the quest (Use Case 2.1) and the heart stars it (Use Case 2.5),
+        // on both the Home page's carousel and the recommendation page.
+        Consumer<QuestSummary> openQuest = dashboardEnabled
+                ? quest -> homeAcceptQuestController.execute(quest.getId())
+                : quest -> JOptionPane.showMessageDialog(pages,
+                        "Starting \"" + quest.getName() + "\" needs the dashboard use cases.",
+                        "Start quest", JOptionPane.INFORMATION_MESSAGE);
+        BiConsumer<QuestSummary, Boolean> starQuest = dashboardEnabled
+                ? (quest, starred) -> starQuestController.execute(quest.getId(), starred)
+                : (quest, starred) -> { };
         pages.add(new RecommendationView(recommendViewModel, showHome, showQuestionnaire,
                 openQuest, starQuest), RecommendViewModel.RECOMMENDATION_VIEW);
 
@@ -401,6 +506,38 @@ public class AppBuilder {
         page.add(content, JLayeredPane.DEFAULT_LAYER);
         page.add(backButton, JLayeredPane.PALETTE_LAYER);
         return page;
+    }
+
+    /**
+     * Fills the Home page's current quests with the user's real quests, with working Complete and
+     * Cancel buttons, and reports "Start Quest" results. The list reloads every time Home is shown,
+     * so quests started on the map show up straight away.
+     */
+    private void connectDashboard(JComponent home, HomePageView homePage, JPanel pages, CardLayout layout) {
+        HomeCurrentQuestsBinder currentQuests = new HomeCurrentQuestsBinder(homePage, dashboardViewModel,
+                viewDashboardController, completeQuestController, cancelQuestController);
+        if (journalEnabled) {
+            // After completing a quest, "Yes" to journaling opens the Journal tab.
+            currentQuests.setOpenJournalAction(questId -> layout.show(pages, Tab.JOURNAL.name()));
+        }
+        homeAcceptQuestViewModel.addPropertyChangeListener(event -> {
+            boolean failed = homeAcceptQuestViewModel.isError();
+            JOptionPane.showMessageDialog(pages, homeAcceptQuestViewModel.getMessage(),
+                    failed ? "Couldn't start quest" : "Quest started",
+                    failed ? JOptionPane.WARNING_MESSAGE : JOptionPane.INFORMATION_MESSAGE);
+            currentQuests.refresh();
+        });
+        refreshWhenShown(home, currentQuests::refresh);
+        currentQuests.refresh();
+    }
+
+    /** Runs refresh every time the page appears on screen, e.g. when its tab is opened. */
+    private static void refreshWhenShown(JComponent page, Runnable refresh) {
+        page.addHierarchyListener(event -> {
+            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && page.isShowing()) {
+                refresh.run();
+            }
+        });
     }
 
     private static JComponent unavailablePage(String feature, Runnable showHome) {
