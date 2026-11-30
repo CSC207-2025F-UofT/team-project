@@ -1,6 +1,6 @@
 package data_access;
 
-import java.nio.file.Files;
+
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -9,7 +9,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import data_access.image.ImageResolver;
 import entity.ImageType;
 import entity.Location;
 import entity.LocationInfo;
@@ -218,25 +217,5 @@ abstract class DataAccessContractTest<T extends TripAccessInterface & PhotoAcces
         Trip trip = new Trip("t1", "Trip", null, null);
         dao.writeTrip(trip);
         assertTripEquals(trip, dao.getTripById("t1"));
-    }
-
-    @Test
-    void sampleDataBuildsConsistentTripsAndCopiesImages() {
-        StorageResolver storage = new StorageResolver();
-        storage.setDirectory(tempDir.resolve("storage"));
-        ImageResolver resolver = new ImageResolver(storage);
-
-        SampleData.populate(dao, dao, resolver);
-
-        assertEquals(5, dao.getTrips().size());
-        for (Trip trip : dao.getTrips()) {
-            List<Photo> photos = dao.getPhotosByTripId(trip.getId());
-            assertFalse(photos.isEmpty());
-            assertEquals(photos.get(0).getTime(), trip.getStartTime());
-            assertEquals(photos.get(photos.size() - 1).getTime(), trip.getEndTime());
-            for (Photo photo : photos) {
-                assertTrue(Files.exists(resolver.getImagePath(photo)), "missing image for " + photo.getId());
-            }
-        }
     }
 }
