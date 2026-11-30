@@ -16,6 +16,14 @@ public interface AlgorithmDataAccessInterface {
      *
      * @return a list of {@link ClothingItem} objects in the closet
      */
-    List<ClothingItem> getClosetItems();
+    List<ClothingItem> getAllItems();
+
+    /**
+     * Retrieves a single clothing item by its identifier.
+     *
+     * @param id unique identifier of the clothing item
+     * @return the matching {@link ClothingItem}, or {@code null} if not found
+     */
+    ClothingItem getItemById(String id);
 
     }
