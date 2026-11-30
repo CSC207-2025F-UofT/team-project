@@ -10,33 +10,43 @@ hide empty members
 top to bottom direction
 legend top left
   White = current Java implementation (relevant members shown)
-  <back:#FFF0CD> Gold </back> = proposed class or deletion-related members
   + public    - private    ~ package-private    {readOnly} final field
 endlegend
 
-package "view" {
-  class TaskListView <<proposed delete support>> #FFF0CD {
-    -deleteTaskController: DeleteTaskController
-    -deleteTaskViewModel: DeleteTaskViewModel
-    -deleteButton: JButton
-    -onDelete(): void
-    -showDeleteResult(): void
+package "app" {
+  class AppBuilder {
+    +build(): JFrame
   }
 }
 
-package "interface_adapter.delete_task (proposed)" {
-  class DeleteTaskController #FFF0CD {
+package "view" {
+  class TaskListView {
+    +TaskListView(currentUserId: int, tasks: List<EditTaskOutputData>,\n    controller: EditTaskController, viewModel: EditTaskViewModel,\n    deleteTaskView: DeleteTaskView)
+    {static} -removeDeletedRow(model: DefaultListModel, deleted: DeleteTaskOutputData): void
+  }
+  class DeleteTaskView {
+    -controller: DeleteTaskController {readOnly}
+    -viewModel: DeleteTaskViewModel {readOnly}
+    +DeleteTaskView(controller: DeleteTaskController, viewModel: DeleteTaskViewModel)
+    +confirmAndDelete(parent: Component, currentUserId: int,\n    selectedTaskId: int, title: String, onDeleted: Consumer<DeleteTaskOutputData>): void
+    ~confirmDeletion(parent: Component, title: String): boolean
+    ~showResultMessage(parent: Component, message: String, successful: boolean): void
+  }
+}
+
+package "interface_adapter.delete_task" {
+  class DeleteTaskController {
     -inputBoundary: DeleteTaskInputBoundary {readOnly}
     +DeleteTaskController(\n    inputBoundary: DeleteTaskInputBoundary)
     +delete(uniqueTaskId: int, uniqueUserId: int): void
   }
-  class DeleteTaskPresenter #FFF0CD {
+  class DeleteTaskPresenter {
     -viewModel: DeleteTaskViewModel {readOnly}
     +DeleteTaskPresenter(\n    viewModel: DeleteTaskViewModel)
     +prepareSuccessView(outputData: DeleteTaskOutputData): void
     +prepareFailView(message: String): void
   }
-  class DeleteTaskViewModel #FFF0CD {
+  class DeleteTaskViewModel {
     -changes: PropertyChangeSupport {readOnly}
     -deletedTask: DeleteTaskOutputData
     -message: String
@@ -82,7 +92,7 @@ package "use_case.delete_task" {
 }
 
 package "data_access" {
-  class InMemoryTaskDataAccess <<proposed delete operation>> #FFF0CD {
+  class InMemoryTaskDataAccess {
     -tasksByUser: Map<Integer,\n    Map<Integer, StudentTask>> {readOnly}
     +InMemoryTaskDataAccess(initialTasks: List<StudentTask>)
     +delete(uniqueUserId: int, uniqueTaskId: int): boolean
@@ -101,8 +111,12 @@ package "entity" {
   }
 }
 
-TaskListView -down-> DeleteTaskController
-TaskListView -down-> DeleteTaskViewModel
+AppBuilder ..> TaskListView : registers
+AppBuilder ..> DeleteTaskView : assembles
+AppBuilder ..> InMemoryTaskDataAccess : shares with Edit Task
+TaskListView -down-> DeleteTaskView : reuses
+DeleteTaskView -down-> DeleteTaskController
+DeleteTaskView -down-> DeleteTaskViewModel
 DeleteTaskController -down-> DeleteTaskInputBoundary
 DeleteTaskController ..> DeleteTaskInputData : creates
 DeleteTaskInteractor .up.|> DeleteTaskInputBoundary
@@ -118,4 +132,7 @@ InMemoryTaskDataAccess .up.|> DeleteTaskUserDataAccessInterface
 InMemoryTaskDataAccess -down-> "*" StudentTask : stores
 StudentTask --|> Task
 
+note right of InMemoryTaskDataAccess
+  Temporary store. Replace with the shared persistent task DAO.
+end note
 @enduml

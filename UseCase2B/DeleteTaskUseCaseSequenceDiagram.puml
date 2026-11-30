@@ -6,6 +6,7 @@ skinparam sequenceMessageAlign center
 
 actor Student as User
 boundary "Main task list\n(TaskListView)" as View
+boundary "DeleteTaskView" as Dialog
 control "DeleteTaskController" as Controller
 control "DeleteTaskInteractor" as Delete
 participant "Task DAO" as DAO
@@ -15,11 +16,13 @@ participant "DeleteTaskViewModel" as VM
 == Select a task ==
 User -> View : Select one of my tasks
 User -> View : Click Delete Task
-View --> User : Show confirmation for the selected task
+View -> Dialog : confirmAndDelete(parent, userId, taskId, title, callback)
+Dialog --> User : Show confirmation for the selected task
 
 alt Confirm deletion
-  User -> View : Confirm
-  View -> Controller : delete(taskId, signedInUserId)
+  User -> Dialog : Confirm
+  Dialog -> VM : addListener(listener)
+  Dialog -> Controller : delete(taskId, signedInUserId)
   Controller -> Controller : Create DeleteTaskInputData(taskId, userId)
   Controller -> Delete : execute(inputData) via DeleteTaskInputBoundary
   Delete -> DAO : delete(userId, taskId)
@@ -34,17 +37,19 @@ alt Confirm deletion
     Delete -> Delete : Create DeleteTaskOutputData(taskId, userId)
     Delete -> Presenter : prepareSuccessView(outputData)
     Presenter -> VM : publish(deletedTask, "Task deleted.")
-    VM -> View : Notify deleteResult
-    View -> View : Refresh task lists from updated data
-    View --> User : Show updated lists and success dialog
+    VM -> Dialog : Notify deleteResult
+    Dialog -> View : onDeleted(deletedTask)
+    View -> View : Remove matching row / refresh task lists
+    Dialog --> User : Show success dialog
   else deleted == false
     Delete -> Presenter : prepareFailView("Task could not be deleted.")
     Presenter -> VM : publish(null, error message)
-    VM -> View : Notify deleteResult
-    View --> User : Show error dialog; retain task list
+    VM -> Dialog : Notify deleteResult
+    Dialog --> User : Show error dialog; retain task list
   end
+  Dialog -> VM : removeListener(listener)
 else Cancel or close confirmation
-  User -> View : Cancel
-  View --> User : Close confirmation; keep task unchanged
+  User -> Dialog : Cancel
+  Dialog --> User : Close confirmation; keep task unchanged
 end
 @enduml

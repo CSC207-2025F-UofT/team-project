@@ -1,6 +1,7 @@
 package data_access;
 
 import entity.StudentTask;
+import use_case.delete_task.DeleteTaskUserDataAccessInterface;
 import use_case.edit_task.EditTaskUserDataAccessInterface;
 
 import java.util.HashMap;
@@ -8,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-public class InMemoryTaskDataAccess implements EditTaskUserDataAccessInterface{
+public class InMemoryTaskDataAccess implements EditTaskUserDataAccessInterface, DeleteTaskUserDataAccessInterface {
     private final Map<Integer, Map<Integer, StudentTask>> tasksByUser = new HashMap<>();
 
     public InMemoryTaskDataAccess(List<StudentTask> initialTasks) {
@@ -51,5 +52,12 @@ public class InMemoryTaskDataAccess implements EditTaskUserDataAccessInterface{
 
         userTasks.put(taskId, updatedTask);
         return true;
+    }
+
+    /** Removes only the task belonging to the specified user. No IDs are recycled. */
+    @Override
+    public boolean delete(int userId, int taskId) {
+        Map<Integer, StudentTask> userTasks = tasksByUser.get(userId);
+        return userTasks != null && userTasks.remove(taskId) != null;
     }
 }

@@ -3,12 +3,17 @@ package app;
 import data_access.InMemoryTaskDataAccess;
 import entity.StudentTask;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.delete_task.DeleteTaskController;
+import interface_adapter.delete_task.DeleteTaskPresenter;
+import interface_adapter.delete_task.DeleteTaskViewModel;
 import interface_adapter.edit_task.EditTaskController;
 import interface_adapter.edit_task.EditTaskPresenter;
 import interface_adapter.edit_task.EditTaskViewModel;
 import interface_adapter.welcome.WelcomeViewModel;
+import use_case.delete_task.DeleteTaskInteractor;
 import use_case.edit_task.EditTaskInteractor;
 import use_case.edit_task.EditTaskOutputData;
+import view.DeleteTaskView;
 import view.TaskListView;
 import view.ViewManager;
 import view.WelcomeView;
@@ -56,6 +61,14 @@ public class AppBuilder {
         EditTaskInteractor editTaskInteractor = new EditTaskInteractor(dao, editTaskPresenter);
         EditTaskController editTaskController = new EditTaskController(editTaskInteractor);
 
+        // Keep this chain when the real main view replaces the temporary task list.
+        // Edit and Delete must both use the same task DAO.
+        DeleteTaskViewModel deleteTaskViewModel = new DeleteTaskViewModel();
+        DeleteTaskPresenter deleteTaskPresenter = new DeleteTaskPresenter(deleteTaskViewModel);
+        DeleteTaskInteractor deleteTaskInteractor = new DeleteTaskInteractor(dao, deleteTaskPresenter);
+        DeleteTaskController deleteTaskController = new DeleteTaskController(deleteTaskInteractor);
+        DeleteTaskView deleteTaskView = new DeleteTaskView(deleteTaskController, deleteTaskViewModel);
+
         // TODO: After sign-in, use the authenticated user's ID to load their tasks from
         //  the shared DAO. Populate the task list with those results and remove the sample data.
         List<EditTaskOutputData> rows = samples.stream().map(task -> new EditTaskOutputData(
@@ -66,7 +79,7 @@ public class AppBuilder {
         // TODO: Register the main view in cardPanel under its own view name and navigate
         //  there after sign-in. Then remove the sample button, this TaskListView registration,
         //  and the SAMPLE_TASKS constant.
-        cardPanel.add(new TaskListView(sampleUserId, rows, editTaskController, editTaskViewModel), SAMPLE_TASKS);
+        cardPanel.add(new TaskListView(sampleUserId, rows, editTaskController, editTaskViewModel, deleteTaskView), SAMPLE_TASKS);
     }
 
     private void show(String name) {
