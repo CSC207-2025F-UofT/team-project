@@ -9,34 +9,36 @@ participant "GalleryView" as View
 participant "BrowsePetsController" as Controller
 participant "FilterSpec\n(one per filter)" as Spec
 participant "BrowsePetsInteractor\n<<BrowsePetsInputBoundary>>" as Interactor
-participant "PetCatalog\n<<BrowsePetsDataAccessInterface>>" as DAO
+participant "FilePetDataAccessObject\n<<BrowsePetsDataAccessInterface>>" as DAO
 participant "BrowsePetsPresenter\n<<BrowsePetsOutputBoundary>>" as Presenter
 participant "GalleryViewModel" as VM
 
-Visitor -> View : chooses filters\n(age, breed, colour, sex, temperament, health...)
-View -> Controller : browse(choices)
-loop for each registered FilterSpec
-  Controller -> Spec : toFilters(chosen options)
-  Spec --> Controller : List<PetFilter>
+Visitor -> View : opens the gallery and\nchooses filters
+View -> Controller : browse(choices : Map<filter id, chosen values>)
+loop for each FilterSpec
+  Controller -> Spec : toFilters(chosen values)
+  Spec --> Controller : PetFilters
 end
 Controller -> Interactor : execute(new BrowsePetsInputData(filters))
 
 Interactor -> DAO : getAvailablePets()
 DAO --> Interactor : AVAILABLE pets
-Interactor -> Interactor : keep pets that match every filter,\nturn each into a PetSummary
-Interactor -> Presenter : presentPets(new BrowsePetsOutputData(\nsummaries, availableCount))
+Interactor -> Interactor : keep pets that match every filter,\nmap each to a PetSummary
+Interactor -> Presenter : presentPets(new BrowsePetsOutputData(summaries, availableCount))
 
-loop for each summary
-  Presenter -> Presenter : new PetCardData(...)
+loop for each PetSummary
+  Presenter -> Presenter : new PetCardData(name,\n"Cat, Tabby, 2 years old, Female", status, photoPath)
 end
-Presenter -> VM : setState(state with cards and empty message)\nnotifyStateChanged()
+Presenter -> VM : setState(cards, emptyMessage)
+Presenter -> VM : notifyStateChanged()
 VM -> View : stateChanged()
+View -> View : show the pet cards
 View --> Visitor : cards of the matching pets
 
 note over Interactor, VM
-  No pet available, or none matches the filters:
-  the cards are empty and the gallery shows the
-  empty message, so the visitor can clear the filters.
+  If no cat matches, the empty message says so
+  (or says no cat is available at all) and the
+  visitor can clear the filters.
 end note
 
 @enduml

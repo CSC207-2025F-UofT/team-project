@@ -78,4 +78,14 @@ class BrowsePetsPresenterTest {
 
         assertEquals("", viewModel.getState().getEmptyMessage());
     }
+
+    @Test
+    void cardTextIncludesTheSexWhenKnown() {
+        final GalleryViewModel viewModel = new GalleryViewModel();
+        final PetSummary known = new PetSummary("1", "Miso", "CAT", "Tabby", 2, "AVAILABLE", "", "FEMALE");
+
+        new BrowsePetsPresenter(viewModel).presentPets(new BrowsePetsOutputData(List.of(known), 1));
+
+        assertEquals("Cat, Tabby, 2 years old, Female", viewModel.getState().getCards().get(0).getSummary());
+    }
 }

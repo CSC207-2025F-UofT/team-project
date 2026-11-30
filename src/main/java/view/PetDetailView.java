@@ -17,6 +17,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
 import interface_adapter.SwitchViewController;
+import interface_adapter.list_marked_pets.MarkedViewModel;
 import interface_adapter.view_pet_details.PetDetailState;
 import interface_adapter.view_pet_details.PetDetailViewModel;
 import interface_adapter.view_pet_details.PetDetailViewModelListener;
@@ -43,7 +44,10 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
             return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
         }
     };
+    private final MarkButton markButton = new MarkButton("this cat");
     private BiConsumer<String, String> applyHandler;
+    private Consumer<String> markHandler;
+    private MarkedViewModel markedViewModel;
     private Consumer<String> petShownHandler;
 
     /**
@@ -99,7 +103,17 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         applyButton.getAccessibleContext().setAccessibleName("Apply to adopt this cat");
         applyButton.addActionListener(event -> apply());
         applyButton.setVisible(false);
-        details.add(applyButton);
+        final JPanel actions = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+        actions.setOpaque(false);
+        markButton.setVisible(false);
+        markButton.addActionListener(event -> {
+            if (markHandler != null) {
+                markHandler.accept(viewModel.getState().getPetId());
+            }
+        });
+        actions.add(applyButton);
+        actions.add(markButton);
+        details.add(actions);
         for (java.awt.Component component : details.getComponents()) {
             ((javax.swing.JComponent) component).setAlignmentX(LEFT_ALIGNMENT);
         }
@@ -145,6 +159,37 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         this.petShownHandler = handler;
     }
 
+    /**
+     * Sets what happens when the Mark button is pressed. Until this is set the button stays hidden.
+     *
+     * @param handler receives the id of the cat now shown
+     */
+    public void setMarkHandler(Consumer<String> handler) {
+        this.markHandler = handler;
+        showApplyButtonIfPossible();
+    }
+
+    /**
+     * Sets the model that says which cats are marked, so the Mark button shows the right text.
+     *
+     * @param model the marked cats model
+     */
+    public void setMarkedViewModel(MarkedViewModel model) {
+        this.markedViewModel = model;
+        model.addListener(this::refreshMarkButton);
+    }
+
+    private void refreshMarkButton() {
+        final PetDetailState state = viewModel.getState();
+        final boolean marked = markedViewModel != null && markedViewModel.getState().getMarkedIds()
+                .contains(state.getPetId());
+        markButton.showMarked(marked);
+        if (!state.getName().isEmpty()) {
+            markButton.getAccessibleContext().setAccessibleName(
+                    (marked ? "Remove mark from " : "Mark ") + state.getName());
+        }
+    }
+
     private void apply() {
         final PetDetailState state = viewModel.getState();
         if (applyHandler != null && state.getErrorMessage().isEmpty()) {
@@ -155,6 +200,8 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
     private void showApplyButtonIfPossible() {
         final PetDetailState state = viewModel.getState();
         applyButton.setVisible(applyHandler != null && !state.getPetId().isEmpty()
+                && state.getErrorMessage().isEmpty());
+        markButton.setVisible(markHandler != null && !state.getPetId().isEmpty()
                 && state.getErrorMessage().isEmpty());
     }
 
@@ -177,6 +224,7 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         linesPanel.revalidate();
         linesPanel.repaint();
         showApplyButtonIfPossible();
+        refreshMarkButton();
         applyButton.getAccessibleContext().setAccessibleName("Apply to adopt " + state.getName());
         compatibilityHolder.setVisible(state.getErrorMessage().isEmpty());
         if (petShownHandler != null && !state.getPetId().isEmpty() && state.getErrorMessage().isEmpty()) {

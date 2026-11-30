@@ -11,6 +11,7 @@ public class PetSummary {
     private final int ageYears;
     private final String status;
     private final String photoPath;
+    private final String sex;
 
     /**
      * Creates the summary.
@@ -25,6 +26,23 @@ public class PetSummary {
      */
     public PetSummary(String petId, String name, String species, String breed, int ageYears, String status,
                       String photoPath) {
+        this(petId, name, species, breed, ageYears, status, photoPath, "UNKNOWN");
+    }
+
+    /**
+     * Creates the summary with the cat's sex.
+     *
+     * @param petId the cat's id
+     * @param name the cat's name
+     * @param species the kind of animal, as a name such as "CAT"
+     * @param breed the breed
+     * @param ageYears the age in whole years
+     * @param status the adoption status, as a name such as "AVAILABLE"
+     * @param photoPath where the photo is, empty if none
+     * @param sex the sex, as a name such as "FEMALE"
+     */
+    public PetSummary(String petId, String name, String species, String breed, int ageYears, String status,
+                      String photoPath, String sex) {
         this.petId = petId;
         this.name = name;
         this.species = species;
@@ -32,6 +50,7 @@ public class PetSummary {
         this.ageYears = ageYears;
         this.status = status;
         this.photoPath = photoPath;
+        this.sex = sex;
     }
 
     /**
@@ -95,5 +114,14 @@ public class PetSummary {
      */
     public String getPhotoPath() {
         return photoPath;
+    }
+
+    /**
+     * Returns the cat's sex.
+     *
+     * @return the sex name, "UNKNOWN" if the shelter does not know
+     */
+    public String getSex() {
+        return sex;
     }
 }

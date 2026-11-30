@@ -1,10 +1,10 @@
 @startuml uc3-browse-pets
+!pragma layout smetana
 title UC3 Browse and Filter Pets: Clean Architecture classes
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
-skinparam linetype ortho
-skinparam nodesep 40
+skinparam nodesep 30
 skinparam ranksep 50
 hide empty members
 
@@ -14,13 +14,15 @@ package "Interface Adapters" as IA #DDEBFF {
   }
   interface FilterSpec {
     + getId() : String
+    + getLabel() : String
+    + getControl() : Control
     + getOptions() : List<FilterOption>
-    + toFilters(chosen) : List<PetFilter>
+    + toFilters(chosen : List<String>) : List<PetFilter>
   }
+  class "AgeFilterSpec, BreedFilterSpec,\nSexFilterSpec, ColorFilterSpec,\nHairLengthFilterSpec,\nTemperamentFilterSpec,\nHealthFilterSpec" as Specs
   class FilterSpecs {
-    + {static} loadRegistered() : List<FilterSpec>
+    + loadRegistered() : List<FilterSpec>
   }
-  class "AgeFilterSpec, BreedFilterSpec,\nColorFilterSpec, HairLengthFilterSpec,\nSexFilterSpec, TemperamentFilterSpec,\nHealthFilterSpec" as Specs
   class BrowsePetsPresenter {
     + presentPets(outputData) : void
   }
@@ -33,28 +35,22 @@ package "Interface Adapters" as IA #DDEBFF {
     emptyMessage : String
   }
   class PetCardData {
-    petId, name, summary,
-    status, photoPath
+    petId, name, summary, status, photoPath
   }
 }
 
 package "Application Business Rules" as ABR #FDE2E2 {
+  interface BrowsePetsInputBoundary
+  interface BrowsePetsOutputBoundary
   class BrowsePetsInputData {
     filters : List<PetFilter>
-  }
-  interface BrowsePetsInputBoundary {
-    + execute(inputData) : void
-  }
-  interface BrowsePetsOutputBoundary {
-    + presentPets(outputData) : void
   }
   class BrowsePetsOutputData {
     pets : List<PetSummary>
     availableCount : int
   }
   class PetSummary {
-    petId, name, breed,
-    ageYears, status, photoPath
+    petId, name, species, breed,\nageYears, status, photoPath, sex
   }
   class BrowsePetsInteractor {
     + execute(inputData) : void
@@ -62,7 +58,7 @@ package "Application Business Rules" as ABR #FDE2E2 {
   interface PetFilter {
     + matches(pet : Pet) : boolean
   }
-  class "AgeRangeFilter, BreedFilter, ColorFilter,\nHairLengthFilter, SexFilter, TemperamentFilter,\nHealthNeedsFilter, VaccinatedFilter,\nSpayedNeuteredFilter" as Filters
+  class "AgeRangeFilter, BreedFilter, SexFilter,\nColorFilter, HairLengthFilter,\nTemperamentFilter, HealthNeedsFilter,\nVaccinatedFilter, SpayedNeuteredFilter" as Filters
   interface BrowsePetsDataAccessInterface {
     + getAvailablePets() : List<Pet>
   }
@@ -70,59 +66,49 @@ package "Application Business Rules" as ABR #FDE2E2 {
 
 package "Enterprise Business Rules" as EBR #FFF4D6 {
   class Pet
-  enum Temperament
-  enum PetSex
 }
 
-package "Frameworks & Drivers: View" as FDV #E2F4E2 {
-  class GalleryView
-}
-
-package "Frameworks & Drivers: Data Access" as FDD #E2F4E2 {
-  class PetCatalog
+package "Frameworks & Drivers" as FD #E2F4E2 {
+  class GalleryView {
+    + loadAll() : void
+  }
   class FilePetDataAccessObject
 }
 
-IA -[hidden]right- ABR
-ABR -[hidden]right- EBR
-IA -[hidden]down- FDV
-ABR -[hidden]down- FDD
+GalleryView --> BrowsePetsController : calls
+GalleryView ..> FilterSpec : builds one control\nfor each spec
+GalleryView --> GalleryViewModel : listens
+FilterSpecs ..> FilterSpec : ServiceLoader\n(META-INF/services)
+Specs ..|> FilterSpec
+BrowsePetsController --> FilterSpec : toFilters(...)
+BrowsePetsController --> BrowsePetsInputBoundary
+BrowsePetsController ..> BrowsePetsInputData : creates
 
-BrowsePetsController --> "1..*" FilterSpec : asks each spec\nfor its filters
-Specs -up-|> FilterSpec
-FilterSpecs ..> FilterSpec : loads (ServiceLoader)
+BrowsePetsInteractor ..|> BrowsePetsInputBoundary
+BrowsePetsInteractor --> BrowsePetsOutputBoundary
+BrowsePetsInteractor --> BrowsePetsDataAccessInterface
+BrowsePetsInteractor --> PetFilter : applies every filter
+BrowsePetsInteractor ..> PetSummary : maps each Pet to
+BrowsePetsInteractor ..> BrowsePetsOutputData : creates
+BrowsePetsOutputData --> "0..*" PetSummary
+Filters ..|> PetFilter
+PetFilter ..> Pet
+
+BrowsePetsPresenter ..|> BrowsePetsOutputBoundary
+BrowsePetsPresenter ..> BrowsePetsOutputData : reads
 BrowsePetsPresenter --> GalleryViewModel : updates
 GalleryViewModel --> GalleryState
 GalleryState --> "0..*" PetCardData
 
-BrowsePetsController ..> BrowsePetsInputData : creates
-BrowsePetsController --> BrowsePetsInputBoundary
-BrowsePetsPresenter -|> BrowsePetsOutputBoundary
-BrowsePetsPresenter ..> BrowsePetsOutputData : reads
+FilePetDataAccessObject ..|> BrowsePetsDataAccessInterface
+FilePetDataAccessObject ..> Pet : saves / loads
 
-BrowsePetsInteractor -|> BrowsePetsInputBoundary
-BrowsePetsInteractor --> BrowsePetsOutputBoundary
-BrowsePetsInteractor ..> BrowsePetsOutputData : creates
-BrowsePetsOutputData --> "0..*" PetSummary
-BrowsePetsInteractor --> BrowsePetsDataAccessInterface
-BrowsePetsInputData --> "0..*" PetFilter
-Filters -up-|> PetFilter
-PetFilter ..> Pet
-Pet --> Temperament
-Pet --> PetSex
-
-GalleryView --> BrowsePetsController : calls
-GalleryView ..> GalleryViewModel : listens
-GalleryView ..> FilterSpecs : builds the filter bar
-
-PetCatalog -up-|> BrowsePetsDataAccessInterface
-PetCatalog --> FilePetDataAccessObject : reads pets
-
-FilterSpec -[#red,dashed]-> Temperament : TemperamentFilterSpec and\nSexFilterOption use entity enums
-
-note bottom of PetCatalog
-  A new filter is one FilterSpec plus one PetFilter,
-  registered for ServiceLoader. No existing class changes.
+note bottom of FilterSpec
+  A new filter is a new FilterSpec and PetFilter
+  plus one line in META-INF/services. The
+  controller and GalleryView do not change.
+  Only plain data (PetSummary) crosses
+  the output boundary, not Pet.
 end note
 
 @enduml
