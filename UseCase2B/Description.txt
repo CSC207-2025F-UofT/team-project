@@ -1,0 +1,15 @@
+Scenario WalkThrough: The user deletes an existing task.
+
+- A signed-in student selects "CSC207 Assignment" in their task list and clicks Delete Task.
+- The view shows a confirmation dialog for the selected task. If the student cancels or closes the
+  dialog, the confirmation closes and the saved task remains unchanged.
+- If the student confirms, the controller creates DeleteTaskInputData with the selected task ID
+  and the signed-in user's ID and calls the interactor through the input boundary.
+- The interactor asks the DAO to delete the task matching both IDs. The DAO reports whether deletion
+  succeeded. The final persistent implementation must save the deletion before reporting success.
+- On success, the interactor sends DeleteTaskOutputData to the presenter. The presenter updates the
+  view model, the view refreshes the task lists, and the student sees a deletion confirmation.
+- If the task cannot be found or the DAO cannot delete it, the interactor sends an error through
+  the output boundary. The view displays the error message and keeps the existing task list.
+
+The task must remain deleted when the application restarts and when the Monitoring View is reopened.

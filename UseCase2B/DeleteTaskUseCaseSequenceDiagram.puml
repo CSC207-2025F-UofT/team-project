@@ -1,0 +1,50 @@
+@startuml
+title Story 2B — Delete an existing task
+hide footbox
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor Student as User
+boundary "Main task list\n(TaskListView)" as View
+control "DeleteTaskController" as Controller
+control "DeleteTaskInteractor" as Delete
+participant "Task DAO" as DAO
+control "DeleteTaskPresenter" as Presenter
+participant "DeleteTaskViewModel" as VM
+
+== Select a task ==
+User -> View : Select one of my tasks
+User -> View : Click Delete Task
+View --> User : Show confirmation for the selected task
+
+alt Confirm deletion
+  User -> View : Confirm
+  View -> Controller : delete(taskId, signedInUserId)
+  Controller -> Controller : Create DeleteTaskInputData(taskId, userId)
+  Controller -> Delete : execute(inputData) via DeleteTaskInputBoundary
+  Delete -> DAO : delete(userId, taskId)
+  note right of DAO
+    Locate the task using both IDs.
+    Persistent storage must reflect the
+    deletion before success is reported.
+  end note
+  DAO --> Delete : deleted (boolean)
+
+  alt deleted == true
+    Delete -> Delete : Create DeleteTaskOutputData(taskId, userId)
+    Delete -> Presenter : prepareSuccessView(outputData)
+    Presenter -> VM : publish(deletedTask, "Task deleted.")
+    VM -> View : Notify deleteResult
+    View -> View : Refresh task lists from updated data
+    View --> User : Show updated lists and success dialog
+  else deleted == false
+    Delete -> Presenter : prepareFailView("Task could not be deleted.")
+    Presenter -> VM : publish(null, error message)
+    VM -> View : Notify deleteResult
+    View --> User : Show error dialog; retain task list
+  end
+else Cancel or close confirmation
+  User -> View : Cancel
+  View --> User : Close confirmation; keep task unchanged
+end
+@enduml
