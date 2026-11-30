@@ -239,10 +239,11 @@ outlive a hand, such as `HandRecord`, stores card text and not the cards.
 The chance of winning is always computed from one player's point of view, as
 a method of `Player`. It takes the revealed community cards as its argument
 and treats every other card as unknown, so it cannot use the opponent's hole
-cards or cards that have not been dealt. UC5 uses the same method: the
-interactor builds a `Player` holding the hole cards the user entered, together
-with the community cards the user entered, and asks that player for its chance
-of winning. The computation is local and needs no network access.
+cards or cards that have not been dealt. UC5 uses the same calculation: the
+interactor turns the cards the user entered into `Card`s and passes them
+straight to `EquityCalculator.calculate`. It does not go through `Player`,
+because `HoleCards` and `Board` only accept cards that were dealt during a hand.
+The computation is local and needs no network access.
 
 The opponent is assumed to hold any two of the unknown cards with equal
 likelihood. How the chances are worked out depends on the betting round:

@@ -190,6 +190,10 @@ a bet or raise. The computer takes its turn automatically. At the end of a
 hand the table shows the result and the game appends the hand to
 `data/hand_history.json`. Choose **New Hand** to keep the same stacks or **New Match** after the match ends.
 
+Open the **Chance of winning** tab to pick your two hole cards and 0, 3, 4, or 5
+community cards, then choose **Calculate** to see your chances of winning,
+tying, and losing against one opponent holding any two unseen cards.
+
 ---
 
 ## Notes

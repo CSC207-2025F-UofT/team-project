@@ -1,0 +1,125 @@
+package app;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.awt.Component;
+import java.awt.Container;
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+import java.util.stream.Stream;
+
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.SwingUtilities;
+
+import org.junit.jupiter.api.Test;
+
+import view.EquityView;
+
+class EquityViewIntegrationTest {
+
+    @Test
+    void choosingCardsShowsTheirChancesAndMistakesAreExplained() throws Exception {
+        EquityView view = onEdt(AppBuilder::createEquityView);
+        // Nothing has been worked out yet: the cards and the three chances show a dash.
+        assertEquals(4L, (long) onEdt(() -> labelCount(view, "—")));
+
+        // Before the flop: a pair of aces, read from the table.
+        choose(view, "hole-1", "A♠");
+        choose(view, "hole-2", "A♥");
+        click(view, "Calculate");
+        await(() -> hasLabel(view, "84.9%") && hasLabel(view, "Before the flop"), "the chances before the flop");
+        assertTrue(onEdt(() -> hasLabel(view, "A♠ A♥  |  no community cards")));
+
+        // Two community cards are not a situation that can happen, and the old chances are taken away.
+        choose(view, "board-1", "K♦");
+        choose(view, "board-2", "7♣");
+        click(view, "Calculate");
+        await(() -> hasLabel(view, "Enter 0, 3, 4, or 5 community cards"), "the board size message");
+        assertFalse(onEdt(() -> hasLabel(view, "84.9%")));
+
+        // The same card twice is refused.
+        choose(view, "board-3", "A♠");
+        click(view, "Calculate");
+        await(() -> hasLabel(view, "A♠ was entered more than once"), "the duplicate card message");
+
+        // On the flop every outcome is counted.
+        choose(view, "board-3", "2♥");
+        click(view, "Calculate");
+        await(() -> hasLabel(view, "On the flop") && hasLabel(view, "Exact"), "the chances on the flop");
+        assertTrue(onEdt(() -> hasLabel(view, "A♠ A♥  |  K♦ 7♣ 2♥")));
+        assertFalse(onEdt(() -> hasLabel(view, "more than once")));
+
+        click(view, "Clear");
+        assertTrue(onEdt(() -> {
+            for (String slot : new String[] {"hole-1", "hole-2", "board-1", "board-2", "board-3"}) {
+                assertEquals("", combo(view, slot).getSelectedItem(), slot);
+            }
+            return !hasLabel(view, "On the flop") && !hasLabel(view, "%");
+        }));
+    }
+
+    private static void choose(EquityView view, String slot, String card) throws Exception {
+        onEdt(() -> {
+            combo(view, slot).setSelectedItem(card);
+            return null;
+        });
+    }
+
+    private static void click(EquityView view, String label) throws Exception {
+        await(() -> button(view, label).isEnabled(), label + " enabled");
+        onEdt(() -> {
+            button(view, label).doClick(0);
+            return null;
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static JComboBox<String> combo(EquityView view, String name) {
+        return contents(view).filter(JComboBox.class::isInstance)
+                .filter(component -> name.equals(component.getName()))
+                .map(component -> (JComboBox<String>) component)
+                .findFirst().orElseThrow();
+    }
+
+    private static JButton button(EquityView view, String label) {
+        return contents(view).filter(JButton.class::isInstance).map(JButton.class::cast)
+                .filter(button -> label.equals(button.getText())).findFirst().orElseThrow();
+    }
+
+    private static boolean hasLabel(EquityView view, String text) {
+        return labelCount(view, text) > 0;
+    }
+
+    private static long labelCount(EquityView view, String text) {
+        return contents(view).filter(JLabel.class::isInstance).map(JLabel.class::cast)
+                .filter(label -> label.getText() != null && label.getText().contains(text)).count();
+    }
+
+    private static Stream<Component> contents(Component root) {
+        if (root instanceof Container) {
+            return Stream.concat(Stream.of(root), Stream.of(((Container) root).getComponents())
+                    .flatMap(EquityViewIntegrationTest::contents));
+        }
+        return Stream.of(root);
+    }
+
+    private static void await(BooleanSupplier condition, String description) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+        while (!onEdt(condition::getAsBoolean)) {
+            assertTrue(System.nanoTime() < deadline, description);
+            Thread.sleep(20);
+        }
+    }
+
+    private static <T> T onEdt(Callable<T> task) throws Exception {
+        FutureTask<T> result = new FutureTask<>(task);
+        SwingUtilities.invokeAndWait(result);
+        return result.get();
+    }
+}
