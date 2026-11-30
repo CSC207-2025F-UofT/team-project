@@ -39,4 +39,11 @@ public class SetRiskProfileController {
   public void loadSettings() {
     interactor.loadSettings();
   }
+
+  /**
+   * Loads the tickers in the user's watchlist for the user to choose from.
+   */
+  public void loadWatchlist() {
+    interactor.loadWatchlist();
+  }
 }

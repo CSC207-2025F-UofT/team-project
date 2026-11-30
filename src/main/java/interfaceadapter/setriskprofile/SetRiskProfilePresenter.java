@@ -126,6 +126,24 @@ public class SetRiskProfilePresenter implements SetRiskProfileOutputBoundary {
     viewModel.firePropertyChange(SetRiskProfileViewModel.SETTINGS_PROPERTY);
   }
 
+  @Override
+  public void prepareWatchlistView(List<String> tickers) {
+    showWatchlist(tickers, null);
+  }
+
+  @Override
+  public void prepareWatchlistFailView(String errorMessage) {
+    showWatchlist(List.of(), errorMessage);
+  }
+
+  private void showWatchlist(List<String> tickers, String errorMessage) {
+    SetRiskProfileState state = viewModel.getState();
+    state.setWatchlistTickers(tickers);
+    state.setWatchlistErrorMessage(errorMessage);
+    viewModel.setState(state);
+    viewModel.firePropertyChange(SetRiskProfileViewModel.WATCHLIST_PROPERTY);
+  }
+
   private static String formatPercent(double percent) {
     if (percent == Math.rint(percent)) {
       return String.valueOf((long) percent);

@@ -11,6 +11,7 @@ import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONException;
 import usecase.addtowatchlist.AddToWatchlistWatchlistDataAccessInterface;
+import usecase.setriskprofile.SetRiskProfileWatchlistDataAccessInterface;
 import usecase.viewstockinfo.ViewStockInfoWatchlistDataAccessInterface;
 
 /**
@@ -18,7 +19,7 @@ import usecase.viewstockinfo.ViewStockInfoWatchlistDataAccessInterface;
  * persist the data.
  */
 public class FileWatchlistDataAccessObject implements ViewStockInfoWatchlistDataAccessInterface,
-        AddToWatchlistWatchlistDataAccessInterface {
+        AddToWatchlistWatchlistDataAccessInterface, SetRiskProfileWatchlistDataAccessInterface {
   private final Path watchlistFile;
 
   /**

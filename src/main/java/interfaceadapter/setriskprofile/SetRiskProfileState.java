@@ -7,6 +7,9 @@ import java.util.List;
  * The state shown by the Set Risk Profile view. All values are already formatted for display.
  */
 public class SetRiskProfileState {
+  private List<String> watchlistTickers = new ArrayList<>();
+  private String watchlistErrorMessage;
+
   private List<PresetOption> presets = new ArrayList<>();
   private int selectedPresetIndex = -1;
   private double targetGainPercent;
@@ -23,6 +26,32 @@ public class SetRiskProfileState {
   private boolean targetReached;
 
   private String errorMessage;
+
+  /**
+   * Returns the tickers the user can choose from, which are the stocks in their watchlist.
+   *
+   * @return The watchlist tickers, in watchlist order
+   */
+  public List<String> getWatchlistTickers() {
+    return watchlistTickers;
+  }
+
+  public void setWatchlistTickers(List<String> watchlistTickers) {
+    this.watchlistTickers = List.copyOf(watchlistTickers);
+  }
+
+  /**
+   * Returns why the watchlist could not be loaded, or null if it was loaded successfully.
+   *
+   * @return The watchlist error message
+   */
+  public String getWatchlistErrorMessage() {
+    return watchlistErrorMessage;
+  }
+
+  public void setWatchlistErrorMessage(String watchlistErrorMessage) {
+    this.watchlistErrorMessage = watchlistErrorMessage;
+  }
 
   public List<PresetOption> getPresets() {
     return presets;

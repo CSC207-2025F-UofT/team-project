@@ -4,12 +4,12 @@ import dataaccess.ApiStockDataAccessObject;
 import dataaccess.CachedStockHistoryDataAccessObject;
 import dataaccess.FileRiskProfileSettingsDataAccessObject;
 import dataaccess.FileWatchlistDataAccessObject;
-import interfaceadapter.pricechange.PriceChangeController;
-import interfaceadapter.pricechange.PriceChangePresenter;
-import interfaceadapter.pricechange.PriceChangeViewModel;
 import interfaceadapter.addtowatchlist.AddToWatchlistController;
 import interfaceadapter.addtowatchlist.AddToWatchlistPresenter;
 import interfaceadapter.addtowatchlist.AddToWatchlistViewModel;
+import interfaceadapter.pricechange.PriceChangeController;
+import interfaceadapter.pricechange.PriceChangePresenter;
+import interfaceadapter.pricechange.PriceChangeViewModel;
 import interfaceadapter.setriskprofile.SetRiskProfileController;
 import interfaceadapter.setriskprofile.SetRiskProfilePresenter;
 import interfaceadapter.setriskprofile.SetRiskProfileViewModel;
@@ -21,18 +21,18 @@ import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
-import usecase.pricechange.PriceChangeInputBoundary;
-import usecase.pricechange.PriceChangeInteractor;
 import usecase.addtowatchlist.AddToWatchlistInputBoundary;
 import usecase.addtowatchlist.AddToWatchlistInteractor;
+import usecase.pricechange.PriceChangeInputBoundary;
+import usecase.pricechange.PriceChangeInteractor;
 import usecase.setriskprofile.SetRiskProfileInputBoundary;
 import usecase.setriskprofile.SetRiskProfileInteractor;
 import usecase.shared.projection.SellProjector;
 import usecase.shared.projection.TargetGainSellStrategy;
 import usecase.viewstockinfo.ViewStockInfoInputBoundary;
 import usecase.viewstockinfo.ViewStockInfoInteractor;
-import view.PriceChangeView;
 import view.AddToWatchlistView;
+import view.PriceChangeView;
 import view.SetRiskProfileView;
 import view.ViewStockInfoView;
 
@@ -131,10 +131,18 @@ public class AppBuilder {
     SetRiskProfilePresenter presenter = new SetRiskProfilePresenter(setRiskProfileViewModel,
             priceChangeViewModel);
     SetRiskProfileInputBoundary interactor = new SetRiskProfileInteractor(
-            stockDataAccessObject, riskProfileSettingsDataAccessObject, presenter,
+            stockDataAccessObject, riskProfileSettingsDataAccessObject,
+            watchlistDataAccessObject, presenter,
             new SellProjector(new TargetGainSellStrategy()));
     setRiskProfileController = new SetRiskProfileController(interactor);
     setRiskProfileView.setController(setRiskProfileController);
+    // Refresh the ticker choices whenever the tab is opened, since stocks may have been added to
+    // or removed from the watchlist on another tab.
+    tabs.addChangeListener(event -> {
+      if (tabs.getSelectedComponent() == setRiskProfileView) {
+        setRiskProfileController.loadWatchlist();
+      }
+    });
     return this;
   }
 
@@ -188,6 +196,7 @@ public class AppBuilder {
     if (setRiskProfileController != null) {
       // Restore the user's saved risk profile settings from the previous run.
       setRiskProfileController.loadSettings();
+      setRiskProfileController.loadWatchlist();
       tabs.setSelectedComponent(setRiskProfileView);
     }
     application.pack();
