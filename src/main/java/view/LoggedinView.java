@@ -15,11 +15,14 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
+import ViewManager.ViewManagerModel;
 import entities.CognitiveData;
 import interface_adapter.Loggedin.LoggedinState;
 import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.Loggedin.LoggedinViewModelListener;
 import interface_adapter.Loggedin.get_dataController;
+import interface_adapter.add_mood.MoodInputViewModel;
+import interface_adapter.add_productivity.ProductivityInputViewModel;
 
 /**
  * The View shown once the user has logged in. It lets the user load their saved data.
@@ -33,10 +36,16 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
     private final JTextArea dataArea = new JTextArea(10, 40);
     private final JButton loadData;
     private get_dataController getDataController = null;
+    private final JButton addMood;
+    private final JButton addProductivity;
+    private final JButton takeTest;
+    private final ViewManagerModel viewManagerModel;
 
-    public LoggedinView(LoggedinViewModel loggedinViewModel) {
+    public LoggedinView(LoggedinViewModel loggedinViewModel, ViewManagerModel viewManagerModel) {
         this.loggedinViewModel = loggedinViewModel;
         this.loggedinViewModel.addListener(this);
+
+        this.viewManagerModel = viewManagerModel;
 
         final JLabel title = new JLabel("Logged In");
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -48,10 +57,21 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
         final JScrollPane scrollPane = new JScrollPane(dataArea);
         scrollPane.setPreferredSize(new Dimension(450, 200));
 
+        // Buttons for Use Case Actions
         final JPanel buttons = new JPanel();
         loadData = new JButton("Load my data");
+        addMood = new JButton("Add my mood");
+        addProductivity = new JButton("Add my productivity rating");
+        takeTest = new JButton("Take my daily cognitive test");
         buttons.add(loadData);
+        buttons.add(addMood);
+        buttons.add(addProductivity);
+        buttons.add(takeTest);
         loadData.addActionListener(this);
+        addMood.addActionListener(this);
+        addProductivity.addActionListener(this);
+        takeTest.addActionListener(this);
+
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         this.add(title);
@@ -69,6 +89,21 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
     public void actionPerformed(ActionEvent evt) {
         if (evt.getSource().equals(loadData)) {
             getDataController.execute(loggedinViewModel.getState().getUsername());
+        }else if (evt.getSource().equals(addMood)) {
+            // save the username
+            String username = this.loggedinViewModel.getState().getUsername();
+            // We need to go to the AddMoodView to get the rest of the info needed to execute the code
+            viewManagerModel.setState(MoodInputViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+
+        } else if (evt.getSource().equals(addProductivity)){
+            viewManagerModel.setState(ProductivityInputViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+
+        } else if (evt.getSource().equals(takeTest)){
+            //TODO: Finish this code. What I have done was add LoggedInViewModel into my AddMoodView
+            //viewManagerModel.setState(TestSelectionViewModel.VIEW_NAME);
+            //viewManagerModel.notifyViewChanged();
         }
     }
 

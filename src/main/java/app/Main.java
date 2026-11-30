@@ -10,9 +10,13 @@ public class Main {
                     .addSignupView()
                     .addLoginView()
                     .addLoggedinView()
+                    .addMoodInputView()
+                    .addProductivityInputView()
                     .addSignupUseCase()
                     .addLoginUseCase()
                     .addGetDataUseCase()
+                    .addMoodInputUseCase()
+                    .addProductivityUseCase()
                     .build();
 
             application.pack();
