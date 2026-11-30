@@ -19,13 +19,11 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Swing view of the user's bookshelf, styled like the design mockup: a title, a search box,
+ * Swing view of the user's bookshelf with a title, a search box,
  * a shelf showing a page of book covers with left and right arrows, and a dropdown
  * for choosing how the shelf is sorted.
  * The artwork is a bundled background image; every component is placed at a fraction of the
  * window size so it stays lined up with the artwork when the window is resized.
- * It only reads plain strings and numbers from the view model's state; it never touches
- * the Book entity.
  */
 public class BookshelfView extends JPanel implements SortBookshelfViewModelListener {
     private static final int BOOKS_PER_PAGE = 7;
@@ -34,7 +32,7 @@ public class BookshelfView extends JPanel implements SortBookshelfViewModelListe
     private static final String FONT_PATH = "/fonts/PressStart2P-Regular.ttf";
 
     // Where each component sits, as {x, y, width, height} fractions of the window.
-    // Measured from the mockup. To tune: fraction = pixel position / artwork size.
+    // fraction = pixel position / artwork size.
     private static final double[] TITLE_AREA = {0.00, 0.10, 1.00, 0.24};
     private static final double[] SEARCH_AREA = {0.03, 0.43, 0.94, 0.08};
     private static final double[] SLOTS_AREA = {0.11, 0.60, 0.78, 0.23};
@@ -48,7 +46,7 @@ public class BookshelfView extends JPanel implements SortBookshelfViewModelListe
     private static final Dimension DEFAULT_SIZE = new Dimension(760, 520);
     private static final int MAX_PREFERRED_WIDTH = 900;
 
-    // Approximate colours taken from the mockup
+    // Set colours.
     private static final Color BACKGROUND_TOP = new Color(0xFDEFC9);
     private static final Color BACKGROUND_BOTTOM = new Color(0xF9C7A0);
     private static final Color TITLE_BROWN = new Color(0x7A4A48);
@@ -58,7 +56,7 @@ public class BookshelfView extends JPanel implements SortBookshelfViewModelListe
     private static final Color SLOT_PINK = new Color(0xFBE3E3);
     private static final Color ARROW_FILL = new Color(0xFCE9C2);
 
-    // Pixel font sizes. Press Start 2P looks sharpest at multiples of 8.
+    // Pixel font sizes.
     private static final Font TITLE_FONT = loadPixelFont(32f);
     private static final Font LABEL_FONT = loadPixelFont(12f);
     private static final Font SMALL_FONT = loadPixelFont(8f);
