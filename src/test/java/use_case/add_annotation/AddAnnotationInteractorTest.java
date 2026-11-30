@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import entity.Annotation;
+import entity.AnnotationPosition;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +18,12 @@ class AddAnnotationInteractorTest {
 
     interactor.addAnnotation(
         new AddAnnotationInputData(
-            "document-1", 2, 1.0, 2.0, 3.0, 4.0, "x^2", "manual", null));
+          "document-1",
+          2,
+          new AnnotationPosition(1.0, 2.0, 3.0, 4.0),
+          "x^2",
+          "manual",
+          null));
 
     assertNotNull(saved.get());
     assertEquals("document-1", saved.get().getDocumentId());
@@ -36,7 +42,12 @@ class AddAnnotationInteractorTest {
 
     interactor.addAnnotation(
         new AddAnnotationInputData(
-            "document-1", 0, 1.0, 2.0, 3.0, 4.0, "x^2", "manual", null));
+          "document-1",
+          0,
+          new AnnotationPosition(1.0, 2.0, 3.0, 4.0),
+          "x^2",
+          "manual",
+          null));
 
     assertNull(saved.get());
     assertNull(output.success);
@@ -54,7 +65,12 @@ class AddAnnotationInteractorTest {
 
     interactor.addAnnotation(
         new AddAnnotationInputData(
-            "document-1", 1, 1.0, 2.0, 3.0, 4.0, "x^2", "manual", null));
+          "document-1",
+          1,
+          new AnnotationPosition(1.0, 2.0, 3.0, 4.0),
+          "x^2",
+          "manual",
+          null));
 
     assertNull(output.success);
     assertEquals("database unavailable", output.failure);
