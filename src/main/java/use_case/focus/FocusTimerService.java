@@ -13,15 +13,30 @@ public class FocusTimerService {
             new ArrayList<>();
 
     private final FocusSessionRepository repository;
+    private final FocusSessionCompletedListener completedListener;
 
     public FocusTimerService() {
         this.repository = null;
+        this.completedListener = null;
     }
 
     public FocusTimerService(
             FocusSessionRepository repository) {
-        this.repository = repository;
+        this(repository, null);
+    }
+
+    public FocusTimerService(FocusSessionRepository repository,
+            FocusSessionCompletedListener completedListener) {
+        this.repository = java.util.Objects.requireNonNull(repository);
+        this.completedListener = completedListener;
         sessions.addAll(repository.loadSessions());
+    }
+
+    /** Indicates history was saved, but the completion listener failed. */
+    public static final class CompletionNotificationException extends RuntimeException {
+        public CompletionNotificationException(Throwable cause) {
+            super("Focus session saved, but completion notification failed.", cause);
+        }
     }
 
     public void setDuration(int minutes) {
@@ -78,6 +93,13 @@ public class FocusTimerService {
 
             if (repository != null) {
                 repository.saveSessions(sessions);
+            }
+            if (completedListener != null) {
+                try {
+                    completedListener.sessionCompleted(session);
+                } catch (RuntimeException e) {
+                    throw new CompletionNotificationException(e);
+                }
             }
         }
     }
