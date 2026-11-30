@@ -2,7 +2,7 @@ package use_case.load_study_sets;
 
 import use_case.cloud.*;
 
-/** Opens local copies on demand; explicit refresh can replace acknowledged copies. */
+/** Loads complete working copies once; only confirmed Refresh discards local work. */
 public final class LoadStudySetsInteractor implements LoadStudySetsInputBoundary {
   private final WorkingStudySets local;
   private final LoadStudySetsDataAccessInterface cloud;
@@ -13,33 +13,30 @@ public final class LoadStudySetsInteractor implements LoadStudySetsInputBoundary
   }
   @Override public void list(String userId) {
     try {
-      loadList(userId);
+      requireUser(userId);
+      // Same-account reauthentication must never overwrite edits or pending receipts.
+      if (!local.hasWorkspace(userId)) {
+        local.installWorkspace(userId, cloud.loadWorkspace(userId), false);
+      }
+      output.listed(local.summaries(userId));
     } catch (CloudException exception) { output.failed(exception.getMessage()); }
   }
   @Override public void open(String userId, String setId) {
     try {
       requireUser(userId);
-      if (!local.contains(userId, setId)) { local.install(userId, cloud.load(userId, setId)); }
-      output.opened(local.local(userId, setId));
+      SetSnapshot snapshot = local.local(userId, setId);
+      if (snapshot == null) {
+        throw new CloudException("This study set is unavailable locally. Return to the list or use Refresh to reload your saved sets.");
+      }
+      output.opened(snapshot);
     } catch (CloudException exception) { output.failed(exception.getMessage()); }
   }
-  @Override public boolean needsRefreshConfirmation(String userId, String setId) {
-    return local.hasBaseline(userId, setId) && local.isDirty(userId, setId);
-  }
-  @Override public void refresh(String userId, String setId, boolean discardChanges) {
+  @Override public void refresh(String userId) {
     try {
-      loadList(userId);
-      if (setId == null || !local.hasBaseline(userId, setId)
-          || (local.isDirty(userId, setId) && !discardChanges)) { return; }
-      SetSnapshot snapshot = cloud.load(userId, setId);
-      local.replace(userId, snapshot);
-      output.refreshed(snapshot);
+      requireUser(userId);
+      local.installWorkspace(userId, cloud.loadWorkspace(userId), true);
+      output.refreshed(local.summaries(userId));
     } catch (CloudException exception) { output.failed(exception.getMessage()); }
-  }
-  private void loadList(String userId) throws CloudException {
-    requireUser(userId);
-    local.mergeSummaries(userId, cloud.list(userId));
-    output.listed(local.summaries(userId));
   }
   private void requireUser(String userId) throws CloudException {
     if (userId == null || userId.isBlank()) { throw new CloudException("Log in to load your study sets."); }

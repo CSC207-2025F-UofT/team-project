@@ -3,8 +3,6 @@ package use_case.practice_study_set;
 import entity.Flashcard;
 import entity.PracticeSession;
 import entity.StudySet;
-import use_case.cloud.CloudException;
-import use_case.load_study_sets.LoadStudySetsDataAccessInterface;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -19,7 +17,6 @@ import java.util.Random;
 public class PracticeStudySetInteractor implements PracticeStudySetInputBoundary {
   private final PracticeStudySetDataAccessInterface localStudySets;
   private final PracticeSessionDataAccessInterface sessions;
-  private final LoadStudySetsDataAccessInterface database;
   private final PracticeStudySetOutputBoundary presenter;
   private final Random random;
 
@@ -28,14 +25,12 @@ public class PracticeStudySetInteractor implements PracticeStudySetInputBoundary
    *
    * @param localStudySets the locally cached study sets
    * @param sessions       stores the session in progress
-   * @param database       loads study sets that are not cached yet
    * @param presenter      receives the results
    */
   public PracticeStudySetInteractor(PracticeStudySetDataAccessInterface localStudySets,
                                     PracticeSessionDataAccessInterface sessions,
-                                    LoadStudySetsDataAccessInterface database,
                                     PracticeStudySetOutputBoundary presenter) {
-    this(localStudySets, sessions, database, presenter, new Random());
+    this(localStudySets, sessions, presenter, new Random());
   }
 
   /**
@@ -44,39 +39,29 @@ public class PracticeStudySetInteractor implements PracticeStudySetInputBoundary
    *
    * @param localStudySets the locally cached study sets
    * @param sessions       stores the session in progress
-   * @param database       loads study sets that are not cached yet
    * @param presenter      receives the results
    * @param random         used to shuffle the flashcards
    */
   public PracticeStudySetInteractor(PracticeStudySetDataAccessInterface localStudySets,
                                     PracticeSessionDataAccessInterface sessions,
-                                    LoadStudySetsDataAccessInterface database,
                                     PracticeStudySetOutputBoundary presenter,
                                     Random random) {
     this.localStudySets = localStudySets;
     this.sessions = sessions;
-    this.database = database;
     this.presenter = presenter;
     this.random = random;
   }
 
   /**
    * Starts a session on the study set's flashcards, shuffled if asked to. The
-   * study set's own order is never changed. Fails if the study set cannot be
-   * loaded or has no flashcards.
+   * study set's own order is never changed. Fails if the study set is missing
+   * from the local workspace or has no flashcards.
    *
    * @param inputData the user, the study set to practice, and whether to shuffle
    */
   @Override
   public void start(PracticeStudySetInputData inputData) {
-    final StudySet studySet;
-    try {
-      studySet = findOrLoad(inputData.getUserId(), inputData.getStudySetId());
-    }
-    catch (CloudException exception) {
-      presenter.prepareFailView("Could not load this study set: " + exception.getMessage());
-      return;
-    }
+    final StudySet studySet = localStudySets.getStudySetById(inputData.getStudySetId());
     if (studySet == null) {
       presenter.prepareFailView("Could not find this study set. Please try again.");
       return;
@@ -193,18 +178,5 @@ public class PracticeStudySetInteractor implements PracticeStudySetInputBoundary
   private void presentSummary(PracticeSession session) {
     presenter.prepareSummaryView(new PracticeSummaryOutputData(session.getStudySetName(),
         session.countGotIt(), session.countStillLearning(), session.size()));
-  }
-
-  /**
-   * Returns the locally cached study set, first loading it from the database and
-   * caching it if it is not cached yet.
-   */
-  private StudySet findOrLoad(String userId, String studySetId) throws CloudException {
-    final StudySet cached = localStudySets.getStudySetById(studySetId);
-    if (cached != null) {
-      return cached;
-    }
-    localStudySets.install(userId, database.load(userId, studySetId));
-    return localStudySets.getStudySetById(studySetId);
   }
 }
