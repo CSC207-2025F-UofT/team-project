@@ -35,6 +35,11 @@ class GalleryViewEmptyStateTest {
         return new GalleryView(controller, viewModel, details, specs);
     }
 
+    private entity.Pet oneCat() {
+        return new entity.Pet("1", "Miso", entity.Species.CAT, "Tabby", 2, entity.PetSex.FEMALE, List.of(), "",
+                false, true, true, java.math.BigDecimal.TEN, "", entity.PetStatus.AVAILABLE);
+    }
+
     private List<String> labels(GalleryView view) {
         final List<String> texts = new ArrayList<>();
         collect(view, texts);
@@ -64,7 +69,7 @@ class GalleryViewEmptyStateTest {
 
     @Test
     void filtersThatMatchNothingBlameTheFilters() {
-        final GalleryView gallery = view(InMemoryPetDataAccess.withSampleData());
+        final GalleryView gallery = view(new InMemoryPetDataAccess(List.of(oneCat())));
         gallery.loadAll();
 
         final List<JTextField> fields = new ArrayList<>();
