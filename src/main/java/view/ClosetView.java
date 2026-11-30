@@ -28,6 +28,9 @@ import interface_adapter.view_closet.ViewClosetViewModel;
 import java.util.List;
 import interface_adapter.welcome.WelcomeController;
 
+import java.awt.Image;
+import javax.swing.ImageIcon;
+
 public class ClosetView extends JPanel {
     private ViewClosetController viewClosetController;
     private WelcomeController navigationController;
@@ -100,31 +103,35 @@ public class ClosetView extends JPanel {
             itemsPanel.add(createItemCard(
                     item.getName(),
                     item.getCategory().toString(),
-                    item.getColor()
-            ));
+                    item.getColor(),
+                    item.getImagePath()
+                    )
+            );
         }
 
         itemsPanel.revalidate();
         itemsPanel.repaint();
     }
 
-    private JPanel createItemCard(String name, String category, String colour) {
+    private JPanel createItemCard(String name, String category, String colour, String imagePath) {
         JPanel card = new JPanel(new BorderLayout(5, 5));
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createEtchedBorder(),
                 BorderFactory.createEmptyBorder(10, 10, 10, 10)
         ));
 
-        JLabel imagePlaceholder =
-                new JLabel("Image goes here", SwingConstants.CENTER);
-        card.add(imagePlaceholder, BorderLayout.CENTER);
+        final JLabel photoLabel = new JLabel("No photo", SwingConstants.CENTER);
 
-        JPanel details = new JPanel(new GridLayout(0, 1));
-        details.add(new JLabel(name));
-        details.add(new JLabel(category));
-        details.add(new JLabel(colour));
+        if (imagePath != null && !imagePath.isBlank()) {
+            final ImageIcon photo = new ImageIcon(imagePath);
 
-        card.add(details, BorderLayout.SOUTH);
+            if (photo.getIconWidth() > 0 && photo.getIconHeight() > 0) {
+                photoLabel.setIcon(photo);
+                photoLabel.setText(null);
+            }
+        }
+
+        card.add(photoLabel, BorderLayout.CENTER);
 
         card.setPreferredSize(new Dimension(170, 200));
         return card;
