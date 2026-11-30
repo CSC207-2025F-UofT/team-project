@@ -1,18 +1,18 @@
 package interface_adapter.browse_pets;
 
 /**
- * The age choices offered in the gallery's filter panel, with the age range each one stands for.
+ * The age choices in the gallery's filter panel. Each choice is a life stage and the range of whole years it covers.
  */
 public enum AgeFilterOption {
     /** No age filter. */
     ANY("Any age", null, null),
-    /** Kittens under one year old. */
+    /** Under one year old. */
     UNDER_ONE("Kitten", 0, 0),
     /** One to three years old. */
     ONE_TO_THREE("Young", 1, 3),
     /** Four to seven years old. */
     FOUR_TO_SEVEN("Adult", 4, 7),
-    /** Eight years or older. */
+    /** Eight years old or more. */
     EIGHT_PLUS("Senior", 8, Integer.MAX_VALUE);
 
     private final String label;
@@ -25,14 +25,24 @@ public enum AgeFilterOption {
         this.maxYears = maxYears;
     }
 
-    /** Returns the life stage for an age in whole years. */
+    /**
+     * Finds the life stage of a cat.
+     *
+     * @param years the cat's age in whole years
+     * @return the stage whose range contains the age
+     * @throws IllegalArgumentException if the age is negative
+     */
     public static AgeFilterOption forAge(int years) {
         for (AgeFilterOption option : values()) {
-            if (option.minYears != null && years >= option.minYears && years <= option.maxYears) {
+            if (option.covers(years)) {
                 return option;
             }
         }
         throw new IllegalArgumentException("Age cannot be negative.");
+    }
+
+    private boolean covers(int years) {
+        return minYears != null && years >= minYears && years <= maxYears;
     }
 
     /**
@@ -47,7 +57,7 @@ public enum AgeFilterOption {
     /**
      * Returns the youngest age in the range.
      *
-     * @return the minimum age in years, or null for no age filter
+     * @return the minimum age in years, or null when there is no age filter
      */
     public Integer getMinYears() {
         return minYears;
@@ -56,7 +66,7 @@ public enum AgeFilterOption {
     /**
      * Returns the oldest age in the range.
      *
-     * @return the maximum age in years, or null for no age filter
+     * @return the maximum age in years, or null when there is no age filter
      */
     public Integer getMaxYears() {
         return maxYears;

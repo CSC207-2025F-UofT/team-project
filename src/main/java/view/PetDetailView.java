@@ -23,7 +23,8 @@ import interface_adapter.view_pet_details.PetDetailViewModel;
 import interface_adapter.view_pet_details.PetDetailViewModelListener;
 
 /**
- * Shows one cat's photo, profile sections, and adoption actions.
+ * Use Case 3: the detail page of one cat, with its photo, profile sections, compatibility panel and the Apply and
+ * Mark buttons.
  */
 public class PetDetailView extends JPanel implements PetDetailViewModelListener {
     private static final int GAP = 12;
@@ -192,7 +193,8 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
 
     private void apply() {
         final PetDetailState state = viewModel.getState();
-        if (applyHandler != null && state.getErrorMessage().isEmpty()) {
+        final boolean canApply = applyHandler != null && state.getErrorMessage().isEmpty();
+        if (canApply) {
             applyHandler.accept(state.getPetId(), state.getName());
         }
     }
@@ -218,9 +220,9 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         errorLabel.setText(state.getErrorMessage());
 
         linesPanel.removeAll();
-        addSection("Basic info", state.getBasicInfo());
-        addSection("Details", state.getDetailLines());
-        addSection("Health", state.getHealthLines());
+        showSection("Basic info", state.getBasicInfo());
+        showSection("Details", state.getDetailLines());
+        showSection("Health", state.getHealthLines());
         linesPanel.revalidate();
         linesPanel.repaint();
         showApplyButtonIfPossible();
@@ -232,7 +234,7 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         }
     }
 
-    private void addSection(String title, List<String> lines) {
+    private void showSection(String title, List<String> lines) {
         if (lines.isEmpty()) {
             return;
         }
@@ -241,13 +243,15 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         heading.setAlignmentX(LEFT_ALIGNMENT);
         linesPanel.add(heading);
         linesPanel.add(Box.createVerticalStrut(4));
-        for (String line : lines) {
-            final JLabel label = new JLabel(line);
-            label.setFont(label.getFont().deriveFont(15f));
-            label.getAccessibleContext().setAccessibleName(line);
-            label.setAlignmentX(LEFT_ALIGNMENT);
-            linesPanel.add(label);
-        }
+        lines.forEach(this::showLine);
         linesPanel.add(Box.createVerticalStrut(GAP));
+    }
+
+    private void showLine(String text) {
+        final JLabel line = new JLabel(text);
+        line.setFont(line.getFont().deriveFont(15f));
+        line.getAccessibleContext().setAccessibleName(text);
+        line.setAlignmentX(LEFT_ALIGNMENT);
+        linesPanel.add(line);
     }
 }
