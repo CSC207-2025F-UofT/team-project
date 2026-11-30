@@ -1,17 +1,25 @@
 package app;
 
 import data_access.InMemoryTaskDataAccess;
+import data_access.NagerDateHolidayService;
 import entity.StudentTask;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.edit_task.EditTaskController;
 import interface_adapter.edit_task.EditTaskPresenter;
 import interface_adapter.edit_task.EditTaskViewModel;
 import interface_adapter.welcome.WelcomeViewModel;
+import interface_adapter.monitoring.MonitoringController;
+import interface_adapter.monitoring.MonitoringPresenter;
+import interface_adapter.monitoring.MonitoringViewModel;
 import use_case.edit_task.EditTaskInteractor;
 import use_case.edit_task.EditTaskOutputData;
+import use_case.monitoring.HolidayService;
+import use_case.monitoring.MonitoringInteractor;
 import view.TaskListView;
 import view.ViewManager;
 import view.WelcomeView;
+import view.MonitoringView;
+import entity.DifficultyLevel;
 
 import javax.swing.*;
 import java.awt.*;
@@ -24,6 +32,7 @@ public class AppBuilder {
     private final JPanel cardPanel = new JPanel(cardLayout);
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private static final String SAMPLE_TASKS = "sample tasks";
+    private static final String MONITORING = "monitoring";
 
     public AppBuilder() {
         new ViewManager(cardPanel, cardLayout, viewManagerModel);
@@ -34,6 +43,9 @@ public class AppBuilder {
         JButton openTasks = new JButton("Open sample tasks");
         openTasks.addActionListener(event -> show(SAMPLE_TASKS));
         welcome.add(openTasks);
+
+        JButton openMonitoring = new JButton("Open monitoring");
+        welcome.add(openMonitoring);
 
         // TODO: This should be kept, since we have a welcome page at the beginning of the app.
         cardPanel.add(welcome, WelcomeViewModel.VIEW_NAME);
@@ -56,6 +68,13 @@ public class AppBuilder {
         EditTaskInteractor editTaskInteractor = new EditTaskInteractor(dao, editTaskPresenter);
         EditTaskController editTaskController = new EditTaskController(editTaskInteractor);
 
+        HolidayService holidayService = new NagerDateHolidayService();
+        MonitoringViewModel monitoringViewModel = new MonitoringViewModel();
+        MonitoringPresenter monitoringPresenter = new MonitoringPresenter(monitoringViewModel);
+        MonitoringInteractor monitoringInteractor = new MonitoringInteractor(dao, holidayService, monitoringPresenter);
+        MonitoringController monitoringController = new MonitoringController(monitoringInteractor);
+        MonitoringView monitoringView = new MonitoringView(monitoringController, monitoringViewModel, sampleUserId);
+
         // TODO: After sign-in, use the authenticated user's ID to load their tasks from
         //  the shared DAO. Populate the task list with those results and remove the sample data.
         List<EditTaskOutputData> rows = samples.stream().map(task -> new EditTaskOutputData(
@@ -67,6 +86,9 @@ public class AppBuilder {
         //  there after sign-in. Then remove the sample button, this TaskListView registration,
         //  and the SAMPLE_TASKS constant.
         cardPanel.add(new TaskListView(sampleUserId, rows, editTaskController, editTaskViewModel), SAMPLE_TASKS);
+        cardPanel.add(monitoringView, MONITORING);
+
+        openMonitoring.addActionListener(event -> {monitoringView.loadTasks();show(MONITORING);});
     }
 
     private void show(String name) {
