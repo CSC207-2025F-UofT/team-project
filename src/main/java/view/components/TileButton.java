@@ -33,6 +33,11 @@ public class TileButton extends JComponent {
     public void setKind(String k) { this.kind = k; repaint(); }
     public String getKind()       { return kind; }
 
+    private Integer deckId;                               // the stored deck this tile stands for (decks only)
+
+    public Integer getDeckId()          { return deckId; }
+    public void setDeckId(Integer id)   { this.deckId = id; }
+
     public TileButton(String text, Font font, float strokeWidth) {
         this.text = text;
         this.font = font;

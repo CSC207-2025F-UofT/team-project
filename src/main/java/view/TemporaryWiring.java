@@ -4,6 +4,7 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.folder.FolderViewModel;
 import interface_adapter.new_deck.NewDeckViewModel;
 import interface_adapter.study.StudyViewModel;
+import view.components.DeckDialogs;
 import view.components.TileButton;
 
 import javax.swing.*;
@@ -26,6 +27,8 @@ public class TemporaryWiring {
     private final NewDeckPanel newDeckPanel;
     private final ChatbotPanel chatbotPanel;
     private final StudyPanel studyPanel;
+
+    private java.util.function.Consumer<TileButton> onDeckOpened;   // set by AppBuilder once the use cases exist
 
     private final Map<TileButton, String> folderViewNames = new HashMap<>();
     private final Map<String, FolderPanel> folderPanels = new HashMap<>();
@@ -53,6 +56,9 @@ public class TemporaryWiring {
             else System.out.println(name);                       // Import Deck / Export Deck for now
         });
 
+        // clicking a deck tile (home or inside a folder) opens that deck
+        mainPanel.setOnDeckOpened(this::deckOpened);
+
         // folders
         mainPanel.setOnFolderOpened(this::openFolder);
         mainPanel.setOnNewFolderClicked(() -> {
@@ -61,17 +67,8 @@ public class TemporaryWiring {
             openFolder(mainPanel.addFolder(name.trim()));
         });
 
-        // new deck: add it where the user came from, and to the free page if public
-        newDeckPanel.setOnDeckCreated(info -> {
-            String origin = newDeckViewModel.getState().getOriginView();
-            FolderPanel folder = folderPanels.get(origin);
-            if (folder != null) folder.addDeck(info);
-            else mainPanel.addDeck(info);
-
-            if (info.isPublic) freeAccessPanel.addDeck(info.name);
-
-            viewManagerModel.navigate(origin, false);
-        });
+        // new deck: AppBuilder.addAddDeckUseCase() sends the Create choice to the Add Deck use case,
+        // and calls deckCreated(...) below once the deck has been saved.
         newDeckPanel.setOnAccessDeck(code ->
                 System.out.println("Access deck with permission: " + code));   // replace once decks have data behind them
 
@@ -79,11 +76,36 @@ public class TemporaryWiring {
         chatbotPanel.setOnPromptSubmitted(text -> System.out.println("Prompt: " + text));
     }
 
+    /** Set by AppBuilder: what to do when the user clicks a deck tile. */
+    public void setOnDeckOpened(java.util.function.Consumer<TileButton> c) {
+        this.onDeckOpened = c;
+    }
+
+    private void deckOpened(TileButton tile) {
+        if (onDeckOpened != null) onDeckOpened.accept(tile);
+    }
+
+    /**
+     * Called after the Add Deck use case has saved a deck: puts a tile for it where the user came from
+     * (home or a folder), lists it on the free page if public, and goes back there.
+     */
+    public void deckCreated(int deckId, DeckDialogs.NewDeck info) {
+        String origin = newDeckViewModel.getState().getOriginView();
+        FolderPanel folder = folderPanels.get(origin);
+        if (folder != null) folder.addDeck(info, deckId);
+        else mainPanel.addDeck(info, deckId);
+
+        if (info.isPublic) freeAccessPanel.addDeck(info.name);
+
+        viewManagerModel.navigate(origin, false);
+    }
+
     // one FolderPanel per folder tile, created on first open and registered under its own view name
     private void openFolder(TileButton tile) {
         String viewName = folderViewNames.computeIfAbsent(tile, t -> {
             String name = FolderViewModel.viewNameFor(nextFolderId++);
             FolderPanel panel = new FolderPanel(width, viewManagerModel, newDeckViewModel, name);
+            panel.setOnDeckOpened(this::deckOpened);
             viewManager.register(name, panel);
             folderPanels.put(name, panel);
             return name;

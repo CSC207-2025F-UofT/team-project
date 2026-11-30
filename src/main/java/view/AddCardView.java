@@ -1,7 +1,9 @@
 package view;
 
+import interface_adapter.ViewManagerModel;
 import interface_adapter.add_card.AddCardController;
 import interface_adapter.add_card.AddCardViewModel;
+import interface_adapter.home.HomeViewModel;
 
 import javax.swing.*;
 import java.awt.GridLayout;
@@ -16,7 +18,8 @@ public class AddCardView extends JPanel {
 
     private Integer selectedDeckId;
 
-    public AddCardView(AddCardController controller,
+    public AddCardView(ViewManagerModel viewManagerModel,
+                       AddCardController controller,
                        AddCardViewModel viewModel) {
         setLayout(new GridLayout(0, 1, 8, 8));
 
@@ -26,6 +29,11 @@ public class AddCardView extends JPanel {
         add(answerField);
         add(createButton);
         add(resultLabel);
+
+        JButton backButton = new JButton("Back to home");
+        backButton.addActionListener(event ->
+                viewManagerModel.navigate(HomeViewModel.VIEW_NAME, false));
+        add(backButton);
 
         // Enable creating after a deck has been selected.
         createButton.setEnabled(false);

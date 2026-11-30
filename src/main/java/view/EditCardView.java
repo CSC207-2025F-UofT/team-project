@@ -47,6 +47,7 @@ public class EditCardView extends JPanel {
     private final JScrollPane textScroll;
     private final PillButton flipButton;
     private final PillButton editButton;
+    private final PillButton cancelButton;
     private final JLabel messageLabel = new JLabel(" ", SwingConstants.CENTER);
     private final Font cardFont;
     private final Font titleFont;
@@ -149,6 +150,12 @@ public class EditCardView extends JPanel {
         editButton.setBounds(card.getX() + (int) (cardW * 0.8) - bw / 2, by, bw, bh);
         editButton.addActionListener(e -> onEditOrSave());
 
+        // Cancel sits between Flip and Edit and only shows while editing
+        cancelButton = new PillButton("Cancel", buttonFont, Theme.pill(), (float) (0.6 * s));
+        cancelButton.setBounds(card.getX() + cardW / 2 - bw / 2, by, bw, bh);
+        cancelButton.addActionListener(e -> onCancel());
+        cancelButton.setVisible(false);
+
         // --- Message line (errors and confirmations) ---
         messageLabel.setFont(FontLoader.loadAdlam((float) (13f * s)));
         messageLabel.setBounds(0, sc(72), width, sc(24));
@@ -159,6 +166,7 @@ public class EditCardView extends JPanel {
         add(card);
         add(flipButton);
         add(editButton);
+        add(cancelButton);
 
         viewModel.addPropertyChangeListener(listener);
         Theme.addListener(this::applyTheme);
@@ -222,6 +230,16 @@ public class EditCardView extends JPanel {
         }
     }
 
+    /** Throws away what was typed and goes back to the last saved text. */
+    private void onCancel() {
+        if (!editing) return;
+        editing = false;
+        draftQuestion = question;
+        draftAnswer = answer;
+        messageLabel.setText(" ");
+        showFace();
+    }
+
     private void displayResult(PropertyChangeEvent event) {
         if (EditCardViewModel.CARD_UPDATED.equals(event.getPropertyName())) {
             question = viewModel.getQuestion();
@@ -273,6 +291,7 @@ public class EditCardView extends JPanel {
         loadingText = false;
 
         editButton.setText(editing ? "Save" : "Edit");
+        cancelButton.setVisible(editing);
         layoutTextRegion();
         card.repaint();
     }

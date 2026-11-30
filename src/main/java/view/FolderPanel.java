@@ -24,6 +24,9 @@ public class FolderPanel extends JPanel {
     private final JPanel box;
 
     private final java.util.List<TileButton> tiles = new ArrayList<>();
+    private java.util.function.Consumer<TileButton> onDeckOpened;
+
+    public void setOnDeckOpened(java.util.function.Consumer<TileButton> c) { this.onDeckOpened = c; }
     private final JPanel tileBox;
     private final Font tileFont;
     private final int tileW, tileH, tileGap, tileStartX, tileTopY, viewW, viewH;
@@ -144,11 +147,12 @@ public class FolderPanel extends JPanel {
     }
 
     // ----- tiles -----
-    public void addDeck(DeckDialogs.NewDeck info) {
+    public void addDeck(DeckDialogs.NewDeck info, int deckId) {
         TileButton tile = new TileButton(info.name, tileFont, (float) (0.8 * s));
         tile.setKind("Deck");
+        tile.setDeckId(deckId);
         tile.setAccess(info.isPublic ? "Public" : "Private");
-        tile.setOnOpen(() -> System.out.println("Open " + tile.getText()));
+        tile.setOnOpen(() -> { if (onDeckOpened != null) onDeckOpened.accept(tile); });
         tile.setOnMenu(() -> showTileMenu(tile));
         tiles.add(tile);
         tileBox.add(tile);

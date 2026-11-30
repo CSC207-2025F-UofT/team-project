@@ -7,7 +7,6 @@ import interface_adapter.free_access_decks.FreeAccessViewModel;
 import interface_adapter.home.HomeViewModel;
 import interface_adapter.new_deck.NewDeckViewModel;
 import interface_adapter.settings.SettingsViewModel;
-import interface_adapter.add_deck.AddDeckViewModel;
 import view.components.*;
 import view.style.FontLoader;
 import view.style.IconLoader;
@@ -35,10 +34,12 @@ public class MainPanel extends JPanel {
     private Runnable onNewFolderClicked;
     private Consumer<String> onMenuClicked;
     private Consumer<TileButton> onFolderOpened;
+    private Consumer<TileButton> onDeckOpened;
 
     public void setOnNewFolderClicked(Runnable r) { this.onNewFolderClicked = r; }
     public void setOnMenuClicked(Consumer<String> c) { this.onMenuClicked = c; }
     public void setOnFolderOpened(Consumer<TileButton> c) { this.onFolderOpened = c; }
+    public void setOnDeckOpened(Consumer<TileButton> c) { this.onDeckOpened = c; }
 
     private final java.util.List<TileButton> tiles = new java.util.ArrayList<>();
     private final JPanel tileBox;                // inner panel that holds the tiles and scrolls
@@ -272,7 +273,7 @@ public class MainPanel extends JPanel {
         JMenuItem newDeck = new JMenuItem("Add new deck");
         newDeck.addActionListener(e -> {
             newDeckViewModel.getState().setOriginView(HomeViewModel.VIEW_NAME);     // so New Deck returns here
-            viewManagerModel.navigate(AddDeckViewModel.VIEW_NAME, true);
+            viewManagerModel.navigate(NewDeckViewModel.VIEW_NAME, true);       // Create or Access choice
         });
         menu.add(newDeck);
 
@@ -289,8 +290,11 @@ public class MainPanel extends JPanel {
         TileButton tile = new TileButton(name, tileFont, (float) (0.8 * s));
         tile.setKind(isDeck ? "Deck" : "Folder");
         tile.setOnOpen(() -> {
-            if (!isDeck && onFolderOpened != null) onFolderOpened.accept(tile);
-            else System.out.println("Open " + tile.getText());
+            if (isDeck) {
+                if (onDeckOpened != null) onDeckOpened.accept(tile);
+            } else if (onFolderOpened != null) {
+                onFolderOpened.accept(tile);
+            }
         });
         tile.setOnMenu(() -> showTileMenu(tile, isDeck));
         tiles.add(tile);
@@ -330,8 +334,10 @@ public class MainPanel extends JPanel {
         return addTile(name, false);
     }
 
-    public void addDeck(DeckDialogs.NewDeck info) {
-        addTile(info.name, true).setAccess(info.isPublic ? "Public" : "Private");
+    public void addDeck(DeckDialogs.NewDeck info, int deckId) {
+        TileButton tile = addTile(info.name, true);
+        tile.setDeckId(deckId);
+        tile.setAccess(info.isPublic ? "Public" : "Private");
     }
 
     private void applyTheme() {
