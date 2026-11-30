@@ -173,8 +173,17 @@ public final class AppFactory {
             tabs.addProfileTab(new ProfilePanel(profileController, profileViewModel,
                     AccessibilityProfile.MAX_TRANSFERS), profileViewModel);
             // Restore the saved profile before the first search. If there is none, the Profile tab opens.
+
             profileController.load();
+
+            profileViewModel.addPropertyChangeListener(event -> {
+                if (profileViewModel.getState().getError().isEmpty()) {
+                    savedController.refreshLoadedTrip();
+                }
+            });
+
             return tabs;
+
         } catch (IOException exception) {
             System.err.println("The route planner could not load its network: " + exception.getMessage());
             return null;
