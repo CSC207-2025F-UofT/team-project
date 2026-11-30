@@ -124,6 +124,7 @@ public final class Main {
     FileShortlistDataAccessObject shortlist =
         new FileShortlistDataAccessObject(profilePath.resolveSibling("shortlist.json"));
     DesktopLinkOpener links = new DesktopLinkOpener();
+
     if (offline) {
       window.add(
           ProfileApplication.createTabs(
@@ -133,6 +134,7 @@ public final class Main {
               SwingUtilities::invokeLater,
               links,
               sourceLabel,
+              shortlist,
               shortlist));
     } else {
       window.add(
@@ -146,8 +148,10 @@ public final class Main {
               Optional.ofNullable(System.getenv("JOOBLE_API_KEY"))
                   .filter(key -> !key.isBlank())
                   .map(JoobleJobSearch::new),
+              shortlist,
               shortlist));
     }
+
     window.addWindowListener(
         new WindowAdapter() {
           @Override

@@ -135,4 +135,101 @@ class ShortlistIntegrationTest {
     SwingUtilities.invokeAndWait(task);
     return task.get();
   }
+
+  @Test
+  void testRemovePostingThroughApplication() throws Exception {
+    Path profilePath = temporaryDirectory.resolve("remove-profile.json");
+    Path shortlistPath = temporaryDirectory.resolve("remove-shortlist.json");
+
+    FileProfileDataAccess profiles = new FileProfileDataAccess(profilePath);
+
+    profiles.create(
+        new ProfileData("Computer Science", "", "Java", "", "", "ANY")
+            .toProfile(new User("student-1", "", "")));
+
+    FileShortlistDataAccessObject shortlist =
+        new FileShortlistDataAccessObject(shortlistPath);
+
+    JobPosting first = createPosting("101", "Zulu Engineering Intern");
+    JobPosting second = createPosting("102", "Alpha Data Intern");
+    JobPosting anotherUser = createPosting("103", "Design Intern");
+
+    Assertions.assertTrue(shortlist.saveIfAbsent("student-1", first));
+    Assertions.assertTrue(shortlist.saveIfAbsent("student-1", second));
+    Assertions.assertTrue(shortlist.saveIfAbsent("student-2", anotherUser));
+
+    onEdt(
+        () -> {
+          JTabbedPane tabs =
+              ProfileApplication.createTabs(
+                  new DemoJobSource(),
+                  profiles,
+                  Runnable::run,
+                  Runnable::run,
+                  url -> {},
+                  "Offline test listings",
+                  shortlist,
+                  shortlist);
+
+          Assertions.assertEquals(4, tabs.getTabCount());
+
+          tabs.setSelectedIndex(tabs.indexOfTab("Shortlist"));
+
+          Container view = (Container) tabs.getSelectedComponent();
+          JTable table = components(view, JTable.class).get(0);
+          JButton remove = button(view, "Remove from Shortlist");
+
+          Assertions.assertEquals(2, table.getRowCount());
+          Assertions.assertFalse(remove.isEnabled());
+
+          // Sorting changes the visual row order.
+          table.getRowSorter().toggleSortOrder(0);
+          table.setRowSelectionInterval(0, 0);
+
+          Assertions.assertEquals("Alpha Data Intern", table.getValueAt(0, 0));
+          Assertions.assertTrue(remove.isEnabled());
+
+          remove.doClick();
+
+          // The selected posting disappears from the Swing table.
+          Assertions.assertEquals(1, table.getRowCount());
+          Assertions.assertEquals(
+              "Zulu Engineering Intern", table.getValueAt(0, 0));
+
+          // A newly constructed DAO sees the persisted removal.
+          FileShortlistDataAccessObject reopened =
+              new FileShortlistDataAccessObject(shortlistPath);
+
+          List<JobPosting> remaining =
+              reopened.getSavedPostings("student-1");
+
+          Assertions.assertEquals(1, remaining.size());
+          Assertions.assertEquals(
+              first.getStableId(), remaining.get(0).getStableId());
+
+          // Other users' saved postings remain unaffected.
+          Assertions.assertEquals(
+              1, reopened.getSavedPostings("student-2").size());
+
+          // Removing the final posting leaves an empty shortlist.
+          table.setRowSelectionInterval(0, 0);
+          remove.doClick();
+
+          Assertions.assertEquals(0, table.getRowCount());
+          Assertions.assertTrue(
+              reopened.getSavedPostings("student-1").isEmpty());
+
+          // The removed posting can be saved again.
+          Assertions.assertTrue(
+              reopened.saveIfAbsent("student-1", second));
+
+          button(view, "Refresh shortlist").doClick();
+
+          Assertions.assertEquals(1, table.getRowCount());
+          Assertions.assertEquals(
+              "Alpha Data Intern", table.getValueAt(0, 0));
+
+          return null;
+        });
+  }
 }
