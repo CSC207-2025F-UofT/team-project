@@ -1,6 +1,9 @@
 package interface_adapter.canvas;
 
 import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import entity.Canvas;
@@ -18,12 +21,15 @@ public class CanvasState {
     private String publishMessage = "";
     private int canvasWidth;
     private int canvasHeight;
-    private Canvas canvas;
-    private Layer selectedLayer;
     private Color canvasColour;
     private String errorMessage;
     private String userId;
     private String displayName;
+
+    private List<String> layerNames = new ArrayList<>();
+    private String selectedLayerName;
+
+    private List<DrawnImage> images = new ArrayList<>();
 
     public String getProjectId() {
         return projectId;
@@ -61,9 +67,36 @@ public class CanvasState {
     public String getErrorMessage() {return errorMessage;}
     public void setErrorMessage(String errorMessage) {this.errorMessage = errorMessage;}
 
-    public Canvas getCanvas() {return canvas;}
-    public void setCanvas(Canvas canvas) {this.canvas = canvas;}
+    public List<String> getLayerNames() {return Collections.unmodifiableList(layerNames);}
+    public void setLayerNames(List<String> layerNames) {this.layerNames = new ArrayList<>(layerNames);}
 
+    public String getSelectedLayerName() {return selectedLayerName;}
+    public void setSelectedLayerName(String selectedLayerName) {this.selectedLayerName = selectedLayerName;}
+
+    public List<DrawnImage> getImages() {return Collections.unmodifiableList(images);}
+    public void setImages(List<DrawnImage> images) {this.images = new ArrayList<>(images);}
+
+    /**
+     * The display data for one image layer
+     */
+    public static class DrawnImage {
+        private final BufferedImage image;
+        private final int x;
+        private final int y;
+        private final boolean visible;
+
+        public DrawnImage(BufferedImage image, int x, int y, boolean visible) {
+            this.image = image;
+            this.x = x;
+            this.y = y;
+            this.visible = visible;
+        }
+
+        public BufferedImage getImage() {return image;}
+        public int getX() {return x;}
+        public int getY() {return y;}
+        public boolean isVisible() {return visible;}
+    }
     public Layer getselectedLayer() {return selectedLayer;}
 
     public String getUserId() {

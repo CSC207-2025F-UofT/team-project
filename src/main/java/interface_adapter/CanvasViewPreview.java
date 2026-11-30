@@ -7,13 +7,19 @@ import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawPresenter;
 import interface_adapter.free_draw.FreeDrawViewModel;
+import interface_adapter.import_image.ImportImageController;
+import interface_adapter.import_image.ImportImagePresenter;
 import use_case.free_draw.FreeDrawInputBoundary;
 import use_case.free_draw.FreeDrawInteractor;
 import use_case.free_draw.FreeDrawOutputBoundary;
+import use_case.import_image.ImportImageInputBoundary;
+import use_case.import_image.ImportImageInteractor;
+import use_case.import_image.ImportImageOutputBoundary;
 import view.CanvasView;
 
 import javax.swing.*;
 import java.awt.*;
+import java.nio.file.Paths;
 
 /**
  * Temporary class to see how the canvas view looks.
@@ -23,30 +29,40 @@ public class CanvasViewPreview {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
 
+            // An empty project: the first stroke after clicking Draw creates a drawing layer
+            Project project = new Project("My Drawing");
+
             // Create a dummy ViewModel
             CanvasViewModel viewModel = new CanvasViewModel();
             CanvasState canvasState = viewModel.getState();
-            canvasState.setTitle("My Drawing");
+            canvasState.setProjectId(project.getId());
+            canvasState.setTitle(project.getName());
             canvasState.setCanvasWidth(800);
             canvasState.setCanvasHeight(600);
             canvasState.setCanvasColour(Color.WHITE);
-
-            // An empty project: the first stroke after clicking Draw creates a drawing layer
-            Project project = new Project("1", "My Drawing");
 
             SavedProjectsDataAccess projectDataAccessObject = new SavedProjectsDataAccess();
             projectDataAccessObject.setCurrentProject(project);
 
             FreeDrawViewModel freeDrawViewModel = new FreeDrawViewModel();
-
             FreeDrawOutputBoundary freeDrawPresenter = new FreeDrawPresenter(freeDrawViewModel);
             FreeDrawInputBoundary freeDrawInteractor =
                     new FreeDrawInteractor(projectDataAccessObject, freeDrawPresenter);
             FreeDrawController freeDrawController = new FreeDrawController(freeDrawInteractor);
 
+            // Import Image
+            SavedProjectsDataAccess loadedProjects = new SavedProjectsDataAccess();
+            loadedProjects.saveProject(project);
+            ImportImageOutputBoundary importImagePresenter = new ImportImagePresenter(viewModel);
+            ImportImageInputBoundary importImageInteractor = new ImportImageInteractor(
+                    new ImageDataAccessObject(Paths.get("local_data", "projects")), loadedProjects,
+                    importImagePresenter);
+            ImportImageController importImageController = new ImportImageController(importImageInteractor);
+
             // Create the view
             CanvasView canvasView = new CanvasView(viewModel, freeDrawViewModel);
             canvasView.setFreeDrawController(freeDrawController);
+            canvasView.setImportImageController(importImageController);
 
             JFrame frame = new JFrame("Canvas Preview");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

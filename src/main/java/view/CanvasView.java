@@ -1,18 +1,16 @@
 package view;
 
+import interface_adapter.canvas.CanvasState;
+import interface_adapter.canvas.CanvasViewModel;
+import interface_adapter.canvas.CanvasViewModelListener;
 import entity.Canvas;
 import entity.Image;
 import entity.Layer;
-import interface_adapter.canvas.CanvasState;
-import interface_adapter.canvas.CanvasViewModel;
-import interface_adapter.canvas.CanvasViewModelListener;
 import interface_adapter.import_image.ImportImageController;
 import interface_adapter.canvas.CanvasController;
-import interface_adapter.canvas.CanvasState;
-import interface_adapter.canvas.CanvasViewModel;
-import interface_adapter.canvas.CanvasViewModelListener;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawViewModel;
+import interface_adapter.import_image.ImportImageController;
 import interface_adapter.publish_project.PublishProjectController;
 
 import javax.swing.*;
@@ -290,12 +288,8 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     }
 
     private void updateLayerPanel(CanvasState canvasState) {
-        layerModel.clear();
-        Canvas canvas = canvasState.getCanvas();
-        for (Layer layer : canvas.getLayers()) {
-            layerModel.addElement(layer.getName());
-        }
-        layerList.setSelectedValue(canvasState.getselectedLayer(), true);
+        updateLayerList(canvasState.getLayerNames());
+        layerList.setSelectedValue(canvasState.getSelectedLayerName(), true);
     }
 
     private void updateLayerList(List<String> layerNames) {
