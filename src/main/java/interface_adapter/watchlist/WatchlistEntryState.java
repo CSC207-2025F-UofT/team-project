@@ -1,6 +1,6 @@
 package interface_adapter.watchlist;
 
-import entity.Review;
+import use_case.watchlist.WatchlistOutputData;
 
 public class WatchlistEntryState {
     private final int movieId;
@@ -12,15 +12,15 @@ public class WatchlistEntryState {
     private String reviewText;
     private String dateWatched;
 
-    public WatchlistEntryState(Review review) {
-        this.movieId = review.getMovie().getMovieID();
-        this.title = review.getMovie().getTitle();
-        this.releaseYear = review.getMovie().getReleaseYear();
-        this.director = review.getMovie().getDirector();
-        this.posterURL = review.getMovie().getPosterURL();
-        this.rating = review.getRating();
-        this.reviewText = review.getReview() == null ? "" : review.getReview();
-        this.dateWatched = review.getDateWatched() == null ? "" : review.getDateWatched().toString();
+    public WatchlistEntryState(WatchlistOutputData.Entry entry) {
+        this.movieId = entry.getMovieId();
+        this.title = entry.getTitle();
+        this.releaseYear = entry.getReleaseYear();
+        this.director = entry.getDirector();
+        this.posterURL = entry.getPosterURL();
+        this.rating = entry.getRating();
+        this.reviewText = entry.getReviewText();
+        this.dateWatched = entry.getDateWatched();
     }
 
     public int getMovieId() {

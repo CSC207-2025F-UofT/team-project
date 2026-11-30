@@ -49,7 +49,8 @@ class WatchlistInteractorTest {
 
         assertTrue(presenter.isSuccessCalled());
         assertNotNull(presenter.getOutputData());
-        assertEquals(2, presenter.getOutputData().getReviews().size());
+        assertEquals(2, presenter.getOutputData().getEntries().size());
+        assertEquals("Movie 1", presenter.getOutputData().getEntries().get(0).getTitle());
         assertEquals("", presenter.getOutputData().getMessage());
     }
 
@@ -126,7 +127,7 @@ class WatchlistInteractorTest {
 
         assertTrue(presenter.isSuccessCalled());
         assertEquals("Entry removed from watchlist.", presenter.getOutputData().getMessage());
-        assertEquals(1, presenter.getOutputData().getReviews().size());
+        assertEquals(1, presenter.getOutputData().getEntries().size());
         assertFalse(dao.existsById(1));
         assertTrue(dao.existsById(2));
     }

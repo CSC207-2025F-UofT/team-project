@@ -1,6 +1,5 @@
 package interface_adapter.watchlist;
 
-import entity.Review;
 import interface_adapter.ViewManagerModel;
 import use_case.watchlist.WatchlistOutputBoundary;
 import use_case.watchlist.WatchlistOutputData;
@@ -21,8 +20,8 @@ public class WatchlistPresenter implements WatchlistOutputBoundary {
     public void prepareSuccessView(WatchlistOutputData outputData) {
         final WatchlistState state = watchlistViewModel.getState();
         final List<WatchlistEntryState> entries = new ArrayList<>();
-        for (Review review : outputData.getReviews()) {
-            entries.add(new WatchlistEntryState(review));
+        for (WatchlistOutputData.Entry entry : outputData.getEntries()) {
+            entries.add(new WatchlistEntryState(entry));
         }
         state.setEntries(entries);
         state.setSuccessMessage(outputData.getMessage());
