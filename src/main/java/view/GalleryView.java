@@ -251,7 +251,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         if (cards.isEmpty()) {
             showingCards = false;
             cardGrid.setLayout(new GridLayout(1, 1));
-            final JLabel empty = new JLabel("No cats match your filters. Try clearing some filters.");
+            final JLabel empty = new JLabel(viewModel.getState().getEmptyMessage());
             empty.getAccessibleContext().setAccessibleName("No results");
             cardGrid.add(empty);
         } else {

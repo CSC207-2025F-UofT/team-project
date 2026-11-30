@@ -29,8 +29,19 @@ public class BrowsePetsPresenter implements BrowsePetsOutputBoundary {
                 .collect(Collectors.toList());
         final GalleryState state = new GalleryState();
         state.setCards(cards);
+        state.setEmptyMessage(emptyMessage(cards.isEmpty(), outputData.getAvailableCount()));
         viewModel.setState(state);
         viewModel.notifyStateChanged();
+    }
+
+    private String emptyMessage(boolean noCards, int availableCount) {
+        if (!noCards) {
+            return "";
+        }
+        if (availableCount == 0) {
+            return "There are no cats available for adoption right now. Please check back soon.";
+        }
+        return "No cats match your filters. Try clearing some filters.";
     }
 
     private PetCardData toCard(PetSummary pet) {

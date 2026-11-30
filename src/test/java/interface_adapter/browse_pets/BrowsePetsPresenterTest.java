@@ -20,7 +20,7 @@ class BrowsePetsPresenterTest {
     void formatsCardText() {
         final GalleryViewModel viewModel = new GalleryViewModel();
 
-        new BrowsePetsPresenter(viewModel).presentPets(new BrowsePetsOutputData(List.of(pet("Miso", 2))));
+        new BrowsePetsPresenter(viewModel).presentPets(new BrowsePetsOutputData(List.of(pet("Miso", 2)), 1));
 
         final PetCardData card = viewModel.getState().getCards().get(0);
         assertEquals("1", card.getPetId());
@@ -35,7 +35,7 @@ class BrowsePetsPresenterTest {
         final int[] calls = {0};
         viewModel.addListener(() -> calls[0]++);
 
-        new BrowsePetsPresenter(viewModel).presentPets(new BrowsePetsOutputData(List.of(pet("Miso", 2))));
+        new BrowsePetsPresenter(viewModel).presentPets(new BrowsePetsOutputData(List.of(pet("Miso", 2)), 1));
 
         assertEquals(1, calls[0]);
     }
@@ -44,7 +44,7 @@ class BrowsePetsPresenterTest {
     void singularYear() {
         final GalleryViewModel viewModel = new GalleryViewModel();
 
-        new BrowsePetsPresenter(viewModel).presentPets(new BrowsePetsOutputData(List.of(pet("Kit", 1))));
+        new BrowsePetsPresenter(viewModel).presentPets(new BrowsePetsOutputData(List.of(pet("Kit", 1)), 1));
 
         assertEquals("Cat, Tabby, 1 year old", viewModel.getState().getCards().get(0).getSummary());
     }
@@ -53,8 +53,29 @@ class BrowsePetsPresenterTest {
     void noMatchesGivesEmptyCards() {
         final GalleryViewModel viewModel = new GalleryViewModel();
 
-        new BrowsePetsPresenter(viewModel).presentPets(new BrowsePetsOutputData(List.of()));
+        new BrowsePetsPresenter(viewModel).presentPets(new BrowsePetsOutputData(List.of(), 3));
 
         assertTrue(viewModel.getState().getCards().isEmpty());
+        assertEquals("No cats match your filters. Try clearing some filters.",
+                viewModel.getState().getEmptyMessage());
+    }
+
+    @Test
+    void noCatsAvailableAtAllSaysSoInsteadOfBlamingTheFilters() {
+        final GalleryViewModel viewModel = new GalleryViewModel();
+
+        new BrowsePetsPresenter(viewModel).presentPets(new BrowsePetsOutputData(List.of(), 0));
+
+        assertEquals("There are no cats available for adoption right now. Please check back soon.",
+                viewModel.getState().getEmptyMessage());
+    }
+
+    @Test
+    void thereIsNoEmptyMessageWhenCardsAreShown() {
+        final GalleryViewModel viewModel = new GalleryViewModel();
+
+        new BrowsePetsPresenter(viewModel).presentPets(new BrowsePetsOutputData(List.of(pet("Miso", 2)), 1));
+
+        assertEquals("", viewModel.getState().getEmptyMessage());
     }
 }

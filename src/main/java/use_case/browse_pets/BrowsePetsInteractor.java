@@ -26,11 +26,12 @@ public class BrowsePetsInteractor implements BrowsePetsInputBoundary {
     @Override
     public void execute(BrowsePetsInputData inputData) {
         final List<PetFilter> filters = inputData.getFilters();
-        final List<PetSummary> matches = dataAccess.getAvailablePets().stream()
+        final List<Pet> available = dataAccess.getAvailablePets();
+        final List<PetSummary> matches = available.stream()
                 .filter(pet -> filters.stream().allMatch(filter -> filter.matches(pet)))
                 .map(BrowsePetsInteractor::summarize)
                 .collect(Collectors.toList());
-        presenter.presentPets(new BrowsePetsOutputData(matches));
+        presenter.presentPets(new BrowsePetsOutputData(matches, available.size()));
     }
 
     private static PetSummary summarize(Pet pet) {

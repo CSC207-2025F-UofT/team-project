@@ -7,6 +7,7 @@ import java.util.List;
  */
 public class GalleryState {
     private List<PetCardData> cards = List.of();
+    private String emptyMessage = "";
 
     /**
      * Returns the cards to show.
@@ -24,5 +25,24 @@ public class GalleryState {
      */
     public void setCards(List<PetCardData> cards) {
         this.cards = List.copyOf(cards);
+    }
+
+    /**
+     * Returns what to tell the visitor when there are no cards: either that no cat is available at all, or that
+     * no cat matches the filters.
+     *
+     * @return the message, empty if there are cards
+     */
+    public String getEmptyMessage() {
+        return emptyMessage;
+    }
+
+    /**
+     * Sets what to tell the visitor when there are no cards.
+     *
+     * @param emptyMessage the message
+     */
+    public void setEmptyMessage(String emptyMessage) {
+        this.emptyMessage = emptyMessage;
     }
 }
