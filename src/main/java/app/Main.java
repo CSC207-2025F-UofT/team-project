@@ -14,8 +14,10 @@ public class Main {
                 // .addMovieDetailUseCase()
                 // .addExploreView()
                 // .addExploreUseCase()
-                // .addStatsView()
-                // .addStatsUseCase()
+                .addStatsView()
+                .addStatsUseCase()
+                .addRecommendationsView()
+                .addRecommendationsUseCase()
                 .build();
 
         application.pack();
