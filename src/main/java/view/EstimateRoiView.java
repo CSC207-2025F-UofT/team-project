@@ -75,8 +75,8 @@ public class EstimateRoiView extends JPanel {
   public void setTicker(String ticker) {
     this.ticker = ticker;
     estimateButton.setEnabled(ticker != null);
-    // Forget the previous stock's estimate so it is never shown for the new stock.
-    viewModel.clear();
+    // Forget the previous stock's estimate, and ignore late results for it.
+    viewModel.setCurrentTicker(ticker);
   }
 
   /**

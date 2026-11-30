@@ -27,28 +27,29 @@ public class EstimateRoiInteractor implements EstimateRoiInputBoundary {
 
   @Override
   public void execute(EstimateRoiInputData inputData) {
+    final String ticker = inputData.getTicker();
     final double amount = inputData.getAmount();
     final int historyLength = inputData.getHistoryLength();
 
     if (!Double.isFinite(amount) || amount <= 0) {
-      presenter.prepareFailView("Please enter a positive investment amount.");
+      presenter.prepareFailView(ticker, "Please enter a positive investment amount.");
       return;
     }
     if (historyLength <= 0) {
-      presenter.prepareFailView("Please select a valid history length.");
+      presenter.prepareFailView(ticker, "Please select a valid history length.");
       return;
     }
 
     final List<Double> prices;
     try {
-      prices = dataAccess.getHistoricalPrices(inputData.getTicker(), historyLength);
+      prices = dataAccess.getHistoricalPrices(ticker, historyLength);
     } catch (RuntimeException exception) {
-      presenter.prepareFailView("Unable to retrieve stock data. Please try again.");
+      presenter.prepareFailView(ticker, "Unable to retrieve stock data. Please try again.");
       return;
     }
 
     if (prices == null || prices.size() < 2) {
-      presenter.prepareFailView("Not enough historical data available.");
+      presenter.prepareFailView(ticker, "Not enough historical data available.");
       return;
     }
 
@@ -56,7 +57,7 @@ public class EstimateRoiInteractor implements EstimateRoiInputBoundary {
     final double currentPrice = prices.get(prices.size() - 1);
     if (!Double.isFinite(oldPrice) || !Double.isFinite(currentPrice)
             || oldPrice <= 0 || currentPrice <= 0) {
-      presenter.prepareFailView("Invalid stock prices.");
+      presenter.prepareFailView(ticker, "Invalid stock prices.");
       return;
     }
 
@@ -64,12 +65,12 @@ public class EstimateRoiInteractor implements EstimateRoiInputBoundary {
     final RoiEstimate estimate =
             RoiCalculator.estimate(amount, oldPrice, currentPrice, historyLength);
     if (estimate.getShares() < 1) {
-      presenter.prepareFailView(String.format(
+      presenter.prepareFailView(ticker, String.format(
               "Amount must be at least the price of one share ($%.2f).", currentPrice));
       return;
     }
 
-    presenter.prepareSuccessView(new EstimateRoiOutputData(estimate.getShares(),
+    presenter.prepareSuccessView(new EstimateRoiOutputData(ticker, estimate.getShares(),
             estimate.getSharePrice(), estimate.getEstimatedValue(), estimate.getProfit(),
             estimate.getPercentageReturn(), historyLength));
   }

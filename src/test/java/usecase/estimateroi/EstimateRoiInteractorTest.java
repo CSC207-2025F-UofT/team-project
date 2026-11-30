@@ -38,6 +38,7 @@ class EstimateRoiInteractorTest {
   private static class FakePresenter implements EstimateRoiOutputBoundary {
     private EstimateRoiOutputData success;
     private String error;
+    private String errorTicker;
 
     @Override
     public void prepareSuccessView(EstimateRoiOutputData outputData) {
@@ -45,7 +46,8 @@ class EstimateRoiInteractorTest {
     }
 
     @Override
-    public void prepareFailView(String errorMessage) {
+    public void prepareFailView(String ticker, String errorMessage) {
+      errorTicker = ticker;
       error = errorMessage;
     }
   }
@@ -190,5 +192,11 @@ class EstimateRoiInteractorTest {
     final FakePresenter presenter = run(List.of(0.0, 110.0), 1000, 1);
 
     assertEquals("Invalid stock prices.", presenter.error);
+  }
+
+  @Test
+  void resultsNameTheRequestedStock() {
+    assertEquals("AAPL", run(List.of(100.0, 110.0), 1000, 1).success.getTicker());
+    assertEquals("AAPL", run(null, 1000, 1).errorTicker);
   }
 }

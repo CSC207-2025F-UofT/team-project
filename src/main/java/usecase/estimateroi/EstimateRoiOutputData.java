@@ -4,6 +4,7 @@ package usecase.estimateroi;
  * The output data for the Estimate ROI use case.
  */
 public class EstimateRoiOutputData {
+  private final String ticker;
   private final int shares;
   private final double sharePrice;
   private final double estimatedValue;
@@ -14,6 +15,7 @@ public class EstimateRoiOutputData {
   /**
    * Creates the output data for a successful estimate.
    *
+   * @param ticker The ticker of the stock the estimate is for
    * @param shares The number of whole shares the amount buys
    * @param sharePrice The current price of one share
    * @param estimatedValue The estimated value of the investment (shares plus leftover cash) after
@@ -22,14 +24,20 @@ public class EstimateRoiOutputData {
    * @param percentageReturn The estimated profit as a percentage of the amount entered
    * @param historyLength How many years of past prices the estimate is based on
    */
-  public EstimateRoiOutputData(int shares, double sharePrice, double estimatedValue,
-                               double profit, double percentageReturn, int historyLength) {
+  public EstimateRoiOutputData(String ticker, int shares, double sharePrice,
+                               double estimatedValue, double profit, double percentageReturn,
+                               int historyLength) {
+    this.ticker = ticker;
     this.shares = shares;
     this.sharePrice = sharePrice;
     this.estimatedValue = estimatedValue;
     this.profit = profit;
     this.percentageReturn = percentageReturn;
     this.historyLength = historyLength;
+  }
+
+  public String getTicker() {
+    return ticker;
   }
 
   public int getShares() {
