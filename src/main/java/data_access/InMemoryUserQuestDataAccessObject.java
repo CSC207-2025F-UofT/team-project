@@ -56,6 +56,11 @@ public class InMemoryUserQuestDataAccessObject implements
         return count;
     }
 
+    /** Every user's quests, in the order they were first saved. */
+    public List<UserQuest> getAllUserQuests() {
+        return new ArrayList<>(userQuests.values());
+    }
+
     @Override
     public List<UserQuest> getUserQuests(String username) {
         List<UserQuest> result = new ArrayList<>();
