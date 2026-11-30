@@ -7,6 +7,8 @@ import entity.TimeBlock;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 public class EditEventsInteractor implements EditEventsInputBoundary {
     private static final String NO_SCHEDULE = "There is no schedule to edit yet";
@@ -26,6 +28,16 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
     // use case methods
 
     @Override
+    public void viewSchedule() {
+        Schedule schedule = eventStorage.getSchedule();
+        if (schedule == null) {
+            presenter.prepareFailView(NO_SCHEDULE);
+            return;
+        }
+        presenter.prepareSuccessView(new EditEventsOutputData(null, allEvents(schedule)));
+    }
+
+    @Override
     public void viewEvent(EditEventsInputData input) {
         Schedule schedule = eventStorage.getSchedule();
         if (schedule == null) {
@@ -37,7 +49,7 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
             presenter.prepareFailView(EVENT_NOT_FOUND);
             return;
         }
-        presenter.prepareSuccessView(new EditEventsOutputData(toEventData(block)));
+        presenter.prepareSuccessView(new EditEventsOutputData(toEventData(block), allEvents(schedule)));
     }
 
     @Override
@@ -69,7 +81,7 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
         }
 
         eventStorage.saveSchedule(schedule);
-        presenter.prepareSuccessView(new EditEventsOutputData(toEventData(updated)));
+        presenter.prepareSuccessView(new EditEventsOutputData(toEventData(updated), allEvents(schedule)));
     }
 
 
@@ -117,8 +129,17 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
         return new Event(old.getId(), title, input.getDescription(), start, end);
     }
 
+    // copies every block in the schedule into an EventData, in the schedule's order
+    private List<EventData> allEvents(Schedule schedule) {
+        List<EventData> events = new ArrayList<>();
+        for (TimeBlock block : schedule.getTimeBlocks()) {
+            events.add(toEventData(block));
+        }
+        return events;
+    }
+
     private EventData toEventData(TimeBlock block) {
         return new EventData(block.getId(), block.getTitle(), block.getDescription(),
-                block.getStart().toLocalTime(), block.getStart().getDayOfWeek(), (int) block.getDurationMinutes());
+                block.getStart().toLocalTime(), block.getStart().getDayOfWeek(), (int) block.getDurationMinutes(), block.isFixed());
     }
 }

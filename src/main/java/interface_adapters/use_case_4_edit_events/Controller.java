@@ -16,6 +16,11 @@ public class Controller {
         this.interactor = interactor;
     }
 
+    // asks for every block in the schedule, used to draw the week
+    public void viewSchedule() {
+        interactor.viewSchedule();
+    }
+
     // only the id matters when viewing, the other fields are not used
     public void viewEvent(String eventId) {
         interactor.viewEvent(new EditEventsInputData(eventId, null, null, null, null, 0));

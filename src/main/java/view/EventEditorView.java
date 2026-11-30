@@ -14,7 +14,7 @@ import java.time.format.DateTimeParseException;
 import java.time.format.TextStyle;
 import java.util.Locale;
 
-public class CalenderView extends JPanel implements PropertyChangeListener {
+public class EventEditorView extends JPanel implements PropertyChangeListener {
 
     private final ViewModel<CalenderState> viewModel;
     private final Controller controller;
@@ -32,7 +32,7 @@ public class CalenderView extends JPanel implements PropertyChangeListener {
     private final JButton saveButton = new JButton("Save changes");
     private final JLabel errorLabel = new JLabel(" "); // " " keeps its height when its empty
 
-    public CalenderView(ViewModel<CalenderState> viewModel, Controller controller) {
+    public EventEditorView(ViewModel<CalenderState> viewModel, Controller controller) {
         this.viewModel = viewModel;
         this.controller = controller;
 

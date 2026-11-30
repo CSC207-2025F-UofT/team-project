@@ -8,6 +8,8 @@ import use_case.use_case4_edit_events.EventData;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.time.format.TextStyle;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 public class Presenter implements EditEventsOutputBoundary {
@@ -20,10 +22,25 @@ public class Presenter implements EditEventsOutputBoundary {
 
     @Override
     public void prepareSuccessView(EditEventsOutputData output) {
+        List<CalenderState.BlockRow> blocks = new ArrayList<>();
+        for (EventData b : output.getAllEvents()) {
+            blocks.add(new CalenderState.BlockRow(b.getId(), b.getTitle(), b.getWeekday().getValue(),
+                    b.getTime().getHour() * 60 + b.getTime().getMinute(), b.getDurationMinutes(),
+                    formatTime(b.getTime()), b.isFixed()));
+        }
+
         EventData e = output.getEvent();
+        if (e == null) {
+            // only the schedule was viewed, so keep showing whichever event was selected before
+            CalenderState old = viewModel.getState();
+            viewModel.setState(new CalenderState(old.getEventId(), old.getTitle(), old.getDescription(),
+                    old.getWeekdayLabel(), old.getTimeLabel(), old.getDurationLabel(),
+                    old.getDurationMinutes(), blocks, null));
+            return;
+        }
         viewModel.setState(new CalenderState(e.getId(), e.getTitle(), e.getDescription(),
                 formatWeekday(e.getWeekday()), formatTime(e.getTime()),
-                formatMinutes(e.getDurationMinutes()), e.getDurationMinutes(), null));
+                formatMinutes(e.getDurationMinutes()), e.getDurationMinutes(), blocks, null));
     }
 
     // displays the old CalenderState but with an errorMessage added

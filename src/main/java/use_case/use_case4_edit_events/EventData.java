@@ -14,15 +14,17 @@ public class EventData {
     private final LocalTime time;         // start time
     private final DayOfWeek weekday;
     private final int durationMinutes;
+    private final boolean fixed;         // true for an Event, false for a FocusBlock
 
     public EventData(String id, String title, String description,
-                     LocalTime time, DayOfWeek weekday, int durationMinutes) {
+                     LocalTime time, DayOfWeek weekday, int durationMinutes, boolean fixed) {
         this.id = id;
         this.title = title;
         this.description = description;
         this.time = time;
         this.weekday = weekday;
         this.durationMinutes = durationMinutes;
+        this.fixed = fixed;
     }
 
     // getters
@@ -48,5 +50,9 @@ public class EventData {
 
     public int getDurationMinutes() {
         return durationMinutes;
+    }
+
+    public boolean isFixed() {
+        return fixed;
     }
 }
