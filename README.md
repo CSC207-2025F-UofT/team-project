@@ -97,20 +97,25 @@ and the system can keep track of my information.
 
 ### Use Case 3: Browse and Filter Pets (Audrey Luo)
 **Primary actor:** Visitor or adopter  
-**Preconditions:** None (no login needed).  
+**Preconditions:** None (no login needed to browse).  
 **Trigger:** The user opens the pet gallery.  
-**Success outcome:** The user sees the available pets that match the chosen filters.
+**Success outcome:** The user sees the available pets that match the chosen filters, and can open a pet's details or mark it.
 
 **Main success scenario:**
 1. The user opens the gallery.
-2. The system shows every pet whose status is AVAILABLE.
-3. The user chooses filters (age range, temperament, health needs).
-4. The system shows only the pets that match.
-5. The user chooses a pet and the system shows its details.
+2. The system shows every pet whose status is AVAILABLE, as cards with a photo, name, breed, age and sex.
+3. The user chooses filters (age, breed, sex, color, hair length, temperament, health needs).
+4. The system shows only the pets that match every chosen filter.
+5. The user chooses a pet and the system shows its details (photo, basic info, details, health).
+6. A signed-in adopter presses Mark; the pet is saved to the adopter's Marked page and the button reads "Marked". Pressing it again removes the mark.
 
 **Extensions:**
-- 2a. No pet is available: the system says so.
+- 2a. No pet is available at all: the system says so.
 - 4a. No pet matches the filters: the system says so and the user can clear the filters.
+- 6a. The user is not signed in: the system shows the login screen instead of marking.
+- 6b. The adopter opens Marked from the sidebar: the system lists the marked pets, each with View details and Remove. A pet that no longer exists is left out.
+
+A new filter is added by writing a `FilterSpec` and a `PetFilter` and listing the spec in `META-INF/services`; the controller and the gallery do not change.
 
 ### Use Case 4: Check Pet Compatibility (Audrey Luo)
 **Primary actor:** Adopter  
@@ -294,6 +299,8 @@ The diagrams are drawn with PlantUML. The source files are in [`docs/uml`](docs/
 
 ![Use Case 3: Browse and Filter Pets](docs/uml/uc3-browse-pets.png)
 
+![Use Case 3: detail page and Marked cats](docs/uml/uc3-details-marked.png)
+
 #### Use Case 4: Check Pet Compatibility
 
 ![Use Case 4: Check Pet Compatibility](docs/uml/uc4-check-compatibility.png)
@@ -331,6 +338,14 @@ _Diagram to be added when this use case is merged into `main`._
 #### Use Case 3: Browse and Filter Pets
 
 ![Use Case 3: Browse and Filter Pets](docs/uml/seq-uc3-browse-pets.png)
+
+#### Use Case 3: Mark a Cat
+
+![Use Case 3: Mark a Cat](docs/uml/seq-uc3-mark-pet.png)
+
+#### Use Case 4: Check Pet Compatibility
+
+![Use Case 4: Check Pet Compatibility](docs/uml/seq-uc4-check-compatibility.png)
 
 #### Use Case 5: Submit an Application
 

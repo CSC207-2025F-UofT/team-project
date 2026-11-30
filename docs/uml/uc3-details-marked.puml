@@ -1,0 +1,99 @@
+@startuml uc3-details-marked
+!pragma layout smetana
+title UC3 Browse and Filter Pets: detail page and Marked cats
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam nodesep 30
+skinparam ranksep 50
+hide empty members
+
+package "Interface Adapters" as IA #DDEBFF {
+  class ViewPetDetailsController
+  class ViewPetDetailsPresenter
+  class PetDetailViewModel
+  class PetDetailState
+  class ToggleMarkController {
+    + toggle(adopterId, petId) : void
+  }
+  class ToggleMarkPresenter
+  class ListMarkedPetsController {
+    + list(adopterId) : void
+  }
+  class ListMarkedPetsPresenter
+  class MarkedViewModel
+  class MarkedState {
+    cards : List<MarkedCardData>
+    markedIds : Set<String>
+    needsLogin : boolean
+    message : String
+  }
+}
+
+package "Application Business Rules" as ABR #FDE2E2 {
+  class ViewPetDetailsInteractor
+  class PetProfile
+  interface ViewPetDetailsDataAccessInterface
+  class ToggleMarkInteractor
+  class ListMarkedPetsInteractor
+  class MarkedPetSummary
+  interface MarkedPetsDataAccessInterface {
+    + findMarkedPetIds(adopterId) : Set<String>
+    + mark(adopterId, petId) : void
+    + unmark(adopterId, petId) : void
+  }
+  interface ListMarkedPetsPetDataAccessInterface
+}
+
+package "Frameworks & Drivers" as FD #E2F4E2 {
+  class GalleryView
+  class PetDetailView
+  class MarkedView
+  class MarkButton
+  class AccountBar
+  class FileMarkedPetsDataAccessObject
+  class PetCatalog
+}
+
+GalleryView --> ViewPetDetailsController : View details
+MarkedView --> ViewPetDetailsController : View details
+ViewPetDetailsController --> ViewPetDetailsInteractor
+ViewPetDetailsInteractor --> ViewPetDetailsDataAccessInterface
+ViewPetDetailsInteractor ..> PetProfile : creates
+ViewPetDetailsInteractor --> ViewPetDetailsPresenter : output boundary
+ViewPetDetailsPresenter --> PetDetailViewModel
+PetDetailViewModel --> PetDetailState
+PetDetailView --> PetDetailViewModel : listens
+
+GalleryView *-- MarkButton
+PetDetailView *-- MarkButton
+GalleryView --> ToggleMarkController : Mark pressed
+PetDetailView --> ToggleMarkController : Mark pressed
+MarkedView --> ToggleMarkController : Remove pressed
+ToggleMarkController --> ToggleMarkInteractor
+ToggleMarkInteractor --> MarkedPetsDataAccessInterface
+ToggleMarkInteractor --> ToggleMarkPresenter : output boundary
+ToggleMarkPresenter --> MarkedViewModel
+
+AccountBar --> ListMarkedPetsController : opens Marked
+ListMarkedPetsController --> ListMarkedPetsInteractor
+ListMarkedPetsInteractor --> MarkedPetsDataAccessInterface
+ListMarkedPetsInteractor --> ListMarkedPetsPetDataAccessInterface
+ListMarkedPetsInteractor ..> MarkedPetSummary : creates
+ListMarkedPetsInteractor --> ListMarkedPetsPresenter : output boundary
+ListMarkedPetsPresenter --> MarkedViewModel
+MarkedViewModel --> MarkedState
+GalleryView --> MarkedViewModel : listens
+PetDetailView --> MarkedViewModel : listens
+MarkedView --> MarkedViewModel : listens
+
+FileMarkedPetsDataAccessObject ..|> MarkedPetsDataAccessInterface
+PetCatalog ..|> ListMarkedPetsPetDataAccessInterface
+PetCatalog ..|> ViewPetDetailsDataAccessInterface
+
+note bottom of MarkedViewModel
+  One view model serves the Marked page and every Mark button.
+  A visitor who is not signed in is sent to the login screen.
+end note
+
+@enduml

@@ -1,53 +1,109 @@
 @startuml uc4-check-compatibility
-title UC4 Check Pet Compatibility: compatibility rules (use case layer on main)
+!pragma layout smetana
+title UC4 Check Pet Compatibility: Clean Architecture classes
 
-left to right direction
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam nodesep 30
-skinparam ranksep 60
+skinparam ranksep 50
 hide empty members
 
+package "Interface Adapters" as IA #DDEBFF {
+  class CheckCompatibilityController {
+    + check(petId, adopterId) : void
+  }
+  class CheckCompatibilityPresenter
+  class CompatibilityViewModel
+  class CompatibilityState {
+    headline, lines, conflicts, message,\nneedsPreferences, needsLogin
+  }
+  class SavePreferencesController
+  class SavePreferencesPresenter
+  class PreferencesViewModel
+  class PreferencesState
+}
+
 package "Application Business Rules" as ABR #FDE2E2 {
+  interface CheckCompatibilityInputBoundary
+  interface CheckCompatibilityOutputBoundary {
+    + presentCompatibility(outputData)
+    + presentLoginRequired()
+    + presentNoPreferences()
+    + presentNotFound(message)
+  }
+  class CheckCompatibilityInteractor
+  class CompatibilityEngine {
+    + loadRegisteredRules() : List<CompatibilityRule>
+  }
   interface CompatibilityRule {
-    + evaluate(pet : Pet, preferences : AdopterPreferences) : RuleResult
+    + evaluate(pet, preferences) : RuleResult
   }
-  class ChildrenRule
-  class OtherPetsRule
-  class MedicalNeedsRule
+  class "ChildrenRule, OtherPetsRule,\nMedicalNeedsRule, KittenRule,\nQuietHomeRule" as Rules
   class RuleResult {
-    trait : String
-    status : Status
-    explanation : String
+    trait, status, explanation
   }
-  enum "RuleResult.Status" as Status {
+  enum Status {
     MATCH
     CONFLICT
     NOT_APPLICABLE
   }
+  interface CheckCompatibilityPetDataAccessInterface
+  interface AdopterPreferencesDataAccessInterface
+  class SavePreferencesInteractor
+  class SavedPreferences
 }
 
 package "Enterprise Business Rules" as EBR #FFF4D6 {
   class Pet
-  class AdopterPreferences
-  enum Temperament
+  class AdopterPreferences {
+    hasChildren, hasOtherPets,\ncanHandleMedicalNeeds,\ncanHandleKitten, hasQuietHome
+  }
 }
 
-CompatibilityRule <|.. ChildrenRule
-CompatibilityRule <|.. OtherPetsRule
-CompatibilityRule <|.. MedicalNeedsRule
+package "Frameworks & Drivers" as FD #E2F4E2 {
+  class PetDetailView
+  class CompatibilityPanel
+  class PreferencesView
+  class PetCatalog
+  class FileAdopterPreferencesDataAccessObject
+}
+
+PetDetailView *-- CompatibilityPanel
+PetDetailView --> CheckCompatibilityController : cat shown
+CompatibilityPanel --> CompatibilityViewModel : listens
+CheckCompatibilityController --> CheckCompatibilityInputBoundary
+CheckCompatibilityInteractor ..|> CheckCompatibilityInputBoundary
+CheckCompatibilityInteractor --> CheckCompatibilityOutputBoundary
+CheckCompatibilityInteractor --> CheckCompatibilityPetDataAccessInterface
+CheckCompatibilityInteractor --> AdopterPreferencesDataAccessInterface
+CheckCompatibilityInteractor --> CompatibilityRule : evaluates every rule
+CompatibilityEngine ..> CompatibilityRule : ServiceLoader
+Rules ..|> CompatibilityRule
 CompatibilityRule ..> RuleResult : returns
 RuleResult --> Status
 CompatibilityRule ..> Pet
 CompatibilityRule ..> AdopterPreferences
-ChildrenRule ..> Temperament
-OtherPetsRule ..> Temperament
+CheckCompatibilityPresenter ..|> CheckCompatibilityOutputBoundary
+CheckCompatibilityPresenter --> CompatibilityViewModel
+CompatibilityViewModel --> CompatibilityState
 
-note bottom of RuleResult
-  The interactor, controller, presenter and view
-  for UC4 are not on main yet. Each rule is a
-  separate class, so a new rule does not change
-  the existing ones.
+PreferencesView --> SavePreferencesController : Save
+SavePreferencesController --> SavePreferencesInteractor
+SavePreferencesInteractor --> AdopterPreferencesDataAccessInterface
+SavePreferencesInteractor ..> SavedPreferences : creates
+SavePreferencesInteractor --> SavePreferencesPresenter : output boundary
+SavePreferencesPresenter --> PreferencesViewModel
+PreferencesViewModel --> PreferencesState
+PreferencesView --> PreferencesViewModel : listens
+
+PetCatalog ..|> CheckCompatibilityPetDataAccessInterface
+FileAdopterPreferencesDataAccessObject ..|> AdopterPreferencesDataAccessInterface
+FileAdopterPreferencesDataAccessObject ..> AdopterPreferences : saves / loads
+
+note bottom of Rules
+  Each rule is a separate class. A new rule is a new
+  class and one line in META-INF/services; the
+  interactor and the other rules do not change.
 end note
 
 @enduml
