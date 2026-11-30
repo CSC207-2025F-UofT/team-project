@@ -62,6 +62,10 @@ import use_case.edit_flashcard.EditFlashcardInteractor;
 import use_case.practice_study_set.PracticeStudySetInteractor;
 import use_case.reorder_flashcards.ReorderFlashcardsInteractor;
 import use_case.upload_notes.UploadNotesInteractor;
+import interface_adapter.card_history.CardHistoryPresenter;
+import use_case.card_history.CardHistory;
+import use_case.card_history.CardHistoryInteractor;
+import view.CardHistoryButtons;
 import view.AddFlashcardView;
 import view.CreateStudySetView;
 import view.EditFlashcardView;
@@ -99,6 +103,8 @@ public class AppBuilder {
   private CloudController cloudController;
   private final List<Runnable> deferredGenerated = new ArrayList<>();
   private ExecutorService loginWorker;
+  private CardHistory cardHistory;
+  private CardHistoryButtons setHistoryButtons;
   private ViewFlashcardsView viewFlashcardsView;
   private UploadNotesPanel uploadNotesPanel;
   private UploadNotesInteractor uploadNotes;
@@ -188,6 +194,13 @@ public class AppBuilder {
             studySetViewModel,
             this::openAddFlashcardForm,
             () -> viewManagerModel.setActiveView(CreateStudySetView.VIEW_NAME));
+    CardHistoryPresenter presenter = new CardHistoryPresenter(studySetViewModel, createStudySetViewModel);
+    cardHistory = new CardHistoryInteractor(studySetDao::getStudySetById, presenter::restored);
+    setHistoryButtons = new CardHistoryButtons(cardHistory,
+            () -> studySetViewModel.getState().getStudySetId(), () -> { });
+    setHistoryButtons.bindShortcuts(studySetView);
+    studySetView.add(setHistoryButtons);
+    studySetViewModel.addPropertyChangeListener(event -> setHistoryButtons.refresh());
     cardPanel.add(studySetView, StudySetView.VIEW_NAME);
     return this;
   }
@@ -343,6 +356,10 @@ public class AppBuilder {
     final ViewFlashcardsInteractor interactor = new ViewFlashcardsInteractor(studySetDao, presenter);
     final ViewFlashcardsController controller = new ViewFlashcardsController(interactor);
     studySetView.setViewFlashcardsController(controller);
+    viewFlashcardsView.setHistoryButtons(new CardHistoryButtons(cardHistory,
+            () -> studySetViewModel.getState().getStudySetId(),
+            () -> controller.execute(studySetViewModel.getState().getStudySetId())));
+    viewFlashcardsViewModel.addPropertyChangeListener(event -> setHistoryButtons.refresh());
     return this;
   }
 
@@ -513,6 +530,7 @@ public class AppBuilder {
     // presenter for the new model, without changing the teammate-owned view.
     addViewFlashcardsView();
     addViewFlashcardsUseCase();
+    addReorderFlashcardsUseCase();
     studySetViewModel.getState().open("", "", 0); studySetViewModel.firePropertyChanged();
     practiceStudySetViewModel.getState().clear(); practiceStudySetViewModel.firePropertyChanged();
     reviewViewManagerModel.setActiveView(ReviewStudySetsView.VIEW_NAME);
@@ -521,6 +539,7 @@ public class AppBuilder {
 
   private static void setTreeEnabled(Component component, boolean enabled) {
     component.setEnabled(enabled);
+    if (component instanceof view.HistoryControls) { return; }
     if (component instanceof Container) {
       for (Component child : ((Container) component).getComponents()) { setTreeEnabled(child, enabled); }
     }

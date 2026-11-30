@@ -35,6 +35,8 @@ The Flashcards application turns course materials into practice quizzes and flas
 
 ### User Story 8: As a student, I want to be able to edit and delete my old practice sets, so that I can keep my materials organized. 
 
+### User Story 9: As a student, I want to undo and redo local changes, both text edits and flashcard changes, so that I can return to an earlier version of my work or restore a change I undid.
+
 ---
 ## Use Cases
 
@@ -270,6 +272,32 @@ The Flashcards application turns course materials into practice quizzes and flas
 
 **Success outcome:** The study set is deleted, renamed or moved, and the updated list is shown
 ---
+### Use Case 9: Undo and Redo Local Text Edits and Flashcard Changes
+
+**Name:** Undo and Redo Local Text Edits and Flashcard Changes
+
+**Primary actor:** Student (User)
+
+**Preconditions:**
+- The user is working on an open study set. The system uses the Memento design pattern to keep local snapshots of text edits and flashcard changes.
+
+**Trigger:** The user chooses to undo a change or redo a previously undone change.
+
+**Main success scenario:**
+1. The user edits text or adds, edits, deletes, or reorders a flashcard.
+2. The user selects "Undo".
+3. The system keeps the current snapshot for redo and restores the state before the change. For example, undoing a deletion returns the flashcard to its original position with its question and answer intact.
+4. The user selects "Redo".
+5. The system restores the state immediately before the undo and displays the change again.
+
+**Extensions:**
+- 2a. If there are no local changes to undo, "Undo" is disabled.
+- 4a. If the user makes a new edit after undoing a change, the system clears the redo history.
+- 4b. If there are no undone changes to restore, "Redo" is disabled.
+
+**Success outcome:** The user can continue working from the restored version of their text or flashcards.
+
+---
 ## Minimal Viable Product (MVP)
 
 | Team Member | MVP Use Case |
@@ -282,7 +310,7 @@ The Flashcards application turns course materials into practice quizzes and flas
 | Abel | Save and Load Study Sets |
 | Wes | Practice Study Set |
 | Olivia | Edit Study Set |
-
+| Ryan | Undo and Redo Text and Flashcard Changes |
 ---
 ## Entities
 
