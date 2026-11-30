@@ -2,7 +2,10 @@ package use_case.doctor_calendar;
 
 import entity.Appointment;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.HashMap;
+import java.util.List;
 
 public class ViewDoctorCalendarInteractor implements ViewDoctorCalendarInputBoundary{
     private final ViewDoctorCalendarDataAccessInterface viewDoctorCalendarDataAccessObject;
@@ -22,7 +25,7 @@ public class ViewDoctorCalendarInteractor implements ViewDoctorCalendarInputBoun
         else{
             String DoctorUsername = viewDoctorCalendarInputData.getDoctorUsername();
             YearMonth selectedMonth = viewDoctorCalendarInputData.getSelectedMonth();
-            Appointment[] appointments = viewDoctorCalendarDataAccessObject.getAppointment(DoctorUsername, selectedMonth);
+            HashMap<LocalDate, List<String[]>> appointments = viewDoctorCalendarDataAccessObject.getAppointmentMap(DoctorUsername, selectedMonth);
             ViewDoctorCalendarOutputData outputData = new
                     ViewDoctorCalendarOutputData(appointments, selectedMonth);
             viewDoctorCalendarPresenter.prepareSuccessView(outputData);
