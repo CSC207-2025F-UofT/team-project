@@ -33,12 +33,21 @@ public class LoadPantryPresenter implements LoadPantryOutputBoundary {
                     break;
             }
 
-            final String expiryText = item.getExpiryDate() == null
+            final String expiryDate = item.getExpiryDate() == null
+                    ? ""
+                    : item.getExpiryDate().toString();
+            final String expiryText = expiryDate.isEmpty()
                     ? "No expiry date"
-                    : "Expires " + item.getExpiryDate();
+                    : "Expires " + expiryDate;
 
             rows.add(new DashboardState.PantryRow(
-                    item.getItemId(), item.getName(), quantityText, expiryText));
+                    item.getItemId(),
+                    item.getName(),
+                    Integer.toString(item.getAmount()),
+                    item.getUnit().name(),
+                    expiryDate,
+                    quantityText,
+                    expiryText));
         }
 
         final DashboardState state = dashboardViewModel.getState();
