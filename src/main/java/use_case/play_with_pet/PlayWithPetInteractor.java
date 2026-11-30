@@ -1,6 +1,7 @@
 package use_case.play_with_pet;
 
 import entity.Pet;
+import java.io.UncheckedIOException;
 
 public class PlayWithPetInteractor
         implements PlayWithPetInputBoundary {
@@ -24,7 +25,16 @@ public class PlayWithPetInteractor
             return;
         }
 
-        Pet pet = petDataAccess.findByOwnerUsername(username);
+        Pet pet;
+
+        try {
+            pet = petDataAccess.findByOwnerUsername(username);
+        }
+        catch (UncheckedIOException | IllegalStateException exception) {
+            presenter.prepareFailView(
+                    "Could not update your pet's progress. Please try again.");
+            return;
+        }
 
         if (pet == null) {
             presenter.prepareFailView("Please adopt a pet first.");
@@ -32,19 +42,21 @@ public class PlayWithPetInteractor
         }
 
         pet.play(2);
-        pet.play(2);
 
         try {
             petDataAccess.save(pet);
         }
-        catch (IllegalStateException exception) {
+        catch (IllegalStateException | UncheckedIOException exception) {
             presenter.prepareFailView(
                     "Could not save your pet's progress. Please try again.");
             return;
         }
 
-        PlayWithPetOutputData outputData =
-                new PlayWithPetOutputData(pet.getHappiness());
+        PlayWithPetOutputData outputData = new PlayWithPetOutputData(
+                pet.getHunger(),
+                pet.getHappiness(),
+                pet.getHealth()
+        );
 
         presenter.prepareSuccessView(outputData);
     }

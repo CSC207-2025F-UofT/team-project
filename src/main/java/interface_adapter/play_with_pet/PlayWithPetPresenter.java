@@ -18,7 +18,9 @@ public class PlayWithPetPresenter
     public void prepareSuccessView(PlayWithPetOutputData outputData) {
         InteractWithPetState state = viewModel.getState();
 
+        state.setHunger(outputData.getHunger());
         state.setHappiness(outputData.getHappiness());
+        state.setHealth(outputData.getHealth());
         state.setErrorMessage("");
 
         viewModel.notifyStateChanged();

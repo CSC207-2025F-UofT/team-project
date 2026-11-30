@@ -6,7 +6,7 @@ import data_access.GoogleDesktopIdentityGateway;
 import data_access.InMemoryTransactionDataAccessObject;
 import data_access.InMemoryBudgetDataAccessObject;
 import data_access.FileBudgetDataAccessObject;
-
+import data_access.StoredPetDataAccessObject;
 import data_access.ApiPetImageDataAccessObject;
 import data_access.EarnRewardCoinsDataAccessObject;
 import data_access.InMemoryPetItemDataAccessObject;
@@ -57,6 +57,9 @@ import interface_adapter.purchase_pet_item.PurchasePetItemPresenter;
 import interface_adapter.open_pet_shop.OpenPetShopController;
 import interface_adapter.open_pet_shop.OpenPetShopPresenter;
 import interface_adapter.logged_in.LoggedInViewModelListener;
+import interface_adapter.use_pet_item.UsePetItemController;
+import interface_adapter.use_pet_item.UsePetItemPresenter;
+
 import use_case.change_password.ChangePasswordInputBoundary;
 import use_case.change_password.ChangePasswordInteractor;
 import use_case.change_password.ChangePasswordOutputBoundary;
@@ -87,6 +90,7 @@ import use_case.adopt_pet.AdoptPetInteractor;
 import use_case.play_with_pet.PlayWithPetInteractor;
 import use_case.purchase_pet_item.PurchasePetItemInteractor;
 import use_case.open_pet_shop.OpenPetShopInteractor;
+import use_case.use_pet_item.UsePetItemInteractor;
 
 import view.LoggedInView;
 import view.LoginView;
@@ -156,9 +160,6 @@ public class AppBuilder {
     private LoggedInView loggedInView;
     private LoginView loginView;
     private SwingWorker<String, Void> googleLoginWorker;
-    private final FilePetDataAccessObject petDataAccessObject =
-            new FilePetDataAccessObject("pets.json");
-
     private AdoptPetViewModel adoptPetViewModel;
     private InteractWithPetViewModel interactWithPetViewModel;
 
@@ -177,16 +178,31 @@ public class AppBuilder {
 //    private final EarnRewardCoinsDataAccessObject rewardDataAccessObject =
 //            new EarnRewardCoinsDataAccessObject();
 
-    private final InMemoryPetItemDataAccessObject petItemDataAccessObject =
-            new InMemoryPetItemDataAccessObject();
-
     private PetShopViewModel petShopViewModel;
     private PetShopView petShopView;
     private SetBudgetViewModel setBudgetViewModel;
     private SetBudgetView setBudgetView;
 
+    private final InMemoryPetItemDataAccessObject petItemDataAccessObject =
+            new InMemoryPetItemDataAccessObject();
+
+    private final StoredPetDataAccessObject petDataAccessObject =
+            new StoredPetDataAccessObject(
+                    budgetDataAccessObject,
+                    petItemDataAccessObject,
+                    applicationClock
+            );
+
     public AppBuilder() {
         view.settings.ThemeManager.initialize();
+
+        FilePetDataAccessObject oldPetStore =
+                new FilePetDataAccessObject("pets.json");
+
+        budgetDataAccessObject.migratePets(oldPetStore.getAllPets());
+
+        budgetDataAccessObject.initializePetTimestamps(
+                applicationClock.instant());
 
         // cardPanel is created before this constructor runs.
         SwingUtilities.updateComponentTreeUI(cardPanel);
@@ -285,7 +301,12 @@ public class AppBuilder {
                 new InteractWithPetPresenter(
                         adoptPetViewModel,
                         interactWithPetViewModel,
-                        viewManagerModel
+                        viewManagerModel,
+                        message -> JOptionPane.showMessageDialog(
+                                loggedInView,
+                                message,
+                                "Cannot Open Pet",
+                                JOptionPane.ERROR_MESSAGE)
                 );
 
         InteractWithPetInteractor interactor =
@@ -598,7 +619,7 @@ public class AppBuilder {
         PurchasePetItemInteractor interactor =
                 new PurchasePetItemInteractor(
                         petItemDataAccessObject,
-                        rewardDataAccessObject,
+                        budgetDataAccessObject,
                         presenter
                 );
 
@@ -624,7 +645,7 @@ public class AppBuilder {
 
         OpenPetShopInteractor interactor =
                 new OpenPetShopInteractor(
-                        petItemDataAccessObject,
+                        budgetDataAccessObject,
                         rewardDataAccessObject,
                         presenter
                 );
@@ -682,6 +703,29 @@ public class AppBuilder {
         });
         return this;
     }
+    public AppBuilder addUsePetItemUseCase() {
+        UsePetItemPresenter presenter =
+                new UsePetItemPresenter(interactWithPetViewModel);
+
+        UsePetItemInteractor interactor =
+                new UsePetItemInteractor(petDataAccessObject, presenter);
+
+        UsePetItemController controller =
+                new UsePetItemController(interactor);
+
+        interactWithPetView.setFeedAction(() -> {
+            String username = loggedInViewModel.getState().getUsername();
+            controller.execute(username, "basic_food");
+        });
+
+        interactWithPetView.setMedicineAction(() -> {
+            String username = loggedInViewModel.getState().getUsername();
+            controller.execute(username, "basic_medicine");
+        });
+
+        return this;
+    }
+
 
     public JFrame build() {
         final JFrame application = new JFrame("My Virtual Pet");
