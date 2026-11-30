@@ -1,17 +1,14 @@
 package use_case.welcomeMenu;
 
-import use_case.welcomeMenu.WelcomeInputData;
-
 public interface WelcomeInputBoundary {
     /**
-     * Executes use case 2.
-     * @param welcomeInputData the input data
+     * Starts a game. Onclick of the play button.
      */
-    void startGame(WelcomeInputData welcomeInputData);
+    void startGame();
 
 
     /**
-     * Executes the switch to welcome view.
+     * Executes the switch to stats view. Onclick of the check stats button.
      */
     void switchToStatsView();
 }

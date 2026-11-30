@@ -40,8 +40,7 @@ public class WelcomeView extends JPanel implements WelcomeViewModelListener {
         final JPanel buttonPanel = new JPanel();
         buttonPanel.add(playButton);
         buttonPanel.add(statsButton);
-
-        playButton.addActionListener(e -> welcomeController.startGame(welcomeViewModel.getState().getUsername()));
+        playButton.addActionListener(e -> welcomeController.startGame());
 
         playButton.addActionListener(e ->
                 welcomeController.startGame(welcomeViewModel.getState().getUsername()));

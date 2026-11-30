@@ -1,7 +1,6 @@
 package interface_adapter.welcomeMenu;
 
 import use_case.welcomeMenu.WelcomeInputBoundary;
-import use_case.welcomeMenu.WelcomeInputData;
 
 public class WelcomeController {
     /**
@@ -14,11 +13,10 @@ public class WelcomeController {
     }
 
     /**
-     * Starts the game.
-     * @param username the username of the player pressing play.
+     * Starts the game for the user pressing play.
      */
-    public void startGame(String username){
-        welcomeUseCaseInteractor.startGame(new WelcomeInputData(username));
+    public void startGame(){
+        welcomeUseCaseInteractor.startGame();
     }
 
     /**

@@ -16,17 +16,13 @@ public class WelcomeInteractor implements WelcomeInputBoundary {
     }
 
     @Override
-    public void startGame(WelcomeInputData welcomeInputData) {
-        final String username = welcomeInputData.getUsername();
+    public void startGame() {
+        startRoundInteractor.execute();
+        welcomePresenter.prepareSuccessView();
 
-        if (username == null || username.isBlank()) {
-            welcomePresenter.prepareFailView("No player found. Please enter a username first.");
-        }
-        else {
             // Start the round first so the game view is already populated when it appears.
             startRoundInteractor.execute();
-            welcomePresenter.prepareSuccessView(new WelcomeOutputData(username));
-        }
+            welcomePresenter.prepareSuccessView(new WelcomeOutputData());
     }
 
     @Override
