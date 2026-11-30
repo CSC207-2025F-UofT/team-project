@@ -1,7 +1,8 @@
 package app;
 
-import data_access.GeneDataAccessObject;
-import data_access.GeneInteractionDataAccessObject;
+import data_access.FileGeneDataAccessObject;
+import data_access.FileGeneInteractionDataAccessObject;
+import java.nio.file.Path;
 
 import interface_adapter.gene.*;
 import use_case.gene.*;
@@ -17,11 +18,18 @@ public class GeneManagementDemo {
         SwingUtilities.invokeLater(() -> {
 
             // 1. DAO
-            GeneDataAccessObject geneDAO =
-                    new GeneDataAccessObject();
+            Path dataDirectory = Path.of(
+                    System.getProperty("user.home"),
+                    ".csc207-gene-demo");
 
-            GeneInteractionDataAccessObject interactionDAO =
-                    new GeneInteractionDataAccessObject();
+            FileGeneDataAccessObject geneDAO =
+                    new FileGeneDataAccessObject(
+                            dataDirectory.resolve("genes.json"));
+
+            FileGeneInteractionDataAccessObject interactionDAO =
+                    new FileGeneInteractionDataAccessObject(
+                            dataDirectory.resolve("interactions.json"),
+                            geneDAO);
 
             // 2. ViewModels
             GeneViewModel geneViewModel =
