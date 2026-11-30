@@ -37,4 +37,23 @@ class GameViewModelTest {
         assertEquals(10, updated.remainingTurnSeconds());
         assertEquals("Next turn", updated.gameStatus());
     }
+
+    @Test
+    void gameUpdateCopiesBoardAndHandAndRetainsCardIdentity() {
+        var original = GameViewModel.empty();
+        var board = new ArrayList<>(original.board());
+        var first = new GameViewModel.CardViewData("Aki", GameViewModel.CardType.CHARACTER, "Character", 200, 1);
+        var second = new GameViewModel.CardViewData("Aki", GameViewModel.CardType.CHARACTER, "Character", 200, 2);
+        var hand = new ArrayList<>(List.of(first, second));
+        var updated = original.withGameUpdate(board, hand, "Selected");
+        hand.clear();
+        board.clear();
+        assertEquals(36, updated.board().size());
+        assertEquals(List.of(first, second), updated.hand());
+        assertNotEquals(first, second);
+        assertThrows(UnsupportedOperationException.class, updated.hand()::clear);
+        assertTrue(original.hand().isEmpty());
+        assertEquals(1, updated.movementRevision());
+        assertEquals("Selected", updated.moveFeedback());
+    }
 }

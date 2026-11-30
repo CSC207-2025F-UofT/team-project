@@ -1,12 +1,14 @@
 package app;
 
 import adapters.controller.ConfirmMoveController;
+import adapters.controller.PlayCardController;
 import adapters.presenter.GamePresenter;
 import adapters.viewmodel.GameViewModel;
 import adapters.viewmodel.ViewState;
 import entity.Game;
 import entity.Player;
 import usecase.confirmmove.ConfirmMoveInteractor;
+import usecase.playcard.PlayCardInteractor;
 import view.GameView;
 
 import javax.swing.SwingUtilities;
@@ -24,7 +26,8 @@ public class ClientAppBuilder {
         Objects.requireNonNull(game);
         GamePresenter presenter = new GamePresenter(state, localPlayer);
         ConfirmMoveController controller = new ConfirmMoveController(new ConfirmMoveInteractor(game, localPlayer, presenter));
-        GameView view = new GameView(controller);
+        PlayCardController playController = new PlayCardController(new PlayCardInteractor(game, localPlayer, presenter));
+        GameView view = new GameView(controller, playController);
         state.addPropertyChangeListener(view);
         presenter.presentGameStarted(game);
         return new LocalGame(view, presenter, state);

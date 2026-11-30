@@ -69,28 +69,69 @@ Andy Li: \
 ### Java Websockets
 We will be using Java Websockets to host and join multiplayer (2 player) games.
 
-## Local Confirm Move preview
+## Local Play Card and Confirm Move preview
 
-Run `app.LocalMoveMain` in IntelliJ with Java 21. Select Aki at B3 or Cel at E4,
-select a highlighted destination, then press **Confirm Move**. Use **Cancel Move**
-or click the selected source again to cancel. Each character can move once; this
-preview does not implement End Turn, Cast Spell, Play Card, or multiplayer.
+Run `app.LocalMoveMain` in IntelliJ with Java 21. This preview deals each player's
+full 36-card deck into their actual hand to guarantee Character Cards and duplicate
+names for testing; normal Start Game still deals five cards. Scroll the hand to
+select a Character Card, select a highlighted board destination, then press
+**Confirm Play**. The card leaves the hand and appears on the board. Hand tooltips
+include the card's position to distinguish duplicate names; the selected card has
+a purple outline.
+
+Select the newly placed character (or Aki at B3 / Cel at E4), select a highlighted
+movement destination, then press **Confirm Move**. Each character can move once.
+The same action buttons show **Cancel Play** or **Cancel Move** for the current
+mode. Select another hand card or an eligible board character to change modes;
+canceling or changing selection never changes the game. Only one mode is active.
+This preview does not implement Spell Equipment, Sorcery placement, End Turn,
+Cast Spell, or multiplayer. The networking entry point is unchanged.
 
 For an existing local match, call `ClientAppBuilder.buildLocalGame` on the Swing
 event dispatch thread with the authoritative `Game`, canonical local `Player`,
-and existing `ViewState<GameViewModel>`. Hand, pile, timer and status information
-in that state is preserved. After other board, turn or action changes, call the
-returned presenter's `refreshGameView()` on the event thread to publish the board
-and invalidate pending selections. Build a new binding when the match changes.
-The view model's movement revision is presentation-only, not a game revision.
+and existing `ViewState<GameViewModel>`. The presenter copies the actual board and
+local hand into one immutable snapshot under the `Game` lock, preserving hand order.
+Card IDs distinguish instances only within that presenter; they are not network IDs
+and contain no mutable entities. Pile, timer and status information supplied in the
+view state is preserved. After other hand, board, turn, phase or action changes,
+call the returned presenter's `refreshGameView()` on the event thread to publish
+the board and hand and invalidate pending selections. Timer-only updates retain
+selection. Build a new binding when the match changes. The view model's movement
+revision invalidates both interaction modes and is presentation-only, not a game
+revision. Final confirmation always revalidates through the relevant interactor.
 
 Multiplayer still requires authenticated connection-to-player/match binding,
 authoritative state publication, ordered responses, and a server-validated turn/
-board revision or equivalent token to reject stale coordinate-only requests.
+board/hand revision or equivalent token to reject stale coordinate or hand-index
+requests. A changed hand index must not select a different card in delayed requests.
 All server-side board, action and turn mutations must use the same `Game` lock.
 Cast Spell must record successful casts; End Turn must call `beginNextTurn()` at
 its successful transition. No network protocol or shared revision system is
 implemented by this local preview.
+
+## Character Card Placement rules and integration
+
+`PlayCardController.getValidDestinations(handIndex)` uses the same authoritative
+rules as confirmation: an empty home-row tile or an empty orthogonal neighbor of
+an owned character. World coordinates use `(column, row)`, with constructor player
+0 assigned row 5 (bottom) and player 1 row 0 (top). This uses canonical player order,
+not player names or hash-map order. Other player configurations have no placement
+orientation and are rejected.
+
+Only Character Cards are enabled. Spell Equipment and Sorcery are not implemented
+by Play Card. The Cast/Sorcery lifecycle must call
+`Game.setOrdinaryCardPlayAllowed(false)` before entering spell response/resolution
+and reopen it only after that phase ends, under the shared `Game` synchronization
+convention. New games start in ordinary play. This branch has no integrated pending-
+cast lifecycle, so wiring that trusted gate remains a teammate integration task;
+the value must never come from a client request. Turn changes do not reopen it.
+
+Placement uses canonical hand instances and preserves unused character actions.
+The transfer helper restores the original hand order and destination contents if
+placement or hand removal fails. Hand-index requests still need agreed stale-
+selection protection before multiplayer use. The local GUI uses this same query
+for highlighting and routes confirmation through `PlayCardController`; it has no
+placement geometry of its own.
 
 ## AI Usage Disclosure
 Generative AI was used to generate part of the code for this project. In particular, the following things are entirely

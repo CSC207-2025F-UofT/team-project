@@ -13,23 +13,28 @@ import adapters.viewmodel.GameViewModel.TileViewData;
 import adapters.viewmodel.ViewState;
 import usecase.confirmmove.ConfirmMoveOutputBoundary;
 import usecase.confirmmove.ConfirmMoveOutputData;
+import usecase.playcard.PlayCardOutputBoundary;
+import usecase.playcard.PlayCardOutputData;
 import usecase.loadgame.LoadGameOutputBoundary;
 import usecase.savegame.SaveGameOutputBoundary;
 import usecase.startgame.StartGameOutputBoundary;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.IdentityHashMap;
 import java.util.Objects;
 
 public class GamePresenter implements StartGameOutputBoundary,
         SaveGameOutputBoundary,
-        LoadGameOutputBoundary, ConfirmMoveOutputBoundary {
+        LoadGameOutputBoundary, ConfirmMoveOutputBoundary, PlayCardOutputBoundary {
 
     private Game currentGame;
     private GameResult lastLoadedResult;
     private Runnable onGameChanged;
     private final ViewState<GameViewModel> gameState;
     private final Player localPlayer;
+    private final IdentityHashMap<Card, Long> cardIds = new IdentityHashMap<>();
+    private long nextCardId = 1;
 
     public GamePresenter() {
         gameState = null;
@@ -47,33 +52,50 @@ public class GamePresenter implements StartGameOutputBoundary,
 
     @Override
     public void presentGameStarted(Game game) {
+        if (currentGame != game) {
+            cardIds.clear();
+            nextCardId = 1;
+        }
         this.currentGame = game;
-        publishMovement("");
+        publishGame("");
         refresh();
     }
 
     @Override
     public void presentMoveConfirmed(ConfirmMoveOutputData outputData) {
-        publishMovement("Moved " + coordinate(outputData.sourceX(), outputData.sourceY()) + " to "
+        publishGame("Moved " + coordinate(outputData.sourceX(), outputData.sourceY()) + " to "
                 + coordinate(outputData.destinationX(), outputData.destinationY()) + ".");
         refresh();
     }
 
     @Override
     public void presentMoveFailure(String reason) {
-        publishMovement(reason);
+        publishGame(reason);
+    }
+
+    @Override
+    public void presentCardPlayed(PlayCardOutputData outputData) {
+        publishGame("Placed " + outputData.cardName() + " at "
+                + coordinate(outputData.destinationX(), outputData.destinationY()) + ".");
+        refresh();
+    }
+
+    @Override
+    public void presentPlayFailure(String reason) {
+        publishGame(reason);
     }
 
     /** Call on the local UI event thread after relevant board, turn or action changes. */
     public void refreshGameView() {
-        publishMovement("");
+        publishGame("");
     }
 
-    private void publishMovement(String feedback) {
+    private void publishGame(String feedback) {
         if (gameState == null || currentGame == null) {
             return;
         }
         List<TileViewData> tiles = new ArrayList<>();
+        List<CardViewData> hand;
         synchronized (currentGame) {
             for (int row = 0; row < GameViewModel.BOARD_SIZE; row++) {
                 for (int column = 0; column < GameViewModel.BOARD_SIZE; column++) {
@@ -85,21 +107,23 @@ public class GamePresenter implements StartGameOutputBoundary,
                             occupant != null && occupant.getOwner() != localPlayer));
                 }
             }
+            hand = currentGame.getHandCards(localPlayer).stream().map(this::cardViewData).toList();
         }
         // Publish outside the game lock. Local composition serializes actions/publication on the EDT.
-        gameState.setState(gameState.getState().withMovementUpdate(tiles, feedback));
+        gameState.setState(gameState.getState().withGameUpdate(tiles, hand, feedback));
     }
 
     private CardViewData cardViewData(Card card) {
+        long cardId = cardIds.computeIfAbsent(card, ignored -> nextCardId++);
         if (card instanceof CharacterCard character) {
             return new CardViewData(card.getName(), CardType.CHARACTER,
-                    "Character · Speed " + character.getSpeed(), character.getHP());
+                    "Character · Speed " + character.getSpeed(), character.getHP(), cardId);
         }
         if (card instanceof SpellCard spell) {
             return new CardViewData(card.getName(), CardType.SPELL,
-                    "Spell · " + spell.getDamage() + " damage · Range " + spell.getRange());
+                    "Spell · " + spell.getDamage() + " damage · Range " + spell.getRange(), null, cardId);
         }
-        return new CardViewData(card.getName(), CardType.SORCERY, "Sorcery");
+        return new CardViewData(card.getName(), CardType.SORCERY, "Sorcery", null, cardId);
     }
 
     private String coordinate(int x, int y) {

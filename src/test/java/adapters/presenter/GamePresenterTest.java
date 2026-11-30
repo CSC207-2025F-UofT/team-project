@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import usecase.confirmmove.ConfirmMoveInputData;
 import usecase.confirmmove.ConfirmMoveInteractor;
 import usecase.startgame.StartGameInteractor;
+import usecase.playcard.PlayCardInputData;
+import usecase.playcard.PlayCardInteractor;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -85,6 +87,82 @@ class GamePresenterTest {
         assertEquals(before.board(), state.getState().board());
         assertEquals(before.gameStatus(), state.getState().gameStatus());
         assertEquals("Destination became occupied.", state.getState().moveFeedback());
+    }
+
+    @Test
+    void actualHandSnapshotPreservesOrderAndIdentityWithoutExposingEntities() {
+        game.dealInitialHands(36);
+        presenter.presentGameStarted(game);
+        var snapshot = state.getState();
+        var hand = game.getHandCards(player);
+        assertEquals(hand.stream().map(entity.card.Card::getName).toList(),
+                snapshot.hand().stream().map(GameViewModel.CardViewData::name).toList());
+        assertEquals(36, snapshot.hand().stream().map(GameViewModel.CardViewData::cardId).distinct().count());
+        assertTrue(snapshot.hand().stream().allMatch(card -> card.cardId() > 0));
+        assertThrows(UnsupportedOperationException.class, snapshot.hand()::clear);
+        presenter.refreshGameView();
+        assertEquals(snapshot.hand(), state.getState().hand());
+        int index = 0;
+        while (!(hand.get(index) instanceof CharacterCard)) index++;
+        var before = snapshot.hand().get(index);
+        ((CharacterCard) hand.get(index)).takeDamage(10);
+        presenter.refreshGameView();
+        assertEquals(before.currentHp() - 10, state.getState().hand().get(index).currentHp());
+        assertEquals(before.cardId(), state.getState().hand().get(index).cardId());
+        assertEquals(before.currentHp(), snapshot.hand().get(index).currentHp());
+    }
+
+    @Test
+    void successfulPlayPublishesBoardAndHandTogetherAndRetainsUnrelatedHud() {
+        game.dealInitialHands(36);
+        presenter.presentGameStarted(game);
+        var before = state.getState();
+        int index = 0;
+        while (before.hand().get(index).type() != GameViewModel.CardType.CHARACTER) index++;
+        var played = before.hand().get(index);
+        var expectedHand = new ArrayList<>(before.hand());
+        expectedHand.remove(index);
+        AtomicInteger notifications = new AtomicInteger();
+        AtomicInteger refreshes = new AtomicInteger();
+        presenter.setOnGameChanged(refreshes::incrementAndGet);
+        state.addPropertyChangeListener(event -> {
+            var published = (GameViewModel) event.getNewValue();
+            assertEquals(expectedHand, published.hand());
+            assertEquals(played, published.tileAt(0, 5).occupant());
+            notifications.incrementAndGet();
+        });
+
+        new PlayCardInteractor(game, player, presenter).playCard(new PlayCardInputData(index, 0, 5));
+
+        var after = state.getState();
+        assertEquals(1, notifications.get());
+        assertEquals(1, refreshes.get());
+        assertEquals("Placed " + played.name() + " at A6.", after.moveFeedback());
+        assertEquals(before.gameStatus(), after.gameStatus());
+        assertEquals(before.remainingTurnSeconds(), after.remainingTurnSeconds());
+        assertEquals(before.drawCount(), after.drawCount());
+        assertEquals(before.discardCount(), after.discardCount());
+        assertEquals(before.topDiscard(), after.topDiscard());
+        assertEquals(36, before.hand().size());
+    }
+
+    @Test
+    void handPresentationUsesCanonicalLocalPlayerAndPlayRejectionsInvalidateSelection() {
+        game.dealInitialHands(36);
+        game.placeCharacterFromHand(player, game.getHandCards(player).stream()
+                .filter(CharacterCard.class::isInstance).findFirst().orElseThrow(), 0, 5);
+        var opponentState = new ViewState<>(GameViewModel.empty());
+        var opponentPresenter = new GamePresenter(opponentState, opponent);
+        opponentPresenter.presentGameStarted(game);
+        assertEquals(36, opponentState.getState().hand().size());
+        assertTrue(opponentState.getState().tileAt(0, 5).opponentControlled());
+        var before = opponentState.getState();
+        opponentPresenter.presentPlayFailure("It is not your turn.");
+        opponentPresenter.presentPlayFailure("It is not your turn.");
+        assertEquals(before.hand(), opponentState.getState().hand());
+        assertEquals(before.board(), opponentState.getState().board());
+        assertEquals(before.movementRevision() + 2, opponentState.getState().movementRevision());
+        assertEquals("It is not your turn.", opponentState.getState().moveFeedback());
     }
 
     @Test

@@ -33,4 +33,23 @@ public class Deck {
 
     /** Read-only snapshot retaining the canonical card instances. */
     public List<Card> getCards() { return List.copyOf(deck); }
+
+    /** Membership by reference, not by name or a card subclass's equality implementation. */
+    public boolean containsCard(Card card) {
+        return card != null && deck.stream().anyMatch(existing -> existing == card);
+    }
+
+    /** Removes one exact instance, retaining the order and identity of all other entries. */
+    public boolean removeCard(Card card) {
+        if (card == null) {
+            return false;
+        }
+        for (int index = 0; index < deck.size(); index++) {
+            if (deck.get(index) == card) {
+                deck.remove(index);
+                return true;
+            }
+        }
+        return false;
+    }
 }

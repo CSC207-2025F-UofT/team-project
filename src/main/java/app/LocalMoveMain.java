@@ -13,7 +13,7 @@ import java.awt.Dimension;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Standalone local movement preview, independent of unfinished lobby/session networking. */
+/** Standalone placement/movement preview, independent of unfinished lobby/session networking. */
 public final class LocalMoveMain {
     private LocalMoveMain() { }
 
@@ -22,13 +22,16 @@ public final class LocalMoveMain {
             Player local = new Player("Local player");
             Player opponent = new Player("Opponent");
             Game game = new Game(new ArrayList<>(List.of(local, opponent)));
+            // Preview fixture: a full-deck hand guarantees characters and duplicate-name examples.
+            // Normal Start Game continues to deal five cards.
+            game.dealInitialHands(36);
             game.getBoard().playCard(1, 2, new CharacterCard(local, "Aki", 200, 3));
             game.getBoard().playCard(1, 2, new SpellCard(local, "Fireball"));
             game.getBoard().playCard(4, 3, new CharacterCard(local, "Cel", 150, 4));
             game.getBoard().playCard(2, 2, new CharacterCard(opponent, "Kia", 200, 3));
-            var state = new ViewState<>(GameViewModel.empty().withGameStatus("Local player's turn · movement preview"));
+            var state = new ViewState<>(GameViewModel.empty().withGameStatus("Local player's turn · placement and movement preview"));
             var localGame = new ClientAppBuilder().buildLocalGame(game, local, state);
-            JFrame frame = new JFrame("Spells to Save the World · Local Confirm Move");
+            JFrame frame = new JFrame("Spells to Save the World · Local Play Card and Confirm Move");
             frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
             frame.setContentPane(localGame.view());
             frame.setSize(1120, 800);

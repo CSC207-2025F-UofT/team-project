@@ -1,6 +1,8 @@
 package entity;
 
 import entity.board.Board;
+import entity.board.IllegalMoveException;
+import entity.board.BoardPosition;
 import entity.card.Card;
 import entity.card.CharacterCard;
 import entity.deck.Deck;
@@ -9,7 +11,9 @@ import entity.deck.DeckFactory;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class Game {
     private Board board;
@@ -19,6 +23,7 @@ public class Game {
     private final ArrayList<Player> players;
     private int turn;
     private int maxTurn;
+    private boolean ordinaryCardPlayAllowed = true;
 
     /// Initializes a new Game
     /// @param playerNames An ArrayList of the names of the players that will be playing this game
@@ -42,7 +47,7 @@ public class Game {
         }
     }
 
-    public void dealInitialHands(int cardsPerPlayer) {
+    public synchronized void dealInitialHands(int cardsPerPlayer) {
         for (Player player : players) {
             Deck draw = drawPiles.get(player);
             Deck hand = handPiles.get(player);
@@ -76,6 +81,187 @@ public class Game {
     public void endTurn() {}
 
     public Board getBoard() { return board; }
+
+    /** Read-only snapshot of canonical card instances; never exposes the mutable hand/deck. */
+    public synchronized List<Card> getHandCards(Player player) {
+        return handFor(player).getCards();
+    }
+
+    /** Fixed world coordinates for two players: constructor player 0 starts at the bottom. */
+    public synchronized int getStartingRow(Player player) {
+        handFor(player);
+        if (players.size() != 2 || players.getFirst() == players.getLast()) {
+            throw new IllegalStateException("Character placement requires two distinct players.");
+        }
+        return player == players.getFirst() ? 5 : 0;
+    }
+
+    /** Trusted phase-lifecycle hook; never accept this value from a play request. */
+    public synchronized void setOrdinaryCardPlayAllowed(boolean allowed) {
+        ordinaryCardPlayAllowed = allowed;
+    }
+
+    public synchronized boolean isOrdinaryCardPlayAllowed() { return ordinaryCardPlayAllowed; }
+
+    /** Includes turn, hand membership, ownership, type, phase and geometry eligibility. */
+    public synchronized Set<BoardPosition> getCharacterPlacementDestinations(Player player, Card card) {
+        if (characterSelectionFailure(player, card) != null) {
+            return Set.of();
+        }
+        Set<BoardPosition> destinations = new HashSet<>();
+        for (int x = 0; x < 6; x++) {
+            for (int y = 0; y < 6; y++) {
+                if (isCharacterPlacementDestination(player, x, y)) {
+                    destinations.add(new BoardPosition(x, y));
+                }
+            }
+        }
+        return Set.copyOf(destinations);
+    }
+
+    /** Full Character Card authorization and transfer, serialized against other match mutations. */
+    public synchronized void placeCharacterFromHand(Player player, Card card, int x, int y) {
+        String failure = characterSelectionFailure(player, card);
+        if (failure != null) {
+            throw new IllegalMoveException(failure);
+        }
+        if (!board.isInBounds(x, y)) {
+            throw new IllegalMoveException("Destination must be within the board.");
+        }
+        if (!board.isMovementDestinationEmpty(x, y)) {
+            throw new IllegalMoveException("Target space is occupied.");
+        }
+        if (!isCharacterPlacementDestination(player, x, y)) {
+            throw new IllegalMoveException("Place the character on your starting row or next to a friendly character.");
+        }
+        transferHandCardToBoard(player, card, x, y);
+    }
+
+    private String characterSelectionFailure(Player player, Card card) {
+        if (player == null || getCurrentPlayer() != player) {
+            return "Only the current player can play a card.";
+        }
+        if (!ordinaryCardPlayAllowed) {
+            return "Ordinary card play is unavailable during spell response or resolution.";
+        }
+        if (card == null) {
+            return "A card is required.";
+        }
+        if (card.getOwner() != player) {
+            return "You can only play your own card.";
+        }
+        if (!handFor(player).containsCard(card)) {
+            return "The selected card is not in your hand.";
+        }
+        if (!(card instanceof CharacterCard)) {
+            return "Only Character Cards are supported; Spell Equipment and Sorcery are not implemented.";
+        }
+        if (isCardOnBoard(card)) {
+            return "The selected card is already on the board.";
+        }
+        if (players.size() != 2 || players.getFirst() == players.getLast()) {
+            return "Character placement requires two distinct players.";
+        }
+        return null;
+    }
+
+    private boolean isCharacterPlacementDestination(Player player, int x, int y) {
+        if (!board.isMovementDestinationEmpty(x, y)) {
+            return false;
+        }
+        if (y == getStartingRow(player)) {
+            return true;
+        }
+        int[][] neighbors = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int[] step : neighbors) {
+            int neighborX = x + step[0];
+            int neighborY = y + step[1];
+            if (board.isInBounds(neighborX, neighborY)) {
+                CharacterCard neighbor = board.getTile(neighborX, neighborY).getCharacterCard();
+                if (neighbor != null && neighbor.getOwner() == player) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Atomic transfer primitive, not gameplay authorization. Callers must validate the agreed
+     * placement/phase rules under this Game's lock before using it. Board.playCard retains
+     * its existing behavior; no costs, placement zones or reaction timing are introduced.
+     * A rejected placement leaves the hand intact. Cards are never recreated by name.
+     */
+    public synchronized void transferHandCardToBoard(Player player, Card card, int x, int y) {
+        Deck hand = handFor(player);
+        if (player != getCurrentPlayer()) {
+            throw new IllegalMoveException("Only the current player can play a card.");
+        }
+        if (!ordinaryCardPlayAllowed) {
+            throw new IllegalMoveException("Ordinary card play is unavailable during spell response or resolution.");
+        }
+        if (card == null) {
+            throw new IllegalArgumentException("A card is required.");
+        }
+        if (card.getOwner() != player) {
+            throw new IllegalMoveException("You can only play your own card.");
+        }
+        if (!hand.containsCard(card)) {
+            throw new IllegalMoveException("The selected card is not in your hand.");
+        }
+        if (!board.isInBounds(x, y)) {
+            throw new IllegalMoveException("Destination must be within the board.");
+        }
+        if (isCardOnBoard(card)) {
+            throw new IllegalMoveException("The selected card is already on the board.");
+        }
+        List<Card> originalHand = hand.getCards();
+        var destination = board.getTile(x, y);
+        var originalCharacter = destination.getCharacterCard();
+        var originalSorcery = destination.getSorceryCard();
+        var originalSpells = destination.getSpells();
+        var originalSpellContents = originalSpells == null ? null : new ArrayList<>(originalSpells);
+        try {
+            board.playCard(x, y, card);
+            if (!hand.removeCard(card)) {
+                throw new IllegalStateException("The selected card could not be removed from the hand.");
+            }
+        } catch (RuntimeException failure) {
+            // Synchronization prevents interleaving, not partial mutations: recover both sides.
+            destination.setCharacterCard(originalCharacter);
+            destination.setSorceryCard(originalSorcery);
+            if (originalSpells != null) {
+                originalSpells.clear();
+                originalSpells.addAll(originalSpellContents);
+            }
+            destination.setSpells(originalSpells);
+            while (!hand.isEmpty()) {
+                hand.drawCard();
+            }
+            originalHand.forEach(hand::addCard);
+            throw failure;
+        }
+    }
+
+    private boolean isCardOnBoard(Card card) {
+        for (int x = 0; x < 6; x++) {
+            for (int y = 0; y < 6; y++) {
+                var tile = board.getTile(x, y);
+                if (tile.getCharacterCard() == card || tile.getSorceryCard() == card
+                        || tile.getSpells() != null && tile.getSpells().stream().anyMatch(spell -> spell == card)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private Deck handFor(Player player) {
+        if (player == null || players.stream().noneMatch(existing -> existing == player)) {
+            throw new IllegalArgumentException("Player does not belong to this game.");
+        }
+        return handPiles.get(player);
+    }
 
     public synchronized Player getCurrentPlayer() {
         return players.isEmpty() ? null : players.get(turn);

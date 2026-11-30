@@ -67,7 +67,12 @@ public record GameViewModel(
 
     /** Presentation invalidation only: this is not an authoritative game/network revision. */
     public GameViewModel withMovementUpdate(List<TileViewData> updatedBoard, String feedback) {
-        return new GameViewModel(gameStatus, remainingTurnSeconds, updatedBoard, hand, drawCount,
+        return withGameUpdate(updatedBoard, hand, feedback);
+    }
+
+    /** Publishes one immutable board/hand snapshot and invalidates either interaction mode. */
+    public GameViewModel withGameUpdate(List<TileViewData> updatedBoard, List<CardViewData> updatedHand, String feedback) {
+        return new GameViewModel(gameStatus, remainingTurnSeconds, updatedBoard, updatedHand, drawCount,
                 discardCount, topDiscard, movementRevision + 1, feedback);
     }
 
@@ -87,11 +92,16 @@ public record GameViewModel(
     }
 
     /** Display text, artwork category, and current HP when available for a character. */
-    public record CardViewData(String name, CardType type, String description, Integer currentHp) {
+    public record CardViewData(String name, CardType type, String description, Integer currentHp, long cardId) {
         public CardViewData {
             Objects.requireNonNull(name);
             Objects.requireNonNull(type);
             Objects.requireNonNull(description);
+        }
+
+        /** Legacy preview data has no identity. Actual games use presenter-local IDs, not network IDs. */
+        public CardViewData(String name, CardType type, String description, Integer currentHp) {
+            this(name, type, description, currentHp, 0);
         }
 
         public CardViewData(String name, CardType type, String description) {
