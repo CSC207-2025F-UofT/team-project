@@ -2,6 +2,8 @@ package use_case.login;
 
 public interface LoginOutputBoundary {
 
-    void prepareView(LoginOutputData loginOutputData);
+    void prepareSuccessView(LoginOutputData loginOutputData);
+
+    void prepareFailView(String errorMessage);
 
 }

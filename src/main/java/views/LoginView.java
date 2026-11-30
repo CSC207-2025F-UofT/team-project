@@ -8,9 +8,12 @@ import interface_adapter.login.LoginViewModelListener;
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.Dimension;
 
 public class LoginView extends JPanel implements LoginViewModelListener {
     private final LoginViewModel loginViewModel;
+
+    private final JLabel errorField = new JLabel();
 
     private final JTextField usernameField = new JTextField(15);
     private final JTextField passwordField = new JTextField(15);
@@ -28,6 +31,8 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         JPanel buttonPanel = new JPanel();
 
         usernamePanel.setLayout(new BoxLayout(usernamePanel, BoxLayout.Y_AXIS));
+        errorField.setAlignmentX(JComponent.CENTER_ALIGNMENT);
+        usernamePanel.add(errorField);
         usernamePanel.add(new JLabel("Username"));
         usernamePanel.add(usernameField);
         usernamePanel.setMaximumSize(usernamePanel.getPreferredSize());
@@ -45,7 +50,9 @@ public class LoginView extends JPanel implements LoginViewModelListener {
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 
-        this.add(Box.createVerticalStrut(100));
+        this.add(Box.createVerticalStrut(90));
+        this.add(errorField);
+        this.add(Box.createVerticalStrut(10));
         this.add(usernamePanel);
         this.add(Box.createVerticalStrut(20));
         this.add(passwordPanel);
@@ -72,13 +79,9 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         this.loginController = loginController;
     }
 
-    private void setFields() {
-        usernameField.setText("");
-    }
-
     @Override
     public void stateChanged() {
-        setFields();
+        errorField.setText(loginViewModel.getState().getErrorMessage());
     }
 
 }

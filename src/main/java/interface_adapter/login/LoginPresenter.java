@@ -14,9 +14,17 @@ public class LoginPresenter implements LoginOutputBoundary {
     }
 
     @Override
-    public void prepareView(LoginOutputData loginOutputData) {
-        this.loginViewModel.notifyStateChanged();
-        this.viewManagerModel.notifyViewChanged();
+    public void prepareSuccessView(LoginOutputData loginOutputData) {
+        final LoginState loginState = loginViewModel.getState();
+        loginState.setErrorMessage("success");
+        loginViewModel.notifyStateChanged();
+    }
+
+    @Override
+    public void prepareFailView(String errorMessage) {
+        final LoginState loginState = loginViewModel.getState();
+        loginState.setErrorMessage(errorMessage);
+        loginViewModel.notifyStateChanged();
     }
 
 }

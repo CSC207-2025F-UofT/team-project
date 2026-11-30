@@ -1,8 +1,8 @@
 package app;
 
+import data_access.SQLiteDataAccessObject;
 import interface_adapter.ViewManagerModel;
 import views.ViewManager;
-
 import views.LoginView;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.login.LoginController;
@@ -22,6 +22,8 @@ public class AppBuilder {
     final ViewManagerModel viewManagerModel = new ViewManagerModel();
     ViewManager viewManager = new ViewManager(mainPanel, cardLayout, viewManagerModel);
 
+    final SQLiteDataAccessObject userDataAccessObject = new SQLiteDataAccessObject();
+
     private LoginView loginView;
     private LoginViewModel loginViewModel;
 
@@ -38,7 +40,7 @@ public class AppBuilder {
 
     public AppBuilder addLoginUseCase() {
         final LoginOutputBoundary loginOutputBoundary = new LoginPresenter(loginViewModel, viewManagerModel);
-        final LoginInputBoundary loginInteractor = new LoginInteractor(loginOutputBoundary);
+        final LoginInputBoundary loginInteractor = new LoginInteractor(loginOutputBoundary, userDataAccessObject);
 
         LoginController loginController = new LoginController(loginInteractor);
         loginView.setLoginController(loginController);
