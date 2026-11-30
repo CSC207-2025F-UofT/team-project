@@ -21,7 +21,9 @@ public class Main {
                 .addSearchUseCase()
                 .addClickUseCase()
                 .addFavouriteUseCase()
-                .addCustomizeUseCase(() -> null)
+                .addSignupUseCase()
+                .addLoginUseCase()
+                .addCustomizeUseCase()
                 .addMainPageView()
                 .build();
 
