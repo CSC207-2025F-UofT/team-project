@@ -4,13 +4,14 @@ import use_case.welcomeMenu.WelcomeInputData;
 
 public interface WelcomeInputBoundary {
     /**
-     * Executes use case 1.
+     * Executes use case 2.
      * @param welcomeInputData the input data
      */
-    //void execute(WelcomeInputData welcomeInputData);
+    void startGame(WelcomeInputData welcomeInputData);
+
 
     /**
      * Executes the switch to welcome view.
      */
-    //void switchToStartRoundView();
+    void switchToStatsView();
 }
