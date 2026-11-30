@@ -80,6 +80,7 @@ public class AppBuilder {
         final ViewClosetController controller = new ViewClosetController(interactor);
 
         view.setViewClosetController(controller);
+        view.setNavigationController(new WelcomeController(viewManagerModel));
 
         cardPanel.add(view, viewModel.getViewName());
         return this;

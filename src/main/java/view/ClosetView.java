@@ -7,7 +7,6 @@
  */
 
 package view;
-
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -20,18 +19,23 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
 
+import interface_adapter.ViewNames;
 import interface_adapter.view_closet.ViewClosetController;
 import use_case.view_closet.ViewClosetFilter;
 
 import entity.ClothingItem;
 import interface_adapter.view_closet.ViewClosetViewModel;
 import java.util.List;
+import interface_adapter.welcome.WelcomeController;
 
 public class ClosetView extends JPanel {
+    private ViewClosetController viewClosetController;
+    private WelcomeController navigationController;
 
     private final JButton allButton = new JButton("All");
     private final JButton topsButton = new JButton("Tops");
     private final JButton bottomsButton = new JButton("Bottoms");
+    private final JButton backToHomeButton = new JButton("Home");
     private final JButton addItemButton = new JButton("Add Item");
 
     private final JPanel itemsPanel = new JPanel();
@@ -70,8 +74,14 @@ public class ClosetView extends JPanel {
 
         // Add Item button.
         JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bottomPanel.add(backToHomeButton);
         bottomPanel.add(addItemButton);
         add(bottomPanel, BorderLayout.SOUTH);
+
+        backToHomeButton.addActionListener(
+                e -> navigationController.switchTo(ViewNames.WELCOME));
+        addItemButton.addActionListener(
+                e -> navigationController.switchTo(ViewNames.ADD_CLOTHING));
 
         viewModel.addPropertyChangeListener(event -> {
             if ("state".equals(event.getPropertyName())) {
@@ -90,6 +100,9 @@ public class ClosetView extends JPanel {
                     item.getColor()
             ));
         }
+
+        itemsPanel.revalidate();
+        itemsPanel.repaint();
     }
 
     private JPanel createItemCard(String name, String category, String colour) {
@@ -113,9 +126,10 @@ public class ClosetView extends JPanel {
         return card;
     }
 
-    private ViewClosetController viewClosetController;
-
     public void setViewClosetController(ViewClosetController controller) {
         this.viewClosetController = controller;
+    }
+    public void setNavigationController(WelcomeController navigationController) {
+        this.navigationController = navigationController;
     }
 }
