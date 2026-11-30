@@ -17,9 +17,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import usecase.pricechange.PriceChangeStockDataAccessInterface;
 import usecase.addtowatchlist.AddToWatchlistStockDataAccessInterface;
 import usecase.addtowatchlist.StockSearchResult;
+import usecase.pricechange.PriceChangeStockDataAccessInterface;
 import usecase.setriskprofile.SetRiskProfileStockDataAccessInterface;
 
 /**
@@ -27,9 +27,7 @@ import usecase.setriskprofile.SetRiskProfileStockDataAccessInterface;
  * API.
  */
 public class ApiStockDataAccessObject implements SetRiskProfileStockDataAccessInterface,
-        PriceChangeStockDataAccessInterface {
-  // TODO: After we add data access interfaces to our use cases, make this class implement them.
-        AddToWatchlistStockDataAccessInterface {
+        PriceChangeStockDataAccessInterface, AddToWatchlistStockDataAccessInterface {
   private static final int SEARCH_RESULT_LIMIT = 20;
 
   private final PolygonRestClient client;
