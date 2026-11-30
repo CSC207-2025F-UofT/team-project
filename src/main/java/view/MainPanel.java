@@ -313,6 +313,11 @@ public class MainPanel extends JPanel {
         tileBox.repaint();
     }
 
+    /** True while this tile is still on the home screen (false once it has been deleted). */
+    public boolean hasTile(TileButton tile) {
+        return tiles.contains(tile);
+    }
+
     public java.util.List<String> getDeckNames() {
         java.util.List<String> names = new java.util.ArrayList<>();
         for (TileButton t : tiles) {

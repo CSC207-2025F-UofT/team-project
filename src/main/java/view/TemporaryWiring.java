@@ -92,18 +92,53 @@ public class TemporaryWiring {
     }
 
     // ----- study flow -----
+    /** One deck the user can study, and where it lives. toString() is what the picker shows. */
+    private static final class StudyChoice {
+        final String deckName;
+        final String label;
+
+        StudyChoice(String deckName, String folderName) {
+            this.deckName = deckName;
+            this.label = folderName == null ? deckName : deckName + "  (in " + folderName + ")";
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    /** Every deck on the home screen, then every deck inside each folder that still exists. */
+    private List<StudyChoice> collectStudyChoices() {
+        List<StudyChoice> choices = new java.util.ArrayList<>();
+        for (String name : mainPanel.getDeckNames()) {
+            choices.add(new StudyChoice(name, null));
+        }
+        for (Map.Entry<TileButton, String> entry : folderViewNames.entrySet()) {
+            TileButton folderTile = entry.getKey();
+            if (!mainPanel.hasTile(folderTile)) continue;          // folder was deleted
+            FolderPanel panel = folderPanels.get(entry.getValue());
+            if (panel == null) continue;
+            for (String name : panel.getDeckNames()) {
+                choices.add(new StudyChoice(name, folderTile.getText()));
+            }
+        }
+        return choices;
+    }
+
     private void startStudyFlow() {
-        List<String> decks = mainPanel.getDeckNames();
+        List<StudyChoice> decks = collectStudyChoices();
         if (decks.isEmpty()) {
             JOptionPane.showMessageDialog(mainPanel, "Create a deck first.");
             return;
         }
 
-        // step 1: pick a deck
+        // step 1: pick a deck (home screen or inside a folder)
         Object picked = JOptionPane.showInputDialog(mainPanel, "Choose a deck to study:", "Study Mode",
                 JOptionPane.QUESTION_MESSAGE, null, decks.toArray(), decks.get(0));
         if (picked == null) return;
-        String deck = picked.toString();
+        StudyChoice choice = (StudyChoice) picked;
+        String deck = choice.deckName;
 
         int total = cardCountFor(deck);
         if (total <= 0) {

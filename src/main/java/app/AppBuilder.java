@@ -92,7 +92,8 @@ import java.awt.*;
 import java.util.List;
 
 public class AppBuilder {
-    private static final int W = 1000, H = 605;
+    private static final int W = 1000;
+    private static final int H = 605;
 
     private final JPanel container = new JPanel(null);          // null layout: SlidingViewManager positions the views
     final UserFactory userFactory = new UserFactory();
