@@ -4,6 +4,5 @@ import entity.WeatherData;
 
 public interface AlgorithmDataAccessInterface {
 
-    public WeatherData getWeather(String zipCode, String countryCode);
 
     }
