@@ -11,7 +11,6 @@ import interface_adapter.add_flashcard.AddFlashcardViewModel;
 import interface_adapter.cloud.CloudController;
 import interface_adapter.cloud.CloudPresenter;
 import interface_adapter.create_study_set.CreateStudySetState;
-import interface_adapter.practice_study_set.PracticeStudySetState;
 import interface_adapter.practice_study_set.PracticeStudySetViewModel;
 import interface_adapter.study_set.StudySetViewModel;
 import interface_adapter.view_flashcards.ViewFlashcardsViewModel;
@@ -170,7 +169,7 @@ public class SessionViewsResetTest {
         ViewManagerModel views = field(builder, "viewManagerModel", ViewManagerModel.class);
         views.setActiveView(EditFlashcardView.VIEW_NAME); pages.setSelectedIndex(2);
         PracticeStudySetViewModel practice = field(builder, "practiceStudySetViewModel", PracticeStudySetViewModel.class);
-        practice.getState().start("Old practice", List.of(new PracticeStudySetState.Item("Q", "A")));
+        practice.getState().showCard("Old practice", "Q", "A", 1, 1, "", false, false);
         ViewManagerModel review = field(builder, "reviewViewManagerModel", ViewManagerModel.class);
         review.setActiveView(PracticeStudySetView.VIEW_NAME);
         UploadNotesPanel oldPanel = field(builder, "uploadNotesPanel", UploadNotesPanel.class);

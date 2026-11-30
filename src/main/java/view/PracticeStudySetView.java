@@ -1,5 +1,6 @@
 package view;
 
+import interface_adapter.practice_study_set.PracticeStudySetController;
 import interface_adapter.practice_study_set.PracticeStudySetState;
 import interface_adapter.practice_study_set.PracticeStudySetViewModel;
 
@@ -9,15 +10,17 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 
 /**
  * The View for practising a study set: shows one flashcard at a time, which the
- * user clicks to flip, and a Next button to move to the following flashcard.
+ * user clicks to flip, then marks "Got it" or "Still learning".
  */
 public class PracticeStudySetView extends JPanel implements PropertyChangeListener {
   public static final String VIEW_NAME = PracticeStudySetViewModel.VIEW_NAME;
@@ -25,17 +28,23 @@ public class PracticeStudySetView extends JPanel implements PropertyChangeListen
   private final PracticeStudySetViewModel viewModel;
   private final JLabel titleLabel = new JLabel(" ", SwingConstants.CENTER);
   private final JLabel progressLabel = new JLabel(" ", SwingConstants.CENTER);
+  private final JLabel resultLabel = new JLabel(" ", SwingConstants.CENTER);
   private final JLabel hintLabel = new JLabel(" ", SwingConstants.CENTER);
+  private final JLabel errorLabel = new JLabel(" ", SwingConstants.CENTER);
   private final FlashcardPanel flashcardPanel;
-  private final JButton nextButton = new JButton("Next flashcard");
+  private final JButton stillLearningButton = new JButton("Still learning");
+  private final JButton gotItButton = new JButton("Got it");
+  private final JButton previousButton = new JButton("Previous");
+  private final JButton nextButton = new JButton("Next");
+  private final JButton endButton = new JButton("End session");
+  private PracticeStudySetController controller;
 
   /**
-   * Builds the view.
+   * Builds the view. The controller is supplied afterwards with {@link #setController}.
    *
    * @param viewModel the view model to listen to
-   * @param onBack    run when the user clicks Back to study sets
    */
-  public PracticeStudySetView(PracticeStudySetViewModel viewModel, Runnable onBack) {
+  public PracticeStudySetView(PracticeStudySetViewModel viewModel) {
     this.viewModel = viewModel;
     viewModel.addPropertyChangeListener(this);
 
@@ -43,34 +52,52 @@ public class PracticeStudySetView extends JPanel implements PropertyChangeListen
       viewModel.getState().flip();
       viewModel.firePropertyChanged();
     });
-    nextButton.addActionListener(e -> {               // step 6: show the next flashcard
-      viewModel.getState().next();
-      viewModel.firePropertyChanged();
-    });
-    final JButton backButton = new JButton("Back to study sets");
-    backButton.addActionListener(e -> onBack.run());
+    stillLearningButton.addActionListener(e -> controller.markStillLearning());   // step 5
+    gotItButton.addActionListener(e -> controller.markGotIt());                   // step 5
+    previousButton.addActionListener(e -> controller.previous());                 // extension 6a
+    nextButton.addActionListener(e -> controller.next());
+    endButton.addActionListener(e -> controller.endSession());                    // extension 7a
 
     setLayout(new BorderLayout(0, 10));
     setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
     titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 18f));
+    resultLabel.setForeground(new Color(0, 110, 0));
+    errorLabel.setForeground(Color.RED);
 
-    final JPanel header = new JPanel(new BorderLayout());
-    header.add(titleLabel, BorderLayout.NORTH);
-    header.add(progressLabel, BorderLayout.SOUTH);
+    final JPanel header = new JPanel(new GridLayout(3, 1));
+    header.add(titleLabel);
+    header.add(progressLabel);
+    header.add(resultLabel);
 
     final JPanel cardHolder = new JPanel(new GridBagLayout());   // keeps the card centred
     cardHolder.add(flashcardPanel);
 
-    final JPanel footer = new JPanel(new BorderLayout());
-    footer.add(hintLabel, BorderLayout.NORTH);
-    final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER));
-    buttons.add(backButton);
-    buttons.add(nextButton);
-    footer.add(buttons, BorderLayout.SOUTH);
+    final JPanel markButtons = new JPanel(new FlowLayout(FlowLayout.CENTER));
+    markButtons.add(stillLearningButton);
+    markButtons.add(gotItButton);
+    final JPanel navigationButtons = new JPanel(new FlowLayout(FlowLayout.CENTER));
+    navigationButtons.add(previousButton);
+    navigationButtons.add(nextButton);
+    navigationButtons.add(endButton);
+
+    final JPanel footer = new JPanel(new GridLayout(4, 1));
+    footer.add(hintLabel);
+    footer.add(markButtons);
+    footer.add(navigationButtons);
+    footer.add(errorLabel);
 
     add(header, BorderLayout.NORTH);
     add(cardHolder, BorderLayout.CENTER);
     add(footer, BorderLayout.SOUTH);
+  }
+
+  /**
+   * Sets the controller that handles this view's buttons.
+   *
+   * @param controller the controller to call when the user marks or moves between flashcards
+   */
+  public void setController(PracticeStudySetController controller) {
+    this.controller = controller;
   }
 
   /**
@@ -81,21 +108,24 @@ public class PracticeStudySetView extends JPanel implements PropertyChangeListen
   @Override
   public void propertyChange(PropertyChangeEvent evt) {
     final PracticeStudySetState state = viewModel.getState();
-    final PracticeStudySetState.Item card = state.getCurrentCard();
-    if (card == null) {                               // no session, e.g. after logging out
+    errorLabel.setText(state.getErrorMessage() == null ? " " : state.getErrorMessage());
+    if (state.getCardNumber() == 0) {                 // no session, e.g. after logging out
       titleLabel.setText(" ");
       progressLabel.setText(" ");
+      resultLabel.setText(" ");
       return;
     }
     titleLabel.setText(state.getStudySetName());
-    progressLabel.setText("Flashcard " + (state.getCurrentIndex() + 1)
-        + " of " + state.getCardCount());
-    flashcardPanel.showSide(state.isAnswerShowing() ? card.getAnswer() : card.getQuestion(),
+    progressLabel.setText("Flashcard " + state.getCardNumber() + " of " + state.getCardCount());
+    resultLabel.setText(state.getResultLabel().isEmpty() ? " " : state.getResultLabel());
+    flashcardPanel.showSide(state.isAnswerShowing() ? state.getAnswer() : state.getQuestion(),
         state.isAnswerShowing());
     hintLabel.setText(state.isAnswerShowing()
-        ? "Click the card to see the question again."
-        : "Click the card to reveal the answer.");
+        ? "Did you get it? Mark the flashcard below."
+        : "Try to recall the answer, then click the card to flip it.");
+    stillLearningButton.setEnabled(state.isAnswerShowing());
+    gotItButton.setEnabled(state.isAnswerShowing());
+    previousButton.setEnabled(state.hasPrevious());
     nextButton.setEnabled(state.hasNext());
-    nextButton.setText(state.hasNext() ? "Next flashcard" : "Last flashcard");
   }
 }
