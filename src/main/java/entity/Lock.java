@@ -1,5 +1,7 @@
 package entity;
 
+import entity.state.LockState;
+
 /** Shared lock identity and progress. Subtypes own their validation rules. */
 public abstract class Lock {
     private final String id;
@@ -24,5 +26,6 @@ public abstract class Lock {
     public String successText() { return successText; }
     public LockKind kind() { return kind; }
     public boolean isUnlocked() { return unlocked; }
+    abstract LockState snapshot();
     protected final void markUnlocked() { unlocked = true; }
 }

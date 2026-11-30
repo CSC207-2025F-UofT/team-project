@@ -1,5 +1,10 @@
 package entity;
 
+import entity.state.GameSnapshot;
+import entity.state.ItemLocation;
+import entity.state.ItemState;
+import entity.state.LockState;
+import entity.state.ObjectState;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -54,6 +59,29 @@ public final class Game {
     public Room currentRoom() { return rooms.get(currentRoomId); }
     public List<Collectable> inventoryItems() { return inventory.items(); }
     public boolean canMove() { return status == GameStatus.ACTIVE && currentRoom().canLeave(); }
+
+    /** Captures progress in every room and in the inventory at the time of this call. */
+    public GameSnapshot snapshot() {
+        List<ItemState> items = new ArrayList<>();
+        List<ObjectState> objects = new ArrayList<>();
+        List<LockState> locks = new ArrayList<>();
+        for (Room room : rooms.values()) {
+            Optional<String> roomId = Optional.of(room.id());
+            for (Collectable item : room.allCollectables()) {
+                items.add(new ItemState(item.id(), ItemLocation.ROOM, roomId, item.isRevealed()));
+            }
+            for (Interactable object : room.interactables()) {
+                objects.add(object.snapshot());
+            }
+            locks.add(room.doorLock().snapshot());
+            locks.add(room.exitChallenge().snapshot());
+        }
+        for (Collectable item : inventory.items()) {
+            items.add(new ItemState(item.id(), ItemLocation.INVENTORY, Optional.empty(), item.isRevealed()));
+        }
+        return new GameSnapshot(GameSnapshot.SCHEMA_VERSION, templateId, templateVersion, currentRoomId,
+                status, generatedValues, items, objects, locks);
+    }
 
     /** Validate the whole command before state/completion/location changes begin. */
     public DomainResult interact(String objectId, String actionId, Optional<String> itemId) {
