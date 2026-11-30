@@ -6,6 +6,7 @@ package entity;
 public class Solve {
     private final String username;
     private final Scramble scramble;
+    /** solveTime is the time taken to complete the solve, in milliseconds */
     private final long solveTime;
 
     public Solve(String username, Scramble scramble, long solveTime) {
@@ -18,7 +19,7 @@ public class Solve {
         return username;
     }
 
-    public Scramble scramble(){
+    public Scramble getScramble(){
         return scramble;
     }
 
