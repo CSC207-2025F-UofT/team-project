@@ -36,7 +36,6 @@ public class Main {
         .addEditFlashcardUseCase()
         .addDeleteFlashcardUseCase()
         .addEditStudySetUseCase()
-        .addPracticeStudySetUseCase()
         .addReorderFlashcardsUseCase()
         .build();
 
