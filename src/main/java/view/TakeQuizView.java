@@ -6,6 +6,7 @@ import interface_adapter.take_quiz.TakeQuizViewModel;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -28,8 +29,8 @@ import java.util.Map;
 
 /**
  * The Take quiz screen. Shows one question at a time with a progress bar,
- * clicking an answer moves on to the nest question.
- * Then shows the matched library.
+ * clicking an answer moves on to the next question.
+ * "See my result" then shows the matched library.
  */
 
 public class TakeQuizView extends JPanel implements PropertyChangeListener {
@@ -41,6 +42,9 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
     private static final int OPTION_GAP = 6;
     private static final float LIBRARY_NAME_SIZE = 26f;
     private static final int DESCRIPTION_WIDTH = 340;
+    private static final Color NOTICE_BACKGROUND = new Color(0xFFF4E0);
+    private static final Color NOTICE_BORDER = new Color(0xE0A43A);
+    private static final Color NOTICE_TEXT = new Color(0x6B4A0F);
 
     private static final Map<String, Color[]> LIBRARY_COLOURS = Map.of(
             "ROBARTS", new Color[] {new Color(0x5B6770), new Color(0xEEF1F3)},
@@ -59,8 +63,10 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
     private final JProgressBar progressBar = new JProgressBar();
     private final JTextArea questionArea = new JTextArea(2, TEXT_COLUMNS);
     private final JPanel optionsPanel = new JPanel();
-    private final JLabel hintLabel = new JLabel(" ");
+    private final JLabel lastQuestionLabel =
+            new JLabel("Last question! Choose an answer to see your result.");
     private final JButton backButton = new JButton("Back");
+    private final JButton seeResultButton = new JButton("See my result");
 
     // Result screen
     private final JPanel resultPanel = new JPanel();
@@ -71,6 +77,9 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
 
     // When the user presses Back, re-select the answer they had picked
     private int optionToReselect = NO_OPTION;
+
+    // On the last question, sent when see my result is pressed.
+    private int pickedOnLastQuestion = NO_OPTION;
 
     public TakeQuizView(TakeQuizViewModel viewModel, TakeQuizController controller) {
         this.viewModel = viewModel;
@@ -88,6 +97,13 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
                 int last = answers.size() - 1;
                 optionToReselect = answers.get(last);
                 controller.execute(answers.subList(0, last));
+            }
+        });
+
+        // See my result
+        seeResultButton.addActionListener(e -> {
+            if (pickedOnLastQuestion != NO_OPTION) {
+                answer(pickedOnLastQuestion);
             }
         });
 
@@ -120,10 +136,17 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
         questionArea.setFont(questionArea.getFont().deriveFont(Font.BOLD));
 
         optionsPanel.setLayout(new BoxLayout(optionsPanel, BoxLayout.Y_AXIS));
-        hintLabel.setForeground(Color.GRAY);
+
+        lastQuestionLabel.setOpaque(true);
+        lastQuestionLabel.setBackground(NOTICE_BACKGROUND);
+        lastQuestionLabel.setForeground(NOTICE_TEXT);
+        lastQuestionLabel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(NOTICE_BORDER),
+                BorderFactory.createEmptyBorder(OPTION_GAP, OPTION_GAP * 2, OPTION_GAP, OPTION_GAP * 2)));
 
         JPanel buttonPanel = new JPanel();
         buttonPanel.add(backButton);
+        buttonPanel.add(seeResultButton);
 
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
@@ -164,11 +187,15 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
         progressBar.setString(viewModel.getProgressText());
         questionArea.setText(viewModel.getQuestionText());
 
-        hintLabel.setText(viewModel.isLastQuestion()
-                ? "Choose an answer to see your result" : "Choose an answer");
+        boolean last = viewModel.isLastQuestion();
+        lastQuestionLabel.setVisible(last);
+        seeResultButton.setVisible(last);
+        seeResultButton.setEnabled(false);
+        pickedOnLastQuestion = NO_OPTION;
 
         // One button per option, clicking it answers and moves on
         optionsPanel.removeAll();
+        ButtonGroup group = new ButtonGroup();
         for (int i = 0; i < viewModel.getOptionTexts().size(); i++) {
             JToggleButton button = new JToggleButton(viewModel.getOptionTexts().get(i));
             button.setHorizontalAlignment(JToggleButton.LEFT);
@@ -176,8 +203,17 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
             button.setAlignmentX(Component.LEFT_ALIGNMENT);
             button.setSelected(i == optionToReselect);   // after Back, show the answer picked before
 
+            group.add(button);
+
             int choice = i;
-            button.addActionListener(e -> answer(choice));
+            if (last) {
+                button.addActionListener(e -> {
+                    pickedOnLastQuestion = choice;
+                    seeResultButton.setEnabled(true);
+                });
+            } else {
+                button.addActionListener(e -> answer(choice));
+            }
             optionsPanel.add(button);
             optionsPanel.add(Box.createVerticalStrut(OPTION_GAP));
         }
