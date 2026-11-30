@@ -42,6 +42,15 @@ public class WavPlayer {
     play();
   }
 
+  // isRunning 表示 Clip 是否正在播放。到达末尾时位置会等于长度。
+  public boolean isPlaying() {
+    return clip.isRunning();
+  }
+
+  public boolean isAtEnd() {
+    return clip.getFramePosition() >= clip.getFrameLength();
+  }
+
   // stop() 会保留当前播放位置，供 Resume 接着播放。
   public void pause() {
     clip.stop();
