@@ -2,6 +2,7 @@ package app;
 
 import data_access.InMemoryTaskDataAccess;
 import data_access.NagerDateHolidayService;
+import data_access.CommentService;
 import entity.StudentTask;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.edit_task.EditTaskController;
@@ -15,6 +16,7 @@ import use_case.edit_task.EditTaskInteractor;
 import use_case.edit_task.EditTaskOutputData;
 import use_case.monitoring.HolidayService;
 import use_case.monitoring.MonitoringInteractor;
+import use_case.monitoring.AiCommentService;
 import view.TaskListView;
 import view.ViewManager;
 import view.WelcomeView;
@@ -69,9 +71,10 @@ public class AppBuilder {
         EditTaskController editTaskController = new EditTaskController(editTaskInteractor);
 
         HolidayService holidayService = new NagerDateHolidayService();
+        AiCommentService aiCommentService = new CommentService();
         MonitoringViewModel monitoringViewModel = new MonitoringViewModel();
         MonitoringPresenter monitoringPresenter = new MonitoringPresenter(monitoringViewModel);
-        MonitoringInteractor monitoringInteractor = new MonitoringInteractor(dao, holidayService, monitoringPresenter);
+        MonitoringInteractor monitoringInteractor = new MonitoringInteractor(dao, holidayService, aiCommentService, monitoringPresenter);
         MonitoringController monitoringController = new MonitoringController(monitoringInteractor);
         MonitoringView monitoringView = new MonitoringView(monitoringController, monitoringViewModel, sampleUserId);
 

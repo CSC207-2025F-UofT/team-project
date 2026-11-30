@@ -11,6 +11,7 @@ public class MonitoringViewModel {
     private final PropertyChangeSupport support = new PropertyChangeSupport(this);
     private List<MonitoringTaskRow> taskRows = new ArrayList<MonitoringTaskRow>();
     private String errorMessage = "";
+    private String aiSuggestion = "";
 
     public List<MonitoringTaskRow> getTaskRows() {
         return Collections.unmodifiableList(taskRows);
@@ -34,6 +35,14 @@ public class MonitoringViewModel {
 
     public void firePropertyChanged() {
         support.firePropertyChange("monitoring", null, null);
+    }
+
+    public String getAiSuggestion() {
+        return aiSuggestion;
+    }
+
+    public void setAiSuggestion(String aiSuggestion){
+        this.aiSuggestion = aiSuggestion;
     }
 
     public static class MonitoringTaskRow {
