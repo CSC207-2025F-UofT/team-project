@@ -1,26 +1,35 @@
 package app;
 
 import data_access.JsonMovieDataAccessObject;
+import data_access.TmdbRecommendationsDataAccessObject;
 import entity.Movie;
 import entity.Review;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.recommendations.RecommendationsController;
+import interface_adapter.recommendations.RecommendationsPresenter;
+import interface_adapter.recommendations.RecommendationsViewModel;
 import interface_adapter.stats.StatsController;
 import interface_adapter.stats.StatsPresenter;
 import interface_adapter.stats.StatsViewModel;
 import interface_adapter.watchlist.WatchlistController;
 import interface_adapter.watchlist.WatchlistPresenter;
 import interface_adapter.watchlist.WatchlistViewModel;
+import use_case.recommendations.RecommendationsInteractor;
 import use_case.stats.StatsInputBoundary;
 import use_case.stats.StatsInteractor;
 import use_case.stats.StatsOutputBoundary;
 import use_case.watchlist.WatchlistInputBoundary;
 import use_case.watchlist.WatchlistInteractor;
 import use_case.watchlist.WatchlistOutputBoundary;
+import view.RecommendationsView;
 import view.StatsView;
 import view.ViewManager;
 import view.WatchlistView;
 
 import javax.swing.JFrame;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
 import java.awt.CardLayout;
@@ -51,6 +60,11 @@ public class AppBuilder {
 
     private StatsViewModel statsViewModel;
     private StatsView statsView;
+
+    private RecommendationsViewModel recommendationsViewModel;
+    private RecommendationsView recommendationsView;
+
+    private final JMenu goToMenu = new JMenu("Go to");
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -85,6 +99,7 @@ public class AppBuilder {
         watchlistViewModel = new WatchlistViewModel();
         watchlistView = new WatchlistView(watchlistViewModel);
         cardPanel.add(watchlistView, WatchlistViewModel.VIEW_NAME);
+        addGoToMenuItem("Watchlist", WatchlistViewModel.VIEW_NAME);
         return this;
     }
 
@@ -146,6 +161,7 @@ public class AppBuilder {
         statsViewModel = new StatsViewModel();
         statsView = new StatsView(statsViewModel);
         cardPanel.add(statsView, StatsViewModel.VIEW_NAME);
+        addGoToMenuItem("Stats", StatsViewModel.VIEW_NAME);
         return this;
     }
 
@@ -157,9 +173,39 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addRecommendationsView() {
+        recommendationsViewModel = new RecommendationsViewModel();
+        recommendationsView = new RecommendationsView(recommendationsViewModel);
+        cardPanel.add(recommendationsView, RecommendationsViewModel.VIEW_NAME);
+        addGoToMenuItem("Recommendations", RecommendationsViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addRecommendationsUseCase() {
+        final RecommendationsInteractor recommendationsInteractor = new RecommendationsInteractor(
+                movieDataAccessObject,
+                new TmdbRecommendationsDataAccessObject(),
+                new RecommendationsPresenter(recommendationsViewModel));
+        recommendationsView.setRecommendationsController(new RecommendationsController(recommendationsInteractor));
+        return this;
+    }
+
+    private void addGoToMenuItem(String label, String viewName) {
+        final JMenuItem item = new JMenuItem(label);
+        item.addActionListener(event -> {
+            viewManagerModel.setState(viewName);
+            viewManagerModel.notifyViewChanged();
+        });
+        goToMenu.add(item);
+    }
+
     public JFrame build() {
         final JFrame application = new JFrame("Movie Diary");
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+
+        final JMenuBar menuBar = new JMenuBar();
+        menuBar.add(goToMenu);
+        application.setJMenuBar(menuBar);
 
         application.add(cardPanel);
 
