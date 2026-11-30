@@ -20,6 +20,18 @@ public final class StarterPetCatalog {
                 List.of(Temperament.AFFECTIONATE), "Piggy can get stressed during travel and vet visits.",
                 false, true, true, null, "classpath:/listing-photos/piggy-cp.jpg", PetStatus.AVAILABLE,
                 new PetProfileDetails("Brown or Chocolate (Mostly)", "Short", true));
-        return List.of(piggy);
+
+        final Pet olivia = new Pet("adoptapet-49053181", "Olivia", Species.CAT, "Domestic Shorthair", 4,
+                PetSex.FEMALE, List.of(Temperament.AFFECTIONATE, Temperament.PLAYFUL),
+                "Olivia's rescue listing describes a prescription diet and a supplement for litter-box issues.",
+                false, true, true, null, "classpath:/listing-photos/olivia.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Black & White or Tuxedo", "Short", null));
+
+        final Pet minerva = new Pet("adoptapet-49119242", "Minerva", Species.CAT, "Domestic Shorthair", 11,
+                PetSex.FEMALE, List.of(Temperament.AFFECTIONATE, Temperament.CALM), "",
+                false, true, true, null, "classpath:/listing-photos/minerva.jpg", PetStatus.AVAILABLE,
+                new PetProfileDetails("Calico or Dilute Calico", "Short", null));
+
+        return List.of(piggy, olivia, minerva);
     }
 }
