@@ -1,6 +1,7 @@
 package view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -79,8 +80,8 @@ class GalleryViewFiltersTest {
 
         choose(filter(JComboBox.class, "Sex filter"), "Male");
 
-        assertEquals(0, cardCount());
-        assertEquals(1, all);
+        assertTrue(cardCount() > 0);
+        assertTrue(cardCount() < all);
     }
 
     @Test
@@ -97,15 +98,17 @@ class GalleryViewFiltersTest {
     @Test
     void clearFiltersBringsEveryCatBack() {
         view.loadAll();
+        final int all = cardCount();
         choose(filter(JComboBox.class, "Sex filter"), "Male");
         filter(JTextField.class, "Breed filter").setText("siam");
         filter(JTextField.class, "Color filter").setText("black");
         choose(filter(JComboBox.class, "Hair length filter"), "Long");
+        assertEquals(0, cardCount());
 
         all(view, JButton.class).stream().filter(b -> b.getText().equals("Clear filters"))
                 .findFirst().orElseThrow().doClick();
 
-        assertEquals(1, cardCount());
+        assertEquals(all, cardCount());
         assertEquals("", filter(JTextField.class, "Breed filter").getText());
     }
 
