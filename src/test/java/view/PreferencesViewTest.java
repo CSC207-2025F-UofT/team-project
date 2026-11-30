@@ -64,13 +64,13 @@ class PreferencesViewTest {
 
         button("Save profile").doClick();
 
-        assertEquals(new AdopterPreferences(true, false, false, true, false, null), saved);
+        assertEquals(new AdopterPreferences(true, false, false, true, false, null, false), saved);
         assertTrue(all(view, JLabel.class).stream().anyMatch(l -> "Your profile is saved.".equals(l.getText())));
     }
 
     @Test
     void loadFillsTheBoxesFromWhatWasSaved() {
-        saved = new AdopterPreferences(false, true, true, false, false, null);
+        saved = new AdopterPreferences(false, true, true, false, false, null, false);
 
         view.load();
 
@@ -78,5 +78,16 @@ class PreferencesViewTest {
         assertEquals(List.of(false, true, true, false, false),
                 List.of(boxes.get(0).isSelected(), boxes.get(1).isSelected(), boxes.get(2).isSelected(),
                         boxes.get(3).isSelected(), boxes.get(4).isSelected()));
+    }
+
+    @Test
+    void theSavedHandlerRunsAfterASaveButNotAfterALoad() {
+        final List<String> calls = new ArrayList<>();
+        view.setSavedHandler(() -> calls.add("saved"));
+
+        view.load();
+        button("Save profile").doClick();
+
+        assertEquals(List.of("saved"), calls);
     }
 }

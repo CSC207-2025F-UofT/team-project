@@ -22,6 +22,7 @@ public class SavePreferencesPresenter implements SavePreferencesOutputBoundary {
     public void presentSaved(SavedPreferences preferences) {
         final PreferencesState state = stateFor(preferences);
         state.setMessage("Your profile is saved.");
+        state.setSaved(true);
         publish(state);
     }
 
@@ -48,7 +49,7 @@ public class SavePreferencesPresenter implements SavePreferencesOutputBoundary {
         state.setHasOtherPets(preferences.hasOtherPets());
         state.setCanHandleMedicalNeeds(preferences.canHandleMedicalNeeds());
         state.setCanHandleKitten(preferences.canHandleKitten());
-        state.setCanHandlePregnantAnimal(preferences.canHandlePregnantAnimal());
+        state.setHasQuietHome(preferences.hasQuietHome());
         return state;
     }
 

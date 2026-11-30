@@ -17,10 +17,12 @@ class BrowsePetsInteractorTest {
 
     private static class FakePresenter implements BrowsePetsOutputBoundary {
         private List<PetSummary> shown;
+        private int availableCount = -1;
 
         @Override
         public void presentPets(BrowsePetsOutputData outputData) {
             shown = outputData.getPets();
+            availableCount = outputData.getAvailableCount();
         }
     }
 
@@ -60,5 +62,23 @@ class BrowsePetsInteractorTest {
         final PetFilter rejectEverything = pet -> false;
 
         assertEquals(0, run(List.of(olderThanThree, rejectEverything)).shown.size());
+    }
+
+    @Test
+    void theAvailableCountIgnoresTheFilters() {
+        final FakePresenter presenter = run(List.of(pet -> false));
+
+        assertEquals(0, presenter.shown.size());
+        assertEquals(2, presenter.availableCount);
+    }
+
+    @Test
+    void noAvailableCatsIsReportedAsZero() {
+        final FakePresenter presenter = new FakePresenter();
+
+        new BrowsePetsInteractor(new InMemoryPetDataAccess(List.of(pet("1", 5, PetStatus.ADOPTED))), presenter)
+                .execute(new BrowsePetsInputData(List.of()));
+
+        assertEquals(0, presenter.availableCount);
     }
 }

@@ -24,8 +24,9 @@ class SavePreferencesAdapterTest {
         assertFalse(state.hasOtherPets());
         assertTrue(state.canHandleMedicalNeeds());
         assertFalse(state.canHandleKitten());
-        assertTrue(state.canHandlePregnantAnimal());
+        assertTrue(state.hasQuietHome());
         assertEquals("Your profile is saved.", state.getMessage());
+        assertTrue(state.isSaved());
     }
 
     @Test
@@ -45,6 +46,7 @@ class SavePreferencesAdapterTest {
         assertTrue(state.canHandleKitten());
         assertFalse(state.hasChildren());
         assertEquals("", state.getMessage());
+        assertFalse(state.isSaved());
     }
 
     @Test

@@ -17,7 +17,7 @@ class FileAdopterPreferencesDataAccessObjectTest {
     @TempDir
     Path folder;
 
-    private final AdopterPreferences prefs = new AdopterPreferences(true, false, true, false, true, null);
+    private final AdopterPreferences prefs = new AdopterPreferences(true, false, true, false, false, null, false);
 
     @Test
     void nothingSavedYetIsEmpty() {

@@ -35,9 +35,10 @@ public class PreferencesView extends JPanel implements PreferencesViewModelListe
     private final JCheckBox otherPetsBox = new JCheckBox("There are other pets at home");
     private final JCheckBox medicalBox = new JCheckBox("I can care for a cat that needs daily medication");
     private final JCheckBox kittenBox = new JCheckBox("I can take on a kitten (under 1 year old)");
-    private final JCheckBox pregnantBox = new JCheckBox("I can take on a pregnant cat");
+    private final JCheckBox quietBox = new JCheckBox("My home is quiet (good for a shy cat)");
     private final JLabel messageLabel = new JLabel();
     private final JLabel errorLabel = new JLabel();
+    private Runnable savedHandler = () -> { };
 
     /**
      * Creates the page.
@@ -80,7 +81,7 @@ public class PreferencesView extends JPanel implements PreferencesViewModelListe
         addBox(content, otherPetsBox, KeyEvent.VK_O);
         addBox(content, medicalBox, KeyEvent.VK_M);
         addBox(content, kittenBox, KeyEvent.VK_K);
-        addBox(content, pregnantBox, KeyEvent.VK_P);
+        addBox(content, quietBox, KeyEvent.VK_Q);
         content.add(Box.createVerticalStrut(GAP));
         final JButton save = new JButton("Save profile");
         save.setMnemonic(KeyEvent.VK_S);
@@ -111,6 +112,16 @@ public class PreferencesView extends JPanel implements PreferencesViewModelListe
     }
 
     /**
+     * Sets what happens right after the answers were saved, for example going back to the cat the adopter was
+     * looking at.
+     *
+     * @param handler runs after a successful save
+     */
+    public void setSavedHandler(Runnable handler) {
+        this.savedHandler = handler;
+    }
+
+    /**
      * Fills the page with what the logged-in adopter saved before.
      */
     public void load() {
@@ -119,7 +130,7 @@ public class PreferencesView extends JPanel implements PreferencesViewModelListe
 
     private void save() {
         controller.save(adopterId.get(), childrenBox.isSelected(), otherPetsBox.isSelected(),
-                medicalBox.isSelected(), kittenBox.isSelected(), pregnantBox.isSelected());
+                medicalBox.isSelected(), kittenBox.isSelected(), quietBox.isSelected());
     }
 
     @Override
@@ -129,8 +140,11 @@ public class PreferencesView extends JPanel implements PreferencesViewModelListe
         otherPetsBox.setSelected(state.hasOtherPets());
         medicalBox.setSelected(state.canHandleMedicalNeeds());
         kittenBox.setSelected(state.canHandleKitten());
-        pregnantBox.setSelected(state.canHandlePregnantAnimal());
+        quietBox.setSelected(state.hasQuietHome());
         messageLabel.setText(state.getMessage());
         errorLabel.setText(state.getError());
+        if (state.isSaved()) {
+            savedHandler.run();
+        }
     }
 }

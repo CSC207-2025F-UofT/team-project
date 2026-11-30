@@ -47,4 +47,17 @@ class AdopterPreferencesTest {
         assertNotEquals(a, null);
         assertNotEquals(a, "not preferences");
     }
+
+    @Test
+    void preferencesMadeWithoutTheQuietHomeAnswerCountAsQuiet() {
+        assertTrue(new AdopterPreferences(false, false, false, false, false, null).hasQuietHome());
+    }
+
+    @Test
+    void theQuietHomeAnswerIsKeptAndPartOfEquality() {
+        final AdopterPreferences noisy = new AdopterPreferences(false, false, false, false, false, null, false);
+
+        assertFalse(noisy.hasQuietHome());
+        assertFalse(noisy.equals(new AdopterPreferences(false, false, false, false, false, null, true)));
+    }
 }

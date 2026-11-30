@@ -7,14 +7,17 @@ import java.util.List;
  */
 public class BrowsePetsOutputData {
     private final List<PetSummary> pets;
+    private final int availableCount;
 
     /**
      * Creates the output.
      *
      * @param pets the matching cats
+     * @param availableCount how many cats can be adopted right now, before any filter
      */
-    public BrowsePetsOutputData(List<PetSummary> pets) {
+    public BrowsePetsOutputData(List<PetSummary> pets, int availableCount) {
         this.pets = List.copyOf(pets);
+        this.availableCount = availableCount;
     }
 
     /**
@@ -24,5 +27,15 @@ public class BrowsePetsOutputData {
      */
     public List<PetSummary> getPets() {
         return pets;
+    }
+
+    /**
+     * Returns how many cats can be adopted right now, whatever the filters say. Zero means the shelter has no
+     * cat to show, which is different from no cat matching the filters.
+     *
+     * @return the number of available cats
+     */
+    public int getAvailableCount() {
+        return availableCount;
     }
 }
