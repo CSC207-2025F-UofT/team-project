@@ -45,8 +45,11 @@ public abstract class HistoryControls extends JPanel {
   }
 
   private boolean dispatchShortcut(KeyEvent event) {
+    Component source = event.getComponent();
+    java.awt.Window window = source instanceof java.awt.Window
+        ? (java.awt.Window) source : SwingUtilities.getWindowAncestor(source);
     if (screen == null || !isShowing() || event.isConsumed()
-        || SwingUtilities.getWindowAncestor(event.getComponent()) != SwingUtilities.getWindowAncestor(this)) {
+        || window != SwingUtilities.getWindowAncestor(this)) {
       return false;
     }
     return handleShortcut(event);
@@ -66,7 +69,10 @@ public abstract class HistoryControls extends JPanel {
       if (current instanceof JComponent) {
         Object scope = ((JComponent) current).getClientProperty(HISTORY_OWNER);
         if (scope instanceof HistoryControls) {
-          owner = (HistoryControls) scope;
+          // A queued key press may still name the editor that CardLayout just hid.
+          if (screen == null || current == screen || SwingUtilities.isDescendingFrom(current, screen)) {
+            owner = (HistoryControls) scope;
+          }
           break;
         }
       }
