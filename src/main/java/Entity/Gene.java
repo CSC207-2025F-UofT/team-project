@@ -2,6 +2,7 @@ package entity;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Represents a user-defined gene of interest,
@@ -9,17 +10,27 @@ import java.util.Set;
  */
 public class Gene {
 
-    private final String name;
+    private final String id;
+    private String name;
     private final Set<String> orthologNames;
 
     public Gene(String name, Set<String> orthologNames) {
+        this(UUID.randomUUID().toString(), name, orthologNames);
+    }
+
+    public Gene(String id, String name, Set<String> orthologNames) {
         validateName(name);
+
+        if (id == null || id.trim().isEmpty()) {
+            throw new IllegalArgumentException("Gene ID cannot be empty.");
+        }
+
+        this.id = id;
 
         this.name = name.trim();
         this.orthologNames = new HashSet<>();
 
-        // Automatically include the primary gene name.
-        this.orthologNames.add(this.name);
+
 
         if (orthologNames != null) {
             for (String orthologName : orthologNames) {
@@ -27,9 +38,17 @@ public class Gene {
             }
         }
     }
+    public String getId() {
+        return id;
+    }
 
     public String getName() {
         return name;
+    }
+
+    public void setName(String name) {
+        validateName(name);
+        this.name = name.trim();
     }
 
     public Set<String> getOrthologNames() {
@@ -49,11 +68,6 @@ public class Gene {
 
     public void removeOrtholog(String orthologName) {
         validateName(orthologName);
-
-        if (name.equals(orthologName.trim())) {
-            throw new IllegalArgumentException(
-                    "Cannot remove the primary gene name.");
-        }
 
         orthologNames.remove(orthologName.trim());
     }
