@@ -31,8 +31,6 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         JPanel buttonPanel = new JPanel();
 
         usernamePanel.setLayout(new BoxLayout(usernamePanel, BoxLayout.Y_AXIS));
-        errorField.setAlignmentX(JComponent.CENTER_ALIGNMENT);
-        usernamePanel.add(errorField);
         usernamePanel.add(new JLabel("Username"));
         usernamePanel.add(usernameField);
         usernamePanel.setMaximumSize(usernamePanel.getPreferredSize());
@@ -42,6 +40,8 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         passwordPanel.add(new JLabel("Password"));
         passwordPanel.add(passwordField);
         passwordPanel.setMaximumSize(passwordPanel.getPreferredSize());
+        errorField.setAlignmentX(JComponent.CENTER_ALIGNMENT);
+        passwordPanel.add(errorField);
         passwordPanel.setAlignmentX(JComponent.CENTER_ALIGNMENT);
 
         buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.Y_AXIS));
@@ -50,12 +50,12 @@ public class LoginView extends JPanel implements LoginViewModelListener {
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 
-        this.add(Box.createVerticalStrut(90));
-        this.add(errorField);
-        this.add(Box.createVerticalStrut(10));
+        this.add(Box.createVerticalStrut(100));
         this.add(usernamePanel);
         this.add(Box.createVerticalStrut(20));
         this.add(passwordPanel);
+        this.add(Box.createVerticalStrut(10));
+        this.add(errorField);
         this.add(Box.createVerticalStrut(20));
         this.add(buttonPanel);
 
