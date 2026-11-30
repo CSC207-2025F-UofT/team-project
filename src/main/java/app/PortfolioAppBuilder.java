@@ -1,12 +1,10 @@
 package app;
 
 import data_access.portfolio.PortfolioDataAccessObject;
-import data_access.portfolio.StockPriceDataAccessAdapter;
 import data_access.alpaca.AlpacaStockDataAccess;
 import interface_adapter.portfolio.PortfolioController;
 import presentation.portfolio.PortfolioPresenter;
 import presentation.portfolio.PortfolioViewModel;
-import stockprototype.AlphaVantageClient;
 import use_case.portfolio.PortfolioDataAccessInterface;
 import use_case.portfolio.PortfolioInteractor;
 import use_case.portfolio.PortfolioOutputBoundary;
@@ -15,6 +13,7 @@ import use_case.portfolio.PortfolioInputData;
 import view.PortfolioView;
 
 import java.sql.SQLException;
+import java.util.Objects;
 
 public final class PortfolioAppBuilder {
 
@@ -24,6 +23,7 @@ public final class PortfolioAppBuilder {
     public static PortfolioView createPortfolioView(String username)
             throws SQLException {
 
+        Objects.requireNonNull(username, "username must not be null");
         PortfolioDataAccessInterface portfolioDAO =
                 new PortfolioDataAccessObject();
 
@@ -33,20 +33,13 @@ public final class PortfolioAppBuilder {
         String alpacaSecret = firstEnvironmentValue(
                 "APCA_API_SECRET_KEY",
                 "ALPACA_API_SECRET");
-        StockPriceDataAccessInterface priceDataAccess;
-
-        if (alpacaKey != null && !alpacaKey.trim().isEmpty()
-                && alpacaSecret != null && !alpacaSecret.trim().isEmpty()) {
-            priceDataAccess =
-                    new AlpacaStockDataAccess(alpacaKey, alpacaSecret);
-        } else {
-            String alphaVantageKey =
-                    System.getenv("ALPHA_VANTAGE_API_KEY");
-            AlphaVantageClient stockDataSource =
-                    new AlphaVantageClient(alphaVantageKey);
-            priceDataAccess =
-                    new StockPriceDataAccessAdapter(stockDataSource);
+        if (alpacaKey == null || alpacaKey.trim().isEmpty()
+                || alpacaSecret == null || alpacaSecret.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Please configure Alpaca API credentials.");
         }
+        StockPriceDataAccessInterface priceDataAccess =
+                new AlpacaStockDataAccess(alpacaKey, alpacaSecret);
 
         PortfolioViewModel viewModel = new PortfolioViewModel();
         PortfolioOutputBoundary presenter =
@@ -68,6 +61,7 @@ public final class PortfolioAppBuilder {
                     interactor.execute(new PortfolioInputData(
                             username,
                             PortfolioInputData.Operation.VIEW)));
+            return new PortfolioView(controller, viewModel, username, alpacaDataAccess::close);
         }
 
         return new PortfolioView(controller, viewModel, username);

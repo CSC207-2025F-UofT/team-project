@@ -205,6 +205,7 @@ public class Main {
                             new JButton("Back to Main Menu");
 
                     backButton.addActionListener(event -> {
+                        portfolioView.dispose();
                         cardLayout.show(mainPanel, "mainMenu");
                         mainPanel.remove(portfolioPage);
                         frame.setSize(500, 400);

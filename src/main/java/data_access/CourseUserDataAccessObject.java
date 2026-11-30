@@ -20,18 +20,24 @@ public class CourseUserDataAccessObject
     private final OkHttpClient client = new OkHttpClient();
 
     private final UserFactory userFactory;
+    private final String baseUrl;
 
     private String currentUsername;
 
     public CourseUserDataAccessObject(UserFactory userFactory) {
+        this(userFactory, BASE_URL);
+    }
+
+    CourseUserDataAccessObject(UserFactory userFactory, String baseUrl) {
         this.userFactory = userFactory;
+        this.baseUrl = baseUrl;
     }
 
     @Override
     public boolean existsByName(String username) {
 
         HttpUrl url = HttpUrl.parse(
-                        BASE_URL + "/checkIfUserExists")
+                        baseUrl + "/checkIfUserExists")
                 .newBuilder()
                 .addQueryParameter("username", username)
                 .build();
@@ -60,7 +66,7 @@ public class CourseUserDataAccessObject
     @Override
     public User get(String username) {
 
-        HttpUrl url = HttpUrl.parse(BASE_URL + "/user")
+        HttpUrl url = HttpUrl.parse(baseUrl + "/user")
                 .newBuilder()
                 .addQueryParameter("username", username)
                 .build();
@@ -97,14 +103,14 @@ public class CourseUserDataAccessObject
                 MediaType.parse("application/json"));
 
         Request request = new Request.Builder()
-                .url(BASE_URL + "/user")
+                .url(baseUrl + "/user")
                 .post(body)
                 .build();
 
         JSONObject result = executeRequest(request);
 
         if (result.getInt("status_code") != 200) {
-            throw new RuntimeException(
+            throw new UserDataAccessException(
                     result.optString("message", "Could not save user."));
         }
     }
@@ -128,7 +134,12 @@ public class CourseUserDataAccessObject
                 throw new UserDataAccessException("Empty API response.");
             }
 
-            return new JSONObject(response.body().string());
+            JSONObject result = new JSONObject(response.body().string());
+            int statusCode = result.getInt("status_code");
+            if (!response.isSuccessful() && response.code() != statusCode) {
+                throw new UserDataAccessException("User API returned HTTP " + response.code());
+            }
+            return result;
 
         } catch (IOException e) {
             throw new UserDataAccessException(
