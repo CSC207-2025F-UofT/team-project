@@ -145,8 +145,12 @@ The user is created and saved in the database, or the user is now logged in and 
 ## Entities
 ### Cuber
 ### Scramble
+The daily for one puzzle type on one date (puzzle type, date, scramble moves).
+### PuzzleType
+An enum of the 10 supported WCA events: 2x2x2, 3x3x3, 4x4x4, 5x5x5, 6x6x6, 7x7x7, Skewb, Megaminx, Pyraminx and Square-1.
 ### Timer
 ### Solve
+A user's completed solve of a daily scramble (username, scramble, solve time in milliseconds)
 ### Leaderboard
 ---
 ## API Usage
