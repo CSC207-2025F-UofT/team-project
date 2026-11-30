@@ -1,4 +1,53 @@
 package data_access;
 
-public class UserDatabase {
+import entity.user.User;
+import use_case.sign_up.SignUpAccessInterface;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import org.json.JSONObject;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+public class UserDatabase implements SignUpAccessInterface {
+
+    private static final String DEFAULT_FILE ='data/users.json'
+    private static Path jsonFile;
+    private final Map<String, User> users = new HashMap<>();
+
+
+    public UserDatabase() {
+        this(DEFAULT_FILE);
+    }
+
+    public UserDatabase(String jsonPath){
+        this.jsonFile = Path.get(jsonPath);
+        load();
+    }
+    @Override
+    public boolean existByUserName(String username){
+        return users.containsKey(username);
+    }
+
+    @Override
+    public void save(User user) {
+        users.put(user.getUsername(), user);
+    }
+
+    private JSONObject toJson(User user) {
+        JSONObject json = new JSONObject();
+
+        json.put("id", user.getId());
+        json.put("username", user.getUsername());
+        json.put("password", user.getPasswordH());
+        json.put("name", user.getName());
+        json.put("zipCode", user.getZipCode());
+        json.put("countryCode", user.getCountryCode());
+
+        return json;
+
+    }
 }
