@@ -231,22 +231,24 @@ public class AppBuilder {
         editCardViewModel = new EditCardViewModel();
 
         EditCardPresenter presenter =
-            new EditCardPresenter(editCardViewModel);
+                new EditCardPresenter(editCardViewModel);
 
         EditCardInputBoundary interactor =
-            new EditCardInteractor(deckRepository, presenter, session, deckRepository);
-        
+                new EditCardInteractor(deckRepository, presenter, session, deckRepository);
+
         EditCardController controller =
-            new EditCardController(interactor);
+                new EditCardController(interactor);
 
         editCardView = new EditCardView(
-            controller,
-            editCardViewModel
+                W,
+                viewManagerModel,
+                controller,
+                editCardViewModel
         );
 
         viewManager.register(
-            EditCardViewModel.VIEW_NAME,
-            editCardView
+                EditCardViewModel.VIEW_NAME,
+                editCardView
         );
 
         return this;
@@ -305,7 +307,7 @@ public class AppBuilder {
 
         AddCardViewModel model = new AddCardViewModel();
         AddCardPresenter presenter = new AddCardPresenter(model);
-        
+
         DeckPermissionAccess deckPermissionAccess = deckRepository;
 
         AddCardInputBoundary interactor = new AddCardInteractor(
@@ -340,7 +342,7 @@ public class AppBuilder {
                         true
                 );
             }
-    });
+        });
 
         return this;
     }
@@ -370,15 +372,15 @@ public class AppBuilder {
 
         addDeckViewModel.addPropertyChangeListener(event -> {
             if (AddDeckViewModel.DECK_ADDED.equals(
-                event.getPropertyName())) {
-                    addCardView.openDeck(addDeckViewModel.getDeckId());
+                    event.getPropertyName())) {
+                addCardView.openDeck(addDeckViewModel.getDeckId());
 
-                    viewManagerModel.navigate(
-                            AddCardView.VIEW_NAME,
-                            true
-                    );
-                }
-            });
+                viewManagerModel.navigate(
+                        AddCardView.VIEW_NAME,
+                        true
+                );
+            }
+        });
 
         return this;
     }
