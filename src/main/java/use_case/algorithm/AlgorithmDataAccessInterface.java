@@ -1,7 +1,8 @@
 package use_case.algorithm;
 
-/**
- * TODO: SOFIAA
- */
+import entity.WeatherData;
+
 public interface AlgorithmDataAccessInterface {
+
+
     }
