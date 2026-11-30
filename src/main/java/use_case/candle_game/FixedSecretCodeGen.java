@@ -1,4 +1,4 @@
-package use_case.CandleGame;
+package use_case.candle_game;
 
 
 import use_case.SecretCodeGenerator.SecretCodeGenerator;

@@ -3,11 +3,11 @@ import entities.Game.GameCondition;
 import entities.Game.CandleGameSession;
 
 import org.junit.jupiter.api.Test;
-import use_case.CandleGame.CandleGameInputBoundary;
-import use_case.CandleGame.CandleGameInteractor;
-import use_case.CandleGame.CandleGameOutputBoundary;
-import use_case.CandleGame.CandleGameOutputData;
-import use_case.CandleGame.FixedSecretCodeGen;
+import use_case.candle_game.CandleGameInputBoundary;
+import use_case.candle_game.CandleGameInteractor;
+import use_case.candle_game.CandleGameOutputBoundary;
+import use_case.candle_game.CandleGameOutputData;
+import use_case.candle_game.FixedSecretCodeGen;
 
 
 import static org.junit.jupiter.api.Assertions.*;

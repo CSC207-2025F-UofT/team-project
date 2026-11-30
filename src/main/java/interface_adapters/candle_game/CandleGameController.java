@@ -1,6 +1,6 @@
 package interface_adapters.candle_game;
 
-import use_case.CandleGame.CandleGameInputBoundary;
+import use_case.candle_game.CandleGameInputBoundary;
 
 
 public class CandleGameController {

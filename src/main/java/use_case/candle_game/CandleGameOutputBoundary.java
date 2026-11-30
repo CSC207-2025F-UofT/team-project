@@ -1,4 +1,4 @@
-package use_case.CandleGame;
+package use_case.candle_game;
 
 public interface CandleGameOutputBoundary {
     void prepareGameView(CandleGameOutputData outputData); // after initializing finished, goes to candle game view and displays the screen
