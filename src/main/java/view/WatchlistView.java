@@ -7,14 +7,15 @@ import javax.swing.*;
 import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.List;
 
 public class WatchlistView extends JPanel implements PropertyChangeListener {
 
+    private static final WatchlistTaskQueue ACCOUNT_TASKS = new WatchlistTaskQueue();
     private final WatchListController controller;
     private final WatchListViewModel viewModel;
     private final String username;
+    private volatile boolean disposed;
 
     private final DefaultListModel<String> listModel = new DefaultListModel<>();
     private final JList<String> stockList = new JList<>(listModel);
@@ -69,11 +70,13 @@ public class WatchlistView extends JPanel implements PropertyChangeListener {
             String stockWatcher = stockWatcherField.getText();
             runInBackground(() -> {
                 controller.addStock(userName, stockWatcher);
-                SwingUtilities.invokeLater(() -> {
-                    if(viewModel.getErrorMessage() == null){
-                        stockWatcherField.setText("");
-                    }
-                });
+                if (viewModel.getErrorMessage() == null) {
+                    SwingUtilities.invokeLater(() -> {
+                        if (!disposed && stockWatcher.equals(stockWatcherField.getText())) {
+                            stockWatcherField.setText("");
+                        }
+                    });
+                }
             });
         });
 
@@ -87,41 +90,41 @@ public class WatchlistView extends JPanel implements PropertyChangeListener {
             }
         });
 
-        refreshButton.addActionListener(event -> getChanges());
-        runInBackground(() -> controller.showWatchList(username));
+        refreshButton.addActionListener(event -> loadInBackground(() -> controller.getChanges(username)));
+        loadInBackground(() -> controller.showWatchList(username));
     }
-
-    private final ExecutorService worker = Executors.newSingleThreadExecutor(task ->{
-        Thread thread = new Thread(task);
-        thread.setDaemon(true);
-        return thread;
-    });
 
     private void runInBackground(Runnable task) {
-        messageLabel.setText("Loading");
-        worker.execute(task);
+        if (!disposed) {
+            messageLabel.setText("Loading");
+            ACCOUNT_TASKS.execute(username, task);
+        }
     }
 
-    private void getChanges(){
-        runInBackground(() -> controller.getChanges(username));
+    private void loadInBackground(Runnable load) {
+        runInBackground(() -> {
+            if (!disposed) {
+                load.run();
+            }
+        });
     }
 
     @Override
     public void propertyChange(PropertyChangeEvent event){
+        List<String> stockWatchers = List.copyOf(viewModel.getStockWatchers());
+        String changes = viewModel.getChangesText();
+        String error = viewModel.getErrorMessage();
         SwingUtilities.invokeLater(() -> {
+            if (disposed) {
+                return;
+            }
             listModel.clear();
-            for(String stockWatcher : viewModel.getStockWatchers()){
+            for(String stockWatcher : stockWatchers){
                 listModel.addElement(stockWatcher);
             }
 
-            changesArea.setText(viewModel.getChangesText());
-
-            if(viewModel.getErrorMessage() == null){
-                messageLabel.setText(" ");
-            }
-            else{
-                messageLabel.setText(viewModel.getErrorMessage());
-            }
+            changesArea.setText(changes);
+            messageLabel.setText(error == null ? " " : error);
         });
     }
 
@@ -136,6 +139,7 @@ public class WatchlistView extends JPanel implements PropertyChangeListener {
     }
 
     public void dispose() {
-        worker.shutdownNow();
+        disposed = true;
+        viewModel.removePropertyChangeListener(this);
     }
 }

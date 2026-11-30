@@ -44,4 +44,8 @@ public class WatchListViewModel {
         support.addPropertyChangeListener(listener);
     }
 
+    public void removePropertyChangeListener(PropertyChangeListener listener){
+        support.removePropertyChangeListener(listener);
+    }
+
 }

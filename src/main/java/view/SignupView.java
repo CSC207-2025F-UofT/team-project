@@ -8,12 +8,12 @@ import javax.swing.*;
 import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.concurrent.ExecutionException;
 
 public class SignupView extends JPanel
         implements PropertyChangeListener {
 
     private final SignupController signupController;
-    private final SignupViewModel signupViewModel;
 
     private final JTextField usernameField = new JTextField(15);
     private final JPasswordField passwordField = new JPasswordField(15);
@@ -21,44 +21,89 @@ public class SignupView extends JPanel
             new JPasswordField(15);
 
     private final JLabel errorLabel = new JLabel("");
+    private final JButton signupButton = new JButton("Sign Up");
 
     public SignupView(SignupController signupController,
                       SignupViewModel signupViewModel) {
 
         this.signupController = signupController;
-        this.signupViewModel = signupViewModel;
 
         signupViewModel.addPropertyChangeListener(this);
 
-        setLayout(new GridLayout(5, 2));
+        setLayout(new GridBagLayout());
+        GridBagConstraints cell = new GridBagConstraints();
+        cell.gridy = 0;
+        cell.fill = GridBagConstraints.HORIZONTAL;
+        cell.insets = new Insets(4, 8, 4, 8);
+        addField("Username:", usernameField, cell);
+        addField("Password:", passwordField, cell);
+        addField("Repeat Password:", repeatPasswordField, cell);
 
-        add(new JLabel("Username:"));
-        add(usernameField);
+        cell.gridx = 0;
+        cell.gridwidth = 2;
+        add(signupButton, cell);
+        cell.gridy++;
+        add(errorLabel, cell);
 
-        add(new JLabel("Password:"));
-        add(passwordField);
+        signupButton.addActionListener(event -> submit());
+    }
 
-        add(new JLabel("Repeat Password:"));
-        add(repeatPasswordField);
+    private void addField(String title, JTextField field, GridBagConstraints cell) {
+        JLabel label = new JLabel(title);
+        label.setLabelFor(field);
+        cell.gridx = 0;
+        cell.weightx = 0;
+        add(label, cell);
+        cell.gridx = 1;
+        cell.weightx = 1;
+        add(field, cell);
+        cell.gridy++;
+    }
 
-        JButton signupButton = new JButton("Sign Up");
-        add(signupButton);
+    private void submit() {
+        if (!signupButton.isEnabled()) {
+            return;
+        }
+        String username = usernameField.getText();
+        String password = new String(passwordField.getPassword());
+        String repeatPassword = new String(repeatPasswordField.getPassword());
+        setFormEnabled(false);
+        errorLabel.setText("Signing up...");
 
-        add(errorLabel);
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                signupController.execute(username, password, repeatPassword);
+                return null;
+            }
 
-        signupButton.addActionListener(event -> {
-            signupController.execute(
-                    usernameField.getText(),
-                    new String(passwordField.getPassword()),
-                    new String(repeatPasswordField.getPassword())
-            );
-        });
+            @Override
+            protected void done() {
+                try {
+                    get();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    errorLabel.setText("Sign-up was interrupted.");
+                } catch (ExecutionException e) {
+                    errorLabel.setText("Unexpected sign-up error. Try logging in before retrying.");
+                } finally {
+                    setFormEnabled(true);
+                }
+            }
+        }.execute();
+    }
+
+    private void setFormEnabled(boolean enabled) {
+        usernameField.setEnabled(enabled);
+        passwordField.setEnabled(enabled);
+        repeatPasswordField.setEnabled(enabled);
+        signupButton.setEnabled(enabled);
     }
 
     @Override
     public void propertyChange(PropertyChangeEvent event) {
 
-        SignupState state = signupViewModel.getState();
+        SignupState state = (SignupState) event.getNewValue();
 
         if (state.getSignupError() != null) {
             errorLabel.setText(state.getSignupError());

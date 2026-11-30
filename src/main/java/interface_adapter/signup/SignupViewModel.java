@@ -1,14 +1,14 @@
 package interface_adapter.signup;
 
 import java.beans.PropertyChangeListener;
-import java.beans.PropertyChangeSupport;
+import javax.swing.event.SwingPropertyChangeSupport;
 
 public class SignupViewModel {
 
     private SignupState state = new SignupState();
 
-    private final PropertyChangeSupport support =
-            new PropertyChangeSupport(this);
+    private final SwingPropertyChangeSupport support =
+            new SwingPropertyChangeSupport(this, true);
 
     public SignupState getState() {
         return state;
