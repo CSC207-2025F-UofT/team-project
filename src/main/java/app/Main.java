@@ -30,6 +30,7 @@ public class Main {
                 .addPriceChangeView()
                 .addSetRiskProfileUseCase()
                 .addPriceChangeUseCase()
+                .addAddToWatchlistUseCase()
                 .addViewStockInfoUseCase()
                 .build();
         application.setVisible(true);
