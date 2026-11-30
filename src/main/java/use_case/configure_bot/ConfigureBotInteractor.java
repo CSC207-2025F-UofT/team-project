@@ -26,7 +26,7 @@ public class ConfigureBotInteractor implements ConfigureBotInputBoundary{
             final BotProfile profile = new BotProfile(inputData.getStyleName(),
                     inputData.getAggression());
 
-            dataAccessObject.changeStrategy(profile);
+            dataAccessObject.save(profile);
 
             final ConfigureBotOutputData outputData =
                     new ConfigureBotOutputData(inputData.getStyleName(),
