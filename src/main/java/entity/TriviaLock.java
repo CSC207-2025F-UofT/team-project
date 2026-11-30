@@ -1,5 +1,6 @@
 package entity;
 
+import entity.state.LockState;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -23,6 +24,11 @@ public final class TriviaLock extends Lock {
 
     public Optional<Trivia> getTrivia() { return trivia; }
     public boolean needsTrivia() { return trivia.isEmpty(); }
+
+    @Override
+    LockState snapshot() {
+        return new LockState(id(), isUnlocked(), trivia.map(Trivia::snapshot));
+    }
 
     void initializeTrivia(Trivia question) {
         Objects.requireNonNull(question, "question");

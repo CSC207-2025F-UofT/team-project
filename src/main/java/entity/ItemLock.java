@@ -1,7 +1,9 @@
 package entity;
 
+import entity.state.LockState;
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.Optional;
 import java.util.Set;
 
 /** Door gate that requires possession of all configured IDs and retains all items. */
@@ -18,6 +20,11 @@ public final class ItemLock extends Lock {
     }
 
     public Set<String> requiredItemIds() { return requiredItemIds; }
+
+    @Override
+    LockState snapshot() {
+        return new LockState(id(), isUnlocked(), Optional.empty());
+    }
 
     DomainResult tryUnlock(Inventory inventory) {
         if (isUnlocked()) return new DomainResult(ResultCode.ALREADY_UNLOCKED, false, "The door is already unlocked.");
