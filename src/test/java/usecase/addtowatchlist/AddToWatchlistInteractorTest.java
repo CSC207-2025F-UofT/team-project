@@ -135,6 +135,19 @@ class AddToWatchlistInteractorTest {
   }
 
   @Test
+  void searchResultsKeepProviderDetails() {
+    final FakeStockDataAccess stocks = new FakeStockDataAccess(
+            List.of(new StockSearchResult("AAPL", "Apple Inc.", "XNAS")));
+
+    final FakePresenter presenter = search(new FakeWatchlistDataAccess(), stocks, "AAPL");
+
+    final StockSearchResult shown = presenter.searchSuccess.getResults().get(0);
+    assertEquals("AAPL", shown.getTicker());
+    assertEquals("Apple Inc.", shown.getCompanyName());
+    assertEquals("XNAS", shown.getExchange());
+  }
+
+  @Test
   void searchQueryIsTrimmed() {
     final FakeStockDataAccess stocks = new FakeStockDataAccess(List.of(result("AAPL")));
 
