@@ -1,0 +1,19 @@
+@startuml
+class Application {
+  - id : String
+  - adopterId : String
+  - petId : String
+  - status : ApplicationStatus
+  + withdraw() : void
+  + updateStatus(newStatus, adminNote) : void
+  + isActive() : boolean
+}
+enum ApplicationStatus {
+  PENDING
+  INTERVIEW
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+Application --> ApplicationStatus
+@enduml
