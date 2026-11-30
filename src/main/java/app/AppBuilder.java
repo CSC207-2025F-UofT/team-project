@@ -1,6 +1,5 @@
 package app;
 
-import interface_adapter.ViewModel;
 import interface_adapter.map.MapController;
 import interface_adapter.map.MapPresenter;
 import interface_adapter.map.MapViewModel;
@@ -9,7 +8,7 @@ import java.awt.BorderLayout;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 
-import data_access.InMemoryDataAccessObject;
+import data_access.SqliteDataAccessObject;
 import data_access.StorageResolver;
 import data_access.image.ImageImporter;
 import data_access.image.ImageReader;
@@ -43,7 +42,6 @@ import view.ImportPhotosView;
 import use_case.map.MapInputBoundary;
 import use_case.map.MapInteractor;
 import view.NavigationBar;
-import view.PlaceholderView;
 import view.TripListView;
 import view.TripDetailsView;
 import view.ViewManager;
@@ -60,10 +58,12 @@ public class AppBuilder {
     private final ViewManager viewManager = new ViewManager(viewManagerModel);
     private final NavigationBar navigationBar = new NavigationBar(viewManagerModel);
 
-    // Storage. Replace with SQLite implementation later.
-    private final InMemoryDataAccessObject dataAccess = new InMemoryDataAccessObject();
+    // Storage: SQLite
+    private final StorageResolver storageResolver = new StorageResolver();
+    private final SqliteDataAccessObject dataAccess = new SqliteDataAccessObject(
+            storageResolver.getDirectory().resolve("journeye.db").toString());
     private final UuidGenerator idGenerator = new UuidGenerator();
-    private final ImageResolver imageResolver = new ImageResolver(new StorageResolver());
+    private final ImageResolver imageResolver = new ImageResolver(storageResolver);
     private final ImageImporter imageImporter = new ImageImporter(imageResolver, idGenerator);
     private final ImageReader imageReader = new ImageReader(imageResolver);
     private final NominatimGeocoder geocoder = new NominatimGeocoder();

@@ -15,8 +15,7 @@ import use_case.TripAccessException;
 import use_case.TripAccessInterface;
 
 /**
- * In-memory storage for trips and photos. Implements each use case's
- * data-access interface as those use cases are added.
+ * Stores trips & photos in memory. Used for tests.
  */
 public class InMemoryDataAccessObject implements PhotoAccessInterface, TripAccessInterface {
     private final Map<String, Photo> photos = new HashMap<>();
