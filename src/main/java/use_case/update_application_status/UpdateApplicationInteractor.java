@@ -5,7 +5,10 @@ import entity.ApplicationStatus;
 import entity.Pet;
 import entity.PetStatus;
 
-/** Updates an application's status and marks the pet adopted when it is approved. */
+/**
+ * Updates an application's status. Approving marks the pet adopted; changing an approved application
+ * to another status puts the pet back up for adoption.
+ */
 public class UpdateApplicationInteractor implements UpdateApplicationInputBoundary {
     static final String ADOPTED_BY_SOMEONE_ELSE = "This pet has been adopted by another applicant.";
 
@@ -39,14 +42,15 @@ public class UpdateApplicationInteractor implements UpdateApplicationInputBounda
             return;
         }
 
+        final boolean wasApproved = application.getStatus() == ApplicationStatus.APPROVED;
         application.updateStatus(status, inputData.getAdminNote());
         try {
             applicationDataAccess.save(application);
             if (status == ApplicationStatus.APPROVED) {
                 rejectOtherApplications(application);
-                Pet pet = petDataAccess.findById(application.getPetId());
-                pet.updatePetStatus(PetStatus.ADOPTED);
-                petDataAccess.update(pet);
+                setPetStatus(application.getPetId(), PetStatus.ADOPTED);
+            } else if (wasApproved) {
+                setPetStatus(application.getPetId(), PetStatus.AVAILABLE);
             }
         } catch (RuntimeException ex) {
             presenter.prepareFailView("Could not save the change.");
@@ -68,6 +72,19 @@ public class UpdateApplicationInteractor implements UpdateApplicationInputBounda
                 other.updateStatus(ApplicationStatus.REJECTED, ADOPTED_BY_SOMEONE_ELSE);
                 applicationDataAccess.save(other);
             }
+        }
+    }
+
+    /**
+     * Changes a pet's status and saves it. The pet stays in storage either way; only its status changes.
+     * @param petId the pet to change
+     * @param petStatus ADOPTED to take it off the gallery, AVAILABLE to put it back
+     */
+    private void setPetStatus(String petId, PetStatus petStatus) {
+        final Pet pet = petDataAccess.findById(petId);
+        if (pet != null) {
+            pet.updatePetStatus(petStatus);
+            petDataAccess.update(pet);
         }
     }
 

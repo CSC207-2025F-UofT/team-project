@@ -47,6 +47,25 @@ class UpdateApplicationInteractorTest {
     }
 
     @Test
+    void rejectingAnApprovedApplicationPutsThePetBackUp() {
+        interactor.execute(new UpdateApplicationInputData("a1", ApplicationStatus.APPROVED, ""));
+        assertEquals(PetStatus.ADOPTED, pets.findById("mochi").getStatus());
+
+        interactor.execute(new UpdateApplicationInputData("a1", ApplicationStatus.REJECTED, "Fell through"));
+
+        assertEquals(ApplicationStatus.REJECTED, applications.saved.get("a1").getStatus());
+        assertEquals(PetStatus.AVAILABLE, pets.findById("mochi").getStatus());
+        assertNull(presenter.error);
+    }
+
+    @Test
+    void rejectingAnApplicationThatWasNeverApprovedLeavesThePetAlone() {
+        interactor.execute(new UpdateApplicationInputData("a1", ApplicationStatus.REJECTED, ""));
+
+        assertEquals(PetStatus.PENDING, pets.findById("mochi").getStatus());
+    }
+
+    @Test
     void savesTheNewStatusAndNote() {
         interactor.execute(new UpdateApplicationInputData("a1", ApplicationStatus.INTERVIEW, "Call us on Friday"));
 
