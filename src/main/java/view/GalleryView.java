@@ -7,6 +7,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Point;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.KeyEvent;
@@ -32,6 +33,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ScrollPaneConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
@@ -68,6 +70,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
     private boolean updating;
     private int columns = COLUMNS;
     private boolean showingCards;
+    private final JScrollPane cardScroll;
     private final JPanel sidebar = new JPanel(new BorderLayout());
     private final Map<String, MarkButton> markButtons = new LinkedHashMap<>();
     private Consumer<String> markHandler;
@@ -112,6 +115,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         final JPanel gridHolder = new JPanel(new BorderLayout());
         gridHolder.add(cardGrid, BorderLayout.NORTH);
         final JScrollPane scrollPane = new JScrollPane(gridHolder);
+        cardScroll = scrollPane;
         GalleryScrollSpeed.apply(scrollPane);
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         add(scrollPane, BorderLayout.CENTER);
@@ -275,6 +279,8 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         }
         cardGrid.revalidate();
         cardGrid.repaint();
+        // A freshly built list always starts at the first cat, not wherever the scroll bar was left.
+        SwingUtilities.invokeLater(() -> cardScroll.getViewport().setViewPosition(new Point(0, 0)));
     }
 
     private JPanel buildCard(PetCardData data) {
