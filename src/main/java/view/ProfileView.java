@@ -12,12 +12,12 @@ import java.awt.*;
  * https://github.com/annie-yts/ca-login
  * Changes: renamed to ProfileView; removed the change-password controls
  * (they move to the Account Settings screen); Log Out moved to the Home screen;
- * added a Back button to Home.
+ * added a Back button to Home and an Account Settings button.
  */
 
 /**
- * The Profile screen, reached from the Home screen. Stats, Export and
- * Account Settings will be added here.
+ * The Profile screen, reached from the Home screen.
+ * Stats and Export will be added here.
  */
 public class ProfileView extends JPanel implements ProfileViewModelListener {
 
@@ -25,6 +25,7 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
 
     private final JLabel username = new JLabel();
     private final JButton back = new JButton("Back");
+    private final JButton accountSettings = new JButton("Account Settings");
 
     public ProfileView(ProfileViewModel profileViewModel) {
         this.profileViewModel = profileViewModel;
@@ -35,18 +36,26 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
         username.setAlignmentX(Component.CENTER_ALIGNMENT);
         back.setAlignmentX(Component.CENTER_ALIGNMENT);
-
+        accountSettings.setAlignmentX(Component.CENTER_ALIGNMENT);
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+
         this.add(title);
         this.add(Box.createVerticalStrut(5));
         this.add(username);
         this.add(Box.createVerticalStrut(15));
+        this.add(accountSettings);
+        this.add(Box.createVerticalStrut(5));
         this.add(back);
     }
 
     /** What happens when Back is clicked (connected in AppBuilder). */
     public void setOnBack(Runnable action) {
         back.addActionListener(evt -> action.run());
+    }
+
+    /** What happens when Account Settings is clicked (connected in AppBuilder). */
+    public void setOnAccountSettings(Runnable action) {
+        accountSettings.addActionListener(evt -> action.run());
     }
 
     /**
