@@ -32,6 +32,11 @@ public class CreateTaskInteractor implements CreateTaskInputBoundary {
         }
 
         String title = inputData.getTitle() == null ? "" : inputData.getTitle().trim();
+        if (title.isEmpty()) {
+            presenter.prepareFailView("Task title cannot be empty.");
+            return;
+        }
+
         String description = inputData.getDescription() == null ? "" : inputData.getDescription().trim();
         LocalDate deadline = inputData.getDeadline();
 
@@ -54,6 +59,9 @@ public class CreateTaskInteractor implements CreateTaskInputBoundary {
                 : DEFAULT_DIFFICULTY;
 
         try {
+            // Call StudentTask's static inputValidation method here if you want to validate
+            // before taskFactory.createStudentTask(...) consumes a task ID.
+
             StudentTask newTask = taskFactory.createStudentTask(
                     title,
                     description,
