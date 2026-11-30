@@ -1,8 +1,9 @@
 package use_case.monitoring;
 
-import org.junit.jupiter.api.Test;
 import entity.DifficultyLevel;
 import entity.StudentTask;
+import entity.StudentTaskFactory;
+import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -16,12 +17,13 @@ class MonitoringInteractorTest {
 
     @Test
     void completedTaskIsNotDisplayed() {
+        StudentTaskFactory taskFactory = new StudentTaskFactory(1, 1);
 
-        StudentTask completed = new StudentTask(1, 1, "Completed assignment", "",
+        StudentTask completed = taskFactory.createStudentTask("Completed assignment", "",
                 LocalDate.now().plusDays(1), 10.0, (byte) 100,
                 DifficultyLevel.AVERAGE);
 
-        StudentTask incomplete = new StudentTask(2, 1, "Incomplete assignment",
+        StudentTask incomplete = taskFactory.createStudentTask("Incomplete assignment",
                 "", LocalDate.now().plusDays(2), 10.0, (byte) 0,
                 DifficultyLevel.AVERAGE);
 
@@ -56,6 +58,8 @@ class MonitoringInteractorTest {
         MonitoringInteractor interactor = new MonitoringInteractor(fakeDataAccess, noHolidays, fakePresenter);
 
         interactor.execute(new MonitoringInputData(1));
+
+        assertEquals(1, receivedOutput.size());
 
         MonitoringOutputData outputData = receivedOutput.get(0);
 
