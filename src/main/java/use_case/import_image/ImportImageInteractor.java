@@ -1,5 +1,6 @@
 package use_case.import_image;
 
+import data_access.SavedProjectsDataAccess;
 import entity.Image;
 import entity.Project;
 
@@ -10,16 +11,16 @@ import java.nio.file.Path;
 
 public class ImportImageInteractor implements ImportImageInputBoundary {
     private final ImportImageDataAccessInterface imageDataAccessObject;
-    private final LoadedProjectDataAccessInterface loadedProjectDataAccessObject;
+    private final SavedProjectsDataAccess savedProjectsDataAccessObject;
     private final EditHistory editHistory;
     private final ImportImageOutputBoundary importImagePresenter;
 
     public ImportImageInteractor(ImportImageDataAccessInterface imageDataAccessObject,
-                                 LoadedProjectDataAccessInterface loadedProjectDataAccessObject,
+                                 SavedProjectsDataAccess savedProjectsDataAccessObject,
                                  EditHistory editHistory,
                                  ImportImageOutputBoundary presenter) {
         this.imageDataAccessObject = imageDataAccessObject;
-        this.loadedProjectDataAccessObject = loadedProjectDataAccessObject;
+        this.savedProjectsDataAccessObject = savedProjectsDataAccessObject;
         this.editHistory = editHistory;
         this.importImagePresenter = presenter;
     }
@@ -39,7 +40,7 @@ public class ImportImageInteractor implements ImportImageInputBoundary {
                 Path imagePath = imageDataAccessObject.saveImage(loadedImage, projectId);
 
                 // edit findProject if Alex's implementation changes
-                Project currentProject = loadedProjectDataAccessObject.getProject(projectId);
+                Project currentProject = savedProjectsDataAccessObject.getProject(projectId);
 
                 String imageName = "Layer " + (currentProject.getCanvas().getLayers().size() + 1);
 

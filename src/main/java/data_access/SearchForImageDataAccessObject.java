@@ -48,7 +48,7 @@ public class SearchForImageDataAccessObject implements SearchForImageDataAccessI
             final Response response = client.newCall(request).execute();
 
             if (!response.isSuccessful()) {
-                throw new RuntimeException("Image search failed: " + response.code());
+                throw new RuntimeException("Image search failed. HTTP status: " + response.code());
             }
 
             final JSONObject responseBody = new JSONObject(response.body().string());
@@ -79,8 +79,11 @@ public class SearchForImageDataAccessObject implements SearchForImageDataAccessI
 
             return images;
         }
-        catch (IOException | JSONException exception) {
-            throw new RuntimeException(exception);
+        catch (IOException exception) {
+            throw new RuntimeException("Unable to connect to Unsplash.", exception);
+        }
+        catch (JSONException exception) {
+            throw new RuntimeException("Unable to process the image search results returned by Unsplash.", exception);
         }
     }
 }
