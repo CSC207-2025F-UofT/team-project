@@ -40,6 +40,7 @@ public class SearchInputData {
     }
 
     public SearchInputData(SearchInputDataBuilder builder) {
+        Objects.requireNonNull(builder, "builder must not be null");
         this.isMajorBody = builder.isMajorBody;
         this.semiMajorAxis = builder.semiMajorAxis;
         this.semiMajorAxisCompare = builder.semiMajorAxisCompare;
