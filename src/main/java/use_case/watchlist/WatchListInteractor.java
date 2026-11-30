@@ -32,7 +32,7 @@ public class WatchListInteractor implements WatchlistInputBoundary {
             return;
         }
 
-        watchlistPresenter.prepareSuccessView((new WatchListOutputdata(watchlist.getStocks(), new ArrayList<>())));
+        watchlistPresenter.prepareSuccessView(buildOutput(watchlist));
     }
 
     @Override
@@ -66,7 +66,7 @@ public class WatchListInteractor implements WatchlistInputBoundary {
             return;
         }
 
-        watchlistPresenter.prepareSuccessView(new WatchListOutputdata(watchlist.getStocks(), new ArrayList<>()));
+        watchlistPresenter.prepareSuccessView(buildOutput(watchlist));
     }
 
     @Override
@@ -98,7 +98,7 @@ public class WatchListInteractor implements WatchlistInputBoundary {
             return;
         }
 
-        watchlistPresenter.prepareSuccessView(new WatchListOutputdata(watchlist.getStocks(), new ArrayList<>()));
+        watchlistPresenter.prepareSuccessView(buildOutput(watchlist));
     }
 
     private WatchListOutputdata.Change findChange(String stockWatcher){
@@ -144,11 +144,17 @@ public class WatchListInteractor implements WatchlistInputBoundary {
             return;
         }
 
+        watchlistPresenter.prepareSuccessView(buildOutput(watchlist));
+    }
+
+    private WatchListOutputdata buildOutput(Watchlist watchlist){
+        List<String> stocks = watchlist.getStocks();
+
         List<WatchListOutputdata.Change> changes = new ArrayList<>();
-        for (String stockWatcher : watchlist.getStocks()){
+
+        for (String stockWatcher : stocks){
             changes.add(findChange(stockWatcher));
         }
-
-        watchlistPresenter.prepareSuccessView(new WatchListOutputdata(watchlist.getStocks(), changes));
+        return new WatchListOutputdata(stocks, changes);
     }
 }
