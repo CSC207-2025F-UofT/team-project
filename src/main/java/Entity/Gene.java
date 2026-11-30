@@ -1,45 +1,81 @@
 package entity;
 
-import java.util.Collections;
-import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
-public final class Gene {
+/**
+ * Represents a user-defined gene of interest,
+ * including its primary name and ortholog names.
+ */
+public class Gene {
+
+    private final String id;
     private String name;
-    private Set<String> geneNames;
+    private final Set<String> orthologNames;
 
-    public Gene(String name, Set<String> geneNames) {
-        rename(name);
-        setGeneNames(geneNames);
+    public Gene(String name, Set<String> orthologNames) {
+        this(UUID.randomUUID().toString(), name, orthologNames);
+    }
+
+    public Gene(String id, String name, Set<String> orthologNames) {
+        validateName(name);
+
+        if (id == null || id.trim().isEmpty()) {
+            throw new IllegalArgumentException("Gene ID cannot be empty.");
+        }
+
+        this.id = id;
+
+        this.name = name.trim();
+        this.orthologNames = new HashSet<>();
+
+
+
+        if (orthologNames != null) {
+            for (String orthologName : orthologNames) {
+                addOrtholog(orthologName);
+            }
+        }
+    }
+    public String getId() {
+        return id;
     }
 
     public String getName() {
         return name;
     }
 
-    public Set<String> getGeneNames() {
-        return geneNames;
+    public void setName(String name) {
+        validateName(name);
+        this.name = name.trim();
     }
 
-    public void rename(String newName) {
-        name = validateName(newName);
+    public Set<String> getOrthologNames() {
+        return new HashSet<>(orthologNames);
     }
 
-    public void setGeneNames(Set<String> newGeneNames) {
-        if (newGeneNames == null) {
-            throw new IllegalArgumentException("Gene names cannot be null.");
-        }
-        Set<String> copy = new LinkedHashSet<>();
-        for (String alias : newGeneNames) {
-            copy.add(validateName(alias));
-        }
-        geneNames = Collections.unmodifiableSet(copy);
+    public boolean containsOrtholog(String orthologName) {
+        return orthologName != null
+                && orthologNames.contains(orthologName.trim());
     }
 
-    private static String validateName(String value) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException("Gene name cannot be blank.");
+
+    public void addOrtholog(String orthologName) {
+        validateName(orthologName);
+        orthologNames.add(orthologName.trim());
+    }
+
+    public void removeOrtholog(String orthologName) {
+        validateName(orthologName);
+
+        orthologNames.remove(orthologName.trim());
+    }
+
+    private void validateName(String name) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Gene name cannot be empty.");
         }
-        return value.strip();
     }
 }
