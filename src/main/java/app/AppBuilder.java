@@ -269,7 +269,7 @@ public class AppBuilder {
         application.add(cardPanel);
 
         // TestSelectionViewModel.VIEW_NAME for testing cognitive tests
-        viewManagerModel.setState(TestSelectionViewModel.VIEW_NAME);
+        viewManagerModel.setState(SignupViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
 
         application.pack();
