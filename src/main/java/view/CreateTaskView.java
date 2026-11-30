@@ -29,7 +29,7 @@ import use_case.create_task.CreateTaskOutputData;
 public class CreateTaskView extends JPanel {
     private final JTextField titleField = new JTextField(24);
     private final JTextArea descriptionArea = new JTextArea(3, 24);
-    private final DeadlinePicker deadlinePicker = new DeadlinePicker(LocalDate.now());
+    private final DeadlinePicker deadlinePicker;
     private final JTextField estimatedHoursField = new JTextField(10);
     private final JComboBox<DifficultyLevel> difficultyCombo = new JComboBox<>(DifficultyLevel.values());
     private final JButton createButton = new JButton("Create Task");
@@ -43,6 +43,8 @@ public class CreateTaskView extends JPanel {
                           Runnable onClose) {
         super(new BorderLayout(8, 8));
         setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 12, 12, 12));
+
+        this.deadlinePicker = new DeadlinePicker(LocalDate.now());
 
         JPanel form = new JPanel(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
