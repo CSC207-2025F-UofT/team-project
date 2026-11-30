@@ -23,7 +23,7 @@ import entity.Budget;
 public class EarnRewardCoinsDemo {
     public static void main(String[] args) {
         Clock clock = Clock.systemUTC();
-        ZoneId timeZone = ZoneId.of("America/Toronto");
+        ZoneId timeZone = java.time.ZoneOffset.UTC;
 
         LocalDate yesterday =
                 LocalDate.now(clock.withZone(timeZone)).minusDays(1);
