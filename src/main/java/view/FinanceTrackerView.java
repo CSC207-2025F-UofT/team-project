@@ -3,18 +3,12 @@ package view;
 import app.SignUpApp;
 import entity.Transaction;
 import entity.TransactionType;
-import frameworks_and_drivers.currency.CurrencyListDataAccess;
-import frameworks_and_drivers.currency.CurrencySymbolDataAccess;
-import frameworks_and_drivers.currency.GetIDDataAccess;
-import frameworks_and_drivers.currency.ViewCurrencyDataAccess;
+import frameworks_and_drivers.currency.*;
 import interface_adapter.change_currency.*;
 import interface_adapter.transactions.TransactionDashboardController;
 import interface_adapter.transactions.TransactionDashboardViewModel;
 import org.json.JSONArray;
-import use_case.change_currency.CurrencyListInteractor;
-import use_case.change_currency.CurrencySymbolInteractor;
-import use_case.change_currency.GetIDInteractor;
-import use_case.change_currency.ViewCurrencyInteractor;
+import use_case.change_currency.*;
 import app.LoginApp;
 import app.MultiUserManager;
 import interface_adapter.login.LoginViewModel;
@@ -379,6 +373,22 @@ public final class FinanceTrackerView extends JFrame {
     CurrencySymbolController csController = new CurrencySymbolController(csInteractor);
     csController.execute(source, currencyCode);
     return csViewModel.getDefaultSymbol();
+  }
+
+  public static float getCADExchangeRate(String fromCurrency, LocalDate date) throws IOException, InterruptedException {
+    BankOfCanadaDataAccess bocDataAccess = new BankOfCanadaDataAccess(fromCurrency, date);
+    BankOfCanadaViewModel bocViewModel = new BankOfCanadaViewModel(fromCurrency, date, bocDataAccess.getCadPerUnit(fromCurrency, date));
+    BankOfCanadaPresenter bocPresenter = new BankOfCanadaPresenter(bocViewModel);
+    BankOfCanadaInteractor bocInteractor = new BankOfCanadaInteractor(bocDataAccess, bocPresenter);
+    BankOfCanadaController bocController = new BankOfCanadaController(bocInteractor);
+    bocController.execute(fromCurrency, date);
+    return bocViewModel.getExchangeRate().floatValue();
+  }
+
+  public static float generalizedExchange(String fromCurrency, String toCurrency, LocalDate date) throws IOException, InterruptedException {
+    float fromRate = getCADExchangeRate(fromCurrency, date);
+    float toRate = getCADExchangeRate(toCurrency, date);
+    return fromRate / toRate;
   }
 }
 

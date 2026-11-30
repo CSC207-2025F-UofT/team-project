@@ -6,7 +6,7 @@ import entity.AccountType;
 import entity.SavingsAccount;
 import entity.ChequingAccount;
 import entity.CashAccount;
-import frameworks_and_drivers.currency.BankOfCanadaCurrencyClient;
+import frameworks_and_drivers.currency.BankOfCanadaDataAccess;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -21,9 +21,9 @@ import java.time.LocalDateTime;
 /** JSON account persistence combined with the outer-layer Bank of Canada rate client. */
 public final class JsonCurrencyDataAccess implements CurrencyDataAccessInterface {
     private final Path filePath;
-    private final BankOfCanadaCurrencyClient currencyClient;
+    private final BankOfCanadaDataAccess currencyClient;
 
-    public JsonCurrencyDataAccess(Path filePath, BankOfCanadaCurrencyClient currencyClient) {
+    public JsonCurrencyDataAccess(Path filePath, BankOfCanadaDataAccess currencyClient) {
         this.filePath = filePath;
         this.currencyClient = currencyClient;
     }
