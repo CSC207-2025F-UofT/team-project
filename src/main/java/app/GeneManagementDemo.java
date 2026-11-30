@@ -2,14 +2,11 @@ package app;
 
 import data_access.FileGeneDataAccessObject;
 import data_access.FileGeneInteractionDataAccessObject;
-import java.nio.file.Path;
-
-import interface_adapter.gene.*;
-import use_case.gene.*;
 import view.GeneManagementView;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
+import java.nio.file.Path;
 
 public class GeneManagementDemo {
 
@@ -17,7 +14,7 @@ public class GeneManagementDemo {
 
         SwingUtilities.invokeLater(() -> {
 
-            // 1. DAO
+            // 1. Data persistence
             Path dataDirectory = Path.of(
                     System.getProperty("user.home"),
                     ".csc207-gene-demo");
@@ -31,55 +28,16 @@ public class GeneManagementDemo {
                             dataDirectory.resolve("interactions.json"),
                             geneDAO);
 
-            // 2. ViewModels
-            GeneViewModel geneViewModel =
-                    new GeneViewModel();
-
-            GeneInteractionViewModel interactionViewModel =
-                    new GeneInteractionViewModel();
-
-            // 3. Presenters
-            GenePresenter genePresenter =
-                    new GenePresenter(geneViewModel);
-
-            GeneInteractionPresenter interactionPresenter =
-                    new GeneInteractionPresenter(interactionViewModel);
-
-            // 4. Interactors
-            GeneInteractor geneInteractor =
-                    new GeneInteractor(
+            // 2. Build Gene Management module
+            GeneManagementBuilder builder =
+                    new GeneManagementBuilder(
                             geneDAO,
                             interactionDAO,
-                            id -> false,
-                            new GeneFactory(),
-                            genePresenter);
+                            id -> false);
 
-            GeneInteractionInteractor interactionInteractor =
-                    new GeneInteractionInteractor(
-                            geneDAO,
-                            interactionDAO,
-                            new GeneInteractionFactory(),
-                            interactionPresenter);
+            GeneManagementView view = builder.build();
 
-            // 5. Controllers
-            GeneController geneController =
-                    new GeneController(geneInteractor);
-
-            GeneInteractionController interactionController =
-                    new GeneInteractionController(
-                            interactionInteractor);
-
-            // 6. View
-            GeneManagementView view =
-                    new GeneManagementView(
-                            geneController,
-                            interactionController,
-                            geneViewModel,
-                            interactionViewModel);
-
-            view.refreshData();
-
-            // 7. Application Window
+            // 3. Launch application
             JFrame frame = new JFrame("Gene Management");
 
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
