@@ -1,4 +1,4 @@
-# CityGuesser
+# Birdle
 
 The readme should include information such as:
 - a summary of what your application is all about
@@ -211,15 +211,4 @@ This API will be used in addition to a JSON dataset containing popular cities lo
 1. Open the project in IntelliJ as a Maven project.
 2. Optional: set the `MAPBOX_ACCESS_TOKEN` environment variable to a Mapbox token (never commit it). Without it, a placeholder picture is shown instead of the satellite image.
 3. Run `app.Main`.
-
----
-## Notes
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the package layout, file naming, data access interfaces and team decisions.
-
----
-## Project Updates
-**2026/11/15** - Elliot
-First iteration of view
-
----
 

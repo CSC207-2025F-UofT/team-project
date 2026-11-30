@@ -3,6 +3,8 @@ package use_case.submit_guess;
 import entity.City;
 import entity.Round;
 
+import java.util.LinkedHashSet;
+
 public class SubmitGuessInteractor implements SubmitGuessInputBoundary {
 
   private final SubmitGuessDataAccessInterface dataAccess;
@@ -16,17 +18,45 @@ public class SubmitGuessInteractor implements SubmitGuessInputBoundary {
 
   @Override
   public void execute(SubmitGuessInputData inputData) {
-    String guess = inputData.getGuess().trim().toLowerCase();
-    City city = dataAccess.findCityByName(guess);
     Round round = inputData.getRound();
+    if (round.isOver()) {
+      presenter.prepareFailView("Round over");
+      return;
+    }
 
+    String guess = inputData.getGuess().trim().toLowerCase();
     if (guess.isEmpty()) {
       presenter.prepareFailView("Guess box empty");
-    } else if (city == null) {
-      presenter.prepareFailView("No city found");
-      // TODO: check if City found in previous rounds
-    } else if (round.getGuesses().contains(city)){
-      presenter.prepareFailView("City already guessed");
+      return;
     }
+
+    City city = dataAccess.findCityByName(guess);
+    if (city == null) {
+      presenter.prepareFailView("No city found");
+      return;
+    }
+
+    if (round.getGuesses().contains(city)) {
+      presenter.prepareFailView("City already guessed");
+      return;
+    }
+
+    round.addGuess(city);
+
+    boolean win = city.equals(round.getTarget());
+    if (win) {
+      round.endRound(true);
+    } else if (round.attemptsRemaining() <= 0) {
+      round.endRound(false);
+    }
+
+    LinkedHashSet<String> guessedCities = new LinkedHashSet<>();
+    for (City guessedCity : round.getGuesses()) {
+      guessedCities.add(guessedCity.getName());
+    }
+
+    SubmitGuessOutputData outputData = new SubmitGuessOutputData(win, guessedCities,
+      round.attemptsRemaining(), round.getZoomStep());
+    presenter.prepareSuccessView(outputData);
   }
 }

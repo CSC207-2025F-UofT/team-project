@@ -24,11 +24,6 @@ public class SubmitGuessDataAccessObject implements SubmitGuessDataAccessInterfa
   }
 
   @Override
-  public boolean isAlreadyGuessed() {
-    return round.getGuesses().contains(guess);
-  }
-
-  @Override
   public void saveRound(Round round) {
 
   }
