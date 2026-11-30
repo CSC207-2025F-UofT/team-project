@@ -60,6 +60,8 @@ public class PracticeStudySetView extends JPanel implements PropertyChangeListen
 
     setLayout(new BorderLayout(0, 10));
     setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+    StudyStyle.primary(gotItButton);
+    titleLabel.setForeground(StudyStyle.INK);
     titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 18f));
     resultLabel.setForeground(new Color(0, 110, 0));
     errorLabel.setForeground(Color.RED);

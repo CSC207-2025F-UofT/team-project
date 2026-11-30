@@ -53,32 +53,11 @@ public final class EditStudySetView extends JPanel implements PropertyChangeList
     final JButton delete = new JButton("Delete");
     final JButton cancel = new JButton("Cancel");
 
-<<<<<<< HEAD
     final EditorForm form = new EditorForm(this, titleLabel);
     form.field("Study set name", nameField);
-    form.actions(errorLabel, rename, cancel, delete);
-=======
-    final JPanel otherButtons = new JPanel();
-    otherButtons.add(delete);
-    otherButtons.add(cancel);
-
-    final JLabel nameLabel = new JLabel("New name:");
-    titleLabel.setAlignmentX(LEFT_ALIGNMENT);
-    nameLabel.setAlignmentX(LEFT_ALIGNMENT);
-    nameField.setAlignmentX(LEFT_ALIGNMENT);
-    rename.setAlignmentX(LEFT_ALIGNMENT);
-    errorLabel.setAlignmentX(LEFT_ALIGNMENT);
-    otherButtons.setAlignmentX(LEFT_ALIGNMENT);
-
-    add(titleLabel);
-    add(nameLabel);
-    add(nameField);
     nameHistory.bindShortcuts(this);
-    add(nameHistory);
-    add(rename);
-    add(errorLabel);
-    add(otherButtons);
->>>>>>> main
+    form.controls(nameHistory);
+    form.actions(errorLabel, rename, cancel, delete);
 
     rename.addActionListener(e ->
         controller.rename(currentUserId.get(), selectedId(), nameField.getText()));

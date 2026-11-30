@@ -234,8 +234,7 @@ public class AppBuilder {
     cardHistory = new CardHistoryInteractor(studySetDao::getStudySetById, presenter::restored);
     setHistoryButtons = new CardHistoryButtons(cardHistory,
             () -> studySetViewModel.getState().getStudySetId(), () -> { });
-    setHistoryButtons.bindShortcuts(studySetView);
-    studySetView.add(setHistoryButtons);
+    studySetView.setHistoryButtons(setHistoryButtons);
     studySetViewModel.addPropertyChangeListener(event -> setHistoryButtons.refresh());
     cardPanel.add(studySetView, StudySetView.VIEW_NAME);
     return this;
@@ -466,24 +465,11 @@ public class AppBuilder {
           focusHomeWhenReady();
         });
     JTabbedPane pages = buildPages(new UploadNotesInteractor(new PdfBoxTextReader()));
-<<<<<<< HEAD
     JPanel cloudActions = new CloudPanel(loginModel, cloudController,
-        () -> studySetViewModel.getState().getStudySetId(), this::displayedStudySetId,
-        () -> JOptionPane.showConfirmDialog(frame,
-            "Replace this study set's unsaved local changes with its saved version?",
-            "Refresh study set", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION);
-    JPanel root = new SessionPanel(loginModel, loginController, pages, cloudActions, () -> logout(frame));
-=======
-    JPanel root = new JPanel(new BorderLayout());
-    JPanel account = new JPanel(new BorderLayout());
-    account.add(new LoginPanel(loginModel, loginController, () -> logout(frame)), BorderLayout.NORTH);
-    account.add(new CloudPanel(loginModel, cloudController,
         () -> JOptionPane.showConfirmDialog(frame,
             "Discard all unsaved changes and reload from your account?", "Refresh study sets",
-            JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION), BorderLayout.SOUTH);
-    root.add(account, BorderLayout.NORTH);
-    root.add(pages, BorderLayout.CENTER);
->>>>>>> main
+            JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION);
+    JPanel root = new SessionPanel(loginModel, loginController, pages, cloudActions, () -> logout(frame));
     setTreeEnabled(pages, false);
     frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
     frame.addWindowListener(new WindowAdapter() {

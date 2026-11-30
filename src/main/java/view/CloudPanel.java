@@ -10,15 +10,10 @@ import javax.swing.JPanel;
 /** Explicit cloud actions; local study-set controls stay in their existing views. */
 public final class CloudPanel extends JPanel {
   public CloudPanel(LoginViewModel model, CloudController controller, BooleanSupplier confirmRefresh) {
-    JButton refresh = new JButton("Refresh");
-<<<<<<< HEAD
-    JButton save = new JButton("Save open set");
-    save.setToolTipText("Save the open study set to your account");
-    StudyStyle.primary(save);
-=======
+    JButton refresh = new JButton("Refresh All");
     JButton save = new JButton("Save All");
-    add(new JLabel("Work locally, then click Save All to commit changes to your account."));
->>>>>>> main
+    save.setToolTipText("Save all local changes to your account");
+    StudyStyle.primary(save);
     add(refresh); add(save);
     refresh.addActionListener(event -> controller.refresh(confirmRefresh));
     save.addActionListener(event -> controller.saveAll());

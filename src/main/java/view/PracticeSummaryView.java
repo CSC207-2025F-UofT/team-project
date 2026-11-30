@@ -50,20 +50,22 @@ public class PracticeSummaryView extends JPanel implements PropertyChangeListene
 
     setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
     setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
-    titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 18f));
+    StudyStyle.primary(practiceMissedButton);
+    titleLabel.setForeground(StudyStyle.INK);
+    titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 24f));
     gotItLabel.setFont(gotItLabel.getFont().deriveFont(16f));
     gotItLabel.setForeground(new Color(0, 110, 0));
     stillLearningLabel.setFont(stillLearningLabel.getFont().deriveFont(16f));
     stillLearningLabel.setForeground(new Color(170, 90, 0));
     errorLabel.setForeground(Color.RED);
 
-    final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+    final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
     buttons.add(practiceMissedButton);
     buttons.add(backButton);
 
     for (JComponent component : new JComponent[] {titleLabel, gotItLabel, stillLearningLabel,
         notMarkedLabel, buttons, errorLabel}) {
-      component.setAlignmentX(Component.LEFT_ALIGNMENT);
+      component.setAlignmentX(Component.CENTER_ALIGNMENT);
       add(component);
       add(Box.createVerticalStrut(10));
     }

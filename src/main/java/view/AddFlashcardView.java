@@ -42,25 +42,12 @@ public class AddFlashcardView extends JPanel implements PropertyChangeListener {
 
     final JButton add = new JButton("Add");
     final JButton cancel = new JButton("Cancel");
-<<<<<<< HEAD
     final EditorForm form = new EditorForm(this, new JLabel("Add flashcard"));
     form.field("Question (front)", questionArea);
     form.field("Answer (back)", answerArea);
-    form.actions(errorLabel, add, cancel);
-=======
-    final JPanel buttons = new JPanel();
-    buttons.add(add);
-    buttons.add(cancel);
-
-    add(new JLabel("Question (front of the card):"));
-    add(new JScrollPane(questionArea));
-    add(new JLabel("Answer (back of the card):"));
-    add(new JScrollPane(answerArea));
     history.bindShortcuts(this);
-    add(history);
-    add(errorLabel);
-    add(buttons);
->>>>>>> main
+    form.controls(history);
+    form.actions(errorLabel, add, cancel);
 
     add.addActionListener(e -> {
       final AddFlashcardState state = viewModel.getState();

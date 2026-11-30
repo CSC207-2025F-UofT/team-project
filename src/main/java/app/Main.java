@@ -42,16 +42,4 @@ public class Main {
     application.setLocationRelativeTo(null);
     application.setVisible(true);
   }
-<<<<<<< HEAD
-=======
-
-  private static void setSystemLookAndFeel() {
-    try {
-      UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-    }
-    catch (ReflectiveOperationException | UnsupportedLookAndFeelException exception) {
-      // The default Swing look and feel remains available.
-    }
-  }
->>>>>>> main
 }

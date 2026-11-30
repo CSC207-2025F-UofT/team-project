@@ -28,6 +28,13 @@ public class StudySetView extends JPanel implements PropertyChangeListener {
   private final JLabel nameLabel = new JLabel(" ", JLabel.CENTER);
   private final JLabel countLabel = new JLabel(" ", JLabel.CENTER);
   private final JLabel messageLabel = new JLabel(" ", JLabel.CENTER);
+  private final JPanel navigation = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
+
+  public void setHistoryButtons(CardHistoryButtons controls) {
+    controls.bindShortcuts(this);
+    navigation.add(controls);
+  }
+
   private ViewFlashcardsController viewFlashcardsController;
 
   /**
@@ -65,7 +72,6 @@ public class StudySetView extends JPanel implements PropertyChangeListener {
     final JButton back = new JButton("Back");
     back.addActionListener(e -> onBack.run());
 
-    final JPanel navigation = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
     back.setMargin(new Insets(7, 16, 7, 16));
     navigation.add(back);
 

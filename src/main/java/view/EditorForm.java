@@ -45,6 +45,11 @@ final class EditorForm extends JPanel {
     }
   }
 
+  void controls(JPanel controls) {
+    controls.setOpaque(false);
+    add(controls, row);
+  }
+
   void actions(JLabel error, JButton primary, JButton... others) {
     error.setHorizontalAlignment(JLabel.CENTER);
     error.setForeground(new Color(159, 43, 48));

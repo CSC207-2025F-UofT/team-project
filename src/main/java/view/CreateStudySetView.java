@@ -100,17 +100,11 @@ public class CreateStudySetView extends JPanel implements PropertyChangeListener
     this.onOpen = onOpen;
     viewModel.addPropertyChangeListener(this);
 
-<<<<<<< HEAD
+    setFocusable(true);
+    addMouseListener(focusHome);
     setLayout(new BorderLayout(0, 18));
     setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
     errorLabel.setForeground(new Color(159, 43, 48));
-=======
-    setFocusable(true);
-    addMouseListener(focusHome);
-    setLayout(new BorderLayout());
-    errorLabel.setForeground(Color.RED);
-    nameField.setMaximumSize(new Dimension(Integer.MAX_VALUE, nameField.getPreferredSize().height));
->>>>>>> main
 
     final JButton create = new JButton("Create");
     StudyStyle.primary(create);
@@ -136,20 +130,21 @@ public class CreateStudySetView extends JPanel implements PropertyChangeListener
 
     itemsPanel.setLayout(new BoxLayout(itemsPanel, BoxLayout.Y_AXIS));
     final JScrollPane scrollPane = new JScrollPane(itemsPanel);
-<<<<<<< HEAD
     scrollPane.setBorder(BorderFactory.createLineBorder(new Color(202, 213, 214)));
     final JPanel library = new JPanel(new BorderLayout(0, 8));
     library.add(StudyStyle.heading("Your study sets", 18), BorderLayout.NORTH);
     library.add(scrollPane, BorderLayout.CENTER);
-=======
     // Swing mouse presses on passive containers do not normally transfer keyboard focus.
     form.addMouseListener(focusHome);
     buttons.addMouseListener(focusHome);
     itemsPanel.addMouseListener(focusHome);
     scrollPane.addMouseListener(focusHome);
     scrollPane.getViewport().addMouseListener(focusHome);
-    scrollPane.setBorder(BorderFactory.createTitledBorder("Your study sets"));
->>>>>>> main
+    library.addMouseListener(focusHome);
+    input.addMouseListener(focusHome);
+    title.addMouseListener(focusHome);
+    nameLabel.addMouseListener(focusHome);
+    errorLabel.addMouseListener(focusHome);
 
     add(form, BorderLayout.NORTH);
     add(library, BorderLayout.CENTER);
