@@ -42,6 +42,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 public class AppBuilder {
+    private static final String EXPIRED_AND_EXPIRING = "expired and expiring";
     private static final String SHOPPING_LISTS = "shopping lists";
     private static final String RECIPES = "recipes";
     private static final String PANTRY_HISTORY = "pantry history";
@@ -144,6 +145,7 @@ public class AppBuilder {
     }
 
     public JFrame build() {
+        cardPanel.add(createPlaceholder("Expired and Expiring"), EXPIRED_AND_EXPIRING);
         cardPanel.add(createPlaceholder("Shopping Lists"), SHOPPING_LISTS);
         cardPanel.add(createPlaceholder("Suggest Recipes"), RECIPES);
         cardPanel.add(createPlaceholder("Pantry History"), PANTRY_HISTORY);
@@ -182,6 +184,7 @@ public class AppBuilder {
 
         buttons.add(createNavigationButton(
                 "Dashboard", DashboardViewModel.VIEW_NAME, loadPantryController::execute));
+        buttons.add(createNavigationButton("Expired and Expiring", EXPIRED_AND_EXPIRING));
         buttons.add(createNavigationButton("Add/View Shopping Lists", SHOPPING_LISTS));
         buttons.add(createNavigationButton("Suggest Recipes", RECIPES));
         buttons.add(createNavigationButton("View Pantry History", PANTRY_HISTORY));
