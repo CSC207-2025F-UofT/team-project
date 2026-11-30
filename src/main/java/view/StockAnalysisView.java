@@ -76,6 +76,23 @@ public class StockAnalysisView extends JPanel
         viewModel.addPropertyChangeListener(this);
     }
 
+    public void setDirectoryLoading(boolean loading) {
+        searchPanel.setLoading(loading);
+
+        if (loading) {
+            statusLabel.setText("Loading stock directory...");
+        }
+        else {
+            statusLabel.setText("Enter a stock symbol.");
+        }
+    }
+
+    public void showDirectoryError() {
+        searchPanel.setLoading(true);
+        statusLabel.setText(
+                "Stock directory unavailable. Please reopen this view.");
+    }
+
 
     private void searchStock(String symbol) {
 
