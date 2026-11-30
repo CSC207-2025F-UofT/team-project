@@ -32,6 +32,11 @@ public class CreateTaskInteractor implements CreateTaskInputBoundary {
         }
 
         String title = inputData.getTitle() == null ? "" : inputData.getTitle().trim();
+        if (title.isEmpty()) {
+            presenter.prepareFailView("Task title cannot be empty.");
+            return;
+        }
+
         String description = inputData.getDescription() == null ? "" : inputData.getDescription().trim();
         LocalDate deadline = inputData.getDeadline();
 
@@ -62,7 +67,7 @@ public class CreateTaskInteractor implements CreateTaskInputBoundary {
                 difficulty
         );
 
-        userDataAccess.saveTask(inputData.getUserId(), newTask);
+            userDataAccess.saveTask(inputData.getUserId(), newTask);
 
         CreateTaskOutputData outputData = new CreateTaskOutputData(
                 newTask.getUniqueTaskId(), // or whatever getter StudentTask uses for its ID
