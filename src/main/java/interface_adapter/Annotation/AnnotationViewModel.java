@@ -13,32 +13,6 @@ public final class AnnotationViewModel {
   private boolean success;
   private final PropertyChangeSupport propertyChangeSupport = new PropertyChangeSupport(this);
 
-  /**
-   * Represents the current annotation status.
-   */
-  public static final class AnnotationState {
-    private final String message;
-    private final boolean success;
-
-    /**
-     * Creates an immutable annotation state.
-     * @param message the status message
-     * @param success whether the operation succeeded
-     */
-    public AnnotationState(String message, boolean success) {
-      this.message = message;
-      this.success = success;
-    }
-
-    public String getMessage() {
-      return message;
-    }
-
-    public boolean isSuccess() {
-      return success;
-    }
-  }
-
   public String getMessage() {
     return message;
   }

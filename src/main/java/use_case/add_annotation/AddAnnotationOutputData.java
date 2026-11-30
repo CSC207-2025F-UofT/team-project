@@ -1,28 +1,26 @@
 package use_case.add_annotation;
 
-import entity.Annotation;
-
 /**
  * Output data for a successfully added annotation.
  */
 public final class AddAnnotationOutputData {
-  private final Annotation annotation;
+  private final String annotationId;
 
   /**
    * Constructs output data for a newly added annotation.
    *
-   * @param annotation the annotation that was added
+   * @param annotationId the ID of the annotation that was added
    */
-  public AddAnnotationOutputData(Annotation annotation) {
-    this.annotation = annotation;
+  public AddAnnotationOutputData(String annotationId) {
+    this.annotationId = annotationId;
   }
 
   /**
-   * Returns the annotation that was added.
+   * Returns the ID of the annotation that was added.
    *
-   * @return the added annotation
+   * @return the added annotation ID
    */
-  public Annotation getAnnotation() {
-    return annotation;
+  public String getAnnotationId() {
+    return annotationId;
   }
 }
