@@ -218,7 +218,7 @@ public class TemporaryWiring {
             List<Integer> parsed = parsePositions(input, total);
             if (parsed != null) return parsed;
             JOptionPane.showMessageDialog(mainPanel,
-                    "Please enter numbers from 1 to " + total + ", like 1, 3, 5-8.",
+                    "Please enter numbers from 1 to " + total,
                     "Invalid selection", JOptionPane.WARNING_MESSAGE);
         }
     }

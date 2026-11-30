@@ -3,7 +3,9 @@ package view;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.signup.SignupViewModel;
+import view.components.OutlinedLabel;
 import view.style.FontLoader;
+import view.style.Theme;
 
 import javax.swing.*;
 import java.awt.*;
@@ -14,36 +16,29 @@ import java.awt.font.GlyphVector;
 import java.awt.geom.Rectangle2D;
 
 /**
- * The first screen a logged-out user sees: an "Accounts" heading with SIGN UP and LOGIN buttons.
- * Colours and proportions come from the Figma mockup. Everything is positioned as a fraction of the
- * panel size (see doLayout), so it stays correct if the window size changes.
+ * The first screen a logged-out user sees. It follows the same look as the home screen: the themed
+ * background, an outlined "FlashShare" style heading, a rounded container, and theme-coloured pill
+ * buttons (SIGN UP and LOGIN). Everything is positioned as a fraction of the panel size (see
+ * doLayout), so it stays correct if the window size changes, and it restyles itself in dark mode.
  */
 public class AccountsView extends JPanel {
-    private static final Color BACKGROUND = Color.decode("#8FB5CF");
-    private static final Color PILL = Color.decode("#D9D9D9");
-    private static final Color PILL_HOVER = Color.decode("#C9C9C9");
-    private static final Color PILL_PRESSED = Color.decode("#B5B5B5");
+    // Vertical values are fractions of the panel height, horizontal ones of the panel width.
+    private static final double TITLE_TOP = 0.08;
+    private static final double BOX_W = 0.78;
+    private static final double BOX_TOP = 0.36, BOX_BOTTOM = 0.88;
+    private static final double BUTTON_W = 0.34;          // each button, as a fraction of the panel width
+    private static final double BUTTON_H = 0.20;          // as a fraction of the panel height
+    private static final double BUTTON_GAP = 0.04;        // gap between the two buttons (panel width)
 
-    // Measured from the mockup (a 1226 x 591 frame). Horizontal values are fractions of the panel width.
-    // Pill height scales with the width too, so the pills keep the mockup's shape in any window size.
-    private static final double TITLE_X = 0.2675, TITLE_W = 0.4790;
-    private static final double SIGNUP_X = 0.0759, LOGIN_X = 0.5579, BUTTON_W = 0.3524;
-    private static final double PILL_H = 137.0 / 1226.0;
-    // Vertical values are fractions of the panel height: the title's top edge, and the buttons' bottom edge.
-    private static final double TITLE_TOP = 0.1015;
-    private static final double BUTTON_BOTTOM = 0.8714;
-
-    private static final double CORNER = 0.84;           // corner diameter as a fraction of the pill height
-    private static final double FONT_RATIO = 0.392;      // font size as a fraction of the pill height
-
-    private final Pill title = new Pill("Accounts", false);
-    private final Pill signUp = new Pill("SIGN UP", true);
-    private final Pill logIn = new Pill("LOGIN", true);
-    private float fontSize = -1;
+    private final OutlinedLabel title = new OutlinedLabel("Accounts");
+    private final RoundedBox box = new RoundedBox();
+    private final Pill signUp = new Pill("SIGN UP");
+    private final Pill logIn = new Pill("LOGIN");
+    private int lastTitleSize = -1;
+    private int lastButtonSize = -1;
 
     public AccountsView(ViewManagerModel viewManagerModel) {
         setLayout(null);                       // children are placed in doLayout()
-        setBackground(BACKGROUND);
 
         signUp.addActionListener(e -> viewManagerModel.navigate(SignupViewModel.VIEW_NAME, true));
         logIn.addActionListener(e -> viewManagerModel.navigate(LoginViewModel.VIEW_NAME, true));
@@ -51,6 +46,11 @@ public class AccountsView extends JPanel {
         add(title);
         add(signUp);
         add(logIn);
+        add(box);                              // added last so it paints behind the buttons
+        setComponentZOrder(box, getComponentCount() - 1);
+
+        Theme.addListener(this::applyTheme);
+        applyTheme();
     }
 
     @Override
@@ -58,49 +58,89 @@ public class AccountsView extends JPanel {
         final int w = getWidth();
         final int h = getHeight();
 
-        final int pillH = (int) Math.round(w * PILL_H);
-        final int buttonY = (int) Math.round(h * BUTTON_BOTTOM) - pillH;
-        title.setBounds(px(w, TITLE_X), (int) Math.round(h * TITLE_TOP), px(w, TITLE_W), pillH);
-        signUp.setBounds(px(w, SIGNUP_X), buttonY, px(w, BUTTON_W), pillH);
-        logIn.setBounds(px(w, LOGIN_X), buttonY, px(w, BUTTON_W), pillH);
+        // heading: Damion, like "FlashShare" on the home screen
+        final int titleSize = Math.max(12, (int) Math.round(h * 0.15));
+        if (titleSize != lastTitleSize) {
+            lastTitleSize = titleSize;
+            final Font f = FontLoader.loadAdlam(titleSize);
+            title.setFont(f);
+            title.setStrokeWidth(Math.max(1f, titleSize * 0.03f));
+        }
+        final FontMetrics tfm = title.getFontMetrics(title.getFont());
+        final int pad = Math.max(4, titleSize / 5);
+        final int titleW = tfm.stringWidth(title.getText()) + 2 * pad;
+        final int titleH = tfm.getHeight() + 2 * pad;
+        title.setBounds((w - titleW) / 2, (int) Math.round(h * TITLE_TOP), titleW, titleH);
 
-        final float size = (float) (pillH * FONT_RATIO);
-        if (Math.abs(size - fontSize) > 0.5f) {              // only reload the font when the size really changed
-            fontSize = size;
-            final Font font = FontLoader.loadAdlam(size);
-            title.setFont(font);
+        // container
+        final int boxW = px(w, BOX_W);
+        final int boxY = px(h, BOX_TOP);
+        final int boxH = px(h, BOX_BOTTOM) - boxY;
+        box.setBounds((w - boxW) / 2, boxY, boxW, boxH);
+
+        // buttons, centred inside the container
+        final int bw = px(w, BUTTON_W);
+        final int bh = Math.min(px(h, BUTTON_H), boxH - 2 * Math.max(8, boxH / 6));
+        final int gap = px(w, BUTTON_GAP);
+        final int by = boxY + (boxH - bh) / 2;
+        final int bx = (w - (2 * bw + gap)) / 2;
+        signUp.setBounds(bx, by, bw, bh);
+        logIn.setBounds(bx + bw + gap, by, bw, bh);
+
+        final int buttonSize = Math.max(10, (int) Math.round(bh * 0.40));
+        if (buttonSize != lastButtonSize) {                  // only reload the font when the size really changed
+            lastButtonSize = buttonSize;
+            final Font font = FontLoader.loadAdlam(buttonSize);
             signUp.setFont(font);
             logIn.setFont(font);
         }
+    }
+
+    private void applyTheme() {
+        setBackground(Theme.background());
+        title.setForeground(Theme.flashFill());
+        title.setStrokeColor(Theme.flashStroke());
+        title.setShadowColor(new Color(0, 20, 40, 150));
+        repaint();
     }
 
     private static int px(int total, double fraction) {
         return (int) Math.round(total * fraction);
     }
 
-    /** A rounded light-gray pill with centred black text. Non-clickable when used as the heading. */
+    /** The rounded container behind the buttons, in the same colours as the home screen's box. */
+    private static class RoundedBox extends JComponent {
+        RoundedBox() { setOpaque(false); }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            final Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            final int w = getWidth(), h = getHeight();
+            final int arc = Math.min(w, h) / 3;
+            g2.setColor(Theme.containerFill());
+            g2.fillRoundRect(0, 0, w - 1, h - 1, arc, arc);
+            g2.setColor(Theme.containerBorder());
+            g2.drawRoundRect(0, 0, w - 1, h - 1, arc, arc);
+            g2.dispose();
+        }
+    }
+
+    /** A fully rounded pill in the theme's pill colours, with the text centred on its ink. */
     private static class Pill extends JButton {
         private boolean hovering;
 
-        Pill(String text, boolean clickable) {
+        Pill(String text) {
             super(text);
             setBorderPainted(false);
             setContentAreaFilled(false);
             setFocusPainted(false);
             setOpaque(false);
-            setForeground(Color.BLACK);
-
-            if (clickable) {
-                setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-                addMouseListener(new MouseAdapter() {
-                    @Override public void mouseEntered(MouseEvent e) { hovering = true;  repaint(); }
-                    @Override public void mouseExited(MouseEvent e)  { hovering = false; repaint(); }
-                });
-            }
-            else {
-                setFocusable(false);
-                setRequestFocusEnabled(false);
-            }
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            addMouseListener(new MouseAdapter() {
+                @Override public void mouseEntered(MouseEvent e) { hovering = true;  repaint(); }
+                @Override public void mouseExited(MouseEvent e)  { hovering = false; repaint(); }
+            });
         }
 
         @Override
@@ -113,14 +153,11 @@ public class AccountsView extends JPanel {
             final int w = getWidth();
             final int h = getHeight();
 
-            Color fill = PILL;
-            if (getCursor().getType() == Cursor.HAND_CURSOR) {            // only the clickable pills react
-                if (getModel().isPressed()) fill = PILL_PRESSED;
-                else if (hovering) fill = PILL_HOVER;
-            }
+            Color fill = Theme.pill();
+            if (getModel().isPressed()) fill = fill.darker();
+            else if (hovering) fill = fill.brighter();
             g2.setColor(fill);
-            final int arc = (int) Math.round(h * CORNER);
-            g2.fillRoundRect(0, 0, w, h, arc, arc);
+            g2.fillRoundRect(0, 0, w, h, h, h);                // corner diameter = height: fully rounded ends
 
             // centre the actual ink of the text, so the letters look centred in the pill
             final FontRenderContext frc = g2.getFontRenderContext();
@@ -129,7 +166,15 @@ public class AccountsView extends JPanel {
             final float x = (float) ((w - ink.getWidth()) / 2 - ink.getX());
             final float y = (float) ((h - ink.getHeight()) / 2 - ink.getY());
 
-            g2.setColor(getForeground());
+            // dark outline only in light mode, like the other pill buttons
+            if (!Theme.isDark()) {
+                g2.setStroke(new BasicStroke(Math.max(1f, h * 0.02f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.setColor(Color.BLACK);
+                g2.translate(x, y);
+                g2.draw(glyphs.getOutline());
+                g2.translate(-x, -y);
+            }
+            g2.setColor(Theme.pillText());
             g2.drawGlyphVector(glyphs, x, y);
             g2.dispose();
         }

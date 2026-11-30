@@ -18,6 +18,10 @@ public class TileButton extends JComponent {
     public String getAccess()          { return access; }
     public void setAccess(String a)    { this.access = a; }
 
+    private String permission = "";
+    public String getPermission()          { return permission; }
+    public void setPermission(String p)    { this.permission = p == null ? "" : p; }
+
     private static final double MAX_TEXT_FRACTION = 0.84;   // widest the title may be, as a fraction of the tile width
     private static final float MIN_SCALE = 0.35f;           // the title never shrinks below this fraction of its normal size
 

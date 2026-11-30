@@ -300,22 +300,21 @@ public class DeckPanel extends JPanel {
             int y = sc(22);
             y = drawWrapped(g2, card.getTitle(), textW, side, y, 1);
 
-            // question
-            g2.setFont(questionFont);
-            g2.setColor(Theme.cardText());
-            y = drawWrapped(g2, card.getQuestion(), textW, side, Math.max(sc(43), y + sc(2)), 2);
-
-            // divider
-            int lineY = h / 2 + sc(4);
+            // divider, right under the title
+            int lineY = y + sc(3);
             g2.setColor(new Color(0, 0, 0, 120));
             g2.setStroke(new BasicStroke(Math.max(1f, (float) s)));
             g2.drawLine(side, lineY, w - side, lineY);
 
-            // answer
+            // question, below the divider
+            g2.setFont(questionFont);
+            g2.setColor(Theme.cardText());
+            y = drawWrapped(g2, card.getQuestion(), textW, side, lineY + sc(6), 2);
+
+            // answer, below the question
             g2.setFont(answerFont);
             g2.setColor(new Color(255, 255, 255, 215));
-            drawWrapped(g2, card.getAnswer(), textW, side, lineY + sc(6), 2);
-            g2.dispose();
+            drawWrapped(g2, card.getAnswer(), textW, side, y + sc(4), 2);
         }
 
         /** Draws centred text, wrapped to maxWidth, at most maxLines lines; returns the y below it. */

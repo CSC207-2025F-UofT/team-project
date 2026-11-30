@@ -123,6 +123,44 @@ public class DeckDialogs {
         return result[0];
     }
 
+    // ---------- Set permission dialog ----------
+    /** Asks for the permission of a private deck. Returns the permission typed, or null if cancelled. */
+    public static String showSetPermission(Window owner, String current) {
+        JDialog dialog = new JDialog(owner, "Deck permission", Dialog.ModalityType.APPLICATION_MODAL);
+        final String[] result = {null};
+
+        JPanel content = newContent();
+        JTextField permField = field();
+        if (current != null) permField.setText(current);
+        content.add(label("Create A Deck Permission:"));
+        content.add(Box.createVerticalStrut(4));
+        content.add(permField);
+        content.add(Box.createVerticalStrut(14));
+
+        JButton cancel = new JButton("Cancel");
+        JButton save = new JButton("Save");
+        content.add(buttonRow(cancel, save));
+
+        cancel.addActionListener(e -> dialog.dispose());
+        save.addActionListener(e -> {
+            String perm = permField.getText().trim();
+            if (perm.isEmpty()) {
+                JOptionPane.showMessageDialog(dialog, "Please enter a permission for a private deck.");
+                return;
+            }
+            result[0] = perm;
+            dialog.dispose();
+        });
+
+        dialog.setContentPane(content);
+        dialog.getRootPane().setDefaultButton(save);
+        dialog.setResizable(false);
+        dialog.pack();
+        dialog.setLocationRelativeTo(owner);
+        dialog.setVisible(true);
+        return result[0];
+    }
+
     // ---------- helpers ----------
     private static JPanel newContent() {
         JPanel p = new JPanel();
