@@ -31,7 +31,7 @@ final class AuthViewStyle {
         field.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Theme.promptBorder(), 1, true),
                 new EmptyBorder(8, 10, 8, 10)));
-        field.setPreferredSize(new Dimension(260, 38));
+        field.setPreferredSize(new Dimension(220, 38));
     }
 
     static void styleButton(JButton button, boolean primary) {

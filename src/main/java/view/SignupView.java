@@ -66,6 +66,7 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
                                     currentState.getPassword(),
                                     currentState.getRepeatPassword()
                             );
+
                         }
                     }
                 }
@@ -100,9 +101,9 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
         AuthViewStyle.styleButton(toLogin, false);
         AuthViewStyle.styleButton(cancel, false);
         title.setBorder(BorderFactory.createEmptyBorder(0, 0, 24, 0));
-        usernameInfo.setMaximumSize(new Dimension(340, 58));
-        passwordInfo.setMaximumSize(new Dimension(340, 58));
-        repeatPasswordInfo.setMaximumSize(new Dimension(340, 58));
+        usernameInfo.setMaximumSize(new Dimension(480, 64));
+        passwordInfo.setMaximumSize(new Dimension(480, 64));
+        repeatPasswordInfo.setMaximumSize(new Dimension(480, 64));
         buttons.setOpaque(false);
         buttons.setBorder(BorderFactory.createEmptyBorder(18, 0, 0, 0));
         add(Box.createVerticalGlue());
