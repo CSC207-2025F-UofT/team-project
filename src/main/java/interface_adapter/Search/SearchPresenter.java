@@ -21,26 +21,39 @@ public class SearchPresenter implements SearchOutputBoundary {
         this.searchedViewModel = searchedViewModel;
     }
 
+    /**
+     * Prepares the success view for the presenter.
+     * @param response the output data
+     */
     @Override
     public void prepareSuccessView(SearchOutputData response) {
-        // On success, update the loggedInViewModel's state
+        // On success, update the searchedViewModel's state
         final SearchState searchedState = searchedViewModel.getState();
         searchedState.setOutputMovieData(response.getOutputList());
+        searchedState.setTitleError("");
         this.searchedViewModel.notifyStateChanged();
 
-        // and clear everything from the LoginViewModel's state
+        // and clear everything from the searchBarViewModel's state
         this.searchBarViewModel.setState(new SearchState());
         this.searchBarViewModel.notifyStateChanged();
 
-        // switch to the logged in view
+        // switch to the searched view
         this.viewManagerModel.setState(SearchedViewModel.VIEW_NAME);
         this.viewManagerModel.notifyViewChanged();
     }
 
+    /**
+     * Prepares the failure view for the presenter.
+     * @param error the explanation of the failure
+     */
     @Override
     public void prepareFailView(String error) {
-        final SearchState loginState = searchBarViewModel.getState();
-        loginState.setTitleError(error);
+        final SearchState searchState = searchBarViewModel.getState();
+        searchState.setTitleError(error);
         searchBarViewModel.notifyStateChanged();
+
+        final SearchState searchedState = searchedViewModel.getState();
+        searchedState.setTitleError(error);
+        searchedViewModel.notifyStateChanged();
     }
 }

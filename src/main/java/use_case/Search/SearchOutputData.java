@@ -13,38 +13,19 @@ public class SearchOutputData {
 
     private final String[][] outputList;
 
-    //results returned in the form of {name, description, poster path}
-    //TODO: make this into a javadoc
-//    public SearchOutputData(List<Movie> movies) {
-//        outputList = new String[movies.size()][];
-//        int index = 0;
-//        for(Movie movie: movies){
-//            outputList[index] = new String[] {movie.getName(), movie.getReleaseDate(), movie.getPosterPath(), String.valueOf(movie.getMovieID())};
-//            index++;
-//        }
-//    }
-
+    /**
+     * Class constructor - stores the output movie data in the form of
+     * an array of String arrays with each inner array having these
+     * values: {movie title, description, movie title, release date, poster path, movie ID}
+     * @param outputList the output data for search use case
+     */
     public SearchOutputData(String[][] outputList) {
         this.outputList = outputList;
     }
 
-
+    /**
+     * returns the outputList value
+     */
     public String[][] getOutputList(){return outputList;}
-
-//    public String getName() {
-//        return name;
-//    }
-//
-//    public String getReleaseDate() {
-//        return releaseDate;
-//    }
-//
-//    public String getDescription() {
-//        return description;
-//    }
-//
-//    public int getRating() {
-//        return rating;
-//    }
 }
 

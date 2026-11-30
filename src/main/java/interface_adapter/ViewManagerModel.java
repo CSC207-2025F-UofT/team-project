@@ -14,18 +14,30 @@ public class ViewManagerModel {
 
     private String currentViewName = "";
 
+    /**
+     * Returns the current view name
+     */
     public String getCurrentViewName() {
         return this.currentViewName;
     }
 
+    /**
+     * Sets the current view state
+     */
     public void setState(String currentViewName) {
         this.currentViewName = currentViewName;
     }
 
+    /**
+     * Adds a listener to the view manager model
+     */
     public void addListener(ViewManagerModelListener listener) {
         listeners.add(listener);
     }
 
+    /**
+     * Notifies a change in view
+     */
     public void notifyViewChanged() {
         for (ViewManagerModelListener listener : listeners) {
             listener.viewChanged();

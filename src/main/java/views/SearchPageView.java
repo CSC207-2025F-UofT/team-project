@@ -6,10 +6,7 @@ import interface_adapter.Search.SearchBarViewModel;
 import interface_adapter.Search.SearchState;
 import interface_adapter.Search.SearchViewModelListener;
 import interface_adapter.Search.SearchController;
-//import interface_adapter.login.LoginState;
-//import interface_adapter.login.LoginViewModel;
 
-//import interface_adapter.login.LoginViewModelListener;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -18,7 +15,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
 /**
- * The View for when the user is logging into the program.
+ * The View for when the initial search page.
  */
 public class SearchPageView extends JPanel implements ActionListener, SearchViewModelListener {
 
@@ -36,6 +33,10 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
     private FavoriteController favouriteController = null;
     private AddToWatchlistController watchlistController = null;
 
+    /**
+     * The class constructor which takes the search view model, and loads the Java Swing visual user interface
+     * @param searchBarViewModel the view model for the initial search page
+     */
     public SearchPageView(SearchBarViewModel searchBarViewModel) {
 
         this.searchBarViewModel = searchBarViewModel;
@@ -73,6 +74,8 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
         buttons. add(logout);
 
         searchErrorField.setAlignmentX(Component.CENTER_ALIGNMENT);
+        searchErrorField.setFont(new Font("SansSerif", Font.PLAIN, 16));
+
         search.addActionListener(
                 new ActionListener() {
                     public void actionPerformed(ActionEvent evt) {
@@ -87,22 +90,6 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
                     }
                 }
         );
-
-
-//        watchlist.addActionListener(
-//                new ActionListener() {
-//                    public void actionPerformed(ActionEvent evt) {
-//                        if (evt.getSource().equals(watchlist)) {
-//                            final SearchState currentState = searchBarViewModel.getState();
-//
-//                            watchlistController.execute(
-//                                    "Still need to add user",
-//                            );
-//                        }
-//                    }
-//                }
-//        );
-
 
         searchInputField.getDocument().addDocumentListener(new DocumentListener() {
 
@@ -131,13 +118,12 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 
         searchInfo.setMaximumSize(searchInfo.getPreferredSize());
-        searchErrorField.setMaximumSize(searchErrorField.getPreferredSize());
         buttons.setMaximumSize(buttons.getPreferredSize());
 
-        title.setAlignmentX(Component.CENTER_ALIGNMENT);
         searchInfo.setAlignmentX(Component.CENTER_ALIGNMENT);
         searchErrorField.setAlignmentX(Component.CENTER_ALIGNMENT);
         buttons.setAlignmentX(Component.CENTER_ALIGNMENT);
+
         this.add(Box.createVerticalGlue());
 
         this.add(title);
@@ -165,29 +151,51 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
         searchErrorField.setText(searchBarViewModel.getState().getSearchError());
     }
 
+    /**
+     * Sets the movie title stored in the state in the search input field
+     */
     private void setFields(SearchState state) {
         searchInputField.setText(state.getTitle());
     }
 
+    /**
+     * Runs the favourites use case when favourites button gets clicked
+     */
     public void onOpenFavorites(Runnable action) {
         favourites.addActionListener(event -> action.run());
     }
 
+    /**
+     * Runs the watchlist use case when watchlist button gets clicked
+     */
     public void onOpenWatchlist(Runnable action) {
         watchlist.addActionListener(event -> action.run());
     }
 
+    /**
+     * Sets the search controller
+     */
     public void setSearchController(SearchController searchController) {
         this.searchController = searchController;
     }
 
+    /**
+     * Sets the watchlist controller
+     */
     public void setWatchlistController(AddToWatchlistController watchlistController) {
         this.watchlistController = watchlistController;
     }
 
+    /**
+     * Sets the favourite controller
+     */
     public void setFavouriteController(FavoriteController favouriteController) {
         this.favouriteController = favouriteController;
     }
+
+    /**
+     * Runs the logout use case when logout button gets clicked
+     */
     public void onLogout(Runnable action){
         logout.addActionListener(e -> action.run());
     }

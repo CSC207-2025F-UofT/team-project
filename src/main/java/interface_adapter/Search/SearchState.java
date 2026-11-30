@@ -7,25 +7,41 @@ public class SearchState {
     private String[][] outputMovieData;
     private String searchError;
     private String title = "";
-    //results returned in the form of {name, release date, poster path, movie id}
+
+    /**
+     * Returns the output data.
+     */
     public String[][] getOutputMovieData() {
         return outputMovieData;
     }
 
+    /**
+     * Returns the error message.
+     */
     public String getSearchError() {
         return searchError;
     }
 
-
+    /**
+     * Sets the error message.
+     */
     public void setTitleError(String titleError) {
         this.searchError = titleError;
     }
 
+    /**
+     * Returns the title.
+     */
     public String getTitle() { return title;}
 
+    /**
+     * Sets the title.
+     */
     public void setTitle(String title) { this.title = title;}
 
-
+    /**
+     * Stores the output data.
+     */
     public void setOutputMovieData(String[][] outputMovieData) {
         this.outputMovieData = outputMovieData;
     }
