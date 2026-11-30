@@ -12,6 +12,33 @@ public class FocusTimerService {
     private final List<FocusSession> sessions =
             new ArrayList<>();
 
+    private final FocusSessionRepository repository;
+    private final FocusSessionCompletedListener completedListener;
+
+    public FocusTimerService() {
+        this.repository = null;
+        this.completedListener = null;
+    }
+
+    public FocusTimerService(
+            FocusSessionRepository repository) {
+        this(repository, null);
+    }
+
+    public FocusTimerService(FocusSessionRepository repository,
+            FocusSessionCompletedListener completedListener) {
+        this.repository = java.util.Objects.requireNonNull(repository);
+        this.completedListener = completedListener;
+        sessions.addAll(repository.loadSessions());
+    }
+
+    /** Indicates history was saved, but the completion listener failed. */
+    public static final class CompletionNotificationException extends RuntimeException {
+        public CompletionNotificationException(Throwable cause) {
+            super("Focus session saved, but completion notification failed.", cause);
+        }
+    }
+
     public void setDuration(int minutes) {
         if (minutes < 1 || minutes > 1440) {
             throw new IllegalArgumentException(
@@ -57,11 +84,23 @@ public class FocusTimerService {
             return;
         }
         remainingSeconds--;
+
         if (remainingSeconds == 0) {
             state = TimerState.COMPLETED;
             FocusSession session =
                     new FocusSession(durationSeconds);
             sessions.add(session);
+
+            if (repository != null) {
+                repository.saveSessions(sessions);
+            }
+            if (completedListener != null) {
+                try {
+                    completedListener.sessionCompleted(session);
+                } catch (RuntimeException e) {
+                    throw new CompletionNotificationException(e);
+                }
+            }
         }
     }
 
@@ -81,4 +120,3 @@ public class FocusTimerService {
         return new ArrayList<>(sessions);
     }
 }
-

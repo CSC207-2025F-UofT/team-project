@@ -34,7 +34,14 @@ public class FocusTimerPanel extends JPanel{
     private final FocusSessionHistoryPanel historyPanel;
 
     public FocusTimerPanel(FocusTimerService service) {
+        this(service, 1000);
+    }
 
+    /** A shorter tick interval is intended only for a clearly labelled demonstration. */
+    public FocusTimerPanel(FocusTimerService service, int tickMillis) {
+        if (tickMillis < 1) {
+            throw new IllegalArgumentException("Tick interval must be positive");
+        }
         this.service = service;
 
         historyPanel = new FocusSessionHistoryPanel(service);
@@ -89,15 +96,30 @@ public class FocusTimerPanel extends JPanel{
         add(bottomPanel, BorderLayout.SOUTH);
 
         // Update the countdown every second
-        timer = new Timer(1000, e -> {
+        timer = new Timer(tickMillis, e -> {
 
-            service.tick();
-            refreshDisplay();
+            try {service.tick(); refreshDisplay();
 
-            if (service.getState()
-                    == TimerState.COMPLETED) {
+                if (service.getState() == TimerState.COMPLETED) {stopCompletedTimer();}
 
-                stopCompletedTimer();
+            } catch (FocusTimerService.CompletionNotificationException exception) {
+                ((Timer) e.getSource()).stop();
+                refreshDisplay();
+                historyPanel.refreshHistory();
+                JOptionPane.showMessageDialog(this,
+                        "Your session was saved, but Luna could not be notified.",
+                        "Notification Error", JOptionPane.ERROR_MESSAGE);
+            } catch (IllegalStateException exception) {
+
+                ((Timer) e.getSource()).stop(); refreshDisplay();
+                historyPanel.refreshHistory();
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Your session is completed, but "
+                                + "the history could not be saved.",
+                        "Storage Error",
+                        JOptionPane.ERROR_MESSAGE);
             }
         });
 
@@ -146,6 +168,11 @@ public class FocusTimerPanel extends JPanel{
                 service.getDurationSeconds() / 60);
 
         refreshDisplay();
+    }
+
+    /** Stop the Swing timer when its owning window closes. */
+    public void stopTimer() {
+        timer.stop();
     }
 
     private void stopCompletedTimer() {

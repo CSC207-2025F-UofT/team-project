@@ -11,10 +11,7 @@ import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
 import java.awt.Image;
-import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
@@ -39,6 +36,9 @@ public final class CompanionPanel extends JPanel {
     private static final Color INK = new Color(54, 49, 55);
     private static final Color MUTED = new Color(103, 92, 92);
     private static final Color ACCENT = new Color(118, 79, 82);
+    private final JPanel card = new RoundedCard();
+    private JPanel focusHud;
+    private JButton sessionsButton;
     private final JLabel name = new JLabel();
     private final JLabel userLabel = new JLabel();
     private final JLabel progress = new JLabel();
@@ -52,12 +52,11 @@ public final class CompanionPanel extends JPanel {
     private CompanionController controller;
 
     public CompanionPanel() {
-        super(new GridBagLayout());
+        super(null);
         setPreferredSize(new Dimension(1100, 700));
-        setMinimumSize(new Dimension(720, 580));
+        setMinimumSize(new Dimension(900, 640));
         character = loadCharacter();
 
-        JPanel card = new RoundedCard();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
 
@@ -145,22 +144,36 @@ public final class CompanionPanel extends JPanel {
         card.add(Box.createVerticalStrut(8));
         card.add(editPanel);
 
-        GridBagConstraints constraints = new GridBagConstraints();
-        constraints.gridx = 0;
-        constraints.gridy = 0;
-        constraints.weightx = 0;
-        constraints.weighty = 1;
-        constraints.anchor = GridBagConstraints.WEST;
-        constraints.insets = new Insets(30, 55, 30, 0);
-        constraints.fill = GridBagConstraints.NONE;
-        card.setPreferredSize(new Dimension(390, 490));
-        card.setMaximumSize(new Dimension(430, 520));
-        add(card, constraints);
-        constraints.gridx = 1;
-        constraints.weightx = 1.2;
-        constraints.fill = GridBagConstraints.BOTH;
-        constraints.insets = new Insets(0, 0, 0, 0);
-        add(Box.createGlue(), constraints);
+        card.setPreferredSize(new Dimension(350, 460));
+        add(card);
+    }
+
+    /** Adds the demo timer controls over the room without changing the background API. */
+    public void setFocusOverlay(JPanel hud, JButton sessions) {
+        if (focusHud != null) {
+            remove(focusHud);
+            remove(sessionsButton);
+        }
+        focusHud = hud;
+        sessionsButton = sessions;
+        add(hud);
+        add(sessions);
+        revalidate();
+        repaint();
+    }
+
+    @Override
+    public void doLayout() {
+        int margin = Math.max(20, Math.min(42, getWidth() / 28));
+        int cardWidth = Math.min(350, getWidth() - 2 * margin);
+        int cardHeight = Math.min(460, getHeight() - 110);
+        card.setBounds(margin, Math.max(20, (getHeight() - cardHeight) / 2 - 15),
+                cardWidth, cardHeight);
+        if (focusHud != null) {
+            Dimension size = focusHud.getPreferredSize();
+            focusHud.setBounds(getWidth() - margin - size.width, margin, size.width, size.height);
+            sessionsButton.setBounds(margin, getHeight() - 52, 150, 32);
+        }
     }
 
     private static JLabel label(String text, int size, int style, Color color) {
@@ -256,9 +269,9 @@ public final class CompanionPanel extends JPanel {
     }
 
     private void paintCharacter(Graphics2D g, int width, int height) {
-        int size = Math.min(width * 30 / 100, height * 48 / 100);
-        int x = width * 74 / 100 - size / 2;
-        int y = height * 70 / 100 - size;
+        int size = Math.min(width * 24 / 100, height * 35 / 100);
+        int x = width * 72 / 100 - size / 2;
+        int y = height * 86 / 100 - size;
         g.setColor(new Color(79, 55, 50, 40));
         g.fillOval(x + size / 10, y + size * 91 / 100, size * 8 / 10, size / 10);
         if (character != null) {
