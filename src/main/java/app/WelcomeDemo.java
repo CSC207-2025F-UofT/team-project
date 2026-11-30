@@ -111,6 +111,24 @@ public class WelcomeDemo {
             final ResultsView resultsView = new ResultsView(resultsViewModel);
             final CheckStatsView checkStatsView = new CheckStatsView(checkStatsViewModel);
 
+            // Use case wiring
+            final PlayerFactory playerFactory = new PlayerFactory();
+            final PlayerDataAccessObject dao = new PlayerDataAccessObject("UserDatabase.db");
+            final NewPlayerPresenter presenter =
+                    new NewPlayerPresenter(viewManagerModel, newPlayerViewModel, welcomeViewModel);
+            final NewPlayerInteractor interactor =
+                    new NewPlayerInteractor(dao, presenter, playerFactory);
+            newPlayerView.setNewPlayerController(new NewPlayerController(interactor));
+
+            final CityDataAccessInterface cityData = new JSONCityDataAccessObject("src/main/resources/data"+
+              "/answer_cities.json", "src/main/resources/data/guessable_cities.json");
+            final GameDataAccessObject gameDAO = new GameDataAccessObject(cityData);
+
+            final SubmitGuessPresenter guessPresenter = new SubmitGuessPresenter(viewManagerModel
+              , submitGuessViewModel, resultsViewModel);
+            final SubmitGuessInteractor guessInteractor = new SubmitGuessInteractor(gameDAO,
+              guessPresenter);
+            submitGuessView.setController(new SubmitGuessController(guessInteractor));
             // Connect controllers to views
             newPlayerView.setNewPlayerController(new NewPlayerController(newPlayerInteractor));
             welcomeView.setWelcomeController(new WelcomeController(welcomeInteractor));
