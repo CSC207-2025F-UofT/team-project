@@ -35,21 +35,21 @@ public class MoodInputView extends JPanel implements ActionListener {
         this.loggedinViewModel= loggedinViewModel;
 
         // Title and instructions
-        JLabel title = new JLabel("Mood Selection Page");
+        JLabel title = new JLabel("Mood Selection Page\n");
         JLabel mood_instructions = new JLabel(
-                "Please select the mood that best describes your overall for your chosen date"
+                "Please select the mood that best describes your overall for your chosen date\n"
         );
         JLabel date_instructions = new JLabel(
-                "Please enter in the format of DD/MM/YYYY (e.g. 01/02/2026 for February 1st, 2026)"
+                "Please enter in the format of DD/MM/YYYY (e.g. 01/02/2026 for February 1st, 2026)\n"
         );
 
         // Error messages
         dateError.setForeground(Color.RED);
 
         // The date input part
-        final LabelTextPanel dateInfo = new LabelTextPanel(
-                new JLabel("Date (DD/MM/YYYY): "), dateInput);
-
+        final JPanel dateInfo = new JPanel();
+        dateInfo.add(new JLabel("Date (DD/MM/YYYY): "));
+        dateInfo.add(this.dateInput);
 
         // Mood options in the dropdown menu
         this.moodOptions = new JComboBox<>(moods);
