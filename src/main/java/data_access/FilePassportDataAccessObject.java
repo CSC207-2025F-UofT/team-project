@@ -9,6 +9,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.stamp_dish.StampDishDataAccessInterface;
 import use_case.delete_account.DeleteAccountPassportDataAccessInterface;
+import use_case.view_profile.ViewProfileDataAccessInterface;
 
 import java.io.File;
 import java.io.IOException;
@@ -23,7 +24,8 @@ import java.util.Map;
  * {folder}/{userId}.json. A user with no file yet gets an empty passport.
  */
 public class FilePassportDataAccessObject implements StampDishDataAccessInterface,
-        DeleteAccountPassportDataAccessInterface {
+        DeleteAccountPassportDataAccessInterface,
+        ViewProfileDataAccessInterface {
 
     private final File folder;
     private final Map<String, Passport> cache = new HashMap<>();
