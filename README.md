@@ -35,6 +35,8 @@ The Flashcards application turns course materials into practice quizzes and flas
 
 ### User Story 8: As a student, I want to be able to edit and delete my old practice sets, so that I can keep my materials organized. 
 
+### User Story 9: As a student, I want to undo and redo local changes, both text edits and flashcard changes, so that I can return to an earlier version of my work or restore a change I undid.
+
 ---
 ## Use Cases
 
@@ -189,25 +191,28 @@ The Flashcards application turns course materials into practice quizzes and flas
 
 **Preconditions:**
 - The user is logged in (see Use Case 5).
-- The user has an open study set with unsaved changes.
+- The user has local study changes to save or wants to open a saved set.
 
-**Trigger:** The user selects "Save open set", opens a saved study set from the list, or selects "Refresh".
+**Trigger:** The user logs in, selects "Save All", opens a study set, or selects "Refresh".
 
 **Main success scenario:**
-1. The user selects "Save open set". Changes stay local until this step.
-2. The system saves the set's name, flashcard changes, and card order to the user's account. Saving changes to an existing set updates the same set.
-3. The system confirms the save.
-4. In a later session, the user logs in and the system lists their saved study sets.
+1. The user selects "Save All". Changes stay local until this step.
+2. The system submits queued study-set deletions first, then saves every new or changed set's name, flashcards, and card order to the user's account. Each set saves atomically and keeps its identity.
+3. The system reports how many sets were saved and deleted.
+4. In a later session, the user logs in. The system loads all saved study sets and their flashcards in the background, then shows the complete list with card counts.
 5. The user selects the saved study set.
-6. The system opens it with its saved name, questions, answers, and card order.
+6. The system opens the shared local working copy with its name, questions, answers, and card order, without another cloud request.
 
 **Extensions:**
 - 1a. The user only wants to open a previously saved set: the user selects it from the list (continue at step 6).
-- 2a. The save fails: the system shows an error, keeps the unsaved changes locally, and lets the user retry (return to step 1).
-- 4a. The list fails to load: the system shows an error and lets the user select "Refresh" to retry.
+- 2a. An operation fails: the system continues with independent changes, reports partial results, and keeps failed changes or deletions for retry through "Save All" (return to step 1). The batch is not a transaction across sets.
+- 2b. A saved study set is deleted locally: it disappears and stays queued until "Save All" confirms deletion. A draft never submitted for saving is removed locally.
+- 4a. The user selects "Refresh": the system asks "Discard all unsaved changes and reload from your account?" Cancel keeps the current work and screen without making a request. On confirmation, a successful reload discards all local edits, new drafts, pending saves, and queued deletions, then returns to the saved-set list. All sets and cards are downloaded and checked before local work is replaced together. A failed download or invalid response keeps local work, pending operations, and the current screen intact.
 - 6a. A local working copy already exists: the system opens that copy with any unsaved changes intact.
-- 6b. The study set fails to load: the system shows an error, keeps existing local drafts, and lets the user try again (return to step 5).
-- 6c. "Refresh" updates the list and reloads the saved set displayed in the Study sets tab, asking before replacing unsaved changes. Cancelling or a load failure keeps local work. New drafts stay local, and other screens refresh only the list.
+- 4b. The initial load fails: the system keeps any local work and offers a retry through "Refresh". The list is populated only after the entire workspace is loaded and checked.
+- 4c. The user logs in again with the same account: existing working copies, unsaved edits, and queued deletions are kept. A successfully loaded workspace is reused.
+- 5a. The user renames a saved set from the list before opening it: Open uses the renamed local copy. "Save All" saves the changed name and keeps all its cards.
+- 6b. The selected set is unavailable locally: the system explains that the user can return to the list or use "Refresh" to reload their saved sets.
 
 **Success outcome:** The study set and its flashcards are stored in the cloud under the user's account and can be retrieved in later sessions.
 
@@ -266,9 +271,37 @@ The Flashcards application turns course materials into practice quizzes and flas
 
 **Extensions:**
 - 4a. The user chooses to delete the study set: the system asks the user to confirm the deletion.
-- 4a. The user chooses to edit the name: the system will reject the new name if the name is invalid.
+- 4b. The user chooses to edit the name: the system will reject the new name if the name is invalid.
 
 **Success outcome:** The study set is deleted, renamed or moved, and the updated list is shown
+---
+### Use Case 9: Undo and Redo Local Text Edits and Flashcard Changes
+
+**Name:** Undo and Redo Local Text Edits and Flashcard Changes
+
+**Primary actor:** Student (User)
+
+**Preconditions:**
+- The user is working on an open study set. The system uses the Memento design pattern to keep local snapshots of text edits and flashcard changes.
+
+**Trigger:** The user chooses to undo a change or redo a previously undone change.
+
+**Main success scenario:**
+1. The user edits text or adds, edits, deletes, or reorders a flashcard.
+2. The user selects "Undo".
+3. The system keeps the current snapshot for redo and restores the state before the change. For example, undoing a deletion returns the flashcard to its original position with its question and answer intact.
+4. The user selects "Redo".
+5. The system restores the state immediately before the undo and displays the change again.
+
+**Extensions:**
+- 2a. If there are no local changes to undo, "Undo" is disabled.
+- 4a. If the user makes a new edit after undoing a change, the system clears the redo history.
+- 4b. If there are no undone changes to restore, "Redo" is disabled.
+
+On the study-set home page, one Undo/Redo pair follows the order of name-field typing, study-set changes (create, rename, delete, or drag), and flashcard changes across loaded sets. The buttons and shortcuts use the same history, including when the name field has focus. Restoring a deleted local set restores its cards and list position. Typing a name is grouped by word. Collection history belongs to the signed-in user and is cleared at logout.
+
+**Success outcome:** The user can continue working from the restored version of their text or flashcards.
+
 ---
 ## Minimal Viable Product (MVP)
 
@@ -282,7 +315,7 @@ The Flashcards application turns course materials into practice quizzes and flas
 | Abel | Save and Load Study Sets |
 | Wes | Practice Study Set |
 | Olivia | Edit Study Set |
-
+| Ryan | Undo and Redo Text and Flashcard Changes |
 ---
 ## Entities
 
@@ -329,15 +362,22 @@ classDiagram
     CloudPanel --> CloudController
     CloudController --> SaveStudySetInputBoundary
     SaveStudySetInputBoundary <|.. SaveStudySetInteractor
+    CloudController --> SaveAllStudySetsInputBoundary
+    SaveAllStudySetsInputBoundary <|.. SaveAllStudySetsInteractor
     CloudController --> LoadStudySetsInputBoundary
     LoadStudySetsInputBoundary <|.. LoadStudySetsInteractor
     SaveStudySetInteractor --> SaveStudySetDataAccessInterface
     LoadStudySetsInteractor --> LoadStudySetsDataAccessInterface
     SaveStudySetDataAccessInterface <|.. SupabaseGateway
+    SaveAllStudySetsInteractor --> SaveAllStudySetsDataAccessInterface
+    SaveStudySetDataAccessInterface <|-- SaveAllStudySetsDataAccessInterface
+    SaveAllStudySetsDataAccessInterface <|.. SupabaseGateway
     LoadStudySetsDataAccessInterface <|.. SupabaseGateway
     SaveStudySetInteractor --> SaveStudySetOutputBoundary
     LoadStudySetsInteractor --> LoadStudySetsOutputBoundary
     SaveStudySetOutputBoundary <|.. CloudPresenter
+    SaveAllStudySetsInteractor --> SaveAllStudySetsOutputBoundary
+    SaveAllStudySetsOutputBoundary <|.. CloudPresenter
     LoadStudySetsOutputBoundary <|.. CloudPresenter
 ```
 
@@ -348,24 +388,33 @@ sequenceDiagram
     actor Student
     participant UI as Swing UI
     participant Controller as CloudController
-    participant Save as SaveStudySetInteractor
+    participant Save as SaveAllStudySetsInteractor
     participant Store as WorkingStudySets
     participant Cloud as SupabaseGateway
     participant Presenter as CloudPresenter
-    Student->>UI: Click Save open set
-    UI->>Controller: save(setId)
-    Controller->>Save: execute(input)
-    Save->>Store: Capture or reuse pending changes
-    Save->>Cloud: Commit pending changes
-    alt Save confirmed
-        Cloud-->>Save: Saved revision
-        Save->>Store: Acknowledge the confirmed snapshot
-        Save->>Presenter: saved(output)
-    else Save failed
-        Cloud-->>Save: Cloud error
-        Save->>Presenter: failed(message)
+    Student->>UI: Click Save All
+    UI->>Controller: saveAll()
+    Controller->>Save: execute(userId)
+    loop Queued deletions first
+        Save->>Cloud: Resolve any pending first-save receipt, then delete exact set ID
+        alt Deletion confirmed
+            Save->>Store: Clear confirmed deletion
+        else Operation failed
+            Save->>Store: Keep failed deletion for retry
+        end
     end
-    Presenter-->>UI: Update study set status
+    loop New or dirty study sets
+        Save->>Store: Capture or reuse pending changes
+        Save->>Cloud: Commit one set atomically
+        alt Save confirmed
+            Cloud-->>Save: Saved revision
+            Save->>Store: Acknowledge the confirmed snapshot
+        else Save failed
+            Save->>Store: Keep pending save for retry
+        end
+    end
+    Save->>Presenter: savedAll(batch outcome)
+    Presenter-->>UI: Show counts and any partial failure
 ```
 
 ---
@@ -390,7 +439,7 @@ SUPABASE_ANON_KEY=<publishable-key-or-legacy-anon-key>
 
 ### Login and manual Save
 
-Log in with a confirmed account, or sign up and confirm your email first. Changes stay local until you click **Save open set**. Saved sets appear in your list when you log in again. If Save fails, you can retry with your changes intact. The app asks for confirmation before discarding unsaved study changes when you log out or close it.
+Log in with a confirmed account, or sign up and confirm your email first. Login loads all your saved study sets and flashcards in the background before showing the list. Opening or reviewing a set uses the loaded working copy, including any unsaved rename or card edits. Reauthenticating with the same account preserves this work. Changes stay local until you click **Save All**. It submits queued set deletions first, then saves all new and changed sets. **Refresh** asks before discarding all unsaved work and reloading all the signed-in account's saved sets and cards. It keeps you signed in and returns to the list only after the complete download is checked and installed. Cancel or a failed reload preserves your work and pending operations. Use **Refresh** to retry a failed initial load. If some Save All operations fail, successful operations stay saved and failed work remains available for retry. The app also asks before discarding unsaved study changes when you log out or close it.
 
 ### Validation
 

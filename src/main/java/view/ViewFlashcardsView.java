@@ -44,6 +44,8 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
   private final JButton moveDownButton = new JButton("Move Down");
   private ReorderFlashcardsController reorderController;
   private JDialog dialog;
+  private final JPanel buttons = new JPanel();
+  private CardHistoryButtons historyButtons;
 
   /**
    * Builds the view.
@@ -84,7 +86,6 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
     final JPanel cardPanel = new JPanel(new GridLayout(2, 1, 0, 6));
     cardPanel.add(labelled("Question", questionArea));
     cardPanel.add(labelled("Answer", answerArea));
-    final JPanel buttons = new JPanel();
     buttons.add(moveUpButton);
     buttons.add(moveDownButton);
     buttons.add(editButton);
@@ -147,6 +148,7 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
    * Move Up / Move Down only when the flashcard can move that way.
    */
   private void showSelectedCard() {
+    if (historyButtons != null) { historyButtons.refresh(); }
     final ViewFlashcardsState.Item selected = questionList.getSelectedValue();
     questionArea.setText(selected == null ? "" : selected.getQuestion());
     answerArea.setText(selected == null ? "" : selected.getAnswer());
@@ -171,6 +173,12 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
     dialog.setTitle("Flashcards in " + studySetName);
     dialog.setLocationRelativeTo(parent);
     dialog.setVisible(true);
+  }
+
+  public void setHistoryButtons(CardHistoryButtons controls) {
+    controls.bindShortcuts(this);
+    historyButtons = controls;
+    buttons.add(controls);
   }
 
   private static JTextArea createCardArea() {

@@ -21,6 +21,7 @@ public class AddFlashcardView extends JPanel implements PropertyChangeListener {
   private final AddFlashcardViewModel viewModel;
   private final JTextArea questionArea = new JTextArea(4, 40);
   private final JTextArea answerArea = new JTextArea(4, 40);
+  private final DraftHistory history = new DraftHistory(questionArea, answerArea);
   private final JLabel errorLabel = new JLabel(" ");
   private AddFlashcardController controller;
 
@@ -41,10 +42,25 @@ public class AddFlashcardView extends JPanel implements PropertyChangeListener {
 
     final JButton add = new JButton("Add");
     final JButton cancel = new JButton("Cancel");
+<<<<<<< HEAD
     final EditorForm form = new EditorForm(this, new JLabel("Add flashcard"));
     form.field("Question (front)", questionArea);
     form.field("Answer (back)", answerArea);
     form.actions(errorLabel, add, cancel);
+=======
+    final JPanel buttons = new JPanel();
+    buttons.add(add);
+    buttons.add(cancel);
+
+    add(new JLabel("Question (front of the card):"));
+    add(new JScrollPane(questionArea));
+    add(new JLabel("Answer (back of the card):"));
+    add(new JScrollPane(answerArea));
+    history.bindShortcuts(this);
+    add(history);
+    add(errorLabel);
+    add(buttons);
+>>>>>>> main
 
     add.addActionListener(e -> {
       final AddFlashcardState state = viewModel.getState();
@@ -76,8 +92,11 @@ public class AddFlashcardView extends JPanel implements PropertyChangeListener {
   @Override
   public void propertyChange(PropertyChangeEvent evt) {
     final AddFlashcardState state = viewModel.getState();
-    questionArea.setText(state.getQuestion());
-    answerArea.setText(state.getAnswer());
+    if (state.getErrorMessage() == null) {
+      questionArea.setText(state.getQuestion());
+      answerArea.setText(state.getAnswer());
+      history.reset();
+    }
     errorLabel.setText(state.getErrorMessage() == null ? " " : state.getErrorMessage());
   }
 }

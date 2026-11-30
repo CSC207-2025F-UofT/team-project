@@ -69,6 +69,9 @@ public class EditStudySetInteractor implements EditStudySetInputBoundary {
         resultName = newName;
         break;
       }
+      case MOVE_BY:
+        dataAccess.move(userId, target.getId(), index + inputData.getDelta());
+        break;
       case MOVE_UP:
         if (index == 0) {
           presenter.prepareFailView("This study set is already at the top of the list.");

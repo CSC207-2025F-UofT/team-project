@@ -30,9 +30,9 @@ public final class SetSnapshot {
   }
 
   public StudySet toEntity() {
-    CardsList list = new CardsList();
-    for (Card card : cards) { list.addCard(new Flashcard(card.id, card.question, card.answer)); }
-    return new StudySet(id, name, list);
+    List<Flashcard> list = new ArrayList<>();
+    for (Card card : cards) { list.add(new Flashcard(card.id, card.question, card.answer)); }
+    return new StudySet(id, name, new CardsList(list));
   }
 
   public boolean sameContents(SetSnapshot other) {

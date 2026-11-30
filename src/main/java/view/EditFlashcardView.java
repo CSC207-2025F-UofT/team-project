@@ -24,6 +24,7 @@ public class EditFlashcardView extends JPanel implements PropertyChangeListener 
   private final EditFlashcardViewModel viewModel;
   private final JTextArea questionArea = new JTextArea(4, 40);
   private final JTextArea answerArea = new JTextArea(4, 40);
+  private final DraftHistory history = new DraftHistory(questionArea, answerArea);
   private final JLabel errorLabel = new JLabel(" ");
   private EditFlashcardController controller;
   private DeleteFlashcardController deleteController;
@@ -47,10 +48,26 @@ public class EditFlashcardView extends JPanel implements PropertyChangeListener 
     final JButton save = new JButton("Save");
     final JButton cancel = new JButton("Cancel");
     final JButton delete = new JButton("Delete");
+<<<<<<< HEAD
     final EditorForm form = new EditorForm(this, new JLabel("Edit flashcard"));
     form.field("Question (front)", questionArea);
     form.field("Answer (back)", answerArea);
     form.actions(errorLabel, save, cancel, delete);
+=======
+    final JPanel buttons = new JPanel();
+    buttons.add(save);
+    buttons.add(cancel);
+    buttons.add(delete);
+
+    add(new JLabel("Question (front of the card):"));
+    add(new JScrollPane(questionArea));
+    add(new JLabel("Answer (back of the card):"));
+    add(new JScrollPane(answerArea));
+    history.bindShortcuts(this);
+    add(history);
+    add(errorLabel);
+    add(buttons);
+>>>>>>> main
 
     save.addActionListener(e -> {
       final EditFlashcardState state = viewModel.getState();
@@ -66,7 +83,7 @@ public class EditFlashcardView extends JPanel implements PropertyChangeListener 
     });
     delete.addActionListener(e -> {          // extension 3a: delete after confirming
       final int choice = JOptionPane.showConfirmDialog(this,
-          "Delete this flashcard? This cannot be undone.", "Delete Flashcard",
+          "Delete this flashcard?", "Delete Flashcard",
           JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
       if (choice == JOptionPane.YES_OPTION) {
         deleteController.execute(currentStudySetId.get(), viewModel.getState().getCardIndex());
@@ -100,8 +117,11 @@ public class EditFlashcardView extends JPanel implements PropertyChangeListener 
   @Override
   public void propertyChange(PropertyChangeEvent evt) {
     final EditFlashcardState state = viewModel.getState();
-    questionArea.setText(state.getQuestion());
-    answerArea.setText(state.getAnswer());
+    if (state.getErrorMessage() == null) {
+      questionArea.setText(state.getQuestion());
+      answerArea.setText(state.getAnswer());
+      history.reset();
+    }
     errorLabel.setText(state.getErrorMessage() == null ? " " : state.getErrorMessage());
   }
 }

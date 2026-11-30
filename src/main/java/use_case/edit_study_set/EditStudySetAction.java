@@ -7,5 +7,6 @@ public enum EditStudySetAction {
   DELETE,
   RENAME,
   MOVE_UP,
+  MOVE_BY,
   MOVE_DOWN
 }

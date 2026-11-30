@@ -17,7 +17,7 @@ public final class LoginPresenter implements LoginOutputBoundary {
   @Override public void loggedIn(LoginOutputData output) {
     ui.execute(() -> {
       model.setUser(new User(output.userId, output.email));
-      model.message("Logged in. Local working copies are ready.");
+      model.message("Logged in. Preparing your study sets and flashcards...");
     });
   }
   @Override public void signupSubmitted(String message) { ui.execute(() -> model.message(message)); }

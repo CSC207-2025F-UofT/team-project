@@ -8,6 +8,7 @@ public class EditStudySetInputData {
   private final String studySetId;
   private final EditStudySetAction action;
   private final String newName;
+  private final int delta;
 
   /**
    * Creates input data.
@@ -19,6 +20,18 @@ public class EditStudySetInputData {
    */
   public EditStudySetInputData(String userId, String studySetId,
                                EditStudySetAction action, String newName) {
+    this(userId, studySetId, action, newName, 0);
+  }
+
+  public EditStudySetInputData(String userId, String studySetId, int delta) {
+    this(userId, studySetId, EditStudySetAction.MOVE_BY, null, delta);
+  }
+
+  public int getDelta() { return delta; }
+
+  private EditStudySetInputData(String userId, String studySetId, EditStudySetAction action,
+                               String newName, int delta) {
+    this.delta = delta;
     this.userId = userId;
     this.studySetId = studySetId;
     this.action = action;

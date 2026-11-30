@@ -1,5 +1,6 @@
 package app;
 
+import data_access.InMemoryPracticeSessionDataAccessObject;
 import data_access.InMemoryStudySetDataAccessObject;
 import data_access.SupabaseConfig;
 import data_access.SupabaseGateway;
@@ -11,6 +12,7 @@ import view.SessionPanel;
 import view.CloudPanel;
 import interface_adapter.cloud.CloudController;
 import interface_adapter.cloud.CloudPresenter;
+import use_case.save_study_set.SaveAllStudySetsInteractor;
 import use_case.save_study_set.SaveStudySetInteractor;
 import use_case.load_study_sets.LoadStudySetsInteractor;
 import entity.Flashcard;
@@ -61,11 +63,16 @@ import use_case.edit_flashcard.EditFlashcardInteractor;
 import use_case.practice_study_set.PracticeStudySetInteractor;
 import use_case.reorder_flashcards.ReorderFlashcardsInteractor;
 import use_case.upload_notes.UploadNotesInteractor;
+import interface_adapter.card_history.CardHistoryPresenter;
+import use_case.card_history.CardHistory;
+import use_case.card_history.CardHistoryInteractor;
+import view.CardHistoryButtons;
 import view.AddFlashcardView;
 import view.CreateStudySetView;
 import view.EditFlashcardView;
 import view.EditStudySetView;
 import view.PracticeStudySetView;
+import view.PracticeSummaryView;
 import view.ReviewStudySetsView;
 import view.StudySetView;
 import view.UploadNotesPanel;
@@ -97,10 +104,13 @@ public class AppBuilder {
   private CloudController cloudController;
   private final List<Runnable> deferredGenerated = new ArrayList<>();
   private ExecutorService loginWorker;
+  private CardHistory cardHistory;
+  private CardHistoryButtons setHistoryButtons;
   private ViewFlashcardsView viewFlashcardsView;
   private UploadNotesPanel uploadNotesPanel;
   private UploadNotesInteractor uploadNotes;
   private JTabbedPane pages;
+  private boolean focusHomeAfterLogin;
   private JFrame applicationFrame;
   private long sessionGeneration;
   private CreateStudySetInteractor createStudySet;
@@ -124,6 +134,8 @@ public class AppBuilder {
   private final PracticeStudySetViewModel practiceStudySetViewModel =
           new PracticeStudySetViewModel();
   private ReviewStudySetsView reviewStudySetsView;
+  private PracticeStudySetView practiceStudySetView;
+  private PracticeSummaryView practiceSummaryView;
 
   /**
    * Creates an empty builder.
@@ -133,8 +145,18 @@ public class AppBuilder {
       if (pages != null) {
         setTreeEnabled(pages, loginModel.getUser() != null && !loginModel.isBusy());
       }
+      focusHomeWhenReady();
       drainGeneratedResults();
     });
+  }
+
+  private void focusHomeWhenReady() {
+    if (focusHomeAfterLogin && !loginModel.isBusy()) {
+      focusHomeAfterLogin = false;
+      if (loginModel.getUser() != null && createStudySetView.isShowing()) {
+        createStudySetView.requestFocusInWindow();
+      }
+    }
   }
 
   /**
@@ -168,8 +190,32 @@ public class AppBuilder {
             createStudySetViewModel,
             this::currentUserId,
             this::openStudySet);
+    createStudySetView.bindHomeHistory(() -> studySetDao.homeHistories(currentUserId()),
+            this::refreshCollectionAfterHistory);
     cardPanel.add(createStudySetView, CreateStudySetView.VIEW_NAME);
     return this;
+  }
+
+  private void refreshCollectionAfterHistory() {
+    List<CreateStudySetState.Item> items = new ArrayList<>();
+    for (entity.StudySet set : studySetDao.getStudySets(currentUserId())) {
+      items.add(new CreateStudySetState.Item(set.getId(), set.getName(), set.getCardsList().size()));
+    }
+    CreateStudySetState state = createStudySetViewModel.getState();
+    state.setStudySets(items);
+    state.setErrorMessage(null);
+    state.setCreatedStudySetId(null);
+    createStudySetViewModel.firePropertyChanged();
+    String openId = studySetViewModel.getState().getStudySetId();
+    for (CreateStudySetState.Item item : items) {
+      if (item.getId().equals(openId)) {
+        studySetViewModel.getState().open(openId, item.getName(), item.getCardCount());
+        studySetViewModel.firePropertyChanged();
+        return;
+      }
+    }
+    studySetViewModel.getState().open("", "", 0);
+    studySetViewModel.firePropertyChanged();
   }
 
   /**
@@ -184,6 +230,13 @@ public class AppBuilder {
             studySetViewModel,
             this::openAddFlashcardForm,
             () -> viewManagerModel.setActiveView(CreateStudySetView.VIEW_NAME));
+    CardHistoryPresenter presenter = new CardHistoryPresenter(studySetViewModel, createStudySetViewModel);
+    cardHistory = new CardHistoryInteractor(studySetDao::getStudySetById, presenter::restored);
+    setHistoryButtons = new CardHistoryButtons(cardHistory,
+            () -> studySetViewModel.getState().getStudySetId(), () -> { });
+    setHistoryButtons.bindShortcuts(studySetView);
+    studySetView.add(setHistoryButtons);
+    studySetViewModel.addPropertyChangeListener(event -> setHistoryButtons.refresh());
     cardPanel.add(studySetView, StudySetView.VIEW_NAME);
     return this;
   }
@@ -339,12 +392,17 @@ public class AppBuilder {
     final ViewFlashcardsInteractor interactor = new ViewFlashcardsInteractor(studySetDao, presenter);
     final ViewFlashcardsController controller = new ViewFlashcardsController(interactor);
     studySetView.setViewFlashcardsController(controller);
+    viewFlashcardsView.setHistoryButtons(new CardHistoryButtons(cardHistory,
+            () -> studySetViewModel.getState().getStudySetId(),
+            () -> controller.execute(studySetViewModel.getState().getStudySetId())));
+    viewFlashcardsViewModel.addPropertyChangeListener(event -> setHistoryButtons.refresh());
     return this;
   }
 
   /**
-   * Creates the two views in the Review tab: the list of study sets to review, and
-   * the practice view that flips through one study set's flashcards. Requires
+   * Creates the three views in the Review tab: the list of study sets to review, the
+   * practice view that goes through one study set's flashcards, and the summary
+   * shown at the end of a session. Requires
    * {@link #addCreateStudySetView()} to have been called, since the list shows the
    * same study sets as the Study sets tab.
    *
@@ -352,28 +410,15 @@ public class AppBuilder {
    */
   public AppBuilder addReviewViews() {
     reviewStudySetsView =
-            new ReviewStudySetsView(createStudySetViewModel, practiceStudySetViewModel);
-    final PracticeStudySetView practiceStudySetView = new PracticeStudySetView(
-            practiceStudySetViewModel,
+            new ReviewStudySetsView(createStudySetViewModel, practiceStudySetViewModel,
+                    this::currentUserId);
+    practiceStudySetView = new PracticeStudySetView(practiceStudySetViewModel);
+    practiceSummaryView = new PracticeSummaryView(practiceStudySetViewModel,
             () -> reviewViewManagerModel.setActiveView(ReviewStudySetsView.VIEW_NAME));
     reviewCardPanel.add(reviewStudySetsView, ReviewStudySetsView.VIEW_NAME);
     reviewCardPanel.add(practiceStudySetView, PracticeStudySetView.VIEW_NAME);
+    reviewCardPanel.add(practiceSummaryView, PracticeSummaryView.VIEW_NAME);
     reviewViewManagerModel.setActiveView(ReviewStudySetsView.VIEW_NAME);
-    return this;
-  }
-
-  /**
-   * Creates the Practice Study Set interactor, presenter and controller, and gives the
-   * controller to the review list. Requires {@link #addReviewViews()} to have been called.
-   *
-   * @return this builder, for chaining
-   */
-  public AppBuilder addPracticeStudySetUseCase() {
-    final PracticeStudySetPresenter presenter =
-            new PracticeStudySetPresenter(practiceStudySetViewModel, reviewViewManagerModel);
-    final PracticeStudySetInteractor interactor =
-            new PracticeStudySetInteractor(studySetDao, presenter);
-    reviewStudySetsView.setController(new PracticeStudySetController(interactor));
     return this;
   }
 
@@ -408,19 +453,37 @@ public class AppBuilder {
       Thread thread = new Thread(task, "authentication-worker"); thread.setDaemon(true); return thread;
     });
     final CloudPresenter cloudPresenter = new CloudPresenter(loginModel, createStudySetViewModel,
-        studySetViewModel, viewManagerModel, SwingUtilities::invokeLater);
+        studySetViewModel, viewManagerModel, SwingUtilities::invokeLater, this::resetAfterRefresh);
+    addPracticeStudySetUseCase();
     cloudController = new CloudController(new SaveStudySetInteractor(studySetDao, gateway, cloudPresenter),
+        new SaveAllStudySetsInteractor(studySetDao, gateway, cloudPresenter),
         new LoadStudySetsInteractor(studySetDao, gateway, cloudPresenter), loginModel,
         loginWorker, SwingUtilities::invokeLater);
     loginController = new LoginController(new LoginInteractor(gateway, presenter), gateway,
-        loginModel, loginWorker, SwingUtilities::invokeLater, studySetDao::clear, cloudController::refresh);
+        loginModel, loginWorker, SwingUtilities::invokeLater, studySetDao::clear, () -> {
+          cloudController.list();
+          focusHomeAfterLogin = true;
+          focusHomeWhenReady();
+        });
     JTabbedPane pages = buildPages(new UploadNotesInteractor(new PdfBoxTextReader()));
+<<<<<<< HEAD
     JPanel cloudActions = new CloudPanel(loginModel, cloudController,
         () -> studySetViewModel.getState().getStudySetId(), this::displayedStudySetId,
         () -> JOptionPane.showConfirmDialog(frame,
             "Replace this study set's unsaved local changes with its saved version?",
             "Refresh study set", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION);
     JPanel root = new SessionPanel(loginModel, loginController, pages, cloudActions, () -> logout(frame));
+=======
+    JPanel root = new JPanel(new BorderLayout());
+    JPanel account = new JPanel(new BorderLayout());
+    account.add(new LoginPanel(loginModel, loginController, () -> logout(frame)), BorderLayout.NORTH);
+    account.add(new CloudPanel(loginModel, cloudController,
+        () -> JOptionPane.showConfirmDialog(frame,
+            "Discard all unsaved changes and reload from your account?", "Refresh study sets",
+            JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION), BorderLayout.SOUTH);
+    root.add(account, BorderLayout.NORTH);
+    root.add(pages, BorderLayout.CENTER);
+>>>>>>> main
     setTreeEnabled(pages, false);
     frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
     frame.addWindowListener(new WindowAdapter() {
@@ -444,10 +507,20 @@ public class AppBuilder {
     return frame;
   }
 
-  private String displayedStudySetId() {
-    if (pages == null || pages.getSelectedComponent() != cardPanel
-        || !StudySetView.VIEW_NAME.equals(viewManagerModel.getActiveView())) { return null; }
-    return studySetViewModel.getState().getStudySetId();
+  /**
+   * Creates the Practice Study Set interactor, presenter and controller, and gives the
+   * controller to the three Review tab views. Review uses the shared local workspace.
+   * Requires {@link #addReviewViews()} to have been called.
+   */
+  private void addPracticeStudySetUseCase() {
+    final PracticeStudySetPresenter presenter =
+            new PracticeStudySetPresenter(practiceStudySetViewModel, reviewViewManagerModel);
+    final PracticeStudySetInteractor interactor = new PracticeStudySetInteractor(
+            studySetDao, new InMemoryPracticeSessionDataAccessObject(), presenter);
+    final PracticeStudySetController controller = new PracticeStudySetController(interactor);
+    reviewStudySetsView.setController(controller);
+    practiceStudySetView.setController(controller);
+    practiceSummaryView.setController(controller);
   }
 
   private boolean confirmDiscard(Component parent, String action) {
@@ -472,7 +545,12 @@ public class AppBuilder {
     }
   }
 
-  /** Clears both visible fields and cached account data after a confirmed logout/close. */
+  private void resetAfterRefresh() {
+    clearSessionViews();
+    pages.setSelectedComponent(cardPanel);
+  }
+
+  /** Clears visible work and rejects old asynchronous results after logout or successful refresh. */
   private void clearSessionViews() {
     sessionGeneration++;
     deferredGenerated.clear();
@@ -481,6 +559,7 @@ public class AppBuilder {
     }
     if (editStudySetViewModel != null) {
       editStudySetViewModel.getState().select("", "");
+      editStudySetViewModel.firePropertyChanged();
     }
     replaceUploadPanel();
     createStudySetViewModel.getState().setStudySets(java.util.List.of());
@@ -506,6 +585,7 @@ public class AppBuilder {
 
   private static void setTreeEnabled(Component component, boolean enabled) {
     component.setEnabled(enabled);
+    if (component instanceof view.HistoryControls) { return; }
     if (component instanceof Container) {
       for (Component child : ((Container) component).getComponents()) { setTreeEnabled(child, enabled); }
     }
@@ -577,7 +657,8 @@ public class AppBuilder {
         editStudySetViewModel,
         this::currentUserId,
         name -> JOptionPane.showConfirmDialog(cardPanel,
-            "Delete \"" + name + "\"? This cannot be undone.",
+            "Remove \"" + name + "\"? Save All applies the deletion if this set is already saved."
+                + "\nRefresh discards all unsaved changes and reloads what is saved in your account.",
             "Delete study set", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION,
         () -> viewManagerModel.setActiveView(CreateStudySetView.VIEW_NAME),
         () -> viewManagerModel.setActiveView(CreateStudySetView.VIEW_NAME));
@@ -600,15 +681,8 @@ public class AppBuilder {
         new EditStudySetInteractor(studySetDao, presenter);
     final EditStudySetController controller = new EditStudySetController(interactor);
     editStudySetView.setController(controller);
-    createStudySetView.setMoveHandler((item, delta) -> {
-      for (int step = 0; step < Math.abs(delta); step++) {
-        if (delta < 0) {
-          controller.moveUp(currentUserId(), item.getId());
-        } else {
-          controller.moveDown(currentUserId(), item.getId());
-        }
-      }
-    });
+    createStudySetView.setMoveHandler((item, delta) ->
+        controller.moveBy(currentUserId(), item.getId(), delta));
     return this;
   }
 

@@ -5,7 +5,7 @@ import entity.User;
 import use_case.cloud.*;
 import use_case.login.LoginDataAccessInterface;
 import use_case.load_study_sets.LoadStudySetsDataAccessInterface;
-import use_case.save_study_set.SaveStudySetDataAccessInterface;
+import use_case.save_study_set.SaveAllStudySetsDataAccessInterface;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -15,11 +15,16 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /** Java 11 HTTP adapter. Public API key identifies the app; the access JWT identifies the user. */
 public final class SupabaseGateway implements LoginDataAccessInterface,
-    LoadStudySetsDataAccessInterface, SaveStudySetDataAccessInterface {
+    LoadStudySetsDataAccessInterface, SaveAllStudySetsDataAccessInterface {
   private static final String SESSION_EXPIRED_MESSAGE =
       "Your session expired. Log in again with the same account, then retry. Your local changes were kept.";
 
@@ -56,38 +61,89 @@ public final class SupabaseGateway implements LoginDataAccessInterface,
   }
   @Override public synchronized void forgetSession() { session = null; }
 
-  @Override public synchronized List<SetSummary> list(String userId) throws CloudException {
+  @Override public synchronized List<SetSnapshot> loadWorkspace(String userId) throws CloudException {
+    requireUser(userId);
     try {
-      List<SetSummary> result = new ArrayList<>();
+      String owner = UUID.fromString(userId).toString();
+      Map<String, SetSnapshot> before = readSets(owner);
+      Map<String, List<SetSnapshot.Card>> cards = new LinkedHashMap<>();
+      for (String id : before.keySet()) { cards.put(id, new ArrayList<>()); }
+      Set<String> cardIds = new HashSet<>();
       int offset = 0;
       while (true) {
-        JsonArray rows = authorized(userId, "GET", "/rest/v1/uc5_study_sets?select=id,name"
-            + "&order=id&limit=500&offset=" + offset, null).getAsJsonArray();
+        // A flat account-scoped read avoids both N+1 requests and nested-card row limits.
+        JsonArray rows = authorized(owner, "GET", "/rest/v1/uc5_flashcards"
+            + "?select=id,study_set_id,question,answer,position,uc5_study_sets!inner(user_id)"
+            + "&uc5_study_sets.user_id=eq." + owner
+            + "&order=study_set_id,position,id&limit=500&offset=" + offset, null).getAsJsonArray();
+        if (rows.size() == 0) { break; }
         for (JsonElement row : rows) {
-          JsonObject set = row.getAsJsonObject();
-          result.add(new SetSummary(uuid(set, "id"), string(set, "name")));
+          JsonObject card = row.getAsJsonObject();
+          String id = uuid(card, "id");
+          String setId = uuid(card, "study_set_id");
+          if (!cards.containsKey(setId) || !cardIds.add(id)
+              || !owner.equals(uuid(card.getAsJsonObject("uc5_study_sets"), "user_id"))) {
+            throw new IllegalArgumentException();
+          }
+          cards.get(setId).add(new SetSnapshot.Card(id, requiredText(card, "question"),
+              requiredText(card, "answer"), Math.toIntExact(integer(card, "position"))));
         }
-        if (rows.size() < 500) { break; }
-        offset += rows.size();
+        // Continue until empty, even if the server caps pages below our requested limit.
+        offset = Math.addExact(offset, rows.size());
       }
-      return List.copyOf(result);
+      Map<String, SetSnapshot> after = readSets(owner);
+      if (!before.keySet().equals(after.keySet())) { throw workspaceChanged(); }
+      List<SetSnapshot> result = new ArrayList<>();
+      for (SetSnapshot set : before.values()) {
+        SetSnapshot checked = after.get(set.id);
+        // Existing Save transactions increase revision for every card or name change.
+        // Rechecking all metadata detects changes during the paginated download.
+        if (set.revision != checked.revision || !set.name.equals(checked.name)) {
+          throw workspaceChanged();
+        }
+        List<SetSnapshot.Card> ordered = cards.get(set.id);
+        ordered.sort(Comparator.comparingInt(card -> card.position));
+        result.add(new SetSnapshot(set.id, set.name, set.revision, ordered));
+      }
+      return WorkspaceSnapshots.validate(result);
     } catch (RuntimeException exception) { throw malformed(); }
   }
-  @Override public synchronized SetSnapshot load(String userId, String setId) throws CloudException {
-    JsonObject body = new JsonObject(); body.addProperty("p_set_id", setId);
-    JsonElement element = authorized(userId, "POST", "/rest/v1/rpc/uc5_load_set", body);
-    if (element.isJsonNull()) { throw new CloudException("This study set is unavailable. Your local drafts were kept."); }
-    try {
-      JsonObject set = element.getAsJsonObject();
-      List<SetSnapshot.Card> cards = new ArrayList<>();
-      for (JsonElement row : set.getAsJsonArray("cards")) {
-        JsonObject card = row.getAsJsonObject();
-        cards.add(new SetSnapshot.Card(uuid(card, "id"), string(card, "question"),
-            string(card, "answer"), card.get("position").getAsInt()));
+
+  private Map<String, SetSnapshot> readSets(String owner) throws CloudException {
+    Map<String, SetSnapshot> result = new LinkedHashMap<>();
+    int offset = 0;
+    while (true) {
+      JsonArray rows = authorized(owner, "GET", "/rest/v1/uc5_study_sets?select=id,user_id,name,revision"
+          + "&user_id=eq." + owner + "&order=id&limit=500&offset=" + offset, null).getAsJsonArray();
+      if (rows.size() == 0) { break; }
+      for (JsonElement row : rows) {
+        JsonObject set = row.getAsJsonObject();
+        String id = uuid(set, "id");
+        long revision = integer(set, "revision");
+        if (!owner.equals(uuid(set, "user_id")) || revision <= 0 || result.containsKey(id)) {
+          throw new IllegalArgumentException();
+        }
+        result.put(id, new SetSnapshot(id, requiredText(set, "name"), revision, List.of()));
       }
-      if (!setId.equals(uuid(set, "id"))) { throw new IllegalArgumentException(); }
-      return new SetSnapshot(setId, string(set, "name"), set.get("revision").getAsLong(), cards);
-    } catch (RuntimeException exception) { throw malformed(); }
+      offset = Math.addExact(offset, rows.size());
+    }
+    return result;
+  }
+  private static CloudException workspaceChanged() {
+    return new CloudException("Your saved study sets changed during loading. Local changes were kept; use Refresh to retry.");
+  }
+  private static String requiredText(JsonObject json, String field) {
+    JsonElement value = json.get(field);
+    if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()
+        || value.getAsString().isBlank()) { throw new IllegalArgumentException(); }
+    return value.getAsString();
+  }
+  private static long integer(JsonObject json, String field) {
+    JsonElement value = json.get(field);
+    if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
+      throw new IllegalArgumentException();
+    }
+    return value.getAsBigDecimal().longValueExact();
   }
   @Override public synchronized long save(SaveRequest request) throws CloudException {
     JsonObject body = new JsonObject();
@@ -103,6 +159,17 @@ public final class SupabaseGateway implements LoginDataAccessInterface,
       if (revision != request.expectedRevision + 1) { throw new IllegalArgumentException(); }
       return revision;
     } catch (RuntimeException exception) { throw malformed(); }
+  }
+  @Override public synchronized void delete(String userId, String setId) throws CloudException {
+    String id;
+    try {
+      id = UUID.fromString(setId).toString();
+      if (!id.equalsIgnoreCase(setId)) { throw new IllegalArgumentException(); }
+    } catch (RuntimeException exception) {
+      throw new CloudException("The study set ID is invalid. Its deletion was kept for review.");
+    }
+    // PostgREST DELETE is idempotent for an already absent row. RLS verifies ownership.
+    authorized(userId, "DELETE", "/rest/v1/uc5_study_sets?id=eq." + id, null);
   }
 
   private JsonElement authorized(String userId, String method, String path, JsonObject body)
@@ -180,7 +247,12 @@ public final class SupabaseGateway implements LoginDataAccessInterface,
     catch (RuntimeException exception) { return false; }
   }
   private static String string(JsonObject json, String field) { return json.get(field).getAsString(); }
-  private static String uuid(JsonObject json, String field) { return UUID.fromString(string(json, field)).toString(); }
+  private static String uuid(JsonObject json, String field) {
+    String value = requiredText(json, field);
+    String canonical = UUID.fromString(value).toString();
+    if (!canonical.equalsIgnoreCase(value)) { throw new IllegalArgumentException(); }
+    return canonical;
+  }
   private static CloudException malformed() { return new CloudException("The cloud returned an unexpected response. Local changes were kept; check setup before retrying."); }
   private static final class Session {
     final User user;

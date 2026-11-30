@@ -49,6 +49,14 @@ public class StudySetView extends JPanel implements PropertyChangeListener {
     messageLabel.setForeground(StudyStyle.TEAL);
     final JButton addFlashcard = new JButton("Add Flashcard");
     addFlashcard.addActionListener(e -> onAddFlashcard.run());
+    // CardLayout can leave focus in the outgoing editor or transfer it to the login bar.
+    addHierarchyListener(event -> {
+      if ((event.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
+        javax.swing.SwingUtilities.invokeLater(() -> {
+          if (isShowing() && addFlashcard.isEnabled()) { addFlashcard.requestFocusInWindow(); }
+        });
+      }
+    });
 
     final JButton viewFlashcards = new JButton("View Flashcards");
     viewFlashcards.addActionListener(

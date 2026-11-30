@@ -36,11 +36,22 @@ public class Main {
         .addEditFlashcardUseCase()
         .addDeleteFlashcardUseCase()
         .addEditStudySetUseCase()
-        .addPracticeStudySetUseCase()
         .addReorderFlashcardsUseCase()
         .build();
 
     application.setLocationRelativeTo(null);
     application.setVisible(true);
   }
+<<<<<<< HEAD
+=======
+
+  private static void setSystemLookAndFeel() {
+    try {
+      UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+    }
+    catch (ReflectiveOperationException | UnsupportedLookAndFeelException exception) {
+      // The default Swing look and feel remains available.
+    }
+  }
+>>>>>>> main
 }
