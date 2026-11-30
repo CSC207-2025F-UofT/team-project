@@ -13,4 +13,5 @@ public class WelcomeOutputData {
     public String getUsername() {
         return username;
     }
+
 }

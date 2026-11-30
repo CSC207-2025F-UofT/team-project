@@ -10,7 +10,7 @@ public class WelcomeInputData {
         this.username = username;
     }
 
-    String getUsername() {
+    String  getUsername() {
         return username;
     }
 }
