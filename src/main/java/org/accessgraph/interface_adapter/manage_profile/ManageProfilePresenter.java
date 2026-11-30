@@ -22,6 +22,7 @@ public final class ManageProfilePresenter implements ManageProfileOutputBoundary
     @Override
     public void prepareSavedView(ManageProfileOutputData data) {
         show(data, "Profile saved. New searches use it.", false);
+        viewModel.fireSaved();
     }
 
     @Override

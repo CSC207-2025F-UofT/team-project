@@ -21,7 +21,15 @@ public final class ManageProfileViewModel {
         support.firePropertyChange(STATE_PROPERTY, null, state);
     }
 
+    public void addSavedListener(Runnable listener) {
+        support.addPropertyChangeListener("saved", event -> listener.run());
+    }
+
+    void fireSaved() {
+        support.firePropertyChange("saved", null, state);
+    }
+
     public void addPropertyChangeListener(PropertyChangeListener listener) {
-        support.addPropertyChangeListener(listener);
+        support.addPropertyChangeListener(STATE_PROPERTY, listener);
     }
 }

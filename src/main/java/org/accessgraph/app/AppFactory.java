@@ -168,8 +168,9 @@ public final class AppFactory {
 
             ManageProfileViewModel profileViewModel = new ManageProfileViewModel();
             ManageProfileController profileController = new ManageProfileController(
-                    new ManageProfileInteractor(profileAccess, new ManageProfilePresenter(profileViewModel)),
-                    journeys);
+                    new ManageProfileInteractor(profileAccess, new ManageProfilePresenter(profileViewModel)));
+            profileViewModel.addSavedListener(journeys::searchAgain);
+            profileViewModel.addSavedListener(savedController::refreshLoadedTrip);
             tabs.addProfileTab(new ProfilePanel(profileController, profileViewModel,
                     AccessibilityProfile.MAX_TRANSFERS), profileViewModel);
             // Restore the saved profile before the first search. If there is none, the Profile tab opens.

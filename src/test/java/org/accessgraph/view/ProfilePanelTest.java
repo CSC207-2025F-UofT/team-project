@@ -86,7 +86,8 @@ class ProfilePanelTest {
 
         ManageProfileViewModel viewModel = new ManageProfileViewModel();
         controller = new ManageProfileController(
-                new ManageProfileInteractor(access, new ManageProfilePresenter(viewModel)), journeys);
+                new ManageProfileInteractor(access, new ManageProfilePresenter(viewModel)));
+        viewModel.addSavedListener(journeys::searchAgain);
         panel = new ProfilePanel(controller, viewModel, AccessibilityProfile.MAX_TRANSFERS);
         tabs = new JourneyTabs(new JLabel("planner"), new JLabel("disruptions"), new RerouteViewModel());
         tabs.addProfileTab(panel, viewModel);
