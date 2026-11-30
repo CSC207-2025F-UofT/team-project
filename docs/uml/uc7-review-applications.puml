@@ -1,0 +1,115 @@
+@startuml uc7-review-applications
+title UC7 Review Applications: Clean Architecture classes
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 50
+hide empty members
+
+package "Interface Adapters" as IA #DDEBFF {
+  class ReviewApplicationsController {
+    + execute(petId, status) : void
+    + viewApplication(applicationId) : void
+    + switchToUpdateApplicationView() : void
+  }
+  class ReviewApplicationsPresenter
+  class ReviewApplicationsViewModel {
+    + getState() : ReviewApplicationsState
+    + notifyStateChanged() : void
+  }
+  class ReviewApplicationsState {
+    rows: ids, petNames, adopterNames,
+    submittedDates, statuses
+    selected application's details
+    message
+  }
+  class UpdateApplicationViewModel
+  class ViewManagerModel
+}
+
+package "Application Business Rules" as ABR #FDE2E2 {
+  interface ReviewApplicationsInputBoundary {
+    + execute(inputData) : void
+    + viewApplication(applicationId) : void
+    + switchToUpdateApplicationView() : void
+  }
+  class ReviewApplicationsInputData {
+    status : ApplicationStatus
+    petId : String
+  }
+  class ReviewApplicationsInteractor
+  interface ReviewApplicationsOutputBoundary {
+    + prepareSuccessView(outputData) : void
+    + prepareFailView(errorMessage) : void
+    + prepareDetailView(detailsData) : void
+    + prepareDetailFailView(errorMessage) : void
+    + switchToUpdateApplicationView() : void
+  }
+  class ReviewApplicationsOutputData {
+    applicationIds, petNames, adopterNames,
+    submittedDates, statuses
+  }
+  class ApplicationDetailsOutputData {
+    applicationId, petName, adopterName,
+    submittedAt, status, answers, notes
+  }
+  interface ReviewApplicationsDataAccessInterface {
+    + getAllApplications() : List<Application>
+    + getApplicationById(id) : Application
+  }
+  interface ReviewApplicationsPetDataAccessInterface {
+    + getPetName(petId) : String
+  }
+  interface ReviewApplicationsUserDataAccessInterface {
+    + getUserName(userId) : String
+  }
+}
+
+package "Enterprise Business Rules" as EBR #FFF4D6 {
+  class Application
+  enum ApplicationStatus
+}
+
+package "Frameworks & Drivers: View" as FDV #E2F4E2 {
+  class ReviewApplicationsView {
+    + refresh() : void
+    + stateChanged() : void
+  }
+}
+
+package "Frameworks & Drivers: Data Access" as FDD #E2F4E2 {
+  class FileApplicationDataAccessObject
+  class FilePetDataAccessObject
+  class FileUserDataAccessObject
+}
+
+ReviewApplicationsView --> ReviewApplicationsController : calls
+ReviewApplicationsView ..> ReviewApplicationsViewModel : listens
+
+ReviewApplicationsController --> ReviewApplicationsInputBoundary
+ReviewApplicationsController ..> ReviewApplicationsInputData : creates
+ReviewApplicationsPresenter -|> ReviewApplicationsOutputBoundary
+ReviewApplicationsPresenter --> ReviewApplicationsViewModel : updates
+ReviewApplicationsPresenter --> UpdateApplicationViewModel : fills in the\nchosen application
+ReviewApplicationsPresenter --> ViewManagerModel : switches view
+ReviewApplicationsViewModel --> ReviewApplicationsState
+
+ReviewApplicationsInteractor -|> ReviewApplicationsInputBoundary
+ReviewApplicationsInteractor --> ReviewApplicationsOutputBoundary
+ReviewApplicationsInteractor ..> ReviewApplicationsOutputData : creates
+ReviewApplicationsInteractor ..> ApplicationDetailsOutputData : creates
+ReviewApplicationsInteractor --> ReviewApplicationsDataAccessInterface
+ReviewApplicationsInteractor --> ReviewApplicationsPetDataAccessInterface
+ReviewApplicationsInteractor --> ReviewApplicationsUserDataAccessInterface
+ReviewApplicationsInteractor ..> Application
+Application --> ApplicationStatus
+
+FileApplicationDataAccessObject -up-|> ReviewApplicationsDataAccessInterface
+FilePetDataAccessObject -up-|> ReviewApplicationsPetDataAccessInterface
+FileUserDataAccessObject -up-|> ReviewApplicationsUserDataAccessInterface
+
+ReviewApplicationsController -[#red,dashed]-> ApplicationStatus : turns the status\ntext into the enum
+
+@enduml

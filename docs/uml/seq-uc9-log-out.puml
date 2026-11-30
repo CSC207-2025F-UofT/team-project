@@ -1,0 +1,32 @@
+@startuml seq-uc9-log-out
+title UC9 Log Out: sequence
+
+skinparam sequenceMessageAlign left
+autonumber
+
+actor User
+participant "Sign out button" as View
+participant "LogoutController" as Controller
+participant "LogoutInteractor\n<<LogoutInputBoundary>>" as Interactor
+participant "FileUserDataAccessObject\n<<LogoutUserDataAccessInterface>>" as DAO
+participant "LogoutPresenter\n<<LogoutOutputBoundary>>" as Presenter
+participant "View models" as VMs
+participant "ViewManagerModel" as VMM
+
+User -> View : Sign out
+View -> Controller : execute()
+Controller -> Interactor : execute()
+Interactor -> DAO : getCurrentUserId()
+DAO --> Interactor : user id (or null)
+Interactor -> DAO : setCurrentUserId(null)
+Interactor -> Presenter : prepareSuccessView(new LogoutOutputData(wasLoggedIn))
+Presenter -> VMs : clear login, application form\nand My Applications, notifyStateChanged()
+Presenter -> VMM : setActiveView(gallery)
+VMM --> User : gallery, signed out
+
+note over Interactor
+  Nobody was signed in: the same steps run,
+  so the app still ends on the gallery.
+end note
+
+@enduml
