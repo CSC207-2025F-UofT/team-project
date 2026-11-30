@@ -88,4 +88,8 @@ public class AttentionTestResultsView extends JPanel implements ActionListener, 
         missedTargetLabel.setText("Missed: " + state.getMissedTargets());
 
     }
+
+    public void setAttentionTestController(AttentionTestController attentionTestController) {
+        this.attentionTestController = attentionTestController;
+    }
 }

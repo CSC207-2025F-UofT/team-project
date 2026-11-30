@@ -17,7 +17,7 @@ import java.awt.event.ActionListener;
 public class MemoryTestResultsView  extends JPanel implements ActionListener, MemoryTestViewModelListener {
 
     private final MemoryTestViewModel memoryTestViewModel;
-    private MemoryTestController memoryTestController;
+    private MemoryTestController memoryTestController = null;
 
     private final JButton home;
     private final JLabel scoreLabel;
@@ -95,5 +95,9 @@ public class MemoryTestResultsView  extends JPanel implements ActionListener, Me
     @Override
     public void actionPerformed(ActionEvent evt) {
         System.out.println("Click " + evt.getActionCommand());
+    }
+
+    public void setMemoryTestController(MemoryTestController memoryTestController) {
+        this.memoryTestController = memoryTestController;
     }
 }

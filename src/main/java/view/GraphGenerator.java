@@ -1,24 +1,11 @@
 package view;
 
-import com.sun.jdi.Value;
 import interface_adapter.graphs.GraphData;
-
-import javax.swing.*;
-
-import javafx.application.Platform;
 import javafx.embed.swing.JFXPanel;
-import javafx.event.ActionEvent;
 import javafx.scene.Scene;
-import javafx.scene.chart.BarChart;
-import javafx.scene.chart.LineChart;
-import javafx.scene.chart.NumberAxis;
-import javafx.scene.chart.CategoryAxis;
-import javafx.scene.chart.XYChart;
-import jdk.jfr.Category;
+import javafx.scene.chart.*;
 
 import java.util.List;
-
-import static interface_adapter.graphs.GraphData.GraphType.BAR;
 
 public class GraphGenerator {
     JFXPanel panel = new JFXPanel();

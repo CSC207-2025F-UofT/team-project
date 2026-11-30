@@ -16,8 +16,8 @@ public class TestInMemoryUserDataAccessObject implements TestSelectionDataAccess
     private String currentUsername;
 
     public TestInMemoryUserDataAccessObject(RegularUser user) {
-        accounts.put(user, new CognitiveData.CogBuilder(new java.util.Date()).build());
-        currentUsername = user.getUsername();
+//        accounts.put(user, new CognitiveData.CogBuilder(new java.util.Date()).build());
+//        currentUsername = user.getUsername();
     }
 
     private RegularUser get(String username) {
@@ -32,18 +32,18 @@ public class TestInMemoryUserDataAccessObject implements TestSelectionDataAccess
     @Override
     public void saveUserAttemptTest(String username, boolean doneTest, String testType, double score) {
 
-        RegularUser user = get(username);
-        if (user == null) {return;}
-        if (doneTest){ user.doneTest();}
-
-        CognitiveData oldData = accounts.get(user);
-
-        CognitiveData newData = new CognitiveData.CogBuilder(new Date())// need getter for getting mood oldData.getMood()
-                .cogTest(testType, score) // need getter for score
-                .productivityRating(55.5) // need getter for productivity
-                .build();
-
-        accounts.put(user, newData);
+//        RegularUser user = get(username);
+//        if (user == null) {return;}
+//        if (doneTest){ user.doneTest();}
+//
+//        CognitiveData oldData = accounts.get(user);
+//
+//        CognitiveData newData = new CognitiveData.CogBuilder(new Date())// need getter for getting mood oldData.getMood()
+//                .cogTest(testType, score) // need getter for score
+//                .productivityRating(55.5) // need getter for productivity
+//                .build();
+//
+//        accounts.put(user, newData);
     }
 
     @Override

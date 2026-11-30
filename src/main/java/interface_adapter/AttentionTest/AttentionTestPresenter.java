@@ -1,6 +1,8 @@
 package interface_adapter.AttentionTest;
 
 import ViewManager.ViewManagerModel;
+import interface_adapter.Loggedin.LoggedinState;
+import interface_adapter.Loggedin.LoggedinViewModel;
 import use_case.AttentionTest.AttentionTestOutputBoundary;
 import use_case.AttentionTest.AttentionTestOutputData;
 
@@ -12,10 +14,13 @@ public class AttentionTestPresenter implements AttentionTestOutputBoundary {
 
     private final AttentionTestViewModel attentionTestViewModel;
     private final ViewManagerModel viewManagerModel;
+    private final LoggedinViewModel loggedInViewModel;
 
-    public AttentionTestPresenter(AttentionTestViewModel attentionTestViewModel, ViewManagerModel viewManagerModel) {
+    public AttentionTestPresenter(AttentionTestViewModel attentionTestViewModel, ViewManagerModel viewManagerModel,
+                                  LoggedinViewModel loggedInViewModel) {
         this.attentionTestViewModel = attentionTestViewModel;
         this.viewManagerModel = viewManagerModel;
+        this.loggedInViewModel = loggedInViewModel;
     }
 
     @Override
@@ -94,21 +99,20 @@ public class AttentionTestPresenter implements AttentionTestOutputBoundary {
     @Override
     public void prepareChangeToHomeView(String outputData) {
 
-//        // On success, update the testSelectionViewModel's state
-//        final MainMenuTestState mainMenuState = MainMenuTestState.getState();
-//        // send user's username
-//        mainMenuState.setUsername(outputData);
-//
-//        this.mainMenuViewModel.setState(mainMenuTestState);
-//        this.mainMenuViewModel.notifyStateChanged();
-//
-//        // and clear everything from the testSelectionViewModel's state
-//        this.memoryTestViewModel.setState(new MemoryTestState());
-//        this.memoryTestViewModel.notifyStateChanged();
-//
-//        // switch to the AttentionTestViewModel in view
-//        this.viewManagerModel.setState(mainMenuViewModel.VIEW_NAME);
-//        this.viewManagerModel.notifyViewChanged();
+        final LoggedinState mainMenuState = loggedInViewModel.getState();
+        // send user's username
+        mainMenuState.setUsername(outputData);
+
+        this.loggedInViewModel.setState(mainMenuState);
+        this.loggedInViewModel.notifyStateChanged();
+
+        // and clear everything from the testSelectionViewModel's state
+        this.attentionTestViewModel.setState(new AttentionTestState());
+        this.attentionTestViewModel.notifyStateChanged();
+
+        // switch to the AttentionTestViewModel in view
+        this.viewManagerModel.setState(loggedInViewModel.VIEW_NAME);
+        this.viewManagerModel.notifyViewChanged();
 
     }
 

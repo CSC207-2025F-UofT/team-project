@@ -191,7 +191,7 @@ public class AppBuilder {
     public AppBuilder addTestSelectionUseCase()
     {
         final TestSelectionOutputBoundary testSelectionOutputBoundary = new TestSelectionPresenter(viewManagerModel,
-                testSelectionViewModel, memoryTestViewModel, attentionTestViewModel);
+                testSelectionViewModel, memoryTestViewModel, attentionTestViewModel, loggedinViewModel);
 
 
         final TestSelectionInputBoundary testSelectionInteractor = new TestSelectionInteractor(
@@ -217,7 +217,7 @@ public class AppBuilder {
 
     public AppBuilder addMemoryTestUseCase() {
         MemoryTestOutputBoundary memoryTestOutputBoundary =
-                new MemoryTestPresenter(memoryTestViewModel, viewManagerModel);
+                new MemoryTestPresenter(memoryTestViewModel, viewManagerModel, loggedinViewModel);
 
         MemoryTestInputBoundary memoryTestInteractor =
                 new MemoryTestInteractor(
@@ -231,6 +231,7 @@ public class AppBuilder {
 
         memorizationView.setMemoryTestController(memoryTestController);
         answeringView.setMemoryTestController(memoryTestController);
+        memoryTestResultsView.setMemoryTestController(memoryTestController);
         return this;
     }
 
@@ -247,7 +248,7 @@ public class AppBuilder {
 
     public AppBuilder addAttentionTestUseCase() {
         AttentionTestOutputBoundary attentionTestOutputBoundary =
-                new AttentionTestPresenter(attentionTestViewModel, viewManagerModel);
+                new AttentionTestPresenter(attentionTestViewModel, viewManagerModel, loggedinViewModel);
 
         AttentionTestInputBoundary attentionTestInteractor =
                 new AttentionTestInteractor(attentionTestOutputBoundary, userDataAccessObject);
@@ -255,6 +256,7 @@ public class AppBuilder {
         AttentionTestController attentionTestController = new AttentionTestController(attentionTestInteractor);
 
         attentionTestView.setAttentionTestController(attentionTestController);
+        attentionTestResultsView.setAttentionTestController(attentionTestController);
         return this;
     }
     /**
@@ -267,8 +269,12 @@ public class AppBuilder {
         application.add(cardPanel);
 
         // TestSelectionViewModel.VIEW_NAME for testing cognitive tests
-        viewManagerModel.setState(SignupViewModel.VIEW_NAME);
+        viewManagerModel.setState(TestSelectionViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
+
+        application.pack();
+        application.setLocationRelativeTo(null);
+        application.setVisible(true);
 
         return application;
     }
