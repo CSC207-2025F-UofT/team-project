@@ -21,19 +21,28 @@ import interfaceadapter.login.LoginViewModel;
 import interfaceadapter.logout.LogoutController;
 import interfaceadapter.logout.LogoutPresenter;
 import interfaceadapter.navigation.NavigationController;
+import interfaceadapter.search.SearchController;
+import interfaceadapter.search.SearchPresenter;
+import interfaceadapter.search.SearchViewModel;
 import interfaceadapter.signup.SignupController;
 import interfaceadapter.signup.SignupPresenter;
 import interfaceadapter.signup.SignupViewModel;
 import interfaceadapter.tradehistory.TradeHistoryController;
 import interfaceadapter.tradehistory.TradeHistoryPresenter;
 import interfaceadapter.tradehistory.TradeHistoryViewModel;
+import interfaceadapter.viewstock.ViewStockController;
+import interfaceadapter.viewstock.ViewStockPresenter;
+import interfaceadapter.viewstock.ViewStockViewModel;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -43,12 +52,16 @@ import usecase.login.AfterLoginStep;
 import usecase.login.LoginInteractor;
 import usecase.login.LoginUserDataAccessInterface;
 import usecase.logout.LogoutInteractor;
+import usecase.search.SearchInputBoundary;
+import usecase.search.SearchInteractor;
+import usecase.search.SearchOutputBoundary;
 import usecase.shared.PasswordHasher;
 import usecase.shared.StockDataGateway;
 import usecase.signup.SignupInteractor;
 import usecase.signup.SignupUserDataAccessInterface;
 import usecase.tradehistory.TradeHistoryDataAccessInterface;
 import usecase.tradehistory.TradeHistoryInteractor;
+import usecase.viewstock.ViewStockInteractor;
 import view.DashboardView;
 import view.LoginView;
 import view.NavLink;
@@ -56,6 +69,7 @@ import view.PlaceholderView;
 import view.SearchView;
 import view.ShellView;
 import view.SidebarItem;
+import view.StockDetailView;
 import view.TabBar;
 import view.Theme;
 import view.TradeHistoryView;
@@ -130,6 +144,24 @@ public class AppBuilder {
   private final StockDataGateway stockData = new FakeStockDataGateway();
 
   private TradeTicketView tradeTicketView;
+
+  // ---- Stock detail (US-04) ----
+
+  /**
+   * Runs the Stock detail screen's use case calls off the Swing event thread. One daemon thread,
+   * so requests run in order and it never keeps the app open.
+   */
+  private final ExecutorService useCaseExecutor =
+      Executors.newSingleThreadExecutor(
+          task -> {
+            Thread thread = new Thread(task, "use-case");
+            thread.setDaemon(true);
+            return thread;
+          });
+
+  private final ViewStockViewModel viewStockViewModel = new ViewStockViewModel();
+
+  private StockDetailView stockDetailView;
 
   // ---- Trade history (US-08) ----
 
@@ -265,9 +297,7 @@ public class AppBuilder {
   /** Adds the stock search screen. */
   public AppBuilder addSearchView() {
     searchViewModel = new SearchViewModel();
-    // US-04 replaces this with its controller, so Stock detail loads the chosen ticker.
-    searchView =
-        new SearchView(searchViewModel, ticker -> navigation.navigateTo(ViewNames.STOCK_DETAIL));
+    searchView = new SearchView(searchViewModel, this::openStock);
     return addScreen(ViewNames.SEARCH, SidebarItem.SEARCH, searchView);
   }
 
@@ -281,20 +311,66 @@ public class AppBuilder {
 
   // ---- 04 Stock detail (US-04) ----
 
-  /** Adds the stock detail screen. */
+  /**
+   * Adds the stock detail screen. Its Buy button opens the trade ticket with the ticker filled
+   * in; Sell and Limit order do too, until their own tickets give the ticket those modes.
+   */
   public AppBuilder addStockDetailView() {
-    return addScreen(
-        ViewNames.STOCK_DETAIL,
-        SidebarItem.SEARCH,
-        new PlaceholderView(
-            "Stock detail",
-            null,
-            "US-04",
-            "04-stock-detail.svg",
-            navigation,
-            List.of(
-                new NavLink("Buy", ViewNames.TRADE_TICKET, true),
-                new NavLink("Sell", ViewNames.TRADE_TICKET))));
+    // TODO: Consider using thread obj on line 154 if api calls take too long
+    stockDetailView = new StockDetailView(viewStockViewModel, Runnable::run);
+    stockDetailView.setTradeTicketOpener(
+        (ticker, action) -> {
+          if (tradeTicketView != null) {
+            tradeTicketView.setTicker(ticker);
+          }
+          navigation.navigateTo(ViewNames.TRADE_TICKET);
+        });
+    return addScreen(ViewNames.STOCK_DETAIL, SidebarItem.SEARCH, stockDetailView);
+  }
+
+  /**
+   * Connects the stock detail screen to the view-stock use case. Call after {@link
+   * #addStockDetailView()}.
+   *
+   * @return this builder
+   * @throws IllegalStateException if the stock detail screen hasn't been added
+   */
+  public AppBuilder addViewStockUseCase() {
+    if (stockDetailView == null) {
+      throw new IllegalStateException(
+          "Call addStockDetailView() before addViewStockUseCase()");
+    }
+    ViewStockInteractor interactor =
+        new ViewStockInteractor(
+            stockDataGateway(), new ViewStockPresenter(viewStockViewModel), chartClock());
+    stockDetailView.setViewStockController(new ViewStockController(interactor));
+    return this;
+  }
+
+  /**
+   * Loads a stock into the stock detail screen and switches to it, for a clicked search result.
+   *
+   * @param ticker the stock's ticker
+   */
+  private void openStock(String ticker) {
+    if (stockDetailView != null) {
+      stockDetailView.open(ticker);
+    }
+    navigation.navigateTo(ViewNames.STOCK_DETAIL);
+  }
+
+  /**
+   * The clock the chart's ranges count back from. The fake's recorded history stops at {@link
+   * FakeStockDataGateway#LAST_RECORDED_DAY}, so in fake mode "today" is that day, or the 1M, 6M
+   * and 1Y charts would come back partly or entirely empty (see the README).
+   */
+  private Clock chartClock() {
+    if (config.dataMode() == AppConfig.DataMode.FAKE) {
+      return Clock.fixed(
+          FakeStockDataGateway.LAST_RECORDED_DAY.atStartOfDay(ZoneOffset.UTC).toInstant(),
+          ZoneOffset.UTC);
+    }
+    return Clock.systemUTC();
   }
 
   // ---- 05 Trade ticket (US-05, US-06, US-10) ----
@@ -481,7 +557,7 @@ public class AppBuilder {
   private StockDataGateway stockDataGateway() {
     if (stockDataGateway == null) {
       if (config.dataMode() == AppConfig.DataMode.REAL) {
-        stockDataGateway = new InMemoryStockDataGateway();
+        throw new IllegalArgumentException("no real gateway yet");
       }
       else{
         stockDataGateway = new FakeStockDataGateway();

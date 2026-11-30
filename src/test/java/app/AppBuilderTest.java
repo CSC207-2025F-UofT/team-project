@@ -79,7 +79,40 @@ class AppBuilderTest {
       }
     }
 
-    assertEquals(ALL_SCREENS, reached);
+    // The trade ticket opens from a loaded stock's Buy button, which stays off until a stock
+    // loads; searchThenClickResult_opensStockDetail_andBuyOpensTheTicket covers that path.
+    Set<String> expected = new HashSet<>(ALL_SCREENS);
+    expected.remove(ViewNames.TRADE_TICKET);
+    assertEquals(expected, reached);
+  }
+
+  @Test
+  void searchThenClickResult_opensStockDetail_andBuyOpensTheTicket() throws Exception {
+    onSwingThread(() -> navigateTo(ViewNames.SEARCH));
+
+    // Search for AAPL; the fake gateway answers on the spot
+    JTextField query = textFields(card(ViewNames.SEARCH)).get(0);
+    onSwingThread(() -> {
+      query.setText("AAPL");
+      query.postActionEvent();
+    });
+
+    // Clicking the result opens Stock detail, which loads Apple in the background
+    AbstractButton result = all(card(ViewNames.SEARCH), AbstractButton.class).stream()
+        .filter(b -> b.getAccessibleContext().getAccessibleName() != null
+            && b.getAccessibleContext().getAccessibleName().startsWith("AAPL,"))
+        .findFirst()
+        .orElseThrow();
+    onSwingThread(result::doClick);
+    assertEquals(ViewNames.STOCK_DETAIL, builder.getViewManagerModel().getState());
+    waitForLabelStartingWith(card(ViewNames.STOCK_DETAIL), "Apple");
+
+    // Buy opens the trade ticket with the ticker filled in
+    AbstractButton buy = button(card(ViewNames.STOCK_DETAIL), "Buy AAPL");
+    waitUntilEnabled(buy);
+    onSwingThread(buy::doClick);
+    assertEquals(ViewNames.TRADE_TICKET, builder.getViewManagerModel().getState());
+    assertEquals("AAPL", textFields(card(ViewNames.TRADE_TICKET)).get(0).getText());
   }
 
   @Test
@@ -257,6 +290,8 @@ class AppBuilderTest {
         .addTradeHistoryView()
         .addAccountStatementView()
         .addRealizedGainsView()
+        .addSearchUseCase()
+        .addViewStockUseCase()
         .addSignupUseCase()
         .addLoginUseCase()
         .addBuyUseCase()
