@@ -1,6 +1,5 @@
 package interface_adapter.open_document;
 
-import entity.User;
 import use_case.open_document.OpeningInputBoundary;
 import use_case.open_document.OpeningInputData;
 
@@ -24,5 +23,9 @@ public class OpeningController {
         final OpeningInputData openingInputData = new OpeningInputData(name, accessorName);
 
         openingUseCaseInteractor.execute(openingInputData);
+    }
+
+    public void loadAccessibleDocuments(String username) {
+        openingUseCaseInteractor.loadAccessibleDocuments(username);
     }
 }

@@ -4,6 +4,8 @@ import interface_adapter.ViewManagerModel;
 import use_case.open_document.OpeningOutputBoundary;
 import use_case.open_document.OpeningOutputData;
 
+import java.util.List;
+
 /**
  * The Presenter for the creating a document use case.
  */
@@ -40,5 +42,10 @@ public class OpeningPresenter implements OpeningOutputBoundary {
     public void switchToOpenDocumentView() {
         viewManagerModel.setState(OpeningViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
+    }
+
+    @Override
+    public void prepareAccessibleDocumentsView(List<String> documentNames) {
+        openingViewModel.setAccessibleDocumentNames(documentNames);
     }
 }

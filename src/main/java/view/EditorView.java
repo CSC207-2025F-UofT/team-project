@@ -8,16 +8,19 @@ import interface_adapter.load_fonts.LoadFontsController;
 // Added for data persistence use cases
 import interface_adapter.save_document.SavingController;
 import interface_adapter.create_document.CreationController;
+import interface_adapter.open_document.OpeningViewModelListener;
+import interface_adapter.open_document.OpeningViewModel;
 import interface_adapter.open_document.OpeningController;
 // End
 
 import javax.swing.*;
 import javax.swing.text.*;
 import java.awt.*;
+import java.util.List;
 
 /**/
 
-public class EditorView extends JPanel implements EditorViewModel.Listener {
+public class EditorView extends JPanel implements EditorViewModel.Listener, OpeningViewModelListener {
     private final EditorViewModel viewModel;
     private final JTextPane textPane = new JTextPane();
     private final JToggleButton boldBtn = new JToggleButton("B");
@@ -32,18 +35,21 @@ public class EditorView extends JPanel implements EditorViewModel.Listener {
     // Added
     private final JButton saveBtn = new JButton("Save Document");
     private final JButton createDocBtn = new JButton("Create Document");
-    private final JButton openDocBtn = new JButton("Open Document");
-
+    private final JComboBox<String> openDocBox = new JComboBox<>(new String[]{"Open Document"});
     private String currentDocumentName;
     private String currentUser;
     private SavingController savingController;
     private CreationController creationController;
     private OpeningController openingController;
+    private final OpeningViewModel openingViewModel;
+    private boolean updatingDocuments = false;
     // End
 
-    public EditorView(EditorViewModel viewModel){
+    public EditorView(EditorViewModel viewModel, OpeningViewModel openingViewModel){
         this.viewModel = viewModel;
+        this.openingViewModel = openingViewModel;
         viewModel.setListener(this);
+        openingViewModel.addListener(this);
         setLayout(new BorderLayout());
 
         /*Default*/
@@ -129,6 +135,23 @@ public class EditorView extends JPanel implements EditorViewModel.Listener {
 
             creationController.execute(documentName, currentUser);
         });
+
+        openDocBox.addActionListener(e -> {
+            if (updatingDocuments) {
+                return;
+            }
+
+            String selectedDocument =
+                    (String) openDocBox.getSelectedItem();
+
+            if (selectedDocument != null
+                    && !selectedDocument.equals("Open Document")
+                    && openingController != null
+                    && currentUser != null) {
+
+                openingController.execute(selectedDocument, currentUser);
+            }
+        });
         //
 
         textPane.addCaretListener(e -> SwingUtilities.invokeLater(this::reportStyle));
@@ -143,7 +166,7 @@ public class EditorView extends JPanel implements EditorViewModel.Listener {
         // Added
         bar.add(saveBtn);
         bar.add(createDocBtn);
-        bar.add(openDocBtn);
+        bar.add(openDocBox);
         //
 
         add(bar, BorderLayout.NORTH);
@@ -167,13 +190,67 @@ public class EditorView extends JPanel implements EditorViewModel.Listener {
         this.creationController = creationController;
     }
 
+    public void setOpeningController(OpeningController openingController) {
+        this.openingController = openingController;
+
+        if (openingController != null && currentUser != null) {
+            openingController.loadAccessibleDocuments(currentUser);
+        }
+    }
+
     public void setCurrentDocumentName(String currentDocumentName) {
         this.currentDocumentName = currentDocumentName;
     }
 
     public void setCurrentUser(String currentUser) {
         this.currentUser = currentUser;
+
+        if (openingController != null && currentUser != null) {
+            openingController.loadAccessibleDocuments(currentUser);
+        }
     }
+
+    public void onAccessibleDocumentsLoaded(List<String> documentNames) {
+        SwingUtilities.invokeLater(() -> {
+            updatingDocuments = true;
+
+            DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
+            model.addElement("Open Document");
+
+            for (String name : documentNames) {
+                model.addElement(name);
+            }
+
+            openDocBox.setModel(model);
+            openDocBox.setSelectedIndex(0);
+
+            updatingDocuments = false;
+        });
+    }
+
+    @Override
+    public void accessibleDocumentsChanged() {
+        SwingUtilities.invokeLater(() -> {
+            updatingDocuments = true;
+
+            DefaultComboBoxModel<String> model =
+                    new DefaultComboBoxModel<>();
+
+            model.addElement("Open Document");
+
+            for (String name :
+                    openingViewModel.getAccessibleDocumentNames()) {
+                model.addElement(name);
+            }
+
+            openDocBox.setModel(model);
+            openDocBox.setSelectedIndex(0);
+
+            updatingDocuments = false;
+        });
+    }
+
+    public void stateChanged() {}
     //
 
     public void loadFonts(){

@@ -6,6 +6,7 @@ import interface_adapter.format_text.FormatTextController;
 import interface_adapter.format_text.FormatTextPresenter;
 import interface_adapter.load_fonts.LoadFontsController;
 import interface_adapter.load_fonts.LoadFontsPresenter;
+import interface_adapter.open_document.OpeningViewModel;
 import use_case.format_text.FormatTextInteractor;
 import use_case.load_fonts.FontDataAccessInterface;
 import use_case.load_fonts.LoadFontsInteractor;
@@ -21,6 +22,7 @@ public class AppBuilder {
 
     /**/
     private final EditorViewModel editorViewModel = new EditorViewModel();
+    private final OpeningViewModel openingViewModel = new OpeningViewModel();
     private final FontDataAccessInterface fontDataAccess = new GoogleFontsDataAccess(System.getenv("GOOGLE_FONTS_API_KEY"));
     private EditorView editorView;
     /**/
@@ -31,7 +33,7 @@ public class AppBuilder {
 
     /*Added*/
     public AppBuilder addEditorView(){
-        editorView = new EditorView(editorViewModel);
+        editorView = new EditorView(editorViewModel, openingViewModel);
         editorView.setPreferredSize(new Dimension(800, 550));
         cardPanel.add(editorView, "editor");
         return this;

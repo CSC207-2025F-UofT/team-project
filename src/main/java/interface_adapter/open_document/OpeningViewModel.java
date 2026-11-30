@@ -16,6 +16,8 @@ public class OpeningViewModel {
 
     private OpenDocumentState state = new OpenDocumentState();
 
+    private List<String> accessibleDocumentNames = new ArrayList<>();
+
     public OpenDocumentState getState() {
         return this.state;
     }
@@ -31,6 +33,18 @@ public class OpeningViewModel {
     public void notifyStateChanged() {
         for (OpeningViewModelListener listener : listeners) {
             listener.stateChanged();
+        }
+    }
+
+    public List<String> getAccessibleDocumentNames() {
+        return new ArrayList<>(accessibleDocumentNames);
+    }
+
+    public void setAccessibleDocumentNames(List<String> names) {
+        this.accessibleDocumentNames = new ArrayList<>(names);
+
+        for (OpeningViewModelListener listener : listeners) {
+            listener.accessibleDocumentsChanged();
         }
     }
 }

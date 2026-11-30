@@ -1,5 +1,7 @@
 package use_case.open_document;
 
+import java.util.List;
+
 public interface OpeningOutputBoundary {
 
     /**
@@ -18,4 +20,6 @@ public interface OpeningOutputBoundary {
      * Switches to the Open Document View.
      */
     void switchToOpenDocumentView();
+
+    void prepareAccessibleDocumentsView(List<String> documentNames);
 }

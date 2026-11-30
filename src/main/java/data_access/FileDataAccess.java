@@ -268,9 +268,23 @@ public class FileDataAccess implements CreationDataAccessInterface,
     }
 
     /**
+     * Gets the documents a user can access
+     */
+    public List<String> getAccessibleDocumentNames(String username) {
+        User user = accounts.get(username);
+        List<String> docsAccessible = new ArrayList<>();
+        for (Document doc : user.getDocumentsCreated()) {
+            docsAccessible.add(doc.getName());
+        }
+        for (Document doc : user.getDocumentsAccessed()) {
+            docsAccessible.add(doc.getName());
+        }
+        return docsAccessible;
+    }
+
+    /**
      * Checks whether a document exists.
      */
-    @Override
     public boolean existsByName(String name) {
         return documents.containsKey(name);
     }
