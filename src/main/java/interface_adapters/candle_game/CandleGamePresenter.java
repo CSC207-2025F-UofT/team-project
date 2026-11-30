@@ -1,8 +1,7 @@
 package interface_adapters.candle_game;
 
-import use_case.CandleGame.CandleGameOutputData;
-import use_case.CandleGame.CandleGameOutputBoundary;
-import interface_adapters.candle_game.CandleGameViewModel;
+import use_case.candle_game.CandleGameOutputData;
+import use_case.candle_game.CandleGameOutputBoundary;
 import view.ViewNames;
 import interface_adapters.ViewManagerModel;
 

@@ -1,4 +1,4 @@
-package use_case.CandleGame;
+package use_case.candle_game;
 
 public interface CandleGameInputBoundary {
     void initGame(); // initialize the game
