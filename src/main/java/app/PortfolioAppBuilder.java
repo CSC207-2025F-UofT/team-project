@@ -27,12 +27,8 @@ public final class PortfolioAppBuilder {
         PortfolioDataAccessInterface portfolioDAO =
                 new PortfolioDataAccessObject();
 
-        String alpacaKey = firstEnvironmentValue(
-                "APCA_API_KEY_ID",
-                "ALPACA_API_KEY");
-        String alpacaSecret = firstEnvironmentValue(
-                "APCA_API_SECRET_KEY",
-                "ALPACA_API_SECRET");
+        String alpacaKey = System.getenv("APCA_API_KEY_ID");
+        String alpacaSecret = System.getenv("APCA_API_SECRET_KEY");
         if (alpacaKey == null || alpacaKey.trim().isEmpty()
                 || alpacaSecret == null || alpacaSecret.trim().isEmpty()) {
             throw new IllegalArgumentException(
@@ -67,13 +63,4 @@ public final class PortfolioAppBuilder {
         return new PortfolioView(controller, viewModel, username);
     }
 
-    private static String firstEnvironmentValue(String... names) {
-        for (String name : names) {
-            String value = System.getenv(name);
-            if (value != null && !value.trim().isEmpty()) {
-                return value;
-            }
-        }
-        return null;
-    }
 }
