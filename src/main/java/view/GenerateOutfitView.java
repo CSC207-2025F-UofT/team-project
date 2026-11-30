@@ -4,6 +4,7 @@ import javax.swing.*;
 import javax.swing.JLabel;
 import java.awt.*;
 import java.util.Objects;
+import interface_adapter.ViewNames;
 import interface_adapter.generate_outfit.GenerateOutfitController;
 
 /**
@@ -20,12 +21,22 @@ public class GenerateOutfitView {
         this.controller = controller;
     }
 
-    public void GeneratePage() {
+    public JPanel GeneratePage() {
         Color lightPink = new Color(255, 228, 239);
         Color darkPink = new Color(163, 52, 100);
         Color darkGreen = new Color(184, 219, 128);
         Color lightGreen = new Color(247, 246, 211);
         Color darkestGreen = new Color(69, 82, 35);
+        Color burgundy = Color.decode("#4e0410");
+
+        JPanel titlePanel = new JPanel();
+        titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
+        JLabel titleLabel = new JLabel("Outfit Questionnaire:");
+        titleLabel.setFont(titleLabel.getFont().deriveFont(30f));
+        titleLabel.setForeground(darkPink);
+        titleLabel.setAlignmentX(JComponent.CENTER_ALIGNMENT);
+        titlePanel.add(titleLabel);
+        titlePanel.setBackground(lightPink);
 
         JPanel colorPanel = new JPanel();
         colorPanel.setLayout(new BoxLayout(colorPanel, BoxLayout.Y_AXIS));
@@ -108,7 +119,7 @@ public class GenerateOutfitView {
         java.awt.Dimension submitSize = new java.awt.Dimension(294, 30);
         submitButton.setPreferredSize(submitSize);
         submitButton.setMaximumSize(submitSize);
-        submitPanel.add(Box.createVerticalStrut(90));
+        submitPanel.add(Box.createVerticalStrut(30));
         submitPanel.add(submitButton);
         submitPanel.setBackground(lightPink);
 
@@ -123,7 +134,7 @@ public class GenerateOutfitView {
         closetButton.setMaximumSize(buttonSize);
         homeButton.setAlignmentX(JComponent.CENTER_ALIGNMENT);
         closetButton.setAlignmentX(JComponent.CENTER_ALIGNMENT);
-        directoryPanel.add(Box.createVerticalStrut(455));
+        directoryPanel.add(Box.createVerticalStrut(335));
         directoryPanel.add(Box.createHorizontalGlue());
         directoryPanel.add(homeButton);
         directoryPanel.add(Box.createRigidArea(new Dimension(145, 0)));
@@ -171,6 +182,8 @@ public class GenerateOutfitView {
             }
         });
 
+        homeButton.addActionListener(e -> controller.switchTo(ViewNames.WELCOME));
+
         JPanel questionnairePanel = new JPanel();
         questionnairePanel.setLayout(new BoxLayout(questionnairePanel, BoxLayout.Y_AXIS));
         Dimension questionnaireSize = new Dimension(400, 400);
@@ -195,38 +208,19 @@ public class GenerateOutfitView {
                 Integer.MAX_VALUE, submitPanel.getPreferredSize().height));
         directoryPanel.setMaximumSize(new java.awt.Dimension(
                 Integer.MAX_VALUE, directoryPanel.getPreferredSize().height));
+        titlePanel.setMaximumSize(new java.awt.Dimension(
+                Integer.MAX_VALUE, titlePanel.getPreferredSize().height));
 
         JPanel mainPanel = new JPanel();
         mainPanel.setLayout(new BoxLayout(mainPanel, BoxLayout.Y_AXIS));
-        mainPanel.add(Box.createVerticalStrut(140));
+        mainPanel.add(Box.createVerticalStrut(60));
+        mainPanel.add(titlePanel);
+        mainPanel.add(Box.createVerticalStrut(45));
         mainPanel.add(questionnairePanel);
         mainPanel.add(submitPanel);
         mainPanel.add(directoryPanel);
         mainPanel.setBackground(lightPink);
 
-        JFrame frame = new JFrame("Sweater Weather");
-        frame.setMinimumSize(new java.awt.Dimension(457, 813));
-        frame.setContentPane(mainPanel);
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.pack();
-        frame.setVisible(true);
-
-    }
-
-    public static void main(String[] args) {
-        GenerateOutfitController controller = new GenerateOutfitController();
-        controller.addBottomColor("red");
-        controller.addBottomColor("denim");
-        controller.addBottomColor("black");
-        controller.addTopColor("blue");
-        controller.addTopColor("white");
-        controller.addTopColor("beige");
-        controller.addStyle("grunge");
-        controller.addStyle("coquette");
-        controller.addStyle("streetwear");
-        GenerateOutfitView viewpage = new GenerateOutfitView();
-        viewpage.setController(controller);
-        viewpage.GeneratePage();
-
+        return mainPanel;
     }
 }

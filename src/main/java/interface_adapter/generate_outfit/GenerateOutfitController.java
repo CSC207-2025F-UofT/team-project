@@ -1,5 +1,6 @@
 package interface_adapter.generate_outfit;
 
+import interface_adapter.ViewManagerModel;
 import use_case.algorithm.AlgorithmInputData;
 import use_case.algorithm.AlgorithmInputData;
 
@@ -15,6 +16,11 @@ public class GenerateOutfitController {
     public List<String> availableTops = new ArrayList<>();
     public List<String> availableBottoms = new ArrayList<>();
     public List<String> availableStyles = new ArrayList<>();
+    private final ViewManagerModel viewManagerModel;
+
+    public GenerateOutfitController(ViewManagerModel model) {
+        this.viewManagerModel = model;
+    }
 
     public void execute(String top, String bottom, String style, String layered) {
 //        algorithmInput.setPreferences(top, bottom, style, layered);
@@ -34,6 +40,11 @@ public class GenerateOutfitController {
         if (!availableStyles.contains(style)) {
             availableStyles.add(style);
         }
+    }
+
+    public void switchTo(String viewName) {
+        viewManagerModel.setState(viewName);
+        viewManagerModel.firePropertyChanged();
     }
 
 }
