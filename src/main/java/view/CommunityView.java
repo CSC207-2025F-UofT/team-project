@@ -6,6 +6,7 @@ import interface_adapter.browse_community.BrowseCommunityController;
 import interface_adapter.browse_community.CommunityState;
 import interface_adapter.browse_community.CommunityViewModel;
 import interface_adapter.browse_community.CommunityViewModelListener;
+import interface_adapter.home.HomeViewModel;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -87,9 +88,9 @@ public class CommunityView extends JPanel implements ActionListener, CommunityVi
     public void actionPerformed(ActionEvent e) {
         Object source = e.getSource();
         if (source == homeButton) {
-            navigateTo("home");
+            navigateTo(HomeViewModel.VIEW_NAME);
         } else if (source == logoutButton) {
-            navigateTo("login");
+            navigateTo("login"); //temp
         }
     }
 

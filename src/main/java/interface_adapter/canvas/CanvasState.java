@@ -7,8 +7,6 @@ import java.util.Collections;
 import java.util.List;
 
 import entity.Canvas;
-import entity.CommunityPost;
-import entity.Layer;
 
 /**
  * The state for the Canvas View Model.
@@ -19,6 +17,7 @@ public class CanvasState {
     private String projectTitle;
     private String publishName;
     private String publishMessage = "";
+    private Canvas canvas;
     private int canvasWidth;
     private int canvasHeight;
     private Color canvasColour;
@@ -41,18 +40,18 @@ public class CanvasState {
     public String getTitle() {return projectTitle;}
     public void setTitle(String title) {this.projectTitle = title;}
 
-    public String getPublishName() {
-        return publishName;
-    }
-    public void setPublishName(String name) {
-        this.publishName = name;
-    }
-
     public String getPublishMessage() {
         return publishMessage;
     }
     public void setPublishMessage(String message) {
         this.publishMessage = message;
+    }
+
+    public Canvas getCanvas() {
+        return canvas;
+    }
+    public void setCanvas(Canvas canvas) {
+        this.canvas = canvas;
     }
 
     public int getCanvasWidth() {return canvasWidth;}
@@ -97,7 +96,6 @@ public class CanvasState {
         public int getY() {return y;}
         public boolean isVisible() {return visible;}
     }
-    public Layer getselectedLayer() {return selectedLayer;}
 
     public String getUserId() {
         return userId;

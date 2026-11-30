@@ -1,5 +1,6 @@
 package interface_adapter;
 
+import data_access.ImageDataAccessObject;
 import data_access.SavedProjectsDataAccess;
 import entity.Project;
 import interface_adapter.canvas.CanvasState;

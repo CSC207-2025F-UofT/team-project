@@ -1,11 +1,13 @@
 package view;
 
+import interface_adapter.ViewManagerModel;
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.canvas.CanvasViewModelListener;
 import entity.Canvas;
 import entity.Image;
 import entity.Layer;
+import interface_adapter.home.HomeViewModel;
 import interface_adapter.import_image.ImportImageController;
 import interface_adapter.canvas.CanvasController;
 import interface_adapter.free_draw.FreeDrawController;
@@ -23,6 +25,7 @@ import java.util.List;
 
 public class CanvasView extends JPanel implements ActionListener, CanvasViewModelListener {
 
+    private ViewManagerModel viewManagerModel = null;
     private final CanvasViewModel canvasViewModel;
     private ImportImageController importImageController = null;
     private PublishProjectController publishProjectController = null;
@@ -65,7 +68,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     public CanvasView(CanvasViewModel canvasViewModel, FreeDrawViewModel freeDrawViewModel) {
         this.canvasViewModel = canvasViewModel;
         canvasViewModel.addListener(this);
-        this.canvasPanel = new FreeDrawingPanel(freeDrawViewModel);
+        this.canvasPanel = new FreeDrawingPanel(canvasViewModel, freeDrawViewModel);
         // Show new drawing layers in the Layers list as soon as they're created
         freeDrawViewModel.addListener(() -> updateLayerList(freeDrawViewModel.getState().getLayerNames()));
 
@@ -201,6 +204,10 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         Object source = e.getSource();
         if (source == homeButton) {
             // Exit canvas, return to Home view
+            if (viewManagerModel != null) {
+                viewManagerModel.setState(HomeViewModel.VIEW_NAME);
+                viewManagerModel.notifyViewChanged();
+            }
         } else if (source == undoButton) {
             // Undo last action
         } else if (source == redoButton) {
@@ -283,6 +290,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     public void stateChanged() {
         CanvasState canvasState = canvasViewModel.getState();
         updateErrorMessage(canvasState);
+        updatePublishMessage(canvasState);
         canvasPanel.repaint();
         updateLayerPanel(canvasState);
     }
@@ -313,6 +321,23 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         }
     }
 
+    private void updatePublishMessage(CanvasState canvasState) {
+        if (canvasState.getPublishMessage() != null
+                && !canvasState.getPublishMessage().isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    canvasState.getPublishMessage(),
+                    "Publish",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            canvasState.setPublishMessage("");
+        }
+    }
+
+    public void setViewManagerModel(ViewManagerModel viewManagerModel) {
+        this.viewManagerModel = viewManagerModel;
+    }
+
 private class DrawingPanel extends JPanel {
     @Override
     protected void paintComponent(Graphics g) {
@@ -335,5 +360,6 @@ private class DrawingPanel extends JPanel {
             }
         }
     }
+
 }
 }

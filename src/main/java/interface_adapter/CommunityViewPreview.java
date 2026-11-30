@@ -26,7 +26,7 @@ public class CommunityViewPreview {
             CommunitySaveDataAccess communityDao = new CommunitySaveDataAccess();
             SavedProjectsDataAccess localDao = new SavedProjectsDataAccess();
 
-            // make 10 demo projects
+            // make 17 demo projects
             for (int i = 0; i < 17; i++) {
                 Project testProject = new Project(i + " drawing", "test" + i);
                 Drawing drawing = new Drawing("Layer 1");
