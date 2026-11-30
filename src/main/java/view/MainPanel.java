@@ -317,6 +317,13 @@ public class MainPanel extends JPanel {
         tileBox.repaint();
     }
 
+    /** Updates the name on a deck's tile after the deck has been renamed. */
+    public void renameDeck(int deckId, String name) {
+        for (TileButton t : tiles) {
+            if (t.getDeckId() != null && t.getDeckId() == deckId) t.setText(name);
+        }
+    }
+
     /** True while this tile is still on the home screen (false once it has been deleted). */
     public boolean hasTile(TileButton tile) {
         return tiles.contains(tile);

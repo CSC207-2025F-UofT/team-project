@@ -81,6 +81,12 @@ public class TemporaryWiring {
         this.onDeckOpened = c;
     }
 
+    /** A deck was renamed: update its tile on the home screen and in every folder. */
+    public void renameDeck(int deckId, String name) {
+        mainPanel.renameDeck(deckId, name);
+        for (FolderPanel panel : folderPanels.values()) panel.renameDeck(deckId, name);
+    }
+
     private void deckOpened(TileButton tile) {
         if (onDeckOpened != null) onDeckOpened.accept(tile);
     }

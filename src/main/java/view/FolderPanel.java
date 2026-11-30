@@ -161,6 +161,13 @@ public class FolderPanel extends JPanel {
                 tile.scrollRectToVisible(new Rectangle(0, 0, tile.getWidth(), tile.getHeight())));
     }
 
+    /** Updates the name on a deck's tile after the deck has been renamed. */
+    public void renameDeck(int deckId, String name) {
+        for (TileButton t : tiles) {
+            if (t.getDeckId() != null && t.getDeckId() == deckId) t.setText(name);
+        }
+    }
+
     /** Names of the decks in this folder, in display order. */
     public java.util.List<String> getDeckNames() {
         java.util.List<String> names = new ArrayList<>();

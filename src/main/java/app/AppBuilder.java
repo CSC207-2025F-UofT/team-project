@@ -73,7 +73,9 @@ import view.AboutPanel;
 import view.AccountsView;
 import view.ChatbotPanel;
 import view.AddDeckView;
+import view.DeckPanel;
 import view.EditCardView;
+import view.components.CardSummary;
 import view.EditDeckView;
 import view.FreeAccessDecksPanel;
 import view.LoadingPanel;
@@ -89,7 +91,6 @@ import view.StudyPanel;
 import view.TemporaryWiring;
 import view.components.DeckDialogs;
 import view.components.TileButton;
-import view.AddCardView;
 
 import javax.swing.*;
 import java.awt.*;
@@ -124,8 +125,10 @@ public class AppBuilder {
     private EditDeckView editDeckView;
     private EditDeckViewModel editDeckViewModel;
     private EditCardView editCardView;
+    private DeckPanel deckPanel;
+    private EditDeckController editDeckController;
+    private boolean deckRenameWired = false;
     private EditCardViewModel editCardViewModel;
-    private AddCardView addCardView;
 
     private LoadingPanel loadingPanel;
     private MainPanel mainPanel;
@@ -258,7 +261,32 @@ public class AppBuilder {
                 editCardView
         );
 
+        // the panel shown when a deck is opened: its cards as previews, then Edit cards
+        deckPanel = new DeckPanel(W, viewManagerModel);
+        viewManager.register(DeckPanel.VIEW_NAME, deckPanel);
+        deckPanel.setOnEditCards(this::editCards);
+        editCardView.setOnBack(this::backToDeckPanel);
+
+        wireDeckRename();
         return this;
+    }
+
+    /** Once both exist: the card title renames the deck, and the new name reaches tiles and panels. */
+    private void wireDeckRename() {
+        if (deckRenameWired || editCardView == null || editDeckController == null
+                || editDeckViewModel == null) {
+            return;
+        }
+        deckRenameWired = true;
+        editCardView.setEditDeckController(editDeckController, editDeckViewModel);
+        editDeckViewModel.addPropertyChangeListener(event -> {
+            if (EditDeckViewModel.DECK_EDITED.equals(event.getPropertyName())) {
+                int id = editDeckViewModel.getDeckId();
+                String name = editDeckViewModel.getName();
+                if (temporaryWiring != null) temporaryWiring.renameDeck(id, name);
+                if (deckPanel != null) deckPanel.renameDeck(id, name);
+            }
+        });
     }
 
     /** TEMPORARY: connects features that are not use cases yet. Remove as each one becomes a use case. */
@@ -310,6 +338,12 @@ public class AppBuilder {
             );
         }
 
+        if (editCardView == null) {
+            throw new IllegalStateException(
+                    "Call addEditCardFeature() before addCardUseCase()."
+            );
+        }
+
         CurrentUserAccess currentUserAccess =
                 userDataAccessObject::getCurrentUsername;
 
@@ -327,34 +361,8 @@ public class AppBuilder {
 
         AddCardController controller = new AddCardController(interactor);
 
-        addCardView = new AddCardView(viewManagerModel, controller, model);
-
-        viewManager.register(
-                AddCardView.VIEW_NAME,
-                addCardView
-        );
-
-        // For the initial test flow, open the saved card in the editor.
-        model.addPropertyChangeListener(event -> {
-            if (AddCardViewModel.CARD_ADDED.equals(
-                    event.getPropertyName())) {
-                String deckName = deckRepository.findDeck(model.getDeckId())
-                        .map(Deck::getName)
-                        .orElse(null);
-                editCardView.openCard(
-                        model.getDeckId(),
-                        model.getCardId(),
-                        deckName,
-                        model.getQuestion(),
-                        model.getAnswer()
-                );
-
-                viewManagerModel.navigate(
-                        EditCardViewModel.VIEW_NAME,
-                        true
-                );
-            }
-        });
+        // Cards are written on the card editor itself, so there is no separate Add Card screen
+        editCardView.setAddCardController(controller, model);
 
         // Clicking a deck tile opens the deck
         if (temporaryWiring != null) {
@@ -364,10 +372,7 @@ public class AppBuilder {
         return this;
     }
 
-    /**
-     * Opens a deck from its tile: the first card in the card editor, or the Add Card screen
-     * if the deck has no cards yet.
-     */
+    /** Opens a deck from its tile: shows its cards as previews, with an Edit cards button. */
     private void openDeck(TileButton tile) {
         Integer deckId = tile.getDeckId();
         Optional<Deck> found = deckId == null ? Optional.empty() : deckRepository.findDeck(deckId);
@@ -375,18 +380,45 @@ public class AppBuilder {
             JOptionPane.showMessageDialog(mainPanel, "This deck could not be found.");
             return;
         }
+        showDeckPanel(found.get(), viewManagerModel.getCurrentViewName());   // Back returns to where the tile was
+        viewManagerModel.navigate(DeckPanel.VIEW_NAME, true);
+    }
 
-        Deck deck = found.get();
-        if (deck.getCards().isEmpty()) {
-            addCardView.openDeck(deck.getId());
-            viewManagerModel.navigate(AddCardView.VIEW_NAME, true);
+    private void showDeckPanel(Deck deck, String originView) {
+        deckPanel.showDeck(deck.getId(), deck.getName(), summariesOf(deck), originView);
+    }
+
+    private List<CardSummary> summariesOf(Deck deck) {
+        List<CardSummary> list = new java.util.ArrayList<>();
+        for (Card c : deck.getCards()) {
+            list.add(new CardSummary(c.getId(), c.getQuestion(), c.getAnswer()));
+        }
+        return list;
+    }
+
+    /** Edit cards (or a card preview) was clicked: open the card editor on that card. */
+    private void editCards(int startIndex) {
+        Integer deckId = deckPanel.getDeckId();
+        Optional<Deck> found = deckId == null ? Optional.empty() : deckRepository.findDeck(deckId);
+        if (found.isEmpty()) {
+            JOptionPane.showMessageDialog(deckPanel, "This deck could not be found.");
             return;
         }
-
-        Card first = deck.getCards().get(0);
-        editCardView.openCard(deck.getId(), first.getId(), tile.getText(),
-                first.getQuestion(), first.getAnswer());
+        Deck deck = found.get();
+        editCardView.openDeck(deck.getId(), deck.getName(), summariesOf(deck), startIndex);
         viewManagerModel.navigate(EditCardViewModel.VIEW_NAME, true);
+    }
+
+    /** Back from the card editor: show the deck's cards again, with any changes. */
+    private void backToDeckPanel() {
+        Integer deckId = deckPanel.getDeckId();
+        Optional<Deck> found = deckId == null ? Optional.empty() : deckRepository.findDeck(deckId);
+        if (found.isEmpty()) {
+            viewManagerModel.navigate(interface_adapter.home.HomeViewModel.VIEW_NAME, false);
+            return;
+        }
+        showDeckPanel(found.get(), deckPanel.getOriginView());
+        viewManagerModel.navigate(DeckPanel.VIEW_NAME, false);
     }
 
     public AppBuilder addAddDeckUseCase() {
@@ -426,8 +458,10 @@ public class AppBuilder {
                     pendingNewDeck = null;
                     temporaryWiring.deckCreated(addDeckViewModel.getDeckId(), info);   // tile + back to origin
                 } else {
-                    addCardView.openDeck(addDeckViewModel.getDeckId());
-                    viewManagerModel.navigate(AddCardView.VIEW_NAME, true);
+                    deckRepository.findDeck(addDeckViewModel.getDeckId()).ifPresent(deck -> {
+                        showDeckPanel(deck, interface_adapter.home.HomeViewModel.VIEW_NAME);
+                        viewManagerModel.navigate(DeckPanel.VIEW_NAME, true);
+                    });
                 }
             } else if (AddDeckViewModel.ERROR.equals(event.getPropertyName())
                     && pendingNewDeck != null) {
@@ -458,6 +492,9 @@ public class AppBuilder {
         EditDeckController controller =
                 new EditDeckController(interactor);
 
+        editDeckController = controller;
+        editDeckViewModel = viewModel;
+
         editDeckView = new EditDeckView(controller, viewModel);
 
         viewManager.register(
@@ -465,6 +502,7 @@ public class AppBuilder {
                 editDeckView
         );
 
+        wireDeckRename();
         return this;
     }
 

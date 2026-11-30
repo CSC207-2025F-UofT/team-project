@@ -1,10 +1,15 @@
 package view;
 
 import interface_adapter.ViewManagerModel;
+import interface_adapter.add_card.AddCardController;
+import interface_adapter.add_card.AddCardViewModel;
 import interface_adapter.edit_card.EditCardController;
 import interface_adapter.edit_card.EditCardViewModel;
+import interface_adapter.edit_deck.EditDeckController;
+import interface_adapter.edit_deck.EditDeckViewModel;
 import interface_adapter.home.HomeViewModel;
 import interface_adapter.settings.SettingsViewModel;
+import view.components.CardSummary;
 import view.components.LabelHoverZoom;
 import view.components.OutlinedLabel;
 import view.components.PillButton;
@@ -23,11 +28,15 @@ import javax.swing.text.View;
 import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Shows one flash card the way it is studied: a rounded card with the front (title, divider, question)
- * or the back (answer), a Flip button to turn it over and an Edit button that makes the text on the
- * card editable. While editing, the Edit button becomes Save.
+ * Shows the cards of one deck the way they are studied: a rounded card with the front (title, divider,
+ * question) or the back (answer). Flip turns the card over, the arrows move between the deck's cards,
+ * Add card starts a new one, and Edit makes the text (and the title) on the card editable. While
+ * editing, Edit becomes Save and Cancel appears. The title on the card is the deck's name, so
+ * changing it renames the deck.
  */
 public class EditCardView extends JPanel {
 
@@ -36,18 +45,33 @@ public class EditCardView extends JPanel {
     private static final String DEFAULT_TITLE = "Card";
 
     private final double s;
+    private final ViewManagerModel viewManagerModel;
     private final EditCardController controller;
     private final EditCardViewModel viewModel;
     private final PropertyChangeListener listener = this::displayResult;
+    private final PropertyChangeListener addListener = this::displayAddResult;
+    private final PropertyChangeListener deckListener = this::displayDeckResult;
+
+    private AddCardController addCardController;
+    private AddCardViewModel addCardViewModel;
+    private EditDeckController editDeckController;
+    private EditDeckViewModel editDeckViewModel;
+    private Runnable onBack;
 
     private final OutlinedLabel titleFlash;
     private final SpinningIconButton settingsButton;
+    private final PillButton backButton;
     private final CardFace card;
+    private final JTextField titleField = new JTextField();
     private final JTextPane textPane = new JTextPane();
     private final JScrollPane textScroll;
     private final PillButton flipButton;
     private final PillButton editButton;
     private final PillButton cancelButton;
+    private final PillButton addButton;
+    private final PillButton prevButton;
+    private final PillButton nextButton;
+    private final JLabel counterLabel = new JLabel(" ", SwingConstants.CENTER);
     private final JLabel messageLabel = new JLabel(" ", SwingConstants.CENTER);
     private final Font cardFont;
     private final Font titleFont;
@@ -55,16 +79,21 @@ public class EditCardView extends JPanel {
     private Rectangle textRegion = new Rectangle();
 
     // what is on screen
+    private final List<CardSummary> cards = new ArrayList<>();   // the deck's cards, in order
+    private int index = -1;                  // position of the card on screen in 'cards'
+    private int previousIndex = -1;          // where to return to if a new card is cancelled
     private Integer selectedDeckId;
-    private Integer selectedCardId;
+    private Integer selectedCardId;          // null while a new card is being written
     private String cardTitle = DEFAULT_TITLE;
-    private String question = "";           // last saved values
+    private String question = "";            // last saved values
     private String answer = "";
-    private String draftQuestion = "";      // what the editor holds while editing
+    private String draftQuestion = "";       // what the editor holds while editing
     private String draftAnswer = "";
     private boolean showingBack = false;
     private boolean editing = false;
-    private boolean loadingText = false;    // ignore document events while text is set from code
+    private boolean creatingNew = false;     // a brand new, not yet saved card
+    private boolean renameFailed = false;
+    private boolean loadingText = false;     // ignore document events while text is set from code
     private boolean recenterPending = false;
 
     private int sc(double v) { return (int) Math.round(v * s); }
@@ -81,6 +110,7 @@ public class EditCardView extends JPanel {
 
     public EditCardView(int width, ViewManagerModel viewManagerModel,
                         EditCardController controller, EditCardViewModel viewModel) {
+        this.viewManagerModel = viewManagerModel;
         this.controller = controller;
         this.viewModel = viewModel;
         s = width / BASE_W;
@@ -111,6 +141,14 @@ public class EditCardView extends JPanel {
         settingsButton.addActionListener(e ->
                 viewManagerModel.navigate(SettingsViewModel.VIEW_NAME, true));
 
+        // --- Back to the deck's card list (top-centre) ---
+        Font buttonFont = FontLoader.loadAdlam((float) (15f * s));
+        int backW = sc(120);
+        int backH = sc(30);
+        backButton = new PillButton("Back to deck", buttonFont, Theme.pill(), (float) (0.6 * s));
+        backButton.setBounds((width - backW) / 2, sc(12), backW, backH);
+        backButton.addActionListener(e -> onBackClicked());
+
         // --- The card ---
         cardFont = FontLoader.loadAdlam((float) (17f * s));
         titleFont = FontLoader.loadAdlam((float) (24f * s)).deriveFont(Font.BOLD);
@@ -119,6 +157,16 @@ public class EditCardView extends JPanel {
         card = new CardFace();
         card.setLayout(null);
         card.setBounds((width - cardW) / 2, sc(105), cardW, cardH);
+
+        // the title on the front becomes a text field while editing
+        titleField.setFont(titleFont);
+        titleField.setOpaque(false);
+        titleField.setBorder(null);
+        titleField.setHorizontalAlignment(SwingConstants.CENTER);
+        titleField.setBounds(sc(49), sc(6), cardW - 2 * sc(49), sc(38));
+        titleField.setVisible(false);
+        titleField.addActionListener(e -> textPane.requestFocusInWindow());
+        card.add(titleField);
 
         textPane.setFont(cardFont);
         textPane.setOpaque(false);
@@ -137,8 +185,23 @@ public class EditCardView extends JPanel {
         textScroll.getVerticalScrollBar().setPreferredSize(new Dimension(sc(8), 0));
         card.add(textScroll);
 
-        // --- Flip / Edit buttons ---
-        Font buttonFont = FontLoader.loadAdlam((float) (15f * s));
+        // --- Previous / next card (either side of the card) ---
+        int arrow = sc(40);
+        int arrowY = card.getY() + (cardH - arrow) / 2;
+        prevButton = new PillButton("<", buttonFont, Theme.pill(), (float) (0.6 * s));
+        prevButton.setBounds(card.getX() - sc(16) - arrow, arrowY, arrow, arrow);
+        prevButton.setToolTipText("Previous card");
+        prevButton.addActionListener(e -> showCardAt(index - 1));
+
+        nextButton = new PillButton(">", buttonFont, Theme.pill(), (float) (0.6 * s));
+        nextButton.setBounds(card.getX() + cardW + sc(16), arrowY, arrow, arrow);
+        nextButton.setToolTipText("Next card");
+        nextButton.addActionListener(e -> showCardAt(index + 1));
+
+        counterLabel.setFont(FontLoader.loadAdlam((float) (13f * s)));
+        counterLabel.setBounds(0, card.getY() + cardH + sc(4), width, sc(24));
+
+        // --- Flip / Add card / Edit buttons ---
         int bw = sc(94);
         int bh = sc(32);
         int by = sc(355);
@@ -156,17 +219,27 @@ public class EditCardView extends JPanel {
         cancelButton.addActionListener(e -> onCancel());
         cancelButton.setVisible(false);
 
+        // "Add card" takes Cancel's place in the middle when not editing
+        addButton = new PillButton("Add card", buttonFont, Theme.pill(), (float) (0.6 * s));
+        addButton.setBounds(card.getX() + cardW / 2 - bw / 2, by, bw, bh);
+        addButton.addActionListener(e -> onAddCard());
+
         // --- Message line (errors and confirmations) ---
         messageLabel.setFont(FontLoader.loadAdlam((float) (13f * s)));
         messageLabel.setBounds(0, sc(72), width, sc(24));
 
         add(titleFlash);
         add(settingsButton);
+        add(backButton);
         add(messageLabel);
         add(card);
+        add(prevButton);
+        add(nextButton);
+        add(counterLabel);
         add(flipButton);
         add(editButton);
         add(cancelButton);
+        add(addButton);
 
         viewModel.addPropertyChangeListener(listener);
         Theme.addListener(this::applyTheme);
@@ -174,36 +247,98 @@ public class EditCardView extends JPanel {
         showFace();
     }
 
-    // ----- public API -----
+    // ----- wiring -----
 
-    /** Opens a card for viewing and editing, with a default title. */
-    public void openCard(int deckId, int cardId, String question, String answer) {
-        openCard(deckId, cardId, DEFAULT_TITLE, question, answer);
+    /** Lets this screen create cards, so new cards are written on the card itself. */
+    public void setAddCardController(AddCardController controller, AddCardViewModel addViewModel) {
+        if (addCardViewModel != null) addCardViewModel.removePropertyChangeListener(addListener);
+        this.addCardController = controller;
+        this.addCardViewModel = addViewModel;
+        addViewModel.addPropertyChangeListener(addListener);
+        updateChrome();
     }
 
-    /** Opens a card; the title (for example the deck name) is shown above the front text. */
-    public void openCard(int deckId, int cardId, String title, String question, String answer) {
+    /** Lets this screen rename the deck when the title on the card is changed. */
+    public void setEditDeckController(EditDeckController controller, EditDeckViewModel deckViewModel) {
+        if (editDeckViewModel != null) editDeckViewModel.removePropertyChangeListener(deckListener);
+        this.editDeckController = controller;
+        this.editDeckViewModel = deckViewModel;
+        deckViewModel.addPropertyChangeListener(deckListener);
+    }
+
+    /** What the "Back to deck" button does (normally: show the deck's card list again). */
+    public void setOnBack(Runnable r) { this.onBack = r; }
+
+    // ----- public API -----
+
+    /**
+     * Opens a deck's cards, starting on the card at startIndex. A deck with no cards opens straight
+     * on a blank card in edit mode.
+     */
+    public void openDeck(int deckId, String title, List<CardSummary> deckCards, int startIndex) {
         selectedDeckId = deckId;
-        selectedCardId = cardId;
         cardTitle = (title == null || title.isBlank()) ? DEFAULT_TITLE : title;
-        this.question = question == null ? "" : question;
-        this.answer = answer == null ? "" : answer;
-        draftQuestion = this.question;
-        draftAnswer = this.answer;
-        showingBack = false;
-        editing = false;
-        messageLabel.setText(" ");
-        showFace();
+        cards.clear();
+        cards.addAll(deckCards);
+        previousIndex = -1;
+        if (cards.isEmpty()) {
+            startNewCard();
+        } else {
+            showCardAt(Math.max(0, Math.min(startIndex, cards.size() - 1)));
+        }
     }
 
     public void dispose() {
         viewModel.removePropertyChangeListener(listener);
+        if (addCardViewModel != null) addCardViewModel.removePropertyChangeListener(addListener);
+        if (editDeckViewModel != null) editDeckViewModel.removePropertyChangeListener(deckListener);
+    }
+
+    // ----- moving between cards -----
+
+    private void showCardAt(int i) {
+        if (i < 0 || i >= cards.size()) return;
+        index = i;
+        CardSummary c = cards.get(i);
+        selectedCardId = c.getId();
+        question = c.getQuestion();
+        answer = c.getAnswer();
+        loadDrafts();
+        showingBack = false;
+        editing = false;
+        creatingNew = false;
+        messageLabel.setText(" ");
+        showFace();
+    }
+
+    private void startNewCard() {
+        selectedCardId = null;
+        question = "";
+        answer = "";
+        loadDrafts();
+        showingBack = false;
+        creatingNew = true;
+        editing = true;
+        messageLabel.setText("New card: write the question, then Flip to write the answer.");
+        showFace();
+        textPane.requestFocusInWindow();
+    }
+
+    private void loadDrafts() {
+        draftQuestion = question;
+        draftAnswer = answer;
+        titleField.setText(cardTitle);
     }
 
     // ----- actions -----
 
+    private void onBackClicked() {
+        if (onBack != null) onBack.run();
+        else viewManagerModel.navigate(HomeViewModel.VIEW_NAME, false);
+    }
+
     private void onFlip() {
-        if (selectedCardId == null) {
+        if (selectedCardId == null && !creatingNew) {
             messageLabel.setText("Please select a card first.");
             return;
         }
@@ -213,29 +348,59 @@ public class EditCardView extends JPanel {
     }
 
     private void onEditOrSave() {
-        if (selectedDeckId == null || selectedCardId == null) {
+        if (selectedDeckId == null || (selectedCardId == null && !creatingNew)) {
             messageLabel.setText("Please select a card first.");
             return;
         }
         if (!editing) {
             editing = true;
-            draftQuestion = question;
-            draftAnswer = answer;
+            loadDrafts();
             messageLabel.setText(" ");
             showFace();
             textPane.requestFocusInWindow();
+            return;
+        }
+
+        captureVisibleText();
+
+        // a changed title renames the deck first; if that fails, stay in edit mode
+        String newTitle = titleField.getText().trim();
+        if (editDeckController != null && !newTitle.equals(cardTitle)) {
+            renameFailed = false;
+            editDeckController.execute(selectedDeckId, newTitle);
+            if (renameFailed) return;
+        }
+
+        if (creatingNew) {
+            addCardController.execute(selectedDeckId, draftQuestion, draftAnswer);
         } else {
-            captureVisibleText();
             controller.execute(selectedDeckId, selectedCardId, draftQuestion, draftAnswer);
         }
+    }
+
+    /** Starts a new blank card in the same deck, remembering the current card in case it is cancelled. */
+    private void onAddCard() {
+        if (selectedDeckId == null || addCardController == null) return;
+        previousIndex = index;
+        startNewCard();
     }
 
     /** Throws away what was typed and goes back to the last saved text. */
     private void onCancel() {
         if (!editing) return;
+        if (creatingNew) {
+            if (previousIndex >= 0 && previousIndex < cards.size()) {
+                showCardAt(previousIndex);
+            } else {
+                creatingNew = false;               // nothing to go back to: leave to the deck
+                editing = false;
+                index = -1;
+                onBackClicked();
+            }
+            return;
+        }
         editing = false;
-        draftQuestion = question;
-        draftAnswer = answer;
+        loadDrafts();
         messageLabel.setText(" ");
         showFace();
     }
@@ -244,13 +409,48 @@ public class EditCardView extends JPanel {
         if (EditCardViewModel.CARD_UPDATED.equals(event.getPropertyName())) {
             question = viewModel.getQuestion();
             answer = viewModel.getAnswer();
-            draftQuestion = question;
-            draftAnswer = answer;
+            if (index >= 0 && index < cards.size()) {
+                cards.set(index, new CardSummary(viewModel.getCardId(), question, answer));
+            }
             editing = false;
+            loadDrafts();
             messageLabel.setText(viewModel.getMessage());
             showFace();
         } else if (EditCardViewModel.ERROR.equals(event.getPropertyName())) {
             messageLabel.setText(viewModel.getError());     // stay in edit mode so the user can fix it
+        }
+    }
+
+    private void displayAddResult(PropertyChangeEvent event) {
+        if (AddCardViewModel.CARD_ADDED.equals(event.getPropertyName())) {
+            selectedDeckId = addCardViewModel.getDeckId();
+            cards.add(new CardSummary(addCardViewModel.getCardId(),
+                    addCardViewModel.getQuestion(), addCardViewModel.getAnswer()));
+            index = cards.size() - 1;
+            selectedCardId = addCardViewModel.getCardId();
+            question = addCardViewModel.getQuestion();
+            answer = addCardViewModel.getAnswer();
+            loadDrafts();
+            creatingNew = false;
+            editing = false;
+            showingBack = false;
+            messageLabel.setText(addCardViewModel.getMessage());
+            showFace();
+        } else if (AddCardViewModel.ERROR.equals(event.getPropertyName())) {
+            messageLabel.setText(addCardViewModel.getError());   // stay in edit mode so it can be fixed
+        }
+    }
+
+    private void displayDeckResult(PropertyChangeEvent event) {
+        if (EditDeckViewModel.DECK_EDITED.equals(event.getPropertyName())) {
+            if (selectedDeckId != null && selectedDeckId == editDeckViewModel.getDeckId()) {
+                cardTitle = editDeckViewModel.getName();
+                titleField.setText(cardTitle);
+                card.repaint();
+            }
+        } else if (EditDeckViewModel.ERROR.equals(event.getPropertyName())) {
+            renameFailed = true;
+            messageLabel.setText(editDeckViewModel.getError());
         }
     }
 
@@ -265,10 +465,10 @@ public class EditCardView extends JPanel {
 
     private void showFace() {
         String text;
-        if (selectedCardId == null) {
-            text = "No card selected";
-        } else if (editing) {
+        if (editing) {
             text = showingBack ? draftAnswer : draftQuestion;
+        } else if (selectedCardId == null) {
+            text = "No card selected";
         } else {
             text = showingBack ? answer : question;
         }
@@ -290,10 +490,26 @@ public class EditCardView extends JPanel {
         textPane.setCaretPosition(editing ? doc.getLength() : 0);
         loadingText = false;
 
+        titleField.setVisible(editing && !showingBack);
         editButton.setText(editing ? "Save" : "Edit");
-        cancelButton.setVisible(editing);
+        updateChrome();
         layoutTextRegion();
         card.repaint();
+    }
+
+    /** Buttons and the "Card 2 of 5" line that depend on what is on screen. */
+    private void updateChrome() {
+        cancelButton.setVisible(editing);
+        addButton.setVisible(!editing && addCardController != null && selectedDeckId != null);
+        prevButton.setVisible(!editing && index > 0);
+        nextButton.setVisible(!editing && index >= 0 && index < cards.size() - 1);
+        if (creatingNew) {
+            counterLabel.setText("New card");
+        } else if (index >= 0 && !cards.isEmpty()) {
+            counterLabel.setText("Card " + (index + 1) + " of " + cards.size());
+        } else {
+            counterLabel.setText(" ");
+        }
     }
 
     private void layoutTextRegion() {
@@ -338,10 +554,15 @@ public class EditCardView extends JPanel {
         titleFlash.setForeground(Theme.flashFill());
         titleFlash.setStrokeColor(Theme.flashStroke());
         messageLabel.setForeground(Theme.textColor());
+        counterLabel.setForeground(Theme.textColor());
         textPane.setForeground(Theme.cardText());
         textPane.setCaretColor(Theme.cardText());
         textPane.setSelectionColor(new Color(255, 255, 255, 90));
         textPane.setSelectedTextColor(Theme.cardText());
+        titleField.setForeground(Theme.cardText());
+        titleField.setCaretColor(Theme.cardText());
+        titleField.setSelectionColor(new Color(255, 255, 255, 90));
+        titleField.setSelectedTextColor(Theme.cardText());
         repaint();
     }
 
@@ -364,24 +585,18 @@ public class EditCardView extends JPanel {
             g2.fillRoundRect(0, 0, w, h, arc, arc);
 
             if (!showingBack) {
-                g2.setFont(titleFont);
-                FontMetrics fm = g2.getFontMetrics();
-                String t = fit(cardTitle, fm, w - 2 * sc(49));
-                g2.setColor(Theme.cardText());
-                g2.drawString(t, (w - fm.stringWidth(t)) / 2, sc(8) + fm.getAscent());
+                if (!editing) {                              // while editing, the title field draws it
+                    g2.setFont(titleFont);
+                    FontMetrics fm = g2.getFontMetrics();
+                    String t = fit(cardTitle, fm, w - 2 * sc(49));
+                    g2.setColor(Theme.cardText());
+                    g2.drawString(t, (w - fm.stringWidth(t)) / 2, sc(8) + fm.getAscent());
+                }
 
                 g2.setColor(new Color(0, 0, 0, 170));
                 g2.setStroke(new BasicStroke(Math.max(1f, (float) s)));
                 int lineY = sc(46);
                 g2.drawLine(sc(49), lineY, w - sc(49), lineY);
-            }
-
-            if (editing) {                                   // faint outline marks the editable area
-                g2.setColor(new Color(255, 255, 255, 110));
-                g2.setStroke(new BasicStroke(Math.max(1f, (float) (1.5 * s))));
-                int pad = sc(6);
-                g2.drawRoundRect(textRegion.x - pad, textRegion.y - pad,
-                        textRegion.width + 2 * pad, textRegion.height + 2 * pad, sc(18), sc(18));
             }
             g2.dispose();
         }
