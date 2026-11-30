@@ -3,12 +3,20 @@ package api;
 /**
  * Defines the methods that a HorizonsCall class must implement to make calls to NASA's Horizons API.
  */
-public interface HorizonsCallBoundary {
+public interface HorizonsCallBoundary extends APICallBoundary {
 
     /**
-     * Executes the search with the given searchQuery.
-     * @param searchQuery The query command to be sent as a search to the Horizons API.
-     * @return The string of text returned by the Horizons API.
+     * Adds a command header to the API call.
+     * @param command The command to be added.
      */
-    public String execute(String searchQuery);
+    public void addCommandHeader(String command);
+
+    /**
+     * Adds headers necessary for getting ephemeris data.
+     * @param startTime The start time of the search.
+     * @param endTime The end time of the search.
+     * @param longitude The longitude of the observation point.
+     * @param latitude The latitude of the observation point.
+     */
+    public void addEphemerisHeaders(String startTime, String endTime, String longitude, String latitude);
 }
