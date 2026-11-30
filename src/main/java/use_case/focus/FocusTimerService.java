@@ -12,6 +12,18 @@ public class FocusTimerService {
     private final List<FocusSession> sessions =
             new ArrayList<>();
 
+    private final FocusSessionRepository repository;
+
+    public FocusTimerService() {
+        this.repository = null;
+    }
+
+    public FocusTimerService(
+            FocusSessionRepository repository) {
+        this.repository = repository;
+        sessions.addAll(repository.loadSessions());
+    }
+
     public void setDuration(int minutes) {
         if (minutes < 1 || minutes > 1440) {
             throw new IllegalArgumentException(
@@ -57,11 +69,16 @@ public class FocusTimerService {
             return;
         }
         remainingSeconds--;
+
         if (remainingSeconds == 0) {
             state = TimerState.COMPLETED;
             FocusSession session =
                     new FocusSession(durationSeconds);
             sessions.add(session);
+
+            if (repository != null) {
+                repository.saveSessions(sessions);
+            }
         }
     }
 
@@ -81,4 +98,3 @@ public class FocusTimerService {
         return new ArrayList<>(sessions);
     }
 }
-
