@@ -4,6 +4,7 @@ import entity.Transaction;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.record_transaction.RecordTransactionDataAccessInterface;
 import use_case.view_budget_progress.ViewBudgetProgressTransactionDataAccessInterface;
+import use_case.transaction_history.TransactionHistoryDataAccessInterface;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,7 +19,7 @@ import java.time.LocalDate;
  */
 public class InMemoryTransactionDataAccessObject
         implements RecordTransactionDataAccessInterface,
-            ViewBudgetProgressTransactionDataAccessInterface {
+            ViewBudgetProgressTransactionDataAccessInterface, TransactionHistoryDataAccessInterface {
 
     private final LoginUserDataAccessInterface userDataAccess;
     private final Map<String, List<Transaction>> transactions = new HashMap<>();

@@ -30,6 +30,9 @@ import interface_adapter.record_transaction.RecordTransactionViewModel;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
+import interface_adapter.transaction_history.TransactionHistoryController;
+import interface_adapter.transaction_history.TransactionHistoryPresenter;
+import interface_adapter.transaction_history.TransactionHistoryViewModel;
 import interface_adapter.view_budget_progress.ViewBudgetProgressController;
 import interface_adapter.view_budget_progress.ViewBudgetProgressPresenter;
 import interface_adapter.view_budget_progress.ViewBudgetProgressViewModel;
@@ -71,6 +74,7 @@ import use_case.record_transaction.RecordTransactionOutputBoundary;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
+import use_case.transaction_history.TransactionHistoryInteractor;
 import use_case.view_budget_progress.ViewBudgetProgressInteractor;
 import use_case.set_budget.SetBudgetInputBoundary;
 import use_case.set_budget.SetBudgetInteractor;
@@ -90,6 +94,7 @@ import view.RecordTransactionView;
 import view.SignupView;
 import view.ViewManager;
 import view.ViewBudgetProgressView;
+import view.TransactionHistoryView;
 import view.AdoptPetView;
 import view.InteractWithPetView;
 import view.PetShopView;
@@ -137,7 +142,7 @@ public class AppBuilder {
                     userDataAccessObject,
                     budgetDataAccessObject);
 
-    private final Clock applicationClock = Clock.systemDefaultZone();
+    private final Clock applicationClock = Clock.systemUTC();
 
     private final EarnRewardCoinsDataAccessObject rewardDataAccessObject =
             new EarnRewardCoinsDataAccessObject(
@@ -165,6 +170,9 @@ public class AppBuilder {
 
     private ViewBudgetProgressViewModel budgetProgressViewModel;
     private ViewBudgetProgressView budgetProgressView;
+    private ViewBudgetProgressController budgetProgressController;
+    private TransactionHistoryViewModel transactionHistoryViewModel;
+    private TransactionHistoryView transactionHistoryView;
 
 //    private final EarnRewardCoinsDataAccessObject rewardDataAccessObject =
 //            new EarnRewardCoinsDataAccessObject();
@@ -214,7 +222,7 @@ public class AppBuilder {
                         if (username != null && !username.isBlank()) {
                             rewardDataAccessObject.ensureUserExists(
                                     username,
-                                    ZoneId.systemDefault()
+                                    applicationClock.getZone()
                             );
                         }
                     }
@@ -423,7 +431,7 @@ public class AppBuilder {
                 new RecordTransactionPresenter(recordTransactionViewModel);
 
         final RecordTransactionInputBoundary interactor =
-                new RecordTransactionInteractor(transactionDataAccessObject, presenter);
+                new RecordTransactionInteractor(transactionDataAccessObject, presenter, applicationClock);
 
         final RecordTransactionController controller =
                 new RecordTransactionController(interactor);
@@ -466,10 +474,11 @@ public class AppBuilder {
                 new ViewBudgetProgressPresenter(budgetProgressViewModel);
         final ViewBudgetProgressInteractor interactor =
                 new ViewBudgetProgressInteractor(
-                        transactionDataAccessObject, budgetDataAccessObject, presenter);
+                        transactionDataAccessObject, budgetDataAccessObject, presenter, applicationClock);
         final ViewBudgetProgressController controller =
                 new ViewBudgetProgressController(interactor);
         budgetProgressView.setController(controller);
+        budgetProgressController = controller;
 
         loggedInView.setShowBudgetProgress(() -> {
             controller.execute();
@@ -482,6 +491,31 @@ public class AppBuilder {
         });
         return this;
         }
+
+    public AppBuilder addTransactionHistoryView() {
+        transactionHistoryViewModel = new TransactionHistoryViewModel();
+        transactionHistoryView = new TransactionHistoryView(transactionHistoryViewModel);
+        cardPanel.add(transactionHistoryView, TransactionHistoryViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addTransactionHistoryUseCase() {
+        TransactionHistoryPresenter presenter = new TransactionHistoryPresenter(transactionHistoryViewModel);
+        TransactionHistoryController controller = new TransactionHistoryController(
+                new TransactionHistoryInteractor(transactionDataAccessObject, presenter, applicationClock));
+        budgetProgressView.setHistoryAction(() -> {
+            controller.execute();
+            viewManagerModel.setState(TransactionHistoryViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
+        transactionHistoryView.setBackAction(() -> {
+            // Recompute progress too, in case the UTC date changed while viewing history.
+            budgetProgressController.execute();
+            viewManagerModel.setState(ViewBudgetProgressViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
+        return this;
+    }
 
     public AppBuilder addGetPetPictureUseCase() {
         ApiPetImageDataAccessObject imageDataAccess =
@@ -614,7 +648,7 @@ public class AppBuilder {
         final SetBudgetOutputBoundary setBudgetOutputBoundary = new SetBudgetPresenter(
                 viewManagerModel, setBudgetViewModel, loggedInViewModel);
         final SetBudgetInputBoundary setBudgetInteractor = new SetBudgetInteractor(
-                budgetDataAccessObject, setBudgetOutputBoundary);
+                budgetDataAccessObject, setBudgetOutputBoundary, applicationClock);
 
         final SetBudgetController controller = new SetBudgetController(setBudgetInteractor);
         setBudgetView.setSetBudgetController(controller);

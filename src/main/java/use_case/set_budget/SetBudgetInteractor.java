@@ -4,9 +4,11 @@ import java.math.BigDecimal;
 
 import entity.Budget;
 import entity.Wallet;
+import use_case.validation.MoneyInputValidator;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 
 /**
  * The Set Budget Interactor.
@@ -20,7 +22,7 @@ public class SetBudgetInteractor implements SetBudgetInputBoundary {
             SetBudgetDataAccessInterface dataAccess,
             SetBudgetOutputBoundary presenter) {
 
-        this(dataAccess, presenter, Clock.systemDefaultZone());
+        this(dataAccess, presenter, Clock.systemUTC());
     }
 
     public SetBudgetInteractor(
@@ -30,7 +32,7 @@ public class SetBudgetInteractor implements SetBudgetInputBoundary {
 
         this.dataAccess = dataAccess;
         this.presenter = presenter;
-        this.clock = clock;
+        this.clock = clock.withZone(ZoneOffset.UTC);
     }
 
     @Override
@@ -57,10 +59,9 @@ public class SetBudgetInteractor implements SetBudgetInputBoundary {
         BigDecimal dailyLimit;
 
         try {
-            dailyLimit = new BigDecimal(limitText.trim());
-        } catch (NumberFormatException exception) {
-            presenter.prepareFailView(
-                    "Daily limit must be a valid number.");
+            dailyLimit = MoneyInputValidator.parsePositive(limitText, "Daily budget");
+        } catch (IllegalArgumentException exception) {
+            presenter.prepareFailView(exception.getMessage());
             return;
         }
 
@@ -79,10 +80,9 @@ public class SetBudgetInteractor implements SetBudgetInputBoundary {
             BigDecimal startingBalance;
 
             try {
-                startingBalance = new BigDecimal(balanceText.trim());
-            } catch (NumberFormatException exception) {
-                presenter.prepareFailView(
-                        "Starting balance must be a valid number.");
+                startingBalance = MoneyInputValidator.parseNonNegative(balanceText, "Starting balance");
+            } catch (IllegalArgumentException exception) {
+                presenter.prepareFailView(exception.getMessage());
                 return;
             }
 

@@ -4,12 +4,13 @@ import entity.Transaction;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.record_transaction.RecordTransactionDataAccessInterface;
 import use_case.view_budget_progress.ViewBudgetProgressTransactionDataAccessInterface;
+import use_case.transaction_history.TransactionHistoryDataAccessInterface;
 import java.io.IOException;
 import java.util.List;
 
 /** Adapter sharing the same financial store as budgets and rewards. */
 public class FileTransactionDataAccessObject implements RecordTransactionDataAccessInterface,
-        ViewBudgetProgressTransactionDataAccessInterface {
+        ViewBudgetProgressTransactionDataAccessInterface, TransactionHistoryDataAccessInterface {
     private final LoginUserDataAccessInterface users;
     private final FileBudgetDataAccessObject store;
 
@@ -24,6 +25,10 @@ public class FileTransactionDataAccessObject implements RecordTransactionDataAcc
         store.recordTransaction(userId, transaction);
     }
     @Override public List<Transaction> getTransactions(String userId) {
-        return store.getTransactions(userId);
+        try {
+            return store.getTransactions(userId);
+        } catch (RuntimeException exception) {
+            throw new IllegalStateException("Could not read saved transactions.", exception);
+        }
     }
 }

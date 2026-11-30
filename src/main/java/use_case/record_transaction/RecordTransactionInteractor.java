@@ -1,9 +1,14 @@
 package use_case.record_transaction;
 
 import entity.Transaction;
+import entity.TransactionDescription;
+import use_case.validation.MoneyInputValidator;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 
 /**
  * The Record Transaction Interactor.
@@ -11,15 +16,22 @@ import java.math.BigDecimal;
 public class RecordTransactionInteractor
         implements RecordTransactionInputBoundary {
 
-    private static final BigDecimal MAX_AMOUNT = new BigDecimal("50000.00");
-
     private final RecordTransactionDataAccessInterface transactionDataAccess;
     private final RecordTransactionOutputBoundary transactionPresenter;
+    private final Clock clock;
 
     public RecordTransactionInteractor(
             RecordTransactionDataAccessInterface transactionDataAccess,
             RecordTransactionOutputBoundary transactionPresenter) {
 
+        this(transactionDataAccess, transactionPresenter, Clock.systemUTC());
+    }
+
+    public RecordTransactionInteractor(
+            RecordTransactionDataAccessInterface transactionDataAccess,
+            RecordTransactionOutputBoundary transactionPresenter,
+            Clock clock) {
+        this.clock = clock.withZone(ZoneOffset.UTC);
         this.transactionDataAccess = transactionDataAccess;
         this.transactionPresenter = transactionPresenter;
     }
@@ -40,33 +52,12 @@ public class RecordTransactionInteractor
             return;
         }
 
-        final String amountText = inputData.getAmount().strip();
-
-        if (amountText.length() > 20) {
-            transactionPresenter.prepareFailView(
-                    "The amount is too long.");
-            return;
-        }
-
-        if (!amountText.matches("[0-9]+(\\.[0-9]{1,2})?")) {
-            transactionPresenter.prepareFailView(
-                    "Use a plain number with up to 2 decimal places.");
-            return;
-        }
-
         final BigDecimal amount;
         try {
-            amount = new BigDecimal(amountText);
+            amount = MoneyInputValidator.parsePositive(inputData.getAmount(), "Amount");
         }
-        catch (NumberFormatException exception) {
-            transactionPresenter.prepareFailView(
-                    "Please enter a valid number for the amount.");
-            return;
-        }
-
-        if (amount.compareTo(MAX_AMOUNT) > 0) {
-            transactionPresenter.prepareFailView(
-                    "Amount must be " + MAX_AMOUNT.toPlainString() + " or less.");
+        catch (IllegalArgumentException exception) {
+            transactionPresenter.prepareFailView(exception.getMessage());
             return;
         }
 
@@ -75,7 +66,8 @@ public class RecordTransactionInteractor
             transaction = new Transaction(
                     amount,
                     inputData.getType(),
-                    java.time.LocalDate.now(java.time.Clock.systemDefaultZone()));
+                    LocalDate.now(clock),
+                    TransactionDescription.requireValid(inputData.getDescription()));
         }
         catch (IllegalArgumentException exception) {
             transactionPresenter.prepareFailView(exception.getMessage());
