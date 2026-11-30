@@ -8,6 +8,7 @@ import entities.Watchlist;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,15 @@ class AddToWatchlistInteractorTest {
     }
 
     @Override
-    public void saveWatchlist(Watchlist watchlist) throws IOException {
+    public Watchlist updateWatchlist(Predicate<Watchlist> change) throws IOException {
+      Watchlist watchlist = readWatchlist();
+      if (change.test(watchlist)) {
+        saveWatchlist(watchlist);
+      }
+      return watchlist;
+    }
+
+    private void saveWatchlist(Watchlist watchlist) throws IOException {
       saveCount++;
       if (failSave) {
         throw new IOException("disk full");

@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 /**
@@ -87,24 +88,23 @@ public class AddToWatchlistInteractor implements AddToWatchlistInputBoundary {
     Stock stock = new Stock(normalizeTicker(rawTicker));
     String notAdded = stock.getTicker() + " was not added to your watchlist. Please try again.";
 
+    // The stock is added inside the DAO's update, so a removal running at the same time cannot be
+    // undone by this save, nor this addition by the removal's save.
+    AtomicBoolean added = new AtomicBoolean();
     Watchlist watchlist;
     try {
-      watchlist = watchlistDataAccessObject.readWatchlist();
+      watchlist = watchlistDataAccessObject.updateWatchlist(current -> {
+        added.set(current.addStock(stock));
+        return added.get();
+      });
     } catch (IOException e) {
+      // A failed save leaves the saved watchlist untouched, so nothing needs rolling back.
       presenter.prepareAddFailView(notAdded);
       return;
     }
 
-    if (!watchlist.addStock(stock)) {
+    if (!added.get()) {
       presenter.prepareAddFailView(stock.getTicker() + " is already in your watchlist.");
-      return;
-    }
-
-    try {
-      watchlistDataAccessObject.saveWatchlist(watchlist);
-    } catch (IOException e) {
-      // The saved watchlist is untouched because the write failed, so nothing needs rolling back.
-      presenter.prepareAddFailView(notAdded);
       return;
     }
 

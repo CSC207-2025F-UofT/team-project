@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import org.json.JSONArray;
 import org.json.JSONException;
 import usecase.addtowatchlist.AddToWatchlistWatchlistDataAccessInterface;
@@ -25,6 +26,8 @@ public class FileWatchlistDataAccessObject implements ViewStockInfoWatchlistData
         AddToWatchlistWatchlistDataAccessInterface, SetRiskProfileWatchlistDataAccessInterface,
         RemoveFromWatchlistDataAccessInterface {
   private final Path watchlistFile;
+  /** Held by every write, so one read-modify-write can never overwrite another's change. */
+  private final Object writeLock = new Object();
 
   /**
    * Creates a new data access object.
@@ -70,14 +73,44 @@ public class FileWatchlistDataAccessObject implements ViewStockInfoWatchlistData
   }
 
   /**
-   * Writes a watchlist entity to the JSON file. The data is first written to a temporary file that
-   * then replaces the watchlist file, so a failed save leaves the previous watchlist intact.
+   * Reads the watchlist, applies a change to it and saves it, all while holding the lock that
+   * every other update and save also holds. Two updates that run at the same time (for example,
+   * adding one stock while removing another) therefore happen one after the other, and the second
+   * always starts from the watchlist the first one saved.
+   *
+   * @param change Changes the watchlist it is given and returns whether anything changed; the
+   *     watchlist is saved only if it returns true
+   * @return The watchlist after the change, which is what is now saved
+   * @throws IOException If the watchlist could not be read or saved; a failed save leaves the
+   *     previously saved watchlist intact
+   */
+  @Override
+  public Watchlist updateWatchlist(Predicate<Watchlist> change) throws IOException {
+    synchronized (writeLock) {
+      Watchlist watchlist = readWatchlist();
+      if (change.test(watchlist)) {
+        saveWatchlist(watchlist);
+      }
+      return watchlist;
+    }
+  }
+
+  /**
+   * Writes a watchlist entity to the JSON file, replacing whatever was saved before. The data is
+   * first written to a temporary file that then replaces the watchlist file, so a failed save
+   * leaves the previous watchlist intact. To change the saved watchlist based on what it currently
+   * holds, use {@link #updateWatchlist} instead, so that concurrent changes are not lost.
    *
    * @param watchlist The watchlist to save
    * @throws IOException If the file could not be written to
    */
-  @Override
   public void saveWatchlist(Watchlist watchlist) throws IOException {
+    synchronized (writeLock) {
+      writeWatchlistFile(watchlist);
+    }
+  }
+
+  private void writeWatchlistFile(Watchlist watchlist) throws IOException {
     JSONArray array = new JSONArray(watchlist.getStocks().stream().map(Stock::getTicker).toArray());
     Path tempFile = Files.createTempFile(watchlistFile.getParent(), "watchlist", ".tmp");
     try {
