@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 
 import interface_adapter.SwitchViewController;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.list_marked_pets.MarkedState;
+import interface_adapter.list_marked_pets.MarkedViewModel;
 import interface_adapter.view_pet_details.PetDetailState;
 import interface_adapter.view_pet_details.PetDetailViewModel;
 
@@ -95,5 +97,50 @@ class PetDetailViewTest {
         show("", "", "This cat is no longer available.");
 
         assertTrue(shown.isEmpty());
+    }
+
+    private JButton markButton() {
+        for (java.awt.Component component : allComponents(view)) {
+            if (component instanceof MarkButton) {
+                return (JButton) component;
+            }
+        }
+        throw new AssertionError("Mark button not found");
+    }
+
+    @Test
+    void markButtonIsHiddenUntilAHandlerIsSet() {
+        show("7", "Miso", "");
+
+        assertFalse(markButton().isVisible());
+    }
+
+    @Test
+    void markButtonPassesTheCatToTheHandlerAndShowsTheMarkedState() {
+        final List<String> marked = new ArrayList<>();
+        final MarkedViewModel markedViewModel = new MarkedViewModel();
+        view.setMarkHandler(marked::add);
+        view.setMarkedViewModel(markedViewModel);
+        show("7", "Miso", "");
+
+        assertTrue(markButton().isVisible());
+        assertTrue(markButton().getText().contains("Mark"));
+        markButton().doClick();
+        assertEquals(List.of("7"), marked);
+
+        final MarkedState state = new MarkedState();
+        state.setMarkedIds(java.util.Set.of("7"));
+        markedViewModel.setState(state);
+        markedViewModel.notifyStateChanged();
+
+        assertTrue(markButton().getText().contains("Marked"));
+    }
+
+    @Test
+    void markButtonIsHiddenWhenTheCatCannotBeShown() {
+        view.setMarkHandler(id -> { });
+        show("", "", "This cat is no longer available.");
+
+        assertFalse(markButton().isVisible());
     }
 }

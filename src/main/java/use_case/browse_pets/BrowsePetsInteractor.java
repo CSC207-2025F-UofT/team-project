@@ -36,6 +36,6 @@ public class BrowsePetsInteractor implements BrowsePetsInputBoundary {
 
     private static PetSummary summarize(Pet pet) {
         return new PetSummary(pet.getId(), pet.getName(), pet.getSpecies().name(), pet.getBreed(),
-                pet.getAgeYears(), pet.getStatus().name(), pet.getPhotoPath());
+                pet.getAgeYears(), pet.getStatus().name(), pet.getPhotoPath(), pet.getSex().name());
     }
 }
