@@ -2,7 +2,6 @@ package view;
 
 import entity.Project;
 import entity.User;
-import interface_adapter.CanvasViewModelListener;
 import interface_adapter.HomeViewModel;
 import interface_adapter.HomeViewModelListener;
 
@@ -102,9 +101,9 @@ public class HomeView extends JPanel implements ActionListener, HomeViewModelLis
             projectButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 75));
             projectButton.setHorizontalAlignment(SwingConstants.LEFT);
             projectButton.setBorder(BorderFactory.createCompoundBorder(
-                            BorderFactory.createLineBorder(Color.LIGHT_GRAY),
-                            BorderFactory.createEmptyBorder(10, 20, 10, 20)
-                    ));
+                    BorderFactory.createLineBorder(Color.LIGHT_GRAY),
+                    BorderFactory.createEmptyBorder(10, 20, 10, 20)
+            ));
             projectButton.setBackground(Color.WHITE);
             projectButton.setOpaque(true);
             projectButton.setForeground(Color.BLACK);

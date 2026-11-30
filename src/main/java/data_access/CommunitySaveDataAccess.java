@@ -155,7 +155,7 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
             if (layer instanceof Drawing) {
                 Drawing drawing = (Drawing) layer;
                 writer.write("DRAWING" + ","
-                        + drawing.getId() + ","
+                        + drawing.getLayerId() + ","
                         + escapeCsv(drawing.getName()) + ","
                         + drawing.isVisible() + ","
                         + drawing.getX() + ","
@@ -184,7 +184,7 @@ public class CommunitySaveDataAccess implements CommunityDataAccessInterface {
                 ImageIO.write(image.getEditedImage(), "png", imagePath.toFile());
 
                 writer.write("IMAGE" + ","
-                        + image.getId() + ","
+                        + image.getLayerId() + ","
                         + escapeCsv(image.getName()) + ","
                         + image.isVisible() + ","
                         + image.getX() + ","

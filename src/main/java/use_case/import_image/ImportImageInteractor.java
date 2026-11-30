@@ -2,6 +2,7 @@ package use_case.import_image;
 
 import entity.Image;
 import entity.Project;
+import use_case.LoadedProjectDataAccessInterface;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -11,16 +12,13 @@ import java.nio.file.Path;
 public class ImportImageInteractor implements ImportImageInputBoundary {
     private final ImportImageDataAccessInterface imageDataAccessObject;
     private final LoadedProjectDataAccessInterface loadedProjectDataAccessObject;
-    private final EditHistory editHistory;
     private final ImportImageOutputBoundary importImagePresenter;
 
     public ImportImageInteractor(ImportImageDataAccessInterface imageDataAccessObject,
                                  LoadedProjectDataAccessInterface loadedProjectDataAccessObject,
-                                 EditHistory editHistory,
                                  ImportImageOutputBoundary presenter) {
         this.imageDataAccessObject = imageDataAccessObject;
         this.loadedProjectDataAccessObject = loadedProjectDataAccessObject;
-        this.editHistory = editHistory;
         this.importImagePresenter = presenter;
     }
 
@@ -45,8 +43,7 @@ public class ImportImageInteractor implements ImportImageInputBoundary {
 
                 Image image = new Image(imageName, imagePath.toString(), loadedImage);
 
-                CreateLayerCommand command = new CreateLayerCommand(currentProject.getCanvas(), image);
-                editHistory.executeCommand(command);
+                currentProject.getCanvas().addLayer(image);
 
                 ImportImageOutputData outputData = new ImportImageOutputData(currentProject.getCanvas());
                 importImagePresenter.prepareSuccessView(outputData);
