@@ -75,6 +75,9 @@ public class TakeQuizInteractor implements TakeQuizInputBoundary {
         // Highest score first (ties keep the order in Library)
         List<Library> ranked = new ArrayList<>(List.of(Library.values()));
         ranked.sort((a, b) -> Integer.compare(scores.get(b), scores.get(a)));
+        // make list agree with randomly chosen best from tied pair
+        ranked.remove(best);
+        ranked.add(0, best);
         Map<String, Integer> scoresByName = new LinkedHashMap<>();
         for (Library library : ranked) {
             scoresByName.put(library.getDisplayName(), scores.get(library));

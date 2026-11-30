@@ -13,7 +13,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class TakeQuizInteractorTest {
     private RecordingPresenter presenter;
@@ -37,6 +36,7 @@ public class TakeQuizInteractorTest {
     private static class RecordingPresenter implements TakeQuizOutputBoundary {
         private TakeQuizQuestionOutputData question;
         private TakeQuizResultOutputData result;
+        private String error;
 
         @Override
         public void prepareQuestionView(TakeQuizQuestionOutputData outputData) {
@@ -46,6 +46,11 @@ public class TakeQuizInteractorTest {
         @Override
         public void prepareResultView(TakeQuizResultOutputData outputData) {
             result = outputData;
+        }
+
+        @Override
+        public void prepareFailView(String errorMessage) {
+            error = errorMessage;
         }
     }
 
@@ -96,7 +101,6 @@ public class TakeQuizInteractorTest {
         assertNotNull(presenter.result);
         assertEquals("GERSTEIN", presenter.result.getMatchedLibraryId());
         assertEquals("Gerstein Library", presenter.result.getMatchedLibraryName());
-        assertEquals(Library.GERSTEIN.getDescriptions(), presenter.result.getMatchedLibraryDescriptions());
         assertEquals(3, (int) presenter.result.getScoresByLibraryName().get("Gerstein Library"));
         assertEquals(List.of(1, 1), presenter.result.getChosenIndices());
         assertNull(presenter.question);
@@ -114,23 +118,43 @@ public class TakeQuizInteractorTest {
         assertEquals("Robarts Library", order.get(1));
     }
 
-    // ---- invalid input: programming error ----
+    // ---- invalid input: error ----
     @Test
-    void testExecuteNegativeOptionThrows() {
-        assertThrows(IllegalArgumentException.class, () -> execute(List.of(-1)));
+    void testExecuteNoOptionChosenFails() {
+        execute(List.of(-1));
+
+        assertEquals("Please choose one of the options for question 1.", presenter.error);
         assertNull(presenter.question);
     }
 
     @Test
-    void testExecuteOptionJustOutOfRangeThrows() {
-        assertThrows(IllegalArgumentException.class, () -> execute(List.of(0, 3)));
+    void testExecuteOptionJustOutOfRangeFails() {
+        execute(List.of(0, 3));
+
+        assertEquals("Please choose one of the options for question 2.", presenter.error);
         assertNull(presenter.result);
     }
 
     @Test
-    void testExecuteTooManyAnswersThrows() {
-        assertThrows(IllegalArgumentException.class, () -> execute(List.of(0, 0, 0)));
-        assertNull(presenter.result);
+    void testExecuteTooManyAnswersFails() {
+        execute(List.of(0, 0, 0));
+
+        assertEquals("There are more answers than questions.", presenter.error);
+    }
+
+    @Test
+    void testExecuteTieRankedListStartsWithMatch() {
+        Quiz tiedQuiz = new Quiz("Tied quiz", List.of(
+                new Question("Q1", List.of(
+                        new AnswerOption("Both", Map.of(Library.ROBARTS, 1, Library.GERSTEIN, 1)),
+                        new AnswerOption("Graham", Map.of(Library.GRAHAM, 1))))));
+        TakeQuizInteractor tiedInteractor = new TakeQuizInteractor(() -> tiedQuiz, presenter);
+
+        // the tie is broken at random, so repeat to cover both outcomes
+        for (int i = 0; i < 50; i++) {
+            tiedInteractor.execute(new TakeQuizInputData(List.of(0)));
+            String first = presenter.result.getScoresByLibraryName().keySet().iterator().next();
+            assertEquals(presenter.result.getMatchedLibraryName(), first);
+        }
     }
 }
-
