@@ -1,9 +1,21 @@
 package use_case.save_data;
-import entities.CognitiveData;
+
+import java.time.LocalDate;
 
 public class save_dataInputData {
-    private final CognitiveData CognitiveData;
+    private final String username;
+    private final LocalDate date;
+    private final String testType;
+    private final double score;
 
-    public save_dataInputData(CognitiveData CognitiveData) { this.CognitiveData = CognitiveData; }
-    // in get_dataInputData there was a get username method. not sure if that's needed or not
+    public save_dataInputData(String username, LocalDate date, String testType, double score) {
+        this.username = username;
+        this.date = date;
+        this.testType = testType;
+        this.score = score;
+    }
+    public String getUsername() { return username; }
+    public LocalDate getDate() { return date; }
+    public String getTestType() { return testType; }
+    public double getScore() { return score; }
 }

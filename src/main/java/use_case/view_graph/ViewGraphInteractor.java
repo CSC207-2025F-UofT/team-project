@@ -116,7 +116,7 @@ public class ViewGraphInteractor implements ViewGraphInputBoundry {
         for (CognitiveData data : cognitiveData) {
             if (data.getCognitiveTest()[1].equals(score)) {
                 amountForMood++;
-                sum += data.getProductivity();
+                sum += data.getProductivityRating();
             }
         }
 

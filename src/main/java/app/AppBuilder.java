@@ -41,7 +41,7 @@ import view.*;
  * Builds the application: views, view models, use cases and data access.
  */
 public class AppBuilder {
-
+    // TODO nika here, i had an idea that we can intentionally make big fonts to make our porgram more accessible. do this if we have enough time?
     private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
 
