@@ -6,6 +6,12 @@ public class SearchInputData {
         LESS_THAN, GREATER_THAN, NOT_EQUAL, EQUAL
     }
 
+    public record ParameterComparison(float value, ComparisonTypes comparisonType) {
+        public ParameterComparison {
+            Objects.requireNonNull(comparisonType, "comparisonType must not be null");
+        }
+    }
+
     private final boolean isMajorBody;
 
     public record ParameterComparison(float value, ComparisonTypes comparisonType) {}
