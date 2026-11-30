@@ -1,14 +1,23 @@
 package interface_adapter.generate_outfit;
 
+import use_case.algorithm.AlgorithmInputData;
+import use_case.algorithm.AlgorithmInputData;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class GenerateOutfitController {
+
+    private AlgorithmInputData algorithmInput;
+    public void setInputData(AlgorithmInputData inputData) {
+        this.algorithmInput = inputData;
+    }
     public List<String> availableTops = new ArrayList<>();
     public List<String> availableBottoms = new ArrayList<>();
     public List<String> availableStyles = new ArrayList<>();
 
     public void execute(String top, String bottom, String style, String layered) {
+//        algorithmInput.setPreferences(top, bottom, style, layered);
     }
 
     public void addTopColor(String top) {
