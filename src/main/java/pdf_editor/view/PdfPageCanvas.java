@@ -48,6 +48,12 @@ public final class PdfPageCanvas extends JPanel {
         graphs = new InteractiveGraphLayer(this, controller, sessions);
         refreshInteractiveGraphs();
     }
+    public void setPhaseSessions(java.util.function.Supplier<view.canvas.PhaseSession> sessions,
+                                 java.util.function.Predicate<String> checker) {
+        if (graphs == null) throw new IllegalStateException("Configure graph sessions first");
+        graphs.setPhaseSessions(sessions, checker);
+        refreshInteractiveGraphs();
+    }
     public void refreshInteractiveGraphs() {
         if (graphs != null) graphs.refresh();
     }
@@ -56,6 +62,7 @@ public final class PdfPageCanvas extends JPanel {
         else graphs.prepareSnapshots(completed, failed);
     }
     public void captureGraphViews() { if (graphs != null) graphs.captureViews(); }
+    public void flushPendingGraphFallbacks() { if (graphs != null) graphs.flushPendingFallbacks(); }
     public void resetInteractiveGraphs() {
         screenRasters.clear();
         viewportPaint.clear();

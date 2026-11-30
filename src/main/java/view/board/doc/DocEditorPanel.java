@@ -52,6 +52,11 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
     public void setGraphSessions(Supplier<view.canvas.GraphSession> sessions) {
         paper.setGraphSessions(sessions);
     }
+    private java.util.function.Predicate<String> phaseCheck = equation -> false;
+    public void setPhaseSessions(Supplier<view.canvas.PhaseSession> factory, java.util.function.Predicate<String> checker) {
+        phaseCheck = Objects.requireNonNull(checker);
+        paper.setPhaseSessions(factory, checker);
+    }
     public void setFormulaEditing(FormulaRevisionCoordinator actions) {
         formulaRevision = Objects.requireNonNull(actions);
     }
@@ -407,7 +412,7 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
     }
     @Override public void addHistoryItem(HistoryItem item) {
         Objects.requireNonNull(item);
-        addMaterial(HistoryMaterialImporter.importRecord(item, library), 75, 108);
+        addMaterial(HistoryMaterialImporter.importRecord(item, library, phaseCheck), 75, 108);
     }
     @Override public Rectangle historyPreviewBounds(HistoryItem item, Point cursorOnScreen) {
         if (!paper.isShowing()) return null;
@@ -429,7 +434,7 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
         float x = paper.isShowing() ? Math.max(0, paper.pageX(spot.x)) : 75;
         float y = paper.isShowing() ? Math.max(0, paper.pageY(spot.y)) : 108;
         // Use the structured original, never the scaled drag thumbnail.
-        MaterialStore.Material material = HistoryMaterialImporter.importRecord(item, library);
+        MaterialStore.Material material = HistoryMaterialImporter.importRecord(item, library, phaseCheck);
         addMaterial(material, x, y);
         return true;
     }

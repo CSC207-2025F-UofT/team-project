@@ -142,6 +142,12 @@ public class GlassBar extends JComponent {
     private final Supplier<Point> origin;
     private final Consumer<Graphics2D> backdrop;
     private final LongSupplier version;
+    private LongSupplier liveBackdropVersion = () -> Long.MIN_VALUE;
+
+    /** An optional source revision independent of the bar's own animation. */
+    void setLiveBackdropVersion(LongSupplier version) {
+        liveBackdropVersion = Objects.requireNonNull(version);
+    }
     private final Font font;
     private final List<Item> items = new ArrayList<>();
     private final Map<Integer, Item> selected = new HashMap<>();
@@ -799,7 +805,8 @@ public class GlassBar extends JComponent {
         RoundRectangle2D.Float cap = capsule(press.x * 3f);
         double deviceScale = Math.hypot(g2.getTransform().getScaleX(), g2.getTransform().getShearY());
         GlassBackdropCache.Sample sample = opticalBackdrop.region(lw(), lh(), vertical, origin(),
-                version.getAsLong(), timer.isRunning() || hostSliding(), deviceScale, this::captureBackdrop);
+                version.getAsLong(), timer.isRunning() || hostSliding(), deviceScale,
+                liveBackdropVersion.getAsLong(), this::captureBackdrop);
         paintFaceCached(g2, sample, cap);
         float scale = cap.width / capW;
         paintForeground(g2, cap, scale);

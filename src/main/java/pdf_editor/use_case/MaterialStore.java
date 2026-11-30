@@ -199,7 +199,8 @@ public class MaterialStore implements MaterialArchive {
     public Material rememberArchived(String id, String title, String formula, String result,
                                      byte[] png, int width, int height, GraphDefinition definition) {
         Material existing = find(id);
-        if (existing != null && existing.formula().equals(formula) && existing.result().equals(result))
+        if (existing != null && existing.formula().equals(formula) && existing.result().equals(result)
+                && Objects.equals(existing.graphDefinition(), definition))
             return existing;
         Material material = new Material(id, title, formula, result, png, width, height, definition);
         if (existing != null) items.remove(existing);
