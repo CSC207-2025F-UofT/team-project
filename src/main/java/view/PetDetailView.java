@@ -112,6 +112,7 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         content.add(details, BorderLayout.CENTER);
         final javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(content);
         scroll.setBorder(BorderFactory.createEmptyBorder());
+        GalleryScrollSpeed.apply(scroll);
         add(scroll, BorderLayout.CENTER);
     }
 
@@ -165,7 +166,7 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         photoLabel.getAccessibleContext().setAccessibleName("Cat photo");
         photoLabel.setHorizontalTextPosition(SwingConstants.CENTER);
         photoLabel.setVerticalTextPosition(SwingConstants.BOTTOM);
-        ListingPhoto.show(photoLabel, state.getPhotoPath(), PHOTO_WIDTH - 2, PHOTO_HEIGHT);
+        GalleryPhoto.show(photoLabel, state.getPhotoPath(), PHOTO_WIDTH - 2, PHOTO_HEIGHT);
         photoLabel.setVisible(state.getErrorMessage().isEmpty());
         errorLabel.setText(state.getErrorMessage());
 
