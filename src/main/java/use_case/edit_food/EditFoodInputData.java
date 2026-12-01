@@ -15,7 +15,7 @@ package use_case.edit_food;
  * <p>This class is immutable and contains no business logic.
  * Validation is performed by the EditFoodInteractor.</p>
  */
-public final class EditFoodInputData {
+public class EditFoodInputData {
 
     private final String foodId;
     private final String name;

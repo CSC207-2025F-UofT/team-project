@@ -26,7 +26,7 @@ import java.util.Objects;
  * <p>This class contains no Swing or database-specific
  * implementation details.</p>
  */
-public final class EditFoodInteractor
+public class EditFoodInteractor
         implements EditFoodInputBoundary {
 
     private final EditFoodDataAccessInterface dataAccess;

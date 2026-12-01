@@ -16,7 +16,7 @@ package use_case.edit_food;
  * <p>This class is immutable and contains no presentation
  * formatting or business logic.</p>
  */
-public final class EditFoodOutputData {
+public class EditFoodOutputData {
 
     private final String foodId;
     private final String name;
