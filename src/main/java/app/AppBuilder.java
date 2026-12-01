@@ -28,6 +28,11 @@ import view.SavePaperView;
 
 import data_access.InMemoryPdfLibraryDataAccess;
 import view.PdfMenuView;
+import entity.PdfLibrary;
+import interface_adapter.open_pdf.OpenPdfController;
+import interface_adapter.open_pdf.OpenPdfPresenter;
+import interface_adapter.open_pdf.OpenPdfViewModel;
+import use_case.open_pdf.OpenPdfInteractor;
 
 import java.nio.file.Path;
 import javax.swing.JFrame;
@@ -186,6 +191,21 @@ public class AppBuilder {
             });
         }
         return geneWorkspace;
+    }
+
+    /** Adds the PDF column and an Open PDF button to My Library, using the OpenPdf use case. */
+    public AppBuilder addLibraryOpenPdfUseCase() {
+        final OpenPdfViewModel model = new OpenPdfViewModel();
+        final OpenPdfController controller = new OpenPdfController(
+                new OpenPdfInteractor(pdfDataAccess, new OpenPdfPresenter(model), userId));
+        viewSavedPapersView.connectOpenPdf(controller, model,
+                url -> pdfDataAccess.loadPdfLibrary(userId).getPdfIdForPaper(url),
+                url -> {
+                    final PdfLibrary pdfs = pdfDataAccess.loadPdfLibrary(userId);
+                    final String pdfId = pdfs.getPdfIdForPaper(url);
+                    return pdfId == null ? null : pdfs.getPdf(pdfId).getFileName();
+                });
+        return this;
     }
 
     public JFrame build() {

@@ -15,6 +15,7 @@ public class Main {
                     .addOrganizePaperUseCase()
                     .addViewSavedPapersUseCase()
                     .addLibraryRemovalUseCase()
+                    .addLibraryOpenPdfUseCase()
                     .build();
             application.setSize(1000, 650);
             application.setLocationRelativeTo(null);

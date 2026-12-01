@@ -4,6 +4,9 @@ import interface_adapter.view_saved_papers.ViewSavedPapersController;
 import interface_adapter.view_saved_papers.ViewSavedPapersState;
 import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
 import interface_adapter.view_saved_papers.ViewSavedPapersViewModelListener;
+import interface_adapter.open_pdf.OpenPdfController;
+import interface_adapter.open_pdf.OpenPdfState;
+import interface_adapter.open_pdf.OpenPdfViewModel;
 import interface_adapter.remove_paper.RemovePaperController;
 import interface_adapter.remove_paper.RemovePaperViewModel;
 import java.awt.event.MouseAdapter;
@@ -11,20 +14,27 @@ import java.awt.event.MouseEvent;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Desktop;
+import java.awt.Dimension;
+import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.function.Function;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.ListCellRenderer;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
 
 public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewModelListener {
+    /** Width of the PDF column. */
+    private static final int PDF_COLUMN_WIDTH = 220;
     private final ViewSavedPapersViewModel viewModel;
     private final DefaultListModel<String> papers = new DefaultListModel<>();
     private final JList<String> paperList = new JList<>(papers);
@@ -32,8 +42,13 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
     private final JLabel messageLabel = new JLabel();
     private final JButton openButton = new JButton("Open Paper");
     private final JButton refreshButton = new JButton("Refresh");
+    private final JButton openPdfButton = new JButton("Open PDF");
     private ViewSavedPapersController controller;
     private RemovePaperController removeController;
+    private OpenPdfController openPdfController;
+    // The PDF attached to a paper (its id and file name), or null. Set by connectOpenPdf.
+    private Function<String, String> pdfIdForPaper = url -> null;
+    private Function<String, String> pdfNameForPaper = url -> null;
 
     public ViewSavedPapersView(ViewSavedPapersViewModel viewModel) {
         this.viewModel = viewModel;
@@ -41,19 +56,23 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         setLayout(new BorderLayout(8, 8));
         add(countLabel, BorderLayout.NORTH);
         paperList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        add(new JScrollPane(paperList), BorderLayout.CENTER);
+        paperList.setCellRenderer(new PaperRowRenderer());
+        final JScrollPane scrollPane = new JScrollPane(paperList);
+        scrollPane.setColumnHeaderView(columnHeader());
+        add(scrollPane, BorderLayout.CENTER);
         final JPanel buttons = new JPanel();
         buttons.add(openButton);
+        buttons.add(openPdfButton);
         buttons.add(refreshButton);
         final JPanel footer = new JPanel(new BorderLayout());
         footer.add(messageLabel, BorderLayout.NORTH);
         footer.add(buttons, BorderLayout.SOUTH);
         add(footer, BorderLayout.SOUTH);
         refreshButton.setEnabled(false);
-        paperList.addListSelectionListener(event ->
-                openButton.setEnabled(paperList.getSelectedValue() != null));
+        paperList.addListSelectionListener(event -> updateButtons());
         refreshButton.addActionListener(event -> controller.execute());
         openButton.addActionListener(event -> openSelectedPaper());
+        openPdfButton.addActionListener(event -> openSelectedPdf());
         paperList.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent event) {
@@ -128,7 +147,92 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         }
         countLabel.setText("Saved papers: " + papers.size());
         messageLabel.setText(state.getMessage());
-        openButton.setEnabled(paperList.getSelectedValue() != null);
+        updateButtons();
+    }
+
+    /** Open Paper needs a selected paper; Open PDF also needs that paper to have a PDF. */
+    private void updateButtons() {
+        final String url = paperList.getSelectedValue();
+        openButton.setEnabled(url != null);
+        openPdfButton.setEnabled(url != null && openPdfController != null
+                && pdfIdForPaper.apply(url) != null);
+    }
+
+    /**
+     * Shows each paper's attached PDF in the PDF column and lets Open PDF open it (use case 4.3).
+     * @param pdfIdForPaper   gives the id of the PDF attached to a paper, or null
+     * @param pdfNameForPaper gives the file name of the PDF attached to a paper, or null
+     */
+    public void connectOpenPdf(OpenPdfController openPdfController, OpenPdfViewModel openPdfModel,
+                               Function<String, String> pdfIdForPaper,
+                               Function<String, String> pdfNameForPaper) {
+        this.openPdfController = openPdfController;
+        this.pdfIdForPaper = pdfIdForPaper;
+        this.pdfNameForPaper = pdfNameForPaper;
+        openPdfModel.addListener(() -> {
+            final OpenPdfState state = openPdfModel.getState();
+            if (state.getFilePath().isEmpty()) {
+                showOpenError(state.getMessage());
+            } else {
+                openPdfFile(state.getFileName(), state.getFilePath());
+            }
+        });
+        paperList.repaint();
+        updateButtons();
+    }
+
+    private void openSelectedPdf() {
+        final String url = paperList.getSelectedValue();
+        final String pdfId = url == null ? null : pdfIdForPaper.apply(url);
+        if (pdfId != null) {
+            openPdfController.execute(pdfId);
+        }
+    }
+
+    /** Opens the PDF in the computer's PDF viewer. */
+    protected void openPdfFile(String fileName, String filePath) {
+        try {
+            Desktop.getDesktop().open(new File(filePath));
+        } catch (IOException | UnsupportedOperationException | IllegalArgumentException exception) {
+            showOpenError("Could not open " + fileName + ".");
+        }
+    }
+
+    /** The "Paper | PDF" header above the list. */
+    private JPanel columnHeader() {
+        final JPanel header = new JPanel(new BorderLayout());
+        header.add(new JLabel(" Paper"), BorderLayout.CENTER);
+        final JLabel pdfHeader = new JLabel("PDF");
+        pdfHeader.setPreferredSize(new Dimension(PDF_COLUMN_WIDTH, pdfHeader.getPreferredSize().height));
+        header.add(pdfHeader, BorderLayout.EAST);
+        return header;
+    }
+
+    /** Draws one saved paper as two columns: its link, and its attached PDF (or "—"). */
+    private final class PaperRowRenderer extends JPanel implements ListCellRenderer<String> {
+        private final JLabel paperLabel = new JLabel();
+        private final JLabel pdfLabel = new JLabel();
+
+        PaperRowRenderer() {
+            super(new BorderLayout());
+            setOpaque(true);
+            pdfLabel.setPreferredSize(new Dimension(PDF_COLUMN_WIDTH, pdfLabel.getPreferredSize().height));
+            add(paperLabel, BorderLayout.CENTER);
+            add(pdfLabel, BorderLayout.EAST);
+        }
+
+        @Override
+        public Component getListCellRendererComponent(JList<? extends String> list, String url,
+                                                      int index, boolean selected, boolean focused) {
+            final String pdfName = pdfNameForPaper.apply(url);
+            paperLabel.setText(" " + url);
+            pdfLabel.setText(pdfName == null ? "\u2014" : pdfName);
+            setBackground(selected ? list.getSelectionBackground() : list.getBackground());
+            paperLabel.setForeground(selected ? list.getSelectionForeground() : list.getForeground());
+            pdfLabel.setForeground(selected ? list.getSelectionForeground() : list.getForeground());
+            setToolTipText(url);
+            return this;
+        }
     }
 
     private void openSelectedPaper() {
