@@ -15,11 +15,9 @@ public abstract class Module {
         }
     }
 
-    public void fromFile(String path) throws FileNotFoundException {
+    public void fromFile(String path) throws IOException {
         try(var in = new BufferedInputStream(new FileInputStream(path))) {
             load(in);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
         }
     }
 
