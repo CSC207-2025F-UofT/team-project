@@ -1,12 +1,13 @@
 package data_access;
 
 import entity.Schedule;
+import use_case.ScheduleDataAccessInterface;
 import use_case.use_case4_edit_events.EventDataAccessInterface;
 
 // Storage for use case 4: holds the one Schedule that is being viewed and edited
 // A separate class from InMemoryDataAccessObject because that one implements the use_case.EventDataAccessInterface
 
-public class InMemoryScheduleDataAccessObject implements EventDataAccessInterface {
+public class InMemoryScheduleDataAccessObject implements EventDataAccessInterface, ScheduleDataAccessInterface {
 
     private Schedule schedule; // null until a schedule has been created or imported
 
