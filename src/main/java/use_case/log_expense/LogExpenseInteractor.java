@@ -5,6 +5,7 @@ import entity.ExpenseCategory;
 import entity.Trip;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Currency;
 import java.util.List;
 import java.util.UUID;
@@ -92,6 +93,77 @@ public class LogExpenseInteractor implements LogExpenseInputBoundary {
     final List<Expense> expenses = tripDataAccess.getExpenses(trip.getId());
     presenter.prepareSuccessView(
             new LogExpenseOutputData(trip.getId(), trip.getName(), trip.getHomeCurrency(), expenses));
+  }
+
+  /**
+   * Switches the trip that expenses are logged against and presents its expenses along with the
+   * other trips the user belongs to.
+   *
+   * @param inputData the signed-in user and the requested trip id (blank for the open trip)
+   */
+  @Override
+  public void selectTrip(LogExpenseSelectTripInputData inputData) {
+    final String username = inputData.getUsername();
+    final List<Trip> trips =
+        isBlank(username)
+            ? new ArrayList<>()
+            : new ArrayList<>(tripDataAccess.getTripsForMember(username.trim()));
+
+    final Trip trip;
+    if (isBlank(inputData.getTripId())) {
+      trip = chooseDefaultTrip(trips);
+    } else {
+      final String requestedId = inputData.getTripId().trim();
+      final Trip memberTrip = findById(trips, requestedId);
+      trip =
+          memberTrip == null && requestedId.equals(tripDataAccess.getCurrentTripId())
+              ? tripDataAccess.getTrip(requestedId)
+              : memberTrip;
+      if (trip == null) {
+        presenter.prepareFailView("You are not a member of that trip.");
+        return;
+      }
+    }
+    if (trip == null) {
+      presenter.prepareFailView("No trip found. Create a trip first.");
+      return;
+    }
+    if (findById(trips, trip.getId()) == null) {
+      trips.add(0, trip);
+    }
+
+    tripDataAccess.setCurrentTripId(trip.getId());
+    final List<LogExpenseTripOption> options = new ArrayList<>();
+    for (Trip option : trips) {
+      options.add(new LogExpenseTripOption(option.getId(), option.getName()));
+    }
+    presenter.prepareTripSelectedView(
+        new LogExpenseSelectTripOutputData(
+            options,
+            trip.getId(),
+            trip.getName(),
+            trip.getHomeCurrency(),
+            tripDataAccess.getExpenses(trip.getId())));
+  }
+
+  private Trip chooseDefaultTrip(List<Trip> memberTrips) {
+    final String currentTripId = tripDataAccess.getCurrentTripId();
+    if (!isBlank(currentTripId)) {
+      final Trip current = tripDataAccess.getTrip(currentTripId);
+      if (current != null) {
+        return current;
+      }
+    }
+    return memberTrips.isEmpty() ? null : memberTrips.get(0);
+  }
+
+  private static Trip findById(List<Trip> trips, String tripId) {
+    for (Trip trip : trips) {
+      if (trip.getId().equals(tripId)) {
+        return trip;
+      }
+    }
+    return null;
   }
 
   private Trip findOpenTrip(String requestedTripId) {

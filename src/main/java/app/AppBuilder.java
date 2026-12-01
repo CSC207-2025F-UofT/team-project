@@ -536,46 +536,29 @@ public class AppBuilder {
     addExpenseView.setLogExpenseController(logExpenseController);
 
     if (loggedInView != null) {
-      loggedInView.setOnOpenLogExpense(this::openLogExpenseForCurrentUser);
+      loggedInView.setOnOpenLogExpense(() -> openLogExpenseForCurrentUser(logExpenseController));
     }
     return this;
   }
 
-  private void openLogExpenseForCurrentUser() {
+  private void openLogExpenseForCurrentUser(LogExpenseController logExpenseController) {
     final String username = loggedInViewModel.getState().getUsername();
-    Trip trip = null;
-    if (tripDataAccessObject.getCurrentTripId() != null) {
-      trip = tripDataAccessObject.getTrip(tripDataAccessObject.getCurrentTripId());
-    }
-    if (trip == null && username != null && !username.isBlank()) {
-      final List<Trip> memberTrips = tripDataAccessObject.getTripsForMember(username);
-      if (!memberTrips.isEmpty()) {
-        trip = memberTrips.get(0);
-      }
-    }
-    if (trip == null) {
-      trip = tripDataAccessObject.getTrip(SampleDataSeeder.SAMPLE_TRIP_ID);
+    if (tripDataAccessObject.getCurrentTripId() == null
+        && (username == null || tripDataAccessObject.getTripsForMember(username).isEmpty())
+        && tripDataAccessObject.getTrip(SampleDataSeeder.SAMPLE_TRIP_ID) != null) {
+      tripDataAccessObject.setCurrentTripId(SampleDataSeeder.SAMPLE_TRIP_ID);
     }
 
     final AddExpenseState state = addExpenseViewModel.getState();
+    state.setUsername(username);
+    state.setTripOptions(List.of());
+    state.setTripId("");
+    state.setTripName("");
+    state.setExpenses(List.of());
     state.setStatusMessage("");
     state.setError(false);
     state.setClearForm(false);
-    if (trip != null) {
-      tripDataAccessObject.setCurrentTripId(trip.getId());
-      state.setTripId(trip.getId());
-      state.setTripName(trip.getName());
-      state.setHomeCurrency(trip.getHomeCurrency());
-      state.setExpenses(
-          LogExpensePresenter.formatExpenses(
-              tripDataAccessObject.getExpenses(trip.getId()), trip.getHomeCurrency()));
-    } else {
-      state.setTripId("");
-      state.setTripName("");
-      state.setStatusMessage("No trip found. Run SampleDataSeeder first.");
-      state.setError(true);
-    }
-    addExpenseViewModel.notifyStateChanged();
+    logExpenseController.selectTrip(username, "");
     viewManagerModel.setState(AddExpenseViewModel.VIEW_NAME);
     viewManagerModel.notifyViewChanged();
   }

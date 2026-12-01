@@ -70,6 +70,11 @@ class LogExpenseInteractorTest {
           }
 
           @Override
+          public void prepareTripSelectedView(LogExpenseSelectTripOutputData outputData) {
+            throw new AssertionError("Unexpected trip selection");
+          }
+
+          @Override
           public void prepareFailView(String errorMessage) {
             throw new AssertionError("Unexpected failure: " + errorMessage);
           }
@@ -105,6 +110,11 @@ class LogExpenseInteractorTest {
           public void prepareSuccessView(LogExpenseOutputData outputData) {
             assertEquals(1, outputData.getExpenses().size());
             assertEquals(1250.0, outputData.getExpenses().get(0).getAmountInHomeCurrency());
+          }
+
+          @Override
+          public void prepareTripSelectedView(LogExpenseSelectTripOutputData outputData) {
+            throw new AssertionError("Unexpected trip selection");
           }
 
           @Override
@@ -235,10 +245,124 @@ class LogExpenseInteractorTest {
       }
 
       @Override
+      public void prepareTripSelectedView(LogExpenseSelectTripOutputData outputData) {
+        throw new AssertionError("Expected failure, got trip selection");
+      }
+
+      @Override
       public void prepareFailView(String errorMessage) {
         assertNotNull(errorMessage);
         capturedError[0] = errorMessage;
       }
     };
+  }
+
+  private static class RecordingPresenter implements LogExpenseOutputBoundary {
+    private LogExpenseSelectTripOutputData selected;
+    private String error;
+
+    @Override
+    public void prepareSuccessView(LogExpenseOutputData outputData) {
+      throw new AssertionError("Unexpected success view");
+    }
+
+    @Override
+    public void prepareTripSelectedView(LogExpenseSelectTripOutputData outputData) {
+      selected = outputData;
+    }
+
+    @Override
+    public void prepareFailView(String errorMessage) {
+      error = errorMessage;
+    }
+  }
+
+  private static final ExchangeRateDataAccessInterface NO_RATES =
+      new ExchangeRateDataAccessInterface() {
+        @Override
+        public double getRate(String fromCurrency, String toCurrency)
+            throws ExchangeRateUnavailableException {
+          throw new ExchangeRateUnavailableException("unused");
+        }
+
+        @Override
+        public List<String> getSupportedCurrencies() {
+          return List.of();
+        }
+      };
+
+  private void addParisTrip() {
+    final Trip paris =
+        new Trip(
+            "paris-trip",
+            "Paris Summer",
+            "Paris",
+            LocalDate.of(2027, 7, 1),
+            LocalDate.of(2027, 7, 10),
+            "EUR",
+            150.0,
+            "jadyn");
+    tripDao.saveTrip(paris);
+    tripDao.setCurrentTripId(TRIP_ID);
+  }
+
+  @Test
+  void selectTripDefaultsToOpenTripAndListsMemberTripsTest() {
+    addParisTrip();
+    final RecordingPresenter presenter = new RecordingPresenter();
+    new LogExpenseInteractor(tripDao, NO_RATES, presenter)
+        .selectTrip(new LogExpenseSelectTripInputData("jadyn", ""));
+
+    assertNotNull(presenter.selected);
+    assertEquals(TRIP_ID, presenter.selected.getTripId());
+    assertEquals(2, presenter.selected.getTripOptions().size());
+  }
+
+  @Test
+  void selectTripSwitchesTripAndLogsToItTest() {
+    addParisTrip();
+    final RecordingPresenter presenter = new RecordingPresenter();
+    new LogExpenseInteractor(tripDao, NO_RATES, presenter)
+        .selectTrip(new LogExpenseSelectTripInputData("jadyn", "paris-trip"));
+
+    assertEquals("paris-trip", presenter.selected.getTripId());
+    assertEquals("Paris Summer", presenter.selected.getTripName());
+    assertEquals("EUR", presenter.selected.getHomeCurrency());
+    assertEquals("paris-trip", tripDao.getCurrentTripId());
+
+    final LogExpenseOutputBoundary savePresenter =
+        new RecordingPresenter() {
+          @Override
+          public void prepareSuccessView(LogExpenseOutputData outputData) {
+            assertEquals("paris-trip", outputData.getTripId());
+          }
+        };
+    new LogExpenseInteractor(tripDao, NO_RATES, savePresenter)
+        .execute(
+            new LogExpenseInputData(
+                "", "Croissant", "4", "EUR", ExpenseCategory.FOOD, "2027-07-02", "jadyn"));
+    assertEquals(1, tripDao.getExpenses("paris-trip").size());
+    assertEquals(0, tripDao.getExpenses(TRIP_ID).size());
+  }
+
+  @Test
+  void selectTripRejectsTripUserIsNotInTest() {
+    addParisTrip();
+    final RecordingPresenter presenter = new RecordingPresenter();
+    new LogExpenseInteractor(tripDao, NO_RATES, presenter)
+        .selectTrip(new LogExpenseSelectTripInputData("tamima", "paris-trip"));
+
+    assertEquals("You are not a member of that trip.", presenter.error);
+    assertEquals(TRIP_ID, tripDao.getCurrentTripId());
+  }
+
+  @Test
+  void selectTripWithNoTripsFailsTest() {
+    final TestTripDao emptyDao = new TestTripDao();
+    final RecordingPresenter presenter = new RecordingPresenter();
+    new LogExpenseInteractor(emptyDao, NO_RATES, presenter)
+        .selectTrip(new LogExpenseSelectTripInputData("jadyn", ""));
+
+    assertEquals("No trip found. Create a trip first.", presenter.error);
   }
 }

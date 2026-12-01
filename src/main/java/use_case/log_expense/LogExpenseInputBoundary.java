@@ -13,4 +13,12 @@ public interface LogExpenseInputBoundary {
    * @param inputData the {@link LogExpenseInputData} containing the user's expense fields
    */
   void execute(LogExpenseInputData inputData);
+
+  /**
+   * Switches the trip that expenses are logged against. A blank trip id selects the currently
+   * open trip, or the user's first trip if none is open.
+   *
+   * @param inputData the signed-in user and the trip to switch to
+   */
+  void selectTrip(LogExpenseSelectTripInputData inputData);
 }

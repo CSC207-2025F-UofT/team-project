@@ -54,6 +54,44 @@ public class AddExpenseState {
     }
   }
 
+  /** A trip shown in the trip picker. {@link #toString()} returns the label displayed. */
+  public static class TripOption {
+    private final String id;
+    private final String name;
+
+    /**
+     * Creates a trip picker entry.
+     *
+     * @param id the trip id
+     * @param name the trip name shown to the user
+     */
+    public TripOption(String id, String name) {
+      this.id = id;
+      this.name = name;
+    }
+
+    /**
+     * Returns the trip id.
+     *
+     * @return the trip id
+     */
+    public String getId() {
+      return id;
+    }
+
+    /**
+     * Returns the label shown in the trip picker.
+     *
+     * @return the trip name
+     */
+    @Override
+    public String toString() {
+      return name;
+    }
+  }
+
+  private String username = "";
+  private List<TripOption> tripOptions = new ArrayList<>();
   private String tripId = "";
   private String tripName = "";
   private String homeCurrency = "CAD";
@@ -61,6 +99,42 @@ public class AddExpenseState {
   private String statusMessage = "";
   private boolean error = false;
   private boolean clearForm = false;
+
+  /**
+   * Returns the signed-in user whose trips can be chosen.
+   *
+   * @return the username
+   */
+  public String getUsername() {
+    return username;
+  }
+
+  /**
+   * Sets the signed-in user whose trips can be chosen.
+   *
+   * @param username the username
+   */
+  public void setUsername(String username) {
+    this.username = username;
+  }
+
+  /**
+   * Returns the trips the user can switch between.
+   *
+   * @return an unmodifiable list of {@link TripOption} items
+   */
+  public List<TripOption> getTripOptions() {
+    return Collections.unmodifiableList(tripOptions);
+  }
+
+  /**
+   * Replaces the trips the user can switch between.
+   *
+   * @param tripOptions the trip options
+   */
+  public void setTripOptions(List<TripOption> tripOptions) {
+    this.tripOptions = new ArrayList<>(tripOptions);
+  }
 
   /**
    * Returns the id of the active trip.
