@@ -6,6 +6,9 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
+import frameworks.data_access.ApiAdopterDataAccessObject;
+import frameworks.data_access.ApiClient;
+import frameworks.data_access.ApiPetDataAccessObject;
 import frameworks.data_access.FileAdminDataAccessObject;
 import frameworks.data_access.FileAdopterDataAccessObject;
 import frameworks.data_access.FilePetDataAccessObject;
@@ -27,8 +30,11 @@ import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.navigation.NavigationController;
 import interface_adapter.role_select.RoleSelectViewModel;
 import use_case.PasswordHasher;
+import use_case.add_pet.AddPetDataAccessInterface;
 import use_case.add_pet.AddPetInteractor;
+import use_case.adopter_login.AdopterLoginDataAccessInterface;
 import use_case.adopter_login.AdopterLoginInteractor;
+import use_case.adopter_signup.AdopterSignupDataAccessInterface;
 import use_case.adopter_signup.AdopterSignupInteractor;
 import use_case.admin_login.AdminLoginInteractor;
 import frameworks.view.AddPetView;
@@ -50,6 +56,11 @@ public final class Main {
     /** Used only the first time, to create admin.txt. Change it before the demo. */
     private static final String DEFAULT_ADMIN_PASSWORD = "admin123";
 
+    /** true = store adopters and pets on the AWS backend; false = use the local CSV files. */
+    private static final boolean USE_API = true;
+    private static final String API_BASE_URL =
+            "https://b4x2yy34u3.execute-api.us-east-2.amazonaws.com/dev";
+
     private Main() {
     }
 
@@ -60,10 +71,26 @@ public final class Main {
     private static void buildAndShow() {
         // Outer layer: storage + hashing
         final PasswordHasher hasher = new Sha256PasswordHasher();
-        final FileAdopterDataAccessObject adopterDao = new FileAdopterDataAccessObject(ADOPTERS_FILE);
         final FileAdminDataAccessObject adminDao =
                 new FileAdminDataAccessObject(ADMIN_FILE, DEFAULT_ADMIN_PASSWORD, hasher);
-        final FilePetDataAccessObject petDao = new FilePetDataAccessObject(PETS_FILE);
+
+        // Adopters and pets: AWS backend when USE_API is true, local CSV files otherwise.
+        final AdopterSignupDataAccessInterface signupDao;
+        final AdopterLoginDataAccessInterface loginDao;
+        final AddPetDataAccessInterface petDao;
+        if (USE_API) {
+            final ApiClient apiClient = new ApiClient(API_BASE_URL);
+            final ApiAdopterDataAccessObject apiAdopterDao = new ApiAdopterDataAccessObject(apiClient);
+            signupDao = apiAdopterDao;
+            loginDao = apiAdopterDao;
+            petDao = new ApiPetDataAccessObject(apiClient);
+        }
+        else {
+            final FileAdopterDataAccessObject fileAdopterDao = new FileAdopterDataAccessObject(ADOPTERS_FILE);
+            signupDao = fileAdopterDao;
+            loginDao = fileAdopterDao;
+            petDao = new FilePetDataAccessObject(PETS_FILE);
+        }
 
         // View models
         final ViewManagerModel viewManagerModel = new ViewManagerModel();
@@ -76,11 +103,11 @@ public final class Main {
 
         // Use cases: presenter -> interactor -> controller
         final AdopterSignupController signupController = new AdopterSignupController(
-                new AdopterSignupInteractor(adopterDao,
+                new AdopterSignupInteractor(signupDao,
                         new AdopterSignupPresenter(viewManagerModel, signupViewModel, loginViewModel),
                         hasher));
         final AdopterLoginController loginController = new AdopterLoginController(
-                new AdopterLoginInteractor(adopterDao,
+                new AdopterLoginInteractor(loginDao,
                         new AdopterLoginPresenter(viewManagerModel, loginViewModel, loggedInViewModel),
                         hasher));
         final AdminLoginController adminLoginController = new AdminLoginController(
