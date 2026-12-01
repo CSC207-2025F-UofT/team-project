@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
  *
  * Used by: UploadPdf, AssociatePdfToPaper, OpenPdf, DeletePdf
  */
-public class pdfFileEntity {
+public class PdfFile {
     public static final long MAX_SIZE_BYTES = 50L * 1024 * 1024; // 50 MB Max Size
 
     private final String id;
@@ -18,7 +18,7 @@ public class pdfFileEntity {
     private final LocalDateTime uploadedAt;
 
     // Constructor
-    public pdfFileEntity(String id, String ownerId, String fileName, long sizeBytes, LocalDateTime uploadedAt) {
+    public PdfFile(String id, String ownerId, String fileName, long sizeBytes, LocalDateTime uploadedAt) {
         // Check Business Rules
         if (!isPdf(fileName)) {
             throw new IllegalArgumentException("Only PDF files are supported.");
