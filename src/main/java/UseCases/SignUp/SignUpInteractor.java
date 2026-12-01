@@ -20,7 +20,7 @@ public class SignUpInteractor implements SignUpInputBoundary {
 
     @Override
     public void execute(SignUpInputData signUpInputData) {
-        if (userDataAccessObject.doesUserExist(signUpInputData.getUsername())) {
+        if (userDataAccessObject.findByUsername(signUpInputData.getUsername()) != null) {
             userPresenter.prepareFailView("Username already exists.");
         }
         else if ("".equals(signUpInputData.getUsername())) {
