@@ -20,6 +20,17 @@ public class MealSummaryData {
     private final NutritionTotals plannedTotal;
     private final NutritionTotals actualTotal;
 
+    /**
+     * Creates a read-only summary of planned and actual
+     * nutrition for a meal slot.
+     *
+     * @param slotId the unique meal slot ID
+     * @param slotName the display name of the meal slot
+     * @param plannedPortions the planned food portions
+     * @param actualPortions the recorded food portions
+     * @param plannedTotal the total planned nutrition
+     * @param actualTotal the total recorded nutrition
+     */
     public MealSummaryData(
             String slotId,
             String slotName,
@@ -30,6 +41,7 @@ public class MealSummaryData {
 
         this.slotId = slotId;
         this.slotName = slotName;
+        // Create unmodifiable copies to protect the summary data.
         this.plannedPortions = List.copyOf(plannedPortions);
         this.actualPortions = List.copyOf(actualPortions);
         this.plannedTotal = plannedTotal;
