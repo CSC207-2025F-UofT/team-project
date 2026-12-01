@@ -1,5 +1,6 @@
 package interface_adapters.candle_game;
 
+import interface_adapters.menu_bar.NavigationBarViewModel;
 import use_case.candle_game.CandleGameOutputData;
 import use_case.candle_game.CandleGameOutputBoundary;
 import view.ViewNames;
@@ -11,10 +12,12 @@ import java.util.List;
 
 public class CandleGamePresenter implements CandleGameOutputBoundary {
     private final ViewManagerModel viewManagerModel;
+    private final NavigationBarViewModel navigationBarViewModel;
     private final CandleGameViewModel candleGameViewModel;
 
-    public CandleGamePresenter(ViewManagerModel viewManagerModel, CandleGameViewModel candleGameViewModel) {
+    public CandleGamePresenter(ViewManagerModel viewManagerModel, NavigationBarViewModel navigationBarViewModel, CandleGameViewModel candleGameViewModel) {
         this.viewManagerModel = viewManagerModel;
+        this.navigationBarViewModel = navigationBarViewModel;
         this.candleGameViewModel = candleGameViewModel;
     }
 
@@ -41,6 +44,8 @@ public class CandleGamePresenter implements CandleGameOutputBoundary {
 
     @Override
     public void prepareBreakView() { // when User pressed to the quit button
+        navigationBarViewModel.getState().setCurrentViewName(ViewNames.HOME); // Updates navigation bar
+        navigationBarViewModel.notifyStateChanged();
         viewManagerModel.setState(ViewNames.HOME); // take user to the home page
         viewManagerModel.notifyViewChanged(); // let view model know
 
