@@ -10,6 +10,13 @@ public class GameRunningState {
     private String questionInputError = null;
     private String team1Name = "";
     private String team2Name = "";
+    private String activeTeam = "";
+    private String guess = "";
+    private boolean correct = false;
+    private int pointsAwarded = 0;
+
+    // Add all the stuff for last guess. Then can the QuestionInputPresenter fill these in????.
+    // Game running view can then read them? Decoupled?????
 
     public String getQuestionText() {
         return questionText;
@@ -46,4 +53,20 @@ public class GameRunningState {
     public void setTeam1Name(String team1Name) {this.team1Name = team1Name; }
 
     public void setTeam2Name(String team2Name) {this.team2Name = team2Name; }
+
+    public String getActiveTeam() { return activeTeam; }
+
+    public void setActiveTeam(String activeTeam) { this.activeTeam = activeTeam; }
+
+    public String getGuess() { return guess; }
+
+    public void setGuess(String guess) { this.guess = guess; }
+
+    public boolean isCorrect() { return correct; }
+
+    public void setCorrect(boolean correct) { this.correct = correct; }
+
+    public int getPointsAwarded() { return pointsAwarded; }
+
+    public void setPointsAwarded(int pointsAwarded) { this.pointsAwarded = pointsAwarded; }
 }

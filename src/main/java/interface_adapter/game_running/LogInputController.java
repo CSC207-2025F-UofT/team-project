@@ -11,7 +11,7 @@ public class LogInputController {
     }
 
     /**
-     * Executes the Load Question use case.
+     * Executes the Log Input use case.
      */
     public void execute(String teamName, String questionText, String guess, boolean correct, int pointsAwarded) {
         LogInputInputData logInputInputData = new LogInputInputData(teamName, questionText, guess, correct, pointsAwarded);
