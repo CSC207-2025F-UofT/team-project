@@ -36,6 +36,7 @@ public class Game {
     private static final String NO_DETAIL = "";
 
     private final Player[] players;
+    private final BotProfile opponentProfile;
     private final int bigBlind;
     private final Board board;
     private final int[] startingChips = new int[PLAYER_COUNT];
@@ -71,6 +72,11 @@ public class Game {
      */
     public Game(Player smallBlindPlayer, Player bigBlindPlayer, int smallBlind, int bigBlind,
                 Deck deck, Random random) {
+        this(smallBlindPlayer, bigBlindPlayer, smallBlind, bigBlind, deck, random, null);
+    }
+
+    Game(Player smallBlindPlayer, Player bigBlindPlayer, int smallBlind, int bigBlind,
+         Deck deck, Random random, BotProfile opponentProfile) {
         if (smallBlindPlayer == null || bigBlindPlayer == null || deck == null || random == null) {
             throw new IllegalArgumentException("players, deck, and random must not be null");
         }
@@ -85,6 +91,7 @@ public class Game {
         }
         this.players = new Player[] {smallBlindPlayer, bigBlindPlayer};
         this.bigBlind = bigBlind;
+        this.opponentProfile = opponentProfile;
 
         deck.shuffle(random);
         for (int i = 0; i < PLAYER_COUNT; i++) {
@@ -124,6 +131,11 @@ public class Game {
 
     public Board getBoard() {
         return this.board;
+    }
+
+    /** The profile chosen when the hand was dealt, or null for a hand dealt without opponent settings. */
+    public BotProfile getOpponentProfile() {
+        return this.opponentProfile;
     }
 
     /**
