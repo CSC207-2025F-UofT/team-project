@@ -174,6 +174,48 @@ class EditSavedRecipeInteractorTest {
                 dataAccess.getSavedRecipe(API_ID).getIngredients());
     }
 
+    @Test
+    void unchangedFormSucceedsAndSaves() {
+        // Arrange: collection holds the sample recipe; form matches it exactly
+        FakeEditDataAccess dataAccess = new FakeEditDataAccess();
+        RecordingPresenter presenter = new RecordingPresenter();
+        EditSavedRecipeInputBoundary interactor =
+                new EditSavedRecipeInteractor(dataAccess, presenter);
+        dataAccess.add(sampleRecipe());
+
+        // Act
+        interactor.execute(new EditSavedRecipeInputData(
+                API_ID, "", Recipe.DEFAULT_SERVINGS, originalRows()));
+
+        // Assert: success, DAO saved once, recipe still matches the sample
+        assertNull(presenter.failMessage);
+        assertNotNull(presenter.successData);
+        assertEquals(1, dataAccess.getSaveCount());
+        assertRecipeUnchanged(dataAccess.getSavedRecipe(API_ID));
+    }
+
+    @Test
+    void nullNotesSavesEmptyNotes() {
+        // Arrange: collection holds the sample recipe with notes; form sends null notes
+        FakeEditDataAccess dataAccess = new FakeEditDataAccess();
+        RecordingPresenter presenter = new RecordingPresenter();
+        EditSavedRecipeInputBoundary interactor =
+                new EditSavedRecipeInteractor(dataAccess, presenter);
+        Recipe recipe = sampleRecipe();
+        recipe.updateNotes("Less salt");
+        dataAccess.add(recipe);
+
+        // Act
+        interactor.execute(new EditSavedRecipeInputData(
+                API_ID, null, Recipe.DEFAULT_SERVINGS, originalRows()));
+
+        // Assert: success, saved notes are "" (not null, not the old notes)
+        assertNull(presenter.failMessage);
+        assertEquals(1, dataAccess.getSaveCount());
+        assertEquals("", dataAccess.getSavedRecipe(API_ID).getUserNotes());
+        assertEquals("", presenter.successData.getNotes());
+    }
+
     /** Form rows that match sampleRecipe's ingredients exactly. */
     private static List<IngredientData> originalRows() {
         return List.of(
