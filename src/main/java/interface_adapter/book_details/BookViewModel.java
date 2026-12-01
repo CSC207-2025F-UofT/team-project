@@ -5,6 +5,8 @@ import java.util.List;
 
 public class BookViewModel {
     private final List<BookViewModelListener> listeners = new ArrayList<>();
+    public static final String VIEW_NAME = "Book";
+
     private BookViewState state = new BookViewState();
 
     public BookViewState getState() {

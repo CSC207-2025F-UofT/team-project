@@ -9,7 +9,7 @@ import java.util.List;
 public class SearchViewModel {
     private final List<SearchViewModelListener> listeners = new ArrayList<>();
 
-    public static final String VIEW_NAME = "search";
+    public static final String VIEW_NAME = "Search";
 
     private SearchState state = new SearchState();
 

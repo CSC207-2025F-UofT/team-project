@@ -1,14 +1,19 @@
 package view;
 
+import interface_adapter.search.SearchController;
 import interface_adapter.sort_bookshelf.SortBookshelfController;
 import interface_adapter.sort_bookshelf.SortBookshelfState;
 import interface_adapter.sort_bookshelf.SortBookshelfViewModel;
 import interface_adapter.sort_bookshelf.SortBookshelfViewModelListener;
+import interface_adapter.ViewManagerModel;
+import interface_adapter.search.SearchViewModel;
 import use_case.sort_bookshelf.SortOption;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -62,7 +67,9 @@ public class BookshelfView extends JPanel implements SortBookshelfViewModelListe
     private static final Font SMALL_FONT = loadPixelFont(8f);
 
     private final SortBookshelfViewModel viewModel;
-    private SortBookshelfController sortController;
+    private final ViewManagerModel viewManagerModel;
+    //private SortBookshelfController sortController;
+    private SearchController searchController;
     private Consumer<String> onBookSelected;
     private Consumer<String> onSearch;
 
@@ -85,9 +92,11 @@ public class BookshelfView extends JPanel implements SortBookshelfViewModelListe
     private final ArrowButton previousButton = new ArrowButton(true);
     private final ArrowButton nextButton = new ArrowButton(false);
     private final JLabel statusLabel = new JLabel(" ");
+    private SortBookshelfController sortController;
 
-    public BookshelfView(SortBookshelfViewModel viewModel) {
+    public BookshelfView(SortBookshelfViewModel viewModel, ViewManagerModel viewManagerModel) {
         this.viewModel = viewModel;
+        this.viewManagerModel = viewManagerModel;
         this.viewModel.addListener(this);
 
         setLayout(null);   // components are placed by fractions in doLayout()
@@ -99,13 +108,6 @@ public class BookshelfView extends JPanel implements SortBookshelfViewModelListe
         add(nextButton);
         add(sortPanel);
         add(statusLabel);
-
-        // Search box: pressing Enter sends the text to whoever is listening
-        searchField.addActionListener(evt -> {
-            if (onSearch != null) {
-                onSearch.accept(searchField.getText().trim());
-            }
-        });
 
         // Arrows: flip between pages of books
         previousButton.addActionListener(evt -> goToPage(pageIndex - 1));
@@ -129,7 +131,14 @@ public class BookshelfView extends JPanel implements SortBookshelfViewModelListe
             }
         });
 
-        showPage();   // empty slots and dimmed arrows until the first state arrives
+//        // TEMP: fake book so there's something to click
+//        openLibraryIds.add("OL45804W");
+//        titles.add("Fantastic Mr Fox");
+//        authors.add("Roald Dahl");
+//        coverIds.add(8739161);
+//        ratings.add(5);
+
+        showPage();  // empty slots and dimmed arrows until the first state arrives
     }
 
     /**
@@ -231,17 +240,25 @@ public class BookshelfView extends JPanel implements SortBookshelfViewModelListe
         titleLabel.setFont(TITLE_FONT);
         titleLabel.setForeground(TITLE_BROWN);
 
-        final JLabel searchLabel = new JLabel(" Search Book ");
+        // The search box is just a button that opens the search view.
+        final JLabel searchLabel = new JLabel("Search Book", SwingConstants.CENTER);
         searchLabel.setFont(LABEL_FONT);
         searchLabel.setForeground(LABEL_GOLD);
-        searchField.setFont(LABEL_FONT);
-        searchField.setBackground(FIELD_TAN);
-        searchField.setForeground(TITLE_BROWN);
-        searchField.setBorder(BorderFactory.createEmptyBorder(4, 6, 4, 6));
-        searchBox.setBackground(Color.WHITE);
+
+        searchBox.setBackground(FIELD_TAN);
         searchBox.setBorder(BorderFactory.createLineBorder(Color.WHITE, 3));
-        searchBox.add(searchLabel, BorderLayout.WEST);
-        searchBox.add(searchField, BorderLayout.CENTER);
+        searchBox.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        searchBox.add(searchLabel, BorderLayout.CENTER);   // CENTER, so the text is centered
+
+        final MouseAdapter openSearch = new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent evt) {
+                viewManagerModel.setState(SearchViewModel.VIEW_NAME);
+                viewManagerModel.notifyViewChanged();
+            }
+        };
+        searchBox.addMouseListener(openSearch);
+        searchLabel.addMouseListener(openSearch);   // the label sits on top, so it needs the listener too
 
         final JLabel sortLabel = new JLabel(" Sort Shelf ");
         sortLabel.setFont(LABEL_FONT);
@@ -499,7 +516,8 @@ public class BookshelfView extends JPanel implements SortBookshelfViewModelListe
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             final SortBookshelfViewModel viewModel = new SortBookshelfViewModel();
-            final BookshelfView view = new BookshelfView(viewModel);
+            final ViewManagerModel viewManagerModel = new ViewManagerModel();
+            final BookshelfView view = new BookshelfView(viewModel, viewManagerModel);
 
             // Pretend a presenter loaded some sorted books into the state (9 books = 2 pages).
             final List<String> ids = new ArrayList<>();

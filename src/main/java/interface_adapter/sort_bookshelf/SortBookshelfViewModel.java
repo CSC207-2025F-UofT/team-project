@@ -8,6 +8,7 @@ import java.util.List;
  */
 public class SortBookshelfViewModel {
     private final List<SortBookshelfViewModelListener> listeners = new ArrayList<>();
+    public static final String VIEW_NAME = "Bookshelf";
 
     private SortBookshelfState state = new SortBookshelfState();
 
