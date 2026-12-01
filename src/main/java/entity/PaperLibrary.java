@@ -18,4 +18,16 @@ public class PaperLibrary {
         savedUrls.add(url);
         return true;
     }
+
+    public boolean removePaper(String url) {
+        return savedUrls.remove(url);
+    }
+
+    public boolean containsPaper(String url) {
+        return savedUrls.contains(url);
+    }
+
+    public List<String> getSavedUrls() {
+        return List.copyOf(savedUrls);
+    }
 }
