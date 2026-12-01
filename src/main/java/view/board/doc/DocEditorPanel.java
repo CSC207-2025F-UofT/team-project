@@ -51,6 +51,11 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
     public void setGraphSessions(Supplier<view.canvas.GraphSession> sessions) {
         paper.setGraphSessions(sessions);
     }
+    private java.util.function.Predicate<String> phaseCheck = equation -> false;
+    public void setPhaseSessions(Supplier<view.canvas.PhaseSession> factory, java.util.function.Predicate<String> checker) {
+        phaseCheck = Objects.requireNonNull(checker);
+        paper.setPhaseSessions(factory, checker);
+    }
     public void setFormulaEditing(FormulaRevisionCoordinator actions) {
         formulaRevision = Objects.requireNonNull(actions);
     }
@@ -407,13 +412,13 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
     @Override public void addHistoryItem(HistoryItem item) {
         Objects.requireNonNull(item);
         if (goesIntoText(item)) {   // formulas join the page text, at its end (and still reach the Library)
-            HistoryMaterialImporter.importRecord(item, library);
+            HistoryMaterialImporter.importRecord(item, library, phaseCheck);
             if (!paper.isEditingNote()) paper.editBodyInline();
             paper.insertInlineFormula(historyLatex(item));
             updateStatus();
             return;
         }
-        addMaterial(HistoryMaterialImporter.importRecord(item, library), 75, 108);
+        addMaterial(HistoryMaterialImporter.importRecord(item, library, phaseCheck), 75, 108);
     }
     @Override public Rectangle historyPreviewBounds(HistoryItem item, Point cursorOnScreen) {
         if (!paper.isShowing() || goesIntoText(item)) return null;   // text has no box to preview
@@ -435,7 +440,7 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
         float x = paper.isShowing() ? Math.max(0, paper.pageX(spot.x)) : 75;
         float y = paper.isShowing() ? Math.max(0, paper.pageY(spot.y)) : 108;
         if (goesIntoText(item)) {   // a formula lands in the page text where it is dropped (and in the Library)
-            HistoryMaterialImporter.importRecord(item, library);
+            HistoryMaterialImporter.importRecord(item, library, phaseCheck);
             controller.clearSelection();
             paper.editBodyInlineAt(x, y);
             paper.insertInlineFormula(historyLatex(item));
@@ -443,7 +448,7 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
             return true;
         }
         // Use the structured original, never the scaled drag thumbnail.
-        MaterialStore.Material material = HistoryMaterialImporter.importRecord(item, library);
+        MaterialStore.Material material = HistoryMaterialImporter.importRecord(item, library, phaseCheck);
         addMaterial(material, x, y);
         return true;
     }

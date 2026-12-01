@@ -1,15 +1,14 @@
 package pdf_editor.view;
 
 import entity.graph.GraphDefinition;
-import interface_adapter.graph.GraphViewModel;
 import pdf_editor.adapter.PdfEditorController;
 import pdf_editor.domain.PdfDocument;
 import view.canvas.GraphSession;
-import view.graph.GraphCard;
 import view.graph.PlotCard;
 
 import javax.imageio.ImageIO;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.Rectangle;
@@ -36,6 +35,8 @@ import java.util.function.Supplier;
  */
 final class InteractiveGraphLayer {
     private static final int MAX_RENDER_SIDE = 3200;
+    private static final int PHASE_FALLBACK_IDLE_MS = 160;
+    private record FallbackRequest(int revision, GraphDefinition definition, Supplier<BufferedImage> render) { }
     private static final ExecutorService CALCULATE = Executors.newCachedThreadPool(task -> {
         Thread worker = new Thread(task, "pdf-interactive-graph");
         worker.setDaemon(true);
@@ -45,6 +46,17 @@ final class InteractiveGraphLayer {
     private final PdfEditorController controller;
     private final Supplier<GraphSession> sessions;
     private final Map<String, Live> live = new LinkedHashMap<>();
+    private Supplier<view.canvas.PhaseSession> phases;
+    private java.util.function.Predicate<String> phaseCheck = equation -> false;
+    void setPhaseSessions(Supplier<view.canvas.PhaseSession> factory, java.util.function.Predicate<String> checker) {
+        phases = Objects.requireNonNull(factory);
+        phaseCheck = Objects.requireNonNull(checker);
+    }
+    private PdfPlotSession newPlot(GraphDefinition definition) {
+        if (phases != null && interface_adapter.phase.PhaseDefinitionMapper.isPhase(definition, phaseCheck))
+            return PdfPlotSession.phase(phases.get());
+        return PdfPlotSession.graph(sessions.get());
+    }
 
     InteractiveGraphLayer(PdfPageCanvas page, PdfEditorController controller,
                           Supplier<GraphSession> sessions) {
@@ -68,11 +80,11 @@ final class InteractiveGraphLayer {
                 Rectangle bounds = page.graphScreenBounds(placement);
                 if (!entry.surface.getBounds().equals(bounds)) entry.surface.setBounds(bounds);
                 entry.surface.setActive(true);
-            } else entry.surface.setActive(false);
+            } else entry.deactivate();
         }
         for (Live entry : live.values()) {
             PdfDocument.Placement placement = currentPlacement(entry.id);
-            if (placement == null) entry.surface.setActive(false);
+            if (placement == null) entry.deactivate();
         }
     }
 
@@ -80,6 +92,7 @@ final class InteractiveGraphLayer {
     void reset() {
         for (Live entry : live.values()) {
             entry.renderRevision++;
+            entry.cancelFallback();
             entry.whenReady.clear();
             entry.surface.setActive(false);
             page.remove(entry.surface);
@@ -92,6 +105,11 @@ final class InteractiveGraphLayer {
     /** Capture range and camera state synchronously, independent of asynchronous PNG rendering. */
     void captureViews() {
         for (Live entry : live.values()) entry.captureView();
+    }
+
+    /** On final close, preserve the last image as well as the current viewport. */
+    void flushPendingFallbacks() {
+        for (Live entry : live.values()) entry.flushFallback();
     }
 
     /** The actual visible live GraphCard, if one is selected on this PDF page. */
@@ -154,6 +172,7 @@ final class InteractiveGraphLayer {
         int height = Math.max(8, Math.min(MAX_RENDER_SIDE, Math.round(placement.height() * 4)));
         // Discard any older low-resolution hover/rotation callback.  Export must
         // be exactly the image frozen for this request, not a late stale frame.
+        entry.cancelFallback();
         int revision = ++entry.renderRevision;
         entry.card.snapshotLater(width, height, image -> {
             if (revision != entry.renderRevision) {
@@ -176,20 +195,23 @@ final class InteractiveGraphLayer {
 
     private final class Live implements PlotCard.Host {
         final String id;
-        final GraphCard card;
+        final PlotCard card;
         final PdfGraphPaintHost surface;
-        final GraphSession session;
+        final PdfPlotSession session;
         final List<Runnable> whenReady = new ArrayList<>();
         boolean ready;
         String error;
         boolean transforming;
         int renderRevision;
+        private FallbackRequest pendingFallback;
+        private boolean fallbackRunning;
+        private final Timer fallbackTimer = new Timer(PHASE_FALLBACK_IDLE_MS, e -> renderFallback());
         Live(String id, GraphDefinition definition) {
             this.id = id;
-            session = sessions.get();
-            card = new GraphCard(session.viewModel(), session.explore());
-            surface = new PdfGraphPaintHost(card, () -> session.viewModel().getState().getKind()
-                    != interface_adapter.graph.GraphState.Kind.SURFACE);
+            fallbackTimer.setRepeats(false);
+            session = newPlot(definition);
+            card = session.card();
+            surface = new PdfGraphPaintHost(card, session::synchronousFrame);
             card.setHost(this);
             card.addMouseListener(new MouseAdapter() {
                 private boolean popupOnPress;
@@ -203,16 +225,16 @@ final class InteractiveGraphLayer {
                 }
             });
             page.add(surface, 0);
-            session.viewModel().addPropertyChangeListener(event -> {
+            session.listen(stateChanged -> {
                 if (SwingUtilities.isEventDispatchThread()) surface.invalidateFrame();
                 else SwingUtilities.invokeLater(surface::invalidateFrame);
-                if (!GraphViewModel.STATE_PROPERTY.equals(event.getPropertyName())) return;
+                if (!stateChanged) return;
                 SwingUtilities.invokeLater(() -> {
                     if (live.get(id) != this) return;
-                    if (session.viewModel().getState().getError() != null)
-                        error = session.viewModel().getState().getError();
-                    else if (session.viewModel().getState().hasGraph()) {
-                        card.restoreCamera(definition.camera());
+                    if (session.error() != null)
+                        error = session.error();
+                    else if (session.ready()) {
+                        session.restore(definition);
                         surface.invalidateFrame();
                         ready = true;
                         refresh();
@@ -229,8 +251,7 @@ final class InteractiveGraphLayer {
             });
             CALCULATE.execute(() -> {
                 try {
-                    session.controller().execute(definition.functions(), definition.xPair(),
-                            definition.yPair(), definition.zPair());
+                    session.execute(definition);
                 } catch (RuntimeException bad) {
                     SwingUtilities.invokeLater(() -> {
                         if (live.get(id) != this) return;
@@ -274,20 +295,101 @@ final class InteractiveGraphLayer {
         }
         void captureView() {
             if (!ready || live.get(id) != this || anyPlacement(id) == null) return;
-            var state = session.viewModel().getState();
-            if (!state.hasGraph() || state.getError() != null) return;
+            if (!session.ready() || session.error() != null) return;
             try {
-                controller.updateGraphView(id, interface_adapter.graph.GraphDefinitionMapper.from(state)
-                        .withCamera(card.cameraState()));
+                controller.updateGraphView(id, session.definition());
             } catch (IllegalArgumentException invalidRange) {
                 // Retain the previous valid range during an incomplete graph interaction.
+            }
+        }
+        private GraphDefinition validDefinition() {
+            try { return session.definition(); }
+            catch (IllegalArgumentException invalidRange) { return null; }
+        }
+        private void deactivate() {
+            // Do not briefly show the pre-gesture image when the live card is hidden.
+            if (surface.isVisible()) flushFallback();
+            surface.setActive(false);
+        }
+        private void cancelFallback() {
+            fallbackTimer.stop();
+            pendingFallback = null;
+        }
+        private void renderFallback() {
+            FallbackRequest request = pendingFallback;
+            if (request == null || fallbackRunning) return;
+            if (live.get(id) != this || anyPlacement(id) == null) { cancelFallback(); return; }
+            fallbackRunning = true;
+            CALCULATE.execute(() -> {
+                BufferedImage picture = null;
+                byte[] bytes = null;
+                try {
+                    picture = request.render().get();
+                    bytes = png(picture);
+                } catch (RuntimeException failure) {
+                    System.err.println("PDF phase snapshot failed: " + failure.getMessage());
+                }
+                BufferedImage image = picture;
+                byte[] encoded = bytes;
+                SwingUtilities.invokeLater(() -> {
+                    fallbackRunning = false;
+                    if (live.get(id) != this) return;
+                    if (pendingFallback == request && request.revision() == renderRevision) {
+                        if (anyPlacement(id) == null) cancelFallback();
+                        else if (encoded != null && session.ready() && session.error() == null
+                                && request.definition().equals(validDefinition())) {
+                            controller.updateGraphView(id, request.definition());
+                            controller.updateGraphSnapshot(id, encoded, image.getWidth(), image.getHeight());
+                            pendingFallback = null;
+                            page.repaint();
+                        }
+                        // If a pan is still in progress, its release schedules the new view.
+                        // A failed render keeps the pending request for final-save fallback.
+                    } else if (pendingFallback != null && !fallbackTimer.isRunning()) {
+                        // A newer idle request arrived while this worker was busy.
+                        renderFallback();
+                    }
+                });
+            });
+        }
+        private void flushFallback() {
+            if (pendingFallback == null) return;
+            cancelFallback();
+            ++renderRevision;
+            PdfDocument.Placement item = anyPlacement(id);
+            if (item == null || !ready || !session.ready() || session.error() != null) return;
+            captureView();
+            int width = Math.max(8, Math.min(MAX_RENDER_SIDE, Math.round(item.width() * 3)));
+            int height = Math.max(8, Math.min(MAX_RENDER_SIDE, Math.round(item.height() * 3)));
+            try {
+                BufferedImage picture = card.snapshot(width, height);
+                controller.updateGraphSnapshot(id, png(picture), picture.getWidth(), picture.getHeight());
+            } catch (RuntimeException failure) {
+                // Preserve the latest valid viewport and existing fallback on recovery close.
+                System.err.println("PDF phase snapshot failed: " + failure.getMessage());
             }
         }
         @Override public void viewChanged() {
             surface.invalidateFrame();
             transforming = false;
+            // Phase wheel gestures generate many events. Freeze only data here;
+            // do not rasterize, encode PNGs or invalidate the whole page per tick.
+            if (ready && placement() != null && session.ready() && session.error() == null) {
+                PdfDocument.Placement item = placement();
+                int width = Math.max(8, Math.min(MAX_RENDER_SIDE, Math.round(item.width() * 3)));
+                int height = Math.max(8, Math.min(MAX_RENDER_SIDE, Math.round(item.height() * 3)));
+                Supplier<BufferedImage> frozen = session.freezeFallback(width, height);
+                if (frozen != null) {
+                    GraphDefinition current = validDefinition();
+                    if (current != null) {
+                        pendingFallback = new FallbackRequest(++renderRevision, current, frozen);
+                        fallbackTimer.restart();
+                    }
+                    return;
+                }
+            }
             captureView();
-            // A view change is not a PDF placement edit; refresh its static fallback separately.
+            // Preserve the existing non-phase graph snapshot path.
             if (ready && placement() != null) {
                 PdfDocument.Placement item = placement();
                 int width = Math.max(8, Math.min(MAX_RENDER_SIDE, Math.round(item.width() * 3)));

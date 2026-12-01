@@ -47,7 +47,13 @@ public final class FloatingToolbar {
         this.pdfPanel = java.util.Objects.requireNonNull(pdfPanel);
         this.canvas = canvas;
         this.area = area;
-        bar = new GlassBar(BoardTheme.font(14f), canvas, canvas::paintContent, canvas::contentVersion);
+        if (area instanceof BoardWindow board) {
+            bar = board.bar(14f);
+        } else {
+            CanvasGlassBackdrop source = new CanvasGlassBackdrop(canvas, canvas, area::repaint);
+            bar = new GlassBar(BoardTheme.font(14f), canvas, source::paint, source::version);
+            bar.setLiveBackdropVersion(source::version);
+        }
         bar.grip(new GlassBar.GripListener() {
             @Override
             public void pressed(Point screen) {

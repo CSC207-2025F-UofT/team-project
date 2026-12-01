@@ -13,6 +13,10 @@ import java.util.Objects;
 public final class HistoryMaterialImporter {
     private HistoryMaterialImporter() { }
     public static MaterialStore.Material importRecord(HistoryItem record, MaterialStore store) {
+        return importRecord(record, store, equation -> false);
+    }
+    public static MaterialStore.Material importRecord(HistoryItem record, MaterialStore store,
+                                                      java.util.function.Predicate<String> phaseCheck) {
         Objects.requireNonNull(record, "record"); Objects.requireNonNull(store, "store");
         var entry = record.entry();
         byte[] png = entry.png();
@@ -26,6 +30,10 @@ public final class HistoryMaterialImporter {
             } catch (IOException invalid) { throw new IllegalArgumentException("Invalid History image", invalid); }
         }
         GraphDefinition definition = entry.graphDefinition() == null ? null : GraphDefinitionCodec.decode(entry.graphDefinition());
+        if (definition == null && record.isGraph()) {
+            String equation = interface_adapter.phase.PhaseDefinitionMapper.equation(entry.formula());
+            if (phaseCheck.test(equation)) definition = GraphDefinition.of(equation);
+        }
         return store.rememberArchived(entry.id(), entry.title(), entry.formula(), entry.result(),
                 png, width, height, definition);
     }

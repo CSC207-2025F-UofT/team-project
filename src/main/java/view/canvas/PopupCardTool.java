@@ -101,6 +101,15 @@ abstract class PopupCardTool<K> {
         });
     }
 
+    // Optional copy adapter, injected only for the phase tool. Native graph
+    // subclasses retain their existing overrides and asynchronous snapshots.
+    private GraphDropHandler copyDrop;
+    private java.util.function.Function<K, entity.graph.GraphDefinition> copyDefinition;
+    void setCopyHandoff(GraphDropHandler handler, java.util.function.Function<K, entity.graph.GraphDefinition> definition) {
+        copyDrop = Objects.requireNonNull(handler);
+        copyDefinition = Objects.requireNonNull(definition);
+    }
+
     // a kit -> its live card, per tool
     abstract Live newLive(K kit);
     /** Restore sessions are quiet: opening an archived graph never republishes it to History. */
@@ -608,11 +617,39 @@ abstract class PopupCardTool<K> {
             canvas.getDrawingCanvas().removeGraph(this);
             place();
         }
-        /** Optional native-graph copy lifecycle; phase portraits keep their normal drag behavior. */
-        void startedDragging() { }
-        /** Override only in native graph cards; phase portraits preserve existing behavior. */
-        void finishedDragging(java.awt.Point cursorOnScreen) { }
-        void draggingAt(java.awt.Point cursorOnScreen) { }
+        /** Optional copy lifecycle; native graph subclasses retain their own overrides. */
+        private BufferedImage handoffThumbnail;
+        private boolean handoffActive;
+        void startedDragging() {
+            if (copyDefinition == null || !hasContent() || error() != null) return;
+            captureGraphDragOrigin();
+            handoffActive = true;
+            handoffThumbnail = card.snapshot(SNAPSHOT_WIDTH, SNAPSHOT_HEIGHT);
+        }
+        void finishedDragging(java.awt.Point cursorOnScreen) {
+            if (!handoffActive) return;
+            handoffActive = false;
+            try {
+                copyDrop.clearPreview();
+                if (cursorOnScreen != null && onCanvas() && hasContent() && error() == null
+                        && copyDrop.shouldAttemptDropOnRelease(cursorOnScreen)) {
+                    var definition = copyDefinition.apply(kit);
+                    if (handoffThumbnail != null && copyDrop.drop(definition, handoffThumbnail, cursorOnScreen))
+                        restoreGraphDragOrigin();
+                }
+            } finally {
+                forgetGraphDragOrigin();
+                handoffThumbnail = null;
+            }
+        }
+        void draggingAt(java.awt.Point cursorOnScreen) {
+            if (!handoffActive) return;
+            if (cursorOnScreen != null && copyDrop.accepts(cursorOnScreen)) {
+                double ratio = handoffThumbnail == null ? (double) SNAPSHOT_WIDTH / SNAPSHOT_HEIGHT
+                        : (double) handoffThumbnail.getWidth() / handoffThumbnail.getHeight();
+                copyDrop.preview(cursorOnScreen, ratio, handoffThumbnail);
+            } else copyDrop.clearPreview();
+        }
 
         // what the card asks the canvas to do, for this graph only
         private final class CardHost implements PlotCard.Host {

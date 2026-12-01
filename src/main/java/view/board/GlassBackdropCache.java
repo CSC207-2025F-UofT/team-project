@@ -26,6 +26,7 @@ final class GlassBackdropCache {
     private Key key;
     private BufferedImage texture;
     private long sampled;
+    private long liveRevision = Long.MIN_VALUE;
     private final Runnable repaint;
     private final Timer deferred;
 
@@ -80,6 +81,17 @@ final class GlassBackdropCache {
 
     Sample region(int width, int height, boolean vertical, Point origin, long version,
                   boolean animating, double deviceScale, BiFunction<Rectangle, Double, BufferedImage> capture) {
+        return region(width, height, vertical, origin, version, animating, deviceScale,
+                Long.MIN_VALUE, capture);
+    }
+
+    /** Actual canvas edits bypass the cosmetic animation throttle. Geometry-only changes
+     * still use the original deferred refresh policy and stable reference-space overscan. */
+    Sample region(int width, int height, boolean vertical, Point origin, long version,
+                  boolean animating, double deviceScale, long sceneRevision,
+                  BiFunction<Rectangle, Double, BufferedImage> capture) {
+        boolean sceneChanged = liveRevision != sceneRevision;
+        liveRevision = sceneRevision;
         // Cap at Retina resolution so unusually large device transforms cannot balloon buffers.
         double scale = Math.min(2.0, Math.max(1.0, deviceScale));
         Rectangle visible = new Rectangle(origin.x, origin.y, vertical ? height : width,
@@ -96,6 +108,15 @@ final class GlassBackdropCache {
                     visible.height + 2 * pad + (vertical ? extra : 0));
             image(vertical ? bounds.height : bounds.width, vertical ? bounds.width : bounds.height,
                     vertical, bounds.getLocation(), version, false, scale, () -> capture.apply(bounds, scale));
+        } else if (sceneChanged) {
+            // Retain the already allocated reference rectangle, but never show an old
+            // scene after a canvas edit. A new image also invalidates the face/lens rasters.
+            Rectangle bounds = cached;
+            BufferedImage raw = capture.apply(bounds, scale);
+            texture = raw.getWidth() >= 3 && raw.getHeight() >= 3 ? SOFTEN.filter(raw, null) : raw;
+            key = new Key(key.width, key.height, vertical, key.x, key.y, version, scale);
+            sampled = System.nanoTime();
+            deferred.stop();
         } else if (version != key.version) {
             // Reuse a stable region during ordinary animation, but refresh even if a
             // long-running animation overlaps real background edits.

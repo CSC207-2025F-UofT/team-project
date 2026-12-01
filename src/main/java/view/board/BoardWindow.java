@@ -31,6 +31,7 @@ import java.awt.image.BufferedImage;
 public class BoardWindow extends JPanel implements HistoryPanel.DragHost {
     private final JComponent page;
     private final DrawingCanvas canvas;
+    private final CanvasGlassBackdrop canvasBackdrop;
     private final HistoryPanel history;
     private final JComponent pdf;
     private final SplitDivider historyDivider;
@@ -124,6 +125,8 @@ public class BoardWindow extends JPanel implements HistoryPanel.DragHost {
         this.saveAsCanvas = java.util.Objects.requireNonNull(saveAsCanvas);
         this.page = page;
         this.canvas = canvas;
+        canvasBackdrop = new CanvasGlassBackdrop(canvas, page, this::repaintGlassChrome);
+        saveStatusChip.setLiveBackdropVersion(canvasBackdrop::version);
         this.history = history.apply(this);
         this.pdf = pdf;
         this.deleteHistory = deleteHistory;
@@ -260,8 +263,17 @@ public class BoardWindow extends JPanel implements HistoryPanel.DragHost {
                 GlassBar.MARGIN + GlassBar.CAP_H);
     }
 
-    private GlassBar bar(float size) {
-        return new GlassBar(BoardTheme.font(size), this, this::paintBackdrop, this::backdropVersion);
+    GlassBar bar(float size) {
+        GlassBar bar = new GlassBar(BoardTheme.font(size), this, this::paintBackdrop, this::backdropVersion);
+        bar.setLiveBackdropVersion(canvasBackdrop::version);
+        return bar;
+    }
+
+    private void repaintGlassChrome() {
+        for (JComponent component : new JComponent[]{historyBar, historyClose, pdfBar, pdfClose,
+                saveStatusChip, fullscreenExit, floatingToolbar}) {
+            if (component != null && component.isVisible()) component.repaint();
+        }
     }
 
     public boolean isHistoryOpen() {
@@ -725,7 +737,7 @@ public class BoardWindow extends JPanel implements HistoryPanel.DragHost {
             cg.clip(pageBounds());
             cg.clipRect(c.x, c.y, canvas.getWidth(), canvas.getHeight());
             cg.translate(c.x, c.y);
-            if (cg.getClipBounds() == null || !cg.getClipBounds().isEmpty()) canvas.paintContent(cg);
+            if (cg.getClipBounds() == null || !cg.getClipBounds().isEmpty()) canvasBackdrop.paint(cg);
             cg.dispose();
         }
         if (history.isVisible()) {
@@ -739,7 +751,7 @@ public class BoardWindow extends JPanel implements HistoryPanel.DragHost {
     }
 
     private long backdropVersion() {
-        long v = canvas.contentVersion();
+        long v = canvasBackdrop.version();
         v = v * 31 + (historyOpen ? 1 : 0) + (pdfOpen ? 2 : 0);
         return ((v * 31 + page.getX() * 131L + page.getWidth()) * 31 + history.getX()) * 31 + pdf.getX();
     }
@@ -793,6 +805,10 @@ public class BoardWindow extends JPanel implements HistoryPanel.DragHost {
                 return false; // never silently flatten an interactive graph
             }
         }
+        // Phase portraits predate native graph definitions in History. Only graph
+        // records (not ink or formula records) are eligible for the ODE restore path.
+        if (item.isGraph() && page instanceof view.canvas.AnswerCanvasPage livePage
+                && livePage.restoreHistoryPhase(item.getLatex(), position)) return true;
         canvas.addHistoryAsset(picture, item.hasImage() ? "" : item.getLatex(),
                 item.hasImage() ? "" : item.getAnswer(), position);
         return true;

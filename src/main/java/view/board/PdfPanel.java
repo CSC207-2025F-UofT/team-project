@@ -18,6 +18,9 @@ public final class PdfPanel extends JPanel implements PdfWorkspacePort {
         add(editor, BorderLayout.CENTER);
     }
     public void setGraphSessions(Supplier<view.canvas.GraphSession> factory) { editor.setGraphSessions(factory); }
+    public void setPhaseSessions(Supplier<view.canvas.PhaseSession> factory, java.util.function.Predicate<String> checker) {
+        editor.setPhaseSessions(factory, checker);
+    }
     @Override public boolean dropInteractiveGraph(entity.graph.GraphDefinition definition,
                                                    BufferedImage preview, Point cursorOnScreen) {
         return editor.dropInteractiveGraph(definition, preview, cursorOnScreen);

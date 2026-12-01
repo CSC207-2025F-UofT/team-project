@@ -263,6 +263,7 @@ public final class PdfWorkspaceDialogs {
     public void close() {
         if (closed) return;
         timer.stop(); paper.finishInlineEdit();
+        paper.flushPendingGraphFallbacks();
         SavedPdfDocument finalDraft = snapshot(); closed = true;
         // Ordered after any pending write; never let an older queued draft replace the final state.
         if (!recoveryFailed || !same(lastQueued, finalDraft)) {

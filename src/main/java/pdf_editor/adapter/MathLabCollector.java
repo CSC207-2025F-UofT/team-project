@@ -1,5 +1,7 @@
 package pdf_editor.adapter;
 
+import history.domain.HistoryEntry;
+
 import pdf_editor.use_case.MaterialStore;
 
 import interface_adapter.UiThread;
@@ -17,6 +19,10 @@ public final class MathLabCollector {
         }
     }
     @FunctionalInterface private interface HistoryCommand { void execute() throws java.io.IOException; }
+    private java.util.function.Predicate<String> phaseCheck = equation -> false;
+    public void setPhaseCheck(java.util.function.Predicate<String> checker) {
+        phaseCheck = java.util.Objects.requireNonNull(checker);
+    }
     private final UiThread ui;  // materials are published on the UI thread
     public MathLabCollector(MaterialStore library, UiThread ui) { this(library, null, null, ui); }
     public MathLabCollector(MaterialStore library, history.use_case.HistoryInteractor history, UiThread ui) {
@@ -34,7 +40,12 @@ public final class MathLabCollector {
             library.setArchivePublisher(material -> persist(() -> {
                 if (material.isInteractiveGraph()) {
                     String definition = interface_adapter.graph.GraphDefinitionCodec.encode(material.graphDefinition());
-                    var existing = history.list().stream().filter(entry -> definition.equals(entry.graphDefinition())).findFirst();
+                    boolean phase = interface_adapter.phase.PhaseDefinitionMapper.isPhase(material.graphDefinition(), phaseCheck);
+                    String equation = interface_adapter.phase.PhaseDefinitionMapper.equation(material.formula());
+                    var existing = history.list().stream().filter(entry -> definition.equals(entry.graphDefinition())
+                            || (phase && entry.kind() == HistoryEntry.Kind.GRAPH
+                                && equation.equals(interface_adapter.phase.PhaseDefinitionMapper.equation(entry.formula()))
+                                && (entry.graphDefinition() == null || isArchivedPhase(entry.graphDefinition())))).findFirst();
                     if (existing.isPresent()) history.refresh(existing.get().id());
                     else history.recordGraph(material.formula(), material.imagePng(), material.imageWidth(),
                             material.imageHeight(), definition);
@@ -50,6 +61,12 @@ public final class MathLabCollector {
                 } else history.recordCalculation(material.formula(), material.result());
             }));
         }
+    }
+    private boolean isArchivedPhase(String encoded) {
+        try {
+            return interface_adapter.phase.PhaseDefinitionMapper.isPhase(
+                    interface_adapter.graph.GraphDefinitionCodec.decode(encoded), phaseCheck);
+        } catch (IllegalArgumentException invalid) { return false; }
     }
     /** The Canvas image transfer predates explicit ink/legacy-graph kinds. Match existing
      * pixels (including the display-only white-matte conversion) instead of reclassifying an archived graph. */

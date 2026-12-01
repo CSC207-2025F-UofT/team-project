@@ -73,6 +73,7 @@ public class StackedAppBuilder {
         java.util.function.Supplier<GraphSession> graphSessions = graphing.graphSessions();
         java.util.function.Supplier<GraphSession> restoredGraphSessions = graphing.restoredGraphSessions();
         pdfStudio.setGraphSessions(restoredGraphSessions);
+        pdfStudio.setPhaseSessions(graphing.phaseSessions(state -> { }), graphing.phaseCheck::isDifferentialEquation);
         // phase portraits of odes: a session per portrait, same popup; also go to PDF Studio
         java.util.function.Supplier<PhaseSession> phaseSessions = graphing.phaseSessions(
                 state -> pdfStudio.addGraph(state.getLatex(), PhaseSnapshot.render(state, 880, 600)));
@@ -166,6 +167,7 @@ public class StackedAppBuilder {
         // VIEW changes and opening saved canvases must not republish duplicate materials.
         page.setGraphCreatedListener(pdfStudio::addInteractiveGraph);
         page.setGraphRestoreSessions(restoredGraphSessions);
+        page.setPhaseRestoreSessions(graphing.phaseSessions(state -> { }));
         page.setGraphDropHandler(new GraphDropHandler() {
             @Override public boolean accepts(java.awt.Point screen) {
                 return board.acceptsInteractiveGraphDrop(screen);
