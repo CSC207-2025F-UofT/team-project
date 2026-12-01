@@ -2,6 +2,7 @@ package app;
 
 import data_access.SQLiteDataAccessObject;
 import interface_adapter.ViewManagerModel;
+import views.StartView;
 import views.ViewManager;
 import views.LoginView;
 import interface_adapter.login.LoginViewModel;
@@ -28,6 +29,8 @@ public class AppBuilder {
 
     final SQLiteDataAccessObject userDataAccessObject = new SQLiteDataAccessObject();
 
+    private StartView startView;
+
     private LoginView loginView;
     private LoginViewModel loginViewModel;
 
@@ -46,6 +49,12 @@ public class AppBuilder {
     }
 
     public AppBuilder addSignupView() {
+        return this;
+    }
+
+    public AppBuilder addStartView() {
+        startView = new StartView(viewManagerModel);
+        mainPanel.add(startView, "Start View");
         return this;
     }
 
@@ -78,7 +87,7 @@ public class AppBuilder {
 
         application.add(mainPanel);
 
-        viewManagerModel.setCurrentViewName(LoginViewModel.VIEW_NAME);
+        viewManagerModel.setCurrentViewName("Start View");
         viewManagerModel.notifyViewChanged();
 
         return application;

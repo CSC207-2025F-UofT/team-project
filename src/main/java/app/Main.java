@@ -9,6 +9,7 @@ public class Main {
                 .addLoginView()
                 .addSignupView()
                 .addDoctorCalendarView()
+                .addStartView()
                 .addLoginUseCase()
                 .addSignupUseCase()
                 .build();

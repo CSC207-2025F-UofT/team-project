@@ -18,8 +18,6 @@ public class LoginView extends JPanel implements LoginViewModelListener {
     private final JTextField usernameField = new JTextField(15);
     private final JTextField passwordField = new JTextField(15);
 
-    private final JButton login = new JButton("Log In");
-
     private LoginController loginController = null;
 
     public LoginView(LoginViewModel loginViewModel) {
@@ -43,6 +41,8 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         errorField.setAlignmentX(JComponent.CENTER_ALIGNMENT);
         passwordPanel.add(errorField);
         passwordPanel.setAlignmentX(JComponent.CENTER_ALIGNMENT);
+
+        final JButton login = new JButton("Log In");
 
         buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.Y_AXIS));
         buttonPanel.add(login);
