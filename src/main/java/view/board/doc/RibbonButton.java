@@ -20,7 +20,9 @@ import java.awt.geom.RoundRectangle2D;
 
 // ribbon button: icon, text, or a dropdown; looks clickable, does nothing yet
 class RibbonButton extends JComponent {
-    static final int H = 30;
+    static final int H = DocChrome.TOOL_HEIGHT;
+    private static final double ICON_SCALE = 1.05;   // icons are drawn for a 20px box
+    private static final int ICON_BOX = 24, GAP = 7, PAD = 10;
     private static final Color HOVER = new Color(0, 0, 0, 14);
     private static final Color PRESS = new Color(0, 0, 0, 28);
     private static final Color BOX = new Color(0, 0, 0, 30);
@@ -89,7 +91,7 @@ class RibbonButton extends JComponent {
 
     // one styled letter, e.g. bold B
     static RibbonButton letter(String letter, int style, boolean underlined, boolean struck, String tip) {
-        Font f = BoardTheme.font(15f).deriveFont(style);
+        Font f = BoardTheme.font(17f).deriveFont(style);
         if (underlined || struck) {
             java.util.Map<java.awt.font.TextAttribute, Object> a = new java.util.HashMap<>();
             if (underlined) {
@@ -114,14 +116,14 @@ class RibbonButton extends JComponent {
 
     // boxed dropdown like the font picker
     static RibbonButton dropdown(String text, int width, String tip) {
-        RibbonButton b = new RibbonButton(null, text, BoardTheme.font(13f), true, width);
+        RibbonButton b = new RibbonButton(null, text, BoardTheme.font(DocChrome.TOOL_TEXT), true, width);
         b.setToolTipText(tip);
         return b;
     }
 
     // icon + label, for the Insert row
     static RibbonButton labeled(Icons.Glyph icon, String text) {
-        RibbonButton button = new RibbonButton(icon, text, BoardTheme.font(13f), false, H);
+        RibbonButton button = new RibbonButton(icon, text, BoardTheme.font(DocChrome.TOOL_TEXT), false, H);
         button.setName("ribbon." + text);
         button.setToolTipText(text);
         return button;
@@ -132,7 +134,7 @@ class RibbonButton extends JComponent {
         int w = minWidth;
         if (text != null && !dropdown) {
             FontMetrics fm = getFontMetrics(textFont);
-            w = Math.max(w, fm.stringWidth(text) + (icon != null ? 20 + 6 + 16 : 16));
+            w = Math.max(w, fm.stringWidth(text) + (icon != null ? ICON_BOX + GAP + 2 * PAD : 2 * PAD));
         }
         return new Dimension(w, H);
     }
@@ -150,7 +152,7 @@ class RibbonButton extends JComponent {
         g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         int w = getWidth();
         int h = getHeight();
-        RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 8, 8);
+        RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, DocChrome.BUTTON_ARC, DocChrome.BUTTON_ARC);
         if (dropdown) {
             g2.setColor(Color.WHITE);
             g2.fill(shape);
@@ -175,17 +177,17 @@ class RibbonButton extends JComponent {
             g2.draw(chevron);
         } else if (icon != null && text != null) {
             Graphics2D ig = (Graphics2D) g2.create();
-            ig.translate(8 + 10, h / 2.0);
-            ig.scale(0.85, 0.85);
+            ig.translate(PAD + ICON_BOX / 2.0, h / 2.0);
+            ig.scale(ICON_SCALE, ICON_SCALE);
             icon.paint(ig);
             ig.dispose();
             g2.setFont(textFont);
             FontMetrics fm = g2.getFontMetrics();
-            g2.drawString(text, 8 + 20 + 6, (h - fm.getHeight()) / 2 + fm.getAscent());
+            g2.drawString(text, PAD + ICON_BOX + GAP, (h - fm.getHeight()) / 2 + fm.getAscent());
         } else if (icon != null) {
             Graphics2D ig = (Graphics2D) g2.create();
             ig.translate(w / 2.0, h / 2.0);
-            ig.scale(0.85, 0.85);
+            ig.scale(ICON_SCALE, ICON_SCALE);
             icon.paint(ig);
             ig.dispose();
         } else {

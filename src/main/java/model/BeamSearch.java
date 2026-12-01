@@ -5,14 +5,12 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
-/** 只管理 token 假设和得分；图像编码及批量解码由 vital_mini 负责。 */
 final class BeamSearch {
     private static final double LENGTH_ALPHA = 0.7;
     private final int width;
     private final int maxLength;
     private int[][] tokens = {{vital_mini.BOS_ID}};
     private double[] scores = {0};
-    /** 每条活跃假设来自上一步的第几条；decoder_step 用它重排 KV 缓存。 */
     private long[] parents = {0};
     private int[] bestFinished;
     private double bestFinishedScore = Double.NEGATIVE_INFINITY;
@@ -58,7 +56,7 @@ final class BeamSearch {
         if (done) throw new IllegalStateException("Beam Search performed");
         int vocab = vital_mini.VOCAB_LENGTH;
         if (logits.length != Math.multiplyExact(size(), vocab)) {
-            throw new IllegalArgumentException("logits 必须为 [K,VOCAB_LENGTH]");
+            throw new IllegalArgumentException("logits must be [K,VOCAB_LENGTH]");
         }
         List<Candidate> candidates = new ArrayList<>();
         for (int parent = 0; parent < size(); parent++) {
@@ -67,7 +65,7 @@ final class BeamSearch {
             for (int id = 0; id < vocab; id++) {
                 float value = logits[offset + id];
                 if (Float.isNaN(value) || value == Float.POSITIVE_INFINITY) {
-                    throw new IllegalArgumentException("logits 包含 NaN 或正无穷");
+                    throw new IllegalArgumentException("logits returns infinite or NAN");
                 }
                 max = Math.max(max, value);
             }
@@ -75,14 +73,12 @@ final class BeamSearch {
             double sum = 0;
             for (int id = 0; id < vocab; id++) sum += Math.exp(logits[offset + id] - max);
             double logSum = Math.log(sum);
-            // 与 Python 一致：先 log_softmax，再禁止生成 BOS/PAD。
             for (int id = 0; id < vocab; id++) {
                 if (id == vital_mini.BOS_ID || id == vital_mini.PAD_ID) continue;
                 double score = scores[parent] + (logits[offset + id] - max) - logSum;
                 if (Double.isFinite(score)) candidates.add(new Candidate(parent, id, score));
             }
         }
-        // 相同得分时优先较大的 token ID，保留原贪心解码的平分规则。
         candidates.sort(Comparator.comparingDouble(Candidate::score).reversed()
                 .thenComparing(Comparator.comparingInt(Candidate::token).reversed())
                 .thenComparingInt(Candidate::parent));
@@ -95,7 +91,6 @@ final class BeamSearch {
             int[] prefix = tokens[candidate.parent()];
             if (candidate.token() == vital_mini.EOS_ID) {
                 if (rank < width) {
-                    // 不含 BOS，包含本次 EOS 的长度。
                     double normalized = normalize(candidate.score(), prefix.length);
                     if (bestFinished == null || normalized > bestFinishedScore) {
                         bestFinished = prefix.clone();
@@ -117,19 +112,17 @@ final class BeamSearch {
             }
         }
         if (nextTokens.isEmpty()) {
-            if (bestFinished == null) throw new IllegalStateException("没有可生成的有效 token");
+            if (bestFinished == null) throw new IllegalStateException("not available token");
             done = true;
             return;
         }
         tokens = nextTokens.toArray(int[][]::new);
         scores = nextScores.stream().mapToDouble(Double::doubleValue).toArray();
         parents = nextParents.stream().mapToLong(Long::longValue).toArray();
-        // 与 Python 相同的长度限制及启发式提前停止规则。
         done = length() >= maxLength || (finishedCount >= width
                 && normalize(scores[0], length() - 1) <= bestFinishedScore);
     }
 
-    /** 优先返回完成的序列；达到长度上限仍未生成 EOS 时返回最好的活跃假设。 */
     int[] best() {
         return (bestFinished == null ? tokens[0] : bestFinished).clone();
     }

@@ -52,6 +52,27 @@ class PdfHistoryAboveTextRegressionTest {
         assertEquals(history.id(), controller.selected().id());
     }
 
+    @Test void historyFormulaGoesIntoTheTextBoxBeingEditedAtItsCaret() throws Exception {
+        // On the Swing thread, like the app: the live text editor also lays itself out there.
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+            DocEditorPanel panel = new DocEditorPanel(controller);
+            try {
+                controller.addNoteAt(70, 70);
+                PdfPageCanvas page = panel.pageView();
+                assertTrue(page.editNoteInline());
+                panel.addHistoryItem(new HistoryItem(new HistoryEntry("history-1",
+                        HistoryEntry.Kind.CALCULATION, "Calculation", "x+1", "2", null, 0, 0, Instant.EPOCH)));
+                assertTrue(page.isEditingNote(), "typing continues after the formula");
+                page.finishInlineEdit();
+                var note = controller.placements().stream().filter(p -> p.isNote()).findFirst().orElseThrow();
+                assertTrue(note.noteSpans().stream().anyMatch(s -> "x+1 = 2".equals(s.math())));
+                assertEquals(1, controller.placements().size(), "no separate formula box");
+            } finally {
+                panel.close();
+            }
+        });
+    }
+
     @Test void importingHistoryExitsLiveTextEditorSoPointerCanReachIt() {
         DocEditorPanel panel = new DocEditorPanel(controller);
         try {
@@ -60,9 +81,13 @@ class PdfHistoryAboveTextRegressionTest {
             assertTrue(page.editNoteInline());
             assertTrue(page.isEditingNote());
 
+            // a picture object (formulas now join the text being edited instead)
+            java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
+            assertDoesNotThrow(() -> javax.imageio.ImageIO.write(
+                    new java.awt.image.BufferedImage(260, 85, java.awt.image.BufferedImage.TYPE_INT_ARGB), "png", png));
             panel.addHistoryItem(new HistoryItem(new HistoryEntry("history-1",
-                    HistoryEntry.Kind.CALCULATION, "Calculation", "x+1", "2",
-                    null, 0, 0, Instant.EPOCH)));
+                    HistoryEntry.Kind.GRAPH, "Graph", "y=x", "",
+                    png.toByteArray(), 260, 85, Instant.EPOCH)));
 
             assertFalse(page.isEditingNote(), "An inline text component must not cover an imported History object");
             assertEquals(2, controller.placements().size());

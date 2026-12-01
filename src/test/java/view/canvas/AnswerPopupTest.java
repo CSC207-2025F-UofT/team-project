@@ -138,6 +138,25 @@ class AnswerPopupTest {
     }
 
     @Test
+    void graphableDefinitionGetsRecognizeAndGraph() {
+        AtomicInteger recognized = new AtomicInteger();
+        AtomicInteger graphed = new AtomicInteger();
+        popup.showRecognize("f(x)=x^{2}", recognized::incrementAndGet, graphed::incrementAndGet);
+        assertTrue(popup.hasRecognize());
+        assertTrue(popup.hasGraph());
+        assertFalse(popup.hasCalculate());
+        assertFalse(popup.isPick());
+        popup.clickRecognize();
+        popup.clickGraph();
+        assertEquals(1, recognized.get());
+        assertEquals(1, graphed.get());
+
+        popup.showRecognize("f(x)=x^{2}", recognized::incrementAndGet, null);
+        assertTrue(popup.hasRecognize());
+        assertFalse(popup.hasGraph(), "no graph action, no Graph button");
+    }
+
+    @Test
     void pickBarFitsInsideTheCanvas() {
         popup.showPick("y=3x", () -> { }, () -> { }, () -> { }, () -> { });
         Rectangle spot = popup.spotBeside(new Rectangle(700, 300, 150, 50), 900, 560);

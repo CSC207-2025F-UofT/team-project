@@ -62,7 +62,10 @@ public class AnswerPopup extends JPanel {
     private Runnable onRecognize = () -> { };
     private final GlassBar recognizeBar;  // f(x)=... just gets Recognize
     private final GlassBar.Item recognizeOnly;
-    private GlassBar bar;             // the one on show, null for a problem
+    private final GlassBar recognizeGraphBar;  // graphable f(x)=...: Recognize + Graph
+    private final GlassBar.Item recognizeItem;
+    private final GlassBar.Item recognizeGraphItem;
+    private GlassBar bar;            // the one on show, null for a problem
     private final Card card = new Card();
     private Runnable onCalculate = () -> { };
     private Runnable onGraph = () -> { };
@@ -115,6 +118,12 @@ public class AnswerPopup extends JPanel {
         recognizeBar.finish();
         add(recognizeBar);
         recognizeBar.setVisible(false);
+        recognizeGraphBar = newBar(backdrop, version);
+        recognizeItem = recognizeGraphBar.action("Recognize", Icons::history, () -> onRecognize.run(), () -> true);
+        recognizeGraphItem = recognizeGraphBar.action("Graph", Icons::scribble, () -> onGraph.run(), () -> true);
+        recognizeGraphBar.finish();
+        add(recognizeGraphBar);
+        recognizeGraphBar.setVisible(false);
         add(calcBar);
         add(graphBar);
         add(bothBar);
@@ -203,10 +212,16 @@ public class AnswerPopup extends JPanel {
 
     // f(x)=...: one Recognize button, saving it is the user's call
     public void showRecognize(String latex, Runnable onRecognize) {
+        showRecognize(latex, onRecognize, null);
+    }
+
+    // f(x)=... that can be drawn: Graph sits next to Recognize, null = Recognize only
+    public void showRecognize(String latex, Runnable onRecognize, Runnable onGraph) {
         this.latex = latex;
         this.onRecognize = onRecognize == null ? () -> { } : onRecognize;
+        this.onGraph = onGraph == null ? () -> { } : onGraph;
         icon = typeset(latex);
-        bar = recognizeBar;
+        bar = onGraph == null ? recognizeBar : recognizeGraphBar;
         relayout();
     }
 
@@ -268,7 +283,7 @@ public class AnswerPopup extends JPanel {
     }
 
     boolean hasGraph() {
-        return bar == graphBar || bar == bothBar;
+        return bar == graphBar || bar == bothBar || bar == recognizeGraphBar;
     }
 
     boolean hasPhasePortrait() {
@@ -283,17 +298,17 @@ public class AnswerPopup extends JPanel {
 
     void clickGraph() {
         if (hasGraph()) {
-            bar.activate(bar == bothBar ? graphItem : graphOnly);
+            bar.activate(bar == bothBar ? graphItem : bar == recognizeGraphBar ? recognizeGraphItem : graphOnly);
         }
     }
 
     boolean hasRecognize() {
-        return bar == recognizeBar;
+        return bar == recognizeBar || bar == recognizeGraphBar;
     }
 
     void clickRecognize() {
         if (hasRecognize()) {
-            bar.activate(recognizeOnly);
+            bar.activate(bar == recognizeGraphBar ? recognizeItem : recognizeOnly);
         }
     }
 
@@ -338,6 +353,7 @@ public class AnswerPopup extends JPanel {
         phaseBar.setVisible(bar == phaseBar);
         pickBar.setVisible(bar == pickBar);
         recognizeBar.setVisible(bar == recognizeBar);
+        recognizeGraphBar.setVisible(bar == recognizeGraphBar);
         Dimension c = card.getPreferredSize();
         if (bar != null) {
             Dimension d = bar.getPreferredSize();

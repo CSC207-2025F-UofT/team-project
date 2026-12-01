@@ -13,23 +13,27 @@ import java.util.*;
 
 /** Versioned, bounded binary encoding. No Swing objects or Java deserialization. */
 final class PdfDocumentCodec {
-    private static final int MAGIC = 0x4d4c5031; // MLP1
+    private static final int MAGIC = 0x4d4c5031; // MLP1: text-only spans
+    private static final int MAGIC_FORMULAS = 0x4d4c5032; // MLP2: spans may hold an inline formula
     private static final int MAX_TEXT = 4 * 1024 * 1024;
     private static final int MAX_IMAGE = 64 * 1024 * 1024;
     private static final int MAX_PAGES = 1000;
     private static final int MAX_ITEMS = 100000;
-    record Header(UUID id, String name, Instant modified, int pages, byte[] thumbnail, int page, double zoom) { }
+    record Header(UUID id, String name, Instant modified, int pages, byte[] thumbnail, int page, double zoom,
+                  boolean formulas) { }
 
     void write(DataOutputStream out, SavedPdfDocument saved, byte[] thumbnail) throws IOException {
         PdfDocument doc = saved.document();
-        out.writeInt(MAGIC);
+        // Documents without formulas keep the original format, so older builds can still open them.
+        boolean formulas = hasFormulas(doc);
+        out.writeInt(formulas ? MAGIC_FORMULAS : MAGIC);
         out.writeLong(saved.id().getMostSignificantBits()); out.writeLong(saved.id().getLeastSignificantBits());
         text(out, saved.name()); out.writeLong(saved.modifiedAt().toEpochMilli());
         count(out, doc.pageCount(), MAX_PAGES); bytes(out, thumbnail, MAX_IMAGE);
         out.writeInt(saved.page()); out.writeDouble(saved.zoom());
         Set<String> ids = new HashSet<>();
         for (int page = 0; page < doc.pageCount(); page++) {
-            spans(out, doc.body(page));
+            spans(out, doc.body(page), formulas);
             var placements = doc.placements(page); count(out, placements.size(), MAX_ITEMS);
             for (var p : placements) {
                 if (!ids.add(p.id())) throw new IOException("Duplicate placement ID");
@@ -37,26 +41,27 @@ final class PdfDocumentCodec {
                 out.writeFloat(p.width()); out.writeFloat(p.height());
                 text(out, p.imageLayer().name()); text(out, p.anchorMode().name()); out.writeInt(p.bodyAnchorOffset());
                 out.writeInt(p.noteStyle()); out.writeInt(p.noteSize()); out.writeBoolean(p.isNote());
-                if (p.isNote()) { text(out, p.noteText()); spans(out, p.noteSpans()); }
+                if (p.isNote()) { text(out, p.noteText()); spans(out, p.noteSpans(), formulas); }
                 else material(out, p.material());
             }
         }
     }
     Header header(DataInputStream in) throws IOException {
-        if (in.readInt() != MAGIC) throw new IOException("Unsupported PDF document version");
+        int magic = in.readInt();
+        if (magic != MAGIC && magic != MAGIC_FORMULAS) throw new IOException("Unsupported PDF document version");
         UUID id = new UUID(in.readLong(), in.readLong());
         String name = text(in); Instant modified = Instant.ofEpochMilli(in.readLong());
         int pages = count(in, MAX_PAGES); byte[] thumbnail = bytes(in, MAX_IMAGE);
         int page = in.readInt(); double zoom = in.readDouble();
         if (pages == 0 || name.isBlank() || name.length() > 200 || page < 0 || page >= pages
                 || !Double.isFinite(zoom) || zoom < 0.35 || zoom > 3) throw new IOException("Invalid PDF header");
-        return new Header(id, name, modified, pages, thumbnail, page, zoom);
+        return new Header(id, name, modified, pages, thumbnail, page, zoom, magic == MAGIC_FORMULAS);
     }
     SavedPdfDocument read(DataInputStream in) throws IOException {
         try {
             Header h = header(in); PdfDocument doc = new PdfDocument(); Set<String> ids = new HashSet<>();
             for (int page = 0; page < h.pages(); page++) {
-                if (page > 0) doc.addPage(); doc.setBody(page, spans(in));
+                if (page > 0) doc.addPage(); doc.setBody(page, spans(in, h.formulas()));
                 int items = count(in, MAX_ITEMS);
                 for (int j = 0; j < items; j++) {
                     String id = text(in);
@@ -66,7 +71,7 @@ final class PdfDocumentCodec {
                     var anchor = PdfDocument.AnchorMode.valueOf(text(in)); int offset = in.readInt();
                     int style = in.readInt(), size = in.readInt(); boolean note = in.readBoolean();
                     String noteText = note ? text(in) : null;
-                    var noteSpans = note ? spans(in) : List.<PdfDocument.NoteSpan>of();
+                    var noteSpans = note ? spans(in, h.formulas()) : List.<PdfDocument.NoteSpan>of();
                     PdfMaterial material = note ? null : material(in);
                     doc.add(page, PdfDocument.Placement.restore(id, material, x, y, w, height,
                             noteText, noteSpans, style, size, layer, anchor, offset));
@@ -89,17 +94,33 @@ final class PdfDocumentCodec {
         if (id.isBlank() || (png == null && (width != 0 || height != 0))) throw new IOException("Invalid material");
         return PdfMaterial.restore(id, title, formula, result, png, width, height, graph);
     }
-    private static void spans(DataOutputStream out, List<PdfDocument.NoteSpan> spans) throws IOException {
+    private static boolean hasFormulas(PdfDocument doc) {
+        for (int page = 0; page < doc.pageCount(); page++) {
+            if (doc.body(page).stream().anyMatch(PdfDocument.NoteSpan::isFormula)) return true;
+            for (var p : doc.placements(page))
+                if (p.isNote() && p.noteSpans().stream().anyMatch(PdfDocument.NoteSpan::isFormula)) return true;
+        }
+        return false;
+    }
+    private static void spans(DataOutputStream out, List<PdfDocument.NoteSpan> spans, boolean formulas) throws IOException {
         count(out, spans.size(), MAX_ITEMS);
         for (var span : spans) {
             text(out, span.text()); out.writeBoolean(span.bold()); out.writeBoolean(span.italic());
             out.writeBoolean(span.underline()); out.writeInt(span.size()); text(out, span.fontFamily());
+            if (formulas) bytes(out, span.math() == null ? null : span.math().getBytes(StandardCharsets.UTF_8), MAX_TEXT);
         }
     }
-    private static List<PdfDocument.NoteSpan> spans(DataInputStream in) throws IOException {
+    private static List<PdfDocument.NoteSpan> spans(DataInputStream in, boolean formulas) throws IOException {
         int size = count(in, MAX_ITEMS); List<PdfDocument.NoteSpan> result = new ArrayList<>();
-        for (int i = 0; i < size; i++) result.add(new PdfDocument.NoteSpan(text(in), in.readBoolean(),
-                in.readBoolean(), in.readBoolean(), in.readInt(), text(in)));
+        for (int i = 0; i < size; i++) {
+            String text = text(in);
+            boolean bold = in.readBoolean(), italic = in.readBoolean(), underline = in.readBoolean();
+            int fontSize = in.readInt();
+            String family = text(in);
+            byte[] math = formulas ? bytes(in, MAX_TEXT) : null;
+            result.add(new PdfDocument.NoteSpan(text, bold, italic, underline, fontSize, family,
+                    math == null ? null : new String(math, StandardCharsets.UTF_8)));
+        }
         return result;
     }
     private static void count(DataOutputStream out, int n, int max) throws IOException {

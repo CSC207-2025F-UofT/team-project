@@ -1,0 +1,7 @@
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (INITEX)
+ restricted \write18 enabled.
+! I can't write on file `w.log'.
+(Press Enter to retry, or Control-Z to exit; default file extension is `.log')
+Please type another transcript file name
+! Emergency stop
+No pages of output.

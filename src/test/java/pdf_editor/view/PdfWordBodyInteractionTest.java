@@ -27,7 +27,8 @@ class PdfWordBodyInteractionTest {
             InlineNoteEditor body = java.util.Arrays.stream(page.getComponents())
                     .filter(c -> c instanceof InlineNoteEditor).map(c -> (InlineNoteEditor)c)
                     .findFirst().orElseThrow();
-            assertNull(body.getBorder(),"No rectangular Text Box frame");
+            assertTrue(body.getBorder() == null || body.getBorder() instanceof javax.swing.border.EmptyBorder,
+                    "No rectangular Text Box frame, only the invisible text gap");
             body.setText("Paragraph\n".repeat(100));
             page.finishInlineEdit();
             assertTrue(controller.pageCount()>=2);

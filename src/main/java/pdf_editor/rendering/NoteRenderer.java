@@ -24,18 +24,23 @@ public final class NoteRenderer {
         width = Math.max(8, width); height = Math.max(8, height);
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
-        try {
-            JTextPane pane = NoteTextDocumentFactory.createPane(note);
-            pane.setOpaque(false);
-            int logicalWidth = Math.max(8, Math.round(note.width()));
-            int logicalHeight = Math.max(8, Math.round(note.height()));
-            pane.setSize(logicalWidth, logicalHeight);
-            pane.validate();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g.scale(width / (double) logicalWidth, height / (double) logicalHeight);
-            pane.printAll(g);
-        } finally { g.dispose(); }
+        try { paint(g, note, width, height); }
+        finally { g.dispose(); }
         return image;
+    }
+
+    /** Draw the note into a {@code width x height} box on any Graphics2D (screen raster or vector PDF). */
+    public static void paint(Graphics2D g, PdfDocument.Placement note, int width, int height) {
+        width = Math.max(8, width); height = Math.max(8, height);
+        JTextPane pane = NoteTextDocumentFactory.createPane(note);
+        pane.setOpaque(false);
+        int logicalWidth = Math.max(8, Math.round(note.width()));
+        int logicalHeight = Math.max(8, Math.round(note.height()));
+        pane.setSize(logicalWidth, logicalHeight);
+        pane.validate();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.scale(width / (double) logicalWidth, height / (double) logicalHeight);
+        pane.printAll(g);
     }
 }

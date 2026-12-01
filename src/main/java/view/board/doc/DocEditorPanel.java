@@ -2,7 +2,6 @@ package view.board.doc;
 
 import pdf_editor.adapter.PngImages;
 import view.glass.GlassDialogs;
-import view.glass.GlassButton;
 
 import history.adapter.HistoryMaterialMapper;
 import pdf_editor.adapter.HistoryMaterialImporter;
@@ -170,20 +169,20 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
     private void buildPersistenceActions() {
         persistenceActions.setOpaque(false);
         persistenceActions.setVisible(true);
-        GlassButton save = new GlassButton("Save");
-        save.setName("pdfSaveButton"); save.setEnabled(false);
-        save.setToolTipText("Save editable PDF document");
-        save.addActionListener(e -> {
+        JButton[] saveButton = new JButton[1];
+        RoundedActionButton save = new RoundedActionButton("Save", () -> {
             if (persistence == null) return;
             GlassContextMenu menu = new GlassContextMenu();
             menu.addAction("Save", persistence::save);
             menu.addAction("Save As...", persistence::saveAs);
-            menu.show(save, 0, save.getHeight());
-        });
-        GlassButton open = new GlassButton("Open");
+            menu.show(saveButton[0], 0, saveButton[0].getHeight());
+        }, false);
+        saveButton[0] = save;
+        save.setName("pdfSaveButton"); save.setEnabled(false);
+        save.setToolTipText("Save editable PDF document");
+        RoundedActionButton open = new RoundedActionButton("Open", () -> { if (persistence != null) persistence.open(); }, false);
         open.setName("pdfOpenButton"); open.setEnabled(false);
         open.setToolTipText("Open a saved editable PDF document");
-        open.addActionListener(e -> { if (persistence != null) persistence.open(); });
         persistenceActions.add(save); persistenceActions.add(open);
     }
     public void close() {
@@ -226,15 +225,15 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
         tabsRow.add(persistenceActions, 0);
         top.add(tabsRow, BorderLayout.CENTER);
         ribbonHolder.setOpaque(false);
-        ribbonHolder.setBorder(BorderFactory.createEmptyBorder(3, 9, 5, 9));
+        ribbonHolder.setBorder(BorderFactory.createEmptyBorder(4, 10, 6, 10));
         top.add(ribbonHolder, BorderLayout.SOUTH);
         return top;
     }
 
     private JPanel ribbon() {
-        JPanel row = new JPanel(new WrapLayout(FlowLayout.LEFT, 4, 4));
+        JPanel row = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 6));
         row.setOpaque(false);
-        row.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
+        row.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
         return row;
     }
     private RibbonButton command(JPanel row, RibbonButton b, Runnable action) {
@@ -243,7 +242,6 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
     }
     private JPanel homeRibbon() {
         JPanel row = ribbon();
-        command(row, RibbonButton.labeled(DocIcons::comment, "Write"), this::typeOnPage);
         command(row, RibbonButton.icon(Icons::undo, "Undo"), this::undo);
         command(row, RibbonButton.icon(DocIcons::redo, "Redo"), this::redo);
         command(row, RibbonButton.labeled(DocIcons::deletePage, "Delete item"), this::deleteSelectedItem);
@@ -252,8 +250,9 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
         command(row, RibbonButton.letter("U", Font.PLAIN, true, false, "Underline selected note"), () -> setNoteStyle("underline"));
         JComboBox<Integer> sizes = new JComboBox<>(new Integer[] {8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72});
         sizes.setSelectedItem(16);
-        sizes.setToolTipText("Font size — applies to highlighted text or the selected text box");
-        sizes.setFont(BoardTheme.font(12f));
+        sizes.setToolTipText("Font size — applies to highlighted text");
+        sizes.setFont(BoardTheme.font(DocChrome.TOOL_TEXT - 1f));
+        sizes.setPreferredSize(new Dimension(72, RibbonButton.H));
         sizes.setFocusable(false);
         sizes.addActionListener(e -> {
             Integer size = (Integer) sizes.getSelectedItem();
@@ -262,7 +261,8 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
         row.add(sizes);
         JComboBox<String> families = new JComboBox<>(new String[]{"Times New Roman", "Arial", "Calibri", "Georgia", "Courier New", "Segoe UI"});
         families.setToolTipText("Font family for document text");
-        families.setFont(BoardTheme.font(12f));
+        families.setFont(BoardTheme.font(DocChrome.TOOL_TEXT - 1f));
+        families.setPreferredSize(new Dimension(170, RibbonButton.H));
         families.setFocusable(false);
         families.addActionListener(e -> {
             String chosen = (String) families.getSelectedItem();
@@ -272,13 +272,12 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
         });
         row.add(families);
         command(row, RibbonButton.labeled(DocIcons::formula, "Edit math"), this::editFormula);
-        command(row, RibbonButton.labeled(DocIcons::comment, "Edit note"), this::editNote);
         return row;
     }
     private JPanel insertRibbon() {
         JPanel row = ribbon();
         command(row, RibbonButton.labeled(DocIcons::formula, "Formula"), this::insertFormula);
-        command(row, RibbonButton.labeled(DocIcons::comment, "Text box"), this::addNote);
+        command(row, RibbonButton.labeled(DocIcons::formula, "Structure…"), this::structureMenu);
         captureButton = command(row, RibbonButton.labeled(DocIcons::image, "Capture area"), () -> regionCapture.run());
         captureButton.setActive(capturing);
         command(row, RibbonButton.labeled(DocIcons::pageBreak, "New page"), this::addPage);
@@ -412,10 +411,17 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
     }
     @Override public void addHistoryItem(HistoryItem item) {
         Objects.requireNonNull(item);
+        if (goesIntoText(item)) {   // formulas join the page text, at its end (and still reach the Library)
+            HistoryMaterialImporter.importRecord(item, library, phaseCheck);
+            if (!paper.isEditingNote()) paper.editBodyInline();
+            paper.insertInlineFormula(historyLatex(item));
+            updateStatus();
+            return;
+        }
         addMaterial(HistoryMaterialImporter.importRecord(item, library, phaseCheck), 75, 108);
     }
     @Override public Rectangle historyPreviewBounds(HistoryItem item, Point cursorOnScreen) {
-        if (!paper.isShowing()) return null;
+        if (!paper.isShowing() || goesIntoText(item)) return null;   // text has no box to preview
         Point onPage = new Point(cursorOnScreen);
         SwingUtilities.convertPointFromScreen(onPage, paper);
         var size = item.hasImage() ? pdf_editor.view.GraphPlacementSizing.forImage(
@@ -433,6 +439,14 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
         if (paper.isShowing()) SwingUtilities.convertPointFromScreen(spot, paper);
         float x = paper.isShowing() ? Math.max(0, paper.pageX(spot.x)) : 75;
         float y = paper.isShowing() ? Math.max(0, paper.pageY(spot.y)) : 108;
+        if (goesIntoText(item)) {   // a formula lands in the page text where it is dropped (and in the Library)
+            HistoryMaterialImporter.importRecord(item, library, phaseCheck);
+            controller.clearSelection();
+            paper.editBodyInlineAt(x, y);
+            paper.insertInlineFormula(historyLatex(item));
+            updateStatus();
+            return true;
+        }
         // Use the structured original, never the scaled drag thumbnail.
         MaterialStore.Material material = HistoryMaterialImporter.importRecord(item, library, phaseCheck);
         addMaterial(material, x, y);
@@ -538,12 +552,48 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
         paper.editBodyInline();
         updateStatus();
     }
-    private void addNote() {paper.finishInlineEdit();controller.addNote();updateStatus();editNote();}
+    /** A formula inside the text: at the caret, or at the end of the page text when nothing is being edited. */
     private void insertFormula() {
-        String latex = GlassDialogs.input(this, "Insert formula", "LaTeX formula", "", "Insert");
+        if (!paper.isEditingNote()) paper.editBodyInline();
+        String latex = paper.holdInlineEditor(() ->
+                GlassDialogs.input(this, "Insert formula", "LaTeX formula, e.g. \\frac{a}{b} or x^2", "", "Insert"));
         if (latex == null || latex.isBlank()) return;
-        PdfMaterial material = new PdfMaterial("Typed formula", latex, "", null, 0, 0) {};
-        addMaterial(material, 90, 120);
+        paper.insertInlineFormula(latex);
+        updateStatus();
+    }
+
+    /** LaTeX structure at the caret, by category; "End …" closes the environment the caret is in. */
+    private void structureMenu() {
+        if (!paper.isEditingNote()) paper.editBodyInline();
+        new StructureMenu(this::insertStructure, this::insertDisplayFormula)
+                .show(this, Math.max(12, getWidth() / 3), 106, paper.openEnvironment());
+    }
+    private void insertStructure(pdf_editor.domain.Structure kind) {
+        if (!paper.isEditingNote()) paper.editBodyInline();
+        paper.insertStructure(kind);
+        updateStatus();
+    }
+    private void insertDisplayFormula(pdf_editor.domain.Structure kind) {
+        if (!paper.isEditingNote()) paper.editBodyInline();
+        String latex = paper.holdInlineEditor(() -> GlassDialogs.input(this, "Insert " + StructureMenu.name(kind).toLowerCase(),
+                "LaTeX formula, e.g. \\int_0^1 x^2\\,dx = \\frac{1}{3}", "", "Insert"));
+        if (latex == null || latex.isBlank()) return;
+        paper.insertDisplayFormula(latex, kind);
+        updateStatus();
+    }
+
+    // a History calculation as one inline formula: "x^2+1 = 2", or "... \Rightarrow ..." for a transformation
+    private static String historyLatex(HistoryItem item) {
+        String formula = item.getLatex(), result = item.getAnswer();
+        String left = entity.EquationDisplay.formula(formula, result);
+        String right = entity.EquationDisplay.answer(result);
+        if (right.isBlank()) return left.strip();
+        if (left.isBlank()) return right.strip();
+        return (left + " " + entity.EquationDisplay.latexSeparator(formula, result) + " " + right).strip();
+    }
+
+    private static boolean goesIntoText(HistoryItem item) {
+        return !item.hasImage() && !historyLatex(item).isBlank();
     }
     private void insertCanvasInk() {
         BufferedImage image = canvasCapture.get();
@@ -586,7 +636,7 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
     }
     private void editNote() {
         if (!paper.editNoteInline()) {
-            GlassDialogs.warning(this, "Select a text box to edit it, or click Write to type in the document.");
+            GlassDialogs.warning(this, "Select a text box to edit it, or click on the page to type in the document.");
         }
     }
     private void setNoteStyle(String style) {
@@ -741,10 +791,10 @@ public final class DocEditorPanel extends JPanel implements PdfWorkspacePort {
             button.setContentAreaFilled(false);
             button.setOpaque(false);
             button.setBorderPainted(false);
-            button.setBorder(BorderFactory.createEmptyBorder(6, 15, 6, 15));
+            button.setBorder(BorderFactory.createEmptyBorder(8, 18, 8, 18));
             button.setFocusable(false);
             button.setRolloverEnabled(true);
-            button.setFont(BoardTheme.font(12f));
+            button.setFont(BoardTheme.font(DocChrome.TOOL_TEXT - 0.5f));
             button.addActionListener(e -> select());
         }
         private void select() {

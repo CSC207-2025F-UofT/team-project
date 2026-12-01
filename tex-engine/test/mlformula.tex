@@ -1,0 +1,12 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[active,tightpage]{preview}
+\setlength\PreviewBorder{0pt}
+\pagestyle{empty}
+\pdfmapfile{=pdftex.map}
+\newsavebox\mlbox
+% one formula = one tight page; its exact box (width, height above baseline, depth) goes to the log
+\newcommand\mlformula[1]{\sbox\mlbox{$#1$}%
+  \typeout{MLFORMULA \the\wd\mlbox\space\the\ht\mlbox\space\the\dp\mlbox}%
+  \begin{preview}\usebox\mlbox\end{preview}}
+\dump

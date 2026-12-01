@@ -1053,6 +1053,18 @@ class AnswerCanvasPageTest {
     }
 
     @Test
+    void graphableDefinitionGetsRecognizeAndGraph() throws Exception {
+        shared.setFormulaRecognizer(image -> "f(x)=x^{2}+2x");
+        openBoard();
+        checkDefinitions();
+        write();
+        waitPopup("f(x)=x^{2}+2x");
+        assertTrue(popup().hasRecognize());
+        assertTrue(popup().hasGraph());
+        assertFalse(popup().hasCalculate());
+    }
+
+    @Test
     void sumOnlyGetsCalculate() throws Exception {
         boardPopupFor("1+1=");
         assertTrue(popup().hasCalculate());
