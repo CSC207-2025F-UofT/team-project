@@ -9,7 +9,7 @@ import java.util.Map;
 
 // this class is for doing unit tests
 public class InMemoryUserDataAccessObject
-        implements SignupUserDataAccessInterface, LoginUserDataAccessInterface {
+        implements SignupUserDataAccessInterface, LoginUserDataAccessInterface{
     private final Map<String, User> users = new HashMap<>();
 
     @Override public boolean existsByName(String username) { return users.containsKey(username); }

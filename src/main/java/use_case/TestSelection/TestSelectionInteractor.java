@@ -1,6 +1,8 @@
 package use_case.TestSelection;
 
-import entities.RegularUser;
+/**
+ * The Test Selection Interactor.
+ */
 
 public class TestSelectionInteractor implements TestSelectionInputBoundary {
 
@@ -9,32 +11,33 @@ public class TestSelectionInteractor implements TestSelectionInputBoundary {
 
     public TestSelectionInteractor(TestSelectionDataAccessInterface testSelectionDataAccessInterface,
                                    TestSelectionOutputBoundary testSelectionPresenter) {
-        this.testSelectionPresenter = testSelectionPresenter;
         this.userDataAccessObject = testSelectionDataAccessInterface;
+        this.testSelectionPresenter = testSelectionPresenter;
     }
 
     @Override
     public void execute(TestSelectionInputData CognitiveDataInput) {
 
         final String username = CognitiveDataInput.getUsername();
-        final boolean doneTest = CognitiveDataInput.getUserHasDoneTest();
+        final boolean doneTest = userDataAccessObject.hasUserDoneTest(username);
 
         if (doneTest)
         {
-            testSelectionPresenter.prepareFailView("You have already done a test today");
+            this.testSelectionPresenter.prepareFailView("You have already done a test today");
         }
         else
         {
-
-            // if regular user has not done a test today, get this user
-            final RegularUser user = userDataAccessObject.get(CognitiveDataInput.getUsername());
-
-            // make sure database is notified that this user has done a test for the day now
-            userDataAccessObject.saveUserAttemptTest(username, true, CognitiveDataInput.getTestType());
-
-            final TestSelectionOutputData loginOutputData = new TestSelectionOutputData(username,
+            final TestSelectionOutputData OutputData = new TestSelectionOutputData(username,
                     CognitiveDataInput.getTestType());
-            testSelectionPresenter.prepareSuccessView(loginOutputData);
+
+            this.testSelectionPresenter.prepareSuccessView(OutputData);
         }
+    }
+
+    public void executeReturnHome(TestSelectionInputData CognitiveDataInput)
+    {
+        final String username = CognitiveDataInput.getUsername();
+        final TestSelectionOutputData OutputData = new TestSelectionOutputData(username);
+        this.testSelectionPresenter.prepareChangeToHomeView(OutputData);
     }
 }

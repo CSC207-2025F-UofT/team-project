@@ -2,7 +2,9 @@ package data_access;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 import org.json.JSONArray;
@@ -16,13 +18,16 @@ import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.MediaType;
 import okhttp3.RequestBody;
+import use_case.MemoryTest.CognitiveTestDataAccessInterface;
+import use_case.TestSelection.TestSelectionDataAccessInterface;
 import use_case.add_mood.MoodDataAccessInterface;
 import use_case.add_productivity.ProductivityDataAccessInterface;
 import use_case.get_data.get_dataDataAccessInterface;
 import use_case.save_data.save_dataDataAccessInterface;
 
 public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInterface, save_dataDataAccessInterface,
-        MoodDataAccessInterface, ProductivityDataAccessInterface {
+        MoodDataAccessInterface, ProductivityDataAccessInterface, CognitiveTestDataAccessInterface,
+        TestSelectionDataAccessInterface{
 
     private static final String BASE_URL =
             "https://lycetkmgbgkdgcbxhezw.supabase.co/rest/v1/CogSci";
@@ -132,7 +137,6 @@ public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInte
         }
     }
 
-
     private List<CognitiveData> fetch(HttpUrl url) {
         final Request request = new Request.Builder()
                 .url(url)
@@ -188,5 +192,15 @@ public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInte
         }
         throw new JSONException("Unknown test type '" + raw + "' in column '" + TEST_TYPE_COLUMN
                 + "' (expected " + ATTENTION + " or " + MEMORY + ")");
+    }
+
+    @Override
+    public void saveUserAttemptTest(String username, boolean doneTest, String testType, double score) {
+
+    }
+
+    @Override
+    public boolean hasUserDoneTest(String username) {
+        return false;
     }
 }
