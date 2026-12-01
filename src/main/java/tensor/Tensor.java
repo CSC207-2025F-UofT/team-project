@@ -8,6 +8,12 @@ import tensor.backend.BackendFactory;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+
 
 public class Tensor {
 
@@ -295,5 +301,24 @@ public class Tensor {
         for (Tensor tensor : topo) {
             tensor.resetGrad();
         }
+    }
+
+    public void save(OutputStream out) throws IOException {
+        DataOutputStream dout = new DataOutputStream(out);
+
+        for (float f : contiguous().getStorage().toHostArray()) {
+            dout.writeFloat(f);
+        }
+        dout.flush();
+    }
+
+    public void load(InputStream in) throws IOException {
+        DataInputStream din = new DataInputStream(in);
+
+        float[] data = new float[flatDimension(shape)];
+        for (int i = 0; i < data.length; i++) {
+            data[i] = din.readFloat();
+        }
+        storage.copyFromHost(data);
     }
 }
