@@ -15,8 +15,10 @@ public class Department {
         return name;
     }
 
-    public void setName(String name) {
-        this.name = name;
+    void overrideName(String name) { this.name = name; }
+
+    public void rename(String name) {
+        organization.renameDepartment(this, name);
     }
 
     public HashMap<String, User> getMembers() {

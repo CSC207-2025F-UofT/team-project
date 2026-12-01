@@ -182,4 +182,21 @@ public class Organization {
         departmentsToUsers.remove(departmentName);
         return true;
     }
+
+    public boolean renameDepartment(Department department, String newName) {
+        String departmentName = department.getName();
+        if (departments.get(departmentName) != department) {
+            return false;
+        }
+        HashMap<String, User> dependentUsers = departmentsToUsers.get(departmentName);
+        User[] usersArray = dependentUsers.values().toArray(new User[0]);
+        if (!removeDepartment(department)) {
+            return false;
+        }
+        department.overrideName(newName);
+        addDepartment(department);
+        Department[] thisDep = {department};
+        assignDepartment(usersArray, thisDep);
+        return true;
+    }
 }
