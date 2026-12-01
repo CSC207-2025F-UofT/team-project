@@ -17,9 +17,11 @@ import com.google.gson.JsonParseException;
 
 import org.example.cocktailcraft.entity.CustomRecipe;
 import org.example.cocktailcraft.use_case.customize.CustomizeDataAccessInterface;
+import org.example.cocktailcraft.use_case.profile.ProfileRecipeDataAccessInterface;
 
 public class FileCustomRecipeDataAccessObject
-        implements CustomizeDataAccessInterface {
+        implements CustomizeDataAccessInterface,
+        ProfileRecipeDataAccessInterface {
 
     private final Path filePath;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
@@ -51,6 +53,21 @@ public class FileCustomRecipeDataAccessObject
         recipes.add(recipe);
 
         writeRecipes(recipes);
+    }
+
+    @Override
+    public List<CustomRecipe> findByOwnerId(String ownerId)
+            throws IOException {
+
+        final List<CustomRecipe> ownedRecipes = new ArrayList<>();
+
+        for (CustomRecipe recipe : readRecipes()) {
+            if (recipe.getOwnerId().equals(ownerId)) {
+                ownedRecipes.add(recipe);
+            }
+        }
+
+        return List.copyOf(ownedRecipes);
     }
 
     private List<CustomRecipe> readRecipes() throws IOException {

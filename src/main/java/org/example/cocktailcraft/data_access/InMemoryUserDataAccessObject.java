@@ -9,8 +9,13 @@ import org.example.cocktailcraft.use_case.favourite.FavouriteDataAccessInterface
 import org.example.cocktailcraft.use_case.signup.SignupDataAccessInterface;
 import org.example.cocktailcraft.use_case.login.LoginDataAccessInterface;
 
+import org.example.cocktailcraft.use_case.profile.ProfileDataAccessInterface;
+
 public class InMemoryUserDataAccessObject
-        implements SignupDataAccessInterface, LoginDataAccessInterface, FavouriteDataAccessInterface {
+        implements SignupDataAccessInterface,
+        LoginDataAccessInterface,
+        FavouriteDataAccessInterface,
+        ProfileDataAccessInterface {
 
     private final Map<String, User> users = new HashMap<>();
     private final Map<String, String> passwordHashes = new HashMap<>();

@@ -27,6 +27,8 @@ public class MainPageView extends JPanel {
     private List<Cocktail> displayedCocktails;
     private Cocktail selectedCocktail;
     private final JButton customizeButton;
+    private final JButton profileButton;
+    private Runnable profileAction;
     private User currentUser;
     private final FavouriteView favouriteView;
 
@@ -48,9 +50,16 @@ public class MainPageView extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         JPanel header = new JPanel(new BorderLayout());
         header.add(search, BorderLayout.CENTER);
-        JButton profile = new JButton(i18n.text("profile"));
-        profile.setEnabled(false);
-        header.add(profile, BorderLayout.EAST);
+        profileButton = new JButton(i18n.text("profile"));
+        profileButton.setEnabled(false);
+
+        profileButton.addActionListener(event -> {
+            if (currentUser != null && profileAction != null) {
+                profileAction.run();
+            }
+        });
+
+        header.add(profileButton, BorderLayout.EAST);
         add(header, BorderLayout.NORTH);
 
         JPanel catalog = new JPanel(new BorderLayout());
@@ -133,12 +142,22 @@ public class MainPageView extends JPanel {
     public void setCurrentUser(User user) {
         this.currentUser = user;
 
+        profileButton.setEnabled(
+                user != null && profileAction != null);
+
         if (favouriteView != null) {
             final String cocktailId = selectedCocktail == null
                     ? null : selectedCocktail.getId();
 
             favouriteView.setCurrentCocktail(user, cocktailId);
         }
+    }
+
+    public void setProfileAction(Runnable action) {
+        this.profileAction = action;
+
+        profileButton.setEnabled(
+                currentUser != null && action != null);
     }
 
     public void setCustomizeAction(Consumer<Cocktail> action) {

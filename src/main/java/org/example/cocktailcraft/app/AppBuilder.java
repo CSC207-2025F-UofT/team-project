@@ -58,6 +58,13 @@ import org.example.cocktailcraft.use_case.login.LoginOutputBoundary;
 import org.example.cocktailcraft.view.login.LoginView;
 import org.example.cocktailcraft.use_case.customize.CustomizeDataAccessInterface;
 
+import org.example.cocktailcraft.interface_adapter.profile.ProfileController;
+import org.example.cocktailcraft.interface_adapter.profile.ProfilePresenter;
+import org.example.cocktailcraft.interface_adapter.profile.ProfileViewModel;
+import org.example.cocktailcraft.use_case.profile.ProfileInteractor;
+import org.example.cocktailcraft.use_case.profile.ProfileRecipeDataAccessInterface;
+import org.example.cocktailcraft.view.profile.ProfileView;
+
 import java.util.List;
 import java.nio.file.Path;
 import java.util.function.Supplier;
@@ -92,6 +99,12 @@ public class AppBuilder {
 
     private LoginViewModel loginViewModel;
     private LoginView loginView;
+
+    private ProfileViewModel profileViewModel;
+    private ProfileView profileView;
+    private ProfileController profileController;
+
+    private ProfileRecipeDataAccessInterface profileRecipeDataAccess;
 
     public AppBuilder() {
         this(Language.ENGLISH);
@@ -254,6 +267,13 @@ public class AppBuilder {
             Supplier<String> currentUserId,
             CustomizeDataAccessInterface dataAccess) {
 
+        if (dataAccess instanceof ProfileRecipeDataAccessInterface) {
+            profileRecipeDataAccess =
+                    (ProfileRecipeDataAccessInterface) dataAccess;
+        } else {
+            profileRecipeDataAccess = null;
+        }
+
         customizeViewModel = new CustomizeViewModel();
 
         final CustomizePresenter presenter =
@@ -284,6 +304,35 @@ public class AppBuilder {
         );
     }
 
+    public AppBuilder addProfileUseCase() {
+        if (profileRecipeDataAccess == null) {
+            throw new IllegalStateException(
+                    "Configure compatible recipe storage before Profile."
+            );
+        }
+
+        profileViewModel = new ProfileViewModel();
+
+        final ProfilePresenter profilePresenter =
+                new ProfilePresenter(profileViewModel);
+
+        final ProfileInteractor profileInteractor =
+                new ProfileInteractor(
+                        userDataAccessObject,
+                        catalogReader,
+                        profileRecipeDataAccess,
+                        sessionDataAccessObject,
+                        profilePresenter
+                );
+
+        profileController =
+                new ProfileController(profileInteractor);
+
+        profileView =
+                new ProfileView(profileViewModel, i18n);
+
+        return this;
+    }
 
     public JFrame build() {
         final JFrame frame = new JFrame("CocktailCraft");
@@ -308,6 +357,16 @@ public class AppBuilder {
 
         pages.add(mainPageView, "home");
         pages.add(customizeView, "customize");
+
+        if (profileView != null) {
+            if (!authenticationEnabled) {
+                throw new IllegalStateException(
+                        "Profile requires authentication."
+                );
+            }
+
+            pages.add(profileView, "profile");
+        }
 
         if (authenticationEnabled) {
             loginView.setSignupAction(() ->
@@ -335,6 +394,18 @@ public class AppBuilder {
                 mainPageView.setCurrentUser(currentUser);
                 cardLayout.show(pages, "home");
             });
+        }
+
+        if (profileView != null) {
+            mainPageView.setProfileAction(() -> {
+                if (sessionDataAccessObject.isLoggedIn()) {
+                    profileController.execute();
+                    cardLayout.show(pages, "profile");
+                }
+            });
+
+            profileView.setBackAction(() ->
+                    cardLayout.show(pages, "home"));
         }
 
         mainPageView.setCustomizeAction(cocktail -> {
