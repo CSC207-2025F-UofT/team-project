@@ -1,34 +1,36 @@
 package interface_adapter.simulation;
 
-/** Display coordinates in metres relative to the initial camera position. Yaw is in radians. */
+/** Turntable angles in radians and magnification relative to the fitted terrain view. */
 public final class CameraPose {
-    public final double x;
-    public final double y;
-    public final double z;
+    private static final double ZOOM_PER_STEP = 1.2;
+    private static final double MIN_ZOOM = 0.25;
+    private static final double MAX_ZOOM = 8.0;
+
     public final double yaw;
+    public final double pitch;
+    public final double zoom;
 
     public CameraPose() {
-        this(0, 0, 0, Math.toRadians(37));
+        this(Math.toRadians(37), Math.toRadians(34), 1.0);
     }
 
-    private CameraPose(double x, double y, double z, double yaw) {
-        this.x = x;
-        this.y = y;
-        this.z = z;
+    private CameraPose(double yaw, double pitch, double zoom) {
         this.yaw = yaw;
+        this.pitch = pitch;
+        this.zoom = zoom;
     }
 
-    public CameraPose move(double forward, double right, double up) {
-        double cos = Math.cos(yaw);
-        double sin = Math.sin(yaw);
-        return new CameraPose(x + right * cos - forward * sin, y - right * sin - forward * cos, z + up, yaw);
+    public CameraPose orbit(double deltaYaw, double deltaPitch) {
+        double nextYaw = Math.IEEEremainder(yaw + deltaYaw, 2 * Math.PI);
+        double nextPitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + deltaPitch));
+        return new CameraPose(nextYaw, nextPitch, zoom);
     }
 
-    public CameraPose rotate(double radians) {
-        return new CameraPose(x, y, z, Math.IEEEremainder(yaw + radians, 2 * Math.PI));
-    }
-
-    CameraPose centered() {
-        return new CameraPose(0, 0, 0, yaw);
+    public CameraPose zoomBy(double steps) {
+        if (!Double.isFinite(steps)) {
+            return this;
+        }
+        double nextZoom = Math.clamp(zoom * Math.pow(ZOOM_PER_STEP, steps), MIN_ZOOM, MAX_ZOOM);
+        return nextZoom == zoom ? this : new CameraPose(yaw, pitch, nextZoom);
     }
 }

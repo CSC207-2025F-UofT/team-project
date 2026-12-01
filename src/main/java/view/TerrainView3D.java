@@ -4,16 +4,14 @@ import interface_adapter.simulation.CameraPose;
 import interface_adapter.simulation.ScenePresenter;
 import interface_adapter.simulation.SimulationState;
 
-import javax.swing.AbstractAction;
 import javax.swing.JPanel;
-import javax.swing.KeyStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
-import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
@@ -28,57 +26,72 @@ public final class TerrainView3D extends JPanel {
     private static final Color UPLAND = new Color(183, 171, 132);
     private static final int MARGIN = 30;
 
-    private final ScenePresenter presenter;
     private Camera camera;
     private CameraPose pose;
     private SimulationState state;
     private SimulationState projectedState;
     private final List<Shape> shapes = new ArrayList<>();
-    private final Bounds bounds = new Bounds();
+    private Camera.Point orbitCenter;
+    private double terrainDiameter;
 
     public TerrainView3D(ScenePresenter presenter) {
-        this.presenter = presenter;
+        this(presenter, System.getProperty("os.name", "").startsWith("Mac"));
+    }
+
+    TerrainView3D(ScenePresenter presenter, boolean macOS) {
         setBackground(BACKGROUND);
         setPreferredSize(new Dimension(840, 540));
         getAccessibleContext().setAccessibleName("3D terrain");
-        setToolTipText("Drag to rotate. W/S forward/back, A/D left/right, Q/E up/down.");
-        bindMovement('W', 1, 0, 0);
-        bindMovement('S', -1, 0, 0);
-        bindMovement('A', 0, -1, 0);
-        bindMovement('D', 0, 1, 0);
-        bindMovement('Q', 0, 0, 1);
-        bindMovement('E', 0, 0, -1);
+        setToolTipText("Middle-drag or Alt/Option + left-drag to orbit. Scroll down to zoom in, up to zoom out.");
+        addMouseWheelListener(event -> {
+            // Swing marks horizontal trackpad scrolls as Shift-wheel events.
+            if (!event.isShiftDown()) {
+                double rotation = event.getPreciseWheelRotation();
+                presenter.zoomCamera(macOS ? -rotation : rotation);
+                event.consume();
+            }
+        });
 
-        MouseAdapter rotation = new MouseAdapter() {
+        MouseAdapter orbit = new MouseAdapter() {
+            private int orbitButton = MouseEvent.NOBUTTON;
+            private int previousX;
+            private int previousY;
+
             @Override
             public void mousePressed(MouseEvent event) {
-                presenter.beginRotation(event.getX());
+                int modifiers = event.getModifiersEx();
+                if (modifiers == InputEvent.BUTTON2_DOWN_MASK
+                        || modifiers == (InputEvent.ALT_DOWN_MASK | InputEvent.BUTTON1_DOWN_MASK)) {
+                    orbitButton = event.getButton();
+                    previousX = event.getX();
+                    previousY = event.getY();
+                }
             }
 
             @Override
             public void mouseDragged(MouseEvent event) {
-                presenter.dragTo(event.getX());
+                if (orbitButton != MouseEvent.NOBUTTON
+                        && (event.getModifiersEx() & InputEvent.getMaskForButton(orbitButton)) != 0) {
+                    presenter.orbitCamera(event.getX() - previousX, event.getY() - previousY);
+                    previousX = event.getX();
+                    previousY = event.getY();
+                }
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent event) {
+                if (event.getButton() == orbitButton) {
+                    orbitButton = MouseEvent.NOBUTTON;
+                }
             }
         };
-        addMouseListener(rotation);
-        addMouseMotionListener(rotation);
-    }
-
-    private void bindMovement(char key, int forward, int right, int up) {
-        // Typed bindings let a focused text field handle its own letters first.
-        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(Character.toLowerCase(key)), key);
-        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(key), key);
-        getActionMap().put(key, new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                presenter.moveCamera(forward, right, up);
-            }
-        });
+        addMouseListener(orbit);
+        addMouseMotionListener(orbit);
     }
 
     void display(SimulationState state, CameraPose pose) {
-        if (this.pose == null || this.pose.yaw != pose.yaw) {
-            camera = new Camera(pose.yaw);
+        if (this.pose == null || this.pose.yaw != pose.yaw || this.pose.pitch != pose.pitch) {
+            camera = new Camera(pose.yaw, pose.pitch);
             projectedState = null;
         }
         this.state = state;
@@ -99,7 +112,7 @@ public final class TerrainView3D extends JPanel {
 
         Graphics2D drawing = (Graphics2D) graphics.create();
         try {
-            Screen screen = new Screen(bounds, getWidth(), getHeight(), camera.project(pose.x, pose.y, pose.z));
+            Screen screen = new Screen(orbitCenter, terrainDiameter, getWidth(), getHeight(), pose.zoom);
             for (Shape shape : shapes) {
                 shape.paint(drawing, screen);
             }
@@ -110,7 +123,6 @@ public final class TerrainView3D extends JPanel {
 
     private void project(SimulationState state) {
         shapes.clear();
-        bounds.reset();
         double minHeight = Double.POSITIVE_INFINITY;
         double maxHeight = Double.NEGATIVE_INFINITY;
         Camera.Point[][] vertices = new Camera.Point[state.getRows()][state.getCols()];
@@ -122,11 +134,17 @@ public final class TerrainView3D extends JPanel {
                 maxHeight = Math.max(maxHeight, height);
                 Camera.Point point = camera.project(col * cell, row * cell, height);
                 vertices[row][col] = point;
-                bounds.include(point, 0);
             }
         }
 
-        double range = Math.max(cell, maxHeight - minHeight);
+        double width = (state.getCols() - 1) * cell;
+        double depth = (state.getRows() - 1) * cell;
+        double relief = maxHeight - minHeight;
+        orbitCenter = camera.project(width / 2, depth / 2, minHeight + relief / 2);
+        // The terrain's bounding sphere fits at every angle, so orbiting keeps a constant scale.
+        terrainDiameter = Math.hypot(Math.hypot(width, depth), relief);
+
+        double range = Math.max(cell, relief);
         for (int row = 0; row < state.getRows() - 1; row++) {
             for (int col = 0; col < state.getCols() - 1; col++) {
                 double nw = state.getHeight(row, col);
@@ -146,7 +164,6 @@ public final class TerrainView3D extends JPanel {
         for (SimulationState.Ball ball : state.getBalls()) {
             Camera.Point point = camera.project(ball.x, ball.y, ball.z);
             shapes.add(new Sphere(point, ball.radius, new Color(ball.colour)));
-            bounds.include(point, ball.radius);
         }
         shapes.sort(Comparator.comparingDouble(Shape::depth));
     }
@@ -238,17 +255,10 @@ public final class TerrainView3D extends JPanel {
         private final double offsetX;
         private final double offsetY;
 
-        private Screen(Bounds bounds, int width, int height, Camera.Point cameraPosition) {
-            double spanX = bounds.maxX - bounds.minX;
-            double spanY = bounds.maxY - bounds.minY;
-            double fit = Math.min(Math.max(1, width - 2 * MARGIN) / spanX,
-                    Math.max(1, height - 2 * MARGIN) / spanY);
-            // Keep a single drawing scale. Moving closer magnifies the map, up to 4x.
-            double startDistance = 2 * Math.max(spanX, spanY);
-            double distance = Math.max(startDistance / 4, startDistance + cameraPosition.depth);
-            scale = fit * (startDistance / distance);
-            offsetX = width / 2.0 - ((bounds.minX + bounds.maxX) / 2 + cameraPosition.x) * scale;
-            offsetY = height / 2.0 - ((bounds.minY + bounds.maxY) / 2 + cameraPosition.y) * scale;
+        private Screen(Camera.Point center, double diameter, int width, int height, double zoom) {
+            scale = zoom * Math.max(1, Math.min(width, height) - 2 * MARGIN) / diameter;
+            offsetX = width / 2.0 - center.x * scale;
+            offsetY = height / 2.0 - center.y * scale;
         }
 
         private double x(double projectedX) {
@@ -257,27 +267,6 @@ public final class TerrainView3D extends JPanel {
 
         private double y(double projectedY) {
             return offsetY + scale * projectedY;
-        }
-    }
-
-    private static final class Bounds {
-        private double minX;
-        private double maxX;
-        private double minY;
-        private double maxY;
-
-        private void reset() {
-            minX = Double.POSITIVE_INFINITY;
-            maxX = Double.NEGATIVE_INFINITY;
-            minY = Double.POSITIVE_INFINITY;
-            maxY = Double.NEGATIVE_INFINITY;
-        }
-
-        private void include(Camera.Point point, double radius) {
-            minX = Math.min(minX, point.x - radius);
-            maxX = Math.max(maxX, point.x + radius);
-            minY = Math.min(minY, point.y - radius);
-            maxY = Math.max(maxY, point.y + radius);
         }
     }
 }

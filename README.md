@@ -23,22 +23,22 @@ Generation will run in the background. Invalid responses, timeouts, or network f
 
 ## Current status
 
-- Working in the app: 3D terrain rendering, camera movement, sphere physics, play/pause/stop, and JSON scene save/load.
-- Implemented backend, awaiting UI integration: object dropping through `DropObjectInteractor`, its controller, presenter, and view model.
-- Planned: LLM terrain integration, the prompt panel, object selection and drop-speed controls, mini-map dropping, a simulation-speed control, and rewind.
+- The app supports 3D terrain rendering, camera orbit and zoom, object drops from the mini-map, sphere physics, play/pause/stop, and JSON scene save/load.
+- Planned features include LLM terrain integration, the prompt panel, a simulation-speed control, and rewind.
 - `SampleTerrains.hills()` and `SampleTerrains.city()` provide offline terrain for development and tests.
 
 ## Run the preview
 
 1. Open this Maven project in IntelliJ and select JDK 26 as the project SDK.
 2. Run the `main` method in `app.Main`.
-3. Drag on the 3D view to rotate. Use **W/S** to move forward/back along the ground, **A/D** to move left/right, and **Q/E** to move up/down. Opening a new terrain centres the camera on it.
-4. Click **Play** to roll the ball down the hills, **Pause** to hold its current position, and **Stop** to restore the state captured on the first Play. Play after Pause resumes the same run.
-5. Use **Save Scene** to export the current scene to JSON and **Load Scene** to reopen it. A successful load pauses the simulation.
+3. Hold the **middle mouse button** and drag in the 3D view to orbit the terrain. Drag sideways to turn (yaw) and vertically to tilt (pitch). On a trackpad, hold **Option** on macOS or **Alt** on other systems and left-drag. With the pointer over the 3D view, scroll physically **down to zoom in** and **up to zoom out** around the terrain centre. The view reverses the wheel input on macOS for Natural scrolling.
+4. Pick a preset under **Drop object**, set its downward speed, and click a spot on the mini-map.
+5. Click **Play** to roll the ball down the hills, **Pause** to hold its current position, and **Stop** to restore the state captured on the first Play. Play after Pause resumes the same run.
+6. Use **Save Scene** to export the current scene to JSON and **Load Scene** to reopen it. A successful load pauses the simulation.
 
 ## Model View Presenter
 
-Swing calls a listener in the view when the user clicks Save or Load, presses a movement key, or drags the scene. The listener immediately calls `ScenePresenter`. For file actions, the presenter opens the chooser through the view and passes the selection to the appropriate controller. The model consists of the save/load interactors, the current scene, and the JSON storage gateway.
+Swing calls a listener in the view when the user clicks Save or Load or drags to orbit the scene. The listener immediately calls `ScenePresenter`. For file actions, the presenter opens the chooser through the view and passes the selection to the appropriate controller. The model consists of the save/load interactors, the current scene, and the JSON storage gateway.
 
 The interactor reports success, failure, or a file requiring replacement to the same presenter through its output boundary. The presenter updates `SimulationViewModel`. The view model calls `displayChanged` on the presenter, which calls `display` on the Swing view. Camera movement follows the same display update path and changes only the camera pose.
 

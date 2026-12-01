@@ -15,13 +15,14 @@ import java.util.Locale;
 /** Handles user input and receives the use cases' callbacks through their output boundaries. */
 public final class ScenePresenter implements SaveSceneOutputBoundary, LoadSceneOutputBoundary,
         SimulationOutputBoundary, SimulationViewModel.Listener {
+    private static final double ORBIT_RADIANS_PER_PIXEL = 0.01;
+
     private final SimulationViewModel viewModel;
     private SceneView view;
     private SaveSceneController save;
     private LoadSceneController load;
     private SimulationController simulation;
     private boolean playing;
-    private int previousMouseX;
 
     public ScenePresenter(SimulationViewModel viewModel) {
         this.viewModel = viewModel;
@@ -81,22 +82,21 @@ public final class ScenePresenter implements SaveSceneOutputBoundary, LoadSceneO
         }
     }
 
-    public void moveCamera(int forward, int right, int up) {
-        SimulationState state = viewModel.getState();
-        if (state.hasTerrain()) {
-            double step = (Math.max(state.getRows(), state.getCols()) - 1) * state.getCellSize() / 40;
-            viewModel.setCamera(viewModel.getCamera().move(forward * step, right * step, up * step));
+    public void zoomCamera(double steps) {
+        if (viewModel.getState().hasTerrain()) {
+            CameraPose current = viewModel.getCamera();
+            CameraPose zoomed = current.zoomBy(steps);
+            if (zoomed != current) {
+                viewModel.setCamera(zoomed);
+            }
         }
     }
 
-    public void beginRotation(int mouseX) {
-        previousMouseX = mouseX;
-    }
-
-    public void dragTo(int mouseX) {
-        double radians = (mouseX - previousMouseX) * 0.01;
-        previousMouseX = mouseX;
-        viewModel.setCamera(viewModel.getCamera().rotate(radians));
+    public void orbitCamera(int deltaX, int deltaY) {
+        if (viewModel.getState().hasTerrain()) {
+            CameraPose pose = viewModel.getCamera();
+            viewModel.setCamera(pose.orbit(-deltaX * ORBIT_RADIANS_PER_PIXEL, deltaY * ORBIT_RADIANS_PER_PIXEL));
+        }
     }
 
     @Override
