@@ -15,6 +15,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import use_case.edit_saved_recipe.EditSavedRecipeDataAccessInterface;
+import use_case.view_recipe_details.ViewRecipeDetailsDataAccessInterface;
 
 /**
  * Tests for {@link SqliteRecipeDataAccessObject}. Each test gets its own empty
@@ -175,6 +176,48 @@ class SqliteRecipeDataAccessObjectTest {
     assertEquals("Less soy sauce", reloaded.getUserNotes());
     assertEquals(new Ingredient("Tamari", "1/2 cup"), reloaded.getIngredients().get(1));
     assertEquals(2, reloaded.getIngredients().size());
+  }
+
+  /**
+   * View Recipe Details goes through {@link ViewRecipeDetailsDataAccessInterface}.
+   * A recipe saved to the file must load through that interface with its
+   * servings, notes and ingredients.
+   */
+  @Test
+  void savedRecipeLoadsThroughViewDetailsInterface() {
+    // Arrange: save a recipe with servings, notes and ingredients set
+    List<Ingredient> ingredients = new ArrayList<>();
+    ingredients.add(new Ingredient("Chicken Breast", "1kg"));
+    ingredients.add(new Ingredient("Soy Sauce", "3/4 cup"));
+    Recipe recipe = new Recipe("52772", "Chicken Teriyaki", "Chicken", ingredients,
+        "Cook it.", "example.com", 4, "Love this");
+    SqliteRecipeDataAccessObject sqliteDataAccess =
+        new SqliteRecipeDataAccessObject(databaseUrl());
+    sqliteDataAccess.save(recipe);
+    ViewRecipeDetailsDataAccessInterface dataAccess = sqliteDataAccess;
+
+    // Act: look it up through the details interface
+    Recipe found = dataAccess.getSavedRecipe("52772");
+
+    // Assert: name, servings, notes and ingredients came back
+    assertNotNull(found);
+    assertEquals("Chicken Teriyaki", found.getName());
+    assertEquals(4, found.getServings());
+    assertEquals("Love this", found.getUserNotes());
+    assertEquals(ingredients, found.getIngredients());
+  }
+
+  @Test
+  void viewDetailsInterfaceReturnsNullWhenNotSaved() {
+    // Arrange: a details interface on a brand-new database file
+    ViewRecipeDetailsDataAccessInterface dataAccess =
+        new SqliteRecipeDataAccessObject(databaseUrl());
+
+    // Act: look up an apiId that was never saved
+    Recipe found = dataAccess.getSavedRecipe("99999");
+
+    // Assert: the result is null
+    assertNull(found);
   }
 
   @Test
