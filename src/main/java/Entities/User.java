@@ -7,13 +7,11 @@ public class User {
     private String password;
     private UserProfile profile;
     private Organization organization;
-    private HashMap<String, Department> departments;
 
     private User(String username, String password, UserProfile profile) {
         this.username = username;
         this.password = password;
         this.profile = profile;
-        this.departments = new HashMap<String, Department>();
     }
 
     public String getUsername() {
@@ -45,29 +43,15 @@ public class User {
     }
 
     public HashMap<String, Department> getDepartments() {
-        return departments;
-    }
-
-    public void setDepartments(HashMap<String, Department> departments) {
-        this.departments = departments;
+        return organization.getDepartments(this);
     }
 
     public boolean addDepartment(Department department) {
-        String departmentName = department.getName();
-        if(departments.containsKey(departmentName)) {
-            return false;
-        }
-        departments.put(departmentName, department);
-        return true;
+        return organization.assignDepartment(this, department);
     }
 
     public boolean removeDepartment(Department department) {
-        String departmentName = department.getName();
-        if(!departments.containsKey(departmentName)) {
-            return false;
-        }
-        departments.remove(departmentName);
-        return true;
+        return organization.unassignDepartment(this, department);
     }
 
     public static User UserFactory(String username, String password, UserProfile profile) throws IllegalArgumentException {

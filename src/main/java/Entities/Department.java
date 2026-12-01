@@ -4,7 +4,12 @@ import java.util.HashMap;
 
 public class Department {
     private String name;
-    private HashMap<String, User> members;
+    private final Organization organization;
+
+    public Department(String name, Organization organization) {
+        this.name = name;
+        this.organization = organization;
+    }
 
     public String getName() {
         return name;
@@ -14,33 +19,19 @@ public class Department {
         this.name = name;
     }
 
-    public Department(String name) {
-        setName(name);
-    }
-
     public HashMap<String, User> getMembers() {
-        return members;
-    }
-
-    public void setMembers(HashMap<String, User> members) {
-        this.members = members;
+        return organization.getMembers(this);
     }
 
     public boolean addMember(User member) {
-        String username = member.getUsername();
-        if (members.containsKey(username)) {
-            return false;
-        }
-        members.put(username, member);
-        return true;
+        return organization.assignDepartment(member, this);
     }
 
     public boolean removeMember(User member) {
-        String username = member.getUsername();
-        if (!members.containsKey(username)) {
-            return false;
-        }
-        members.remove(username);
-        return true;
+        return organization.unassignDepartment(member, this);
+    }
+
+    public Organization getOrganization() {
+        return organization;
     }
 }
