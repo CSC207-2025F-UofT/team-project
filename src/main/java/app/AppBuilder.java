@@ -1,15 +1,35 @@
 package app;
 
+import data_access.FileDataAccess;
 import data_access.GoogleFontsDataAccess;
+import interface_adapter.ViewManagerModel;
+import interface_adapter.create_document.CreationController;
+import interface_adapter.create_document.CreationPresenter;
+import interface_adapter.create_document.CreationViewModel;
+import interface_adapter.create_document.NewDocumentViewModel;
 import interface_adapter.editor.EditorViewModel;
 import interface_adapter.format_text.FormatTextController;
 import interface_adapter.format_text.FormatTextPresenter;
 import interface_adapter.load_fonts.LoadFontsController;
 import interface_adapter.load_fonts.LoadFontsPresenter;
+import interface_adapter.open_document.OpeningController;
+import interface_adapter.open_document.OpeningPresenter;
 import interface_adapter.open_document.OpeningViewModel;
+import interface_adapter.save_document.SavingController;
+import interface_adapter.save_document.SavingPresenter;
+import interface_adapter.save_document.SavingViewModel;
+import use_case.create_document.CreationInputBoundary;
+import use_case.create_document.CreationInteractor;
+import use_case.create_document.CreationOutputBoundary;
 import use_case.format_text.FormatTextInteractor;
 import use_case.load_fonts.FontDataAccessInterface;
 import use_case.load_fonts.LoadFontsInteractor;
+import use_case.open_document.OpeningInputBoundary;
+import use_case.open_document.OpeningInteractor;
+import use_case.open_document.OpeningOutputBoundary;
+import use_case.save_document.SavingInputBoundary;
+import use_case.save_document.SavingInteractor;
+import use_case.save_document.SavingOutputBoundary;
 import view.EditorView;
 
 import javax.swing.*;
@@ -22,9 +42,14 @@ public class AppBuilder {
 
     /**/
     private final EditorViewModel editorViewModel = new EditorViewModel();
+    private final CreationViewModel creationViewModel = new CreationViewModel();
+    private final NewDocumentViewModel newDocumentViewModel = new NewDocumentViewModel();
+    private final SavingViewModel savingViewModel = new SavingViewModel();
     private final OpeningViewModel openingViewModel = new OpeningViewModel();
     private final FontDataAccessInterface fontDataAccess = new GoogleFontsDataAccess(System.getenv("GOOGLE_FONTS_API_KEY"));
     private EditorView editorView;
+    private final ViewManagerModel viewManagerModel = new ViewManagerModel();
+    private final FileDataAccess fileDataAccess = new FileDataAccess("docs.csv", "users.csv");
     /**/
 
     public AppBuilder() {
@@ -54,15 +79,38 @@ public class AppBuilder {
     }
     /**/
 
+    public AppBuilder addCreationUseCase() {
+        CreationOutputBoundary presenter = new CreationPresenter(viewManagerModel,
+                creationViewModel, newDocumentViewModel);
+        final CreationInputBoundary interactor = new CreationInteractor(fileDataAccess, presenter);
+        editorView.setCreationController(new CreationController(interactor));
+        return this;
+    }
+
+    public AppBuilder addSavingUseCase() {
+        SavingOutputBoundary presenter = new SavingPresenter(viewManagerModel, savingViewModel);
+        final SavingInputBoundary interactor = new SavingInteractor(fileDataAccess, presenter);
+        editorView.setSavingController(new SavingController(interactor));
+        return this;
+    }
+
+    public AppBuilder addOpeningUseCase() {
+        OpeningOutputBoundary presenter = new OpeningPresenter(viewManagerModel, openingViewModel);
+        final OpeningInputBoundary interactor = new OpeningInteractor(fileDataAccess, presenter);
+        editorView.setOpeningController(new OpeningController(interactor));
+        return this;
+    }
+
     public JFrame build() {
         final JFrame application = new JFrame("Text Editor");
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
 
         application.add(cardPanel);
         editorView.loadFonts(); //add font list in the background;
-        // Add code similar to below:
-        // viewManagerModel.setState(SignupViewModel.VIEW_NAME);
-        // viewManagerModel.notifyViewChanged();
+
+        //Change to sign-up/log-in view once that is set up!!!
+        viewManagerModel.setState(EditorViewModel.VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
 
         return application;
     }

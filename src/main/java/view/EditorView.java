@@ -37,6 +37,7 @@ public class EditorView extends JPanel implements EditorViewModel.Listener, Open
     private final JButton saveBtn = new JButton("Save Document");
     private final JButton createDocBtn = new JButton("Create Document");
     private final JComboBox<String> openDocBox = new JComboBox<>(new String[]{"Open Document"});
+
     private String currentDocumentName;
     private String currentUser;
     private SavingController savingController;

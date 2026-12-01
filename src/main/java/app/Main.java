@@ -9,6 +9,9 @@ public class Main {
                 .addEditorView()
                 .addFormatTextUseCase()
                 .addLoadFontsUseCase()
+                .addCreationUseCase()
+                .addSavingUseCase()
+                .addOpeningUseCase()
                 .build();
 
         application.pack();
