@@ -1,10 +1,11 @@
 package interface_adapter.meal_generator;
 
-import entity.FoodItem;
-
+import java.beans.PropertyChangeListener;
+import java.beans.PropertyChangeSupport;
 import java.util.List;
 
 public final class MealGeneratorViewModel {
+    private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
     private List<Ingredient> ingredients = List.of();
     private String tableTitle = "Generated portions";
     private String status = "";
@@ -30,19 +31,32 @@ public final class MealGeneratorViewModel {
         return rows;
     }
 
+    public void addResultListener(PropertyChangeListener listener) {
+        changes.addPropertyChangeListener("result", listener);
+    }
+
     void setResult(String title, String status, List<Row> rows) {
         tableTitle = title;
         this.status = status;
         this.rows = List.copyOf(rows);
+        changes.firePropertyChange("result", null, this);
     }
 
     public static final class Ingredient {
-        public final FoodItem food;
-        public final String label;
+        private final String foodId;
+        private final String label;
 
-        Ingredient(FoodItem food, String label) {
-            this.food = food;
+        Ingredient(String foodId, String label) {
+            this.foodId = foodId;
             this.label = label;
+        }
+
+        public String getFoodId() {
+            return foodId;
+        }
+
+        public String getLabel() {
+            return label;
         }
     }
 

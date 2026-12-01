@@ -3,12 +3,15 @@ package data_access.external;
 import org.junit.jupiter.api.Test;
 import use_case.meal_generator.RecipeCuisine;
 
+import java.io.IOException;
 import java.net.URI;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TheMealDbClientTest {
     private final List<String> requests = new ArrayList<>();
@@ -57,6 +60,45 @@ class TheMealDbClientTest {
                 "/1/filter.php?i=omelette",
                 "/1/search.php?s=omelette"
         ), requests);
+    }
+
+    @Test
+    void rejectsMalformedResponse() {
+        TheMealDbClient client = clientReturning(request -> "{\"meals\":");
+
+        IOException failure = assertThrows(IOException.class,
+                () -> client.findRecipes(List.of("egg"), RecipeCuisine.ANY));
+
+        assertTrue(failure.getMessage().contains("invalid JSON"));
+    }
+
+    @Test
+    void rejectsUnexpectedResponseShape() {
+        TheMealDbClient client = clientReturning(request -> "[]");
+
+        IOException failure = assertThrows(IOException.class,
+                () -> client.findRecipes(List.of("egg"), RecipeCuisine.ANY));
+
+        assertTrue(failure.getMessage().contains("unexpected response"));
+    }
+
+    @Test
+    void returnsNoRecipesWhenMealsAreAbsent() throws Exception {
+        TheMealDbClient client = clientReturning(request -> "{}");
+
+        assertTrue(client.findRecipes(List.of("egg"), RecipeCuisine.ANY).isEmpty());
+    }
+
+    @Test
+    void reportsUnavailableService() {
+        TheMealDbClient client = new TheMealDbClient(null, URI.create("https://recipe.test/"), uri -> {
+            throw new IOException("HTTP 503");
+        });
+
+        IOException failure = assertThrows(IOException.class,
+                () -> client.findRecipes(List.of("egg"), RecipeCuisine.ANY));
+
+        assertEquals("HTTP 503", failure.getMessage());
     }
 
     private TheMealDbClient clientReturning(Function<String, String> responseFor) {

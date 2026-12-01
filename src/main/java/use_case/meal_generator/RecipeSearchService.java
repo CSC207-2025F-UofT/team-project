@@ -19,7 +19,7 @@ import static use_case.meal_generator.IngredientNames.ingredientKey;
 import static use_case.meal_generator.IngredientNames.matchingIngredientKey;
 import static use_case.meal_generator.IngredientNames.selectedIngredientKey;
 
-public final class RecipeSearchService {
+public final class RecipeSearchService implements RecipeSearch {
     private final List<RecipeGateway> gateways;
     private final RecipeScaler scaler;
 
@@ -28,15 +28,11 @@ public final class RecipeSearchService {
         this.scaler = new RecipeScaler(portionGateway);
     }
 
-    public RecipeSearchResult search(List<FoodItem> foods, double targetCalories)
-            throws IOException, InterruptedException {
-        return search(foods, targetCalories, RecipeCuisine.ANY);
-    }
-
-    public RecipeSearchResult search(List<FoodItem> foods, double targetCalories, RecipeCuisine cuisine)
+    @Override
+    public MealGeneratorOutputData search(List<FoodItem> foods, double targetCalories, RecipeCuisine cuisine)
             throws IOException, InterruptedException {
         if (cuisine != RecipeCuisine.ANY) {
-            RecipeSearchResult preferred = searchOnce(foods, targetCalories, cuisine);
+            MealGeneratorOutputData preferred = searchOnce(foods, targetCalories, cuisine);
             if (preferred != null) {
                 return preferred;
             }
@@ -44,7 +40,7 @@ public final class RecipeSearchService {
         return searchOnce(foods, targetCalories, RecipeCuisine.ANY);
     }
 
-    private RecipeSearchResult searchOnce(List<FoodItem> foods, double targetCalories, RecipeCuisine cuisine)
+    private MealGeneratorOutputData searchOnce(List<FoodItem> foods, double targetCalories, RecipeCuisine cuisine)
             throws IOException, InterruptedException {
         Map<String, List<FoodItem>> selectedByTerm = new LinkedHashMap<>();
         for (FoodItem food : foods) {
@@ -88,7 +84,7 @@ public final class RecipeSearchService {
                 .thenComparingInt(recipe -> recipe.priority)
                 .thenComparingInt(recipe -> recipe.missingCount));
 
-        RecipeSearchResult originalRecipe = null;
+        MealGeneratorOutputData originalRecipe = null;
         for (RankedMatch candidate : candidates) {
             try {
                 List<RecipeGateway.Ingredient> details = candidate.gateway.loadIngredients(candidate.match);
@@ -105,7 +101,7 @@ public final class RecipeSearchService {
                     ingredients.add(new MeasuredIngredient(detail.name, detail.measure, selectedFood,
                             detail.calories));
                 }
-                RecipeSearchResult recipe = scaler.scale(candidate.gateway.source(), candidate.match.title,
+                MealGeneratorOutputData recipe = scaler.scale(candidate.gateway.source(), candidate.match.title,
                         ingredients, List.copyOf(missing), targetCalories);
                 if (recipe.calories != null) {
                     return recipe;

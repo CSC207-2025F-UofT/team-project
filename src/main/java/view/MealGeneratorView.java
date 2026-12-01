@@ -1,6 +1,5 @@
 package view;
 
-import entity.FoodItem;
 import interface_adapter.meal_generator.MealGeneratorController;
 import interface_adapter.meal_generator.MealGeneratorViewModel;
 import use_case.meal_generator.RecipeCuisine;
@@ -34,7 +33,7 @@ public final class MealGeneratorView extends JPanel {
     private final MealGeneratorController controller;
     private final MealGeneratorViewModel viewModel;
     private final JPanel choices = new JPanel();
-    private final Map<JCheckBox, FoodItem> ingredients = new LinkedHashMap<>();
+    private final Map<JCheckBox, String> ingredients = new LinkedHashMap<>();
     private final JLabel emptyCatalog = new JLabel("Use the Add Food tab to save ingredients to your Food Bank.");
     private final JTextField calorieTarget = new JTextField(8);
     private final JComboBox<CuisineOption> cuisineChoice =
@@ -95,14 +94,18 @@ public final class MealGeneratorView extends JPanel {
 
         add(meal, BorderLayout.CENTER);
         add(status, BorderLayout.SOUTH);
+        viewModel.addResultListener(event -> {
+            renderRecipe();
+            generate.setEnabled(true);
+        });
     }
 
     public void refreshIngredients() {
         controller.loadIngredients();
         Set<String> selectedIds = new HashSet<>();
-        ingredients.forEach((checkbox, food) -> {
+        ingredients.forEach((checkbox, foodId) -> {
             if (checkbox.isSelected()) {
-                selectedIds.add(food.getId());
+                selectedIds.add(foodId);
             }
         });
 
@@ -112,8 +115,9 @@ public final class MealGeneratorView extends JPanel {
             choices.add(emptyCatalog);
         }
         for (MealGeneratorViewModel.Ingredient ingredient : viewModel.getIngredients()) {
-            JCheckBox checkbox = new JCheckBox(ingredient.label, selectedIds.contains(ingredient.food.getId()));
-            ingredients.put(checkbox, ingredient.food);
+            String foodId = ingredient.getFoodId();
+            JCheckBox checkbox = new JCheckBox(ingredient.getLabel(), selectedIds.contains(foodId));
+            ingredients.put(checkbox, foodId);
             choices.add(checkbox);
         }
         choices.revalidate();
@@ -137,14 +141,14 @@ public final class MealGeneratorView extends JPanel {
             return;
         }
 
-        List<FoodItem> availableFoods = new ArrayList<>();
-        ingredients.forEach((checkbox, food) -> {
+        List<String> selectedFoodIds = new ArrayList<>();
+        ingredients.forEach((checkbox, foodId) -> {
             if (checkbox.isSelected()) {
-                availableFoods.add(food);
+                selectedFoodIds.add(foodId);
             }
         });
 
-        if (availableFoods.isEmpty()) {
+        if (selectedFoodIds.isEmpty()) {
             status.setText("Select at least one ingredient.");
             return;
         }
@@ -158,7 +162,7 @@ public final class MealGeneratorView extends JPanel {
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() throws Exception {
-                controller.searchRecipes(availableFoods, target, selectedCuisine);
+                controller.searchRecipes(selectedFoodIds, target, selectedCuisine);
                 return null;
             }
 
@@ -166,14 +170,13 @@ public final class MealGeneratorView extends JPanel {
             protected void done() {
                 try {
                     get();
-                    renderRecipe();
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     status.setText("Recipe search interrupted.");
+                    button.setEnabled(true);
                 } catch (ExecutionException exception) {
                     status.setText(exception.getCause() instanceof InterruptedException
                             ? "Recipe search interrupted." : "Could not generate a meal.");
-                } finally {
                     button.setEnabled(true);
                 }
             }
@@ -202,6 +205,7 @@ public final class MealGeneratorView extends JPanel {
     }
 
     private void renderRecipe() {
+        portions.setRowCount(0);
         resultBorder.setTitle(viewModel.getTableTitle());
         status.setText(viewModel.getStatus());
         status.setToolTipText(viewModel.getStatus());

@@ -7,7 +7,7 @@ import java.util.List;
 public interface MealGeneratorOutputBoundary {
     void prepareIngredientChoices(List<FoodItem> foods);
 
-    void prepareRecipeView(RecipeSearchResult result);
+    void prepareRecipeView(MealGeneratorOutputData result);
 
     void prepareRecipeFailure(String message);
 }

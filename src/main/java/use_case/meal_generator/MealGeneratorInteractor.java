@@ -3,19 +3,19 @@ package use_case.meal_generator;
 import entity.FoodItem;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 public final class MealGeneratorInteractor implements MealGeneratorInputBoundary {
     private final MealGeneratorFoodDataAccessInterface foodBank;
     private final MealGeneratorOutputBoundary outputBoundary;
-    private final RecipeSearchService recipeSearch;
+    private final RecipeSearch recipeSearch;
 
     public MealGeneratorInteractor(MealGeneratorFoodDataAccessInterface foodBank,
                                    MealGeneratorOutputBoundary outputBoundary,
-                                   RecipeSearchService recipeSearch) {
+                                   RecipeSearch recipeSearch) {
         this.foodBank = foodBank;
         this.outputBoundary = outputBoundary;
         this.recipeSearch = recipeSearch;
@@ -36,8 +36,8 @@ public final class MealGeneratorInteractor implements MealGeneratorInputBoundary
             return;
         }
 
-        List<FoodItem> ingredients = inputData.getIngredients();
-        if (ingredients == null || ingredients.isEmpty() || ingredients.stream().anyMatch(Objects::isNull)) {
+        List<String> foodIds = inputData.getFoodIds();
+        if (foodIds == null || foodIds.isEmpty() || foodIds.stream().anyMatch(id -> id == null || id.isBlank())) {
             outputBoundary.prepareRecipeFailure("Select at least one valid ingredient.");
             return;
         }
@@ -48,11 +48,24 @@ public final class MealGeneratorInteractor implements MealGeneratorInputBoundary
             return;
         }
 
-        RecipeSearchResult result;
+        List<FoodItem> ingredients = new ArrayList<>(foodIds.size());
+        for (String foodId : foodIds) {
+            FoodItem food = foodBank.getFoodById(foodId);
+            if (food == null) {
+                outputBoundary.prepareRecipeFailure("A selected ingredient is no longer in your Food Bank. "
+                        + "Refresh the ingredient list and try again.");
+                return;
+            }
+            ingredients.add(food);
+        }
+
+        MealGeneratorOutputData result;
         try {
             result = recipeSearch.search(ingredients, target, inputData.getCuisine());
         } catch (IOException exception) {
-            outputBoundary.prepareRecipeFailure(exception.getMessage());
+            String message = exception.getMessage();
+            outputBoundary.prepareRecipeFailure(message == null || message.isBlank()
+                    ? "Recipe search is temporarily unavailable." : message);
             return;
         }
         outputBoundary.prepareRecipeView(result);

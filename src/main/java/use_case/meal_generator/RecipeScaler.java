@@ -1,8 +1,8 @@
 package use_case.meal_generator;
 
 import entity.FoodItem;
+import use_case.meal_generator.MealGeneratorOutputData.Row;
 import use_case.meal_generator.RecipePortionGateway.Estimate;
-import use_case.meal_generator.RecipeSearchResult.Row;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -25,7 +25,7 @@ final class RecipeScaler {
         this.portionGateway = portionGateway;
     }
 
-    RecipeSearchResult scale(String source, String title, List<MeasuredIngredient> ingredients,
+    MealGeneratorOutputData scale(String source, String title, List<MeasuredIngredient> ingredients,
                              List<String> missing, double target)
             throws InterruptedException {
         List<Row> originalRows = new ArrayList<>();
@@ -282,8 +282,8 @@ final class RecipeScaler {
         }
     }
 
-    private static RecipeSearchResult result(String source, String title, List<String> missing,
+    private static MealGeneratorOutputData result(String source, String title, List<String> missing,
                                              List<Row> rows, Double calories) {
-        return new RecipeSearchResult(source, title, missing, rows, calories, calories != null);
+        return new MealGeneratorOutputData(source, title, missing, rows, calories);
     }
 }

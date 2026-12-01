@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SpoonacularRecipeClientTest {
     @Test
@@ -33,5 +34,12 @@ class SpoonacularRecipeClientTest {
 
         assertEquals("100 g", ingredients.get(0).measure);
         assertEquals(246, ingredients.get(0).calories, 0.001);
+    }
+
+    @Test
+    void returnsNoIngredientsWhenIngredientDetailsAreMissing() {
+        var response = JsonParser.parseString("{\"servings\":2}").getAsJsonObject();
+
+        assertTrue(SpoonacularRecipeClient.parseIngredients(response).isEmpty());
     }
 }

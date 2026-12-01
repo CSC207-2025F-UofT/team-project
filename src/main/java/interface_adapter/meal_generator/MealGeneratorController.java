@@ -1,6 +1,5 @@
 package interface_adapter.meal_generator;
 
-import entity.FoodItem;
 import use_case.meal_generator.MealGeneratorInputBoundary;
 import use_case.meal_generator.MealGeneratorInputData;
 import use_case.meal_generator.RecipeCuisine;
@@ -18,8 +17,8 @@ public final class MealGeneratorController {
         useCase.loadIngredients();
     }
 
-    public void searchRecipes(List<FoodItem> ingredients, double targetCalories, RecipeCuisine cuisine)
+    public void searchRecipes(List<String> foodIds, double targetCalories, RecipeCuisine cuisine)
             throws InterruptedException {
-        useCase.execute(new MealGeneratorInputData(ingredients, targetCalories, cuisine));
+        useCase.execute(new MealGeneratorInputData(foodIds, targetCalories, cuisine));
     }
 }

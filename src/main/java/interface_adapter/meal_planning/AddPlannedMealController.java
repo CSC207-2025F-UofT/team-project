@@ -1,7 +1,7 @@
 package interface_adapter.meal_planning;
 
-import use_case.meal_planning.AddPlannedMealInputBoundary;
-import use_case.meal_planning.AddPlannedMealInputData;
+import use_case.edit_meal.add.AddPlannedMealInputBoundary;
+import use_case.edit_meal.add.AddPlannedMealInputData;
 
 import java.time.LocalDate;
 import java.util.Objects;
@@ -23,5 +23,9 @@ public class AddPlannedMealController {
                         String foodId, double grams) {
         interactor.execute(new AddPlannedMealInputData(
                 date, mealSlotId, foodId, grams));
+    }
+
+    public void loadPortions(LocalDate date, String mealSlotId) {
+        interactor.loadPortions(date, mealSlotId);
     }
 }
