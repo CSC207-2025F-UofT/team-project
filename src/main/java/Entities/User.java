@@ -3,8 +3,8 @@ package Entities;
 import java.util.HashMap;
 
 public class User {
-    private String username;
-    private String password;
+    private final String username;
+    private final String password;
     private UserProfile profile;
     private Organization organization;
 
@@ -18,16 +18,8 @@ public class User {
         return username;
     }
 
-    public void setUsername(String username) {
-        this.username = username;
-    }
-
     public String getPassword() {
         return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
     }
 
     public UserProfile getUserProfile() {
