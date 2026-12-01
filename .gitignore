@@ -7,6 +7,11 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+# Local data created by the signed-in application
+/data/accounts.properties
+/data/accounts-*.tmp
+/data/profiles/
+
 ### IntelliJ IDEA ###
 # Everything in .idea/ is personal (JDK name, plugins, window layout) except the
 # allowlisted files below, which are identical on every machine. Do not commit

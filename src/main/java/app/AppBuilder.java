@@ -9,6 +9,8 @@ import use_case.organize_paper.OrganizePaperInteractor;
 import use_case.organize_paper.OrganizePaperInputBoundary;
 import use_case.organize_paper.OrganizePaperInputData;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
+import use_case.gene.GeneDataAccessInterface;
 import interface_adapter.organize_paper.OrganizePaperController;
 import interface_adapter.organize_paper.OrganizePaperPresenter;
 import interface_adapter.organize_paper.OrganizePaperViewModel;
@@ -38,6 +40,7 @@ import use_case.comments.CommentDataAccessInterface;
 import use_case.comments.CurrentUserProvider;
 import view.SearchPaperView;
 
+import java.awt.event.HierarchyEvent;
 import java.nio.file.Path;
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
@@ -45,7 +48,9 @@ import javax.swing.WindowConstants;
 
 /** Assembles the views and use cases using one personal library. */
 public class AppBuilder {
-    private final InMemoryPaperLibraryDataAccess dataAccess = new InMemoryPaperLibraryDataAccess();
+    private final InMemoryPaperLibraryDataAccess dataAccess;
+    private final InMemoryPdfLibraryDataAccess pdfDataAccess;
+    private final Supplier<GeneDataAccessInterface> currentGenes;
     private final String userId;
     private final JTabbedPane views = new JTabbedPane();
     private final SavePaperViewModel saveViewModel = new SavePaperViewModel();
@@ -58,10 +63,24 @@ public class AppBuilder {
     private SavePaperView saveView;
     private RemovePaperView removeView;
 
-    private final InMemoryPdfLibraryDataAccess pdfDataAccess = new InMemoryPdfLibraryDataAccess(dataAccess);
-
     public AppBuilder(String userId) {
+        this(userId, null);
+    }
+
+    public AppBuilder(String userId, GeneDataAccessInterface genes) {
+        this(userId, genes, new InMemoryPaperLibraryDataAccess());
+    }
+
+    AppBuilder(String userId, GeneDataAccessInterface genes, InMemoryPaperLibraryDataAccess papers) {
+        this(userId, papers, new InMemoryPdfLibraryDataAccess(papers), genes == null ? null : () -> genes);
+    }
+
+    AppBuilder(String userId, InMemoryPaperLibraryDataAccess papers, InMemoryPdfLibraryDataAccess pdfs,
+               Supplier<GeneDataAccessInterface> currentGenes) {
         this.userId = userId;
+        this.dataAccess = papers;
+        this.pdfDataAccess = pdfs;
+        this.currentGenes = currentGenes == null ? () -> geneWorkspace().getGeneDataAccess() : currentGenes;
     }
 
     public AppBuilder addSavePaperView() {
@@ -150,6 +169,13 @@ public class AppBuilder {
                 controller.load();
             }
         });
+        // Returning from Manage genes can reveal the same selected paper tab.
+        views.addHierarchyListener(event -> {
+            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
+                    && views.isShowing() && views.getSelectedComponent() == organizeView) {
+                controller.load();
+            }
+        });
         controller.load();
         return this;
     }
@@ -159,7 +185,7 @@ public class AppBuilder {
         final OrganizePaperPresenter presenter = new OrganizePaperPresenter(organizeViewModel);
         try {
             action.accept(new OrganizePaperInteractor(
-                    dataAccess, geneWorkspace().getGeneDataAccess(), presenter, userId));
+                    dataAccess, currentGenes.get(), presenter, userId));
         } catch (IllegalStateException error) {
             presenter.prepareFailView(error.getMessage());
         }
@@ -218,6 +244,10 @@ public class AppBuilder {
                     return pdfId == null ? null : pdfs.getPdf(pdfId).getFileName();
                 });
         return this;
+    }
+
+    JTabbedPane buildPanel() {
+        return views;
     }
 
     public JFrame build() {

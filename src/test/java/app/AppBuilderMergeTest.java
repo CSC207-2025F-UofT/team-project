@@ -6,24 +6,121 @@ import entity.PaperLibrary;
 import interface_adapter.gene.GeneController;
 import interface_adapter.organize_paper.OrganizePaperController;
 import interface_adapter.organize_paper.OrganizePaperViewModel;
+import interface_adapter.save_paper.SavePaperController;
 import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import view.GeneManagementView;
+import view.OrganizePaperView;
 import view.SearchPaperView;
+import view.ViewSavedPapersView;
 
+import javax.swing.JDialog;
+import javax.swing.JCheckBox;
+import javax.swing.JList;
 import javax.swing.JTabbedPane;
+import javax.swing.ListModel;
 import javax.swing.SwingUtilities;
+import java.awt.GraphicsEnvironment;
+import java.awt.HeadlessException;
+import java.awt.Window;
 import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.nio.file.Files;
 import java.util.List;
 import java.util.Set;
 
+import static app.SwingTestComponents.find;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AppBuilderMergeTest {
     @TempDir Path directory;
+
+    @Test
+    void returningToPapersRefreshesTheSelectedOrganizerAfterEditingGenes() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            GeneWorkspace workspace = TeamIntegrationMain.createGeneWorkspace(
+                    directory, new InMemoryPaperLibraryDataAccess());
+            workspace.addNotify();
+            try {
+                workspace.sessionChanged("alice");
+                OrganizePaperView organizer = find(workspace, OrganizePaperView.class, view -> true);
+                JTabbedPane papers = (JTabbedPane) organizer.getParent();
+                workspace.setSelectedComponent(papers);
+                papers.setSelectedComponent(organizer);
+                assertNull(find(organizer, JCheckBox.class, box -> "BRCA1".equals(box.getText())));
+
+                workspace.setSelectedIndex(workspace.indexOfTab("Manage genes"));
+                workspace.getGeneDataAccess().save(new Gene("g", "BRCA1", Set.of()));
+                workspace.setSelectedComponent(papers);
+                assertNotNull(find(organizer, JCheckBox.class, box -> "BRCA1".equals(box.getText())));
+            } finally {
+                workspace.sessionChanged(null);
+                workspace.removeNotify();
+            }
+        });
+    }
+
+    @Test
+    void searchSavesIntoTheSignedInUsersLibraryAcrossAccountSwitches() throws Exception {
+        InMemoryPaperLibraryDataAccess libraries = new InMemoryPaperLibraryDataAccess();
+        String alicePaper = "https://example.org/alice-paper";
+        String bobPaper = "https://example.org/bob-paper";
+        SwingUtilities.invokeAndWait(() -> {
+            GeneWorkspace workspace = TeamIntegrationMain.createGeneWorkspace(directory, libraries);
+            workspace.sessionChanged("alice");
+            saveFromSearch(workspace, alicePaper);
+            assertLibraryShows(workspace, List.of(alicePaper));
+
+            workspace.sessionChanged(null);
+            workspace.sessionChanged("bob");
+            assertLibraryShows(workspace, List.of());
+            saveFromSearch(workspace, bobPaper);
+            assertLibraryShows(workspace, List.of(bobPaper));
+
+            workspace.sessionChanged(null);
+            workspace.sessionChanged("alice");
+            assertLibraryShows(workspace, List.of(alicePaper));
+            assertEquals(List.of(alicePaper), libraries.loadLibrary("alice").getSavedUrls());
+            assertEquals(List.of(bobPaper), libraries.loadLibrary("bob").getSavedUrls());
+            workspace.sessionChanged(null);
+        });
+    }
+
+    private static void saveFromSearch(GeneWorkspace workspace, String paper) {
+        SearchPaperView search = find(workspace, SearchPaperView.class, view -> true);
+        assertNotNull(search);
+        ((JTabbedPane) search.getParent()).setSelectedComponent(search);
+        try {
+            // Invoke the controller installed on this session's search-result menu.
+            SavePaperController save = field(search, "saveController");
+            if (!GraphicsEnvironment.isHeadless()) {
+                SwingUtilities.invokeLater(() -> {
+                    for (Window window : Window.getWindows()) {
+                        if (window instanceof JDialog && "Save Paper".equals(((JDialog) window).getTitle())) {
+                            window.dispose();
+                        }
+                    }
+                });
+            }
+            save.execute(paper);
+        } catch (HeadlessException confirmationDialog) {
+            // The save completes before Swing tries to display its confirmation in headless CI.
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError(error);
+        }
+    }
+
+    private static void assertLibraryShows(GeneWorkspace workspace, List<String> expected) {
+        ViewSavedPapersView library = find(workspace, ViewSavedPapersView.class, view -> true);
+        assertNotNull(library);
+        ((JTabbedPane) library.getParent()).setSelectedComponent(library);
+        ListModel<?> rows = find(library, JList.class, list -> true).getModel();
+        assertEquals(expected.size(), rows.getSize());
+        for (int index = 0; index < expected.size(); index++) {
+            assertEquals(expected.get(index), rows.getElementAt(index));
+        }
+    }
 
     @Test
     void integratedTabsSharePapersAndLiveGenes() throws Exception {
