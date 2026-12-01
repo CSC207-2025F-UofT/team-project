@@ -1,11 +1,17 @@
 package interface_adapter;
 
+import data_access.ColorApiDataAccessObject;
 import data_access.ImageDataAccessObject;
 import data_access.InMemoryProjectDataAccessObject;
 import data_access.SavedProjectsDataAccess;
 import entity.Project;
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
+import interface_adapter.colour_palette.ColourPaletteViewModel;
+import interface_adapter.colour_palette.GeneratePaletteController;
+import interface_adapter.colour_palette.GeneratePalettePresenter;
+import interface_adapter.colour_palette.SavePaletteController;
+import interface_adapter.colour_palette.SavePalettePresenter;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawPresenter;
 import interface_adapter.free_draw.FreeDrawViewModel;
@@ -14,9 +20,15 @@ import interface_adapter.import_image.ImportImagePresenter;
 import use_case.free_draw.FreeDrawInputBoundary;
 import use_case.free_draw.FreeDrawInteractor;
 import use_case.free_draw.FreeDrawOutputBoundary;
+import use_case.generate_palette.GeneratePaletteInputBoundary;
+import use_case.generate_palette.GeneratePaletteInteractor;
+import use_case.generate_palette.GeneratePaletteOutputBoundary;
 import use_case.import_image.ImportImageInputBoundary;
 import use_case.import_image.ImportImageInteractor;
 import use_case.import_image.ImportImageOutputBoundary;
+import use_case.save_palette.SavePaletteInputBoundary;
+import use_case.save_palette.SavePaletteInteractor;
+import use_case.save_palette.SavePaletteOutputBoundary;
 import view.CanvasView;
 
 import javax.swing.*;
@@ -25,7 +37,8 @@ import java.nio.file.Paths;
 
 /**
  * Temporary class to see how the canvas view looks.
- * Wires up Free Draw and Import Image so both can be tried out.
+ * Free Draw, Import Image, Generate Colour Palette and Save Colour Palette are tested here.
+ * The palette is saved in the in-memory project.
  */
 public class CanvasViewPreview {
 
@@ -63,10 +76,27 @@ public class CanvasViewPreview {
                     importImagePresenter);
             ImportImageController importImageController = new ImportImageController(importImageInteractor);
 
+            // Generate Colour Palette
+            ColourPaletteViewModel colourPaletteViewModel = new ColourPaletteViewModel();
+            GeneratePaletteOutputBoundary generatePalettePresenter =
+                    new GeneratePalettePresenter(colourPaletteViewModel);
+            GeneratePaletteInputBoundary generatePaletteInteractor =
+                    new GeneratePaletteInteractor(new ColorApiDataAccessObject(), generatePalettePresenter);
+            GeneratePaletteController generatePaletteController =
+                    new GeneratePaletteController(generatePaletteInteractor);
+
+            // Stores the palette in the in-memory project (similar to Free draw use case)
+            SavePaletteOutputBoundary savePalettePresenter = new SavePalettePresenter(colourPaletteViewModel);
+            SavePaletteInputBoundary savePaletteInteractor =
+                    new SavePaletteInteractor(projectDataAccessObject, savePalettePresenter);
+            SavePaletteController savePaletteController = new SavePaletteController(savePaletteInteractor);
+
             // Create the view
-            CanvasView canvasView = new CanvasView(viewModel, freeDrawViewModel);
+            CanvasView canvasView = new CanvasView(viewModel, freeDrawViewModel, colourPaletteViewModel);
             canvasView.setFreeDrawController(freeDrawController);
             canvasView.setImportImageController(importImageController);
+            canvasView.setGeneratePaletteController(generatePaletteController);
+            canvasView.setSavePaletteController(savePaletteController);
 
             JFrame frame = new JFrame("Canvas Preview");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -74,6 +104,7 @@ public class CanvasViewPreview {
             frame.setLocationRelativeTo(null);
             frame.add(canvasView);
             frame.setVisible(true);
+
         });
     }
 }
