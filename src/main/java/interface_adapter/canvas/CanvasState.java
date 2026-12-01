@@ -1,11 +1,14 @@
 package interface_adapter.canvas;
 
 import java.awt.*;
-import entity.Canvas;
-import entity.Layer;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * The state for the Canvas View Model.
+ * Holds only plain display data (no entities), so the View never depends on entity classes.
  */
 public class CanvasState {
 
@@ -15,10 +18,15 @@ public class CanvasState {
     private String publishMessage = "";
     private int canvasWidth;
     private int canvasHeight;
-    private Canvas canvas;
-    private Layer selectedLayer;
     private Color canvasColour;
     private String errorMessage;
+    private boolean canUndo;
+    private boolean canRedo;
+
+    private List<String> layerNames = new ArrayList<>();
+    private String selectedLayerName;
+
+    private List<DrawnImage> images = new ArrayList<>();
 
     public String getProjectId() {
         return projectId;
@@ -56,8 +64,51 @@ public class CanvasState {
     public String getErrorMessage() {return errorMessage;}
     public void setErrorMessage(String errorMessage) {this.errorMessage = errorMessage;}
 
-    public Canvas getCanvas() {return canvas;}
-    public void setCanvas(Canvas canvas) {this.canvas = canvas;}
+    public List<String> getLayerNames() {return Collections.unmodifiableList(layerNames);}
+    public void setLayerNames(List<String> layerNames) {this.layerNames = new ArrayList<>(layerNames);}
 
-    public Layer getselectedLayer() {return selectedLayer;}
+    public String getSelectedLayerName() {return selectedLayerName;}
+    public void setSelectedLayerName(String selectedLayerName) {this.selectedLayerName = selectedLayerName;}
+
+    public List<DrawnImage> getImages() {return Collections.unmodifiableList(images);}
+    public void setImages(List<DrawnImage> images) {this.images = new ArrayList<>(images);}
+
+    /**
+     * The display data for one image layer
+     */
+    public static class DrawnImage {
+        private final BufferedImage image;
+        private final int x;
+        private final int y;
+        private final boolean visible;
+
+        public DrawnImage(BufferedImage image, int x, int y, boolean visible) {
+            this.image = image;
+            this.x = x;
+            this.y = y;
+            this.visible = visible;
+        }
+
+        public BufferedImage getImage() {return image;}
+        public int getX() {return x;}
+        public int getY() {return y;}
+        public boolean isVisible() {return visible;}
+    }
+
+
+    public boolean getCanUndo() {
+        return canUndo;
+    }
+
+    public void setCanUndo(boolean canUndo) {
+        this.canUndo = canUndo;
+    }
+
+    public boolean getCanRedo() {
+        return canRedo;
+    }
+
+    public void setCanRedo(boolean canRedo) {
+        this.canRedo = canRedo;
+    }
 }

@@ -1,10 +1,10 @@
 package view;
 
-import entity.Image;
-import entity.Layer;
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.canvas.CanvasViewModelListener;
+import interface_adapter.free_draw.FreeDrawController;
+import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
 import interface_adapter.publish_project.PublishProjectController;
 
@@ -27,7 +27,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final JPanel toolbarPanel = new JPanel();
     private final JPanel sidebarPanel = new JPanel();
     private final JPanel bottomPanel = new JPanel();
-    private final JPanel canvasPanel = new DrawingPanel();
+    private final DrawingPanel canvasPanel;
 
     // Top bar
     private final JButton homeButton = new JButton("Home");
@@ -57,9 +57,12 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final JButton publishButton = new JButton("Publish");
 
 
-    public CanvasView(CanvasViewModel canvasViewModel) {
+    public CanvasView(CanvasViewModel canvasViewModel, FreeDrawViewModel freeDrawViewModel) {
         this.canvasViewModel = canvasViewModel;
         canvasViewModel.addListener(this);
+        this.canvasPanel = new DrawingPanel(canvasViewModel, freeDrawViewModel);
+        // Show new drawing layers in the Layers list as soon as they're created
+        freeDrawViewModel.addListener(() -> updateLayerList(freeDrawViewModel.getState().getLayerNames()));
 
         setLayout(new BorderLayout());
 
@@ -212,12 +215,17 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             // Open image search
         } else if (source == selectButton) {
             // Switch to select tool
+            canvasPanel.setDrawingEnabled(false);
         } else if (source == drawButton) {
-            // Switch to brush tool
+            // Switch to brush tool: the next stroke starts a new drawing layer
+            canvasPanel.setDrawingEnabled(true);
+            canvasPanel.startNewDrawing();
         } else if (source == shapeButton) {
             // Switch to shape tool
+            canvasPanel.setDrawingEnabled(false);
         } else if (source == eraserButton) {
             // Switch to eraser tool
+            canvasPanel.setDrawingEnabled(false);
         } else if (source == createPaletteButton) {
             // Open colour palette dialog
         } else if (source == saveButton) {
@@ -260,6 +268,10 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         this.publishProjectController = publishProjectController;
     }
 
+    public void setFreeDrawController(FreeDrawController freeDrawController) {
+        canvasPanel.setFreeDrawController(freeDrawController);
+    }
+
     @Override
     public void stateChanged() {
         CanvasState canvasState = canvasViewModel.getState();
@@ -269,14 +281,16 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     }
 
     private void updateLayerPanel(CanvasState canvasState) {
-        layerModel.clear();
-        entity.Canvas canvas = canvasState.getCanvas();
-        for (Layer layer : canvas.getLayers()) {
-            layerModel.addElement(layer.getName());
-        }
-        layerList.setSelectedValue(canvasState.getselectedLayer(), true);
+        updateLayerList(canvasState.getLayerNames());
+        layerList.setSelectedValue(canvasState.getSelectedLayerName(), true);
     }
 
+    private void updateLayerList(List<String> layerNames) {
+        layerModel.clear();
+        for (String name : layerNames) {
+            layerModel.addElement(name);
+        }
+    }
     private void updateErrorMessage(CanvasState canvasState) {
         if (canvasState.getErrorMessage() != null
                 && !canvasState.getErrorMessage().isEmpty()) {
@@ -290,28 +304,4 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             canvasState.setErrorMessage("");
         }
     }
-
-private class DrawingPanel extends JPanel {
-    @Override
-    protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
-
-        CanvasState currentState = canvasViewModel.getState();
-        entity.Canvas canvas = currentState.getCanvas();
-
-        for (Layer layer : canvas.getLayers()) {
-            if (layer instanceof entity.Image && layer.isVisible()) {
-                Image image = (Image) layer;
-                g.drawImage(
-                        image.getEditedImage(),
-                        image.getX(),
-                        image.getY(),
-                        image.getEditedImage().getWidth(),
-                        image.getEditedImage().getHeight(),
-                        this
-                );
-            }
-        }
-    }
-}
 }
