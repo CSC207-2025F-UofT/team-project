@@ -5,19 +5,14 @@ import org.accessgraph.interface_adapter.savedTrip.SavedTripsState;
 import org.accessgraph.interface_adapter.savedTrip.SavedTripsViewModel;
 import org.accessgraph.interface_adapter.plan_route.PlanRouteController;
 
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
 import javax.swing.DefaultListModel;
-import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
 import java.awt.BorderLayout;
-import java.awt.Component;
 import java.awt.Dimension;
 
 /** Third journey tab: persists a named trip and shows side-by-side-in-time route comparisons. */
@@ -26,33 +21,34 @@ public final class SavedTripsPanel extends JPanel {
     private final SavedTripsViewModel viewModel;
     private final PlanRoutePanel planner;
     private final PlanRouteController routeController;
-    private final JTextField tripName = new JTextField(18);
+    private final JTextField tripName = Fields.text(18);
     private final DefaultListModel<SavedTripsState.TripChoice> choices = new DefaultListModel<>();
-    private final JList<SavedTripsState.TripChoice> trips = new JList<>(choices);
-    private final JLabel notice = Ui.label(" ", 12, false);
-    private final JLabel error = Ui.label(" ", 12, false);
-    private final JTextArea comparison = new JTextArea();
+    private final JList<SavedTripsState.TripChoice> trips = new GlassList<>(choices);
+    private final JLabel notice = Ui.caption(" ");
+    private final JLabel error = Ui.caption(" ");
+    private final JTextArea comparison = Ui.prose();
+    private final Card details = new Card();
+    private String shown = "";
 
     public SavedTripsPanel(SavedTripsController controller, SavedTripsViewModel viewModel,
                            PlanRoutePanel planner, PlanRouteController routeController) {
-        super(new BorderLayout(0, 8));
+        super(new BorderLayout());
         this.controller = controller;
         this.viewModel = viewModel;
         this.planner = planner;
         this.routeController = routeController;
-        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        setBackground(Ui.PAPER);
-        setPreferredSize(new Dimension(320, 0));
+        setOpaque(false);
 
-        JButton save = Ui.button("Save current trip", true);
-        JButton load = Ui.button("Load / compare", false);
-        JButton delete = Ui.button("Delete selected", false);
+        GlassButton save = new GlassButton("Save current trip", GlassButton.Kind.TINT);
+        GlassButton load = new GlassButton("Load / compare", GlassButton.Kind.PLAIN);
+        GlassButton delete = new GlassButton("Delete selected", GlassButton.Kind.PLAIN);
+        delete.setForeground(Ui.ERROR);
         save.addActionListener(event -> controller.save(tripName.getText(),
                 planner.getSelectedOriginId(), planner.getSelectedDestinationId()));
         load.addActionListener(event -> {
             SavedTripsState.TripChoice chosen = trips.getSelectedValue();
             if (chosen == null) {
-                error.setText("Choose a saved trip first.");
+                showError("Choose a saved trip first.");
                 return;
             }
             controller.load(chosen.getId());
@@ -65,43 +61,57 @@ public final class SavedTripsPanel extends JPanel {
         delete.addActionListener(event -> {
             SavedTripsState.TripChoice chosen = trips.getSelectedValue();
             if (chosen == null) {
-                error.setText("Choose a saved trip first.");
+                showError("Choose a saved trip first.");
                 return;
             }
             controller.delete(chosen.getId());
         });
         tripName.getAccessibleContext().setAccessibleName("Saved trip name");
-        trips.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        trips.setFont(Ui.font(13, false));
         trips.getAccessibleContext().setAccessibleName("Saved journeys");
-        comparison.setEditable(false);
-        comparison.setLineWrap(true);
-        comparison.setWrapStyleWord(true);
-        comparison.setFont(Ui.font(13, false));
         comparison.getAccessibleContext().setAccessibleName("Saved versus current route comparison");
-        notice.setForeground(Ui.MUTED);
         error.setForeground(Ui.ERROR);
+        notice.setVisible(false);
+        error.setVisible(false);
 
-        JPanel form = new JPanel();
-        form.setOpaque(false);
-        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        form.add(left(Ui.label("Saved trips", 18, true)));
-        form.add(left(Ui.label("Uses the stations selected in Plan route", 12, false)));
-        form.add(left(Ui.label("Name", 13, false)));
-        form.add(left(tripName));
-        form.add(left(save));
-        form.add(left(Ui.label("Saved journeys", 13, false)));
-        JScrollPane listScroll = new JScrollPane(trips);
-        listScroll.setPreferredSize(new Dimension(280, 120));
-        form.add(left(listScroll));
-        form.add(left(load));
-        form.add(left(delete));
-        form.add(left(notice));
-        form.add(left(error));
-        add(form, BorderLayout.NORTH);
-        add(new JScrollPane(comparison), BorderLayout.CENTER);
+        JLabel nameLabel = Ui.header("Name");
+        nameLabel.setLabelFor(tripName);
+        Stack name = new Stack(6).bleeding(Fields.PAD);
+        name.add(nameLabel);
+        name.add(tripName);
+
+        JLabel listLabel = Ui.header("Saved journeys");
+        listLabel.setLabelFor(trips);
+        JScrollPane listScroll = Ui.scroll(trips);
+        listScroll.setPreferredSize(new Dimension(0, 3 * GlassList.ROW + 8));
+        Card list = new Card();
+        list.add(listScroll);
+        Stack journeys = new Stack(6).bleeding(Card.PAD);
+        journeys.add(listLabel);
+        journeys.add(list);
+
+        details.add(comparison);
+
+        Stack content = new Stack(14, 18, 16, 22, 16);
+        Stack heading = new Stack(2);
+        heading.add(Ui.title("Saved trips"));
+        heading.add(Ui.caption("Uses the stations selected in Plan route"));
+        content.add(heading);
+        content.add(name);
+        content.add(save);
+        content.add(journeys);
+        content.add(new Row(8).with(load, 1).with(delete, 1));
+        content.add(notice);
+        content.add(error);
+        content.add(details);
+        add(Ui.scroll(content), BorderLayout.CENTER);
         viewModel.addPropertyChangeListener(event -> show(viewModel.getState()));
         controller.list();
+    }
+
+    private void showError(String text) {
+        error.setText(text.isEmpty() ? " " : text);
+        error.setVisible(!text.isEmpty());
+        revalidate();
     }
 
     private void show(SavedTripsState state) {
@@ -120,14 +130,15 @@ public final class SavedTripsPanel extends JPanel {
             }
         }
         notice.setText(state.getNotice().isEmpty() ? " " : state.getNotice());
-        error.setText(state.getError().isEmpty() ? " " : state.getError());
+        notice.setVisible(!state.getNotice().isEmpty());
+        showError(state.getError());
         comparison.setText(state.getComparison());
         comparison.setCaretPosition(0);
-    }
-
-    private static Component left(javax.swing.JComponent component) {
-        component.setAlignmentX(Component.LEFT_ALIGNMENT);
-        component.setMaximumSize(new Dimension(Integer.MAX_VALUE, component.getPreferredSize().height));
-        return component;
+        details.setVisible(!state.getComparison().isEmpty());
+        if (!state.getComparison().equals(shown)) {
+            shown = state.getComparison();
+            details.appear();
+        }
+        revalidate();
     }
 }

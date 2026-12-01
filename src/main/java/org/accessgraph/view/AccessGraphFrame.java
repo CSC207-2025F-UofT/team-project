@@ -9,6 +9,7 @@ import java.awt.event.WindowEvent;
 public final class AccessGraphFrame extends JFrame {
     public AccessGraphFrame(AccessGraphPanel content) {
         super("AccessGraph");
+        Ui.install();
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setContentPane(content);
         addWindowListener(new WindowAdapter() {

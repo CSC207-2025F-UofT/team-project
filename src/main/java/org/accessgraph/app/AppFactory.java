@@ -80,7 +80,7 @@ public final class AppFactory {
     }
 
     /**
-     * Builds the column beside the map. Each use case is wired as
+     * Builds the panel that floats over the map. Each use case is wired as
      * view -> controller -> interactor -> presenter -> view model. Route planning and rerouting share one
      * network, one profile and one set of active disruptions, so a simulated disruption or a live alert
      * changes what the planner can find.
@@ -178,8 +178,11 @@ public final class AppFactory {
                 profile.focusFirstSetting();
             });
             // Restore the saved profile before the first search. If there is none, the Profile tab opens.
+
             profileController.load();
+
             return tabs;
+
         } catch (IOException exception) {
             System.err.println("The route planner could not load its network: " + exception.getMessage());
             return null;
