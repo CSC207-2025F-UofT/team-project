@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class NearbyRoadRestrictionFilter {
-    private static final double EARTH_RADIUS_METERS = 6_317_000;
+    private static final double EARTH_RADIUS_METERS = 6_371_000;
     private final IncidentCache cache;
     private final ProfileRepository profileRepository;
 
