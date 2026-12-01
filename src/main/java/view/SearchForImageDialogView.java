@@ -1,5 +1,8 @@
 package view;
 
+import interface_adapter.canvas.CanvasViewModel;
+import interface_adapter.canvas.CanvasViewModelListener;
+import interface_adapter.import_image.ImportImageController;
 import interface_adapter.search_for_image.SearchForImageController;
 import interface_adapter.search_for_image.SearchForImageState;
 import interface_adapter.search_for_image.SearchForImageViewModel;
@@ -17,9 +20,13 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SearchForImageDialogView extends JDialog implements ActionListener, SearchForImageViewModelListener {
+public class SearchForImageDialogView extends JDialog implements ActionListener, SearchForImageViewModelListener,
+        CanvasViewModelListener {
     private final SearchForImageViewModel viewModel;
-    private SearchForImageController controller = null;
+    private final CanvasViewModel canvasViewModel;
+    private SearchForImageController searchController = null;
+    private ImportImageController importController = null;
+
 
     private final JTextField searchField = new JTextField(30);
     private final JButton searchButton = new JButton("Go");
@@ -32,10 +39,13 @@ public class SearchForImageDialogView extends JDialog implements ActionListener,
 
     private List<SearchImageResult> displayedResults = new ArrayList<>();
 
-    public SearchForImageDialogView(Window parent, SearchForImageViewModel viewModel) {
+    public SearchForImageDialogView(Window parent, SearchForImageViewModel viewModel,
+                                    CanvasViewModel canvasViewModel) {
         super(parent, "Search For Images", Dialog.ModalityType.APPLICATION_MODAL);
         this.viewModel = viewModel;
+        this.canvasViewModel = canvasViewModel;
         viewModel.addListener(this);
+        canvasViewModel.addListener(this);
 
         add(createSearchPanel(), BorderLayout.NORTH);
         add(createResultsPanel(), BorderLayout.CENTER);
@@ -192,15 +202,35 @@ public class SearchForImageDialogView extends JDialog implements ActionListener,
             String query = searchField.getText().trim();
 
             if (!query.isEmpty()) {
-                controller.execute(query);
+                searchController.execute(query);
             }
 
         } else if (source == importButton) {
+            SearchImageResult selectedResult = viewModel.getState().getSelectedResult();
+            if (selectedResult != null) {
+                importController.execute(selectedResult.getPhotoId(), canvasViewModel.getState().getProjectId());
+            }
 
         } else { // Image thumbnail selected
+            String command = e.getActionCommand();
+            int index = Integer.parseInt(command);
+            SearchForImageState state = viewModel.getState();
+
+            SearchImageResult selectedResult = state.getResults().get(index);
+            state.setSelectedResult(selectedResult);
+            viewModel.setState(state);
+
+            importButton.setEnabled(true);
 
         }
     }
 
-    public void setController(SearchForImageController controller) {this.controller = controller;}
+    public void setSearchController(SearchForImageController searchController) {
+        this.searchController = searchController;
+    }
+
+    public void setImportController(ImportImageController importController) {
+        this.importController = importController;
+    }
+
 }
