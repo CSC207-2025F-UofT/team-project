@@ -114,16 +114,19 @@ concrete classes because it assembles the application.
 
 - The controller enables Cast only when both players are connected, it is the
   local player's turn, and no cast is being submitted or awaiting resolution.
-- Character choices are alive, locally owned characters with equipped spells.
+- Character choices are alive, locally owned characters with equipped spells
+  that have not cast this turn.
   Each spell retains its actual list index, including when names are duplicated.
 - The controller locks submission before sending. A network failure disables
   the controls until reconnection.
 - A match revision accompanies every request. `GameRoom` checks connection
   readiness, membership, and message revision, then supplies the connection's
   canonical player name. `CastInteractor` enforces the current-player and
-  no-pending-cast rules before saving, recording, or sending. These rules also
-  apply when the use case is called without a network room. The interactor still
-  assumes a valid character, equipped spell, and direction from the controller.
+  no-pending-cast rules and checks that the selected character exists, belongs
+  to the current player, has positive HP, and has not cast this turn before
+  saving, recording, or sending. These rules also apply when the use case is
+  called without a network room. The interactor still assumes valid coordinates,
+  an equipped spell index, and a direction from the controller.
 - `CastController.submitSelectedCast()` is the single UI submission entry point.
   It always includes the latest match revision. The old positional `execute(...)`
   entry point and implicit revision constructor have been removed.
@@ -145,8 +148,11 @@ concrete classes because it assembles the application.
   Clearing it removes only the Cast restriction. An independent restriction set
   through `setOrdinaryCardPlayAllowed(false)` remains in effect until explicitly
   released. The snapshot reader uses the shared `getHandCards(Player)` API.
-- `recordCast()` records an action; it does not impose an extra once-per-turn rule.
-  `beginNextTurn()` resets the new current player's action flags.
+- `recordCast()` records an action. The Cast use case allows each character to
+  cast once per turn; other eligible characters may still cast after resolution.
+  Clearing a pending cast does not reset that action record. `beginNextTurn()`
+  resets the new current player's action flags, restoring casting eligibility
+  when the character's owner's next turn begins.
 - A disconnected client receives a fresh pending intent after rejoining. The
   server does not undo an accepted cast because an output connection closed.
 - The snapshot includes the receiving player's hand only. It contains no mutable
