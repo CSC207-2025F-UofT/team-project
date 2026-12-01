@@ -183,6 +183,7 @@ public class GenerateOutfitView {
         });
 
         homeButton.addActionListener(e -> controller.switchTo(ViewNames.WELCOME));
+        closetButton.addActionListener(e -> controller.switchTo(ViewNames.CLOSET));
 
         JPanel questionnairePanel = new JPanel();
         questionnairePanel.setLayout(new BoxLayout(questionnairePanel, BoxLayout.Y_AXIS));

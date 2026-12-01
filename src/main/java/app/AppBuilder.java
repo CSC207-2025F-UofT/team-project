@@ -130,7 +130,7 @@ public class AppBuilder {
         frame.add(cardPanel);
         frame.pack();
 
-        viewManagerModel.setState(ViewNames.QUESTIONNAIRE);
+        viewManagerModel.setState(ViewNames.WELCOME);
         viewManagerModel.firePropertyChanged();
         return frame;
     }
