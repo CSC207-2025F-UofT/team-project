@@ -8,6 +8,8 @@ boundary "BaseView" as baseView
 control "LogOff" as logOffController
 participant "LogOffInputBoundary <<Interface>>" as logOffInputBoundary
 control "LogOffInteractor" as logOffInteractor
+participant "SessionManagerBoundary <<Interface>>" as sessionManagerBoundary
+participant "SessionManager" as sessionManager
 participant "LogOffOutputBoundary <<Interface>>" as logOffOutputBoundary
 control "LogOffPresenter" as logOffPresenter
 participant "BaseViewModel" as baseViewModel
@@ -24,14 +26,17 @@ logOffInteractor -> logOffOutputBoundary: prepareConfirmationPopUp(ConfirmationP
 logOffOutputBoundary -> logOffPresenter: prepareConfirmationPopUp(ConfirmationPopUpOutputData)
 logOffPresenter -> baseViewModel: setState(confirmationPopUpState)
 logOffPresenter <-- baseViewModel
-logOffPresenter -> baseViewModel: firePropertyChange()
-baseViewModel -> baseView: propertyChange()
+logOffPresenter -> baseViewModel: notifyStateChange()
+baseViewModel -> baseView: stateChanged()
 
 == "Confirm Log Off Request" ==
 humanStudentUser -> baseView: Confirm the log-off on the pop-up
 baseView -> logOffController: execute(RawConfirmLogOffInputData)
 logOffController -> logOffInputBoundary: execute(ConfirmLogOffInputData)
 logOffInputBoundary -> logOffInteractor: execute(ConfirmLogOffInputData)
+logOffInteractor -> sessionManagerBoundary: clearUser()
+sessionManagerBoundary -> sessionManager: clearUser()
+logOffInteractor <-- sessionManager
 logOffInteractor -> logOffOutputBoundary: logOff(LogOffOutputData)
 logOffOutputBoundary -> logOffPresenter: logOff(LogOffOutputData)
 logOffPresenter -> iStateResetter: clearAllState()
