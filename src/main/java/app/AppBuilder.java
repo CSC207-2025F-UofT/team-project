@@ -2,8 +2,8 @@ package app;
 
 import data_access.InMemoryGroceryListDataAccessObject;
 import data_access.InMemoryMealPlanDataAccessObject;
-import data_access.InMemoryRecipeDataAccessObject;
 import data_access.MealDbApiGateway;
+import data_access.SqliteRecipeDataAccessObject;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.grocery_list.GenerateGroceryListController;
 import interface_adapter.grocery_list.GenerateGroceryListPresenter;
@@ -51,14 +51,19 @@ import java.awt.Font;
 public class AppBuilder {
     private static final String HOME_VIEW_NAME = "home";
 
+    // One database file for every SQLite DAO in the app. Tests use their own temporary file.
+    private static final String DATABASE_URL = "jdbc:sqlite:solid_meals.db";
+
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel cardPanel = new JPanel(cardLayout);
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private final ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
 
-    // Data access. In-memory for now; swap for the SQLite versions when they exist.
+    // Data access. Saved recipes are stored in SQLite; the meal plan and grocery list
+    // are still in-memory until their SQLite versions land.
     private final MealDbApiGateway mealDbApiGateway = new MealDbApiGateway();
-    private final InMemoryRecipeDataAccessObject recipeDataAccess = new InMemoryRecipeDataAccessObject();
+    private final SqliteRecipeDataAccessObject recipeDataAccess =
+            new SqliteRecipeDataAccessObject(DATABASE_URL);
     private final InMemoryMealPlanDataAccessObject mealPlanDataAccess = new InMemoryMealPlanDataAccessObject();
     // Reads the plan through mealPlanDataAccess on every call, so meals planned later are included.
     private final InMemoryGroceryListDataAccessObject groceryListDataAccess =
