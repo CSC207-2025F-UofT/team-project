@@ -5,7 +5,7 @@ import nn.Functions;
 
 import java.util.List;
 
-public class Softmax extends Module{
+public class Softmax extends Module {
     @Override
     public Tensor forward(Tensor input) {
         return Functions.softmax(input);
