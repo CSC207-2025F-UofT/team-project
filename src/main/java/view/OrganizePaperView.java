@@ -48,9 +48,7 @@ public class OrganizePaperView extends JPanel implements OrganizePaperViewModelL
         footer.add(currentTags);
         footer.add(message);
         final JPanel buttons = new JPanel();
-        final JButton refresh = new JButton("Refresh");
         buttons.add(addTags);
-        buttons.add(refresh);
         footer.add(buttons);
         add(footer, BorderLayout.SOUTH);
         paperList.addListSelectionListener(event -> {
@@ -60,7 +58,6 @@ public class OrganizePaperView extends JPanel implements OrganizePaperViewModelL
             }
         });
         addTags.addActionListener(event -> addSelectedTags());
-        refresh.addActionListener(event -> controller.load());
         stateChanged();
     }
 

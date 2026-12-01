@@ -4,7 +4,7 @@ import data_access.GeneDataAccessObject;
 import entity.Gene;
 import java.util.Set;
 
-import app.AppBuilder;
+import app.PersonalLibraryAppBuilder;
 import entity.Paper;
 import java.util.List;
 import javax.swing.JFrame;
@@ -18,7 +18,7 @@ public class OrganizePaperDemo {
             genes.save(new Gene("BRCA1", Set.of()));
             genes.save(new Gene("TP53", Set.of()));
             genes.save(new Gene("BRCA2", Set.of()));
-            final JFrame application = new AppBuilder("demo-user", genes)
+            final JFrame application = new PersonalLibraryAppBuilder("demo-user", genes)
                     .addSavePaperView()
                     .addRemovePaperView()
                     .addOrganizePaperView()

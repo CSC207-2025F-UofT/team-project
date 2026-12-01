@@ -2,6 +2,7 @@ package app;
 
 import data_access.FileUserDataAccessObject;
 import data_access.InMemoryPaperLibraryDataAccess;
+import data_access.InMemoryPdfLibraryDataAccess;
 import data_access.Pbkdf2PasswordService;
 import entity.PaperLibrary;
 import use_case.AccountStorageException;
@@ -28,13 +29,20 @@ public final class TeamIntegrationMain {
     }
 
     static GeneWorkspace createGeneWorkspace(Path directory, InMemoryPaperLibraryDataAccess papers) {
+        return createGeneWorkspace(directory, papers, new InMemoryPdfLibraryDataAccess(papers));
+    }
+
+    static GeneWorkspace createGeneWorkspace(Path directory, InMemoryPaperLibraryDataAccess papers,
+                                             InMemoryPdfLibraryDataAccess pdfs) {
         return new GeneWorkspace(directory, user -> geneId -> {
             PaperLibrary library = papers.loadLibrary(user);
             return library.getSavedUrls().stream().anyMatch(url -> library.getGeneTags(url).contains(geneId));
-        }, (user, genes) -> new AppBuilder(user, genes, papers)
+        }, (user, genes) -> new AppBuilder(user, papers, pdfs, genes)
                 .addSearchPaperView()
-                .addSavePaperView().addSavePaperUseCase()
-                .addRemovePaperView().addRemovePaperUseCase()
-                .addOrganizePaperView().addOrganizePaperUseCase().buildPanel());
+                .addPdfManagementView()
+                .addOrganizePaperView().addOrganizePaperUseCase()
+                .addViewSavedPapersView().addViewSavedPapersUseCase()
+                .addLibraryRemovalUseCase().addLibraryOpenPdfUseCase()
+                .buildPanel());
     }
 }

@@ -22,27 +22,29 @@ import java.nio.file.Path;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /** Account login and logout call sessionChanged on the Swing event thread. */
 final class GeneWorkspace extends JTabbedPane {
     private final Function<String, Path> profileDirectory;
     private final Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount;
-    private final BiFunction<String, GeneDataAccessInterface, JComponent> paperTab;
+    private final BiFunction<String, Supplier<GeneDataAccessInterface>, JComponent> paperTab;
     private final InMemoryGeneGraphCache cache = new InMemoryGeneGraphCache();
     private Runnable detach;
+    private GeneDataAccessInterface geneDataAccess;
 
     GeneWorkspace(Path dataDirectory, Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount) {
         this(dataDirectory, paperReferencesForAccount, null);
     }
 
     GeneWorkspace(Path dataDirectory, Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount,
-                  BiFunction<String, GeneDataAccessInterface, JComponent> paperTab) {
+                  BiFunction<String, Supplier<GeneDataAccessInterface>, JComponent> paperTab) {
         this(user -> dataDirectory.resolve("profiles").resolve(profileKey(user)), paperReferencesForAccount, paperTab);
     }
 
     private GeneWorkspace(Function<String, Path> profileDirectory,
                           Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount,
-                          BiFunction<String, GeneDataAccessInterface, JComponent> paperTab) {
+                          BiFunction<String, Supplier<GeneDataAccessInterface>, JComponent> paperTab) {
         this.profileDirectory = profileDirectory;
         this.paperReferencesForAccount = Objects.requireNonNull(paperReferencesForAccount);
         this.paperTab = paperTab;
@@ -50,9 +52,20 @@ final class GeneWorkspace extends JTabbedPane {
     }
 
     static GeneWorkspace forDemo(Path directory) {
-        GeneWorkspace workspace = new GeneWorkspace(user -> directory, user -> id -> false, null);
+        return forDemo(directory, id -> false);
+    }
+
+    static GeneWorkspace forDemo(Path directory, GenePaperReferenceDataAccessInterface paperReferences) {
+        GeneWorkspace workspace = new GeneWorkspace(user -> directory, user -> paperReferences, null);
         workspace.sessionChanged("Demo");
         return workspace;
+    }
+
+    GeneDataAccessInterface getGeneDataAccess() {
+        if (geneDataAccess == null) {
+            throw new IllegalStateException("Open your gene collection successfully before organizing papers.");
+        }
+        return geneDataAccess;
     }
 
     // Account names are case-sensitive even when the filesystem is not.
@@ -70,9 +83,17 @@ final class GeneWorkspace extends JTabbedPane {
             detach = null;
         }
         removeAll();
+        geneDataAccess = null;
         if (username == null || username.isBlank()) {
             return;
         }
+        openGeneTabs(username);
+        if (paperTab != null) {
+            addTab("Papers", paperTab.apply(username, this::getGeneDataAccess));
+        }
+    }
+
+    private void openGeneTabs(String username) {
         Path directory = profileDirectory.apply(username);
         FileGeneDataAccessObject genes;
         FileGeneInteractionDataAccessObject interactions;
@@ -89,6 +110,7 @@ final class GeneWorkspace extends JTabbedPane {
             return;
         }
 
+        geneDataAccess = genes;
         GeneManagementBuilder builder = new GeneManagementBuilder(genes, interactions, paperReferences);
         GeneManagementView management = builder.build();
         TeamGeneGraphDataAccessObject source = new TeamGeneGraphDataAccessObject(
@@ -96,9 +118,6 @@ final class GeneWorkspace extends JTabbedPane {
         GeneGraphTab graph = new GeneGraphTab(builder, source, cache, username);
         addTab("Manage genes", management);
         addTab("Gene graph", graph);
-        if (paperTab != null) {
-            addTab("Papers", paperTab.apply(username, genes));
-        }
         detach = () -> {
             graph.detach();
             management.detachListeners();

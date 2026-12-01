@@ -4,6 +4,7 @@ import data_access.FileGeneDataAccessObject;
 import data_access.InMemoryPaperLibraryDataAccess;
 import entity.Gene;
 import interface_adapter.gene.GeneController;
+import interface_adapter.organize_paper.OrganizePaperViewModel;
 import interface_adapter.remove_paper.RemovePaperPresenter;
 import interface_adapter.remove_paper.RemovePaperViewModel;
 import interface_adapter.save_paper.SavePaperPresenter;
@@ -42,7 +43,7 @@ class AccountPaperProtectionTest {
             GeneWorkspace workspace = TeamIntegrationMain.createGeneWorkspace(directory, papers);
             workspace.sessionChanged("A");
             JTabbedPane tabs = (JTabbedPane) workspace.getComponentAt(workspace.indexOfTab("Papers"));
-            tabs.setSelectedIndex(tabs.indexOfTab("organize paper"));
+            tabs.setSelectedIndex(tabs.indexOfTab(OrganizePaperViewModel.VIEW_NAME));
             Component organizer = tabs.getSelectedComponent();
             find(organizer, JList.class, list -> true).setSelectedIndex(0);
             find(organizer, JCheckBox.class, box -> "Alpha".equals(box.getText())).doClick(0);
