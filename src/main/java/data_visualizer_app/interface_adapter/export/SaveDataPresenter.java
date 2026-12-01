@@ -1,7 +1,7 @@
 package data_visualizer_app.interface_adapter.export;
 
-import data_visualizer_app.usecase.export.SaveDataOutputBoundary;
-import data_visualizer_app.usecase.export.SaveDataOutputData;
+import data_visualizer_app.use_case.export.SaveDataOutputBoundary;
+import data_visualizer_app.use_case.export.SaveDataOutputData;
 
 public class SaveDataPresenter implements SaveDataOutputBoundary {
     private final SaveDataViewModel saveDataViewModel;
