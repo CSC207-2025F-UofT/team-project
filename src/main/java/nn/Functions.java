@@ -4,13 +4,7 @@ import tensor.Tensor;
 import tensor.TensorOps;
 import tensor.Device;
 
-import java.util.Arrays;
-
 public class Functions {
-    public static Tensor cross_entropy_loss(Tensor pred, Tensor target) {
-        return TensorOps.multiply(TensorOps.dot(target, TensorOps.log(Functions.softmax(pred))), new Tensor(-1f));
-    }
-
     public static Tensor mse_loss(Tensor pred, Tensor target) {
         Tensor d = TensorOps.subtract(target, pred);
         return TensorOps.mean(TensorOps.multiply(d, d));
@@ -25,6 +19,22 @@ public class Functions {
         Tensor exp = TensorOps.exp(TensorOps.subtract(input, shift));
         Tensor sum = TensorOps.dot(exp, Tensor.ones(input.getShape(), input.getDevice(), false));
         return TensorOps.divide(exp, TensorOps.broadcast(input.getShape(), sum));
+    }
+
+    public static Tensor log_softmax(Tensor z) {
+        float[] v = z.getStorage().toHostArray();
+        float max = v[0];
+        for (float x : v) max = Math.max(max, x);
+
+        Tensor shifted = TensorOps.subtract(z, TensorOps.broadcast(z.getShape(), new Tensor(max)));
+        Tensor sum = TensorOps.dot(TensorOps.exp(shifted),
+                Tensor.ones(z.getShape(), z.getDevice(), false));
+        return TensorOps.subtract(shifted,
+                TensorOps.broadcast(z.getShape(), TensorOps.log(sum)));
+    }
+
+    public static Tensor cross_entropy_loss(Tensor z, Tensor target) {
+        return TensorOps.multiply(TensorOps.dot(target, log_softmax(z)), new Tensor(-1f));
     }
 
     public static Tensor one_hot(int size, int[] indexes, Device device, Boolean requires_grad) {
