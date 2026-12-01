@@ -39,6 +39,9 @@ public class SettingsPanel extends VBox {
     };
     private Runnable onWorldChanged = () -> {
     };
+    private Runnable onCleanup = () -> {
+    };
+    private final Label cleanupStatus = new Label();
 
     public SettingsPanel() {
 
@@ -73,7 +76,22 @@ public class SettingsPanel extends VBox {
         generateButton.setMaxWidth(Double.MAX_VALUE);
         generateButton.setOnAction(e -> onGenerate.run());
 
-        getChildren().addAll(title, addRow, scroll, generateButton);
+        Button cleanupButton = new Button("Clean up");
+        cleanupButton.setMaxWidth(Double.MAX_VALUE);
+        cleanupButton.setOnAction(e -> onCleanup.run());
+        cleanupStatus.setWrapText(true);
+
+        getChildren().addAll(title, addRow, scroll, generateButton, cleanupButton, cleanupStatus);
+    }
+
+    // call the terrain cleanup controller when "Clean up" is pressed
+    public void setOnCleanup(Runnable onCleanup) {
+        this.onCleanup = onCleanup;
+    }
+
+    // shows a short message about the last cleanup under the button
+    public void setCleanupStatus(String message) {
+        cleanupStatus.setText(message);
     }
 
     // call controller's onAddFeature when "Add feature" is pressed, passing the selected type
