@@ -10,4 +10,12 @@ class CustomizedMonitoringOutputData {
   - incomingTasksForToday : List<MonitoringTaskData>
 }
 
+interface SessionManagerBoundary {
+  + getCurrentUser() : int
+}
+
+interface DataAccessInterface {
+  + extractCurrentUserTasks(currentUserId : int) : List<StudentTask>
+}
+
 @enduml
