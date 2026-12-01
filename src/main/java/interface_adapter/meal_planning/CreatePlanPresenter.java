@@ -1,7 +1,7 @@
 package interface_adapter.meal_planning;
 
-import use_case.meal_planning.CreatePlanOutputBoundary;
-import use_case.meal_planning.CreatePlanOutputData;
+import use_case.create_plan.CreatePlanOutputBoundary;
+import use_case.create_plan.CreatePlanOutputData;
 
 import java.util.Objects;
 

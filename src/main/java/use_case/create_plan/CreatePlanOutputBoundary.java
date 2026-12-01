@@ -1,4 +1,4 @@
-package use_case.meal_planning;
+package use_case.create_plan;
 
 /**
  * Output boundary for presenting the result of creating a plan.

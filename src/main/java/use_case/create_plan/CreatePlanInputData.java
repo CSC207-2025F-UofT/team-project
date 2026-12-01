@@ -1,4 +1,4 @@
-package use_case.meal_planning;
+package use_case.create_plan;
 
 import java.time.LocalDate;
 import java.util.ArrayList;

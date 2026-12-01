@@ -1,4 +1,4 @@
-package use_case.meal_planning;
+package use_case.create_plan;
 
 /**
  * Indicates that plan storage could not be read or written.

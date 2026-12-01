@@ -1,4 +1,4 @@
-package use_case.meal_planning;
+package use_case.create_plan;
 
 /**
  * Input boundary for creating a daily meal plan.

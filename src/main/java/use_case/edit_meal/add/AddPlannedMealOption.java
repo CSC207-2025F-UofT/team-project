@@ -1,4 +1,4 @@
-package use_case.meal_planning;
+package use_case.edit_meal.add;
 
 public class AddPlannedMealOption {
 

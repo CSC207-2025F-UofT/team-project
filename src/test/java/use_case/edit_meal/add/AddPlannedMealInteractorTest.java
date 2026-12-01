@@ -1,4 +1,7 @@
-package use_case.meal_planning;
+package use_case.edit_meal.add;
+
+import use_case.edit_meal.PlannedMealDataAccessException;
+import use_case.edit_meal.PlannedMealDataAccessInterface;
 
 import entity.DailyMealPlan;
 import entity.FoodItem;
@@ -11,6 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.List;
+import use_case.edit_meal.LoadPlannedPortionsOutputData;
+import use_case.edit_meal.PlannedPortionOption;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -144,8 +149,44 @@ class AddPlannedMealInteractorTest {
         assertEquals(1, originalMeal.getPortions().size());
     }
 
+    @Test
+    void loadsExistingPlannedPortion() {
+        FakeDataAccess dataAccess = new FakeDataAccess();
+        PlannedMeal meal = new PlannedMeal("meal-1", SLOT_ID);
+        meal.addPortion(FoodPortion.from(dataAccess.food, 125));
+        dataAccess.savedPlan.addMeal(meal);
+        FakePresenter presenter = new FakePresenter();
+
+        new AddPlannedMealInteractor(dataAccess, presenter)
+                .loadPortions(DATE, SLOT_ID);
+
+        assertNull(presenter.errorMessage);
+        assertNotNull(presenter.portionsOutputData);
+        assertEquals(1, presenter.portionsOutputData.getPortions().size());
+
+        PlannedPortionOption option =
+                presenter.portionsOutputData.getPortions().get(0);
+        assertEquals(0, option.getIndex());
+        assertEquals("Oats", option.getFoodName());
+        assertEquals(125, option.getGrams());
+        assertEquals(250, option.getCalories());
+    }
+
+    @Test
+    void loadsEmptyListForSlotWithoutPlannedMeal() {
+        FakeDataAccess dataAccess = new FakeDataAccess();
+        FakePresenter presenter = new FakePresenter();
+
+        new AddPlannedMealInteractor(dataAccess, presenter)
+                .loadPortions(DATE, SLOT_ID);
+
+        assertNull(presenter.errorMessage);
+        assertNotNull(presenter.portionsOutputData);
+        assertTrue(presenter.portionsOutputData.getPortions().isEmpty());
+    }
+
     private static class FakeDataAccess
-            implements AddPlannedMealDataAccessInterface {
+            implements PlannedMealDataAccessInterface {
 
         @Override
         public List<FoodItem> findAllFoods() {
@@ -181,9 +222,9 @@ class AddPlannedMealInteractorTest {
 
         @Override
         public void saveUpdatedPlan(DailyMealPlan plan)
-                throws AddPlannedMealDataAccessException {
+                throws PlannedMealDataAccessException {
             if (failSave) {
-                throw new AddPlannedMealDataAccessException(
+                throw new PlannedMealDataAccessException(
                         "Simulated save failure.");
             }
             savedPlan = plan;
@@ -192,6 +233,14 @@ class AddPlannedMealInteractorTest {
 
     private static class FakePresenter
             implements AddPlannedMealOutputBoundary {
+
+        private LoadPlannedPortionsOutputData portionsOutputData;
+
+        @Override
+        public void preparePortionsView(
+                LoadPlannedPortionsOutputData outputData) {
+            this.portionsOutputData = outputData;
+        }
 
         @Override
         public void prepareOptionsView(

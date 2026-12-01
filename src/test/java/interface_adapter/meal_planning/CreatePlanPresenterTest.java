@@ -1,7 +1,7 @@
 package interface_adapter.meal_planning;
 
 import org.junit.jupiter.api.Test;
-import use_case.meal_planning.CreatePlanOutputData;
+import use_case.create_plan.CreatePlanOutputData;
 
 import java.beans.PropertyChangeEvent;
 import java.time.LocalDate;

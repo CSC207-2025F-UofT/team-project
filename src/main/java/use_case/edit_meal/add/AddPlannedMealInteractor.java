@@ -1,4 +1,7 @@
-package use_case.meal_planning;
+package use_case.edit_meal.add;
+
+import use_case.edit_meal.PlannedMealDataAccessException;
+import use_case.edit_meal.PlannedMealDataAccessInterface;
 
 import entity.DailyMealPlan;
 import entity.FoodItem;
@@ -6,6 +9,9 @@ import entity.FoodPortion;
 import entity.MealSchedule;
 import entity.NutritionTotals;
 import entity.PlannedMeal;
+import use_case.edit_meal.LoadPlannedPortionsOutputData;
+import use_case.edit_meal.PlannedPortionOption;
+
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.ArrayList;
@@ -15,14 +21,68 @@ import java.util.UUID;
 
 public class AddPlannedMealInteractor implements AddPlannedMealInputBoundary {
 
-    private final AddPlannedMealDataAccessInterface dataAccess;
+    private final PlannedMealDataAccessInterface dataAccess;
     private final AddPlannedMealOutputBoundary presenter;
 
     public AddPlannedMealInteractor(
-            AddPlannedMealDataAccessInterface dataAccess,
+            PlannedMealDataAccessInterface dataAccess,
             AddPlannedMealOutputBoundary presenter) {
         this.dataAccess = Objects.requireNonNull(dataAccess);
         this.presenter = Objects.requireNonNull(presenter);
+    }
+
+    @Override
+    public void loadPortions(LocalDate date, String mealSlotId) {
+        if (date == null) {
+            presenter.prepareFailView("Please select a date.");
+            return;
+        }
+        if (mealSlotId == null || mealSlotId.isBlank()) {
+            presenter.prepareFailView("Please select a meal slot.");
+            return;
+        }
+
+        try {
+            DailyMealPlan plan = dataAccess.findPlanByDate(date);
+            if (plan == null) {
+                presenter.prepareFailView(
+                        "No meal plan exists for this date.");
+                return;
+            }
+
+            MealSchedule schedule =
+                    dataAccess.findScheduleByPlanId(plan.getId());
+            if (schedule == null
+                    || schedule.getSlotById(mealSlotId) == null) {
+                presenter.prepareFailView(
+                        "The selected meal slot does not exist.");
+                return;
+            }
+
+            List<PlannedPortionOption> portions = new ArrayList<>();
+            PlannedMeal meal = plan.getMealBySlotId(mealSlotId);
+
+            if (meal != null) {
+                for (int index = 0;
+                     index < meal.getPortions().size(); index++) {
+                    FoodPortion portion =
+                            meal.getPortions().get(index);
+                    portions.add(new PlannedPortionOption(
+                            index,
+                            portion.getFoodName(),
+                            portion.getQuantityGrams(),
+                            portion.getNutrition().getCalories()));
+                }
+            }
+
+            presenter.preparePortionsView(
+                    new LoadPlannedPortionsOutputData(
+                            date, mealSlotId, portions));
+        }
+        catch (PlannedMealDataAccessException exception) {
+            presenter.prepareFailView(
+                    "Unable to load planned portions. Please try again.");
+        }
     }
 
 
@@ -71,7 +131,7 @@ public class AddPlannedMealInteractor implements AddPlannedMealInputBoundary {
                             date, slotOptions, foodOptions));
 
         }
-        catch (AddPlannedMealDataAccessException exception) {
+        catch (PlannedMealDataAccessException exception) {
             presenter.prepareFailView(
                     "Unable to load meal options. Please try again.");
         }
@@ -169,7 +229,7 @@ public class AddPlannedMealInteractor implements AddPlannedMealInputBoundary {
                             totals.getFat()));
 
         }
-        catch (AddPlannedMealDataAccessException exception) {
+        catch (PlannedMealDataAccessException exception) {
             presenter.prepareFailView(
                     "Unable to save the planned meal. Please try again.");
         }
