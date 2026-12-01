@@ -51,6 +51,21 @@ class NearbyRoadRestrictionFilterTest {
         assertEquals(radius, matches.get(1).getDistanceMetres());
     }
 
+    @Test
+    void excludesReportsJustOutsideAFixedRadius() {
+        SavedLocation campus = new SavedLocation("campus", "Campus", CAMPUS, 500);
+
+        // Along the same meridian, distance is Earth's radius times the latitude gap in radians.
+        // These reports are about 499.27 m and 500.38 m from campus.
+        Incident inside = road("inside", new Coordinates(43.66449, -79.3957));
+        Incident outside = road("outside", new Coordinates(43.66450, -79.3957));
+
+        var matches = filter.filterByDistance(List.of(inside, outside), List.of(campus));
+
+        assertEquals(List.of("inside"), reportIds(matches));
+        assertEquals(499.27, matches.get(0).getDistanceMetres(), 0.01);
+    }
+
     private static Incident road(String id, Coordinates coordinates) {
         return Incident.builder(new IncidentKey(IncidentSource.TORONTO_ROAD, id), id)
                 .coordinates(coordinates)
