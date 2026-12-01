@@ -1,5 +1,6 @@
 package entity;
 
+import entity.state.TriviaState;
 import java.util.List;
 
 /** Retained question. The expected answer is deliberately absent from its public data. */
@@ -21,6 +22,11 @@ public final class Trivia {
 
     public String prompt() { return prompt; }
     public List<String> choices() { return choices; }
+
+    TriviaState snapshot() {
+        return new TriviaState(prompt, choices, expectedAnswer);
+    }
+
     public boolean isCorrect(String answer) {
         return answer != null && expectedAnswer.trim().equalsIgnoreCase(answer.trim());
     }

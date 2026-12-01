@@ -48,7 +48,7 @@ Every command outcome follows interactor → assembler → presenter → view mo
 2. Use the key and its tag code to leave. In the Map Room, select the key as the tool for the map cabinet. It holds a transit card. Smooth the wall map to read the line name for the intercom.
 3. On the Departure Platform, insert the transit card into the ticket press before pulling the handle. Use the resulting token and stamped word at the final gate, then choose **Escape**.
 
-**Implementation status:** The Swing application includes a playable three-room laboratory story, new-game setup, item and object interactions, authored questions, and movement. Save/load and online Trivia await their feature packages.
+**Implementation status:** The Swing application includes a playable three-room laboratory story, new-game setup, item and object interactions, authored questions, and movement. Use **Save** during a game to write progress to `data/savegame.json`. Use **Load** from the menu or during play to resume it. Online Trivia is still pending.
 
 **Planned features:**
 
@@ -191,6 +191,8 @@ The five packages below are unassigned and available for team members to claim. 
 
 #### Package 2: World State, Inventory, Movement, and Output Assembly
 
+Implementation contracts and test coverage: [Package 2 notes](docs/package-2-implementation.md).
+
 **Selected by:** TBD
 
 **Feature scope:**
@@ -269,6 +271,8 @@ The five packages below are unassigned and available for team members to claim. 
 - Integrate the save/load flow with Package 1's shared dependencies, Package 2's output, and Package 3's controls. Save/load failures preserve the current context and always produce feedback, including from the menu.
 
 **Tests and completion:** Verify complete snapshot coverage, both gate orders, missing/corrupt/incompatible saves, invalid locations or room progress, and failed writes preserving the old save. Save, restart, and load the same inventory, values, actions, and question without new acquisition or obtained-item notices. Check restoration performs no HTTP or random generation.
+
+The shared snapshot types live in `entity.state`. Use the existing `Interactable.snapshot()` for `ObjectState`. A lock snapshot uses `LockState(String lockId, boolean unlocked, Optional<TriviaState> trivia)`. Item locks supply an empty optional. Trivia locks supply an empty optional until initialized, then retain the question across attempts and after unlocking. Use `TriviaState(String prompt, List<String> choices, String expectedAnswer)` with the original text and choice order. An empty list represents a free-response question. The expected answer belongs in saved state and stays out of UI output. Both the trivia and save adapters report I/O failures with `use_case.DataAccessException`, passing the original cause when available.
 
 #### Shared-File Ownership and Delivery
 
@@ -380,7 +384,7 @@ Choose **Abandoned Laboratory** in the story picker and click **Start story**. S
 
 The bundled story is in `src/main/resources/stories/laboratory.json`. Each `${key}` in story text refers to a named randomization rule. A new game draws each rule once. The JSON adapter also accepts a story directory through its path constructor. The validator checks item ownership, room order, and reachable combinations of items and object states before publishing a session.
 
-`app.AppBuilder` connects the existing controller and view to one game context and one serial dispatcher. It currently delegates movement, item checks, and authored answers to the domain. The Package 4 presenter, online question provider, and Package 5 save/load adapter can replace the temporary bindings there when those features land.
+`app.AppBuilder` connects the existing controller and view to one game context and one serial dispatcher. Movement uses `MoveInteractor`, which delegates to the domain and presents fresh output for every outcome. The Save and Load buttons use `SaveGameInteractor` and `LoadGameInteractor` with a shared JSON save adapter. Item checks and authored answers still use temporary domain bindings.
 
 To regenerate every SVG and PNG locally with a separately installed PlantUML JAR:
 
@@ -389,6 +393,22 @@ JAVA_BIN=/path/to/java PLANTUML_JAR=/path/to/plantuml.jar ./docs/diagrams/render
 ```
 
 The script renders all eight sources without network requests. PlantUML remains a documentation tool outside the game's Maven dependencies.
+
+### Testing save and load
+
+Run the save/load regression tests from the project root. They use temporary save files. Use `mvn test` to run the full suite.
+
+```sh
+mvn "-Dtest=Package1Test,SaveLoadInteractorTest,GameFactoryRestoreTest,JsonGameSaveDataAccessObjectTest" test
+```
+
+| Scenario | What the tests check |
+| --- | --- |
+| Save, restart, and load | The Swing test saves after collecting the brass key, creates a fresh application, and loads from the menu. The key can be used and the feedback contains no repeated `Obtained:` message. The interactor tests check that the inventory contains exactly one key and one wristband. |
+| Either gate first | Save after unlocking only the lounge door or answering only its question. Loading restores the saved snapshot, including the generated code, question, and completed actions. Movement becomes available after completing the remaining gate. |
+| Invalid room progress | A save claiming the Records Room while either lounge gate is incomplete produces an error and preserves the menu or active session. Restoration also rejects an early escape or escape with an incomplete final gate. |
+| Missing or corrupt save | Loading an empty slot or malformed JSON reports a failure at the menu and during play. An active game keeps its progress. |
+| Failed write | An interrupted write or unsupported atomic replacement leaves the previous slot byte-for-byte intact and removes the temporary file. A save error during play leaves the current game available. |
 
 ---
 

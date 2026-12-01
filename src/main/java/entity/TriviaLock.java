@@ -1,5 +1,6 @@
 package entity;
 
+import entity.state.LockState;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -16,13 +17,27 @@ public final class TriviaLock extends Lock {
     public TriviaSpec spec() { return spec; }
 
     public TriviaLock(String id, String description, String successText, Optional<Trivia> trivia, TriviaSpec spec) {
+        this(id, description, successText, trivia, spec, false);
+    }
+
+    public TriviaLock(String id, String description, String successText, Optional<Trivia> trivia,
+                      TriviaSpec spec, boolean unlocked) {
         super(id, description, successText, LockKind.TRIVIA);
         this.spec = Objects.requireNonNull(spec);
         this.trivia = Objects.requireNonNull(trivia, "trivia");
+        if (unlocked) {
+            if (trivia.isEmpty()) throw new IllegalArgumentException("An unlocked trivia gate requires its question");
+            markUnlocked();
+        }
     }
 
     public Optional<Trivia> getTrivia() { return trivia; }
     public boolean needsTrivia() { return trivia.isEmpty(); }
+
+    @Override
+    LockState snapshot() {
+        return new LockState(id(), isUnlocked(), trivia.map(Trivia::snapshot));
+    }
 
     void initializeTrivia(Trivia question) {
         Objects.requireNonNull(question, "question");

@@ -1,5 +1,10 @@
 package entity;
 
+import entity.state.GameSnapshot;
+import entity.state.ItemLocation;
+import entity.state.ItemState;
+import entity.state.LockState;
+import entity.state.ObjectState;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -29,6 +34,37 @@ public final class Game {
 
     public Game(String name, String background, Map<String, Room> rooms, String startingRoomId,
                 String templateId, int templateVersion, Map<String, String> generatedValues) {
+        this(name, background, rooms, startingRoomId, templateId, templateVersion, generatedValues, List.of());
+        enterRoom(startingRoomId);
+    }
+
+    /** Builds a session at its saved position without triggering room-entry acquisition. */
+    public Game(String name, String background, Map<String, Room> rooms, String startingRoomId,
+                GameSnapshot saved, List<Collectable> heldItems) {
+        this(name, background, rooms, startingRoomId, saved.templateId(), saved.templateVersion(),
+                saved.generatedValues(), heldItems);
+        currentRoomId = saved.currentRoomId();
+        status = saved.status();
+        if (!this.rooms.containsKey(currentRoomId)) throw new IllegalArgumentException("Unknown saved current room");
+        for (Room candidate : this.rooms.values()) {
+            ItemLock door = candidate.doorLock();
+            if (door.isUnlocked() && !inventory.containsAll(door.requiredItemIds())) {
+                throw new IllegalArgumentException("Unlocked door requires its items in inventory: " + candidate.id());
+            }
+        }
+        Room room = this.rooms.get(startingRoomId);
+        while (!room.id().equals(currentRoomId)) {
+            if (!room.canLeave()) throw new IllegalArgumentException("Incomplete gates in preceding room: " + room.id());
+            room = this.rooms.get(room.nextRoomId().orElseThrow());
+        }
+        if (status == GameStatus.ESCAPED && !(room.isFinal() && room.canLeave())) {
+            throw new IllegalArgumentException("Escape requires both gates in the final room");
+        }
+    }
+
+    private Game(String name, String background, Map<String, Room> rooms, String startingRoomId,
+                 String templateId, int templateVersion, Map<String, String> generatedValues,
+                 List<Collectable> heldItems) {
         this.templateId = templateId;
         this.templateVersion = templateVersion;
         this.generatedValues = Map.copyOf(generatedValues);
@@ -38,8 +74,11 @@ public final class Game {
         this.name = name;
         this.background = background;
         this.rooms = new LinkedHashMap<>(Objects.requireNonNull(rooms, "rooms"));
+        for (Collectable item : heldItems) {
+            if (!item.isRevealed()) throw new IllegalArgumentException("Held item must be revealed: " + item.id());
+            inventory.add(item);
+        }
         validateWorld(startingRoomId);
-        enterRoom(startingRoomId);
     }
 
     public String templateId() { return templateId; }
@@ -48,9 +87,35 @@ public final class Game {
     public String name() { return name; }
     public String background() { return background; }
     public GameStatus status() { return status; }
+    public String currentRoomId() { return currentRoomId; }
+    /** Read-only room enumeration for other feature packages; never enters rooms. */
+    public List<Room> rooms() { return List.copyOf(rooms.values()); }
     public Room currentRoom() { return rooms.get(currentRoomId); }
     public List<Collectable> inventoryItems() { return inventory.items(); }
     public boolean canMove() { return status == GameStatus.ACTIVE && currentRoom().canLeave(); }
+
+    /** Captures progress in every room and in the inventory at the time of this call. */
+    public GameSnapshot snapshot() {
+        List<ItemState> items = new ArrayList<>();
+        List<ObjectState> objects = new ArrayList<>();
+        List<LockState> locks = new ArrayList<>();
+        for (Room room : rooms.values()) {
+            Optional<String> roomId = Optional.of(room.id());
+            for (Collectable item : room.allCollectables()) {
+                items.add(new ItemState(item.id(), ItemLocation.ROOM, roomId, item.isRevealed()));
+            }
+            for (Interactable object : room.interactables()) {
+                objects.add(object.snapshot());
+            }
+            locks.add(room.doorLock().snapshot());
+            locks.add(room.exitChallenge().snapshot());
+        }
+        for (Collectable item : inventory.items()) {
+            items.add(new ItemState(item.id(), ItemLocation.INVENTORY, Optional.empty(), item.isRevealed()));
+        }
+        return new GameSnapshot(GameSnapshot.SCHEMA_VERSION, templateId, templateVersion, currentRoomId,
+                status, generatedValues, items, objects, locks);
+    }
 
     /** Validate the whole command before state/completion/location changes begin. */
     public DomainResult interact(String objectId, String actionId, Optional<String> itemId) {
@@ -152,11 +217,12 @@ public final class Game {
         Set<String> visible = destination.visibleCollectables().stream().map(Collectable::id)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         preflightAcquisition(destination, visible);
-        currentRoomId = roomId;
         List<Collectable> obtained = acquireItems(destination, visible);
+        currentRoomId = roomId;
         return new DomainResult(ResultCode.SUCCESS, true, withObtained(destination.describe(), obtained));
     }
 
+    /** Validate the entire batch before any room, item, or inventory mutation. */
     private void preflightAcquisition(Room room, Set<String> itemIds) {
         for (String itemId : itemIds) {
             if (!inventory.contains(itemId) && room.findCollectable(itemId).isEmpty()) {
@@ -165,6 +231,7 @@ public final class Game {
         }
     }
 
+    /** Commit a preflighted batch using the original physical item instances. */
     private List<Collectable> acquireItems(Room room, Set<String> itemIds) {
         List<Collectable> obtained = new ArrayList<>();
         for (String itemId : itemIds) {
@@ -197,13 +264,17 @@ public final class Game {
 
     private void validateWorld(String startingRoomId) {
         if (rooms.isEmpty() || !rooms.containsKey(startingRoomId)) throw new IllegalArgumentException("A valid starting room is required");
-        Set<String> globalIds = new LinkedHashSet<>();
+        Set<String> itemIds = new LinkedHashSet<>(inventory.itemIds());
+        Set<String> globalIds = new LinkedHashSet<>(itemIds);
         for (Map.Entry<String, Room> entry : rooms.entrySet()) {
             Room room = Objects.requireNonNull(entry.getValue(), "room");
             if (!room.id().equals(entry.getKey())) throw new IllegalArgumentException("Room map keys must match IDs");
             unique(globalIds, room.id());
             for (Interactable object : room.interactables()) unique(globalIds, object.id());
-            for (Collectable item : room.allCollectables()) unique(globalIds, item.id());
+            for (Collectable item : room.allCollectables()) {
+                unique(globalIds, item.id());
+                itemIds.add(item.id());
+            }
             for (Lock lock : room.availableLocks()) unique(globalIds, lock.id());
         }
         Set<String> visited = new LinkedHashSet<>();
@@ -215,11 +286,8 @@ public final class Game {
         }
         if (visited.size() != rooms.size()) throw new IllegalArgumentException("Room chain must cover every room");
         for (Room room : rooms.values()) {
-            for (String requiredId : room.doorLock().requiredItemIds()) {
-                boolean found = rooms.values().stream().flatMap(value -> value.allCollectables().stream())
-                        .anyMatch(item -> item.id().equals(requiredId));
-                if (!found) throw new IllegalArgumentException("Unknown required item: " + requiredId);
-            }
+            Set<String> required = room.doorLock().requiredItemIds();
+            if (!itemIds.containsAll(required)) throw new IllegalArgumentException("Unknown required item in " + room.id());
         }
     }
 

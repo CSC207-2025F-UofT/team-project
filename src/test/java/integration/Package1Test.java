@@ -3,6 +3,7 @@ package integration;
 import app.AppBuilder;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import data_access.JsonGameSaveDataAccessObject;
 import data_access.JsonStoryTemplateDataAccessObject;
 import entity.*;
 import use_case.*;
@@ -102,8 +103,9 @@ class Package1Test {
         assertTrue(output.get().message().contains("failed"));
     }
 
-    @Test void assembledStoryPickerStartsAndRendersFirstInventory() throws Exception {
-        try (AppBuilder app = edt(AppBuilder::new)) {
+    @Test void storyPickerAndSaveLoadButtonsRestoreInventoryAfterRestart(@TempDir Path directory) throws Exception {
+        Path slot = directory.resolve("savegame.json");
+        try (AppBuilder app = edt(() -> new AppBuilder(catalog, new JsonGameSaveDataAccessObject(slot)))) {
             edt(() -> { app.listStories(); return null; });
             await(() -> ((JComboBox<?>) named(app.view(), "stories")).isEnabled());
             edt(() -> {
@@ -125,6 +127,26 @@ class Package1Test {
             String narrative = edt(() -> ((JTextArea) named(app.view(), "narrative")).getText());
             assertTrue(narrative.contains("Obtained: Brass key."));
             assertFalse(narrative.contains("Obtained: Visitor wristband."));
+            click(app, "save");
+            await(() -> ((JTextArea) named(app.view(), "narrative")).getText().contains("Game saved."));
+        }
+
+        try (AppBuilder restarted = edt(() -> new AppBuilder(catalog, new JsonGameSaveDataAccessObject(slot)))) {
+            click(restarted, "load");
+            await(() -> ((JTextArea) named(restarted.view(), "narrative")).getText().contains("Game loaded."));
+            String narrative = edt(() -> ((JTextArea) named(restarted.view(), "narrative")).getText());
+            assertTrue(narrative.contains("[held] Brass key"));
+            assertFalse(narrative.contains("Obtained:"));
+            click(restarted, "unlock:lounge-door");
+        }
+    }
+
+    @Test void loadButtonShowsMissingSaveAtMenu(@TempDir Path directory) throws Exception {
+        JsonGameSaveDataAccessObject saves = new JsonGameSaveDataAccessObject(directory.resolve("missing.json"));
+        try (AppBuilder app = edt(() -> new AppBuilder(catalog, saves))) {
+            click(app, "load");
+            await(() -> ((JTextArea) named(app.view(), "narrative")).getText().contains("Load failed: No saved game found."));
+            assertFalse(edt(() -> named(app.view(), "save").isEnabled()));
         }
     }
 

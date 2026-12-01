@@ -73,13 +73,14 @@ public final class Room {
         return List.copyOf(options);
     }
 
-    Optional<Collectable> findCollectable(String itemId) { return Optional.ofNullable(collectables.get(itemId)); }
-    List<Collectable> visibleCollectables() {
+    /** Item queries never reveal, acquire, or remove items. */
+    public Optional<Collectable> findCollectable(String itemId) { return Optional.ofNullable(collectables.get(itemId)); }
+    public List<Collectable> visibleCollectables() {
         List<Collectable> visible = new ArrayList<>();
         for (Collectable item : collectables.values()) if (item.isRevealed()) visible.add(item);
         return List.copyOf(visible);
     }
-    List<Collectable> allCollectables() { return List.copyOf(collectables.values()); }
+    public List<Collectable> allCollectables() { return List.copyOf(collectables.values()); }
     Collectable takeCollectable(String itemId) {
         Collectable item = collectables.remove(itemId);
         if (item == null) throw new DomainException(ResultCode.INVALID_ACQUISITION, "Item is not in this room: " + itemId);

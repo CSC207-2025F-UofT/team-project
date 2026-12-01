@@ -62,6 +62,26 @@ public final class Interactable {
         this.actions = Collections.unmodifiableMap(actionsCopy);
     }
 
+    public Interactable(String id, String name, Map<String, String> descriptionsByMode,
+                        Map<String, String> initialState, Map<String, Set<String>> allowedStateValues,
+                        Map<String, Action> actions, ObjectState saved) {
+        this(id, name, descriptionsByMode, initialState, allowedStateValues, actions);
+        if (!id.equals(saved.id()) || !state.keySet().equals(saved.values().keySet())) {
+            throw new IllegalArgumentException("Saved object or state keys do not match " + id);
+        }
+        saved.values().forEach((key, value) -> {
+            if (!acceptsStateValue(key, value)) throw new IllegalArgumentException("Invalid saved value on " + id + "." + key);
+            state.put(key, value);
+        });
+        for (String actionId : saved.completedActionIds()) {
+            Action action = this.actions.get(actionId);
+            if (action == null || action.isRepeatable()) {
+                throw new IllegalArgumentException("Invalid completed action on " + id + ": " + actionId);
+            }
+            completedActionIds.add(actionId);
+        }
+    }
+
     public String id() {
         return id;
     }
