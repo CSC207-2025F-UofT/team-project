@@ -13,6 +13,7 @@ public class UploadViewModel {
     public static final String TITLE_LABEL = "Upload a Photo";
     public static final String CHOOSE_IMAGE_BUTTON_LABEL = "Choose image...";
     public static final String NO_IMAGE_LABEL = "No image selected";
+    public static final String PREVIEW_ERROR_LABEL = "Preview not available";
     public static final String PHOTO_TITLE_LABEL = "Title";
     public static final String CELESTIAL_OBJECT_LABEL = "Celestial object";
     public static final String DATE_TAKEN_LABEL = "Date taken (YYYY-MM-DD)";

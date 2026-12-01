@@ -7,12 +7,15 @@ import interface_adapter.upload.UploadState;
 import interface_adapter.upload.UploadViewModel;
 import interface_adapter.upload.UploadViewModelListener;
 
+import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.IOException;
 import java.util.function.Consumer;
 
 /**
@@ -26,6 +29,7 @@ public class UploadView extends JPanel implements UploadViewModelListener {
     private final LoggedInViewModel loggedInViewModel;
 
     private final JLabel selectedImageLabel = new JLabel(UploadViewModel.NO_IMAGE_LABEL);
+    private final ImagePreview preview = new ImagePreview();
     private final JTextField titleInputField = new JTextField(FIELD_WIDTH);
     private final JTextField celestialObjectInputField = new JTextField(FIELD_WIDTH);
     private final JTextField dateTakenInputField = new JTextField(FIELD_WIDTH);
@@ -50,6 +54,10 @@ public class UploadView extends JPanel implements UploadViewModelListener {
         final JPanel imagePanel = new JPanel();
         imagePanel.add(chooseImage);
         imagePanel.add(selectedImageLabel);
+
+        // The preview always takes the same space, so the form doesn't jump when an image is chosen.
+        final JPanel previewPanel = new JPanel();
+        previewPanel.add(preview);
 
         final LabelTextPanel titleInfo = new LabelTextPanel(
                 new JLabel(UploadViewModel.PHOTO_TITLE_LABEL), titleInputField);
@@ -86,6 +94,7 @@ public class UploadView extends JPanel implements UploadViewModelListener {
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         this.add(title);
         this.add(imagePanel);
+        this.add(previewPanel);
         this.add(titleInfo);
         this.add(celestialObjectInfo);
         this.add(dateTakenInfo);
@@ -102,6 +111,27 @@ public class UploadView extends JPanel implements UploadViewModelListener {
             final File file = chooser.getSelectedFile();
             uploadViewModel.getState().setImagePath(file.getAbsolutePath());
             selectedImageLabel.setText(file.getName());
+            showPreview(file);
+        }
+    }
+
+    /**
+     * Shows a preview of the chosen image. If the file cannot be read as an image, shows a message instead.
+     * @param file The image file the user chose.
+     */
+    private void showPreview(File file) {
+        BufferedImage image = null;
+        try {
+            image = ImageIO.read(file);
+        }
+        catch (IOException ex) {
+            // Handled below: image stays null.
+        }
+        if (image == null) {
+            preview.setMessage(UploadViewModel.PREVIEW_ERROR_LABEL);
+        }
+        else {
+            preview.setImage(image);
         }
     }
 
@@ -146,6 +176,7 @@ public class UploadView extends JPanel implements UploadViewModelListener {
             state.setSuccessMessage(null);
             // The presenter replaced the state with an empty one; show it in the fields.
             selectedImageLabel.setText(UploadViewModel.NO_IMAGE_LABEL);
+            preview.clear();
             titleInputField.setText(state.getTitle());
             celestialObjectInputField.setText(state.getCelestialObject());
             dateTakenInputField.setText(state.getDateTaken());
