@@ -58,6 +58,7 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         for (int i = 0; i < answerLabels.length; i++){
             answerLabels[i] = new JLabel("_");
             answerLabels[i].setFont(new Font("Franklin Gothic Demi", Font.PLAIN, 28));
+            answerLabels[i].setForeground(Color.decode("#F9EFE7"));
             answerLabels[i].setPreferredSize(new Dimension(100, 50));
             answerLabels[i].setHorizontalAlignment(SwingConstants.CENTER);
             if (i < answerLabels.length / 2) answersLeft.add(answerLabels[i]);
@@ -75,6 +76,8 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         submitAnswerButton.setForeground(Color.decode("#F9EFE7"));
         submitAnswerButton.setOpaque(true);
         submitAnswerButton.setBorderPainted(false);
+        answerInput.setForeground(Color.decode("#F9EFE7"));
+        answerInput.setBackground(Color.decode("#3048B6"));
         inputPanel.add(answerInput);
         inputPanel.setBackground(Color.decode("#111B7C"));
 
