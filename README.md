@@ -109,6 +109,7 @@ As a user, I want a grocery list generated from my weekly plan that I can check 
   3. The system combines ingredients with the same name, keeping each measure.
   4. The system saves the grocery list, replacing any previous list.
   5. The system displays the grocery list.
+- **Notes:** The saved list is a snapshot. It is shown again after a restart, and it changes only when the user generates it again, so the screen reminds the user to press Generate after changing their plan.
 - **Extensions:**
   - **2a.** The weekly plan has no meals.
     1. The system tells the user to add meals to their plan first.
@@ -189,6 +190,7 @@ Data is stored locally in a SQLite database using the `sqlite-jdbc` library.
 | `recipe_ingredients` | ingredients and measures for each saved recipe |
 | `meal_plan_entries` | day, meal slot and recipe for each planned meal |
 | `grocery_items` | generated grocery list items and checked state |
+| `grocery_item_measures` | measures for each grocery list item |
 
 Edited recipes are stored in our database, so user changes are never overwritten by the API.
 
