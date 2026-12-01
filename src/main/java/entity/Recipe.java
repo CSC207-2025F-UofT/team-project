@@ -146,6 +146,8 @@ public class Recipe {
     }
 
     /**
+     * Sets how many servings the recipe makes.
+     *
      * @throws IllegalArgumentException if servings is below 1
      */
     public void setServings(int servings) {
