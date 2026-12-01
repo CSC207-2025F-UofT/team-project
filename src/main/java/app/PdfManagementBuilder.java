@@ -23,6 +23,8 @@ import view.OpenPdfView;
 import view.PdfMenuView;
 import view.UploadPdfView;
 
+import java.util.function.Function;
+
 /**
  * Builds the PDF Management screen: one "PDF" dropdown with the upload, attach,
  * open and delete screens, each connected to its use case.
@@ -70,25 +72,39 @@ public class PdfManagementBuilder {
         DeletePdfInteractor deleteInteractor =
                 new DeletePdfInteractor(pdfDataAccess, deletePresenter, userId);
 
-        // 3. Views, each given its controller
+        // 3. Controllers
+        OpenPdfController openController = new OpenPdfController(openInteractor);
+
+        // Which paper each PDF is attached to, and the reverse, so the views can show it
+        Function<String, String> paperUrlForPdf =
+                pdfId -> pdfDataAccess.loadPdfLibrary(userId).getPaperUrlForPdf(pdfId);
+        Function<String, String> pdfIdForPaper =
+                paperUrl -> pdfDataAccess.loadPdfLibrary(userId).getPdfIdForPaper(paperUrl);
+
+        // 4. Views, each given its controller
         UploadPdfView uploadView = new UploadPdfView(uploadPdfViewModel,
                 () -> pdfDataAccess.loadPdfLibrary(userId).getPdfs());
         uploadView.setUploadPdfController(new UploadPdfController(uploadInteractor));
+        uploadView.showAttachedPapers(paperUrlForPdf);
 
         AssociatePdfToPaperView associateView = new AssociatePdfToPaperView(associatePdfViewModel,
                 () -> pdfDataAccess.loadLibrary(userId).getSavedUrls(),
                 () -> pdfDataAccess.loadPdfLibrary(userId).getPdfs());
         associateView.setAssociatePdfToPaperController(new AssociatePdfToPaperController(associateInteractor));
+        associateView.setOpenPdfController(openController);
+        associateView.showAttachments(paperUrlForPdf, pdfIdForPaper);
 
         OpenPdfView openView = new OpenPdfView(openPdfViewModel,
                 () -> pdfDataAccess.loadPdfLibrary(userId).getPdfs());
-        openView.setOpenPdfController(new OpenPdfController(openInteractor));
+        openView.setOpenPdfController(openController);
+        openView.showAttachedPapers(paperUrlForPdf);
 
         DeletePdfView deleteView = new DeletePdfView(deletePdfViewModel,
                 () -> pdfDataAccess.loadPdfLibrary(userId).getPdfs());
         deleteView.setDeletePdfController(new DeletePdfController(deleteInteractor));
+        deleteView.showAttachedPapers(paperUrlForPdf);
 
-        // 4. Shared view: the dropdown holding all four screens
+        // 5. Shared view: the dropdown holding all four screens
         view = new PdfMenuView();
         view.addScreen(UploadPdfViewModel.VIEW_NAME, uploadView, uploadView::refreshPdfs);
         view.addScreen(AssociatePdfToPaperViewModel.VIEW_NAME, associateView, associateView::refreshLists);

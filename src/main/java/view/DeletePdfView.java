@@ -17,6 +17,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.function.Function;
 
 /** The View for deleting an uploaded PDF. Double-click a PDF to delete it. */
 public class DeletePdfView extends JPanel implements DeletePdfViewModelListener {
@@ -75,6 +76,11 @@ public class DeletePdfView extends JPanel implements DeletePdfViewModelListener 
     public void stateChanged() {
         refreshPdfs();
         JOptionPane.showMessageDialog(this, viewModel.getState().getMessage());
+    }
+
+    /** Shows each PDF's paper next to its name, e.g. "attention.pdf  →  https://arxiv.org/...". */
+    public void showAttachedPapers(Function<String, String> paperUrlForPdf) {
+        pdfList.setCellRenderer(new PdfFileCellRenderer(paperUrlForPdf));
     }
 
     public void refreshPdfs() {
