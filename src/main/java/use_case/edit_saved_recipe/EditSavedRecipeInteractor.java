@@ -77,7 +77,6 @@ public class EditSavedRecipeInteractor implements EditSavedRecipeInputBoundary {
         // Every check passed: keep the recipe's current state so this edit can be undone.
         snapshotRecorder.record(recipe.getApiId(), recipe.createMemento());
         applyChanges(recipe, inputData, newIngredients);
-        applyChanges(recipe, inputData, newIngredients);
         recipeDataAccess.save(recipe);
         presenter.prepareSuccessView(buildOutputData(recipe));
     }
