@@ -5,14 +5,18 @@ import entity.Library;
 import entity.Question;
 import entity.Quiz;
 import use_case.take_quiz.TakeQuizDataAccessInterface;
+import use_case.edit_quiz.EditQuizDataAccessInterface;
 
 import java.util.List;
 import java.util.Map;
 
 /**
  * Provides the quiz questions, kept in memory.
+ * Take quiz reads the quiz; Edit quiz reads it and saves a new version.
+ * Saved changes last until the program closes.
  */
-public class InMemoryQuizDataAccessObject implements TakeQuizDataAccessInterface {
+public class InMemoryQuizDataAccessObject implements TakeQuizDataAccessInterface,
+        EditQuizDataAccessInterface {
     private Quiz quiz;
 
     public InMemoryQuizDataAccessObject() {
@@ -22,6 +26,11 @@ public class InMemoryQuizDataAccessObject implements TakeQuizDataAccessInterface
     @Override
     public Quiz getQuiz() {
         return quiz;
+    }
+
+    @Override
+    public void saveQuiz(Quiz quiz) {
+        this.quiz = quiz;
     }
 
     private static AnswerOption option(String text, Map<Library, Integer> weights) {
