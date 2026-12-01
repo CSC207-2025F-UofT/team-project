@@ -5,19 +5,9 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="227f565e-4151-4c1c-bef9-b2645d458b33" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/main/java/Interface_Adapter/Goal_Access/Goal_Access_Controller.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/Interface_Adapter/Goal_Access/Goal_Access_Presenter.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/Interface_Adapter/Goal_Access/Goal_Access_ViewModel.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/Interface_Adapter/Goal_Creation/Goal_Creation_Controller.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/Interface_Adapter/Goal_Creation/Goal_Creation_Presenter.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/Interface_Adapter/Goal_Creation/Goal_Creation_ViewModel.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/Interface_Adapter/Master_View_Manager.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/Interface_Adapter/Routine_Creation/Routine_Creation_Controller.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/Interface_Adapter/Routine_Creation/Routine_Creation_Presenter.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/Interface_Adapter/Routine_Creation/Routine_Creation_ViewModel.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/Interface_Adapter/Routine_Creation/Routine_Creation_ViewModel_Listener.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/app/App_Builder.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/app/Main.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/data_access/ExerciseDbApi.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/use_case/exercise/ExerciseCatalogGateway.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/data_access/ExerciseDbApiTest.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -31,8 +21,8 @@
   <component name="FileTemplateManagerImpl">
     <option name="RECENT_TEMPLATES">
       <list>
-        <option value="Class" />
         <option value="Interface" />
+        <option value="Class" />
       </list>
     </option>
   </component>
@@ -45,73 +35,73 @@
     &quot;assignee&quot;: &quot;LogicalLi28&quot;
   }
 }</component>
-  <component name="GithubPullRequestsUISettings"><![CDATA[{
-  "selectedUrlAndAccountId": {
-    "url": "git@github.com:baumerr/team-project.git",
-    "accountId": "f0ef6ffa-9a2c-4a32-ab65-51b1cda80753"
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;git@github.com:baumerr/team-project.git&quot;,
+    &quot;accountId&quot;: &quot;f0ef6ffa-9a2c-4a32-ab65-51b1cda80753&quot;
   }
-}]]></component>
+}</component>
   <component name="McpProjectServerCommands">
     <commands />
     <urls />
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="5.0808647146488E-13" />
-      <entry key="MS500" value="0.0038161853217212535" />
-      <entry key="S2" value="0.48367832195027993" />
-      <entry key="S5" value="1.6300057650756972" />
-      <entry key="S10" value="2.5300520176001595" />
-      <entry key="S30" value="3.4957209176977955" />
-      <entry key="S60" value="4.0511800152212345" />
-      <entry key="M2" value="5.389236041012813" />
-      <entry key="M5" value="13.135127507258918" />
-      <entry key="M10" value="29.55890989523608" />
-      <entry key="M15" value="43.283263443873956" />
-      <entry key="M30" value="67.64441982302463" />
-      <entry key="H1" value="86.7091564217886" />
-      <entry key="H2" value="98.78330742189226" />
-      <entry key="H4" value="105.59917305183399" />
-      <entry key="D1" value="112.25339851349027" />
-      <entry key="W1" value="118.8214966168363" />
-    </decayedCancelled>
-    <decayedSelected>
       <entry key="MS100" value="1.0" />
       <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0000000000000004" />
-      <entry key="S5" value="1.0000009163728287" />
-      <entry key="S10" value="1.0012760422077343" />
-      <entry key="S30" value="1.1696542489908444" />
-      <entry key="S60" value="1.581429150824329" />
-      <entry key="M2" value="2.091492065250123" />
-      <entry key="M5" value="3.3004425675167615" />
-      <entry key="M10" value="6.046010124094955" />
-      <entry key="M15" value="8.407061229015259" />
-      <entry key="M30" value="12.54821811016776" />
-      <entry key="H1" value="15.720583945115669" />
-      <entry key="H2" value="17.69898323879963" />
-      <entry key="H4" value="18.80586297216002" />
-      <entry key="D1" value="19.794614326328567" />
-      <entry key="W1" value="19.970499243822438" />
+      <entry key="S2" value="1.0" />
+      <entry key="S5" value="1.0" />
+      <entry key="S10" value="1.0" />
+      <entry key="S30" value="1.0000011564315883" />
+      <entry key="S60" value="1.0039496555469667" />
+      <entry key="M2" value="1.315601008367175" />
+      <entry key="M5" value="6.501369405687015" />
+      <entry key="M10" value="19.205437327566024" />
+      <entry key="M15" value="31.148154760521827" />
+      <entry key="M30" value="55.400246666174354" />
+      <entry key="H1" value="79.86655534854447" />
+      <entry key="H2" value="118.07467529074667" />
+      <entry key="H4" value="178.20018673307328" />
+      <entry key="D1" value="300.08546223970376" />
+      <entry key="W1" value="338.8081884645589" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="5.149055036630299E-100" />
+      <entry key="S5" value="2.005634919712771E-40" />
+      <entry key="S10" value="1.6966688480986473E-20" />
+      <entry key="S30" value="5.58564039495336E-7" />
+      <entry key="S60" value="0.0019424265249294865" />
+      <entry key="M2" value="0.13466097436607186" />
+      <entry key="M5" value="2.018563588244101" />
+      <entry key="M10" value="6.137250985860722" />
+      <entry key="M15" value="9.713444280655908" />
+      <entry key="M30" value="16.580173308709607" />
+      <entry key="H1" value="23.072828055743614" />
+      <entry key="H2" value="31.782374492203918" />
+      <entry key="H4" value="44.24465681398656" />
+      <entry key="D1" value="68.32812285914285" />
+      <entry key="W1" value="74.82396114738955" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="4.855569405934386E-5" />
-      <entry key="MS500" value="0.14092400622436885" />
-      <entry key="S2" value="1.0902707833951952" />
-      <entry key="S5" value="2.447136112637875" />
-      <entry key="S10" value="3.4343039433337617" />
-      <entry key="S30" value="4.6136347093223815" />
-      <entry key="S60" value="5.582011890357558" />
-      <entry key="M2" value="7.434577907854084" />
-      <entry key="M5" value="16.39274797164068" />
-      <entry key="M10" value="35.56064383448839" />
-      <entry key="M15" value="51.64810380686977" />
-      <entry key="M30" value="80.16024336978667" />
-      <entry key="H1" value="102.40912764360044" />
-      <entry key="H2" value="116.47058663629925" />
-      <entry key="H4" value="124.3987896456159" />
-      <entry key="D1" value="132.046912680776" />
-      <entry key="W1" value="138.7918371160631" />
+      <entry key="MS100" value="3.6544149921231965E-5" />
+      <entry key="MS500" value="0.12958763762746509" />
+      <entry key="S2" value="0.5999856911866077" />
+      <entry key="S5" value="0.815185333252898" />
+      <entry key="S10" value="0.9028761450237225" />
+      <entry key="S30" value="0.966518463673692" />
+      <entry key="S60" value="0.9889662471515474" />
+      <entry key="M2" value="1.4399262394642935" />
+      <entry key="M5" value="8.503033198313505" />
+      <entry key="M10" value="25.317767104386455" />
+      <entry key="M15" value="40.83409198421449" />
+      <entry key="M30" value="71.95515463805916" />
+      <entry key="H1" value="102.92098859752186" />
+      <entry key="H2" value="149.8439514421354" />
+      <entry key="H4" value="222.43545990370538" />
+      <entry key="D1" value="368.4110904655015" />
+      <entry key="W1" value="413.6317569213246" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -125,13 +115,14 @@
   </component>
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
+    "JUnit.ExerciseDbApiTest.executor": "Run",
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "RunOnceActivity.MCP Project settings loaded": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "main",
+    "git-widget-placeholder": "feature/exercise-api",
     "ignore.virus.scanning.warn.message": "true",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "/Users/gordonwei/IdeaProjects/Final Project/team-project",
@@ -178,5 +169,9 @@
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="XSLT-Support.FileAssociations.UIState">
+    <expand />
+    <select />
   </component>
 </project>
