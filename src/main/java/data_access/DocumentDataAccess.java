@@ -12,8 +12,7 @@ import java.util.*;
 /**
  * DAO for document data implemented using a File to persist the data.
  */
-public class DocumentDataAccess implements CreationDataAccessInterface, SavingDataAccessInterface,
-        OpeningDataAccessInterface {
+public class DocumentDataAccess {
 
     private static final String HEADER = "name,createdBy,accessedBy,contents";
 
@@ -113,7 +112,6 @@ public class DocumentDataAccess implements CreationDataAccessInterface, SavingDa
         }
     }
 
-    @Override
     public void save(Document document) {
         documents.put(document.getName(), document);
         this.save();
@@ -121,6 +119,5 @@ public class DocumentDataAccess implements CreationDataAccessInterface, SavingDa
 
     public Document get(String name) { return documents.get(name); }
 
-    @Override
     public boolean existsByName(String name) { return documents.containsKey(name); }
 }

@@ -9,6 +9,10 @@ import java.util.List;
 public class CreationViewModel {
 
     public static final String TITLE_LABEL = "Create Document View";
+    public static final String NAME_LABEL = "Choose document name";
+
+    public static final String CREATION_BUTTON_LABEL = "Create document";
+    public static final String CANCEL_BUTTON_LABEL = "Cancel";
 
     private final List<CreationViewModelListener> listeners = new ArrayList<>();
 

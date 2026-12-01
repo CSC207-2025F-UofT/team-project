@@ -13,4 +13,9 @@ public interface OpeningOutputBoundary {
      * @param errorMessage the explanation of the failure
      */
     void prepareFailView(String errorMessage);
+
+    /**
+     * Switches to the Open Document View.
+     */
+    void switchToOpenDocumentView();
 }

@@ -5,18 +5,18 @@ import entity.User;
 public class CreationInputData {
 
     private final String documentName;
-    private final User creator;
+    private final String creatorName;
 
-    public CreationInputData(String documentName, User creator) {
+    public CreationInputData(String documentName, String creatorName) {
         this.documentName = documentName;
-        this.creator = creator;
+        this.creatorName = creatorName;
     }
 
     public String getDocumentName() {
         return documentName;
     }
 
-    public User getCreator() {
-        return creator;
+    public String getCreatorName() {
+        return creatorName;
     }
 }

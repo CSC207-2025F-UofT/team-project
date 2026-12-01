@@ -5,13 +5,19 @@ import interface_adapter.editor.EditorViewModel;
 import interface_adapter.format_text.FormatTextController;
 import interface_adapter.load_fonts.LoadFontsController;
 
+// Added for data persistence use cases
+import interface_adapter.save_document.SavingController;
+import interface_adapter.create_document.CreationController;
+import interface_adapter.open_document.OpeningController;
+// End
+
 import javax.swing.*;
 import javax.swing.text.*;
 import java.awt.*;
 
 /**/
 
-public class EditorView extends JPanel implements EditorViewModel.Listener{
+public class EditorView extends JPanel implements EditorViewModel.Listener {
     private final EditorViewModel viewModel;
     private final JTextPane textPane = new JTextPane();
     private final JToggleButton boldBtn = new JToggleButton("B");
@@ -22,6 +28,18 @@ public class EditorView extends JPanel implements EditorViewModel.Listener{
     private LoadFontsController loadFontsController;
 
     private boolean updatingToolbar = false;
+
+    // Added
+    private final JButton saveBtn = new JButton("Save Document");
+    private final JButton createDocBtn = new JButton("Create Document");
+    private final JButton openDocBtn = new JButton("Open Document");
+
+    private String currentDocumentName;
+    private String currentUser;
+    private SavingController savingController;
+    private CreationController creationController;
+    private OpeningController openingController;
+    // End
 
     public EditorView(EditorViewModel viewModel){
         this.viewModel = viewModel;
@@ -59,6 +77,60 @@ public class EditorView extends JPanel implements EditorViewModel.Listener{
             runInBackground(() -> formatController.changeFont(r[0], r[1], current, chosen));
         });
 
+        // Added
+        saveBtn.addActionListener(e -> {
+            if (savingController == null || currentDocumentName == null) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Unable to save: controller or document name is missing.",
+                        "Save Error",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
+
+            String contents = textPane.getText();
+
+            savingController.execute(currentDocumentName, contents);
+        });
+
+        createDocBtn.addActionListener(e -> {
+            if (savingController == null || currentUser == null) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Unable to save: controller or current user is missing.",
+                        "Save Error",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
+            String documentName = JOptionPane.showInputDialog(
+                    this,
+                    "Enter a name for your new document:",
+                    "Create New Document",
+                    JOptionPane.PLAIN_MESSAGE
+            );
+
+            if (documentName == null) {
+                return; // User clicked Cancel
+            }
+
+            documentName = documentName.trim();
+
+            if (documentName.isEmpty()) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Document name cannot be empty.",
+                        "Invalid Name",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
+
+            creationController.execute(documentName, currentUser);
+        });
+        //
+
         textPane.addCaretListener(e -> SwingUtilities.invokeLater(this::reportStyle));
 
         JToolBar bar = new JToolBar();
@@ -67,6 +139,12 @@ public class EditorView extends JPanel implements EditorViewModel.Listener{
         bar.add(italicBtn);
         bar.addSeparator();
         bar.add(fontBox);
+
+        // Added
+        bar.add(saveBtn);
+        bar.add(createDocBtn);
+        bar.add(openDocBtn);
+        //
 
         add(bar, BorderLayout.NORTH);
         add(new JScrollPane(textPane), BorderLayout.CENTER);
@@ -79,6 +157,24 @@ public class EditorView extends JPanel implements EditorViewModel.Listener{
     public void setLoadFontsController(LoadFontsController c){
         this.loadFontsController = c;
     }
+
+    // Added
+    public void setSavingController(SavingController savingController) {
+        this.savingController = savingController;
+    }
+
+    public void setCreationController(CreationController creationController) {
+        this.creationController = creationController;
+    }
+
+    public void setCurrentDocumentName(String currentDocumentName) {
+        this.currentDocumentName = currentDocumentName;
+    }
+
+    public void setCurrentUser(String currentUser) {
+        this.currentUser = currentUser;
+    }
+    //
 
     public void loadFonts(){
         runInBackground(() -> loadFontsController.execute());
