@@ -22,7 +22,7 @@ public final class VisualizeGenesInteractor implements VisualizeGenesInputBounda
             presenter.prepareFailView("Log in to view your gene graph.");
             return;
         }
-        String username = input.getUsername().trim();
+        String username = input.getUsername();
         GeneGraph graph;
         try {
             graph = source.loadForUser(username);
@@ -34,7 +34,7 @@ public final class VisualizeGenesInteractor implements VisualizeGenesInputBounda
             showCachedGraph(username);
             return;
         }
-        String status = "Graph loaded. A snapshot is saved for this account.";
+        String status = "Graph up to date.";
         try {
             cache.save(username, graph);
         }
