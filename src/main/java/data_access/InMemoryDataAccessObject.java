@@ -92,20 +92,22 @@ public class InMemoryDataAccessObject implements AddQuestionDataAccessInterface,
     // Methods from StartGameDataAccessInterface
     @Override
     public boolean teamExists(String teamName) {
-        for (Team team : List.of(this.team1, this.team2)) {
-            if (team.getName().equals(teamName)) {
-                return true;
-            }
+        if (this.team1 != null && this.team1.getName().equals(teamName)) {
+            return true;
+        }
+        if (this.team2 != null && this.team2.getName().equals(teamName)) {
+            return true;
         }
         return false;
     }
 
     @Override
     public Team getTeam(String teamName) {
-        for (Team team : List.of(this.team1, this.team2)) {
-            if (team.getName().equals(teamName)) {
-                return team;
-            }
+        if (this.team1 != null && this.team1.getName().equals(teamName)) {
+            return this.team1;
+        }
+        if (this.team2 != null && this.team2.getName().equals(teamName)) {
+            return this.team2;
         }
         // This should never happen, getTeam is only called when teamExists is true
         return null;
