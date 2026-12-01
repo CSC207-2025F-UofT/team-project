@@ -1,0 +1,111 @@
+package interface_adapter.history;
+
+import java.util.List;
+
+public class HistoryState {
+
+  private List<HistoryRow> historyRows = List.of();
+  private List<WasteRow> wasteRows = List.of();
+  private String errorMessage = "";
+
+  public List<HistoryRow> getHistoryRows() {
+    return historyRows;
+  }
+
+  public void setHistoryRows(List<HistoryRow> historyRows) {
+    this.historyRows = List.copyOf(historyRows);
+  }
+
+  public List<WasteRow> getWasteRows() {
+    return wasteRows;
+  }
+
+  public void setWasteRows(List<WasteRow> wasteRows) {
+    this.wasteRows = List.copyOf(wasteRows);
+  }
+
+  public String getErrorMessage() {
+    return errorMessage;
+  }
+
+  public void setErrorMessage(String errorMessage) {
+    this.errorMessage = errorMessage;
+  }
+
+  public static final class HistoryRow {
+
+    private final String date;
+    private final String itemName;
+    private final String quantity;
+    private final String eventType;
+
+    public HistoryRow(String date, String itemName,
+                      String quantity, String eventType) {
+      this.date = date;
+      this.itemName = itemName;
+      this.quantity = quantity;
+      this.eventType = eventType;
+    }
+
+    public String getDate() {
+      return date;
+    }
+
+    public String getItemName() {
+      return itemName;
+    }
+
+    public String getQuantity() {
+      return quantity;
+    }
+
+    public String getEventType() {
+      return eventType;
+    }
+  }
+
+  public static final class WasteRow {
+
+    private final String food;
+    private final int timesPurchased;
+    private final int timesUsed;
+    private final int timesDiscarded;
+    private final String wasteRate;
+    private final boolean frequentlyWasted;
+
+    public WasteRow(String food, int timesPurchased,
+                    int timesUsed, int timesDiscarded,
+                    String wasteRate, boolean frequentlyWasted) {
+      this.food = food;
+      this.timesPurchased = timesPurchased;
+      this.timesUsed = timesUsed;
+      this.timesDiscarded = timesDiscarded;
+      this.wasteRate = wasteRate;
+      this.frequentlyWasted = frequentlyWasted;
+    }
+
+    public String getFood() {
+      return food;
+    }
+
+    public int getTimesPurchased() {
+      return timesPurchased;
+    }
+
+    public int getTimesUsed() {
+      return timesUsed;
+    }
+
+    public int getTimesDiscarded() {
+      return timesDiscarded;
+    }
+
+    public String getWasteRate() {
+      return wasteRate;
+    }
+
+    public boolean isFrequentlyWasted() {
+      return frequentlyWasted;
+    }
+  }
+}
