@@ -1,5 +1,19 @@
 package app;
 
+import interface_adapter.view_saved_papers.ViewSavedPapersController;
+import interface_adapter.view_saved_papers.ViewSavedPapersPresenter;
+import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
+import use_case.view_saved_papers.ViewSavedPapersInteractor;
+import view.ViewSavedPapersView;
+import use_case.organize_paper.OrganizePaperInteractor;
+import use_case.organize_paper.OrganizePaperInputBoundary;
+import use_case.organize_paper.OrganizePaperInputData;
+import java.util.function.Consumer;
+import interface_adapter.organize_paper.OrganizePaperController;
+import interface_adapter.organize_paper.OrganizePaperPresenter;
+import interface_adapter.organize_paper.OrganizePaperViewModel;
+import view.OrganizePaperView;
+
 import data_access.InMemoryPaperLibraryDataAccess;
 import interface_adapter.remove_paper.RemovePaperController;
 import interface_adapter.remove_paper.RemovePaperPresenter;
@@ -27,6 +41,11 @@ public class AppBuilder {
     private final JTabbedPane views = new JTabbedPane();
     private final SavePaperViewModel saveViewModel = new SavePaperViewModel();
     private final RemovePaperViewModel removeViewModel = new RemovePaperViewModel();
+    private final OrganizePaperViewModel organizeViewModel = new OrganizePaperViewModel();
+    private OrganizePaperView organizeView;
+    private final ViewSavedPapersViewModel viewSavedPapersViewModel = new ViewSavedPapersViewModel();
+    private ViewSavedPapersView viewSavedPapersView;
+    private GeneWorkspace geneWorkspace;
     private SavePaperView saveView;
     private RemovePaperView removeView;
 
@@ -80,15 +99,93 @@ public class AppBuilder {
 
     /** Adds paper search (arXiv + PubMed) as a tab. */
     public AppBuilder addSearchPaperView() {
-        views.addTab("search paper", SearchPaperApp.createSearchPaperUseCaseView());
+        views.addTab("search paper", SearchPaperApp.createSearchPaperUseCaseView(dataAccess, userId));
         return this;
     }
 
     /** Adds gene management ("Manage genes" + "Gene graph") as a tab. */
     public AppBuilder addGeneManagementView() {
-        final Path dataDirectory = Path.of(System.getProperty("user.home"), ".csc207-gene-demo");
-        views.addTab("genes", GeneWorkspace.forDemo(dataDirectory));
+        views.addTab("genes", geneWorkspace());
         return this;
+    }
+
+    public AppBuilder addOrganizePaperView() {
+        organizeView = new OrganizePaperView(organizeViewModel);
+        views.addTab(OrganizePaperViewModel.VIEW_NAME, organizeView);
+        return this;
+    }
+
+    public AppBuilder addOrganizePaperUseCase() {
+        final OrganizePaperController controller = new OrganizePaperController(new OrganizePaperInputBoundary() {
+            @Override
+            public void load() {
+                withCurrentGenes(OrganizePaperInteractor::load);
+            }
+
+            @Override
+            public void execute(OrganizePaperInputData input) {
+                withCurrentGenes(interactor -> interactor.execute(input));
+            }
+        });
+        organizeView.setOrganizePaperController(controller);
+        views.addChangeListener(event -> {
+            if (views.getSelectedComponent() == organizeView) {
+                controller.load();
+            }
+        });
+        controller.load();
+        return this;
+    }
+
+    // Resolve the active DAO on every action, including after retrying a failed gene-file load.
+    private void withCurrentGenes(Consumer<OrganizePaperInteractor> action) {
+        final OrganizePaperPresenter presenter = new OrganizePaperPresenter(organizeViewModel);
+        try {
+            action.accept(new OrganizePaperInteractor(
+                    dataAccess, geneWorkspace().getGeneDataAccess(), presenter, userId));
+        } catch (IllegalStateException error) {
+            presenter.prepareFailView(error.getMessage());
+        }
+    }
+
+    public AppBuilder addViewSavedPapersView() {
+        viewSavedPapersView = new ViewSavedPapersView(viewSavedPapersViewModel);
+        views.addTab(ViewSavedPapersViewModel.VIEW_NAME, viewSavedPapersView);
+        return this;
+    }
+
+    public AppBuilder addViewSavedPapersUseCase() {
+        final ViewSavedPapersPresenter presenter = new ViewSavedPapersPresenter(viewSavedPapersViewModel);
+        final ViewSavedPapersInteractor interactor = new ViewSavedPapersInteractor(dataAccess, presenter, userId);
+        final ViewSavedPapersController controller = new ViewSavedPapersController(interactor);
+        viewSavedPapersView.setViewSavedPapersController(controller);
+        views.addChangeListener(event -> {
+            if (views.getSelectedComponent() == viewSavedPapersView) {
+                controller.execute();
+            }
+        });
+        controller.execute();
+        return this;
+    }
+
+    public AppBuilder addLibraryRemovalUseCase() {
+        final RemovePaperViewModel model = new RemovePaperViewModel();
+        final RemovePaperController controller = new RemovePaperController(
+                new RemovePaperInteractor(dataAccess, new RemovePaperPresenter(model), userId));
+        viewSavedPapersView.connectRemovePaper(controller, model);
+        return this;
+    }
+
+    private GeneWorkspace geneWorkspace() {
+        if (geneWorkspace == null) {
+            final Path directory = Path.of(System.getProperty("user.home"), ".csc207-gene-demo");
+            geneWorkspace = GeneWorkspace.forDemo(directory, geneId -> {
+                final entity.PaperLibrary library = dataAccess.loadLibrary(userId);
+                return library.getSavedUrls().stream()
+                        .anyMatch(url -> library.getGeneTags(url).contains(geneId));
+            });
+        }
+        return geneWorkspace;
     }
 
     public JFrame build() {

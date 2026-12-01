@@ -8,14 +8,15 @@ public class Main {
         SwingUtilities.invokeLater(() -> {
             final JFrame application = new AppBuilder("demo-user")
                     .addSearchPaperView()
-                    .addSavePaperView()
-                    .addRemovePaperView()
-                    .addSavePaperUseCase()
-                    .addRemovePaperUseCase()
                     .addPdfManagementView()
                     .addGeneManagementView()
+                    .addOrganizePaperView()
+                    .addViewSavedPapersView()
+                    .addOrganizePaperUseCase()
+                    .addViewSavedPapersUseCase()
+                    .addLibraryRemovalUseCase()
                     .build();
-            application.setSize(560, 300);
+            application.setSize(1000, 650);
             application.setLocationRelativeTo(null);
             application.setVisible(true);
         });
