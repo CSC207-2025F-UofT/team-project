@@ -11,14 +11,7 @@ public class Main {
                     .addRemovePaperView()
                     .addSavePaperUseCase()
                     .addRemovePaperUseCase()
-                    .addUploadPdfView()
-                    .addAssociatePdfToPaperView()
-                    .addOpenPdfView()
-                    .addDeletePdfView()
-                    .addUploadPdfUseCase()
-                    .addAssociatePdfToPaperUseCase()
-                    .addOpenPdfUseCase()
-                    .addDeletePdfUseCase()
+                    .addPdfManagementView()
                     .build();
             application.setSize(560, 300);
             application.setLocationRelativeTo(null);
