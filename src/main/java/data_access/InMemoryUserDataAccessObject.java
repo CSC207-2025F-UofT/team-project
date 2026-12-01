@@ -7,7 +7,7 @@ import use_case.signup.SignupUserDataAccessInterface;
 import java.util.HashMap;
 import java.util.Map;
 public class InMemoryUserDataAccessObject
-        implements SignupUserDataAccessInterface, LoginUserDataAccessInterface {
+        implements SignupUserDataAccessInterface, LoginUserDataAccessInterface{
     private final Map<String, User> users = new HashMap<>();
 
     @Override public boolean existsByName(String username) { return users.containsKey(username); }
