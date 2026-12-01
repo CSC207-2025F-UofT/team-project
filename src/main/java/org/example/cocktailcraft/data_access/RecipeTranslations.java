@@ -40,10 +40,16 @@ public final class RecipeTranslations {
         }
         List<RecipeIngredient> ingredients = cocktail.getIngredients().stream()
                 .map(item -> new RecipeIngredient(lookup("ingredients", item.getName()), item.getAmount(),
-                        lookup("units", item.getUnit())))
+                        translateUnit(item)))
                 .collect(Collectors.toList());
         return new Cocktail(cocktail.getId(), lookup("names", cocktail.getName()), ingredients,
                 cocktail.getTags(), lookup("instructions", cocktail.getInstructions()), cocktail.getAbv());
+    }
+
+    private String translateUnit(RecipeIngredient ingredient) {
+        Map<String, String> units = entries.getOrDefault("units", Map.of());
+        String unit = ingredient.getUnit();
+        return units.getOrDefault(ingredient.getName() + ":" + unit, units.getOrDefault(unit, unit));
     }
 
     private String lookup(String field, String original) {

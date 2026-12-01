@@ -118,6 +118,39 @@ class CustomizeInstructionsViewTest {
     }
 
     @Test
+    void rejectsMillilitersForAddedDrySugarAndSavesAfterCorrection() throws Exception {
+        Cocktail original = new CocktailJsonReader().read("/cocktails/daiquiri.json");
+        Path file = directory.resolve("sugar-units.json");
+        SwingUtilities.invokeAndWait(() -> {
+            CustomizeViewModel model = new CustomizeViewModel();
+            CustomizeState state = model.getState();
+            state.setOriginalCocktailId(original.getId());
+            state.setName(original.getName());
+            state.setIngredients(original.getIngredients());
+            CustomizeView view = makeView(model, new FileCustomRecipeDataAccessObject(file));
+            JTable table = find(view, JTable.class, null);
+            int sugarRow = table.getRowCount();
+            find(view, JButton.class, "Add Ingredient").doClick(0);
+            table.setValueAt(" Sugar ", sugarRow, 0);
+            table.setValueAt("20", sugarRow, 1);
+            table.setValueAt("mL", sugarRow, 2);
+
+            JButton save = find(view, JButton.class, "Save");
+            save.doClick(0);
+            assertEquals("Use grams (g) or a spoon measure for dry sugar.", state.getErrorMessage());
+            assertFalse(state.isSaved());
+            assertFalse(java.nio.file.Files.exists(file));
+            assertEquals("20", table.getValueAt(sugarRow, 1));
+
+            table.setValueAt("g", sugarRow, 2);
+            save.doClick(0);
+            assertTrue(state.isSaved());
+            assertTrue(java.nio.file.Files.exists(file));
+            assertEquals("g", state.getIngredients().get(sugarRow).getUnit());
+        });
+    }
+
+    @Test
     void fileAccessFailureKeepsEditedInstructions() throws Exception {
         Cocktail original = new CocktailJsonReader().read("/cocktails/daiquiri.json");
         Path invalidFile = directory.resolve("a-directory-not-a-json-file");

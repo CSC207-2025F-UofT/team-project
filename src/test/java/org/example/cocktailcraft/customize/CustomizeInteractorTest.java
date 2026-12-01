@@ -12,6 +12,10 @@ import org.example.cocktailcraft.use_case.customize.CustomizeInputData;
 import org.example.cocktailcraft.use_case.customize.CustomizeInteractor;
 import org.example.cocktailcraft.use_case.customize.CustomizeOutputBoundary;
 import org.example.cocktailcraft.use_case.customize.CustomizeOutputData;
+import org.example.cocktailcraft.view.language.I18n;
+import org.example.cocktailcraft.view.language.Language;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -74,6 +78,55 @@ public class CustomizeInteractorTest {
         assertEquals("Quantities must be greater than 0.", presenter.errorMessage);
         assertNull(dataAccess.savedRecipe);
         assertNull(presenter.outputData);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "Sea Salt, cl, ENGLISH, message.dry.ingredient.unit",
+        "胡椒粉, 毫升, CHINESE, message.dry.ingredient.unit",
+        "Cassonade, ㎖, FRENCH, message.sugar.unit",
+        "Mint, fl. oz., ENGLISH, message.solid.ingredient.unit",
+        "柠檬, 升, CHINESE, message.solid.ingredient.unit",
+        "Concombre, centilitres, FRENCH, message.solid.ingredient.unit",
+        "Gin, slice, ENGLISH, message.liquid.ingredient.unit",
+        "青柠汁, 片, CHINESE, message.liquid.ingredient.unit",
+        "Jus d’orange, tranches, FRENCH, message.liquid.ingredient.unit"
+    })
+    void rejectsMismatchedIngredientUnits(String name, String unit, Language language, String messageKey) {
+        TestDataAccess dataAccess = new TestDataAccess();
+        TestPresenter presenter = new TestPresenter();
+        CustomizeInteractor interactor = new CustomizeInteractor(dataAccess, presenter);
+
+        interactor.execute(new CustomizeInputData(null, "user-001", "mojito", "Custom recipe",
+                List.of(new RecipeIngredient(name, "2", unit))));
+
+        String expected = new I18n(Language.ENGLISH).text(messageKey);
+        assertEquals(expected, presenter.errorMessage);
+        assertEquals(new I18n(language).text(messageKey), new I18n(language).message(presenter.errorMessage));
+        assertNull(dataAccess.savedRecipe);
+    }
+
+    @Test
+    void allowsAppropriateMeasuresAndFreeFormIngredients() {
+        TestDataAccess dataAccess = new TestDataAccess();
+        TestPresenter presenter = new TestPresenter();
+        CustomizeInteractor interactor = new CustomizeInteractor(dataAccess, presenter);
+        List<RecipeIngredient> ingredients = List.of(
+                new RecipeIngredient("Sugar", "20", "g"),
+                new RecipeIngredient("Salt", "1", "pinch"),
+                new RecipeIngredient("薄荷", "3", "片叶"),
+                new RecipeIngredient("Citron", "1", "quartier"),
+                new RecipeIngredient("Jus de citron", "15", "ml"),
+                new RecipeIngredient("糖浆", "12", "毫升"),
+                new RecipeIngredient("Honey", "5", "g"),
+                new RecipeIngredient("House blend", "1", "splash")
+        );
+
+        interactor.execute(new CustomizeInputData(null, "user-001", "mojito", "Custom recipe", ingredients));
+
+        assertNull(presenter.errorMessage);
+        assertNotNull(dataAccess.savedRecipe);
+        assertEquals(ingredients, dataAccess.savedRecipe.getIngredients());
     }
 
     @Test

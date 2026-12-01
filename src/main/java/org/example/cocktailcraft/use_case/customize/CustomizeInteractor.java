@@ -109,6 +109,11 @@ public class CustomizeInteractor implements CustomizeInputBoundary {
             } catch (NumberFormatException exception) {
                 return "Quantities must be valid numbers.";
             }
+
+            String unitError = IngredientUnitRules.validate(ingredient);
+            if (unitError != null) {
+                return unitError;
+            }
         }
 
         return null;
