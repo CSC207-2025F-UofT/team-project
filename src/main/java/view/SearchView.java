@@ -17,17 +17,18 @@ public class SearchView extends JPanel implements ActionListener, SearchViewMode
     private final JPanel resultsPanel = new JPanel();
 
     private final SearchViewModel searchViewModel;
+    private final SearchController searchController;
 
     private final JTextField searchInputField = new JTextField(25);
     private final JLabel searchErrorField = new JLabel();
     private final JButton searchButton = new JButton("Search");
 
-    private SearchController searchController = null;
-
-    public SearchView(SearchViewModel searchViewModel) {
+    public SearchView(SearchViewModel searchViewModel,
+                      SearchController searchController) {
 
         this.searchViewModel = searchViewModel;
         this.searchViewModel.addListener(this);
+        this.searchController = searchController;
 
         JPanel searchPanel = new JPanel();
         searchPanel.add(searchInputField);
@@ -45,6 +46,7 @@ public class SearchView extends JPanel implements ActionListener, SearchViewMode
 
         this.add(searchPanel, BorderLayout.NORTH);
         this.add(new JScrollPane(resultsPanel), BorderLayout.CENTER);
+        this.add(searchErrorField, BorderLayout.SOUTH);
     }
 
     /**
@@ -60,10 +62,6 @@ public class SearchView extends JPanel implements ActionListener, SearchViewMode
         SearchState state = searchViewModel.getState();
         showResults(state);
         searchErrorField.setText(state.getResultError());
-    }
-
-    public void setSearchController(SearchController searchController) {
-        this.searchController = searchController;
     }
 
     private void showResults(SearchState state) {

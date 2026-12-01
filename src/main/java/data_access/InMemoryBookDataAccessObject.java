@@ -31,7 +31,16 @@ public class InMemoryBookDataAccessObject implements BookSearchDataAccessInterfa
      * Save a book from the Search Interactor.
      * @param results the books to store
      */
+    @Override
     public void saveSearchResults(List<Book> results) {
+        /**
+         * Replaces the cached books with the results of the latest successful search.
+         * An empty result list clears the cache. After replacement, {@code getBook}
+         * returns {@code null} for any book ID absent from the new results, even if
+         * the user still has that book's details open.
+         *
+         * @param results the books returned by the latest successful search
+         */
         books.clear();
         for (Book book : results) {
             save(book);

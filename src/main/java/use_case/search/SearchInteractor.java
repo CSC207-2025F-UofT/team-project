@@ -1,7 +1,7 @@
 package use_case.search;
 
-import data_access.InMemoryBookDataAccessObject;
 import entity.Book;
+import use_case.addBook.BookSearchDataAccessInterface;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -14,11 +14,11 @@ import java.util.Map;
 public class SearchInteractor implements SearchInputBoundary {
     private final SearchDataAccessInterface searchDataAccessObject;
     private final SearchOutputBoundary presenter;
-    private final InMemoryBookDataAccessObject searchResultsDataAccessObject;
+    private final BookSearchDataAccessInterface searchResultsDataAccessObject;
 
     public SearchInteractor(SearchDataAccessInterface searchDataAccessInterface,
                             SearchOutputBoundary presenter,
-                            InMemoryBookDataAccessObject searchResultsDataAccessObject) {
+                            BookSearchDataAccessInterface searchResultsDataAccessObject) {
         this.searchDataAccessObject = searchDataAccessInterface;
         this.presenter = presenter;
         this.searchResultsDataAccessObject = searchResultsDataAccessObject;
@@ -28,11 +28,11 @@ public class SearchInteractor implements SearchInputBoundary {
     @Override
     public void execute(SearchInputData inputData) {
         List<Book> results = searchDataAccessObject.search(inputData.getQuery());
-        searchResultsDataAccessObject.saveSearchResults(results);
         if (results == null) {
             presenter.prepareFailView("Couldn't load search results. Please try again.");
             return;
         }
+        searchResultsDataAccessObject.saveSearchResults(results);
         List<Map<String, Object>> resultInfo = new ArrayList<>();
         for (Book book : results) {
             Map<String, Object> info = new HashMap<>();
@@ -42,7 +42,6 @@ public class SearchInteractor implements SearchInputBoundary {
             info.put("isbn", book.getIsbn());
             info.put("publicationYear", book.getPublicationYear());
             info.put("coverID", book.getCoverID());
-
             resultInfo.add(info);
         }
         SearchOutputData outputData = new SearchOutputData(resultInfo);
