@@ -270,8 +270,13 @@ public class EquityView extends JPanel {
         return (int) Math.round(chance * BAR_SCALE);
     }
 
-    /** Shows an empty slot as a dash and the red suits in red. */
+    /**
+     * Shows an empty slot as a dash and the red suits in red, both in the open
+     * list and in the closed box. A highlighted card keeps the highlight colour.
+     */
     private static final class CardRenderer extends DefaultListCellRenderer {
+        private boolean redSuit;
+
         @Override
         public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                                                       boolean isSelected, boolean cellHasFocus) {
@@ -279,11 +284,16 @@ public class EquityView extends JPanel {
             if (value != null && !value.toString().isEmpty()) {
                 text = value.toString();
             }
+            this.redSuit = !isSelected && (text.endsWith("♥") || text.endsWith("♦"));
             super.getListCellRendererComponent(list, text, index, isSelected, cellHasFocus);
-            if (!isSelected && (text.endsWith("♥") || text.endsWith("♦"))) {
-                setForeground(RED_SUIT);
-            }
             return this;
+        }
+
+        // The closed box sets its own text colour after asking for this
+        // component, so a red card would turn black without this.
+        @Override
+        public void setForeground(Color color) {
+            super.setForeground(this.redSuit ? RED_SUIT : color);
         }
     }
 }
