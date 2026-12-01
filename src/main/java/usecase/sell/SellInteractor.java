@@ -1,0 +1,264 @@
+package usecase.sell;
+
+import entity.Account;
+import entity.IdGenerator;
+import entity.JournalEntry;
+import entity.JournalEntryFactory;
+import entity.LedgerAccount;
+import entity.LedgerBalance;
+import entity.Money;
+import entity.Order;
+import entity.OrderException;
+import entity.OrderSide;
+import entity.OrderType;
+import entity.Position;
+import entity.Quote;
+import entity.Trade;
+import entity.TradeException;
+import entity.User;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+import usecase.buy.DuplicateOrderException;
+import usecase.shared.SessionHolder;
+import usecase.shared.StockDataGateway;
+import usecase.shared.StockDataUnavailableException;
+
+/**
+ * Sells shares at the current market price for the logged-in user. It mirrors the buy use
+ * case, and the steps run in this order, the first one that stops the sell being reported:
+ *
+ * <ol>
+ *   <li>the order id is present, and wasn't used before (a repeat is reported as already
+ *       processed, so a double click never sells twice);
+ *   <li>a user is logged in and has an account;
+ *   <li>the ticker isn't blank and the share amount is greater than zero;
+ *   <li>a price is available for the stock;
+ *   <li>the account holds at least that many shares. If not, the order is saved as rejected,
+ *       so its id can't be used again.
+ * </ol>
+ *
+ * <p>If every step passes, the cost of the shares sold is worked out at the position's
+ * average cost, and the order, the trade, the smaller position and the sell's ledger entry
+ * are saved together in one {@code executeTrade} call. The presenter is told what was sold,
+ * the realized gain or loss, and the cash afterwards.
+ */
+public class SellInteractor implements SellInputBoundary {
+
+  /** Shown when the ticket sent no order id. */
+  public static final String MISSING_ORDER_ID =
+      "Something went wrong with this order. Close the ticket and try again";
+
+  /** Shown when nobody is logged in. */
+  public static final String NOT_LOGGED_IN = "Please log in to sell shares";
+
+  /** Shown when the logged-in user has no trading account. */
+  public static final String NO_ACCOUNT = "Your trading account couldn't be found";
+
+  /** Shown when no stock was chosen. */
+  public static final String MISSING_TICKER = "Choose a stock to sell";
+
+  /** Shown when the share amount is zero or less. */
+  public static final String INVALID_AMOUNT = "Enter a number of shares greater than zero";
+
+  /** Shown when the stock's price can't be fetched. */
+  public static final String PRICE_UNAVAILABLE =
+      "The price isn't available right now. Try again in a moment";
+
+  /** Shown when another sale of the same stock was saved while this one was running. */
+  public static final String SHARES_CHANGED =
+      "Your shares changed while this order was sent. Check your holdings and try again";
+
+  /** The fee for each trade. Zero until commissions are added in #28, the same as buying. */
+  private static final Money COMMISSION = Money.ZERO;
+
+  /** Checks order ids, finds the account, its positions and its cash, and saves the sell. */
+  private final SellDataAccessInterface dataAccess;
+
+  /** Receives the outcome: what was sold, why it failed, or that it was a repeat. */
+  private final SellOutputBoundary presenter;
+
+  /** Gives the stock's current price. */
+  private final StockDataGateway stockData;
+
+  /** Says who is logged in. */
+  private final SessionHolder sessionHolder;
+
+  /** Gives ids to the new trade and journal entry. */
+  private final IdGenerator idGenerator;
+
+  /** Gives the time of the trade, so tests can fix it. */
+  private final Clock clock;
+
+  /**
+   * Creates the interactor.
+   *
+   * @param dataAccess where order ids are checked and the sell is saved
+   * @param presenter receives the outcome
+   * @param stockData gives the stock's current price
+   * @param sessionHolder says who is logged in
+   * @param idGenerator gives ids to the new trade and journal entry
+   * @param clock gives the time of the trade
+   * @throws NullPointerException if any argument is null
+   */
+  public SellInteractor(
+      SellDataAccessInterface dataAccess,
+      SellOutputBoundary presenter,
+      StockDataGateway stockData,
+      SessionHolder sessionHolder,
+      IdGenerator idGenerator,
+      Clock clock) {
+    this.dataAccess = Objects.requireNonNull(dataAccess, "dataAccess");
+    this.presenter = Objects.requireNonNull(presenter, "presenter");
+    this.stockData = Objects.requireNonNull(stockData, "stockData");
+    this.sessionHolder = Objects.requireNonNull(sessionHolder, "sessionHolder");
+    this.idGenerator = Objects.requireNonNull(idGenerator, "idGenerator");
+    this.clock = Objects.requireNonNull(clock, "clock");
+  }
+
+  /**
+   * Builds the message for a sell of more shares than the account holds.
+   *
+   * @param held how many shares the account holds
+   * @param ticker the stock, in upper case
+   * @return the message to show
+   */
+  public static String notEnoughShares(long held, String ticker) {
+    if (held == 0) {
+      return "You don't own any shares of " + ticker;
+    }
+    return "You only own " + held + (held == 1 ? " share of " : " shares of ") + ticker;
+  }
+
+  /**
+   * Runs the checks in order and either saves the sell and reports success, reports that the
+   * order id was already used, or reports the first check that failed. Exactly one
+   * {@link SellOutputBoundary} method is called.
+   *
+   * @param inputData what the user entered on the trade ticket
+   */
+  @Override
+  public void execute(SellInputData inputData) {
+    // 1. Duplicate check first: a repeated id gets the same answer, without re-running.
+    String orderId = inputData.orderId();
+    if (orderId == null || orderId.isBlank()) {
+      presenter.prepareFailView(MISSING_ORDER_ID);
+      return;
+    }
+    if (dataAccess.existsByOrderId(orderId)) {
+      presenter.prepareAlreadyProcessedView();
+      return;
+    }
+
+    // 2. Who is selling.
+    Optional<User> user = sessionHolder.currentUser();
+    if (user.isEmpty()) {
+      presenter.prepareFailView(NOT_LOGGED_IN);
+      return;
+    }
+    Optional<Account> found = dataAccess.findAccountByUserId(user.get().id());
+    if (found.isEmpty()) {
+      presenter.prepareFailView(NO_ACCOUNT);
+      return;
+    }
+    Account account = found.get();
+    String accountId = account.getId();
+
+    // 3. The authoritative input checks; the ticket's own checks are only for quick feedback.
+    String ticker = normalise(inputData.ticker());
+    if (ticker.isEmpty()) {
+      presenter.prepareFailView(MISSING_TICKER);
+      return;
+    }
+    Order order = new Order(orderId, accountId, ticker);
+    order.setSide(OrderSide.SELL);
+    order.setOrderType(OrderType.MARKET);
+    try {
+      order.setAmount(inputData.amount());
+    } catch (OrderException e) {
+      presenter.prepareFailView(INVALID_AMOUNT);
+      return;
+    }
+
+    // 4. The current price.
+    Quote quote;
+    try {
+      quote = stockData.getQuote(ticker);
+    } catch (StockDataUnavailableException e) {
+      presenter.prepareFailView(PRICE_UNAVAILABLE);
+      return;
+    }
+
+    // 5. The shares check. Selling more than is held is rejected and saved as rejected.
+    long amount = inputData.amount();
+    Position position = account.getPosition(ticker);
+    long held = position == null ? 0 : position.getQuantity();
+    if (held < amount) {
+      reject(order, notEnoughShares(held, ticker));
+      return;
+    }
+
+    // 6. Work out the sale on a copy, so the stored position only changes when it is saved.
+    Position after = new Position(ticker, held, position.getTotalCost());
+    Money costRemoved = after.removeShares(amount);
+    Instant now = clock.instant();
+    Trade trade = new Trade(ticker, amount, quote.price(), now, accountId, idGenerator.nextId());
+    JournalEntry entry =
+        JournalEntryFactory.forSell(idGenerator.nextId(), now, trade, costRemoved, COMMISSION);
+    final Money cashBefore = LedgerBalance.balanceOf(
+        LedgerAccount.CASH, dataAccess.findJournalEntries(accountId));
+
+    // 7. Fill the order and save everything together.
+    order.acceptOrder();
+    order.fillOrder();
+    try {
+      dataAccess.executeTrade(order, trade, entry);
+    } catch (DuplicateOrderException e) {
+      // Another click with the same id was saved between step 1 and here.
+      presenter.prepareAlreadyProcessedView();
+      return;
+    } catch (TradeException e) {
+      // Another sell of the same stock was saved between step 5 and here; nothing was saved.
+      presenter.prepareFailView(SHARES_CHANGED);
+      return;
+    }
+
+    Money proceeds = trade.total();
+    presenter.prepareSuccessView(new SellOutputData(
+        ticker, amount, trade.pricePerShare(), proceeds, COMMISSION, costRemoved,
+        proceeds.subtract(costRemoved), cashBefore.add(proceeds).subtract(COMMISSION),
+        after.getQuantity()));
+  }
+
+  /**
+   * Saves the order as rejected, so the order history shows it and its id is used up, then
+   * reports why.
+   */
+  private void reject(Order order, String reason) {
+    order.rejectOrder();
+    try {
+      dataAccess.saveRejectedOrder(order);
+    } catch (DuplicateOrderException e) {
+      presenter.prepareAlreadyProcessedView();
+      return;
+    }
+    presenter.prepareFailView(reason);
+  }
+
+  /**
+   * Returns the ticker without surrounding spaces and in upper case, the way stocks are
+   * stored.
+   *
+   * @param ticker the ticker as entered, possibly null
+   * @return the cleaned-up ticker, or an empty string if none was entered
+   */
+  private static String normalise(String ticker) {
+    if (ticker == null) {
+      return "";
+    }
+    // Locale.ROOT gives the same result on every computer.
+    return ticker.strip().toUpperCase(Locale.ROOT);
+  }
+}

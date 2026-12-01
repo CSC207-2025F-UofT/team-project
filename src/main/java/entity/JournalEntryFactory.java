@@ -8,10 +8,8 @@ import java.util.Objects;
 /**
  * Standard recipes for journal entries, so nobody writes debits and credits by hand.
  *
- * <p>SCRUM-25 owns this class and adds {@code forSell}. Until then it has the two recipes
- * other tickets needed first: the opening deposit (written for SCRUM-26 sign-up) and the buy
- * (written for SCRUM-33). SCRUM-25 may change either one as long as the use case that calls
- * it is updated with it.
+ * <p>It has one recipe per event: the opening deposit (SCRUM-26 sign-up), the buy (SCRUM-33)
+ * and the sell (SCRUM-34). Each one follows the table in {@code docs/ledger.md}.
  */
 public final class JournalEntryFactory {
 
@@ -67,6 +65,73 @@ public final class JournalEntryFactory {
     }
     lines.add(new LedgerLine(LedgerAccount.CASH, EntrySide.CREDIT, sharesCost.add(commission)));
     String description = "Buy " + trade.quantity() + " " + trade.ticker();
+    return new JournalEntry(entryId, trade.buyerId(), description, postedAt, lines);
+  }
+
+  /**
+   * Creates the entry for a filled sell, following {@code docs/ledger.md}:
+   *
+   * <ul>
+   *   <li>debit Cash for the proceeds minus the fee;
+   *   <li>debit Commission expense for the fee;
+   *   <li>credit Investments at cost for the cost of the shares sold;
+   *   <li>credit Realized gains for a gain (proceeds above the cost), or debit it for a loss.
+   * </ul>
+   *
+   * <p>The fee is recorded on its own and is not taken off the gain. A line that would be zero
+   * is left out, because a ledger line can't be zero: no Commission line without a fee, and no
+   * Realized gains line when the shares sold for exactly what they cost. In the unusual case
+   * where the fee is larger than the proceeds, Cash is credited the difference instead. The
+   * entry is always balanced.
+   *
+   * @param entryId unique id of the new entry
+   * @param postedAt when the sell happened
+   * @param trade the trade that filled the sell order; its {@code buyerId} is the account that
+   *     sold, and its total is the proceeds
+   * @param costRemoved the cost of the shares sold, from {@link Position#removeShares}; zero
+   *     or more
+   * @param commission the fee charged for the trade; zero or more
+   * @return a balanced entry with two to four lines
+   * @throws NullPointerException if any argument is null
+   * @throws IllegalArgumentException if {@code costRemoved} or {@code commission} is negative
+   */
+  public static JournalEntry forSell(
+      String entryId, Instant postedAt, Trade trade, Money costRemoved, Money commission) {
+    Objects.requireNonNull(trade, "trade");
+    Objects.requireNonNull(costRemoved, "costRemoved");
+    Objects.requireNonNull(commission, "commission");
+    if (costRemoved.isNegative()) {
+      throw new IllegalArgumentException("Cost removed can't be negative: " + costRemoved);
+    }
+    if (commission.isNegative()) {
+      throw new IllegalArgumentException("Commission can't be negative: " + commission);
+    }
+    Money proceeds = trade.total();
+    Money cashIn = proceeds.subtract(commission);
+    Money gain = proceeds.subtract(costRemoved);
+
+    List<LedgerLine> lines = new ArrayList<>();
+    if (cashIn.isPositive()) {
+      lines.add(new LedgerLine(LedgerAccount.CASH, EntrySide.DEBIT, cashIn));
+    }
+    if (commission.isPositive()) {
+      lines.add(new LedgerLine(LedgerAccount.COMMISSION_EXPENSE, EntrySide.DEBIT, commission));
+    }
+    if (gain.isNegative()) {
+      lines.add(new LedgerLine(
+          LedgerAccount.REALIZED_GAINS, EntrySide.DEBIT, costRemoved.subtract(proceeds)));
+    }
+    if (costRemoved.isPositive()) {
+      lines.add(new LedgerLine(LedgerAccount.INVESTMENTS_AT_COST, EntrySide.CREDIT, costRemoved));
+    }
+    if (gain.isPositive()) {
+      lines.add(new LedgerLine(LedgerAccount.REALIZED_GAINS, EntrySide.CREDIT, gain));
+    }
+    if (cashIn.isNegative()) {
+      lines.add(new LedgerLine(
+          LedgerAccount.CASH, EntrySide.CREDIT, commission.subtract(proceeds)));
+    }
+    String description = "Sell " + trade.quantity() + " " + trade.ticker();
     return new JournalEntry(entryId, trade.buyerId(), description, postedAt, lines);
   }
 }

@@ -21,6 +21,9 @@ import interfaceadapter.login.LoginViewModel;
 import interfaceadapter.logout.LogoutController;
 import interfaceadapter.logout.LogoutPresenter;
 import interfaceadapter.navigation.NavigationController;
+import interfaceadapter.sell.SellController;
+import interfaceadapter.sell.SellPresenter;
+import interfaceadapter.sell.SellViewModel;
 import interfaceadapter.signup.SignupController;
 import interfaceadapter.signup.SignupPresenter;
 import interfaceadapter.signup.SignupViewModel;
@@ -43,6 +46,8 @@ import usecase.login.AfterLoginStep;
 import usecase.login.LoginInteractor;
 import usecase.login.LoginUserDataAccessInterface;
 import usecase.logout.LogoutInteractor;
+import usecase.sell.SellDataAccessInterface;
+import usecase.sell.SellInteractor;
 import usecase.shared.PasswordHasher;
 import usecase.shared.StockDataGateway;
 import usecase.signup.SignupInteractor;
@@ -98,6 +103,7 @@ public class AppBuilder {
   private final SignupUserDataAccessInterface signupDataAccess;
   private final LoginUserDataAccessInterface loginDataAccess;
   private final BuyDataAccessInterface buyDataAccess;
+  private final SellDataAccessInterface sellDataAccess;
   private final TradeHistoryDataAccessInterface tradeHistoryDataAccess;
 
   /** Closes the data stores. */
@@ -120,6 +126,10 @@ public class AppBuilder {
   // ---- Buy (US-05) ----
 
   private final BuyViewModel buyViewModel = new BuyViewModel();
+
+  // ---- Sell (US-06) ----
+
+  private final SellViewModel sellViewModel = new SellViewModel();
 
   /** The only stock data source so far; the real API gateway replaces it in its own ticket. */
   private final StockDataGateway stockData = new FakeStockDataGateway();
@@ -159,6 +169,7 @@ public class AppBuilder {
       signupDataAccess = users;
       loginDataAccess = users;
       buyDataAccess = trading;
+      sellDataAccess = trading;
       tradeHistoryDataAccess = trading;
       closeData = database::close;
     } else {
@@ -166,6 +177,7 @@ public class AppBuilder {
       signupDataAccess = memory;
       loginDataAccess = memory;
       buyDataAccess = memory;
+      sellDataAccess = memory;
       tradeHistoryDataAccess = memory;
       closeData = () -> { };
     }
@@ -227,7 +239,7 @@ public class AppBuilder {
     // Add each new view model that holds user data to this list.
     List<ClearedOnLogout> screensToClear =
         List.of(
-            loggedInViewModel, loginViewModel, signupViewModel, buyViewModel,
+            loggedInViewModel, loginViewModel, signupViewModel, buyViewModel, sellViewModel,
             tradeHistoryViewModel);
     LogoutPresenter presenter = new LogoutPresenter(screensToClear, viewManagerModel);
     logoutController = new LogoutController(new LogoutInteractor(sessionHolder, presenter));
@@ -292,12 +304,12 @@ public class AppBuilder {
   // ---- 05 Trade ticket (US-05, US-06, US-10) ----
 
   /**
-   * Adds the trade ticket. It buys at the market price (US-05); selling (US-06) and limit
-   * orders (US-10) are added to it by their own tickets. Each time the ticket is opened it
+   * Adds the trade ticket. It buys (US-05) and sells (US-06) at the market price; limit
+   * orders (US-10) are added to it by their own ticket. Each time the ticket is opened it
    * gets a new order id.
    */
   public AppBuilder addTradeTicketView() {
-    tradeTicketView = new TradeTicketView(buyViewModel, navigation);
+    tradeTicketView = new TradeTicketView(buyViewModel, sellViewModel, navigation);
     viewManagerModel.addPropertyChangeListener(event -> {
       if (ViewNames.TRADE_TICKET.equals(viewManagerModel.getState())) {
         tradeTicketView.open();
@@ -322,6 +334,25 @@ public class AppBuilder {
         buyDataAccess, presenter, stockData, sessionHolder, new UuidIdGenerator(),
         Clock.systemUTC());
     tradeTicketView.setBuyController(new BuyController(interactor));
+    return this;
+  }
+
+  /**
+   * Connects the trade ticket's "Sell" button to the sell use case. Call after
+   * {@link #addTradeTicketView()}.
+   *
+   * @return this builder
+   * @throws IllegalStateException if the trade ticket hasn't been added
+   */
+  public AppBuilder addSellUseCase() {
+    if (tradeTicketView == null) {
+      throw new IllegalStateException("Call addTradeTicketView() before addSellUseCase()");
+    }
+    SellPresenter presenter = new SellPresenter(sellViewModel);
+    SellInteractor interactor = new SellInteractor(
+        sellDataAccess, presenter, stockData, sessionHolder, new UuidIdGenerator(),
+        Clock.systemUTC());
+    tradeTicketView.setSellController(new SellController(interactor));
     return this;
   }
 

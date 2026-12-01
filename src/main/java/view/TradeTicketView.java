@@ -6,23 +6,30 @@ import interfaceadapter.buy.BuyController;
 import interfaceadapter.buy.BuyState;
 import interfaceadapter.buy.BuyViewModel;
 import interfaceadapter.navigation.NavigationController;
+import interfaceadapter.sell.SellConfirmation;
+import interfaceadapter.sell.SellController;
+import interfaceadapter.sell.SellState;
+import interfaceadapter.sell.SellViewModel;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Insets;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
+import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+import javax.swing.JToggleButton;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
@@ -31,18 +38,24 @@ import javax.swing.event.DocumentListener;
 import view.ui.Formatters;
 
 /**
- * The trade ticket for buying shares at the market price (wireframe 05, US-05). It shows a
- * form until a buy is filled, then a success screen in its place.
+ * The trade ticket for buying (US-05) or selling (US-06) shares at the market price
+ * (wireframe 05). A Buy/Sell toggle at the top picks the side. It shows a form until an order
+ * is filled, then a success screen in its place; a sale's success screen shows the realized
+ * gain or loss.
  *
- * <p>The ticket gives each order a random id when it opens and whenever the ticker or the
- * number of shares changes. Every click on "Buy" sends that same id until then, so a double
- * click can't buy twice: the use case sees the id again and buys nothing. The button is also
- * disabled while a buy is running, but that's only a convenience; the id is the guarantee.
+ * <p>The ticket gives each order a random id when it opens and whenever the side, the ticker
+ * or the number of shares changes. Every click sends that same id until then, so a double
+ * click can't trade twice: the use case sees the id again and does nothing. The button is
+ * also disabled while an order is running, but that's only a convenience; the id is the
+ * guarantee.
  */
 public class TradeTicketView extends JPanel {
 
   /** Shown by the ticket's own quick check when no stock was entered. */
   static final String MISSING_TICKER = "Choose a stock to buy";
+
+  /** Shown by the ticket's own quick check when no stock was entered to sell. */
+  static final String MISSING_TICKER_TO_SELL = "Choose a stock to sell";
 
   /** Shown by the ticket's own quick check when the shares aren't a whole number above 0. */
   static final String INVALID_SHARES = "Enter a whole number of shares greater than zero";
@@ -53,10 +66,18 @@ public class TradeTicketView extends JPanel {
 
   private static final String FORM_CARD = "form";
   private static final String SUCCESS_CARD = "success";
+  private static final String SELL_SUCCESS_CARD = "sellSuccess";
+  private static final String BUY_BUTTON_CARD = "buyButton";
+  private static final String SELL_BUTTON_CARD = "sellButton";
 
   final JTextField tickerField = Theme.textField();
   final JTextField sharesField = Theme.textField();
+  final JToggleButton buyToggle = sideToggle("Buy");
+  final JToggleButton sellToggle = sideToggle("Sell");
+  final JLabel titleLabel = Theme.h1("Buy shares");
+  final JLabel footnoteLabel = Theme.footnote("Buy is disabled while an order is sent");
   final JButton buyButton = Theme.primaryButton("Buy");
+  final JButton sellButton = Theme.primaryButton("Sell");
   final JLabel errorLabel = Theme.label(" ", 13, false, Theme.DOWN);
 
   final JLabel boughtLabel = Theme.body(" ");
@@ -66,31 +87,67 @@ public class TradeTicketView extends JPanel {
   final JLabel cashAfterValue = Theme.body(" ");
   final JButton doneButton = Theme.primaryButton("Done");
 
-  /** The latest background buy, so tests can wait for it. */
+  final JLabel soldLabel = Theme.body(" ");
+  final JLabel sellPriceValue = Theme.body(" ");
+  final JLabel proceedsValue = Theme.body(" ");
+  final JLabel sellCommissionValue = Theme.body(" ");
+  final JLabel gainTitle = Theme.bodyBold("Realized gain");
+  final JLabel gainValue = Theme.bodyBold(" ");
+  final JLabel sellCashAfterValue = Theme.body(" ");
+  final JLabel sharesLeftValue = Theme.body(" ");
+  final JButton sellDoneButton = Theme.primaryButton("Done");
+
+  /** The latest background buy or sell, so tests can wait for it. */
   SwingWorker<Void, Void> lastAttempt;
 
   private final CardLayout cards = new CardLayout();
   private final JPanel body = new JPanel(cards);
+  private final CardLayout actionCards = new CardLayout();
+  private final JPanel actionButton = new JPanel(actionCards);
 
-  /** The trade ticket's state, set by the buy presenter. */
+  /** The trade ticket's buy state, set by the buy presenter. */
   private final BuyViewModel buyViewModel;
+
+  /** The trade ticket's sell state, set by the sell presenter. */
+  private final SellViewModel sellViewModel;
 
   /** Where "Buy" clicks are sent; set by the app after the use case is built. */
   private BuyController buyController;
+
+  /** Where "Sell" clicks are sent; set by the app after the use case is built. */
+  private SellController sellController;
+
+  /** Whether the ticket is on the Sell side of the toggle. */
+  private boolean selling;
 
   /** The current order's id, sent with every click until the order changes. */
   private String orderId = newOrderId();
 
   /**
-   * Builds the ticket and starts listening to its view model.
+   * Builds a ticket that can only show buys, with a sell view model nobody else uses. Kept so
+   * code written before selling existed still works.
    *
-   * @param buyViewModel the trade ticket's view model
+   * @param buyViewModel the trade ticket's buy view model
    * @param navigation used by "Done" to go back to the stock
    * @throws NullPointerException if either argument is null
    */
   public TradeTicketView(BuyViewModel buyViewModel, NavigationController navigation) {
+    this(buyViewModel, new SellViewModel(), navigation);
+  }
+
+  /**
+   * Builds the ticket and starts listening to its view models.
+   *
+   * @param buyViewModel the trade ticket's buy view model
+   * @param sellViewModel the trade ticket's sell view model
+   * @param navigation used by "Done" to go back to the stock
+   * @throws NullPointerException if any argument is null
+   */
+  public TradeTicketView(BuyViewModel buyViewModel, SellViewModel sellViewModel,
+      NavigationController navigation) {
     super(new BorderLayout());
     this.buyViewModel = Objects.requireNonNull(buyViewModel, "buyViewModel");
+    this.sellViewModel = Objects.requireNonNull(sellViewModel, "sellViewModel");
     Objects.requireNonNull(navigation, "navigation");
     setBackground(Theme.BACKGROUND);
     setBorder(BorderFactory.createEmptyBorder(48, 40, 24, 40));
@@ -98,6 +155,7 @@ public class TradeTicketView extends JPanel {
     body.setOpaque(false);
     body.add(form(), FORM_CARD);
     body.add(successScreen(), SUCCESS_CARD);
+    body.add(sellSuccessScreen(), SELL_SUCCESS_CARD);
     add(body, BorderLayout.CENTER);
 
     // A changed order is a new order, so it gets a new id (decision 8).
@@ -120,12 +178,26 @@ public class TradeTicketView extends JPanel {
     tickerField.getDocument().addDocumentListener(orderChanged);
     sharesField.getDocument().addDocumentListener(orderChanged);
 
+    ButtonGroup sides = new ButtonGroup();
+    sides.add(buyToggle);
+    sides.add(sellToggle);
+    buyToggle.setSelected(true);
+    buyToggle.addActionListener(e -> setSelling(false));
+    sellToggle.addActionListener(e -> setSelling(true));
+
     buyButton.addActionListener(e -> buy());
+    sellButton.addActionListener(e -> sell());
     doneButton.addActionListener(e -> navigation.navigateTo(ViewNames.STOCK_DETAIL));
+    sellDoneButton.addActionListener(e -> navigation.navigateTo(ViewNames.STOCK_DETAIL));
 
     buyViewModel.addPropertyChangeListener(event -> {
       if (BuyViewModel.STATE_PROPERTY.equals(event.getPropertyName())) {
         onSwingThread(() -> showState((BuyState) event.getNewValue()));
+      }
+    });
+    sellViewModel.addPropertyChangeListener(event -> {
+      if (SellViewModel.STATE_PROPERTY.equals(event.getPropertyName())) {
+        onSwingThread(() -> showSellState((SellState) event.getNewValue()));
       }
     });
     showState(buyViewModel.getState());
@@ -142,13 +214,53 @@ public class TradeTicketView extends JPanel {
   }
 
   /**
+   * Sets where "Sell" clicks are sent. The app calls this once, after building the sell use
+   * case.
+   *
+   * @param sellController the controller to call
+   */
+  public void setSellController(SellController sellController) {
+    this.sellController = sellController;
+  }
+
+  /**
    * Gets the ticket ready for a new order: a new order id, no shares, no error, and the form
-   * on show. The ticker is kept, so the stock screen can fill it in before opening the ticket.
+   * on show. The ticker and the Buy/Sell side are kept, so the stock screen can fill them in
+   * before opening the ticket.
    */
   public void open() {
     sharesField.setText("");
     orderId = newOrderId();
+    sellViewModel.setState(SellState.EMPTY);
     buyViewModel.setState(BuyState.EMPTY);
+  }
+
+  /**
+   * Switches the ticket between buying and selling, for the toggle and for the stock screen's
+   * "Sell" button. A different side is a different order, so it gets a new id, and any error
+   * from the other side is cleared.
+   *
+   * @param selling {@code true} for Sell, {@code false} for Buy
+   */
+  public void setSelling(boolean selling) {
+    this.selling = selling;
+    (selling ? sellToggle : buyToggle).setSelected(true);
+    titleLabel.setText(selling ? "Sell shares" : "Buy shares");
+    footnoteLabel.setText(selling
+        ? "Sell is disabled while an order is sent" : "Buy is disabled while an order is sent");
+    actionCards.show(actionButton, selling ? SELL_BUTTON_CARD : BUY_BUTTON_CARD);
+    orderId = newOrderId();
+    errorLabel.setText(" ");
+    cards.show(body, FORM_CARD);
+  }
+
+  /**
+   * Returns whether the ticket is on the Sell side.
+   *
+   * @return {@code true} when selling
+   */
+  boolean isSelling() {
+    return selling;
   }
 
   /**
@@ -179,14 +291,22 @@ public class TradeTicketView extends JPanel {
 
   private JComponent form() {
     CardBuilder card = new CardBuilder();
-    card.add(Theme.h1("Buy shares"), 0);
+    card.add(titleLabel, 0);
     card.add(Theme.small("Market order: fills at the current price"), 6);
-    card.add(row(Theme.body("Stock"), sized(tickerField, SwingConstants.LEFT)), 32);
+    JPanel toggles = new JPanel(new GridLayout(1, 2, 8, 0));
+    toggles.setOpaque(false);
+    toggles.add(buyToggle);
+    toggles.add(sellToggle);
+    card.add(toggles, 24);
+    card.add(row(Theme.body("Stock"), sized(tickerField, SwingConstants.LEFT)), 24);
     card.add(row(Theme.body("Shares"), sized(sharesField, SwingConstants.RIGHT)), 16);
     card.add(divider(), 28);
     card.add(centred(errorLabel), 20);
-    card.add(fullWidth(buyButton), 12);
-    card.add(centred(Theme.footnote("Buy is disabled while an order is sent")), 16);
+    actionButton.setOpaque(false);
+    actionButton.add(fullWidth(buyButton), BUY_BUTTON_CARD);
+    actionButton.add(fullWidth(sellButton), SELL_BUTTON_CARD);
+    card.add(actionButton, 12);
+    card.add(centred(footnoteLabel), 16);
     return centredOnPage(card.panel);
   }
 
@@ -202,6 +322,31 @@ public class TradeTicketView extends JPanel {
     card.add(row(Theme.body("Cash left"), cashAfterValue), 20);
     card.add(fullWidth(doneButton), 32);
     return centredOnPage(card.panel);
+  }
+
+  private JComponent sellSuccessScreen() {
+    CardBuilder card = new CardBuilder();
+    card.add(Theme.label("Order filled", 28, true, Theme.UP), 0);
+    card.add(soldLabel, 6);
+    card.add(divider(), 28);
+    card.add(row(Theme.body("Price per share"), sellPriceValue), 20);
+    card.add(row(Theme.body("Proceeds"), proceedsValue), 12);
+    card.add(row(Theme.body("Commission"), sellCommissionValue), 12);
+    card.add(row(gainTitle, gainValue), 12);
+    card.add(divider(), 20);
+    card.add(row(Theme.body("Cash now"), sellCashAfterValue), 20);
+    card.add(row(Theme.body("Shares left"), sharesLeftValue), 12);
+    card.add(fullWidth(sellDoneButton), 32);
+    return centredOnPage(card.panel);
+  }
+
+  /** One half of the Buy/Sell toggle. */
+  private static JToggleButton sideToggle(String text) {
+    JToggleButton toggle = new JToggleButton(text);
+    toggle.setFont(Theme.font(14, true));
+    toggle.putClientProperty("FlatLaf.style", "arc: 999; focusWidth: 0; innerFocusWidth: 0;"
+        + "selectedBackground: #3A4049; selectedForeground: #ECEEF1;");
+    return toggle;
   }
 
   /** Stacks components in a rounded card, one per row, each as wide as the card. */
@@ -326,6 +471,80 @@ public class TradeTicketView extends JPanel {
       }
     };
     lastAttempt.execute();
+  }
+
+  /**
+   * Does the quick, non-authoritative check, then sends the sell in the background. The use
+   * case checks everything again, including whether enough shares are held.
+   */
+  private void sell() {
+    String ticker = tickerField.getText().strip();
+    if (ticker.isEmpty()) {
+      errorLabel.setText("! " + MISSING_TICKER_TO_SELL);
+      return;
+    }
+    long shares = parseShares(sharesField.getText());
+    if (shares <= 0) {
+      errorLabel.setText("! " + INVALID_SHARES);
+      return;
+    }
+    if (sellController == null) {
+      return;
+    }
+    errorLabel.setText(" ");
+    String id = orderId;
+    SellController controller = sellController;
+    sellButton.setEnabled(false);
+    lastAttempt = new SwingWorker<>() {
+      @Override
+      protected Void doInBackground() {
+        controller.execute(id, ticker, shares);
+        return null;
+      }
+
+      @Override
+      protected void done() {
+        sellButton.setEnabled(true);
+        try {
+          get();
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+        } catch (ExecutionException e) {
+          // Trying again is safe: it sends the same order id, so it can't sell twice.
+          errorLabel.setText("! " + UNEXPECTED_ERROR);
+        }
+      }
+    };
+    lastAttempt.execute();
+  }
+
+  /**
+   * Shows the form with any error, or the sell success screen once the order is filled. The
+   * realized line says "gain" in green or "loss" in red.
+   *
+   * @param state the ticket's sell state
+   */
+  private void showSellState(SellState state) {
+    SellConfirmation confirmation = state.confirmation();
+    if (confirmation == null) {
+      errorLabel.setText(state.error() == null ? " " : "! " + state.error());
+      cards.show(body, FORM_CARD);
+      return;
+    }
+    soldLabel.setText("Sold " + confirmation.shares() + " " + confirmation.ticker()
+        + " at the market price.");
+    sellPriceValue.setText(Formatters.money(confirmation.pricePerShareCents()));
+    proceedsValue.setText(Formatters.money(confirmation.proceedsCents()));
+    sellCommissionValue.setText(Formatters.money(confirmation.commissionCents()));
+    long gain = confirmation.realizedGainCents();
+    gainTitle.setText(gain < 0 ? "Realized loss" : "Realized gain");
+    gainValue.setText(Formatters.signedMoney(gain));
+    gainValue.setForeground(gain < 0 ? Theme.DOWN : Theme.UP);
+    sellCashAfterValue.setText(Formatters.money(confirmation.cashAfterCents()));
+    sharesLeftValue.setText(Long.toString(confirmation.sharesLeft()));
+    body.revalidate();
+    body.repaint();
+    cards.show(body, SELL_SUCCESS_CARD);
   }
 
   /**

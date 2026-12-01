@@ -114,4 +114,150 @@ class JournalEntryFactoryTest {
     assertThrows(NullPointerException.class,
         () -> JournalEntryFactory.forBuy("entry-1", NOW, null, Money.ZERO));
   }
+
+  // ---- forSell (SCRUM-34) ----
+
+  @Test
+  void forSell_ledgerDocExample_reproducesItExactly() {
+    // Inputs: docs/ledger.md. Deposit $10,000, buy 10 AAPL at $150 with a $1 fee, then
+    // sell 5 AAPL at $170 with a $1 fee.
+    final JournalEntry deposit = JournalEntryFactory.forOpeningDeposit(
+        "entry-0", "acc-1", NOW, Money.of("10000.00"));
+    Trade buyTrade = new Trade("AAPL", 10, Money.of("150.00"), NOW, "acc-1", "trade-1");
+    final JournalEntry buy =
+        JournalEntryFactory.forBuy("entry-1", NOW, buyTrade, Money.of("1.00"));
+    Position position = new Position("AAPL", 10, buyTrade.total());
+    Money costRemoved = position.removeShares(5);
+    Trade sellTrade = new Trade("AAPL", 5, Money.of("170.00"), NOW, "acc-1", "trade-2");
+
+    // Action
+    JournalEntry sell = JournalEntryFactory.forSell(
+        "entry-2", NOW, sellTrade, costRemoved, Money.of("1.00"));
+
+    // Assertion: the entry's lines, as in the doc's table
+    assertEquals(Money.of("750.00"), costRemoved);
+    assertEquals(List.of(
+        new LedgerLine(LedgerAccount.CASH, EntrySide.DEBIT, Money.of("849.00")),
+        new LedgerLine(LedgerAccount.COMMISSION_EXPENSE, EntrySide.DEBIT, Money.of("1.00")),
+        new LedgerLine(LedgerAccount.INVESTMENTS_AT_COST, EntrySide.CREDIT, Money.of("750.00")),
+        new LedgerLine(LedgerAccount.REALIZED_GAINS, EntrySide.CREDIT, Money.of("100.00"))),
+        sell.lines());
+    assertEquals("acc-1", sell.accountId());
+    assertEquals("Sell 5 AAPL", sell.description());
+
+    // Assertion: the doc's "Balances after all three entries"
+    List<JournalEntry> all = List.of(deposit, buy, sell);
+    assertEquals(Money.of("9348.00"), LedgerBalance.balanceOf(LedgerAccount.CASH, all));
+    assertEquals(Money.of("750.00"),
+        LedgerBalance.balanceOf(LedgerAccount.INVESTMENTS_AT_COST, all));
+    assertEquals(Money.of("2.00"),
+        LedgerBalance.balanceOf(LedgerAccount.COMMISSION_EXPENSE, all));
+    assertEquals(Money.of("10000.00"),
+        LedgerBalance.balanceOf(LedgerAccount.CONTRIBUTED_CAPITAL, all));
+    assertEquals(Money.of("100.00"), LedgerBalance.balanceOf(LedgerAccount.REALIZED_GAINS, all));
+  }
+
+  @Test
+  void forSell_loss_debitsRealizedGains() {
+    // Inputs: docs/ledger.md, the same 5 shares sold at $140 instead
+    Trade trade = new Trade("AAPL", 5, Money.of("140.00"), NOW, "acc-1", "trade-2");
+
+    // Action
+    JournalEntry entry = JournalEntryFactory.forSell(
+        "entry-2", NOW, trade, Money.of("750.00"), Money.of("1.00"));
+
+    // Assertion
+    assertEquals(List.of(
+        new LedgerLine(LedgerAccount.CASH, EntrySide.DEBIT, Money.of("699.00")),
+        new LedgerLine(LedgerAccount.COMMISSION_EXPENSE, EntrySide.DEBIT, Money.of("1.00")),
+        new LedgerLine(LedgerAccount.REALIZED_GAINS, EntrySide.DEBIT, Money.of("50.00")),
+        new LedgerLine(LedgerAccount.INVESTMENTS_AT_COST, EntrySide.CREDIT, Money.of("750.00"))),
+        entry.lines());
+    assertEquals(Money.of("-50.00"),
+        LedgerBalance.balanceOf(LedgerAccount.REALIZED_GAINS, List.of(entry)));
+  }
+
+  @Test
+  void forSell_gainWithNoCommission_hasThreeLines() {
+    // Inputs
+    Trade trade = new Trade("AAPL", 5, Money.of("170.00"), NOW, "acc-1", "trade-2");
+
+    // Action
+    JournalEntry entry = JournalEntryFactory.forSell(
+        "entry-2", NOW, trade, Money.of("750.00"), Money.ZERO);
+
+    // Assertion
+    assertEquals(List.of(
+        new LedgerLine(LedgerAccount.CASH, EntrySide.DEBIT, Money.of("850.00")),
+        new LedgerLine(LedgerAccount.INVESTMENTS_AT_COST, EntrySide.CREDIT, Money.of("750.00")),
+        new LedgerLine(LedgerAccount.REALIZED_GAINS, EntrySide.CREDIT, Money.of("100.00"))),
+        entry.lines());
+  }
+
+  @Test
+  void forSell_atCost_leavesOutRealizedGains() {
+    // Inputs
+    Trade trade = new Trade("AAPL", 5, Money.of("150.00"), NOW, "acc-1", "trade-2");
+
+    // Action
+    JournalEntry entry = JournalEntryFactory.forSell(
+        "entry-2", NOW, trade, Money.of("750.00"), Money.ZERO);
+
+    // Assertion
+    assertEquals(List.of(
+        new LedgerLine(LedgerAccount.CASH, EntrySide.DEBIT, Money.of("750.00")),
+        new LedgerLine(LedgerAccount.INVESTMENTS_AT_COST, EntrySide.CREDIT, Money.of("750.00"))),
+        entry.lines());
+  }
+
+  @Test
+  void forSell_manyCombinations_isAlwaysBalanced() {
+    // Inputs: gains, losses, break-even, with and without a fee, and a fee above the proceeds
+    List<String> prices = List.of("0.01", "1.00", "99.99", "150.00", "150.01", "1000.00");
+    List<String> costs = List.of("0.00", "0.01", "750.00", "5000.00");
+    List<String> fees = List.of("0.00", "0.01", "1.00", "9.99", "10000.00");
+
+    for (String price : prices) {
+      for (String cost : costs) {
+        for (String fee : fees) {
+          Trade trade = new Trade("AAPL", 5, Money.of(price), NOW, "acc-1", "trade-1");
+
+          // Action: the JournalEntry constructor refuses an unbalanced entry
+          JournalEntry entry = JournalEntryFactory.forSell(
+              "entry-1", NOW, trade, Money.of(cost), Money.of(fee));
+
+          // Assertion
+          Money debits = Money.ZERO;
+          Money credits = Money.ZERO;
+          for (LedgerLine line : entry.lines()) {
+            if (line.side() == EntrySide.DEBIT) {
+              debits = debits.add(line.amount());
+            } else {
+              credits = credits.add(line.amount());
+            }
+          }
+          String label = price + " " + cost + " " + fee;
+          assertEquals(debits, credits, label);
+          // Cash goes up by the proceeds less the fee; gains are proceeds less cost
+          List<JournalEntry> one = List.of(entry);
+          assertEquals(trade.total().subtract(Money.of(fee)),
+              LedgerBalance.balanceOf(LedgerAccount.CASH, one), label);
+          assertEquals(trade.total().subtract(Money.of(cost)),
+              LedgerBalance.balanceOf(LedgerAccount.REALIZED_GAINS, one), label);
+        }
+      }
+    }
+  }
+
+  @Test
+  void forSell_negativeCostOrCommission_throws() {
+    // Inputs
+    Trade trade = new Trade("AAPL", 5, Money.of("170.00"), NOW, "acc-1", "trade-2");
+
+    // Action / Assertion
+    assertThrows(IllegalArgumentException.class, () -> JournalEntryFactory.forSell(
+        "entry-2", NOW, trade, Money.of("-1.00"), Money.ZERO));
+    assertThrows(IllegalArgumentException.class, () -> JournalEntryFactory.forSell(
+        "entry-2", NOW, trade, Money.of("750.00"), Money.of("-1.00")));
+  }
 }

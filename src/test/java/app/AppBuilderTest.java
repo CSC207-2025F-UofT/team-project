@@ -22,6 +22,7 @@ import javax.swing.JLabel;
 import javax.swing.JPasswordField;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -189,6 +190,56 @@ class AppBuilderTest {
   }
 
   @Test
+  void signUpBuyThenSell_throughTheTradeTicket_showsTheSaleAndBothTrades() throws Exception {
+    builder.showFirstScreen();
+
+    // Sign up, which logs the new user in with $100,000.00
+    List<JTextField> usernames = textFields(card(ViewNames.LOGIN));
+    List<JPasswordField> passwords = all(card(ViewNames.LOGIN), JPasswordField.class);
+    onSwingThread(() -> {
+      usernames.get(1).setText("erin");
+      passwords.get(1).setText(PASSWORD);
+      passwords.get(2).setText(PASSWORD);
+      button(card(ViewNames.LOGIN), "Create account").doClick();
+    });
+    waitForScreen(ViewNames.DASHBOARD);
+
+    // Buy 5 AAPL
+    onSwingThread(() -> navigateTo(ViewNames.TRADE_TICKET));
+    Component ticket = card(ViewNames.TRADE_TICKET);
+    List<JTextField> ticketFields = textFields(ticket);
+    onSwingThread(() -> {
+      ticketFields.get(0).setText("AAPL");
+      ticketFields.get(1).setText("5");
+      button(ticket, "Buy").doClick();
+    });
+    waitForLabelStartingWith(ticket, "Bought 5 AAPL");
+
+    // Switch the ticket to Sell, and try to sell more than is held
+    onSwingThread(() -> {
+      toggle(ticket, "Sell").doClick();
+      ticketFields.get(1).setText("6");
+      button(ticket, "Sell").doClick();
+    });
+    waitForLabel(ticket, "! You only own 5 shares of AAPL");
+    waitUntilEnabled(button(ticket, "Sell"));
+
+    // Sell 2, which leaves 3
+    onSwingThread(() -> {
+      ticketFields.get(1).setText("2");
+      button(ticket, "Sell").doClick();
+    });
+    waitForLabelStartingWith(ticket, "Sold 2 AAPL");
+    assertTrue(hasLabel(ticket, "Realized gain"));
+    assertTrue(hasLabel(ticket, "3"));
+
+    // Trade history shows the buy and the sell
+    onSwingThread(() -> navigateTo(ViewNames.TRADE_HISTORY));
+    JTable table = all(card(ViewNames.TRADE_HISTORY), JTable.class).get(0);
+    waitForRows(table, 2);
+  }
+
+  @Test
   void realMode_appReopened_keepsTheUserAndTheTrade(@TempDir Path folder) throws Exception {
     // Sign up and buy 2 AAPL, then close the app
     Path file = folder.resolve("papertrade.db");
@@ -260,6 +311,7 @@ class AppBuilderTest {
         .addSignupUseCase()
         .addLoginUseCase()
         .addBuyUseCase()
+        .addSellUseCase()
         .addTradeHistoryUseCase()
         .addLogoutUseCase();
   }
@@ -343,8 +395,20 @@ class AppBuilderTest {
     return all(root, JLabel.class).stream().anyMatch(label -> text.equals(label.getText()));
   }
 
+  /**
+   * The first button with this text. Toggle buttons are skipped, because the trade ticket's
+   * Buy/Sell toggle has the same text as its Buy and Sell buttons.
+   */
   private static AbstractButton button(Component root, String text) {
     return all(root, AbstractButton.class).stream()
+        .filter(b -> !(b instanceof JToggleButton))
+        .filter(b -> text.equals(b.getText()))
+        .findFirst()
+        .orElseThrow();
+  }
+
+  private static AbstractButton toggle(Component root, String text) {
+    return all(root, JToggleButton.class).stream()
         .filter(b -> text.equals(b.getText()))
         .findFirst()
         .orElseThrow();

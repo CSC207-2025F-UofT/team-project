@@ -3,6 +3,7 @@ package dataaccess;
 import entity.Account;
 import entity.JournalEntry;
 import entity.Order;
+import entity.OrderSide;
 import entity.Trade;
 import entity.User;
 import java.time.Instant;
@@ -16,6 +17,7 @@ import java.util.Optional;
 import usecase.buy.BuyDataAccessInterface;
 import usecase.buy.DuplicateOrderException;
 import usecase.login.LoginUserDataAccessInterface;
+import usecase.sell.SellDataAccessInterface;
 import usecase.signup.SignupUserDataAccessInterface;
 import usecase.tradehistory.TradeHistoryDataAccessInterface;
 import usecase.tradehistory.TradeHistoryFilter;
@@ -35,7 +37,7 @@ import usecase.tradehistory.TradeHistoryFilter;
  */
 public class InMemoryUserDataAccessObject
     implements SignupUserDataAccessInterface, LoginUserDataAccessInterface,
-    BuyDataAccessInterface, TradeHistoryDataAccessInterface {
+    BuyDataAccessInterface, SellDataAccessInterface, TradeHistoryDataAccessInterface {
 
   /** Every saved user, keyed by lowercase username. */
   private final Map<String, User> usersByUsername = new HashMap<>();
@@ -144,9 +146,10 @@ public class InMemoryUserDataAccessObject
   }
 
   /**
-   * Saves a filled buy all-or-nothing: the order, the trade, the position and the journal
-   * entry. Everything is checked first, so a refused order leaves nothing half-saved, and the
-   * position only changes after the duplicate check has passed.
+   * Saves a filled buy or sell all-or-nothing: the order, the trade, the position and the
+   * journal entry. Everything is checked first, so a refused order leaves nothing half-saved,
+   * and the position only changes after the duplicate check has passed. A buy adds the shares
+   * to the position; a sell takes them off, and removes the position when none are left.
    *
    * @param order the filled order
    * @param trade the trade that filled it
@@ -154,6 +157,8 @@ public class InMemoryUserDataAccessObject
    * @throws DuplicateOrderException if an order with the same id was already saved; nothing
    *     is saved
    * @throws IllegalStateException if the order's account doesn't exist; nothing is saved
+   * @throws entity.TradeException if a sell is for more shares than the account holds;
+   *     nothing is saved
    */
   @Override
   public synchronized void executeTrade(Order order, Trade trade, JournalEntry journalEntry) {
@@ -168,7 +173,12 @@ public class InMemoryUserDataAccessObject
     if (account == null) {
       throw new IllegalStateException("No account with id " + order.getAccountId());
     }
-    account.addPosition(trade);
+    if (order.getSide() == OrderSide.SELL) {
+      // Checks the shares held before changing anything, and throws if there aren't enough.
+      account.popPosition(trade);
+    } else {
+      account.addPosition(trade);
+    }
     ordersById.put(order.getId(), order);
     trades.add(trade);
     entries.add(journalEntry);
@@ -191,7 +201,7 @@ public class InMemoryUserDataAccessObject
 
   /**
    * Finds an account's trades that match the filter. A trade belongs to the account named by
-   * its buyer id, which is what {@link #executeTrade} saves.
+   * its buyer id, which is what {@link #executeTrade} saves for buys and sells alike.
    *
    * @param filter the account, and the optional ticker and date limits
    * @return a copy of the matching trades, oldest first; an empty list if there are none

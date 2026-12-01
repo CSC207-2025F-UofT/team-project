@@ -97,4 +97,46 @@ class PositionTest {
     // Action and assertion
     assertThrows(IllegalArgumentException.class, () -> pos.removeShares(0));
   }
+
+  // removeShares returns the cost removed (SCRUM-34)
+
+  @Test
+  void removeShares_part_returnsTheCostOfTheSharesSold() {
+    // Inputs: docs/ledger.md, 10 AAPL that cost $1,500
+    Position pos = new Position("AAPL", 10, Money.of("1500.00"));
+
+    // Action
+    Money removed = pos.removeShares(5);
+
+    // Assertion
+    assertEquals(Money.of("750.00"), removed);
+    assertEquals(Money.of("750.00"), pos.getTotalCost());
+  }
+
+  @Test
+  void removeShares_all_returnsTheWholeCost() {
+    // Inputs
+    Position pos = new Position("AAPL", 3, Money.of("100.00"));
+
+    // Action
+    Money removed = pos.removeShares(3);
+
+    // Assertion
+    assertEquals(Money.of("100.00"), removed);
+  }
+
+  @Test
+  void removeShares_severalSales_removedCostsAddUpToTheTotalCost() {
+    // Inputs: $100 over 3 shares doesn't divide evenly
+    Position pos = new Position("AAPL", 3, Money.of("100.00"));
+
+    // Action
+    Money first = pos.removeShares(1);
+    Money second = pos.removeShares(1);
+    Money third = pos.removeShares(1);
+
+    // Assertion: rounding never loses or invents a cent
+    assertEquals(Money.of("100.00"), first.add(second).add(third));
+    assertTrue(pos.isEmpty());
+  }
 }

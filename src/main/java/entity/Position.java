@@ -53,10 +53,15 @@ public class Position {
      * Removes sold shares from this position. The total cost goes down in proportion, so the
      * average cost per share stays the same (up to rounding to the cent).
      *
+     * <p>The part of the cost that goes away is returned, so a sale can work out its realized
+     * gain: proceeds minus the cost removed. Selling every share removes the whole cost, so
+     * nothing is lost to rounding over several sales.
+     *
      * @param amount how many shares were sold, must be greater than 0
+     * @return the cost of the shares removed (the adjusted cost base taken off the position)
      * @throws IllegalArgumentException if amount is 0 or less, or more than the shares held
      */
-    public void removeShares(long amount){
+    public Money removeShares(long amount){
         if (amount <= 0){
             throw new IllegalArgumentException("Amount sold must be greater than 0.");
         }
@@ -65,8 +70,11 @@ public class Position {
                     + quantity + ".");
         }
         long remaining = quantity - amount;
-        this.totalCost = Money.ofCents(scaleCents(totalCost.toCents(), remaining, quantity));
+        Money costLeft = Money.ofCents(scaleCents(totalCost.toCents(), remaining, quantity));
+        Money costRemoved = totalCost.subtract(costLeft);
+        this.totalCost = costLeft;
         this.quantity = remaining;
+        return costRemoved;
     }
 
     /**

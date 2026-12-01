@@ -37,6 +37,7 @@ public class Main {
               .addSignupUseCase()
               .addLoginUseCase()
               .addBuyUseCase()
+              .addSellUseCase()
               .addTradeHistoryUseCase()
               .addLogoutUseCase()
               .build();

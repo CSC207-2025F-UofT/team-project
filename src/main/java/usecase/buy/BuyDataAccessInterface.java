@@ -42,7 +42,9 @@ public interface BuyDataAccessInterface {
    * journal entry are either all saved or none of them are. The store adds the trade's shares
    * to the position itself, only after the order id has passed the duplicate check, so a
    * refused order never changes the position. Everything belongs to the account named by
-   * {@code order.getAccountId()}.
+   * {@code order.getAccountId()}. The sell use case saves through this same method: for a
+   * SELL order the store takes the shares off the position instead (see
+   * {@code usecase.sell.SellDataAccessInterface}).
    *
    * @param order the filled order
    * @param trade the trade that filled it

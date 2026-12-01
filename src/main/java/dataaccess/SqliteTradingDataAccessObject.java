@@ -11,15 +11,16 @@ import java.util.Objects;
 import java.util.Optional;
 import usecase.buy.BuyDataAccessInterface;
 import usecase.buy.DuplicateOrderException;
+import usecase.sell.SellDataAccessInterface;
 import usecase.tradehistory.TradeHistoryDataAccessInterface;
 import usecase.tradehistory.TradeHistoryFilter;
 
 /**
- * Keeps orders, trades, positions and journal entries in SQLite, for buying and for the trade
- * history.
+ * Keeps orders, trades, positions and journal entries in SQLite, for buying, selling and the
+ * trade history.
  */
 public class SqliteTradingDataAccessObject
-    implements BuyDataAccessInterface, TradeHistoryDataAccessInterface {
+    implements BuyDataAccessInterface, SellDataAccessInterface, TradeHistoryDataAccessInterface {
 
   private final SqliteDatabase database;
   private final AccountsTable accounts = new AccountsTable();
@@ -75,16 +76,20 @@ public class SqliteTradingDataAccessObject
   }
 
   /**
-   * Saves a filled buy all-or-nothing: the order, the trade, the position and the journal
-   * entry are saved in one transaction, so a failure at any point leaves nothing behind.
+   * Saves a filled buy or sell all-or-nothing: the order, the trade, the position and the
+   * journal entry are saved in one transaction, so a failure at any point leaves nothing
+   * behind. A buy adds the shares to the position; a sell takes them off, and deletes the
+   * position's row when none are left.
    *
    * @param order the filled order
    * @param trade the trade that filled it
    * @param journalEntry the ledger entry that moves the cash
    * @throws DuplicateOrderException if an order with the same id was already saved; nothing
    *     is saved
-   * @throws IllegalArgumentException if the order isn't a filled buy, or the trade or the entry
+   * @throws IllegalArgumentException if the order isn't filled, or the trade or the entry
    *     doesn't match it; nothing is saved
+   * @throws entity.TradeException if a sell is for more shares than the account holds;
+   *     nothing is saved
    * @throws DatabaseException if the database fails, or the account doesn't exist; nothing is
    *     saved
    */
@@ -93,12 +98,16 @@ public class SqliteTradingDataAccessObject
     Objects.requireNonNull(order, "order");
     Objects.requireNonNull(trade, "trade");
     Objects.requireNonNull(journalEntry, "journalEntry");
-    requireFilledBuy(order);
+    requireFilled(order);
     requireSameTrade(order, trade, journalEntry);
     database.inTransaction(connection -> {
       orders.insert(connection, order);
       trades.insert(connection, trade, order.getId());
-      accounts.addShares(connection, order.getAccountId(), trade);
+      if (order.getSide() == OrderSide.SELL) {
+        accounts.removeShares(connection, order.getAccountId(), trade);
+      } else {
+        accounts.addShares(connection, order.getAccountId(), trade);
+      }
       journalEntries.insert(connection, journalEntry, trade.id());
     });
   }
@@ -129,10 +138,10 @@ public class SqliteTradingDataAccessObject
     return database.read(connection -> trades.find(connection, filter));
   }
 
-  /** Refuses a sell, which would otherwise add shares. SCRUM-34 adds selling. */
-  private static void requireFilledBuy(Order order) {
-    if (order.getSide() != OrderSide.BUY || order.getStatus() != OrderStatus.FILLED) {
-      throw new IllegalArgumentException("Not a filled buy: order " + order.getId() + " is "
+  /** Refuses an order that wasn't filled, or has no side, so no shares move by mistake. */
+  private static void requireFilled(Order order) {
+    if (order.getSide() == null || order.getStatus() != OrderStatus.FILLED) {
+      throw new IllegalArgumentException("Not a filled order: order " + order.getId() + " is "
           + order.getStatus() + " " + order.getSide());
     }
   }

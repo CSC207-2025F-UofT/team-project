@@ -253,21 +253,77 @@ class SqliteTradingDataAccessObjectTest {
   }
 
   @Test
-  void executeTrade_sellOrUnfilledOrder_throwsAndSavesNothing() {
+  void executeTrade_unfilledOrder_throwsAndSavesNothing() {
     // Inputs
-    Order sell = pendingOrder("order-1", "acc-1", "AAPL", 10);
-    sell.setSide(OrderSide.SELL);
-    sell.acceptOrder();
-    sell.fillOrder();
     Order unfilled = pendingOrder("order-2", "acc-1", "AAPL", 10);
     Trade trade = trade("trade-1", "AAPL", 10, "190.00");
 
     // Action / Assertion
-    for (Order wrong : List.of(sell, unfilled)) {
-      assertThrows(IllegalArgumentException.class,
-          () -> dataAccess.executeTrade(wrong, trade, entry("entry-1", trade)));
-      assertFalse(dataAccess.existsByOrderId(wrong.getId()));
-    }
+    assertThrows(IllegalArgumentException.class,
+        () -> dataAccess.executeTrade(unfilled, trade, entry("entry-1", trade)));
+    assertFalse(dataAccess.existsByOrderId(unfilled.getId()));
+  }
+
+  // executeTrade for a sell (SCRUM-34)
+
+  @Test
+  void executeTrade_sellPart_lowersThePositionAtAverageCost() {
+    // Inputs: 10 at $100 and 10 at $120, so $110 each on average
+    buy("1", "AAPL", 10, "100.00");
+    buy("2", "AAPL", 10, "120.00");
+
+    // Action
+    sell("3", "AAPL", 5, "150.00", Money.of("550.00"));
+
+    // Assertion
+    assertEquals(15L, account().getTotalTicketHeld("AAPL"));
+    assertEquals(Money.of("1650.00"), account().getPosition("AAPL").getTotalCost());
+    assertEquals(1, count("orders WHERE id = 'order-3' AND side = 'SELL' AND status = 'FILLED'"));
+    assertEquals(1, count("trades WHERE id = 'trade-3' AND order_id = 'order-3'"));
+    // $100,000 - $1,000 - $1,200 + $750
+    assertEquals(Money.of("98550.00"), cash());
+  }
+
+  @Test
+  void executeTrade_sellWholePosition_deletesItsRow() {
+    // Inputs
+    buy("1", "AAPL", 10, "100.00");
+
+    // Action
+    sell("2", "AAPL", 10, "90.00", Money.of("1000.00"));
+
+    // Assertion
+    assertEquals(0, count("positions"));
+    assertEquals(0L, account().getTotalTicketHeld("AAPL"));
+    assertEquals(Money.of("99900.00"), cash());
+  }
+
+  @Test
+  void executeTrade_sellMoreThanHeld_throwsAndSavesNothing() {
+    // Inputs
+    buy("1", "AAPL", 5, "100.00");
+    String before = everyRowCount();
+
+    // Action / Assertion
+    assertThrows(entity.TradeException.class,
+        () -> sell("2", "AAPL", 6, "100.00", Money.of("500.00")));
+    assertThrows(entity.TradeException.class,
+        () -> sell("3", "MSFT", 1, "100.00", Money.of("100.00")));
+    assertEquals(before, everyRowCount());
+    assertEquals(5L, account().getTotalTicketHeld("AAPL"));
+  }
+
+  @Test
+  void executeTrade_sellFailsPartway_leavesThePositionAsItWas() {
+    // Inputs
+    buy("1", "AAPL", 10, "100.00");
+    makeFail("BEFORE INSERT ON journal_entries");
+
+    // Action / Assertion
+    assertThrows(DatabaseException.class,
+        () -> sell("2", "AAPL", 10, "100.00", Money.of("1000.00")));
+    assertEquals(10L, account().getTotalTicketHeld("AAPL"));
+    assertFalse(dataAccess.existsByOrderId("order-2"));
   }
 
   @Test
@@ -431,6 +487,18 @@ class SqliteTradingDataAccessObjectTest {
     Trade trade = trade("trade-" + number, ticker, quantity, price);
     dataAccess.executeTrade(filledOrder("order-" + number, ticker, quantity), trade,
         entry("entry-" + number, trade));
+  }
+
+  /** Saves a filled sell for acc-1, with ids that end in {@code number}. */
+  private void sell(String number, String ticker, long quantity, String price,
+      Money costRemoved) {
+    Order order = pendingOrder("order-" + number, "acc-1", ticker, quantity);
+    order.setSide(OrderSide.SELL);
+    order.acceptOrder();
+    order.fillOrder();
+    Trade trade = trade("trade-" + number, ticker, quantity, price);
+    dataAccess.executeTrade(order, trade,
+        JournalEntryFactory.forSell("entry-" + number, NOW, trade, costRemoved, Money.ZERO));
   }
 
   private static JournalEntry deposit() {
