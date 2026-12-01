@@ -6,6 +6,8 @@ public enum MessageType {
 //    LIST_ROOMS, (Not a feature, at least yet)
 //    ROOM_UPDATED, (This will be done by JOIN_ROOM 'on the way back' from the server)
     MATCH_STARTED,
+    MATCH_STATE,
+    REQUEST_REJECTED,
 
     CAST_SPELL,
 //    CAST_INTENT, (This will be done by CAST_SPELL 'on the way back' from the server)

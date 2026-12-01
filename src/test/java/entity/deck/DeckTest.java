@@ -108,6 +108,18 @@ class DeckTest {
     }
 
     @Test
+    void cardSnapshotIsReadOnlyAndDoesNotRemoveOrCopyCards() {
+        Card character = new CharacterCard(player, "Aki", 200, 3);
+        deck.addCard(character);
+        var cards = deck.getCards();
+        assertSame(character, cards.getFirst());
+        assertThrows(UnsupportedOperationException.class, cards::clear);
+        assertSame(character, deck.drawCard());
+        assertEquals(1, cards.size());
+        assertTrue(deck.isEmpty());
+    }
+
+    @Test
     void drawsTheMostRecentlyAddedCardFirst() {
         Card character = new CharacterCard(player, "Aki", 200, 3);
         Card spell = new SpellCard(player, "Fireball");

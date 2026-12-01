@@ -1,11 +1,8 @@
 package entity;
 
 import entity.board.Board;
-import entity.board.IllegalMoveException;
-import entity.board.BoardPosition;
 import entity.card.Card;
 import entity.card.CharacterCard;
-import entity.card.SpellCard;
 import entity.deck.Deck;
 import entity.deck.DeckFactory;
 
@@ -25,7 +22,9 @@ public class Game {
     private final ArrayList<Player> players;
     private int turn;
     private int maxTurn;
+    private PendingCast pendingCast;
     private boolean ordinaryCardPlayAllowed = true;
+    private boolean ordinaryCardPlayAllowedByPhase = true;
 
     /// Initializes a new Game
     /// @param playerNames An ArrayList of the names of the players that will be playing this game
@@ -84,10 +83,16 @@ public class Game {
 
     public Board getBoard() { return board; }
 
-    /** Read-only snapshot of canonical card instances; never exposes the mutable hand/deck. */
+    public synchronized List<Player> getPlayers() { return List.copyOf(players); }
+
     public synchronized List<Card> getHandCards(Player player) {
-        return handFor(player).getCards();
+        return handPiles.get(player).getCards();
     }
+
+    /** Matches the Play Card lifecycle hook; pending casts temporarily block ordinary play. */
+    public synchronized void setOrdinaryCardPlayAllowed(boolean allowed) {
+        ordinaryCardPlayAllowedByPhase = allowed;
+        ordinaryCardPlayAllowed = allowed && pendingCast == null;
 
     /** Fixed world coordinates for two players: constructor player 0 starts at the bottom. */
     public synchronized int getStartingRow(Player player) {
@@ -98,13 +103,12 @@ public class Game {
         return player == players.getFirst() ? 5 : 0;
     }
 
-    /** Trusted phase-lifecycle hook; never accept this value from a play request. */
-    public synchronized void setOrdinaryCardPlayAllowed(boolean allowed) {
-        ordinaryCardPlayAllowed = allowed;
-    }
-
     public synchronized boolean isOrdinaryCardPlayAllowed() { return ordinaryCardPlayAllowed; }
 
+    public synchronized int getDrawCount(Player player) { return drawPiles.get(player).size(); }
+
+    public synchronized List<Card> getDiscard(Player player) {
+        return discardPiles.get(player).getCards();
     /** Includes turn, hand membership, ownership, type, phase and geometry eligibility. */
     public synchronized Set<BoardPosition> getCharacterPlacementDestinations(Player player, Card card) {
         if (characterSelectionFailure(player, card) != null) {
@@ -376,6 +380,19 @@ public class Game {
         if (card instanceof CharacterCard character && character.getOwner() == owner) {
             character.resetTurnActions();
         }
+    }
+
+    public synchronized PendingCast getPendingCast() {
+        return pendingCast;
+    }
+
+    public synchronized void setPendingCast(PendingCast pendingCast) {
+        this.pendingCast = pendingCast;
+        ordinaryCardPlayAllowed = pendingCast == null && ordinaryCardPlayAllowedByPhase;
+    }
+
+    public synchronized void clearPendingCast() {
+        setPendingCast(null);
     }
 
     ///
