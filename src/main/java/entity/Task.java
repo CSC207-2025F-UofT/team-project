@@ -14,11 +14,14 @@ public class Task {
         if (id == null) {
             throw new IllegalArgumentException("Task id is required");
         }
-        if (title == null) {
+        if (title == null || title.isBlank()) {
             throw new IllegalArgumentException("Task title cannot be empty");
         }
         if (estimatedMinutes <= 0) {
             throw new IllegalArgumentException("Estimated time must be greater than 0 minutes");
+        }
+        if (completed == null) {
+            throw new IllegalArgumentException("Completed must be \"YES\" or \"NO\" or \"NA\"");
         }
         String status = completed.strip().toUpperCase();
         if (!(status.equals("YES") || status.equals("NO") || status.equals("NA"))) {
