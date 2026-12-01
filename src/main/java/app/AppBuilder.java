@@ -34,6 +34,10 @@ import interface_adapter.open_pdf.OpenPdfPresenter;
 import interface_adapter.open_pdf.OpenPdfViewModel;
 import use_case.open_pdf.OpenPdfInteractor;
 
+import use_case.comments.CommentDataAccessInterface;
+import use_case.comments.CurrentUserProvider;
+import view.SearchPaperView;
+
 import java.nio.file.Path;
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
@@ -105,6 +109,14 @@ public class AppBuilder {
     /** Adds paper search (arXiv + PubMed) as a tab. */
     public AppBuilder addSearchPaperView() {
         views.addTab("search paper", SearchPaperApp.createSearchPaperUseCaseView(dataAccess, userId));
+        return this;
+    }
+
+    /** Adds search, saving, and discussion for a signed-in workspace. */
+    public AppBuilder addSearchPaperView(CommentDataAccessInterface comments, CurrentUserProvider session) {
+        SearchPaperView search = SearchPaperApp.createSearchPaperUseCaseView(dataAccess, userId);
+        SearchPaperApp.connectComments(search, userId, comments, session);
+        views.addTab("search paper", search);
         return this;
     }
 
