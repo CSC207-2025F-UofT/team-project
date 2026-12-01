@@ -48,7 +48,6 @@ public class Tensor {
         this.parents = new HashSet<>();
         this.backwardFunction = () -> {
         };
-
     }
 
     public Tensor(int[] shape, float[] data) {
@@ -148,6 +147,27 @@ public class Tensor {
         return off;
     }
 
+
+    public boolean isContiguous() {
+        return Arrays.equals(this.strides, contiguousStrides(this.shape));
+    } 
+
+    public Tensor contiguous() {
+        if (isContiguous()) { return this; }
+        Tensor out = Tensor.zeroes(this.shape, this.getDevice(), this.requiresGrad);
+        int n = flatDimension(this.shape);
+        int[] idx = new int[this.shape.length];
+        for (int i = 0; i < n; i++) {
+            out.storage.set(i, this.get(idx));
+            for (int j = this.shape.length - 1; j >= 0; j--) {
+                if (++idx[j] < this.shape[j]) {
+                    break;
+                }
+                idx[j] = 0;
+            }
+        }
+        return out;
+    }
     public void set(int[] idx, float val) {
         this.storage.set(flatIndex(idx), val);
     }

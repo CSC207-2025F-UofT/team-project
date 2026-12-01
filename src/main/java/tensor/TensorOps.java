@@ -241,7 +241,7 @@ public class TensorOps {
             out.setRequiresGrad(true);
 
             out.setBackward(() -> {
-                Tensor gradA = backend.exp(a);
+                Tensor gradA = backend.multiply(out.getGrad(), out);
                 a.addGrad(gradA);
             }, a);
         }

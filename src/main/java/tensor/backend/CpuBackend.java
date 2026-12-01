@@ -12,8 +12,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Future;
 
-import java.lang.Math;
-
 import java.util.concurrent.Executors;
 
 public class CpuBackend implements TensorBackend {
@@ -79,6 +77,10 @@ public class CpuBackend implements TensorBackend {
         return ((CpuStorage) tens.getStorage()).floats();
     }
 
+    private static float[] contig(Tensor tens) {
+        return floats(tens.contiguous());
+    }
+
     private static void checkElementwise(Tensor a, Tensor b) {
         if (!Arrays.equals(a.getShape(), b.getShape())) {
             throw new IllegalArgumentException("Shape Mistmatch");
@@ -131,9 +133,9 @@ public class CpuBackend implements TensorBackend {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
 
-        float[] x = floats(a);
-        float[] y = floats(b);
-        float[] z = floats(c);
+        float[] x = contig(a);
+        float[] y = contig(b);
+        float[] z = contig(c);
 
         parallelFor(z.length, (s, e) -> {
             for (int i = s; i < e; i++) {
@@ -148,9 +150,9 @@ public class CpuBackend implements TensorBackend {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
 
-        float[] x = floats(a);
-        float[] y = floats(b);
-        float[] z = floats(c);
+        float[] x = contig(a);
+        float[] y = contig(b);
+        float[] z = contig(c);
 
         parallelFor(z.length, (s, e) -> {
             for (int i = s; i < e; i++) {
@@ -165,9 +167,9 @@ public class CpuBackend implements TensorBackend {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
 
-        float[] x = floats(a);
-        float[] y = floats(b);
-        float[] z = floats(c);
+        float[] x = contig(a);
+        float[] y = contig(b);
+        float[] z = contig(c);
 
         parallelFor(z.length, (s, e) -> {
             for (int i = s; i < e; i++) {
@@ -178,12 +180,104 @@ public class CpuBackend implements TensorBackend {
         return c;
     }
 
-    public Tensor dot(Tensor a, Tensor b) {
+   public Tensor multiply(Tensor a, Tensor b) {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
 
+        float[] x = contig(a);
+        float[] y = contig(b);
+        float[] z = contig(c);
+
+        parallelFor(z.length, (s, e) -> {
+            for (int i = s; i < e; i++) {
+                z[i] = x[i] * y[i];
+            }
+        }); 
+
+        return c;
+    }
+    
+    public Tensor negate(Tensor a) {
+        Tensor b = Tensor.zeroes(a.getShape(), a.getDevice(), a.requiresGrad());
+
+        float[] x = contig(a);
+        float[] y = contig(b);
+
+        parallelFor(y.length, (s, e) -> {
+            for (int i = s; i < e; i++) {
+                y[i] = -x[i];
+            }
+        });
+
+        return b;
+    }
+
+
+    public Tensor relu(Tensor a) {
+        Tensor b = Tensor.zeroes(a.getShape(), a.getDevice(), a.requiresGrad());
+
+        float[] x = contig(a);
+        float[] y = contig(b);
+
+        parallelFor(y.length, (s, e) -> {
+            for (int i = s; i < e; i++) {
+                y[i] = Math.max(0.0f, x[i]);
+            }
+        });
+
+        return b;
+    }
+    public Tensor reluBackward(Tensor a, Tensor grad) {
+        checkElementwise(a, grad);
+        Tensor b = Tensor.zeroes(a.getShape(), Device.CPU, false);
+
+        float[] x = contig(a);
+        float[] g = contig(grad);
+        float[] y = contig(b);
+
+        parallelFor(y.length, (s, e) -> {
+            for (int i = s; i < e; i++) {
+                y[i] = x[i] > 0.0f ? g[i] : 0.0f;
+            }
+        });
+
+        return b;
+
+    }
+
+
+    public double sum(Tensor a) {
         float[] x = floats(a);
-        float[] y = floats(b);
+        final double[] acc = {0.0};
+
+        parallelFor(x.length, (s, e) -> {
+            double local = 0.0;
+            for (int i = s; i < e; i ++) {
+                local += x[i];
+            }
+
+            synchronized (acc) {
+                acc[0] += local;
+            }
+        });
+
+        return acc[0];
+    }
+
+    public void fill_(Tensor a, float val) {
+        float[] x = floats(a);
+        parallelFor(x.length, (s, e) -> {
+            for (int i = s; i < e; i++) {
+                x[i] = val;
+            }
+        });
+    }
+
+    public Tensor dot(Tensor a, Tensor b) {
+        checkElementwise(a, b);
+
+        float[] x = contig(a);
+        float[] y = contig(b);
         final double[] acc = {0.0};
 
         parallelFor(x.length, (s, e) -> {
@@ -196,14 +290,14 @@ public class CpuBackend implements TensorBackend {
             }
         });
 
-        return new Tensor((float)acc[0]);
+        return new Tensor((float) acc[0]);
     }
 
     public void add_(Tensor a, Tensor b) {
         checkElementwise(a, b);
 
         float[] x = floats(a);
-        float[] y = floats(b);
+        float[] y = contig(b);
 
         parallelFor(x.length, (s, e) -> {
             for (int i = s; i < e; i++) {
@@ -216,7 +310,7 @@ public class CpuBackend implements TensorBackend {
         checkElementwise(a, b);
 
         float[] x = floats(a);
-        float[] y = floats(b);
+        float[] y = contig(b);
 
         parallelFor(x.length, (s, e) -> {
             for (int i = s; i < e; i++) {
@@ -225,38 +319,31 @@ public class CpuBackend implements TensorBackend {
         });
     }
 
-    public Tensor multiply(Tensor a, Tensor b) {
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
-
-    public Tensor relu(Tensor a) {
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
-
-    public Tensor reluBackward(Tensor a, Tensor gradOut) {
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
-
-    public Tensor mean(Tensor a) {
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
-
-    public Tensor meanBackward(Tensor a, Tensor gradOut) {
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
-
     public Tensor exp(Tensor a) {
         Tensor b = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad());
 
-        float[] x = floats(a);
+        float[] x = contig(a);
         float[] y = floats(b);
 
         parallelFor(x.length, (s, e) -> {
             for (int i = s; i < e; i++) {
-                y[i] = (float)Math.exp((double)x[i]);
+                y[i] = (float) Math.exp((double) x[i]);
             }
         });
 
         return b;
     }
+
+    public Tensor mean(Tensor a) {
+        Tensor b = Tensor.zeroes(new int[] {1}, Device.CPU, a.requiresGrad());
+        fill_(b, (float) (sum(a) / Tensor.flatDimension(a.getShape())));
+        return b;
+    }
+
+    public Tensor meanBackward(Tensor a, Tensor gradOut) {
+        Tensor b = Tensor.zeroes(a.getShape(), Device.CPU, false);
+        fill_(b, floats(gradOut)[0] / Tensor.flatDimension(a.getShape()));
+        return b;
+    }
+   
 }
