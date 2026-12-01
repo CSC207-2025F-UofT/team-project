@@ -1,8 +1,6 @@
 package Battle_Folder.UseCase;
 
-import Battle_Folder.Entities.Board;
-import Battle_Folder.Entities.CardAbstract;
-import Battle_Folder.Entities.PrepTurn;
+import Battle_Folder.Entities.*;
 
 /** Use case: carries out battle actions and reports the result. */
 public class BattleInteractor implements BattleInputBoundary {
@@ -12,8 +10,13 @@ public class BattleInteractor implements BattleInputBoundary {
     private Integer blueMana;
     private Integer redMana;
     private static final int MAX_PREP_TURNS = 5;
+    private static final int MAX_ACTION_TURNS = 1;
     private int turnNumber = 1;
     private boolean blueTurn = true; // blue goes first
+    private boolean inPrep = true;
+    private PrepTurn prepTurn;
+    private boolean inAction = false;
+    private ActionTurn actionTurn;
 
     public BattleInteractor(Board board, BattleOutputBoundary presenter) {
         this.board = board;
@@ -26,16 +29,40 @@ public class BattleInteractor implements BattleInputBoundary {
     }
 
     @Override
-    public void placeCard(PrepTurn prepTurn, int row, int col, String name, int hp, int atk, int cost,
-                          boolean canAct) {
-        board.placeCard(prepTurn, row, col, name, hp, atk, cost, canAct);
+    public void placeCard(PrepTurn prepTurn,  int row, int col, PrepCard card, boolean canAct) {
+        if (inPrep){
+        board.placeCard(prepTurn, row, col, card.getName(), card.getHp(), card.getAtk(), card.getCost(), canAct);
+        card.revealAbility();
         present();
+        }
+    }
+    @Override
+    public HandCard createHandCard(String name, boolean owner){
+
+        return HandCardFactory.makeCard(name, owner);
+    }
+
+    @Override
+    public void placeHandCard(PrepTurn prepTurn, int row, int col, HandCard card, boolean canAct) {
+        if (inPrep){
+            board.placeCard(prepTurn, row, col, card.getName(), card.getHp(), card.getAtk(), card.getCost(), canAct);
+            present();
+        }
+    }
+
+    @Override
+    public PrepCard createPrepCard(HandCard card) {
+        return card.nextPhase();
     }
 
     @Override
     public void moveCard(int fromRow, int fromCol, int toRow, int toCol) {
         board.moveCard(fromRow, fromCol, toRow, toCol);
-        present();
+        if (prepTurn != null) {
+            showMana(prepTurn, blueTurn);   // updates the mana label and redraws
+        } else {
+            present();
+        }
     }
 
     @Override
@@ -46,6 +73,7 @@ public class BattleInteractor implements BattleInputBoundary {
 
     @Override
     public void showMana(PrepTurn prepTurn, boolean blueTurn) {
+        this.prepTurn = prepTurn;
         blueMana = blueTurn ? prepTurn.getMana() : null;
         redMana = blueTurn ? null : prepTurn.getMana();
         present();
@@ -69,20 +97,25 @@ public class BattleInteractor implements BattleInputBoundary {
     @Override
     public void endTurn() {
         if (!blueTurn && turnNumber >= MAX_PREP_TURNS) {
-            throw new UnsupportedOperationException("to imp");
+            inPrep = false;
+            inAction = true;
+            board.advanceToAction();
+            blueMana = null;
+            redMana = null;
+            present();
+            return;
         }
         if (!blueTurn) {
-            turnNumber++; // red just finished, so a new turn starts
+            turnNumber++;
         }
         blueTurn = !blueTurn;
-
-        PrepTurn prepTurn = newPrepTurn();
+        prepTurn = newPrepTurn();
         board.setPrepTurn(prepTurn);
         showMana(prepTurn, blueTurn);
     }
 
+
     private PrepTurn newPrepTurn() {
-        if (!blueTurn){turnNumber += 1;}
-        return new PrepTurn(!blueTurn, turnNumber); // if your constructor takes turnNumber or blueTurn, pass them here
+        return new PrepTurn(blueTurn, turnNumber);
     }
 }
