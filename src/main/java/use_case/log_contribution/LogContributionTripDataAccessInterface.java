@@ -28,6 +28,14 @@ public interface LogContributionTripDataAccessInterface {
     String getCurrentTripId();
 
     /**
+     * Returns every trip the user is a member of, in the order they were created.
+     *
+     * @param username the user
+     * @return the user's trips
+     */
+    List<Trip> getTripsForMember(String username);
+
+    /**
      * Saves a new contribution or replaces the stored contribution with the same id.
      *
      * @param contribution the contribution to save
@@ -43,7 +51,7 @@ public interface LogContributionTripDataAccessInterface {
     List<Contribution> getContributions(String tripId);
 
     /**
-     * Returns every contribution logged for a trip by a specific user, in the order they were logged.
+     * Returns every contribution logged for a trip by a user, in the order they were logged.
      *
      * @param tripId the trip
      * @param username the user

@@ -1,13 +1,7 @@
 package use_case.log_contribution;
 
-import entity.Contribution;
-import entity.Trip;
-
-import java.util.List;
-
-
 /**
- * User DAO for Log Contribution Use Case
+ * User DAO for Use Case 2: Log a Savings Contribution
  * implemented by {@link data_access.InMemoryUserDataAccessObject} and
  * {@link data_access.JsonFileTripDataAccessObject}. (not true yet)
  */
