@@ -504,7 +504,28 @@ class SchedulerInteractorTest {
         assertEquals("Scheduled 10 focus blocks (8 h 20 min) over 2 days.", output.getStatusMessage());
     }
 
+    @Test
 
+    // Checks
+    /*
+    - Two events overlap the lecture (2 skipped events)
+    - One big task and one small task are split into focus blocks correctly
+    - Neither task fully fits, leaving 2 unscheduled tasks
+     */
+    void testf() {
+        addTask("t1", "Big", 500, "NO");
+        addTask("t2", "Another", 100, "NO");
+        addEvent("Lecture", at(1, 10, 0), at(1, 11, 0));
+        addEvent("Meeting", at(1, 10, 30), at(1, 11, 30));  // overlaps the lecture
+        addEvent("Call", at(1, 10, 15), at(1, 10, 45));     // overlaps the lecture
 
+        SchedulerOutputData output = runExpectingSuccess(defaultInput(1));
+
+        assertEquals("Scheduled 7 focus blocks (5 h 20 min) over 1 day."
+                        + " 2 tasks do not fully fit."
+                        + " 2 overlapping or out-of-range events were kept free but not shown.",
+                output.getStatusMessage());
+    }
+}
 
 }
