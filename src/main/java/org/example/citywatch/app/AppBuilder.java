@@ -23,6 +23,13 @@ import org.example.citywatch.interface_adapter.incident_preferences.IncidentPref
 import org.example.citywatch.use_case.incident_preferences.IncidentPreferencesInteractor;
 import org.example.citywatch.view.incident_preferences.IncidentPreferencesView;
 
+import org.example.citywatch.data_access.ttc.TtcRouteStationCatalog;
+import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsController;
+import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsPresenter;
+import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsViewModel;
+import org.example.citywatch.use_case.transit_subscriptions.TransitSubscriptionsInteractor;
+import org.example.citywatch.view.transit_subscriptions.TransitSubscriptionsView;
+
 public final class AppBuilder {
     // Share this repository with every feature that reads or changes the profile.
     private final ProfileRepository profileRepository;
@@ -42,10 +49,12 @@ public final class AppBuilder {
         MainWindow window = new MainWindow();
         SavedLocationsView savedLocations = createSavedLocationsView();
         IncidentPreferencesView preferences = createIncidentPreferencesView();
+        TransitSubscriptionsView transitSubscriptions = createTransitSubscriptionsView();
 
         // Replace placeholders with wired feature views as they become available.
         window.addView("Saved Locations", savedLocations);
         window.addView("Incident Preferences", preferences);
+        window.addView("TTC Subscriptions", transitSubscriptions);
         window.addView("Road Dashboard",
                 placeholder("The road dashboard is coming soon."));
         window.addView("TTC Disruptions",
@@ -57,6 +66,7 @@ public final class AppBuilder {
         window.setLocationRelativeTo(null);
         savedLocations.loadLocations();
         preferences.loadPreferences();
+        transitSubscriptions.loadSubscriptions();
         return window;
     }
 
@@ -82,6 +92,16 @@ public final class AppBuilder {
                 new IncidentPreferencesController(interactor);
 
         return new IncidentPreferencesView(controller, viewModel);
+    }
+
+    private TransitSubscriptionsView createTransitSubscriptionsView() {
+        TransitSubscriptionsViewModel viewModel = new TransitSubscriptionsViewModel();
+        TransitSubscriptionsPresenter presenter = new TransitSubscriptionsPresenter(viewModel);
+        TransitSubscriptionsInteractor interactor = new TransitSubscriptionsInteractor(
+                profileRepository, new TtcRouteStationCatalog(), presenter);
+        TransitSubscriptionsController controller = new TransitSubscriptionsController(interactor);
+
+        return new TransitSubscriptionsView(controller, viewModel);
     }
 
     private JPanel placeholder(String message) {
