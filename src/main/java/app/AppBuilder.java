@@ -7,6 +7,8 @@ import data_access.FileUserDataAccessObject;
 import data_access.TheMealDBClient;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_stamp.*;
+import interface_adapter.bucket_list.BucketListController;
+import use_case.bucket_list.BucketListInteractor;
 import interface_adapter.discover_dishes.DiscoverDishesController;
 import interface_adapter.discover_dishes.DiscoverDishesPresenter;
 import interface_adapter.discover_dishes.DiscoverDishesViewModel;
@@ -149,7 +151,7 @@ public class AppBuilder {
         homeView = new HomeView(homeViewModel);
 
         homeView.setOnWorldMap(() -> JOptionPane.showMessageDialog(homeView, "World Map is coming soon."));
-        homeView.setOnDiscover(() -> switchTo(DiscoverDishesViewModel.VIEW_NAME));
+        homeView.setOnDiscover(this::openDiscoverDishes);
 
         cardPanel.add(homeView, HomeViewModel.VIEW_NAME);
         return this;
@@ -319,9 +321,26 @@ public class AppBuilder {
         return this;
     }
 
+    private void openDiscoverDishes() {
+        User user = userDataAccessObject.get(userDataAccessObject.getCurrentUsername());
+        if (user == null) {
+            switchTo(LoginViewModel.VIEW_NAME);
+            return;
+        }
+        try {
+            discoverDishesView.openForUser(user.getUserId());
+            switchTo(DiscoverDishesViewModel.VIEW_NAME);
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(homeView, "Could not load your passport.",
+                    "Discover Dishes", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     public AppBuilder addDiscoverDishesView() {
         discoverDishesViewModel = new DiscoverDishesViewModel();
-        discoverDishesView = new DiscoverDishesView(discoverDishesViewModel, countryMapping.getCountryNamesByCode());
+        BucketListController bucketList = new BucketListController(new BucketListInteractor(passportDataAccessObject));
+        discoverDishesView = new DiscoverDishesView(discoverDishesViewModel,
+                countryMapping.getCountryNamesByCode(), bucketList);
         discoverDishesView.addBackToProfileButton(() -> switchTo(HomeViewModel.VIEW_NAME));
         discoverDishesView.setOnFindRestaurants(countryCode -> {
             findRestaurantsViewModel.showFrom(true, countryCode);

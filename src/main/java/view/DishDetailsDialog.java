@@ -9,10 +9,11 @@ import java.net.URL;
 
 public class DishDetailsDialog extends JDialog {
 
-    public DishDetailsDialog(String dishName,
+    public DishDetailsDialog(Window owner, String dishName,
                              String country,
                              String imageUrl,
                              String dishInstruction) {
+        super(owner);
         this.setTitle("Dish Details");
         this.setSize(620, 400);
         this.setLayout(null);
@@ -29,6 +30,9 @@ public class DishDetailsDialog extends JDialog {
             JLabel imageLabel = new JLabel();
             try {
                 BufferedImage image = ImageIO.read(new URL(imageUrl));
+                if (image == null) {
+                    throw new IOException("Unsupported image");
+                }
                 Image scaledImage = image.getScaledInstance(
                         270, 240, Image.SCALE_SMOOTH);
                 imageLabel.setIcon(new ImageIcon(scaledImage));
@@ -53,7 +57,7 @@ public class DishDetailsDialog extends JDialog {
         this.add(instructionTitle);
         this.add(instructionScrollPane);
 
-        setLocationRelativeTo(null);
+        setLocationRelativeTo(owner);
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
     }
 }

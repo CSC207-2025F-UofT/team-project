@@ -5,7 +5,7 @@ package interface_adapter.discover_dishes;
 
 import use_case.discover_dishes.ApiException;
 
-import javax.swing.*;
+import use_case.DishData;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,15 +41,9 @@ public class DiscoverDishesViewModel {
     }
 
 
-    public void notifyStateChanged(String dishName, String countryCode, String imageUrl, int dishIndex, String dishInstruction) {
+    public void notifyStateChanged(DishData dish, int dishIndex) {
         for (DiscoverDishesViewModelListener listener : listeners) {
-            listener.stateChanged(dishName, countryCode, imageUrl, dishIndex, dishInstruction);
-        }
-    }
-
-    public void notifyStateChanged(String dishName, String countryCode, int dishIndex, String dishInstruction) {
-        for (DiscoverDishesViewModelListener listener : listeners) {
-            listener.stateChanged(dishName, countryCode, dishIndex, dishInstruction);
+            listener.stateChanged(dish, dishIndex);
         }
     }
 

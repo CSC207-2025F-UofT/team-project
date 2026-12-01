@@ -1,100 +1,126 @@
 package view;
 
+import use_case.DishData;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.net.URL;
+import java.net.URLConnection;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
 public class DishCardPanel extends JPanel {
+    private final DishData dish;
+    private final JLabel photo = new JLabel();
+    private final JButton star = new JButton();
+    private boolean saved;
+    private SwingWorker<ImageIcon, Void> imageLoader;
 
+    public DishCardPanel(DishData dish, String countryName, boolean saved, Consumer<Boolean> saveChange) {
+        this.dish = dish;
+        setLayout(null);
+        setPreferredSize(new Dimension(270, 180));
+        setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
 
-    public DishCardPanel (String dishName, String country, String imageUrl, String dishInstruction, int distToLeft, int distToTop) {
-        final JLabel title = new JLabel(dishName);
+        JLabel title = new JLabel(dish.name);
         title.setFont(new Font("Arial", Font.BOLD, 15));
-        title.setBounds(15, 0, 255, 50);
+        title.setBounds(15, 0, 245, 50);
+        add(title);
 
-        JLabel imageLabel = new JLabel();
-        try {
-            BufferedImage image = ImageIO.read(new URL(imageUrl));
-            Image scaledImage = image.getScaledInstance(
-                    150, 130, Image.SCALE_SMOOTH);
-            imageLabel.setIcon(new ImageIcon(scaledImage));
-        } catch (IOException e) {
-            imageLabel.setText("Image unavailable");
+        photo.setBounds(10, 40, 150, 130);
+        photo.setText(dish.imageUrl == null || dish.imageUrl.isBlank() ? "No Image" : "Loading image…");
+        add(photo);
+
+        JLabel country = new JLabel(countryName);
+        country.setBounds(175, 60, 90, 20);
+        add(country);
+
+        JButton recipe = new JButton("Recipe");
+        recipe.setBounds(175, 90, 75, 20);
+        recipe.addActionListener(event -> new DishDetailsDialog(SwingUtilities.getWindowAncestor(this),
+                dish.name, countryName, dish.imageUrl, dish.instruction).setVisible(true));
+        add(recipe);
+
+        star.setFont(new Font("Arial", Font.BOLD, 30));
+        star.setBorderPainted(false);
+        star.setContentAreaFilled(false);
+        star.setFocusPainted(false);
+        star.setBounds(170, 120, 85, 40);
+        setSaved(saved);
+        star.addActionListener(event -> {
+            boolean requested = !this.saved;
+            try {
+                saveChange.accept(requested);
+                setSaved(requested);
+            } catch (RuntimeException ex) {
+                JOptionPane.showMessageDialog(this, "Could not save your bucket list. Please try again.",
+                        "Bucket List", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+        add(star);
+    }
+
+    public DishData getDish() {
+        return dish;
+    }
+
+    public void setSaved(boolean saved) {
+        this.saved = saved;
+        star.setText(saved ? "★" : "☆");
+        star.setForeground(saved ? new Color(255, 210, 0) : Color.BLACK);
+        star.setToolTipText(saved ? "Remove from my bucket list" : "Add to my bucket list");
+        star.getAccessibleContext().setAccessibleName(star.getToolTipText());
+    }
+
+    @Override
+    public void addNotify() {
+        super.addNotify();
+        if (dish.imageUrl == null || dish.imageUrl.isBlank() || photo.getIcon() != null || imageLoader != null) {
+            return;
         }
-        imageLabel.setBounds(10, 40, 150,130);
-
-        JLabel countryLabel = new JLabel(country);
-        countryLabel.setBounds(175, 60, 75, 20);
-
-        JButton details = new JButton("Recipe");
-        details.setBounds(175, 90, 75, 20);
-
-        details.addActionListener(
-                new ActionListener() {
-                    public void actionPerformed(ActionEvent evt) {
-                        DishDetailsDialog dialog =
-                                new DishDetailsDialog(dishName, country, imageUrl, dishInstruction);
-                        dialog.setVisible(true);
+        // Thumbnails must not block opening or scrolling a large saved list.
+        imageLoader = new SwingWorker<>() {
+            @Override
+            protected ImageIcon doInBackground() throws IOException {
+                URLConnection connection = new URL(dish.imageUrl).openConnection();
+                connection.setConnectTimeout(5000);
+                connection.setReadTimeout(5000);
+                try (java.io.InputStream input = connection.getInputStream()) {
+                    BufferedImage image = ImageIO.read(input);
+                    if (image == null) {
+                        throw new IOException("Unsupported image");
                     }
+                    return new ImageIcon(image.getScaledInstance(150, 130, Image.SCALE_SMOOTH));
                 }
-        );
+            }
 
-
-        JButton addToBucketList = new JButton("<html>&nbsp;Want<br>to Try<html>");
-        addToBucketList.setBounds(170, 120, 85, 40);
-
-
-        this.setLayout(null);
-        this.setBounds(distToLeft, distToTop, 270, 180);
-        this.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
-        this.add(title);
-        this.add(imageLabel);
-        this.add(details);
-        this.add(addToBucketList);
-        this.add(countryLabel);
+            @Override
+            protected void done() {
+                if (isCancelled()) {
+                    return;
+                }
+                try {
+                    photo.setIcon(get());
+                    photo.setText(null);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException ex) {
+                    photo.setText("Image unavailable");
+                }
+            }
+        };
+        imageLoader.execute();
     }
 
-    public DishCardPanel (String dishName, String country, String dishInstruction, int distToLeft, int distToTop) {
-        final JLabel title = new JLabel(dishName);
-        title.setFont(new Font("Arial", Font.BOLD, 15));
-        title.setBounds(15, 0, 255, 50);
-
-        JLabel imageLabel = new JLabel();
-        imageLabel.setText("No Image");
-        imageLabel.setBounds(10, 40, 150,130);
-
-        JLabel countryLabel = new JLabel(country);
-        countryLabel.setBounds(175, 60, 75, 20);
-
-        JButton details = new JButton("Recipe");
-        details.setBounds(175, 90, 75, 20);
-        details.addActionListener(
-                new ActionListener() {
-                    public void actionPerformed(ActionEvent evt) {
-                        DishDetailsDialog dialog =
-                                new DishDetailsDialog(dishName, country, null, dishInstruction);
-                        dialog.setVisible(true);
-                    }
-                }
-        );
-        JButton addToBucketList = new JButton("<html>&nbsp;Want<br>to Try<html>");
-        addToBucketList.setBounds(170, 120, 85, 40);
-
-
-        this.setLayout(null);
-        this.setBounds(distToLeft, distToTop, 270, 180);
-        this.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
-        this.add(title);
-        this.add(imageLabel);
-        this.add(details);
-        this.add(addToBucketList);
-        this.add(countryLabel);
+    @Override
+    public void removeNotify() {
+        if (imageLoader != null) {
+            imageLoader.cancel(true);
+            imageLoader = null;
+        }
+        super.removeNotify();
     }
-
 }

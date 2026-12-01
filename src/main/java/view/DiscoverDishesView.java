@@ -1,6 +1,9 @@
 package view;
 
 import interface_adapter.discover_dishes.*;
+import interface_adapter.bucket_list.BucketListController;
+import use_case.DishData;
+import use_case.bucket_list.BucketListEntry;
 import use_case.discover_dishes.ApiException;
 
 import javax.swing.*;
@@ -36,8 +39,12 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
     private final Map<String, String> countryNamesByCode;
     private String shownDishCountryCode = null;
+    private final BucketListController bucketList;
+    private String userId;
 
-    public DiscoverDishesView(DiscoverDishesViewModel discoverDishesViewModel, Map<String, String> countryNamesByCode) {
+    public DiscoverDishesView(DiscoverDishesViewModel discoverDishesViewModel, Map<String, String> countryNamesByCode,
+                              BucketListController bucketList) {
+        this.bucketList = bucketList;
         this.countryNamesByCode = countryNamesByCode;
         this.discoverDishesViewModel = discoverDishesViewModel;
         discoverDishesViewModel.addListener(this);
@@ -282,6 +289,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
         final JPanel tryPanel = new JPanel();
         viewMyBucketList = new JButton(DiscoverDishesViewModel.BUCKET_LIST_LABEL);
+        viewMyBucketList.addActionListener(event -> openBucketList());
         tryPanel.add(viewMyBucketList);
         viewRestaurants = new JButton(DiscoverDishesViewModel.NEARBY_RESTAURANT_LABEL);
         tryPanel.add(viewRestaurants);
@@ -301,52 +309,50 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
     }
 
 
-    @Override
-    public void stateChanged(String dishName, String countryCode, int dishIndex, String dishInstruction) {
-        if (dishIndex == 0) {
-            shownDishCountryCode = countryCode;
+    /** The same Discover screen is reused after another user logs in. */
+    public void openForUser(String userId) {
+        this.userId = userId;
+        refreshStars();
+    }
+
+    private void refreshStars() {
+        for (Component component : getComponents()) {
+            if (component instanceof DishCardPanel) {
+                DishCardPanel card = (DishCardPanel) component;
+                card.setSaved(bucketList.isSaved(userId, card.getDish()));
+            }
         }
+    }
 
-        // Delete previous shown dishes
-        DiscoverDishesState currState = discoverDishesViewModel.getState();
-
-        // Add current dish
-        JPanel thisDishCard = new DishCardPanel(dishName,
-                countryNamesByCode.getOrDefault(countryCode, countryCode),
-                dishInstruction,
-                22 * ((dishIndex / 2) + 1) + // spaces between column based on given index
-                        270 * (dishIndex / 2), // horizontal location of panel based on given index
-                200 - 100 * (int) Math.pow(-1, dishIndex)); // even index dish on first row of the view panel, vice versa
-        currState.setCurrentDish(dishIndex, thisDishCard);
-        discoverDishesViewModel.setState(currState);
-        this.add(thisDishCard);
-        this.revalidate();
-        this.repaint();
-
+    private void openBucketList() {
+        try {
+            List<BucketListEntry> items = bucketList.getItems(userId);
+            BucketListDialog dialog = new BucketListDialog(SwingUtilities.getWindowAncestor(this),
+                    userId, bucketList, countryNamesByCode, items, this::refreshStars);
+            dialog.setVisible(true);
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Could not open your bucket list.",
+                    "Bucket List", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     @Override
-    public void stateChanged(String dishName, String countryCode, String imageUrl, int dishIndex, String dishInstruction) {
+    public void stateChanged(DishData dish, int dishIndex) {
         if (dishIndex == 0) {
-            shownDishCountryCode = countryCode;
+            shownDishCountryCode = dish.countryCode;
         }
-
-        // Delete previous shown dishes
-        DiscoverDishesState currState = discoverDishesViewModel.getState();
-
-        // Add current dish
-        JPanel thisDishCard = new DishCardPanel(dishName,
-                countryNamesByCode.getOrDefault(countryCode, countryCode),
-                imageUrl,
-                dishInstruction,
-                22 * ((dishIndex / 2) + 1) + // spaces between column based on given index
-                        270 * (dishIndex / 2), // horizontal location of panel based on given index
-                200 - 100 * (int) Math.pow(-1, dishIndex)); // even index dish on first row of the view panel, vice versa
-        currState.setCurrentDish(dishIndex, thisDishCard);
-        discoverDishesViewModel.setState(currState);
-        this.add(thisDishCard);
-        this.revalidate();
-        this.repaint();
+        String country = countryNamesByCode.getOrDefault(dish.countryCode, dish.countryCode);
+        DishCardPanel card = new DishCardPanel(dish, country, bucketList.isSaved(userId, dish), saved -> {
+            bucketList.setSaved(userId, dish, saved);
+            refreshStars();
+        });
+        int column = dishIndex / 2;
+        int row = dishIndex % 2;
+        card.setBounds(22 + column * 292, 100 + row * 200, 270, 180);
+        discoverDishesViewModel.getState().setCurrentDish(dishIndex, card);
+        add(card);
+        revalidate();
+        repaint();
     }
 
     @Override

@@ -15,8 +15,12 @@ import use_case.view_profile.ViewProfileDataAccessInterface;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
@@ -52,14 +56,24 @@ public class FilePassportDataAccessObject implements StampDishDataAccessInterfac
 
     @Override
     public void savePassport(Passport passport) {
-        cache.put(passport.getUserId(), passport);
-        folder.mkdirs();
+        Path destination = fileFor(passport.getUserId()).toPath();
         try {
-            Files.writeString(fileFor(passport.getUserId()).toPath(),
-                    toJson(passport).toString(2), StandardCharsets.UTF_8);
-        }
-        catch (IOException ex) {
-            throw new RuntimeException(ex);
+            Files.createDirectories(folder.toPath());
+            Path temp = Files.createTempFile(folder.toPath(), ".passport-", ".tmp");
+            try {
+                Files.writeString(temp, toJson(passport).toString(2), StandardCharsets.UTF_8);
+                try {
+                    Files.move(temp, destination, StandardCopyOption.ATOMIC_MOVE,
+                            StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException ex) {
+                    Files.move(temp, destination, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } finally {
+                Files.deleteIfExists(temp);
+            }
+            cache.put(passport.getUserId(), passport);
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Could not save passport", ex);
         }
     }
 

@@ -25,16 +25,7 @@ public class DiscoverDishesPresenter implements DiscoverDishesOutputBoundary {
 
     @Override
     public void prepareSuccessView(DiscoverDishesOutputData outputData) {
-        String dishName = outputData.getDishName();
-        String countryCode = outputData.getCountryCode();
-        String dishUrl = outputData.getImageUrl();
-        String dishInstruction = outputData.getInstruction();
-        int dishIndex = outputData.getIndexOfDish();
-        if (dishUrl == null) {
-            discoverDishesViewModel.notifyStateChanged(dishName, countryCode, dishIndex, dishInstruction);
-        } else {
-            discoverDishesViewModel.notifyStateChanged(dishName, countryCode, dishUrl, dishIndex, dishInstruction);
-        }
+        discoverDishesViewModel.notifyStateChanged(outputData.getDish(), outputData.getIndexOfDish());
     }
 
     @Override
