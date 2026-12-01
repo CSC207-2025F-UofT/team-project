@@ -33,7 +33,98 @@ public class LinearTest {
 
         assertEquals(2, params.size());
         assertArrayEquals(new int[]{2, 3}, params.get(0).getShape());
-        assertArrayEquals(new int[]{2}, params.get(1).getShape());
+        assertArrayEquals(new int[]{2, 1}, params.get(1).getShape());
+    }
+
+    @Test
+    void forwardIsWeightsTimesInputPlusBias() {
+        Linear layer = new Linear(3, 2, Device.CPU);
+        layer.parameters().get(0).getStorage().copyFromHost(new float[]{1f, 2f, 3f, 4f, 5f, 6f});
+        layer.parameters().get(1).getStorage().copyFromHost(new float[]{10f, 20f});
+
+        Tensor out = layer.forward(new Tensor(new int[]{3, 1}, new float[]{1f, 1f, 1f}));
+
+        assertArrayEquals(new int[]{2, 1}, out.getShape());
+        assertArrayEquals(new float[]{16f, 35f}, flat(out), 1e-5f);
+    }
+
+    @Test
+    void forwardBackwardGivesOuterProductAndBiasGradient() {
+        Linear layer = new Linear(3, 2, Device.CPU);
+        Tensor x = new Tensor(new int[]{3, 1}, new float[]{1f, 2f, 3f});
+
+        layer.forward(x).backward(new Tensor(new int[]{2, 1}, new float[]{1f, -2f}));
+
+        // dW = upstream * x^T, db = upstream
+        assertArrayEquals(new float[]{1f, 2f, 3f, -2f, -4f, -6f},
+                flat(layer.parameters().get(0).getGrad()), 1e-5f);
+        assertArrayEquals(new float[]{1f, -2f}, flat(layer.parameters().get(1).getGrad()), 1e-5f);
+    }
+
+    @Test
+    void gradientsAccumulateAcrossBackwardCalls() {
+        Linear layer = new Linear(2, 2, Device.CPU);
+        Tensor x = new Tensor(new int[]{2, 1}, new float[]{1f, 1f});
+        Tensor up = new Tensor(new int[]{2, 1}, new float[]{1f, 1f});
+
+        layer.forward(x).backward(up);
+        layer.forward(x).backward(up);
+
+        // Parameters are leaves, so a second backward adds to the first.
+        assertArrayEquals(new float[]{2f, 2f}, flat(layer.parameters().get(1).getGrad()), 1e-5f);
+        assertArrayEquals(new float[]{2f, 2f, 2f, 2f},
+                flat(layer.parameters().get(0).getGrad()), 1e-5f);
+    }
+
+    @Test
+    void zeroGradClearsAccumulatedGradients() {
+        Linear layer = new Linear(2, 2, Device.CPU);
+        Tensor x = new Tensor(new int[]{2, 1}, new float[]{1f, 1f});
+        layer.forward(x).backward(new Tensor(new int[]{2, 1}, new float[]{1f, 1f}));
+
+        for (Tensor p : layer.parameters()) {
+            p.zeroGrad();
+        }
+
+        assertArrayEquals(new float[4], flat(layer.parameters().get(0).getGrad()), 1e-6f);
+        assertArrayEquals(new float[2], flat(layer.parameters().get(1).getGrad()), 1e-6f);
+    }
+
+    @Test
+    void weightsAreInitialisedWithFanInScaledStd() {
+        int in = 400;
+        float[] w = flat(new Linear(in, 100, Device.CPU).parameters().get(0));
+
+        double mean = 0;
+        for (float v : w) {
+            mean += v;
+        }
+        mean /= w.length;
+        double var = 0;
+        for (float v : w) {
+            var += (v - mean) * (v - mean);
+        }
+
+        assertEquals(0.0, mean, 0.005);
+        assertEquals(Math.sqrt(2.0 / in), Math.sqrt(var / w.length), 0.003);
+    }
+
+    @Test
+    void outputScaleDoesNotGrowWithInputWidth() {
+        for (int in : new int[]{16, 256, 4096}) {
+            Linear layer = new Linear(in, 64, Device.CPU);
+            float[] ones = new float[in];
+            java.util.Arrays.fill(ones, 1f);
+
+            float[] out = flat(layer.forward(new Tensor(new int[]{in, 1}, ones)));
+
+            double sq = 0;
+            for (float v : out) {
+                sq += v * v;
+            }
+            // For a unit-variance input the output std stays near sqrt(2), not sqrt(in).
+            assertTrue(Math.sqrt(sq / out.length) < 5.0, "in=" + in + " rms=" + Math.sqrt(sq / out.length));
+        }
     }
 
     @Test
@@ -78,7 +169,7 @@ public class LinearTest {
         loaded.fromFile(file.toString());
 
         assertArrayEquals(new int[]{3, 4}, loaded.parameters().get(0).getShape());
-        assertArrayEquals(new int[]{3}, loaded.parameters().get(1).getShape());
+        assertArrayEquals(new int[]{3, 1}, loaded.parameters().get(1).getShape());
         assertTrue(loaded.parameters().get(0).requiresGrad());
         assertTrue(loaded.parameters().get(1).requiresGrad());
     }
