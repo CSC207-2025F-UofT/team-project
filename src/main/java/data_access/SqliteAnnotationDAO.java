@@ -3,6 +3,7 @@ package data_access;
 import database.DatabaseManager;
 import entity.Annotation;
 import entity.AnnotationPosition;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;

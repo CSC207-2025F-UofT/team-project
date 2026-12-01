@@ -1,4 +1,4 @@
-package interface_adapter.Annotation;
+package interface_adapter.add_annotation;
 
 import use_case.add_annotation.AddAnnotationInputBoundary;
 import use_case.add_annotation.AddAnnotationInputData;

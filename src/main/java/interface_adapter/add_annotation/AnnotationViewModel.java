@@ -1,4 +1,4 @@
-package interface_adapter.Annotation;
+package interface_adapter.add_annotation;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;

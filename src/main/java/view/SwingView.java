@@ -1,9 +1,5 @@
 package view;
 
-import interface_adapter.Annotation.AnnotationController;
-import interface_adapter.Annotation.AnnotationState;
-import interface_adapter.Annotation.AnnotationViewModel;
-import interface_adapter.Annotation.AnnotationPositionRequest;
 import java.awt.BorderLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
@@ -14,6 +10,11 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.WindowConstants;
+
+import interface_adapter.add_annotation.AnnotationController;
+import interface_adapter.add_annotation.AnnotationPositionRequest;
+import interface_adapter.add_annotation.AnnotationState;
+import interface_adapter.add_annotation.AnnotationViewModel;
 
 /**
  * Swing implementation of the annotation workspace view.

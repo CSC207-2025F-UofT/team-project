@@ -8,6 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.beans.PropertyChangeEvent;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+
+import interface_adapter.add_annotation.AnnotationPresenter;
+import interface_adapter.add_annotation.AnnotationState;
+import interface_adapter.add_annotation.AnnotationViewModel;
 import use_case.add_annotation.AddAnnotationOutputData;
 
 class AnnotationPresenterTest {
