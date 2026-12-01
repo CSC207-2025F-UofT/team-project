@@ -1,0 +1,41 @@
+If you are responsible for the **View** or for **calling the Controller**
+use the existing GameController instance to open a question:
+
+// Open the current room's question
+controller.openTrivia("lounge-question"); -> Replace "lounge-question" with the current room’s Trivia lock ID.
+This ID must match the exitChallenge.id in the story JSON. It is different from the room ID and the item door ID.
+
+// To submit the player’s answer:
+controller.submitAnswer("lounge-question", answer);
+Replace answer with the player’s actual answer. For a multiple-choice question, submit the selected answer text.
+
+
+
+If you are responsible for **implementing the Controller**
+public void openTrivia(String lockId) {
+    // Run the use case through the existing background dispatcher.
+    commands.dispatch(() -> trivia.open(lockId));
+}
+
+public void submitAnswer(String lockId, String answer) {
+    // Forward the player's answer to the use case.
+    commands.dispatch(() -> trivia.submit(lockId, answer));
+}
+Here, trivia is the injected TriviaInputBoundary.
+These methods already exist in GameController. The Controller does not need to create an HTTP object or parse JSON.
+
+
+If you are responsible for **displaying the question**
+Optional<TriviaData> activeQuestion = data.activeTrivia();
+
+if (activeQuestion.isPresent()) {
+    TriviaData question = activeQuestion.get();
+
+    String lockId = question.lockId();
+    String prompt = question.prompt();
+    List<String> choices = question.choices();
+
+    // Use prompt and choices to update the view.
+}
+Use the returned lockId when submitting the answer.
+TriviaData contains the prompt and choices. It does not contain the expected answer.
