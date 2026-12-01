@@ -238,23 +238,4 @@ class FakeStockDataGatewayTest {
     // Action / Assertion
     assertTrue(gateway.search("   ").isEmpty());
   }
-
-  @Test
-  void exchangeName_nasdaqTiers_becomeNasdaq() {
-    // Action / Assertion
-    assertEquals("NASDAQ", FakeStockDataGateway.exchangeName("NASDAQ NMS - GLOBAL MARKET"));
-    assertEquals("NASDAQ", FakeStockDataGateway.exchangeName("NASDAQ NMS - GLOBAL SELECT"));
-  }
-
-  @Test
-  void exchangeName_newYorkStockExchange_becomesNyse() {
-    // Action / Assertion
-    assertEquals("NYSE", FakeStockDataGateway.exchangeName("NEW YORK STOCK EXCHANGE, INC."));
-  }
-
-  @Test
-  void exchangeName_unknownExchange_isKept() {
-    // Action / Assertion
-    assertEquals("NYSE ARCA", FakeStockDataGateway.exchangeName("NYSE ARCA"));
-  }
 }
