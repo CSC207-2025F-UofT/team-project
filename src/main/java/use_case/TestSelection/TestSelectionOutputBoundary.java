@@ -1,5 +1,9 @@
 package use_case.TestSelection;
 
+/**
+ * The Output Boundary for the Test Selection Use Case.
+ */
+
 public interface TestSelectionOutputBoundary {
 
     /**
@@ -13,4 +17,9 @@ public interface TestSelectionOutputBoundary {
      * @param errorMessage the explanation of the failure
      */
     void prepareFailView(String errorMessage);
+
+    /**
+     * Prepares the view for choosing to go back to the Main Menu View
+     */
+    void prepareChangeToHomeView(TestSelectionOutputData outputData);
 }

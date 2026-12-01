@@ -3,6 +3,10 @@ package interface_adapter.MemoryTest;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * The View Model for the Memorization, Answering and TestResults View part of the Memory Test Use Case.
+ */
+
 public class MemoryTestViewModel {
 
     private final List<MemoryTestViewModelListener> listeners = new ArrayList<>();
