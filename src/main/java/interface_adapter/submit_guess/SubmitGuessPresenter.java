@@ -50,7 +50,7 @@ public class SubmitGuessPresenter implements SubmitGuessOutputBoundary {
     game.setMessage(outputData.isCorrectGuess() ? "Correct!" : "Not quite, zooming out...");
     gameViewModel.firePropertyChanged();
 
-    boolean roundOver = outputData.isCorrectGuess() || outputData.getGuessesRemaining() == 0;
+    boolean roundOver = outputData.isRoundOver();
 
     if (roundOver) {
       ResultsState results = resultsViewModel.getState();

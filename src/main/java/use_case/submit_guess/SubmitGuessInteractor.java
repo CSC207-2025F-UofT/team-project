@@ -12,7 +12,8 @@ public class SubmitGuessInteractor implements SubmitGuessInputBoundary {
   private final MapImageProvider imageProvider;
 
   public SubmitGuessInteractor(SubmitGuessDataAccessInterface dataAccess,
-                               SubmitGuessOutputBoundary presenter, MapImageProvider imageProvider) {
+                               SubmitGuessOutputBoundary presenter,
+                               MapImageProvider imageProvider) {
     this.dataAccess = dataAccess;
     this.presenter = presenter;
     this.imageProvider = imageProvider;
@@ -72,7 +73,7 @@ public class SubmitGuessInteractor implements SubmitGuessInputBoundary {
     String correctCity = round.isOver() ? round.getTarget().getName() : "";
 
     SubmitGuessOutputData outputData = new SubmitGuessOutputData(win, guessedCities,
-      round.attemptsRemaining(), round.getZoomStep(), imageURL, correctCity);
+      round.attemptsRemaining(), round.getZoomStep(), imageURL, correctCity, round.isOver());
     presenter.prepareSuccessView(outputData);
   }
 }

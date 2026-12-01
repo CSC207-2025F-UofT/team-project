@@ -92,7 +92,8 @@ public class Main {
             // Use case 3: submit guess
             final SubmitGuessPresenter guessPresenter =
                     new SubmitGuessPresenter(viewManagerModel, submitGuessViewModel, resultsViewModel, gameViewModel);
-            final SubmitGuessInteractor guessInteractor = new SubmitGuessInteractor(gameDAO, guessPresenter, imageProvider);
+            final SubmitGuessInteractor guessInteractor = new SubmitGuessInteractor(gameDAO,
+              guessPresenter, imageProvider);
             final SubmitGuessController submitGuessController = new SubmitGuessController(guessInteractor);
 
             // Use case 5: check stats (needs PlayerDataAccessObject to implement CheckStatsDataAccessInterface)

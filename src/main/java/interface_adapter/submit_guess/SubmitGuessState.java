@@ -1,7 +1,6 @@
 package interface_adapter.submit_guess;
 
 import entity.City;
-import entity.Round;
 
 import java.util.LinkedHashSet;
 
@@ -11,7 +10,6 @@ public class SubmitGuessState {
   private String failure;
   private int zoomStep;
   private String username;
-  private Round round;
 
   public void setPreviouslyGuessed(LinkedHashSet<String> guesses) {
     LinkedHashSet<String> copy = new LinkedHashSet<>(guesses);
@@ -19,12 +17,18 @@ public class SubmitGuessState {
     this.previouslyGuessed.addAll(copy);
   }
 
+  public void initialize(LinkedHashSet<String> guesses, int guessesRemaining, int zoomStep) {
+    setPreviouslyGuessed(guesses);
+    this.guessesRemaining = guessesRemaining;
+    this.zoomStep = zoomStep;
+    this.failure = null;
+  }
+
   public void reset() {
     previouslyGuessed.clear();
     guessesRemaining = 0;
     zoomStep = 0;
     failure = null;
-    round = null;
   }
 
   public void setGuessesRemaining(int remaining) {
@@ -41,23 +45,6 @@ public class SubmitGuessState {
 
   public void setUsername(String username) {
     this.username = username;
-  }
-
-  public void setRound(Round round) {
-    this.round = round;
-    if (round == null) {
-      return;
-    }
-    this.guessesRemaining = round.attemptsRemaining();
-    this.zoomStep = round.getZoomStep();
-    this.failure = null;
-
-    LinkedHashSet<String> names = new LinkedHashSet<>();
-    for (City city : round.getGuesses()) {
-      names.add(city.getName());
-    }
-    this.previouslyGuessed.clear();
-    this.previouslyGuessed.addAll(names);
   }
 
   public LinkedHashSet<String> getPreviouslyGuessed() {
@@ -80,7 +67,4 @@ public class SubmitGuessState {
     return username;
   }
 
-  public Round getRound() {
-    return round;
-  }
 }
