@@ -2,6 +2,7 @@ package app;
 
 import data_access.InMemoryFoodDataAccessObject;
 import data_access.InMemoryMealPlanDataAccessObject;
+
 import interface_adapter.add_food.AddFoodController;
 import interface_adapter.add_food.AddFoodPresenter;
 import interface_adapter.add_food.AddFoodViewModel;
@@ -13,12 +14,23 @@ import interface_adapter.meal_planning.AddPlannedMealViewModel;
 import interface_adapter.meal_planning.CreatePlanController;
 import interface_adapter.meal_planning.CreatePlanPresenter;
 import interface_adapter.meal_planning.CreatePlanViewModel;
+
+import interface_adapter.search_food.SearchFoodController;
+import interface_adapter.search_food.SearchFoodPresenter;
+import interface_adapter.search_food.SearchFoodViewModel;
+
 import interface_adapter.view_food_bank.ViewFoodBankController;
 import interface_adapter.view_food_bank.ViewFoodBankPresenter;
 import interface_adapter.view_food_bank.ViewFoodBankViewModel;
+
 import use_case.add_food.AddFoodInputBoundary;
 import use_case.add_food.AddFoodInteractor;
 import use_case.add_food.AddFoodOutputBoundary;
+
+import use_case.search_food.SearchFoodInputBoundary;
+import use_case.search_food.SearchFoodInteractor;
+import use_case.search_food.SearchFoodOutputBoundary;
+
 import use_case.edit_meal.change.ChangePlannedPortionInputBoundary;
 import use_case.edit_meal.change.ChangePlannedPortionInteractor;
 import use_case.edit_meal.change.ChangePlannedPortionOutputBoundary;
@@ -41,64 +53,151 @@ import view.AddPlannedMealView;
 import view.CreatePlanView;
 import view.FoodBankView;
 
+/**
+ * Application builder for NutriTrack.
+ *
+ * <p>Constructs and connects the controllers, interactors,
+ * presenters, view models, and data access implementations
+ * required by the application's views.</p>
+ *
+ * <p>All food-management use cases share the same food data
+ * access object while depending on their respective
+ * data access interfaces.</p>
+ *
+ * <p>This class belongs to the outer application layer
+ * and is responsible for dependency construction.</p>
+ */
 public class AppBuilder {
 
+    /** Shared food repository for food-management use cases. */
     private final InMemoryFoodDataAccessObject foodDataAccess;
+
+    /** Shared repository for meal-planning use cases. */
     private final InMemoryMealPlanDataAccessObject mealPlanDataAccess;
 
+    /**
+     * Constructs the application builder and repositories.
+     */
     public AppBuilder() {
         foodDataAccess = new InMemoryFoodDataAccessObject();
+
         mealPlanDataAccess =
                 new InMemoryMealPlanDataAccessObject(foodDataAccess);
     }
 
+    /**
+     * Builds the Add Food view and its dependencies.
+     *
+     * @return configured Add Food view
+     */
     public AddFoodView buildAddFoodView() {
         AddFoodViewModel viewModel = new AddFoodViewModel();
+
         AddFoodOutputBoundary presenter =
                 new AddFoodPresenter(viewModel);
+
         AddFoodInputBoundary interactor =
                 new AddFoodInteractor(foodDataAccess, presenter);
+
         AddFoodController controller =
                 new AddFoodController(interactor);
 
         return new AddFoodView(controller, viewModel);
     }
 
+    /**
+     * Builds the unified Food Bank view.
+     *
+     * <p>Connects both View Food Bank and Search Food
+     * to the same screen.
+     *
+     * <p>Each use case has its own controller, interactor,
+     * presenter, and view model. Both interactors access
+     * the same underlying food repository through their
+     * respective data access interfaces.
+     *
+     * @return configured Food Bank view
+     */
     public FoodBankView buildFoodBankView() {
-        ViewFoodBankViewModel viewModel =
-                new ViewFoodBankViewModel();
-        ViewFoodBankOutputBoundary presenter =
-                new ViewFoodBankPresenter(viewModel);
-        ViewFoodBankInputBoundary interactor =
-                new ViewFoodBankInteractor(foodDataAccess, presenter);
-        ViewFoodBankController controller =
-                new ViewFoodBankController(interactor);
 
-        return new FoodBankView(controller, viewModel);
+        // View Food Bank dependencies.
+        ViewFoodBankViewModel viewFoodBankViewModel =
+                new ViewFoodBankViewModel();
+
+        ViewFoodBankOutputBoundary viewFoodBankPresenter =
+                new ViewFoodBankPresenter(viewFoodBankViewModel);
+
+        ViewFoodBankInputBoundary viewFoodBankInteractor =
+                new ViewFoodBankInteractor(
+                        foodDataAccess,
+                        viewFoodBankPresenter);
+
+        ViewFoodBankController viewFoodBankController =
+                new ViewFoodBankController(viewFoodBankInteractor);
+
+        // Search Food dependencies.
+        SearchFoodViewModel searchFoodViewModel =
+                new SearchFoodViewModel();
+
+        SearchFoodOutputBoundary searchFoodPresenter =
+                new SearchFoodPresenter(searchFoodViewModel);
+
+        SearchFoodInputBoundary searchFoodInteractor =
+                new SearchFoodInteractor(
+                        foodDataAccess,
+                        searchFoodPresenter);
+
+        SearchFoodController searchFoodController =
+                new SearchFoodController(searchFoodInteractor);
+
+        // Both use cases share the same Food Bank screen.
+        return new FoodBankView(
+                viewFoodBankController,
+                viewFoodBankViewModel,
+                searchFoodController,
+                searchFoodViewModel);
     }
 
+    /**
+     * Builds the Create Plan view and its dependencies.
+     *
+     * @return configured Create Plan view
+     */
     public CreatePlanView buildCreatePlanView() {
         CreatePlanViewModel viewModel =
                 new CreatePlanViewModel();
+
         CreatePlanOutputBoundary presenter =
                 new CreatePlanPresenter(viewModel);
+
         CreatePlanInputBoundary interactor =
                 new CreatePlanInteractor(
-                        mealPlanDataAccess, presenter);
+                        mealPlanDataAccess,
+                        presenter);
+
         CreatePlanController controller =
                 new CreatePlanController(interactor);
 
         return new CreatePlanView(controller, viewModel);
     }
 
+    /**
+     * Builds the Add Planned Meal view and its dependencies.
+     *
+     * @return configured Add Planned Meal view
+     */
     public AddPlannedMealView buildAddPlannedMealView() {
         AddPlannedMealViewModel viewModel =
                 new AddPlannedMealViewModel();
+
         AddPlannedMealOutputBoundary presenter =
                 new AddPlannedMealPresenter(viewModel);
+
         AddPlannedMealInputBoundary interactor =
                 new AddPlannedMealInteractor(
-                        mealPlanDataAccess, presenter);
+                        mealPlanDataAccess,
+                        presenter);
+
         AddPlannedMealController controller =
                 new AddPlannedMealController(interactor);
         ChangePlannedPortionOutputBoundary changePresenter =
@@ -120,4 +219,3 @@ public class AppBuilder {
                 controller, changeController, removeController, viewModel);
     }
 }
-
