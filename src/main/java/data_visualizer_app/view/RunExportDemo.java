@@ -2,7 +2,7 @@ package data_visualizer_app.view;
 
 
 import data_visualizer_app.interface_adapter.export.*;
-import data_visualizer_app.usecase.export.*;
+import data_visualizer_app.use_case.export.*;
 import data_visualizer_app.data_access.FileSaveDataAccessObject;
 
 import javax.swing.*;

@@ -1,6 +1,7 @@
 package data_visualizer_app.data_access;
 
-import data_visualizer_app.usecase.export.SaveDataAccessInterface;
+import data_visualizer_app.use_case.export.SaveDataAccessInterface;
+
 
 // import for pdf
 import com.lowagie.text.Document;

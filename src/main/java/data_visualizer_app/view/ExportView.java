@@ -4,7 +4,7 @@ import data_visualizer_app.interface_adapter.export.SaveDataController;
 import data_visualizer_app.interface_adapter.export.SaveDataState;
 import data_visualizer_app.interface_adapter.export.SaveDataViewModel;
 import data_visualizer_app.interface_adapter.export.SaveDataViewModelListener;
-import data_visualizer_app.usecase.export.ExportType;
+import data_visualizer_app.use_case.export.ExportType;
 
 import javax.swing.*;
 import java.awt.*;

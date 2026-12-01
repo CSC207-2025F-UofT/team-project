@@ -1,18 +1,18 @@
 package export;
 
-import data_visualizer_app.usecase.export.SaveDataInteractor;
-import data_visualizer_app.usecase.export.SaveDataInputData;
-import data_visualizer_app.usecase.export.SaveDataAccessInterface;
-import data_visualizer_app.usecase.export.ExportType;
-import data_visualizer_app.usecase.export.SaveDataOutputBoundary;
-import data_visualizer_app.usecase.export.SaveDataOutputData;
+import data_visualizer_app.use_case.export.SaveDataInteractor;
+import data_visualizer_app.use_case.export.SaveDataInputData;
+import data_visualizer_app.use_case.export.SaveDataAccessInterface;
+import data_visualizer_app.use_case.export.ExportType;
+import data_visualizer_app.use_case.export.SaveDataOutputBoundary;
+import data_visualizer_app.use_case.export.SaveDataOutputData;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class SaveDataInteractorTest {
 
@@ -48,7 +48,7 @@ public class SaveDataInteractorTest {
             @Override
             public void prepareSuccessView(SaveDataOutputData outputData) {
                 assertEquals("Export successful!", outputData.getMessage());
-                assertTrue("CSV should be saved", fakeDao.csvSaved);
+                assertTrue(fakeDao.csvSaved, "CSV should be saved");
             }
 
             @Override
@@ -71,7 +71,7 @@ public class SaveDataInteractorTest {
         SaveDataOutputBoundary successPresenter = new SaveDataOutputBoundary() {
             @Override
             public void prepareSuccessView(SaveDataOutputData outputData) {
-                assertTrue("JPG should be saved", fakeDao.jpgSaved);
+                assertTrue(fakeDao.jpgSaved, "JPG should be saved");
             }
 
             @Override
@@ -100,7 +100,7 @@ public class SaveDataInteractorTest {
             @Override
             public void prepareFailView(String error) {
                 assertEquals("Export failed: File path cannot be empty.", error);
-                assertFalse("The DAO's method should not be called.", fakeDao.csvSaved);
+                assertFalse(fakeDao.csvSaved, "The DAO's method should not be called.");
             }
         };
 

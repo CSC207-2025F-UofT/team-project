@@ -1,4 +1,4 @@
-package data_visualizer_app.usecase.export;
+package data_visualizer_app.use_case.export;
 
 public enum ExportType {
     CSV_DATA,

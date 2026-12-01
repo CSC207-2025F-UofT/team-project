@@ -1,4 +1,4 @@
-package data_visualizer_app.usecase.export;
+package data_visualizer_app.use_case.export;
 import java.util.List;
 import java.awt.image.BufferedImage;
 

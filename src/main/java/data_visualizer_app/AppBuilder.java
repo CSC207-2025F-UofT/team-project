@@ -5,10 +5,10 @@ import data_visualizer_app.interface_adapter.ViewManagerModel;
 import data_visualizer_app.interface_adapter.export.SaveDataController;
 import data_visualizer_app.interface_adapter.export.SaveDataPresenter;
 import data_visualizer_app.interface_adapter.export.SaveDataViewModel;
-import data_visualizer_app.usecase.export.SaveDataAccessInterface;
-import data_visualizer_app.usecase.export.SaveDataInputBoundary;
-import data_visualizer_app.usecase.export.SaveDataInteractor;
-import data_visualizer_app.usecase.export.SaveDataOutputBoundary;
+import data_visualizer_app.use_case.export.SaveDataAccessInterface;
+import data_visualizer_app.use_case.export.SaveDataInputBoundary;
+import data_visualizer_app.use_case.export.SaveDataInteractor;
+import data_visualizer_app.use_case.export.SaveDataOutputBoundary;
 import data_visualizer_app.view.ExportView;
 import data_visualizer_app.view.ViewManager;
 
