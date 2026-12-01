@@ -1,6 +1,8 @@
 package entity;
 
 import entity.board.Board;
+import entity.card.Card;
+import entity.card.CharacterCard;
 import entity.deck.Deck;
 import entity.deck.DeckFactory;
 
@@ -17,6 +19,9 @@ public class Game {
     private final ArrayList<Player> players;
     private int turn;
     private int maxTurn;
+    private PendingCast pendingCast;
+    private boolean ordinaryCardPlayAllowed = true;
+    private boolean ordinaryCardPlayAllowedByPhase = true;
 
     /// Initializes a new Game
     /// @param playerNames An ArrayList of the names of the players that will be playing this game
@@ -72,6 +77,77 @@ public class Game {
     /// Ends the current turn
     /// TODO: Part of 'End Turn' Use Case
     public void endTurn() {}
+
+    public Board getBoard() { return board; }
+
+    public synchronized List<Player> getPlayers() { return List.copyOf(players); }
+
+    public synchronized List<Card> getHandCards(Player player) {
+        return handPiles.get(player).getCards();
+    }
+
+    /** Matches the Play Card lifecycle hook; pending casts temporarily block ordinary play. */
+    public synchronized void setOrdinaryCardPlayAllowed(boolean allowed) {
+        ordinaryCardPlayAllowedByPhase = allowed;
+        ordinaryCardPlayAllowed = allowed && pendingCast == null;
+    }
+
+    public synchronized boolean isOrdinaryCardPlayAllowed() { return ordinaryCardPlayAllowed; }
+
+    public synchronized int getDrawCount(Player player) { return drawPiles.get(player).size(); }
+
+    public synchronized List<Card> getDiscard(Player player) {
+        return discardPiles.get(player).getCards();
+    }
+
+    public synchronized Player getCurrentPlayer() {
+        return players.isEmpty() ? null : players.get(turn);
+    }
+
+    /**
+     * Turn lifecycle hook for End Turn to call after its other work succeeds.
+     * Does not draw cards, check wins, or implement the End Turn use case.
+     * Match actions, including future casts, must synchronize on this Game.
+     */
+    public synchronized void beginNextTurn() {
+        if (players.isEmpty()) {
+            throw new IllegalStateException("There are no players in this game.");
+        }
+        turn = (turn + 1) % maxTurn;
+        Player owner = getCurrentPlayer();
+        for (int x = 0; x < 6; x++) {
+            for (int y = 0; y < 6; y++) {
+                resetOwnedCharacter(board.getTile(x, y).getCharacterCard(), owner);
+            }
+        }
+        // Include off-board cards so replaying one cannot retain stale action flags.
+        for (HashMap<Player, Deck> piles : List.of(drawPiles, handPiles, discardPiles)) {
+            for (Deck pile : piles.values()) {
+                for (Card card : pile.getCards()) {
+                    resetOwnedCharacter(card, owner);
+                }
+            }
+        }
+    }
+
+    private void resetOwnedCharacter(Card card, Player owner) {
+        if (card instanceof CharacterCard character && character.getOwner() == owner) {
+            character.resetTurnActions();
+        }
+    }
+
+    public synchronized PendingCast getPendingCast() {
+        return pendingCast;
+    }
+
+    public synchronized void setPendingCast(PendingCast pendingCast) {
+        this.pendingCast = pendingCast;
+        ordinaryCardPlayAllowed = pendingCast == null && ordinaryCardPlayAllowedByPhase;
+    }
+
+    public synchronized void clearPendingCast() {
+        setPendingCast(null);
+    }
 
     ///
 

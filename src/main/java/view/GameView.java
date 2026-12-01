@@ -1,5 +1,8 @@
 package view;
 
+import adapters.controller.CastController;
+import adapters.viewmodel.CastControlsViewModel;
+import adapters.viewmodel.CastViewModel;
 import adapters.viewmodel.GameViewModel;
 import adapters.viewmodel.GameViewModel.CardViewData;
 import adapters.viewmodel.GameViewModel.TileViewData;
@@ -41,6 +44,8 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     private final GameArtwork artwork = new GameArtwork();
     private final BufferedImage background = GameArtwork.screenBackground("Game");
     private final JLabel gameStatus = GameViewStyle.label("");
+    private final JLabel castStatus = GameViewStyle.label("");
+    private final CastControlsPanel castControls = new CastControlsPanel();
     private final JLabel timer = GameViewStyle.label("");
     private final BoardPanel boardPanel = new BoardPanel((position, spellIndex) ->
             inspect(new TileInspection(position, spellIndex)));
@@ -82,15 +87,40 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         GameArtwork.paintBackground(graphics, background, new Rectangle(0, 0, getWidth(), getHeight()));
     }
 
-    //TODO: Update this and the method below to implement other GameView state change responses. (Also disable buttons when it's not your turn etc.)
+    public void bindCastController(CastController controller) {
+        castControls.setController(controller);
+        boardPanel.setOnTileSelected((position, spellIndex) -> {
+            controller.selectCharacter(position.x, position.y);
+            if (spellIndex >= 0) controller.selectSpell(spellIndex);
+        });
+    }
+
+    public void renderCastControls(CastControlsViewModel snapshot) {
+        castControls.render(snapshot);
+    }
+
     @Override
     public void propertyChange(PropertyChangeEvent event) {
-        if (ViewState.STATE_PROPERTY.equals(event.getPropertyName()) && event.getNewValue() instanceof GameViewModel snapshot) {
-            if (SwingUtilities.isEventDispatchThread()) {
-                render(snapshot);
-            } else {
-                SwingUtilities.invokeLater(() -> render(snapshot));
+        if (!ViewState.STATE_PROPERTY.equals(event.getPropertyName())) {
+            return;
+        }
+
+        Object snapshot = event.getNewValue();
+
+        Runnable update = () -> {
+            if (snapshot instanceof GameViewModel gameSnapshot) {
+                render(gameSnapshot);
+            } else if (snapshot instanceof CastViewModel castSnapshot) {
+                renderCast(castSnapshot);
+            } else if (snapshot instanceof CastControlsViewModel controlsSnapshot) {
+                renderCastControls(controlsSnapshot);
             }
+        };
+
+        if (SwingUtilities.isEventDispatchThread()) {
+            update.run();
+        } else {
+            SwingUtilities.invokeLater(update);
         }
     }
 
@@ -119,6 +149,17 @@ public final class GameView extends JPanel implements PropertyChangeListener {
                 || !Objects.equals(previous.topDiscard(), model.topDiscard())) {
             showPiles(model.drawCount(), model.discardCount(), model.topDiscard());
         }
+    }
+
+    /** Renders cast status on the Swing event dispatch thread. */
+    public void renderCast(CastViewModel snapshot) {
+        String message = snapshot.statusMessage();
+
+        castStatus.setText(message);
+        castStatus.setVisible(!message.isBlank());
+
+        revalidate();
+        repaint();
     }
 
     /** Displays an image across the board. Pass null to use the plain grid. */
@@ -181,6 +222,8 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         statusDisplay.add(Box.createHorizontalGlue());
         boardFrame.add(statusDisplay, BorderLayout.NORTH);
         boardFrame.add(boardPanel, BorderLayout.CENTER);
+        castStatus.setVisible(false);
+        boardFrame.add(castStatus, BorderLayout.SOUTH);
         playArea.add(boardFrame, BorderLayout.CENTER);
 
         JPanel preview = GameViewStyle.section(new BorderLayout(0, GameViewStyle.GAP));
@@ -198,6 +241,7 @@ public final class GameView extends JPanel implements PropertyChangeListener {
 
     private JPanel createFooter() {
         JPanel footer = GameViewStyle.section(new BorderLayout(GameViewStyle.GAP, 0));
+        footer.add(castControls, BorderLayout.NORTH);
         JPanel cards = new JPanel(new BorderLayout(GameViewStyle.GAP, 0));
         cards.setOpaque(false);
 
@@ -222,6 +266,8 @@ public final class GameView extends JPanel implements PropertyChangeListener {
 
         JButton pass = GameViewStyle.passButton();
         pass.setPreferredSize(new Dimension(88, 36));
+        pass.setEnabled(false);
+        pass.setToolTipText("Waiting for the end-turn and cast-response integration.");
         pass.addActionListener(event -> {
             // TODO: Forward Pass to the end-turn or cast-response controller for the current phase.
         });

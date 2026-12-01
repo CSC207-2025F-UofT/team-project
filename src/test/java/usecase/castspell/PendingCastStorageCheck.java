@@ -26,18 +26,11 @@ public class PendingCastStorageCheck {
                 player, character, 2, 3, spell, Direction.RIGHT
         );
 
-        PendingCast secondCast = new PendingCast(
-                player, character, 2, 3, spell, Direction.LEFT
-        );
+        dataAccess.savePendingCast(firstCast);
 
-        boolean firstSaved = dataAccess.trySavePendingCast(firstCast);
-        boolean secondSaved = dataAccess.trySavePendingCast(secondCast);
-        boolean originalPreserved =
-                dataAccess.getPendingCast() == firstCast;
-
-        if (!firstSaved || secondSaved || !originalPreserved) {
+        if (dataAccess.getPendingCast() != firstCast) {
             throw new AssertionError(
-                    "Pending cast storage did not behave as expected."
+                    "The pending cast was not saved."
             );
         }
 

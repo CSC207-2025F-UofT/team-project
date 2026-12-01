@@ -5,7 +5,7 @@ import entity.Player;
 import entity.board.Board;
 import yuhangusecase.castspell.CastGameDataAccess;
 
-import java.util.Objects;
+import java.util.function.Supplier;
 
 public class InMemoryCastGameDataAccess implements CastGameDataAccess {
     private final Board board;
@@ -15,6 +15,11 @@ public class InMemoryCastGameDataAccess implements CastGameDataAccess {
     public InMemoryCastGameDataAccess(Board board, Player currentPlayer) {
         this.board = board;
         this.currentPlayer = currentPlayer;
+    }
+
+    @Override
+    public synchronized <T> T withGameLock(Supplier<T> operation) {
+        return operation.get();
     }
 
     @Override
@@ -28,17 +33,11 @@ public class InMemoryCastGameDataAccess implements CastGameDataAccess {
     }
 
     @Override
-    public boolean trySavePendingCast(PendingCast pendingCast) {
-        Objects.requireNonNull(pendingCast, "Pending cast is required.");
-
-        if (this.pendingCast != null) {
-            return false;
-        }
-
+    public void savePendingCast(PendingCast pendingCast) {
         this.pendingCast = pendingCast;
-        return true;
     }
 
+    @Override
     public PendingCast getPendingCast() {
         return pendingCast;
     }

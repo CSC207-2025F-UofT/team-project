@@ -1,5 +1,6 @@
 package networking.client;
 
+import adapters.controller.CastDeliveryException;
 import networking.protocol.MessageCodec;
 import networking.protocol.MessageType;
 import yuhangusecase.castspell.CastInputBoundary;
@@ -22,6 +23,10 @@ public class CastNetworkInput implements CastInputBoundary {
                 inputData
         );
 
-        sendMessage.accept(message);
+        try {
+            sendMessage.accept(message);
+        } catch (RuntimeException exception) {
+            throw new CastDeliveryException(exception);
+        }
     }
 }

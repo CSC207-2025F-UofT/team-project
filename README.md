@@ -9,7 +9,11 @@
 — StStW Description
 
 ### Features // Current
-- N/A
+- Cast Spell: select a character, equipped spell, and direction; send the casting
+  intent to the opponent through the server and record the cast on the shared game.
+- Run `app.demo.CastDemoMain` for a prepared two-client Cast scenario.
+  See [Cast setup, architecture, and integration](docs/CAST_ARCHITECTURE.md).
+  Cast Response, Resolve Cast, and the other gameplay flows require separate integration.
 
 ### Features // WIP
 - A 6x6 board where your characters can move around and sling spells

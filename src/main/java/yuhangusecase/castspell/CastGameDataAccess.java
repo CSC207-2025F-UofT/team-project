@@ -4,13 +4,19 @@ import entity.PendingCast;
 import entity.Player;
 import entity.board.Board;
 
+import java.util.function.Supplier;
+
 public interface CastGameDataAccess {
+    // Serialize validation and mutation with every other action on this match.
+    <T> T withGameLock(Supplier<T> operation);
+
     Board getBoard();
 
-    // Return the existing player instance, or null if no game is active.
+    // Return the active game's current player.
     Player getCurrentPlayer();
 
-    // Store the cast only if no cast is already pending.
-    // Return false without changing state if another cast is pending.
-    boolean trySavePendingCast(PendingCast pendingCast);
+    PendingCast getPendingCast();
+
+    // Save after the use case has checked that no cast is awaiting resolution.
+    void savePendingCast(PendingCast pendingCast);
 }

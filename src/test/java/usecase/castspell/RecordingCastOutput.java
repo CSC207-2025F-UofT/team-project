@@ -5,25 +5,19 @@ import yuhangusecase.castspell.CastOutputData;
 
 public class RecordingCastOutput implements CastOutputBoundary {
     private CastOutputData outputData;
-    private String errorMessage;
+    private int sendCount;
 
     @Override
-    public void prepareSuccessView(CastOutputData outputData) {
+    public void sendCastToOpponent(CastOutputData outputData) {
         this.outputData = outputData;
-        this.errorMessage = null;
-    }
-
-    @Override
-    public void prepareFailView(String errorMessage) {
-        this.errorMessage = errorMessage;
-        this.outputData = null;
+        sendCount++;
     }
 
     public CastOutputData getOutputData() {
         return outputData;
     }
 
-    public String getErrorMessage() {
-        return errorMessage;
+    public int getSendCount() {
+        return sendCount;
     }
 }

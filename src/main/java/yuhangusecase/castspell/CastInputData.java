@@ -1,20 +1,26 @@
 package yuhangusecase.castspell;
 
+import entity.board.Direction;
+
 public class CastInputData {
     private final String playerName;
     private final int x;
     private final int y;
     private final int spellIndex;
-    private final String direction;
+    private final Direction direction;
+    private final long revision;
 
     public CastInputData(String playerName, int x, int y,
-                         int spellIndex, String direction) {
+                         int spellIndex, Direction direction, long revision) {
         this.playerName = playerName;
         this.x = x;
         this.y = y;
         this.spellIndex = spellIndex;
         this.direction = direction;
+        this.revision = revision;
     }
+
+    public long getRevision() { return revision; }
 
     public String getPlayerName() {
         return playerName;
@@ -32,7 +38,7 @@ public class CastInputData {
         return spellIndex;
     }
 
-    public String getDirection() {
+    public Direction getDirection() {
         return direction;
     }
 }
