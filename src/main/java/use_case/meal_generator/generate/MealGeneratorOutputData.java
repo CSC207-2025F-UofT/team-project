@@ -1,7 +1,8 @@
-package use_case.meal_generator;
+package use_case.meal_generator.generate;
 
 import java.util.List;
 
+/** Carries recipe portions and missing ingredients. Total calories are null when scaling is unavailable. */
 public final class MealGeneratorOutputData {
     public final String source;
     public final String title;

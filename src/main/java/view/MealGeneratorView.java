@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 
+/** Collects recipe preferences and displays generated ingredient portions in Swing. */
 public final class MealGeneratorView extends JPanel {
     private final MealGeneratorController controller;
     private final MealGeneratorViewModel viewModel;
@@ -100,6 +101,7 @@ public final class MealGeneratorView extends JPanel {
         });
     }
 
+    // Preserve checked ingredients by food ID when rebuilding the list.
     public void refreshIngredients() {
         controller.loadIngredients();
         Set<String> selectedIds = new HashSet<>();
@@ -157,6 +159,7 @@ public final class MealGeneratorView extends JPanel {
         status.setText("Finding a recipe...");
         status.setToolTipText(null);
 
+        // Run recipe generation off the Swing event dispatch thread to keep the UI responsive.
         CuisineOption selectedOption = (CuisineOption) cuisineChoice.getSelectedItem();
         RecipeCuisine selectedCuisine = selectedOption == null ? null : selectedOption.cuisine;
         new SwingWorker<Void, Void>() {

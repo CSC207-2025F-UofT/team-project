@@ -4,6 +4,7 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.List;
 
+/** Stores display-ready ingredient choices, recipe rows, and status text for the view. */
 public final class MealGeneratorViewModel {
     private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
     private List<Ingredient> ingredients = List.of();

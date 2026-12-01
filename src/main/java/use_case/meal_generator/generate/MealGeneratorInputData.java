@@ -1,9 +1,12 @@
-package use_case.meal_generator;
+package use_case.meal_generator.generate;
+
+import use_case.meal_generator.RecipeCuisine;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/** Carries the selected food IDs, calorie target, and cuisine preference for one request. */
 public final class MealGeneratorInputData {
     private final List<String> foodIds;
     private final double targetCalories;

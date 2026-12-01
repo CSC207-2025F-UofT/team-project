@@ -36,12 +36,12 @@ import use_case.add_food.AddFoodOutputBoundary;
 import use_case.edit_food.EditFoodInputBoundary;
 import use_case.edit_food.EditFoodInteractor;
 import use_case.edit_food.EditFoodOutputBoundary;
-import use_case.meal_generator.MealGeneratorInputBoundary;
-import use_case.meal_generator.MealGeneratorInteractor;
-import use_case.meal_generator.MealGeneratorOutputBoundary;
-import use_case.meal_generator.RecipeGateway;
+import use_case.meal_generator.generate.MealGeneratorInputBoundary;
+import use_case.meal_generator.generate.MealGeneratorInteractor;
+import use_case.meal_generator.generate.MealGeneratorOutputBoundary;
+import use_case.meal_generator.recipe.RecipeDataAccessInterface;
 import use_case.meal_generator.RecipeSearch;
-import use_case.meal_generator.RecipeSearchService;
+import use_case.meal_generator.recipe.RecipeSearchService;
 import use_case.search_food.SearchFoodInputBoundary;
 import use_case.search_food.SearchFoodInteractor;
 import use_case.search_food.SearchFoodOutputBoundary;
@@ -69,8 +69,10 @@ import view.CreatePlanView;
 import view.FoodBankView;
 import view.MealGeneratorView;
 
+import javax.swing.SwingUtilities;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executor;
 
 /**
  * Application builder for NutriTrack.
@@ -194,11 +196,12 @@ public class AppBuilder {
                 editFoodViewModel);
     }
 
+    /** Builds the Meal Generator with TheMealDB and optionally Spoonacular. */
     public MealGeneratorView buildMealGeneratorView() {
         String spoonacularKey = System.getenv("SPOONACULAR_API_KEY");
         SpoonacularRecipeClient spoonacular = spoonacularKey == null || spoonacularKey.isBlank()
                 ? null : new SpoonacularRecipeClient(spoonacularKey);
-        List<RecipeGateway> gateways = new ArrayList<>();
+        List<RecipeDataAccessInterface> gateways = new ArrayList<>();
         try {
             gateways.add(new TheMealDbClient(System.getenv("THEMEALDB_API_KEY")));
         } catch (IllegalArgumentException exception) {
@@ -214,7 +217,14 @@ public class AppBuilder {
     /** Builds Meal Generator with the supplied recipe search and the shared Food Bank. */
     public MealGeneratorView buildMealGeneratorView(RecipeSearch recipeSearch) {
         MealGeneratorViewModel viewModel = new MealGeneratorViewModel();
-        MealGeneratorOutputBoundary presenter = new MealGeneratorPresenter(viewModel);
+        Executor uiExecutor = task -> {
+            if (SwingUtilities.isEventDispatchThread()) {
+                task.run();
+            } else {
+                SwingUtilities.invokeLater(task);
+            }
+        };
+        MealGeneratorOutputBoundary presenter = new MealGeneratorPresenter(viewModel, uiExecutor);
         MealGeneratorInputBoundary interactor = new MealGeneratorInteractor(foodDataAccess, presenter, recipeSearch);
         MealGeneratorController controller = new MealGeneratorController(interactor);
         return new MealGeneratorView(controller, viewModel);

@@ -1,6 +1,11 @@
-package use_case.meal_generator;
+package use_case.meal_generator.recipe;
 
 import entity.FoodItem;
+import use_case.meal_generator.generate.MealGeneratorOutputData;
+import use_case.meal_generator.RecipeCuisine;
+import use_case.meal_generator.RecipeSearch;
+import use_case.meal_generator.recipe.RecipeScaler.MeasuredIngredient;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -13,17 +18,17 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
-import use_case.meal_generator.RecipeScaler.MeasuredIngredient;
 
-import static use_case.meal_generator.IngredientNames.ingredientKey;
-import static use_case.meal_generator.IngredientNames.matchingIngredientKey;
-import static use_case.meal_generator.IngredientNames.selectedIngredientKey;
+import static use_case.meal_generator.recipe.IngredientNames.ingredientKey;
+import static use_case.meal_generator.recipe.IngredientNames.matchingIngredientKey;
+import static use_case.meal_generator.recipe.IngredientNames.selectedIngredientKey;
 
+/** Coordinates recipe providers, ranks their matches, and asks the scaler to calculate portions. */
 public final class RecipeSearchService implements RecipeSearch {
-    private final List<RecipeGateway> gateways;
+    private final List<RecipeDataAccessInterface> gateways;
     private final RecipeScaler scaler;
 
-    public RecipeSearchService(List<RecipeGateway> gateways, RecipePortionGateway portionGateway) {
+    public RecipeSearchService(List<RecipeDataAccessInterface> gateways, RecipePortionDataAccessInterface portionGateway) {
         this.gateways = List.copyOf(gateways);
         this.scaler = new RecipeScaler(portionGateway);
     }
@@ -48,18 +53,18 @@ public final class RecipeSearchService implements RecipeSearch {
                     ignored -> new ArrayList<>()).add(food);
         }
         List<String> terms = List.copyOf(selectedByTerm.keySet());
-
-        List<CompletableFuture<List<RecipeGateway.Match>>> searches = new ArrayList<>();
-        for (RecipeGateway gateway : gateways) {
+// Start provider searches in parallel so each can run independently.
+        List<CompletableFuture<List<RecipeDataAccessInterface.Match>>> searches = new ArrayList<>();
+        for (RecipeDataAccessInterface gateway : gateways) {
             searches.add(searchAsync(gateway, terms, cuisine));
         }
 
         List<RankedMatch> candidates = new ArrayList<>();
         List<String> errors = new ArrayList<>();
         for (int priority = 0; priority < searches.size(); priority++) {
-            RecipeGateway gateway = gateways.get(priority);
+            RecipeDataAccessInterface gateway = gateways.get(priority);
             try {
-                for (RecipeGateway.Match match : searches.get(priority).get()) {
+                for (RecipeDataAccessInterface.Match match : searches.get(priority).get()) {
                     RankedMatch ranked = new RankedMatch(gateway, match, priority, selectedByTerm);
                     if (match.ingredients.isEmpty() || ranked.used > 0) {
                         candidates.add(ranked);
@@ -77,7 +82,7 @@ public final class RecipeSearchService implements RecipeSearch {
             String details = errors.isEmpty() ? "" : " " + String.join(" ", errors);
             throw new IOException("No recipes found for your selected foods." + details);
         }
-
+// Prefer a full match from the first provider, then rank by overlap, provider order, and missing items.
         candidates.sort(Comparator
                 .comparing((RankedMatch recipe) -> !(recipe.priority == 0 && recipe.used == terms.size()))
                 .thenComparing(Comparator.comparingInt((RankedMatch recipe) -> recipe.used).reversed())
@@ -87,13 +92,13 @@ public final class RecipeSearchService implements RecipeSearch {
         MealGeneratorOutputData originalRecipe = null;
         for (RankedMatch candidate : candidates) {
             try {
-                List<RecipeGateway.Ingredient> details = candidate.gateway.loadIngredients(candidate.match);
+                List<RecipeDataAccessInterface.Ingredient> details = candidate.gateway.loadIngredients(candidate.match);
                 if (details.isEmpty() || countMatches(details, selectedByTerm.keySet()) == 0) {
                     continue;
                 }
                 List<MeasuredIngredient> ingredients = new ArrayList<>();
                 Set<String> missing = new LinkedHashSet<>();
-                for (RecipeGateway.Ingredient detail : details) {
+                for (RecipeDataAccessInterface.Ingredient detail : details) {
                     FoodItem selectedFood = selectedFood(detail.name, selectedByTerm);
                     if (selectedFood == null) {
                         missing.add(detail.name);
@@ -119,8 +124,8 @@ public final class RecipeSearchService implements RecipeSearch {
         throw new IOException("Found recipes, but could not load matching ingredients.");
     }
 
-    private static CompletableFuture<List<RecipeGateway.Match>> searchAsync(
-            RecipeGateway gateway, List<String> terms, RecipeCuisine cuisine) {
+    private static CompletableFuture<List<RecipeDataAccessInterface.Match>> searchAsync(
+            RecipeDataAccessInterface gateway, List<String> terms, RecipeCuisine cuisine) {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 return gateway.findRecipes(terms, cuisine);
@@ -133,9 +138,9 @@ public final class RecipeSearchService implements RecipeSearch {
         }).orTimeout(12, TimeUnit.SECONDS);
     }
 
-    private static int countMatches(List<RecipeGateway.Ingredient> ingredients, Set<String> selectedTerms) {
+    private static int countMatches(List<RecipeDataAccessInterface.Ingredient> ingredients, Set<String> selectedTerms) {
         Set<String> matched = new LinkedHashSet<>();
-        for (RecipeGateway.Ingredient ingredient : ingredients) {
+        for (RecipeDataAccessInterface.Ingredient ingredient : ingredients) {
             String key = matchingIngredientKey(ingredient.name, selectedTerms);
             if (selectedTerms.contains(key)) {
                 matched.add(key);
@@ -158,13 +163,13 @@ public final class RecipeSearchService implements RecipeSearch {
     }
 
     private static final class RankedMatch {
-        final RecipeGateway gateway;
-        final RecipeGateway.Match match;
+        final RecipeDataAccessInterface gateway;
+        final RecipeDataAccessInterface.Match match;
         final int priority;
         final int used;
         final int missingCount;
 
-        RankedMatch(RecipeGateway gateway, RecipeGateway.Match match, int priority,
+        RankedMatch(RecipeDataAccessInterface gateway, RecipeDataAccessInterface.Match match, int priority,
                     Map<String, List<FoodItem>> selectedByTerm) {
             this.gateway = gateway;
             this.match = match;

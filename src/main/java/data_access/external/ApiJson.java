@@ -8,6 +8,7 @@ import com.google.gson.JsonParser;
 
 import java.io.IOException;
 
+/** Parses provider responses and handles optional JSON fields. */
 final class ApiJson {
     private ApiJson() {
     }

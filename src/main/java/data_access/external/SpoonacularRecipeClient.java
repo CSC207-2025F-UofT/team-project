@@ -1,8 +1,8 @@
 package data_access.external;
 
 import use_case.meal_generator.RecipeCuisine;
-import use_case.meal_generator.RecipeGateway;
-import use_case.meal_generator.RecipePortionGateway;
+import use_case.meal_generator.recipe.RecipeDataAccessInterface;
+import use_case.meal_generator.recipe.RecipePortionDataAccessInterface;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -20,7 +20,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public final class SpoonacularRecipeClient implements RecipeGateway, RecipePortionGateway {
+/** Uses Spoonacular to search recipes, load ingredients, and estimate portions. */
+public final class SpoonacularRecipeClient implements RecipeDataAccessInterface, RecipePortionDataAccessInterface {
     private static final Map<RecipeCuisine, String> CUISINE_PARAMETERS = Map.of(
             RecipeCuisine.CHINESE, "Chinese",
             RecipeCuisine.JAPANESE, "Japanese",

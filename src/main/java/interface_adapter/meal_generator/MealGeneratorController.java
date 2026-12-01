@@ -1,11 +1,12 @@
 package interface_adapter.meal_generator;
 
-import use_case.meal_generator.MealGeneratorInputBoundary;
-import use_case.meal_generator.MealGeneratorInputData;
+import use_case.meal_generator.generate.MealGeneratorInputBoundary;
+import use_case.meal_generator.generate.MealGeneratorInputData;
 import use_case.meal_generator.RecipeCuisine;
 
 import java.util.List;
 
+/** Converts view actions into calls to the Meal Generator input boundary. */
 public final class MealGeneratorController {
     private final MealGeneratorInputBoundary useCase;
 

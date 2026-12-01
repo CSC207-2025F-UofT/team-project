@@ -1,7 +1,7 @@
 package data_access.external;
 
 import use_case.meal_generator.RecipeCuisine;
-import use_case.meal_generator.RecipeGateway;
+import use_case.meal_generator.recipe.RecipeDataAccessInterface;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -21,7 +21,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public final class TheMealDbClient implements RecipeGateway {
+/** Searches TheMealDB and maps its meal records into recipe matches and ingredient details. */
+public final class TheMealDbClient implements RecipeDataAccessInterface {
     private static final int MAX_SEARCH_TERMS = 6;
     private static final int MAX_LOOKUPS = 3;
     private static final Map<RecipeCuisine, List<String>> CUISINE_AREAS = Map.of(

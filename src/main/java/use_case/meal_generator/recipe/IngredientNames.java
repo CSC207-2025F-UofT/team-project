@@ -1,9 +1,10 @@
-package use_case.meal_generator;
+package use_case.meal_generator.recipe;
 
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+/** Normalizes food names so Food Bank items and external recipe ingredients can be matched consistently. */
 final class IngredientNames {
     private IngredientNames() {
     }
@@ -43,6 +44,7 @@ final class IngredientNames {
         return INGREDIENT_ALIASES.getOrDefault(name, name);
     }
 
+    // Use the base ingredient name for searches when the saved name contains qualifiers.
     static String selectedIngredientKey(String foodName) {
         String key = ingredientKey(foodName);
 

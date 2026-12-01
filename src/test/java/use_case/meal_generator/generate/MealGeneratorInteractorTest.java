@@ -1,4 +1,6 @@
-package use_case.meal_generator;
+package use_case.meal_generator.generate;
+
+import use_case.meal_generator.RecipeCuisine;
 
 import entity.FoodItem;
 import entity.NutritionTotals;
@@ -13,13 +15,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Verifies ingredient ordering, food ID resolution, and request validation. */
 class MealGeneratorInteractorTest {
     private final FoodItem salmon = new FoodItem("salmon", "Salmon", new NutritionTotals(200, 20, 0, 10));
     private final RecordingPresenter presenter = new RecordingPresenter();
-    private final MealGeneratorFoodDataAccessInterface foodBank = new MealGeneratorFoodDataAccessInterface() {
+    private final MealGeneratorDataAccessInterface foodBank = new MealGeneratorDataAccessInterface() {
         @Override
         public List<FoodItem> getAllFoods() {
-            return List.of(salmon);
+            return List.of(salmon, new FoodItem("apple", "apple", new NutritionTotals(52, 0, 14, 0)));
         }
 
         @Override
@@ -27,6 +30,21 @@ class MealGeneratorInteractorTest {
             return salmon.getId().equals(foodId) ? salmon : null;
         }
     };
+
+    @Test
+    void loadsIngredientChoicesWithDisplayDataInCaseInsensitiveNameOrder() {
+        countingInteractor(new AtomicInteger()).loadIngredients();
+
+        assertEquals(2, presenter.choices.size());
+        MealGeneratorOption appleChoice = presenter.choices.get(0);
+        assertEquals("apple", appleChoice.getFoodId());
+        assertEquals("apple", appleChoice.getName());
+        assertEquals(52, appleChoice.getCaloriesPer100g());
+        MealGeneratorOption salmonChoice = presenter.choices.get(1);
+        assertEquals("salmon", salmonChoice.getFoodId());
+        assertEquals("Salmon", salmonChoice.getName());
+        assertEquals(200, salmonChoice.getCaloriesPer100g());
+    }
 
     @Test
     void resolvesSelectedIdAndUsesFoodFromRepository() throws Exception {
@@ -95,11 +113,13 @@ class MealGeneratorInteractorTest {
     }
 
     private static final class RecordingPresenter implements MealGeneratorOutputBoundary {
+        private List<MealGeneratorOption> choices = List.of();
         private MealGeneratorOutputData result;
         private String failure;
 
         @Override
-        public void prepareIngredientChoices(List<FoodItem> foods) {
+        public void prepareIngredientChoices(MealGeneratorOptionsOutputData choices) {
+            this.choices = choices.getOptions();
         }
 
         @Override

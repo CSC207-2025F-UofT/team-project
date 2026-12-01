@@ -1,4 +1,6 @@
-package use_case.meal_generator;
+package use_case.meal_generator.generate;
+
+import use_case.meal_generator.RecipeSearch;
 
 import entity.FoodItem;
 
@@ -8,12 +10,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/** Loads ingredient choices, validates generation requests, and delegates recipe search. */
 public final class MealGeneratorInteractor implements MealGeneratorInputBoundary {
-    private final MealGeneratorFoodDataAccessInterface foodBank;
+    private final MealGeneratorDataAccessInterface foodBank;
     private final MealGeneratorOutputBoundary outputBoundary;
     private final RecipeSearch recipeSearch;
 
-    public MealGeneratorInteractor(MealGeneratorFoodDataAccessInterface foodBank,
+    public MealGeneratorInteractor(MealGeneratorDataAccessInterface foodBank,
                                    MealGeneratorOutputBoundary outputBoundary,
                                    RecipeSearch recipeSearch) {
         this.foodBank = foodBank;
@@ -23,10 +26,12 @@ public final class MealGeneratorInteractor implements MealGeneratorInputBoundary
 
     @Override
     public void loadIngredients() {
-        List<FoodItem> foods = foodBank.getAllFoods().stream()
+        List<MealGeneratorOption> choices = foodBank.getAllFoods().stream()
                 .sorted(Comparator.comparing(FoodItem::getName, String.CASE_INSENSITIVE_ORDER))
+                .map(food -> new MealGeneratorOption(food.getId(), food.getName(),
+                        food.getNutritionPer100g().getCalories()))
                 .collect(Collectors.toList());
-        outputBoundary.prepareIngredientChoices(foods);
+        outputBoundary.prepareIngredientChoices(new MealGeneratorOptionsOutputData(choices));
     }
 
     @Override

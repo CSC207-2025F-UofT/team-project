@@ -1,9 +1,12 @@
-package use_case.meal_generator;
+package use_case.meal_generator.recipe;
+
+import use_case.meal_generator.RecipeCuisine;
 
 import java.io.IOException;
 import java.util.List;
 
-public interface RecipeGateway {
+/** Defines how recipe providers return search matches and ingredient details. */
+public interface RecipeDataAccessInterface {
     String source();
 
     List<Match> findRecipes(List<String> terms, RecipeCuisine cuisine)

@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Verifies TheMealDB lookup behavior and handling of invalid or unavailable responses. */
 class TheMealDbClientTest {
     private final List<String> requests = new ArrayList<>();
 

@@ -1,10 +1,11 @@
-package use_case.meal_generator;
+package use_case.meal_generator.recipe;
 
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
-public interface RecipePortionGateway {
+/** Defines external services for converting portions to grams and estimating nutrition. */
+public interface RecipePortionDataAccessInterface {
     double toGrams(String name, double amount, String unit)
             throws IOException, InterruptedException;
 

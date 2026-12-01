@@ -1,8 +1,11 @@
-package use_case.meal_generator;
+package use_case.meal_generator.recipe;
 
 import entity.FoodItem;
 import entity.NutritionTotals;
 import org.junit.jupiter.api.Test;
+import use_case.meal_generator.generate.MealGeneratorOutputData;
+import use_case.meal_generator.RecipeCuisine;
+import use_case.meal_generator.RecipeSearch;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -15,13 +18,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Verifies recipe matching, scaling, and fallback behavior with stub providers. */
 class RecipeSearchServiceTest {
     @Test
     void usesRecipeCaloriesForUnselectedMainIngredientAndScalesTheWholeMeal() throws Exception {
-        RecipeGateway source = gateway("Spoonacular", (terms, cuisine) ->
-                List.of(new RecipeGateway.Match("123", "Salmon and Avocado", 1, List.of("Avocado"),
-                        List.of(new RecipeGateway.Ingredient("Salmon", "100 g", null),
-                                new RecipeGateway.Ingredient("Avocado", "50 g", 50.0)))));
+        RecipeDataAccessInterface source = gateway("Spoonacular", (terms, cuisine) ->
+                List.of(new RecipeDataAccessInterface.Match("123", "Salmon and Avocado", 1, List.of("Avocado"),
+                        List.of(new RecipeDataAccessInterface.Ingredient("Salmon", "100 g", null),
+                                new RecipeDataAccessInterface.Ingredient("Avocado", "50 g", 50.0)))));
         RecipeSearchService search = new RecipeSearchService(List.of(source), null);
         MealGeneratorOutputData result = search.search(List.of(salmon()), 500, RecipeCuisine.ANY);
         assertEquals(500, result.calories, 0.0001);
@@ -48,7 +52,7 @@ class RecipeSearchServiceTest {
         List<RecipeCuisine> searches = new ArrayList<>();
         RecipeSearchService search = service((terms, cuisine) -> {
             searches.add(cuisine);
-            return List.of(recipe(new RecipeGateway.Ingredient("Avocado", "50 g", null)));
+            return List.of(recipe(new RecipeDataAccessInterface.Ingredient("Avocado", "50 g", null)));
         });
         MealGeneratorOutputData result = search.search(List.of(salmon()), 500, RecipeCuisine.JAPANESE);
         assertNull(result.calories);
@@ -61,8 +65,8 @@ class RecipeSearchServiceTest {
                 new NutritionTotals(250, 10, 0, 10));
         RecipeSearchService search = service((terms, cuisine) -> {
             assertEquals(List.of("beef"), terms);
-            return List.of(new RecipeGateway.Match("1", "Beef recipe", 1, List.of(),
-                    List.of(new RecipeGateway.Ingredient("Beef", "100 g", 100.0))));
+            return List.of(new RecipeDataAccessInterface.Match("1", "Beef recipe", 1, List.of(),
+                    List.of(new RecipeDataAccessInterface.Ingredient("Beef", "100 g", 100.0))));
         });
 
         MealGeneratorOutputData result = search.search(List.of(canned), 500, RecipeCuisine.ANY);
@@ -76,8 +80,8 @@ class RecipeSearchServiceTest {
         FoodItem canned = new FoodItem("canned", "Beef, cured, corned beef, canned",
                 new NutritionTotals(250, 10, 0, 10));
         RecipeSearchService search = service((terms, cuisine) ->
-                List.of(new RecipeGateway.Match("1", "Stock recipe", 1, List.of(),
-                        List.of(new RecipeGateway.Ingredient("Beef Stock", "100 g", null)))));
+                List.of(new RecipeDataAccessInterface.Match("1", "Stock recipe", 1, List.of(),
+                        List.of(new RecipeDataAccessInterface.Ingredient("Beef Stock", "100 g", null)))));
 
         MealGeneratorOutputData result = search.search(List.of(canned), 500, RecipeCuisine.ANY);
 
@@ -107,8 +111,8 @@ class RecipeSearchServiceTest {
         assertTrue(failure.getMessage().contains("Unavailable provider search failed"));
     }
 
-    private static RecipeGateway unavailableGateway() {
-        return new RecipeGateway() {
+    private static RecipeDataAccessInterface unavailableGateway() {
+        return new RecipeDataAccessInterface() {
             @Override
             public String source() {
                 return "Unavailable provider";
@@ -122,13 +126,13 @@ class RecipeSearchServiceTest {
     }
 
     private static RecipeSearchService service(
-            BiFunction<List<String>, RecipeCuisine, List<RecipeGateway.Match>> find) {
+            BiFunction<List<String>, RecipeCuisine, List<RecipeDataAccessInterface.Match>> find) {
         return new RecipeSearchService(List.of(gateway("TheMealDB", find)), null);
     }
 
-    private static RecipeGateway gateway(
-            String source, BiFunction<List<String>, RecipeCuisine, List<RecipeGateway.Match>> find) {
-        return new RecipeGateway() {
+    private static RecipeDataAccessInterface gateway(
+            String source, BiFunction<List<String>, RecipeCuisine, List<RecipeDataAccessInterface.Match>> find) {
+        return new RecipeDataAccessInterface() {
             @Override
             public String source() {
                 return source;
@@ -145,10 +149,10 @@ class RecipeSearchServiceTest {
         return new FoodItem("salmon", "Salmon", new NutritionTotals(200, 20, 0, 10));
     }
 
-    private static RecipeGateway.Match recipe(RecipeGateway.Ingredient... extras) {
-        List<RecipeGateway.Ingredient> ingredients = new ArrayList<>();
-        ingredients.add(new RecipeGateway.Ingredient("Salmon", "200 g", null));
+    private static RecipeDataAccessInterface.Match recipe(RecipeDataAccessInterface.Ingredient... extras) {
+        List<RecipeDataAccessInterface.Ingredient> ingredients = new ArrayList<>();
+        ingredients.add(new RecipeDataAccessInterface.Ingredient("Salmon", "200 g", null));
         ingredients.addAll(List.of(extras));
-        return new RecipeGateway.Match("123", "Grilled Salmon", 1, List.of(), ingredients);
+        return new RecipeDataAccessInterface.Match("123", "Grilled Salmon", 1, List.of(), ingredients);
     }
 }

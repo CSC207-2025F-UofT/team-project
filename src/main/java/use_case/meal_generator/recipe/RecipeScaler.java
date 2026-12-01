@@ -1,8 +1,9 @@
-package use_case.meal_generator;
+package use_case.meal_generator.recipe;
 
 import entity.FoodItem;
-import use_case.meal_generator.MealGeneratorOutputData.Row;
-import use_case.meal_generator.RecipePortionGateway.Estimate;
+import use_case.meal_generator.generate.MealGeneratorOutputData;
+import use_case.meal_generator.generate.MealGeneratorOutputData.Row;
+import use_case.meal_generator.recipe.RecipePortionDataAccessInterface.Estimate;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -13,15 +14,16 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static use_case.meal_generator.IngredientNames.ingredientKey;
+import static use_case.meal_generator.recipe.IngredientNames.ingredientKey;
 
+/** Calculates portions for the calorie target and retains original amounts when scaling is unavailable. */
 final class RecipeScaler {
     private static final Pattern MASS = Pattern.compile(
             "^(\\d+(?:\\.\\d+)?)\\s*(g|grams?|kg|kilograms?|oz|ounces?|lbs?|pounds?)$",
             Pattern.CASE_INSENSITIVE);
-    private final RecipePortionGateway portionGateway;
+    private final RecipePortionDataAccessInterface portionGateway;
 
-    RecipeScaler(RecipePortionGateway portionGateway) {
+    RecipeScaler(RecipePortionDataAccessInterface portionGateway) {
         this.portionGateway = portionGateway;
     }
 
@@ -51,6 +53,7 @@ final class RecipeScaler {
             originalRows.add(new Row(ingredient.name, grams, kcal, ingredient.measure));
         }
 
+        // Request estimates for main ingredients whose weight or calories are still unknown.
         Map<String, Estimate> estimates = estimateRecipePortions(missingLines);
         double mainTotal = 0;
         boolean allMainAmountsKnown = true;

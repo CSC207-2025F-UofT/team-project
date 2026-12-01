@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Verifies Spoonacular ingredient parsing when nutrition or measurement data is missing. */
 class SpoonacularRecipeClientTest {
     @Test
     void keepsOriginalMeasureWhenNutritionAndMetricAreExplicitlyNull() {

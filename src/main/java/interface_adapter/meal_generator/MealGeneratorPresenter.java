@@ -1,31 +1,34 @@
 package interface_adapter.meal_generator;
 
-import entity.FoodItem;
-import use_case.meal_generator.MealGeneratorOutputBoundary;
-import use_case.meal_generator.MealGeneratorOutputData;
+import use_case.meal_generator.generate.MealGeneratorOutputBoundary;
+import use_case.meal_generator.generate.MealGeneratorOutputData;
+import use_case.meal_generator.generate.MealGeneratorOptionsOutputData;
 
-import javax.swing.SwingUtilities;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
+/** Formats use-case output for display and publishes it through the injected UI executor. */
 public final class MealGeneratorPresenter implements MealGeneratorOutputBoundary {
     private final MealGeneratorViewModel viewModel;
+    private final Executor uiExecutor;
 
-    public MealGeneratorPresenter(MealGeneratorViewModel viewModel) {
+    public MealGeneratorPresenter(MealGeneratorViewModel viewModel, Executor uiExecutor) {
         this.viewModel = viewModel;
+        this.uiExecutor = uiExecutor;
     }
 
     @Override
-    public void prepareIngredientChoices(List<FoodItem> foods) {
-        List<MealGeneratorViewModel.Ingredient> ingredients = foods.stream()
-                .map(food -> new MealGeneratorViewModel.Ingredient(food.getId(),
-                        food.getName() + " (" + format(food.getNutritionPer100g().getCalories()) + " kcal per 100 g)"))
+    public void prepareIngredientChoices(MealGeneratorOptionsOutputData choices) {
+        List<MealGeneratorViewModel.Ingredient> ingredients = choices.getOptions().stream()
+                .map(choice -> new MealGeneratorViewModel.Ingredient(choice.getFoodId(),
+                        choice.getName() + " (" + format(choice.getCaloriesPer100g()) + " kcal per 100 g)"))
                 .collect(Collectors.toList());
-        onEdt(() -> viewModel.setIngredients(ingredients));
+        uiExecutor.execute(() -> viewModel.setIngredients(ingredients));
     }
 
     @Override
@@ -59,15 +62,7 @@ public final class MealGeneratorPresenter implements MealGeneratorOutputBoundary
     }
 
     private void publishResult(String title, String status, List<MealGeneratorViewModel.Row> rows) {
-        onEdt(() -> viewModel.setResult(title, status, rows));
-    }
-
-    private static void onEdt(Runnable update) {
-        if (SwingUtilities.isEventDispatchThread()) {
-            update.run();
-        } else {
-            SwingUtilities.invokeLater(update);
-        }
+        uiExecutor.execute(() -> viewModel.setResult(title, status, rows));
     }
 
     private String format(double value) {
