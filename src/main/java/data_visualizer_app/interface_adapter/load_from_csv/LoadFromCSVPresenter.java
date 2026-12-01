@@ -1,5 +1,7 @@
-package data_visualizer_app.interface_adapter;
+package data_visualizer_app.interface_adapter.load_from_csv;
 
+import data_visualizer_app.interface_adapter.LoadFromCSVOutputBoundary;
+import data_visualizer_app.interface_adapter.ViewManagerModel;
 import data_visualizer_app.use_case.load_from_csv.LoadFromCSVOutputData;
 
 public class LoadFromCSVPresenter implements LoadFromCSVOutputBoundary
@@ -17,6 +19,7 @@ public class LoadFromCSVPresenter implements LoadFromCSVOutputBoundary
     public void prepareSuccessView(LoadFromCSVOutputData csvContentPayload)
     {
         // Do success logic and updates
+        System.out.println(csvContentPayload.getCSVContent());
 
         this.loadFromCSVViewModel.notifyStateChanged();
         this.viewManagerModel.notifyViewChanged();
@@ -26,6 +29,7 @@ public class LoadFromCSVPresenter implements LoadFromCSVOutputBoundary
     public void prepareFailView(String msg)
     {
         // Do failure logic and updates
+        System.out.println(msg);
         this.loadFromCSVViewModel.notifyStateChanged();
     }
 }
