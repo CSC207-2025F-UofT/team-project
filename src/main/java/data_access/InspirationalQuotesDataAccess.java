@@ -53,7 +53,6 @@ public class InspirationalQuotesDataAccess implements InspirationalQuoteDataAces
             throw new RuntimeException(event);
         }
     }
-//TODO CATCH ERRORS
 
 public static void main(String[] args) {
     InspirationalQuotesDataAccess quote = new InspirationalQuotesDataAccess();

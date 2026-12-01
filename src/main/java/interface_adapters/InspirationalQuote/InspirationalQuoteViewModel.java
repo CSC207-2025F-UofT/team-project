@@ -1,7 +1,5 @@
 package interface_adapters.InspirationalQuote;
 
-import interface_adapters.candle_game.CandleGameViewModelListener;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,7 +39,7 @@ public class InspirationalQuoteViewModel {
 
     void notifyStateChanged() {
         for (InspirationalQuoteViewModelListener listener : listeners) {
-            listener.quoteStateChanged();
+            listener.inspirationalQuoteStateChanged();
         }
 
 

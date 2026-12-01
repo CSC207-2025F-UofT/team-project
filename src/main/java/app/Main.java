@@ -27,6 +27,7 @@ public class Main {
                 .addFSUseCase()
                 .addFlashcardGeneratorUseCase()
                 .addGameUseCase()
+                .addInspirationalQuoteUseCase()
                 .build();
 
         application.setLocationRelativeTo(null);

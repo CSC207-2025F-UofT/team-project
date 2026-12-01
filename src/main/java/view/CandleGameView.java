@@ -1,6 +1,11 @@
 package view;
 
 
+import entities.InspirationalQuote;
+import interface_adapters.InspirationalQuote.InspirationalQuoteController;
+import interface_adapters.InspirationalQuote.InspirationalQuoteViewModel;
+
+import interface_adapters.InspirationalQuote.InspirationalQuoteViewModelListener;
 import interface_adapters.candle_game.CandleGameViewModel;
 import interface_adapters.candle_game.CandleGameViewModelListener;
 import javax.swing.*;
@@ -14,7 +19,7 @@ import java.util.List;
 
 import java.awt.*;
 
-public class CandleGameView extends JPanel implements ActionListener, CandleGameViewModelListener {
+public class CandleGameView extends JPanel implements ActionListener, CandleGameViewModelListener, InspirationalQuoteViewModelListener {
 
     // TODO add inspirational view modal
     // TODO make JLabel inspirational quote
@@ -22,6 +27,10 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
     private final CandleGameViewModel candleGameViewModel;
     private EvaluateGuessController evaluateGuessController;
     private CandleGameController candleGameController;
+    private InspirationalQuoteController inspirationalQuoteController;
+    private final InspirationalQuoteViewModel inspirationalQuoteViewModel;
+    private final JLabel inspirationalQuote;
+    private final JLabel inspQuoteAuthor;
     private final JLabel[][] attempts;
     private final JLabel attemptsRemaining;
     private final JLabel background;
@@ -35,18 +44,20 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
     private final JButton quitButton;
     private final JButton instructionsButton;
     private final JButton submitButton;
-
-    //TODO constructor takes inspirational quote as well
-    //TODO and declare it
+    private boolean quoteIsCalled = false; //limit the requests one quote per game
 
     /**
      * Constructs the Candle Game View
      * Initializes all it's components, and connects the View to the Controller
      */
-    public CandleGameView(CandleGameViewModel candleGameViewModel, HomeViewModel homeViewModel) {
+    public CandleGameView(CandleGameViewModel candleGameViewModel,
+                          HomeViewModel homeViewModel,
+                          InspirationalQuoteViewModel inspirationalQuoteViewModel) {
         this.homeViewModel = homeViewModel;
         this.candleGameViewModel = candleGameViewModel;
         this.candleGameViewModel.addListener(this);
+        this.inspirationalQuoteViewModel = inspirationalQuoteViewModel;
+        this.inspirationalQuoteViewModel.addListener(this);
 
         this.setLayout(null);
 
@@ -86,7 +97,6 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
         submitButton.addActionListener(this);
         this.add(submitButton);
 
-        //TODO new Jlabel, add Bounds of the Jlabel, Jlabel stuff
         // Background
         background = new JLabel(new ImageIcon("src/images/CANDLE_GAME_BG.png"));
         background.setBounds(0, 0, 800, 600);
@@ -181,6 +191,27 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
         message.setBounds(20, 30, 700, 500);
         this.add(message);
         this.setComponentZOrder(background, this.getComponentCount() - 1);
+
+
+        // Inspirational Quote
+        inspirationalQuote = new JLabel("", JLabel.CENTER);
+        inspirationalQuote.setBounds(40, 460, 720, 40);
+        inspirationalQuote.setFont(FontManager.getWinkle(20f));
+        inspirationalQuote.setForeground(Color.decode("#362514"));
+        inspirationalQuote.setVisible(false);
+        this.add(inspirationalQuote);
+        this.setComponentZOrder(inspirationalQuote, 0);
+        this.setComponentZOrder(background, this.getComponentCount() - 1);
+
+        inspQuoteAuthor = new JLabel("", JLabel.CENTER);
+        inspQuoteAuthor.setBounds(40, 480, 720, 30);
+        inspQuoteAuthor.setFont(FontManager.getWinkle(20f));
+        inspQuoteAuthor.setForeground(Color.decode("#362514"));
+        inspQuoteAuthor.setVisible(false);
+        this.add(inspQuoteAuthor);
+        this.setComponentZOrder(inspirationalQuote, 0);
+        this.setComponentZOrder(background, this.getComponentCount() - 1);
+
 
     }
 
@@ -306,7 +337,27 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
         printPastGuesses(candleGameViewModel.getPastGuesses(), candleGameViewModel.getPastFeedback());
         updateGameCondition(candleGameViewModel.getGameCondition());
     }
-    //TODO add quote methods
+
+    @Override
+    public void inspirationalQuoteStateChanged() {
+        String quote = inspirationalQuoteViewModel.getQuote();
+        String author = inspirationalQuoteViewModel.getAuthor();
+        System.out.println("******");
+
+        if(quote == null || quote.isEmpty()){
+            return;
+        }
+
+        inspirationalQuote.setText(quote);
+        inspQuoteAuthor.setText("- " + author);
+
+        inspirationalQuote.setVisible(true);
+        inspQuoteAuthor.setVisible(true);
+
+        this.revalidate();
+        this.repaint();
+
+    }
 
     private void updateCandles(List<String> feedback) {
         for (int i = 0; i < feedback.size(); i++) {
@@ -344,16 +395,37 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
             // Handles removing button after condition is reached
             submitButton.setEnabled(false);
             submitButton.setVisible(false);
+
+            //getting the quote
+            if (!quoteIsCalled && inspirationalQuoteController != null){
+                //System.out.println("1 request error");
+                quoteIsCalled = true;
+                inspirationalQuoteController.execute();
+            }
+
         }
         else if (gameCondition.equals("LOSS")) {
             message.setIcon(lossMessage);
             // Handles removing button after condition is reached
             submitButton.setEnabled(false);
             submitButton.setVisible(false);
+
+            //getting the quote
+            if (!quoteIsCalled && inspirationalQuoteController != null){
+                quoteIsCalled = true;
+                inspirationalQuoteController.execute();
+            }
         }
         else {
+            //System.out.println("1 non request error");
             message.setIcon(null);
             submitButton.setEnabled(true);
+            submitButton.setVisible(true);
+
+            inspirationalQuote.setVisible(false);
+            inspQuoteAuthor.setVisible(false);
+            quoteIsCalled = false;
+
         }
     }
 
@@ -364,5 +436,11 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
     public void setCandleGameController(CandleGameController candleGameController) {
         this.candleGameController = candleGameController;
     }
+
+
+    public void setInspirationalQuoteController(InspirationalQuoteController inspirationalQuoteController) {
+        this.inspirationalQuoteController = inspirationalQuoteController;
+    }
+
 }
 
