@@ -65,6 +65,7 @@ public class DataAccessObject implements LoadQuestionDataAccessInterface, StartG
     @Override
     public RoundRecord getCurrentRoundRecord() {
         return roundRecord;
+    }
     //TODO: Implement AddQuestion use case functions
     @Override
     public boolean questionExists(String questionText) {
