@@ -29,6 +29,8 @@ public interface TensorBackend {
 
     Tensor dot(Tensor a, Tensor b);
 
+    Tensor broadcast(int[] shape, Tensor a);
+
     double sum(Tensor a);
 
     void fill_(Tensor a, float val);

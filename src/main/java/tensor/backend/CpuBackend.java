@@ -355,6 +355,17 @@ public class CpuBackend implements TensorBackend {
         return b;
     }
 
+    public Tensor broadcast(int[] shape, Tensor a) {
+        if (Tensor.flatDimension(a.getShape()) != 1)
+            throw new IllegalStateException(
+                    "Broadcasting tensor must be scalar :("
+            );
+
+        float[] data = new float[Tensor.flatDimension(shape)];
+        Arrays.fill(data, a.get(new int[]{0}));
+        return new Tensor(shape, data, a.getDevice(), a.requiresGrad());
+    }
+
     public Tensor meanBackward(Tensor a, Tensor gradOut) {
         Tensor b = Tensor.zeroes(a.getShape(), Device.CPU, false);
         fill_(b, floats(gradOut)[0] / Tensor.flatDimension(a.getShape()));

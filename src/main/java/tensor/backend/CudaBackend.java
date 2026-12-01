@@ -68,6 +68,8 @@ public class CudaBackend implements TensorBackend {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
+    public Tensor broadcast(int[] shape, Tensor a) {throw new UnsupportedOperationException("Not implemented yet");}
+
     public void fill_(Tensor a, float val) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
