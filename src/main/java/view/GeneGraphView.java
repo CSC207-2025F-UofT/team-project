@@ -20,9 +20,11 @@ import java.awt.RenderingHints;
 import java.awt.geom.QuadCurve2D;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringJoiner;
 
 /** A read-only diagram with a text row for every recorded relationship. */
@@ -52,6 +54,10 @@ public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.Vie
 
     @Override
     public void showGraph(GeneGraph snapshot, String message) {
+        Set<String> selectedEdges = new HashSet<>();
+        for (int index : relationships.getSelectedIndices()) {
+            selectedEdges.add(graph.getEdges().get(index).getId());
+        }
         graph = snapshot;
         rows.clear();
         edgeGroups.clear();
@@ -75,6 +81,11 @@ public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.Vie
             String connector = edge.isDirected() ? " → " : " — ";
             rows.addElement(names.get(edge.getSourceId()) + connector + names.get(edge.getTargetId())
                     + " (" + edge.getLabel() + ")");
+        }
+        for (int index = 0; index < graph.getEdges().size(); index++) {
+            if (selectedEdges.contains(graph.getEdges().get(index).getId())) {
+                relationships.addSelectionInterval(index, index);
+            }
         }
         int diameter = Math.max(180, names.size() * 22) + extraSpace;
         diagram.setPreferredSize(new Dimension(diameter + widestLabel + 48, diameter + 96));

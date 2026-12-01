@@ -4,6 +4,7 @@ import entity.GeneGraph;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JComponent;
+import javax.swing.JList;
 import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
@@ -16,6 +17,29 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GeneGraphViewTest {
+    @Test
+    void refreshKeepsTheSelectedRelationshipWhenRowsMoveOrLabelsChange() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            GeneGraphView view = new GeneGraphView();
+            List<GeneGraph.Node> nodes = List.of(new GeneGraph.Node("a", "A", ""));
+            GeneGraph.Edge first = new GeneGraph.Edge("1", "a", "a", "First", false);
+            GeneGraph.Edge second = new GeneGraph.Edge("2", "a", "a", "Second", false);
+            view.showGraph(new GeneGraph("Graph", "", false, nodes, List.of(first, second)), "");
+            BorderLayout layout = (BorderLayout) view.getLayout();
+            JScrollPane scroll = (JScrollPane) layout.getLayoutComponent(BorderLayout.SOUTH);
+            JList<?> rows = (JList<?>) scroll.getViewport().getView();
+            rows.setSelectedIndex(1);
+
+            GeneGraph.Edge renamed = new GeneGraph.Edge("2", "a", "a", "Renamed", true);
+            view.showGraph(new GeneGraph("Graph", "", false, nodes, List.of(renamed, first)), "");
+            assertEquals(0, rows.getSelectedIndex());
+            assertEquals("A → A (Renamed)", rows.getSelectedValue());
+
+            view.showGraph(new GeneGraph("Graph", "", false, nodes, List.of(first)), "");
+            assertTrue(rows.isSelectionEmpty());
+        });
+    }
+
     @Test
     void parallelRelationshipsFollowSeparatePathsAndArrowsPointToTheirTargets() throws Exception {
         SwingUtilities.invokeAndWait(() -> {

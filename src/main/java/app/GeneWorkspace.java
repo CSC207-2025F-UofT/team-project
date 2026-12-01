@@ -3,6 +3,7 @@ package app;
 import data_access.FileGeneDataAccessObject;
 import use_case.gene.GeneDataAccessInterface;
 import data_access.FileGeneInteractionDataAccessObject;
+import data_access.FileGeneGraphCache;
 import data_access.InMemoryGeneGraphCache;
 import data_access.TeamGeneGraphDataAccessObject;
 import interface_adapter.visualize_genes.VisualizeGenesPresenter;
@@ -79,6 +80,7 @@ final class GeneWorkspace extends JTabbedPane {
         Path directory = profileDirectory.apply(username);
         FileGeneDataAccessObject genes;
         FileGeneInteractionDataAccessObject interactions;
+        FileGeneGraphCache snapshots = new FileGeneGraphCache(directory.resolve("graph-snapshot.json"), cache);
         GenePaperReferenceDataAccessInterface paperReferences;
         try {
             genes = new FileGeneDataAccessObject(directory.resolve("genes.json"));
@@ -88,7 +90,7 @@ final class GeneWorkspace extends JTabbedPane {
                 throw new IllegalStateException("Paper references are unavailable for this account.");
             }
         } catch (IllegalStateException | IllegalArgumentException | JSONException error) {
-            showSavedGraph(username, error);
+            showSavedGraph(username, error, snapshots);
             return;
         }
 
@@ -97,7 +99,7 @@ final class GeneWorkspace extends JTabbedPane {
         GeneManagementView management = builder.build();
         TeamGeneGraphDataAccessObject source = new TeamGeneGraphDataAccessObject(
                 user -> genes.getAllGenes(), user -> interactions.getAllInteractions());
-        GeneGraphTab graph = new GeneGraphTab(builder, source, cache, username);
+        GeneGraphTab graph = new GeneGraphTab(builder, source, snapshots, username);
         addTab("Manage genes", management);
         addTab("Gene graph", graph);
         detach = () -> {
@@ -106,11 +108,11 @@ final class GeneWorkspace extends JTabbedPane {
         };
     }
 
-    private void showSavedGraph(String username, RuntimeException error) {
+    private void showSavedGraph(String username, RuntimeException error, FileGeneGraphCache snapshots) {
         GeneGraphView graph = new GeneGraphView();
         new VisualizeGenesInteractor(user -> {
             throw new GeneGraphStorageException("Could not open this account's gene records.", error);
-        }, cache, new VisualizeGenesPresenter(graph)).execute(new VisualizeGenesInputData(username));
+        }, snapshots, new VisualizeGenesPresenter(graph)).execute(new VisualizeGenesInputData(username));
         JButton retry = new JButton("Retry opening gene records");
         retry.addActionListener(event -> sessionChanged(username));
         addTab("Manage genes", retry);
