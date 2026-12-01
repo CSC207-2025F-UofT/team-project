@@ -13,13 +13,9 @@ public class AddBookViewModel {
         return this.state;
     }
 
-    public void setState(AddBookState state) {
-        this.state = state;
-        notifyStateChanged();
-    }
-
-    public void setMessage(String message) {
+    public void setResult(String message, boolean successful) {
         state.setMessage(message);
+        state.setSuccessful(successful);
         notifyStateChanged();
     }
 
