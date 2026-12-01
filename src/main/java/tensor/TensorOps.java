@@ -248,4 +248,20 @@ public class TensorOps {
 
         return out;
     }
+
+    public static Tensor log(Tensor a) {
+        TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+        Tensor out = backend.log(a);
+
+        if (a.requiresGrad()) {
+            out.setRequiresGrad(true);
+
+            out.setBackward(() -> {
+                Tensor gradA = backend.multiply(out.getGrad(), backend.divide(Tensor.ones(out.getShape(), out.getDevice(), true), a));
+                a.addGrad(gradA);
+            }, a);
+        }
+
+        return out;
+    }
 }

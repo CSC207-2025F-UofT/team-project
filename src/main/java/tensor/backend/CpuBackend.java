@@ -335,6 +335,20 @@ public class CpuBackend implements TensorBackend {
         return b;
     }
 
+    public Tensor log(Tensor a) {
+        Tensor b = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad());
+        float[] x = contig(a);
+        float[] y = floats(b);
+
+        parallelFor(x.length, (s, e) -> {
+            for (int i = s; i < e; i++) {
+                y[i] = (float) Math.log((double) x[i]);
+            }
+        });
+
+        return b;
+    }
+
     public Tensor mean(Tensor a) {
         Tensor b = Tensor.zeroes(new int[]{1}, Device.CPU, a.requiresGrad());
         fill_(b, (float) (sum(a) / Tensor.flatDimension(a.getShape())));

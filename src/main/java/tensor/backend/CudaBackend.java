@@ -40,6 +40,10 @@ public class CudaBackend implements TensorBackend {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
+    public Tensor log(Tensor a) {
+        throw new UnsupportedOperationException("Not implemented yet");
+    }
+
     public Tensor multiply(Tensor a, Tensor b) {
         throw new UnsupportedOperationException("Not implemented yet");
     }

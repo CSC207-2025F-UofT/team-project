@@ -17,6 +17,8 @@ public interface TensorBackend {
 
     Tensor exp(Tensor a);
 
+    Tensor log(Tensor a);
+
     Tensor relu(Tensor a);
 
     Tensor reluBackward(Tensor a, Tensor gradOut);
