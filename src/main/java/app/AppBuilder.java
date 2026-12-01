@@ -1,10 +1,10 @@
 package app;
 
-import data_access.FlashcardDAO;
-import data_access.FlashcardDataAccessInterface;
-import data_access.InMemoryTimerDataAccess;
+import data_access.*;
 import entities.Game.CandleGameSession;
 import entities.TimerSessionFactory;
+import interface_adapters.InspirationalQuote.InspirationalQuoteController;
+import interface_adapters.InspirationalQuote.InspirationalQuotePresenter;
 import interface_adapters.ViewManagerModel;
 import interface_adapters.cancel_timer.CancelTimerController;
 import interface_adapters.cancel_timer.CancelTimerPresenter;
@@ -29,6 +29,7 @@ import interface_adapters.start_timer.StartTimerPresenter;
 import interface_adapters.update_timer_settings.UpdateTimerSettingsController;
 import interface_adapters.update_timer_settings.UpdateTimerSettingsPresenter;
 import interface_adapters.update_timer_settings.TimerSettingsViewModel;
+import interface_adapters.InspirationalQuote.InspirationalQuoteViewModel;
 import use_case.candle_game.CandleGameInputBoundary;
 import use_case.candle_game.CandleGameOutputBoundary;
 import use_case.cancel_timer.CancelTimerInputBoundary;
@@ -41,6 +42,9 @@ import use_case.flashcard_studying.FlashcardStudyingInputBoundary;
 import use_case.flashcard_studying.FlashcardStudyingInteractor;
 import use_case.flashcard_studying.FlashcardStudyingOutputBoundary;
 import use_case.candle_game.CandleGameInteractor;
+import use_case.inspirational_quote.InspirationalQuoteInputBoundary;
+import use_case.inspirational_quote.InspirationalQuoteInteractor;
+import use_case.inspirational_quote.InspirationalQuoteOutputBoundary;
 import use_case.use_case_EvaluateGuess.EvaluateGuessInputBoundary;
 import use_case.use_case_EvaluateGuess.EvaluateGuessOutputBoundary;
 import use_case.use_case_EvaluateGuess.EvaluateGuessInteractor;
@@ -57,7 +61,6 @@ import use_case.update_timer_settings.UpdateTimerSettingsInputBoundary;
 import use_case.update_timer_settings.UpdateTimerSettingsInteractor;
 import use_case.update_timer_settings.UpdateTimerSettingsOutputBoundary;
 import view.*;
-import data_access.RandomSecretCodeGen;
 import interface_adapters.candle_game.CandleGameViewModel;
 
 import javax.swing.*;
@@ -94,6 +97,8 @@ public class AppBuilder {
     private CandleGameViewModel candleGameViewModel;
     private CandleGameView candleGameView;
     final CandleGameSession candleGameSession = new CandleGameSession();
+
+    private InspirationalQuoteViewModel inspirationalQuoteViewModel;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -139,7 +144,8 @@ public class AppBuilder {
      */
     public AppBuilder addGameView() {
         candleGameViewModel = new CandleGameViewModel();
-        candleGameView = new CandleGameView(candleGameViewModel, homeViewModel);
+        inspirationalQuoteViewModel = new InspirationalQuoteViewModel();
+        candleGameView = new CandleGameView(candleGameViewModel, homeViewModel, inspirationalQuoteViewModel);
         cardPanel.add(candleGameView, ViewNames.GAME);
         return this;
     }
@@ -302,6 +308,24 @@ public class AppBuilder {
 
         candleGameView.setCandleGameController(candleGameController);
         candleGameView.setEvaluateGuessController(evaluateGuessController);
+
+        return this;
+    }
+
+    /**
+     * Adds the Inspirational Quote use case to the application.
+     * @return this builder
+     */
+    public AppBuilder addInspirationalQuoteUseCase() {
+
+        final InspirationalQuoteOutputBoundary inspirationalQuotePresenter = new InspirationalQuotePresenter(inspirationalQuoteViewModel);
+        final InspirationalQuoteInputBoundary inspirationalQuoteInteractor = new InspirationalQuoteInteractor(
+                new InspirationalQuotesDataAccess(),
+                inspirationalQuotePresenter);
+
+        InspirationalQuoteController inspirationalQuoteController = new InspirationalQuoteController(inspirationalQuoteInteractor);
+
+        candleGameView.setInspirationalQuoteController(inspirationalQuoteController);
 
         return this;
     }
