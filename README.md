@@ -105,7 +105,9 @@ Acceptance criteria:
 
 > As a passenger with mobility restrictions, I want to save my accessibility preferences so that future searches automatically consider my needs.
 
-**Owner:** Hayk Danghyan. MVP implemented: open the **Profile** tab beside the map, choose whether you use a wheelchair, whether stairs and escalators are OK and how many transfers you accept, and select **Save profile**. The profile is saved to `~/.accessgraph/profile.properties` and restored at the next start. Until a profile is saved, or when the saved file cannot be read, the app explains why, opens the Profile tab and searches with the strictest profile (wheelchair, at most 2 transfers). The station data has no escalator information, so a passenger who cannot use stairs is limited to stations the TTC confirms as accessible even when escalators are OK. The tab says so.
+**Owner:** Hayk Danghyan. In **Plan route**, the active settings appear above **Find route**. Select **Edit profile** to set wheelchair access, stairs, escalators, and a transfer limit. **Save profile** stores the settings in `~/.accessgraph/profile.properties` and refreshes the last route and any loaded trip comparison. A failed save keeps the edits available for retry and searches continue using the previous profile.
+
+On first use or when the saved file cannot be read, the Profile tab opens with step-free routing and a limit of two transfers. The bundled data identifies confirmed accessible stations for boarding, changing lines, and exiting. Escalator preferences are stored, but station-level data cannot verify specific escalator paths.
 
 Acceptance criteria:
 
