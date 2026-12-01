@@ -8,14 +8,11 @@ import java.util.List;
  * The state for the Colour Palette View Model.
  */
 public class ColourPaletteState {
-    // What the user picked in the palette dialog
     private String baseColour = "#3366CC";
     private String schemeType = "analogic";
 
-    // Colours from the last Generate, shown as a preview (not saved yet)
     private List<String> previewColours = new ArrayList<>();
 
-    // Colours saved to the project, shown in the sidebar and used for drawing
     private List<String> savedColours = new ArrayList<>();
 
     private String error;
