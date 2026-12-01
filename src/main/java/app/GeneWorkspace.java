@@ -1,6 +1,7 @@
 package app;
 
 import data_access.FileGeneDataAccessObject;
+import use_case.gene.GeneDataAccessInterface;
 import data_access.FileGeneInteractionDataAccessObject;
 import data_access.InMemoryGeneGraphCache;
 import data_access.TeamGeneGraphDataAccessObject;
@@ -26,6 +27,7 @@ final class GeneWorkspace extends JTabbedPane {
     private final Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount;
     private final InMemoryGeneGraphCache cache = new InMemoryGeneGraphCache();
     private Runnable detach;
+    private GeneDataAccessInterface geneDataAccess;
 
     GeneWorkspace(Path dataDirectory, Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount) {
         this(user -> dataDirectory.resolve("profiles").resolve(profileKey(user)), paperReferencesForAccount);
@@ -39,9 +41,20 @@ final class GeneWorkspace extends JTabbedPane {
     }
 
     static GeneWorkspace forDemo(Path directory) {
-        GeneWorkspace workspace = new GeneWorkspace(user -> directory, user -> id -> false);
+        return forDemo(directory, id -> false);
+    }
+
+    static GeneWorkspace forDemo(Path directory, GenePaperReferenceDataAccessInterface paperReferences) {
+        GeneWorkspace workspace = new GeneWorkspace(user -> directory, user -> paperReferences);
         workspace.sessionChanged("Demo");
         return workspace;
+    }
+
+    GeneDataAccessInterface getGeneDataAccess() {
+        if (geneDataAccess == null) {
+            throw new IllegalStateException("Open your gene collection successfully before organizing papers.");
+        }
+        return geneDataAccess;
     }
 
     // Account names are case-sensitive even when the filesystem is not.
@@ -59,6 +72,7 @@ final class GeneWorkspace extends JTabbedPane {
             detach = null;
         }
         removeAll();
+        geneDataAccess = null;
         if (username == null || username.isBlank()) {
             return;
         }
@@ -78,6 +92,7 @@ final class GeneWorkspace extends JTabbedPane {
             return;
         }
 
+        geneDataAccess = genes;
         GeneManagementBuilder builder = new GeneManagementBuilder(genes, interactions, paperReferences);
         GeneManagementView management = builder.build();
         TeamGeneGraphDataAccessObject source = new TeamGeneGraphDataAccessObject(
