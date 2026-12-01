@@ -1,11 +1,16 @@
 package interface_adapter.log_contribution;
 
+import use_case.log_contribution.LogContributionTripOption;
+
+import java.util.List;
+
 /**
  * View state for Use Case 2: Log a Contribution
  * held by {@link LogContributionViewModel} and rendered by {@link view.LogContributionView}
  */
 public class LogContributionState {
 
+    private List<LogContributionTripOption> trips = List.of();
     private String tripID = "";
     private String tripName = "";
     private String homeCurrency = "CAD";
@@ -35,6 +40,8 @@ public class LogContributionState {
     private boolean clearForm = false;
 
     // Getters and setters
+    public List<LogContributionTripOption> getTrips() { return trips; }
+    public void setTrips(List<LogContributionTripOption> trips) { this.trips = List.copyOf(trips); } // making this a copy for some reason....
     public String getTripID() { return tripID; }
     public void setTripID(String tripID) {
         this.tripID = tripID;
@@ -52,7 +59,6 @@ public class LogContributionState {
     public void setTotalSaved(String totalSaved) {
         this.totalSaved = totalSaved;
     }
-
     public String getSavingsGoal() { return savingsGoal; }
     public void setSavingsGoal(String savingsGoal) {
         this.savingsGoal = savingsGoal;
