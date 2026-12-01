@@ -48,7 +48,7 @@ Every command outcome follows interactor → assembler → presenter → view mo
 2. Use the key and its tag code to leave. In the Map Room, select the key as the tool for the map cabinet. It holds a transit card. Smooth the wall map to read the line name for the intercom.
 3. On the Departure Platform, insert the transit card into the ticket press before pulling the handle. Use the resulting token and stamped word at the final gate, then choose **Escape**.
 
-**Implementation status:** The Swing application includes a playable three-room laboratory story, new-game setup, item and object interactions, authored questions, and movement. Save/load and online Trivia await their feature packages.
+**Implementation status:** The Swing application includes a playable three-room laboratory story, new-game setup, item and object interactions, authored questions, and movement. Use **Save** during a game to write progress to `data/savegame.json`. Use **Load** from the menu or during play to resume it. Online Trivia is still pending.
 
 **Planned features:**
 
@@ -384,7 +384,7 @@ Choose **Abandoned Laboratory** in the story picker and click **Start story**. S
 
 The bundled story is in `src/main/resources/stories/laboratory.json`. Each `${key}` in story text refers to a named randomization rule. A new game draws each rule once. The JSON adapter also accepts a story directory through its path constructor. The validator checks item ownership, room order, and reachable combinations of items and object states before publishing a session.
 
-`app.AppBuilder` connects the existing controller and view to one game context and one serial dispatcher. Movement uses `MoveInteractor`, which delegates to the domain and presents fresh output for every outcome. Item checks and authored answers still use temporary domain bindings. The Package 4 presenter, online question provider, and Package 5 save/load adapter can replace their temporary bindings there when those features land.
+`app.AppBuilder` connects the existing controller and view to one game context and one serial dispatcher. Movement uses `MoveInteractor`, which delegates to the domain and presents fresh output for every outcome. The Save and Load buttons use `SaveGameInteractor` and `LoadGameInteractor` with a shared JSON save adapter. Item checks and authored answers still use temporary domain bindings.
 
 To regenerate every SVG and PNG locally with a separately installed PlantUML JAR:
 
