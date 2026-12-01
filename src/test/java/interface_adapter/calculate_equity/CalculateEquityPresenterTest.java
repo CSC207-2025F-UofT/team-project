@@ -35,8 +35,12 @@ class CalculateEquityPresenterTest {
 
     @Test
     void showsTheChancesAsPercentages() {
-        this.presenter.prepareSuccessView(new CalculateEquityOutputData(List.of("A♠", "K♠"),
-                List.of("Q♠", "J♠", "2♥"), "FLOP", 0.623, 0.012, 0.365, true));
+        this.presenter.prepareSuccessView(new CalculateEquityOutputData.Builder()
+                .setCards(List.of("A♠", "K♠"), List.of("Q♠", "J♠", "2♥"))
+                .setStreet("FLOP")
+                .setChances(0.623, 0.012, 0.365)
+                .setExact(true)
+                .build());
 
         CalculateEquityState state = this.viewModel.getState();
         assertTrue(state.hasResult());
@@ -73,10 +77,50 @@ class CalculateEquityPresenterTest {
 
     @Test
     void saysWhenThereAreNoCommunityCards() {
-        this.presenter.prepareSuccessView(new CalculateEquityOutputData(List.of("7♦", "2♣"), List.of(),
-                "PREFLOP", 0.3, 0.05, 0.65, false));
+        this.presenter.prepareSuccessView(new CalculateEquityOutputData.Builder()
+                .setCards(List.of("7♦", "2♣"), List.of())
+                .setStreet("PREFLOP")
+                .setChances(0.3, 0.05, 0.65)
+                .build());
 
         assertEquals("7♦ 2♣  |  no community cards", this.viewModel.getState().getCards());
+    }
+
+    @Test
+    void describesTheStartingHandBeforeTheFlopOnly() {
+        CalculateEquityOutputData.Builder aceKing = new CalculateEquityOutputData.Builder()
+                .setCards(List.of("A♠", "K♠"), List.of())
+                .setStreet("PREFLOP")
+                .setStartingHand(8, 169, 0.9789);
+
+        this.presenter.prepareSuccessView(aceKing.build());
+        CalculateEquityState before = this.viewModel.getState();
+        assertEquals("Starting hand: ranked 8th of 169, stronger than 97.9% of all starting hands.",
+                before.getStartingHand());
+        assertEquals("", before.getHandName());
+
+        this.presenter.prepareSuccessView(aceKing.setCards(List.of("A♠", "K♠"), List.of("Q♠", "J♠", "2♥"))
+                .setStreet("FLOP").setHandName("High Card").build());
+        CalculateEquityState after = this.viewModel.getState();
+        assertEquals("", after.getStartingHand());
+        assertEquals("Your hand: High Card", after.getHandName());
+    }
+
+    @Test
+    void writesRanksAsOrdinals() {
+        assertEquals("1st", CalculateEquityPresenter.ordinal(1));
+        assertEquals("2nd", CalculateEquityPresenter.ordinal(2));
+        assertEquals("3rd", CalculateEquityPresenter.ordinal(3));
+        assertEquals("4th", CalculateEquityPresenter.ordinal(4));
+        assertEquals("11th", CalculateEquityPresenter.ordinal(11));
+        assertEquals("12th", CalculateEquityPresenter.ordinal(12));
+        assertEquals("13th", CalculateEquityPresenter.ordinal(13));
+        assertEquals("21st", CalculateEquityPresenter.ordinal(21));
+        assertEquals("22nd", CalculateEquityPresenter.ordinal(22));
+        assertEquals("23rd", CalculateEquityPresenter.ordinal(23));
+        assertEquals("101st", CalculateEquityPresenter.ordinal(101));
+        assertEquals("112th", CalculateEquityPresenter.ordinal(112));
+        assertEquals("169th", CalculateEquityPresenter.ordinal(169));
     }
 
     @Test
@@ -100,6 +144,11 @@ class CalculateEquityPresenterTest {
     }
 
     private static CalculateEquityOutputData output(String street, boolean exact) {
-        return new CalculateEquityOutputData(List.of("A♠", "K♠"), List.of(), street, 0.5, 0.1, 0.4, exact);
+        return new CalculateEquityOutputData.Builder()
+                .setCards(List.of("A♠", "K♠"), List.of())
+                .setStreet(street)
+                .setChances(0.5, 0.1, 0.4)
+                .setExact(exact)
+                .build();
     }
 }

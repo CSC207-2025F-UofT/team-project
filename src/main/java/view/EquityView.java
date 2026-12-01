@@ -55,6 +55,7 @@ public class EquityView extends JPanel {
     private final JLabel feedback = new JLabel(" ");
     private final JLabel cards = new JLabel(NOTHING);
     private final JLabel situation = new JLabel(" ");
+    private final JLabel handInfo = new JLabel(" ");
     private final JProgressBar winBar = bar(WIN);
     private final JProgressBar tieBar = bar(TIE);
     private final JProgressBar loseBar = bar(LOSE);
@@ -130,8 +131,8 @@ public class EquityView extends JPanel {
                 BorderFactory.createEmptyBorder(4, 8, 6, 8)));
         panel.setAlignmentX(LEFT_ALIGNMENT);
         this.cards.setFont(this.cards.getFont().deriveFont(Font.BOLD, 15f));
-        for (JComponent component : List.<JComponent>of(this.cards, this.situation, chances, this.equity,
-                this.method)) {
+        for (JComponent component : List.<JComponent>of(this.cards, this.situation, this.handInfo, chances,
+                this.equity, this.method)) {
             component.setAlignmentX(LEFT_ALIGNMENT);
             panel.add(component);
         }
@@ -256,6 +257,9 @@ public class EquityView extends JPanel {
         boolean result = state.hasResult();
         this.cards.setText(result ? state.getCards() : NOTHING);
         this.situation.setText(result ? state.getSituation() : " ");
+        // Before the flop the state describes the starting hand; after it, the hand the cards make.
+        String info = state.getHandName().isEmpty() ? state.getStartingHand() : state.getHandName();
+        this.handInfo.setText(result && !info.isEmpty() ? info : " ");
         this.winBar.setValue(scaled(state.getWin()));
         this.tieBar.setValue(scaled(state.getTie()));
         this.loseBar.setValue(scaled(state.getLose()));
@@ -263,7 +267,8 @@ public class EquityView extends JPanel {
         this.tieText.setText(result ? state.getTieText() : NOTHING);
         this.loseText.setText(result ? state.getLoseText() : NOTHING);
         this.equity.setText(result ? "Expected share of the pot:  " + state.getEquityText() : " ");
-        this.method.setText(result ? wrapped(state.getMethod()) : " ");
+        // Two blank lines keep room for the explanation, so the window is sized for a result from the start.
+        this.method.setText(wrapped(result ? state.getMethod() : "&nbsp;<br>&nbsp;"));
     }
 
     private static int scaled(double chance) {

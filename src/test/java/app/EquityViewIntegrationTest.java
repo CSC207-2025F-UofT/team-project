@@ -35,6 +35,7 @@ class EquityViewIntegrationTest {
         click(view, "Calculate");
         await(() -> hasLabel(view, "84.9%") && hasLabel(view, "Before the flop"), "the chances before the flop");
         assertTrue(onEdt(() -> hasLabel(view, "A♠ A♥  |  no community cards")));
+        assertTrue(onEdt(() -> hasLabel(view, "Starting hand: ranked 1st of 169, stronger than 99.5%")));
 
         // Two community cards are not a situation that can happen, and the old chances are taken away.
         choose(view, "board-1", "K♦");
@@ -53,6 +54,8 @@ class EquityViewIntegrationTest {
         click(view, "Calculate");
         await(() -> hasLabel(view, "On the flop") && hasLabel(view, "Exact"), "the chances on the flop");
         assertTrue(onEdt(() -> hasLabel(view, "A♠ A♥  |  K♦ 7♣ 2♥")));
+        assertTrue(onEdt(() -> hasLabel(view, "Your hand: Pair")));
+        assertFalse(onEdt(() -> hasLabel(view, "Starting hand")));
         assertFalse(onEdt(() -> hasLabel(view, "more than once")));
 
         click(view, "Clear");

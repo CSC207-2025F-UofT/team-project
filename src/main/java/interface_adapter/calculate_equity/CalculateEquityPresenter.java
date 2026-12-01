@@ -16,6 +16,10 @@ public class CalculateEquityPresenter implements CalculateEquityOutputBoundary {
     private static final String FROM_TABLE =
             "Before the flop the chances are read from a table worked out in advance, "
                     + "accurate to about 0.03 percentage points.";
+    private static final String STARTING_HAND =
+            "Starting hand: ranked %s of %d, stronger than %s of all starting hands.";
+    private static final String HAND_NAME = "Your hand: ";
+    private static final String PREFLOP = "PREFLOP";
     private static final String NO_BOARD = "no community cards";
     private static final String SEPARATOR = "  |  ";
 
@@ -50,10 +54,52 @@ public class CalculateEquityPresenter implements CalculateEquityOutputBoundary {
                         outputData.getLose(), percent(outputData.getLose()))
                 .setCards(String.join(" ", outputData.getHoleCards()) + SEPARATOR + board)
                 .setSituation(situationOf(outputData.getStreet()))
+                .setStartingHand(startingHandOf(outputData))
+                .setHandName(handNameOf(outputData))
                 .setEquityText(percent(outputData.getEquity()))
                 .setMethod(method)
                 .build();
         publish(state);
+    }
+
+    /**
+     * Describes how strong the hole cards are as a starting hand, before the
+     * flop only: after it, the hand they make matters more.
+     */
+    private static String startingHandOf(CalculateEquityOutputData outputData) {
+        if (!PREFLOP.equals(outputData.getStreet())) {
+            return "";
+        }
+        return String.format(STARTING_HAND, ordinal(outputData.getStartingHandRank()),
+                outputData.getStartingHandKinds(), percent(outputData.getShareOfWeakerHands()));
+    }
+
+    private static String handNameOf(CalculateEquityOutputData outputData) {
+        if (outputData.getHandName().isEmpty()) {
+            return "";
+        }
+        return HAND_NAME + outputData.getHandName();
+    }
+
+    /**
+     * Returns a number followed by its English ordinal suffix, for example
+     * "1st", "12th", or "23rd".
+     */
+    static String ordinal(int number) {
+        int lastTwoDigits = number % 100;
+        int lastDigit = number % 10;
+        String suffix = "th";
+        boolean teen = lastTwoDigits >= 11 && lastTwoDigits <= 13;
+        if (!teen && lastDigit == 1) {
+            suffix = "st";
+        }
+        else if (!teen && lastDigit == 2) {
+            suffix = "nd";
+        }
+        else if (!teen && lastDigit == 3) {
+            suffix = "rd";
+        }
+        return number + suffix;
     }
 
     /**
@@ -72,7 +118,7 @@ public class CalculateEquityPresenter implements CalculateEquityOutputBoundary {
     }
 
     private static String situationOf(String street) {
-        List<String> streets = List.of("PREFLOP", "FLOP", "TURN", "RIVER");
+        List<String> streets = List.of(PREFLOP, "FLOP", "TURN", "RIVER");
         List<String> words = List.of("Before the flop", "On the flop", "On the turn", "On the river");
         int index = streets.indexOf(street);
         if (index < 0) {

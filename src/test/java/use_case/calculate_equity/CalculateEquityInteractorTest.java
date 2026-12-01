@@ -61,6 +61,33 @@ class CalculateEquityInteractorTest {
     }
 
     @Test
+    void ranksTheStartingHandAmongAllKinds() {
+        CalculateEquityInteractor withRealCalculator = new CalculateEquityInteractor(this.presenter);
+
+        withRealCalculator.execute(input("A♠ A♥", ""));
+
+        CalculateEquityOutputData output = this.presenter.output;
+        assertEquals(1, output.getStartingHandRank());
+        assertEquals(169, output.getStartingHandKinds());
+        assertEquals(1320 / 1326.0, output.getShareOfWeakerHands(), EXACT);
+        assertEquals("", output.getHandName(), "there is no hand to name before the flop");
+    }
+
+    @Test
+    void namesTheHandTheCardsMakeOnceThereAreCommunityCards() {
+        this.interactor.execute(input("A♠ A♥", "K♦ 7♣ 2♥"));
+        assertEquals("Pair", this.presenter.output.getHandName());
+
+        this.interactor.execute(input("A♠ A♥", "K♦ 7♣ A♦ 7♠"));
+        assertEquals("Full House", this.presenter.output.getHandName());
+
+        this.interactor.execute(input("A♠ K♠", "Q♠ J♠ 10♠ 2♥ 3♦"));
+        assertEquals("Straight Flush", this.presenter.output.getHandName());
+        // The starting hand is still ranked, for the presenter to use or not.
+        assertEquals(8, this.presenter.output.getStartingHandRank());
+    }
+
+    @Test
     void countsEveryOutcomeOnTheTurnTheSameWayTheGameDoes() {
         CalculateEquityInteractor withRealCalculator = new CalculateEquityInteractor(this.presenter);
 

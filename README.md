@@ -79,7 +79,7 @@ so that I can learn which hands are worth playing.
 
 ### Use Case 5: Calculate the chance of winning
 
-1. The user enters their own hole cards and between zero and five community cards.
+1. The user enters their own hole cards and 0, 3, 4, or 5 community cards (none before the flop, then 3, 4, and 5 after the flop, turn, and river).
 2. If the input is not valid, for example the same card entered twice, the system tells the user.
 3. Otherwise the system shows the chances of winning, tying, and losing, based only on the cards the user entered.
 

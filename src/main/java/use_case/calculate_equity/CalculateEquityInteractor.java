@@ -9,6 +9,8 @@ import java.util.Set;
 import entity.Card;
 import entity.EquityCalculator;
 import entity.EquityResult;
+import entity.HandEvaluator;
+import entity.PreflopEquityTable;
 import entity.Rank;
 import entity.Street;
 import entity.Suit;
@@ -17,7 +19,9 @@ import entity.Suit;
  * Runs the use case "Calculate the chance of winning": turns the cards the
  * user entered into cards, checks that they describe a situation that can
  * happen in a hand, and works out the chances of winning, tying, and losing
- * against one opponent holding any two of the other cards.
+ * against one opponent holding any two of the other cards. It also reports how
+ * strong the hole cards are as a starting hand and, once there are community
+ * cards, the name of the hand they make.
  *
  * <p>Only the cards the user entered are used. The chances come from
  * {@link EquityCalculator}, the same calculation the game table uses, so they
@@ -41,6 +45,8 @@ public class CalculateEquityInteractor implements CalculateEquityInputBoundary {
 
     private final CalculateEquityOutputBoundary outputBoundary;
     private final EquityCalculator calculator;
+    private final PreflopEquityTable preflopTable = new PreflopEquityTable();
+    private final HandEvaluator evaluator = new HandEvaluator();
 
     /**
      * Creates the interactor.
@@ -86,11 +92,34 @@ public class CalculateEquityInteractor implements CalculateEquityInputBoundary {
             this.outputBoundary.prepareFailView(problem);
         }
         else {
-            EquityResult chances = this.calculator.calculate(holeCards, boardCards);
-            this.outputBoundary.prepareSuccessView(new CalculateEquityOutputData(
-                    textsOf(holeCards), textsOf(boardCards), streetOf(boardCards.size()).name(),
-                    chances.getWin(), chances.getTie(), chances.getLose(), !boardCards.isEmpty()));
+            this.outputBoundary.prepareSuccessView(describe(holeCards, boardCards));
         }
+    }
+
+    /**
+     * Works out everything the user is shown about cards that have passed
+     * every check: the chances, how strong the hole cards are as a starting
+     * hand, and the hand the cards make once there are community cards.
+     */
+    private CalculateEquityOutputData describe(List<Card> holeCards, List<Card> boardCards) {
+        EquityResult chances = this.calculator.calculate(holeCards, boardCards);
+        Card first = holeCards.get(0);
+        Card second = holeCards.get(1);
+        String handName = "";
+        if (!boardCards.isEmpty()) {
+            List<Card> all = new ArrayList<>(holeCards);
+            all.addAll(boardCards);
+            handName = this.evaluator.evaluate(all).getCategory().getDisplayName();
+        }
+        return new CalculateEquityOutputData.Builder()
+                .setCards(textsOf(holeCards), textsOf(boardCards))
+                .setStreet(streetOf(boardCards.size()).name())
+                .setChances(chances.getWin(), chances.getTie(), chances.getLose())
+                .setExact(!boardCards.isEmpty())
+                .setStartingHand(this.preflopTable.rank(first, second), PreflopEquityTable.KINDS,
+                        this.preflopTable.shareOfWeakerHands(first, second))
+                .setHandName(handName)
+                .build();
     }
 
     /**
