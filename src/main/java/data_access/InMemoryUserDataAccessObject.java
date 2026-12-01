@@ -123,36 +123,45 @@ public class InMemoryUserDataAccessObject implements SignupUserDataAccessInterfa
                              + "}%n", safePrompt);
 
 
+        String apiKey = readEnv("API_KEY");
+        if (apiKey == null) {
+            throw new IllegalStateException("Set API_KEY in the .env file.");
+        }
+
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(BASE_URL))
-                .header("x-goog-api-key", EnvConfig.get("API_KEY"))
+                .header("x-goog-api-key", apiKey)
                 .header("Content-Type", "application/json")
                 .timeout(Duration.ofSeconds(10))
                 .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
-                .GET()
                 .build();
 
         try {
-            String apiKey = Files.readAllLines(Path.of(".env")).stream()
-                    .filter(line -> line.startsWith("API_KEY="))
-                    .map(line -> line.substring("API_KEY=".length()).replace("\"", ""))
-                    .findFirst()
-                    .orElse(null);
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(BASE_URL))
-                    .header("x-goog-api-key", apiKey)
-                    .header("Content-Type", "application/json")
-                    .timeout(Duration.ofSeconds(10))
-                    .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
-                    .GET()
-                    .build();
-
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
             return response.body();
         } catch (IOException | InterruptedException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * Reads a value from the .env file in the working directory (lines of the form NAME=value).
+     * @param name the variable name
+     * @return the value, or null if the file or variable is missing
+     */
+    private static String readEnv(String name) {
+        String prefix = name + "=";
+        try {
+            return Files.readAllLines(Path.of(".env"), StandardCharsets.UTF_8).stream()
+                    .map(String::trim)
+                    .filter(line -> line.startsWith(prefix))
+                    .map(line -> line.substring(prefix.length()).trim().replace("\"", ""))
+                    .filter(value -> !value.isEmpty())
+                    .findFirst()
+                    .orElse(null);
+        } catch (IOException e) {
+            return null;
         }
     }
 }

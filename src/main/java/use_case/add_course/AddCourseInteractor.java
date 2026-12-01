@@ -75,7 +75,8 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
         allCourses.addAll(addedCourses);
 
         final Student updatedStudent = studentFactory.create(
-                student.getName(), student.getPassword(), allCourses, student.getSkills());
+                student.getName(), student.getPassword(), allCourses, student.getSkills(),
+                student.getJobGroups());
         studentDataAccessObject.save(updatedStudent);
 
         addCoursePresenter.prepareSuccessView(

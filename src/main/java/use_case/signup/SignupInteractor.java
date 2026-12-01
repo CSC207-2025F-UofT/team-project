@@ -39,6 +39,7 @@ public class SignupInteractor implements SignupInputBoundary {
             final Student student = studentFactory.create(signupInputData.getUsername(),
                                                  signupInputData.getPassword(),
                                                     new ArrayList<>(),
+                                                    new ArrayList<>(),
                                                     new ArrayList<>());
             userDataAccessObject.save(student);
 

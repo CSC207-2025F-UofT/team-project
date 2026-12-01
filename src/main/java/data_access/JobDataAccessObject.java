@@ -16,6 +16,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.text.NumberFormat;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -36,8 +38,8 @@ import java.util.regex.Pattern;
  * is stored in memory, so repeated requests for the same set of skills do not call the API
  * again, and other parts of the program can look jobs up by id.</p>
  *
- * <p>The Adzuna credentials are read with {@link EnvConfig} from {@code ADZUNA_APP_ID} and
- * {@code ADZUNA_APP_KEY} (environment variables or the {@code .env} file).</p>
+ * <p>The Adzuna credentials are read from {@code ADZUNA_APP_ID} and {@code ADZUNA_APP_KEY}
+ * in the {@code .env} file.</p>
  */
 public class JobDataAccessObject implements JobMatchUserDataAccessInterface {
 
@@ -138,9 +140,30 @@ public class JobDataAccessObject implements JobMatchUserDataAccessInterface {
      * @param skills the skills to search for; if empty, returns general jobs in the location
      * @param resultsWanted how many jobs to ask for
      */
+    /**
+     * Reads a value from the .env file in the working directory (lines of the form NAME=value).
+     * @param name the variable name
+     * @return the value, or null if the file or variable is missing
+     */
+    private static String readEnv(String name) {
+        final String prefix = name + "=";
+        try {
+            return Files.readAllLines(Path.of(".env"), StandardCharsets.UTF_8).stream()
+                    .map(String::trim)
+                    .filter(line -> line.startsWith(prefix))
+                    .map(line -> line.substring(prefix.length()).trim().replace("\"", ""))
+                    .filter(value -> !value.isEmpty())
+                    .findFirst()
+                    .orElse(null);
+        }
+        catch (IOException exception) {
+            return null;
+        }
+    }
+
     private ArrayList<Job> search(List<String> skills, int resultsWanted) {
-        final String appId = EnvConfig.get(APP_ID_NAME);
-        final String appKey = EnvConfig.get(APP_KEY_NAME);
+        final String appId = readEnv(APP_ID_NAME);
+        final String appKey = readEnv(APP_KEY_NAME);
         if (appId == null || appKey == null) {
             throw new JobFetchException("Job search is unavailable: set " + APP_ID_NAME + " and "
                     + APP_KEY_NAME + " in the .env file.");
