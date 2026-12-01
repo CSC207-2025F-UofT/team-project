@@ -20,6 +20,11 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
     private final DataToVisualizationViewModel viewModel;
     private DataToVisualisationController controller;
 
+    // Which columns to plot, and the button that plots them.
+    private final JTextField xColumnField = new JTextField(12);
+    private final JTextField yColumnField = new JTextField(12);
+    private final JButton compileButton = new JButton("Compile");
+
     // The Swing component that displays a JFreeChart.
     private final ChartPanel chartPanel = new ChartPanel(null);
     private final JLabel errorLabel = new JLabel(" ");
@@ -29,9 +34,31 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
         this.viewModel.addListener(this);
 
         setLayout(new BorderLayout());
+
+        final JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        topBar.add(new JLabel("X column:"));
+        topBar.add(xColumnField);
+        topBar.add(new JLabel("Y column:"));
+        topBar.add(yColumnField);
+        topBar.add(compileButton);
+        add(topBar, BorderLayout.NORTH);
+
         add(chartPanel, BorderLayout.CENTER);
         errorLabel.setForeground(Color.RED);
         add(errorLabel, BorderLayout.SOUTH);
+
+        compileButton.addActionListener(e -> compile());
+    }
+
+    /**
+     * Runs the use case with the columns typed in the text fields.
+     */
+    private void compile() {
+        if (controller == null) {
+            errorLabel.setText("Graph is not connected yet.");
+            return;
+        }
+        controller.execute(xColumnField.getText().trim(), yColumnField.getText().trim());
     }
 
     /**
