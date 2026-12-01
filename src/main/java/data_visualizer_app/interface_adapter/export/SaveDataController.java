@@ -1,7 +1,7 @@
 package data_visualizer_app.interface_adapter.export;
 
-import data_visualizer_app.usecase.export.SaveDataInputBoundary;
-import data_visualizer_app.usecase.export.SaveDataInputData;
+import data_visualizer_app.use_case.export.SaveDataInputBoundary;
+import data_visualizer_app.use_case.export.SaveDataInputData;
 
 import java.util.List;
 
