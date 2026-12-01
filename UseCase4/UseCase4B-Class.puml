@@ -1,12 +1,12 @@
 @startuml
 'https://plantuml.com/class-diagram
 
-class CustomizedMonitoringInputData {
+class CustomizeMonitoringInputData {
   - selectionAlgorithm : SortingStrategy
   - sortingAlgorithm : SortingStrategy
 }
 
-class CustomizedMonitoringOutputData {
+class CustomizeMonitoringOutputData {
   - incomingTasksForToday : List<MonitoringTaskData>
 }
 
@@ -17,5 +17,23 @@ interface SessionManagerBoundary {
 interface DataAccessInterface {
   + extractCurrentUserTasks(currentUserId : int) : List<StudentTask>
 }
+
+interface CustomizeMonitoringInputBoundary {
+  + execute(inputData : InputData)
+}
+
+class CustomizeMonitoringInteractor {
+  + CustomizeMonitoringInteractor(SessionManagerBoundary : SessionManager,
+      DataAccessInterface : dataAccess, OutputBoundary : presenter)
+  + execute(inputDAta : InputData)
+}
+
+class CustomizeMonitoringController {
+  - interactor : CustomizeMonitoringInputBoundary
+  + customizeMonitoringController(interactor : CustomizedMonitoringInputBoundary)
+  ' Generate the InputData object and execute the interactor with InputData as the argument
+  + execute(selectionAlgorithm: SortingStrategy, sortingAlgorithm: SortingStrategy)
+}
+
 
 @enduml
