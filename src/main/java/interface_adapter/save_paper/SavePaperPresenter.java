@@ -11,11 +11,13 @@ public class SavePaperPresenter implements SavePaperOutputBoundary {
 
     @Override
     public void prepareSuccessView(){
-        viewModel.setMessage("Saved");
+        viewModel.getState().setMessage("Paper saved to your library.");
+        viewModel.notifyStateChanged();
     }
 
     @Override
     public void prepareFailView(String errorMessage){
-        viewModel.setMessage(errorMessage);
+        viewModel.getState().setMessage(errorMessage);
+        viewModel.notifyStateChanged();
     }
 }

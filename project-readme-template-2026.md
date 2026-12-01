@@ -48,9 +48,6 @@ As a bioinformatics student, I want to organize papers based on different genes,
 ### User Story 2.4  View Saved Papers
 As a researcher, I want to view all my saved papers, so that I can easily access and review my research collection.
 
-### User Story 2.5  View Papers by Gene
-As a researcher, I want to view my saved papers under different gene categories, so that I can find literature associated with a specific gene.
-
 ## 3. Gene Interaction Management
 
 ### User Story 3.1  Add Genes
@@ -128,7 +125,7 @@ As a user, I want to log out of my account, so that the next person opening the 
 Search by keywords(PubMed API) , Adjust result count, View paper details
 
 ### Build Personal Paper Library
-Save papers, Remove papers, Organize saved papers by gene categories, View Saved Papers, View Papers by Gene
+Save papers, Remove papers, Organize saved papers by gene categories, View Saved Papers
 
 ### Manage Gene Interaction
 Add Gene, Remove Gene, Open Gene in Genome Browser (UCSC), Create gene relationships, Edit gene relationships, Remove gene relationships, Visualize gene relationship graph
