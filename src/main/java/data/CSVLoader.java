@@ -39,7 +39,7 @@ public class CSVLoader extends Dataloader {
         for (int b = 0; b < batchSize; b++) {
             int idx = indices[b];
             if (data_size >= 0) System.arraycopy(data.get(idx), 0, bdata, b * data_size, data_size);
-            if (data_size >= 0) System.arraycopy(labels.get(idx), 0, bdata, b * label_size, label_size);
+            if (label_size >= 0) System.arraycopy(labels.get(idx), 0, blabels, b * label_size, label_size);
         }
 
         int[] batchDataShape = new int[data_shape.length + 1];
