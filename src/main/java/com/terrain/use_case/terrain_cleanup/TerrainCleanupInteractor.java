@@ -22,11 +22,13 @@ public class TerrainCleanupInteractor implements TerrainCleanupInputBoundary {
     @Override
     public void execute(TerrainCleanupInputData inputData) {
         if (!dataAccess.hasTerrain()) {
-            presenter.prepareFailView("There is no terrain to finalize. Generate a terrain first.");
+            presenter.prepareFailView("There is no terrain to clean up. Generate a terrain first.");
             return;
         }
-        if (inputData.getTreeLine() <= inputData.getSeaLevel()) { // If the user sets the treeline too low (not specific placement of trees)
-            presenter.prepareFailView("The tree line must be above sea level.");
+        // Trees grow between the top of the sand band and the tree line, so a lower tree line leaves no room for any.
+        if (inputData.getTreeLine() <= inputData.getSeaLevel() + TerrainRules.SAND_HEIGHT) {
+            presenter.prepareFailView("The tree line must be more than " + TerrainRules.SAND_HEIGHT
+                    + " above sea level, or no trees can grow.");
             return;
         }
         if (inputData.getSnowLine() < inputData.getTreeLine()) { // If the user sets the snowline too low (not specific placement of trees or snow)
