@@ -3,7 +3,7 @@ package data_access;
 import database.DatabaseManager;
 import entity.Annotation;
 import entity.AnnotationPosition;
-import use_case.AddAnnotation.AddAnnotationDataAccessInterface;
+import use_case.add_annotation.AddAnnotationDataAccessInterface;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

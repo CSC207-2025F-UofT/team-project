@@ -9,10 +9,10 @@ import java.beans.PropertyChangeEvent;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
-import interface_adapter.AddAnnotation.AddAnnotationPresenter;
-import interface_adapter.AddAnnotation.AddAnnotationState;
-import interface_adapter.AddAnnotation.AddAnnotationViewModel;
-import use_case.AddAnnotation.AddAnnotationOutputData;
+import interface_adapter.add_annotation.AddAnnotationPresenter;
+import interface_adapter.add_annotation.AddAnnotationState;
+import interface_adapter.add_annotation.AddAnnotationViewModel;
+import use_case.add_annotation.AddAnnotationOutputData;
 
 class AnnotationPresenterTest {
   @Test

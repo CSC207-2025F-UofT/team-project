@@ -1,4 +1,4 @@
-package use_case.AddAnnotation;
+package use_case.add_annotation;
 
 /**
  * Output boundary for the add annotation use case.

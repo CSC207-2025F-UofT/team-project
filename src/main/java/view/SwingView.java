@@ -11,10 +11,10 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.WindowConstants;
 
-import interface_adapter.AddAnnotation.AddAnnotationController;
-import interface_adapter.AddAnnotation.AddAnnotationPositionRequest;
-import interface_adapter.AddAnnotation.AddAnnotationState;
-import interface_adapter.AddAnnotation.AddAnnotationViewModel;
+import interface_adapter.add_annotation.AddAnnotationController;
+import interface_adapter.add_annotation.AddAnnotationPositionRequest;
+import interface_adapter.add_annotation.AddAnnotationState;
+import interface_adapter.add_annotation.AddAnnotationViewModel;
 
 /**
  * Swing implementation of the annotation workspace view.

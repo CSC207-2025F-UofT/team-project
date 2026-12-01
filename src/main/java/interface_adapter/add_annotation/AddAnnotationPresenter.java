@@ -1,7 +1,7 @@
-package interface_adapter.AddAnnotation;
+package interface_adapter.add_annotation;
 
-import use_case.AddAnnotation.AddAnnotationOutputBoundary;
-import use_case.AddAnnotation.AddAnnotationOutputData;
+import use_case.add_annotation.AddAnnotationOutputBoundary;
+import use_case.add_annotation.AddAnnotationOutputData;
 
 /**
  * Presenter for the annotation use case.

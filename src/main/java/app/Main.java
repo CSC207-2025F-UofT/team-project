@@ -2,10 +2,10 @@ package app;
 
 import data_access.SqliteAnnotationDAO;
 import database.DatabaseManager;
-import interface_adapter.AddAnnotation.AddAnnotationController;
-import interface_adapter.AddAnnotation.AddAnnotationPresenter;
-import interface_adapter.AddAnnotation.AddAnnotationViewModel;
-import use_case.AddAnnotation.AddAnnotationInteractor;
+import interface_adapter.add_annotation.AddAnnotationController;
+import interface_adapter.add_annotation.AddAnnotationPresenter;
+import interface_adapter.add_annotation.AddAnnotationViewModel;
+import use_case.add_annotation.AddAnnotationInteractor;
 
 import java.nio.file.Files;
 import java.nio.file.Path;

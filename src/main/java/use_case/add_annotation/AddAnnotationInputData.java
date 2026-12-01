@@ -1,4 +1,4 @@
-package use_case.AddAnnotation;
+package use_case.add_annotation;
 
 /**
  * Input data for the add annotation use case.

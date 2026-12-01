@@ -8,12 +8,12 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 import entity.Annotation;
-import use_case.AddAnnotation.AddAnnotationDataAccessInterface;
-import use_case.AddAnnotation.AddAnnotationInputData;
-import use_case.AddAnnotation.AddAnnotationInteractor;
-import use_case.AddAnnotation.AddAnnotationOutputBoundary;
-import use_case.AddAnnotation.AddAnnotationOutputData;
-import use_case.AddAnnotation.AddAnnotationPositionInputData;
+import use_case.add_annotation.AddAnnotationDataAccessInterface;
+import use_case.add_annotation.AddAnnotationInputData;
+import use_case.add_annotation.AddAnnotationInteractor;
+import use_case.add_annotation.AddAnnotationOutputBoundary;
+import use_case.add_annotation.AddAnnotationOutputData;
+import use_case.add_annotation.AddAnnotationPositionInputData;
 
 class AddAnnotationInteractorTest {
   @Test

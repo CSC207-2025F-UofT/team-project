@@ -1,4 +1,4 @@
-package use_case.AddAnnotation;
+package use_case.add_annotation;
 
 /** Geometry values accepted by the add-annotation use case. */
 public final class AddAnnotationPositionInputData {

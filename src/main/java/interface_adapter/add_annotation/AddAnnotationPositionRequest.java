@@ -1,4 +1,4 @@
-package interface_adapter.AddAnnotation;
+package interface_adapter.add_annotation;
 
 /**
  * The purpose of this class is to act as a container to bring AnnotationPosition

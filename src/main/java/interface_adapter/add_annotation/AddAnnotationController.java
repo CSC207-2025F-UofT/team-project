@@ -1,8 +1,8 @@
-package interface_adapter.AddAnnotation;
+package interface_adapter.add_annotation;
 
-import use_case.AddAnnotation.AddAnnotationInputBoundary;
-import use_case.AddAnnotation.AddAnnotationInputData;
-import use_case.AddAnnotation.AddAnnotationPositionInputData;
+import use_case.add_annotation.AddAnnotationInputBoundary;
+import use_case.add_annotation.AddAnnotationInputData;
+import use_case.add_annotation.AddAnnotationPositionInputData;
 
 /** Controller for adding annotations to documents. */
 public final class AddAnnotationController {
