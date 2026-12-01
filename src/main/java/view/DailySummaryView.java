@@ -2,14 +2,32 @@ package view;
 
 import interface_adapter.daily_summary.DailySummaryController;
 import interface_adapter.daily_summary.DailySummaryViewModel;
+import use_case.daily_summary.MealSummaryData;
+import view.components.MealDisplayData;
 import view.components.MealDisplayPanel;
 
-import javax.swing.*;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerDateModel;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
-import java.awt.*;
+
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
+
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -65,7 +83,12 @@ public class DailySummaryView extends JPanel {
             if (DailySummaryViewModel.DAILY_SUMMARY_PROPERTY
                     .equals(event.getPropertyName())) {
 
-                refreshView();
+                if (SwingUtilities.isEventDispatchThread()) {
+                    refreshView();
+                }
+                else {
+                    SwingUtilities.invokeLater(this::refreshView);
+                }
             }
         });
 
@@ -209,15 +232,13 @@ public class DailySummaryView extends JPanel {
         selectedDate = viewModel.getDate();
 
         plannedPanel.updateData(
-                viewModel.getMealSummaries(),
-                viewModel.getPlannedTotal(),
-                true
+                createDisplayData(true),
+                viewModel.getPlannedTotal()
         );
 
         actualPanel.updateData(
-                viewModel.getMealSummaries(),
-                viewModel.getActualTotal(),
-                false
+                createDisplayData(false),
+                viewModel.getActualTotal()
         );
 
         messageLabel.setText(" ");
@@ -226,6 +247,33 @@ public class DailySummaryView extends JPanel {
 
         revalidate();
         repaint();
+    }
+
+    /**
+     * Converts meal summaries into reusable meal display data.
+     *
+     * @param planned whether to display planned or actual meals
+     * @return the display data for the selected side
+     */
+    private List<MealDisplayData> createDisplayData(boolean planned) {
+
+        List<MealDisplayData> displayData = new ArrayList<>();
+
+        for (MealSummaryData meal : viewModel.getMealSummaries()) {
+
+            displayData.add(new MealDisplayData(
+                    meal.getSlotId(),
+                    meal.getSlotName(),
+                    planned
+                            ? meal.getPlannedPortions()
+                            : meal.getActualPortions(),
+                    planned
+                            ? meal.getPlannedTotal()
+                            : meal.getActualTotal()
+            ));
+        }
+
+        return displayData;
     }
 
     /**

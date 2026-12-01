@@ -2,7 +2,6 @@ package view.components;
 
 import entity.FoodPortion;
 import entity.NutritionTotals;
-import use_case.daily_summary.MealSummaryData;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -12,6 +11,9 @@ import java.util.Locale;
 
 /**
  * Reusable panel for displaying daily meals and nutrition.
+ *
+ * <p>Supports expandable meal sections and individual meal
+ * details without depending on a specific use case.</p>
  */
 public class MealDisplayPanel extends JPanel {
 
@@ -43,9 +45,22 @@ public class MealDisplayPanel extends JPanel {
                 new EmptyBorder(12, 12, 12, 12)
         ));
 
-        JPanel header = new JPanel(new BorderLayout());
+        add(createHeader(title), BorderLayout.NORTH);
+        add(createContent(), BorderLayout.CENTER);
+    }
+
+    /**
+     * Creates the panel title and daily calorie display.
+     *
+     * @param title the panel title
+     * @return the header panel
+     */
+    private JPanel createHeader(String title) {
+
+        JPanel header = new JPanel(new BorderLayout(8, 0));
 
         JLabel titleLabel = new JLabel(title);
+
         titleLabel.setFont(
                 titleLabel.getFont().deriveFont(Font.BOLD, 22f)
         );
@@ -53,9 +68,18 @@ public class MealDisplayPanel extends JPanel {
         header.add(titleLabel, BorderLayout.WEST);
         header.add(totalCaloriesLabel, BorderLayout.EAST);
 
-        add(header, BorderLayout.NORTH);
+        return header;
+    }
+
+    /**
+     * Creates the scrollable meal and nutrition content.
+     *
+     * @return the scroll pane containing the panel content
+     */
+    private JScrollPane createContent() {
 
         JPanel content = new JPanel();
+
         content.setLayout(
                 new BoxLayout(content, BoxLayout.Y_AXIS)
         );
@@ -63,6 +87,7 @@ public class MealDisplayPanel extends JPanel {
         JPanel mealsHeader = new JPanel(new BorderLayout());
 
         JLabel mealsLabel = new JLabel("Meals");
+
         mealsLabel.setFont(
                 mealsLabel.getFont().deriveFont(Font.BOLD, 16f)
         );
@@ -70,11 +95,20 @@ public class MealDisplayPanel extends JPanel {
         mealsHeader.add(mealsLabel, BorderLayout.WEST);
         mealsHeader.add(toggleMealsButton, BorderLayout.EAST);
 
+        mealsHeader.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        mealsHeader.setMaximumSize(new Dimension(
+                Integer.MAX_VALUE,
+                mealsHeader.getPreferredSize().height
+        ));
+
         content.add(mealsHeader);
 
         mealsPanel.setLayout(
                 new BoxLayout(mealsPanel, BoxLayout.Y_AXIS)
         );
+
+        mealsPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         content.add(mealsPanel);
 
@@ -83,30 +117,51 @@ public class MealDisplayPanel extends JPanel {
         );
 
         content.add(Box.createVerticalStrut(12));
-        content.add(new JSeparator());
+
+        JSeparator separator = new JSeparator();
+
+        separator.setMaximumSize(new Dimension(
+                Integer.MAX_VALUE,
+                separator.getPreferredSize().height
+        ));
+
+        separator.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        content.add(separator);
         content.add(Box.createVerticalStrut(12));
-        content.add(createNutritionPanel());
+
+        JPanel nutritionPanel = createNutritionPanel();
+
+        nutritionPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        nutritionPanel.setMaximumSize(new Dimension(
+                Integer.MAX_VALUE,
+                nutritionPanel.getPreferredSize().height
+        ));
+
+        content.add(nutritionPanel);
+        content.add(Box.createVerticalGlue());
 
         JScrollPane scrollPane = new JScrollPane(content);
+
         scrollPane.setBorder(null);
+
         scrollPane.setHorizontalScrollBarPolicy(
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED
         );
 
-        add(scrollPane, BorderLayout.CENTER);
+        return scrollPane;
     }
 
     /**
      * Updates the displayed meals and daily nutrition.
      *
-     * @param meals the meal summaries for the selected date
+     * @param meals the meal display data
      * @param total the daily nutrition totals
-     * @param planned whether to display planned or actual data
      */
     public void updateData(
-            List<MealSummaryData> meals,
-            NutritionTotals total,
-            boolean planned) {
+            List<MealDisplayData> meals,
+            NutritionTotals total) {
 
         mealsPanel.removeAll();
 
@@ -126,21 +181,13 @@ public class MealDisplayPanel extends JPanel {
                 format(total.getFat()) + " g"
         );
 
-        for (MealSummaryData meal : meals) {
+        for (MealDisplayData meal : meals) {
 
-            List<FoodPortion> portions = planned
-                    ? meal.getPlannedPortions()
-                    : meal.getActualPortions();
+            JPanel mealRow = createMealRow(meal);
 
-            NutritionTotals mealTotal = planned
-                    ? meal.getPlannedTotal()
-                    : meal.getActualTotal();
+            mealRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-            mealsPanel.add(createMealRow(
-                    meal.getSlotName(),
-                    portions,
-                    mealTotal
-            ));
+            mealsPanel.add(mealRow);
         }
 
         if (meals.isEmpty()) {
@@ -170,11 +217,11 @@ public class MealDisplayPanel extends JPanel {
 
     /**
      * Creates an expandable row for an individual meal slot.
+     *
+     * @param meal the meal display data
+     * @return the expandable meal panel
      */
-    private JPanel createMealRow(
-            String mealName,
-            List<FoodPortion> portions,
-            NutritionTotals total) {
+    private JPanel createMealRow(MealDisplayData meal) {
 
         JPanel mealRow = new JPanel(new BorderLayout(8, 8));
 
@@ -184,8 +231,12 @@ public class MealDisplayPanel extends JPanel {
 
         JPanel header = new JPanel(new BorderLayout(8, 0));
 
+        List<FoodPortion> portions = meal.getPortions();
+
+        NutritionTotals total = meal.getTotal();
+
         JLabel nameLabel = new JLabel(
-                mealName + " (" + portions.size()
+                meal.getMealName() + " (" + portions.size()
                         + (portions.size() == 1 ? " item)" : " items)")
         );
 
@@ -219,17 +270,34 @@ public class MealDisplayPanel extends JPanel {
 
         details.setBorder(new EmptyBorder(4, 12, 4, 4));
 
+        JLabel mealMacros = new JLabel(
+                formatMacros(total)
+        );
+
+        mealMacros.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        details.add(mealMacros);
+        details.add(Box.createVerticalStrut(8));
+
         for (FoodPortion portion : portions) {
-            details.add(createFoodRow(portion));
+
+            JPanel foodRow = createFoodRow(portion);
+
+            foodRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+            details.add(foodRow);
         }
 
         if (portions.isEmpty()) {
-            details.add(new JLabel("No food recorded."));
+            details.add(new JLabel("No food entries."));
         }
 
         details.setVisible(false);
 
         mealRow.add(details, BorderLayout.CENTER);
+        mealRow.add(new JSeparator(), BorderLayout.SOUTH);
+
+        updateMealRowSize(mealRow);
 
         toggleButton.addActionListener(event -> {
 
@@ -239,30 +307,33 @@ public class MealDisplayPanel extends JPanel {
 
             toggleButton.setText(expanded ? "▼" : "▶");
 
+            updateMealRowSize(mealRow);
+
             revalidate();
             repaint();
         });
-
-        mealRow.add(new JSeparator(), BorderLayout.SOUTH);
-
-        mealRow.setMaximumSize(new Dimension(
-                Integer.MAX_VALUE,
-                mealRow.getPreferredSize().height
-        ));
-
-        // Allow the row to grow when its details are expanded.
-        toggleButton.addActionListener(event ->
-                mealRow.setMaximumSize(new Dimension(
-                        Integer.MAX_VALUE,
-                        mealRow.getPreferredSize().height
-                ))
-        );
 
         return mealRow;
     }
 
     /**
+     * Updates the maximum height of an expandable meal row.
+     *
+     * @param mealRow the meal row to resize
+     */
+    private void updateMealRowSize(JPanel mealRow) {
+
+        mealRow.setMaximumSize(new Dimension(
+                Integer.MAX_VALUE,
+                mealRow.getPreferredSize().height
+        ));
+    }
+
+    /**
      * Creates a display row for an individual food portion.
+     *
+     * @param portion the food portion to display
+     * @return the food display panel
      */
     private JPanel createFoodRow(FoodPortion portion) {
 
@@ -282,20 +353,25 @@ public class MealDisplayPanel extends JPanel {
         );
 
         JLabel macrosLabel = new JLabel(
-                "Protein: " + format(nutrition.getProtein()) + " g"
-                        + " | Carbs: " + format(nutrition.getCarbs()) + " g"
-                        + " | Fat: " + format(nutrition.getFat()) + " g"
+                formatMacros(nutrition)
         );
 
         panel.add(foodLabel, BorderLayout.WEST);
         panel.add(calorieLabel, BorderLayout.EAST);
         panel.add(macrosLabel, BorderLayout.SOUTH);
 
+        panel.setMaximumSize(new Dimension(
+                Integer.MAX_VALUE,
+                panel.getPreferredSize().height
+        ));
+
         return panel;
     }
 
     /**
      * Creates the daily macronutrient breakdown.
+     *
+     * @return the nutrition breakdown panel
      */
     private JPanel createNutritionPanel() {
 
@@ -328,7 +404,23 @@ public class MealDisplayPanel extends JPanel {
     }
 
     /**
-     * Formats nutritional values for display.
+     * Formats macronutrient values for display.
+     *
+     * @param nutrition the nutrition values
+     * @return the formatted macronutrient description
+     */
+    private String formatMacros(NutritionTotals nutrition) {
+
+        return "Protein: " + format(nutrition.getProtein()) + " g"
+                + " | Carbs: " + format(nutrition.getCarbs()) + " g"
+                + " | Fat: " + format(nutrition.getFat()) + " g";
+    }
+
+    /**
+     * Formats a nutritional value to one decimal place.
+     *
+     * @param value the value to format
+     * @return the formatted value
      */
     private String format(double value) {
         return String.format(Locale.US, "%,.1f", value);
