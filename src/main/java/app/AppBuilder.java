@@ -55,7 +55,6 @@ import view.NavLink;
 import view.PlaceholderView;
 import view.ShellView;
 import view.SidebarItem;
-import view.TabBar;
 import view.Theme;
 import view.TradeHistoryView;
 import view.TradeTicketView;
@@ -264,7 +263,6 @@ public class AppBuilder {
         SidebarItem.SEARCH,
         new PlaceholderView(
             "Search",
-            null,
             "US-03",
             "03-search.svg",
             navigation,
@@ -280,7 +278,6 @@ public class AppBuilder {
         SidebarItem.SEARCH,
         new PlaceholderView(
             "Stock detail",
-            null,
             "US-04",
             "04-stock-detail.svg",
             navigation,
@@ -334,7 +331,6 @@ public class AppBuilder {
         SidebarItem.PORTFOLIO,
         new PlaceholderView(
             "Portfolio",
-            null,
             "US-07",
             "07-portfolio.svg",
             navigation,
@@ -373,32 +369,15 @@ public class AppBuilder {
     return this;
   }
 
-  // ---- 09 Account statement (US-11) ----
-
-  /** Adds the account statement, the first tab under Statements. */
-  public AppBuilder addAccountStatementView() {
-    return addScreen(
-        ViewNames.ACCOUNT_STATEMENT,
-        SidebarItem.STATEMENTS,
-        new PlaceholderView(
-            "Statements",
-            statementTabs(ViewNames.ACCOUNT_STATEMENT),
-            "US-11",
-            "09-account-statement.svg",
-            navigation,
-            List.of()));
-  }
-
   // ---- 10 Realized gains (US-12) ----
 
-  /** Adds the realized gains report, the second tab under Statements. */
+  /** Adds the realized gains report. */
   public AppBuilder addRealizedGainsView() {
     return addScreen(
         ViewNames.REALIZED_GAINS,
-        SidebarItem.STATEMENTS,
+        SidebarItem.REALIZED_GAINS,
         new PlaceholderView(
-            "Statements",
-            statementTabs(ViewNames.REALIZED_GAINS),
+            "Realized gains",
             "US-12",
             "10-realized-gains.svg",
             navigation,
@@ -466,14 +445,5 @@ public class AppBuilder {
         new ShellView(viewName, selected, navigation, loggedInViewModel, this::logOut, content),
         viewName);
     return this;
-  }
-
-  private TabBar statementTabs(String selected) {
-    return new TabBar(
-        List.of(
-            new NavLink("Account statement", ViewNames.ACCOUNT_STATEMENT),
-            new NavLink("Realized gains", ViewNames.REALIZED_GAINS)),
-        selected,
-        navigation);
   }
 }

@@ -39,7 +39,6 @@ class AppBuilderTest {
           ViewNames.TRADE_TICKET,
           ViewNames.PORTFOLIO,
           ViewNames.TRADE_HISTORY,
-          ViewNames.ACCOUNT_STATEMENT,
           ViewNames.REALIZED_GAINS);
 
   private static final String PASSWORD = "hunter222";
@@ -253,7 +252,6 @@ class AppBuilderTest {
         .addTradeTicketView()
         .addPortfolioView()
         .addTradeHistoryView()
-        .addAccountStatementView()
         .addRealizedGainsView()
         .addSignupUseCase()
         .addLoginUseCase()

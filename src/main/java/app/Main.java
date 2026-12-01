@@ -31,7 +31,6 @@ public class Main {
               .addTradeTicketView()
               .addPortfolioView()
               .addTradeHistoryView()
-              .addAccountStatementView()
               .addRealizedGainsView()
               .addSignupUseCase()
               .addLoginUseCase()
