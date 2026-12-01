@@ -1,6 +1,7 @@
 package frameworks.view;
 
 import java.awt.BorderLayout;
+import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 
 import javax.swing.JButton;
@@ -22,8 +23,6 @@ public class LoggedInView extends JPanel implements PropertyChangeListener {
     private final JButton addPetButton = new JButton("Add a pet");
 
     public LoggedInView(LoggedInViewModel viewModel, NavigationController navigationController) {
-
-    public LoggedInView(LoggedInViewModel viewModel) {
         setLayout(new BorderLayout());
         setName(LoggedInViewModel.VIEW_NAME);
         viewModel.addPropertyChangeListener(this);
@@ -35,8 +34,6 @@ public class LoggedInView extends JPanel implements PropertyChangeListener {
         final JPanel content = FormUtils.verticalPanel();
         content.add(welcomeLabel);
         content.add(FormUtils.centered(addPetButton));
-        final JPanel content = FormUtils.verticalPanel();
-        content.add(welcomeLabel);
         add(content, BorderLayout.CENTER);
     }
 
