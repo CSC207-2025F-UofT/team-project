@@ -32,6 +32,7 @@ public class InteractWithPetView extends JPanel
     private final JButton medicineButton = new JButton("Give Medicine");
     private final JLabel errorLabel = new JLabel();
     private final JButton backButton = new JButton("Back to Main Menu");
+    private final JButton frisbeeButton = new JButton("Play Frisbee");
 
     public InteractWithPetView(InteractWithPetViewModel viewModel) {
         this.viewModel = viewModel;
@@ -67,6 +68,7 @@ public class InteractWithPetView extends JPanel
         actionPanel.add(feedButton);
         actionPanel.add(medicineButton);
         actionPanel.add(backButton);
+        actionPanel.add(frisbeeButton);
         add(actionPanel);
         add(errorLabel);
 
@@ -152,6 +154,20 @@ public class InteractWithPetView extends JPanel
                 }
             }
         }.execute();
+    }
+
+    public void setFrisbeeAction(Runnable action) {
+        frisbeeButton.addActionListener(event -> action.run());
+    }
+
+    public Image getPetImage() {
+        Icon icon = imageLabel.getIcon();
+
+        if (icon instanceof ImageIcon) {
+            return ((ImageIcon) icon).getImage();
+        }
+
+        return null;
     }
 
     @Override

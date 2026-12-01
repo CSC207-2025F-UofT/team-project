@@ -103,6 +103,7 @@ import view.AdoptPetView;
 import view.InteractWithPetView;
 import view.PetShopView;
 import view.SetBudgetView;
+import view.FrisbeeGameView;
 
 
 import javax.swing.*;
@@ -182,6 +183,9 @@ public class AppBuilder {
     private PetShopView petShopView;
     private SetBudgetViewModel setBudgetViewModel;
     private SetBudgetView setBudgetView;
+
+    private FrisbeeGameView frisbeeGameView;
+    private Rectangle windowBoundsBeforeFrisbee;
 
     private final InMemoryPetItemDataAccessObject petItemDataAccessObject =
             new InMemoryPetItemDataAccessObject();
@@ -721,6 +725,55 @@ public class AppBuilder {
         interactWithPetView.setMedicineAction(() -> {
             String username = loggedInViewModel.getState().getUsername();
             controller.execute(username, "basic_medicine");
+        });
+
+        return this;
+    }
+
+    public AppBuilder addFrisbeeGameView() {
+        frisbeeGameView = new FrisbeeGameView();
+        cardPanel.add(frisbeeGameView, FrisbeeGameView.VIEW_NAME);
+
+        interactWithPetView.setFrisbeeAction(() -> {
+            JFrame window = (JFrame)
+                    SwingUtilities.getWindowAncestor(cardPanel);
+
+            // Remember the window before entering the game.
+            windowBoundsBeforeFrisbee = new Rectangle(window.getBounds());
+
+            // Find the usable area of this window's monitor.
+            GraphicsConfiguration configuration =
+                    window.getGraphicsConfiguration();
+
+            Rectangle screen = new Rectangle(configuration.getBounds());
+            Insets insets = Toolkit.getDefaultToolkit()
+                    .getScreenInsets(configuration);
+
+            screen.x += insets.left;
+            screen.y += insets.top;
+            screen.width -= insets.left + insets.right;
+            screen.height -= insets.top + insets.bottom;
+
+            viewManagerModel.setState(FrisbeeGameView.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+
+            frisbeeGameView.setPetImage(
+                    interactWithPetView.getPetImage()
+            );
+
+            window.setBounds(screen);
+        });
+
+        frisbeeGameView.setExitAction(() -> {
+            JFrame window = (JFrame)
+                    SwingUtilities.getWindowAncestor(cardPanel);
+
+            viewManagerModel.setState(InteractWithPetViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+
+            if (windowBoundsBeforeFrisbee != null) {
+                window.setBounds(windowBoundsBeforeFrisbee);
+            }
         });
 
         return this;
