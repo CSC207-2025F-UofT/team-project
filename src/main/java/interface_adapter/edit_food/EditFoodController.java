@@ -18,7 +18,7 @@ import use_case.edit_food.EditFoodInputData;
  *
  * <p>All nutritional values are expressed per 100 grams.</p>
  */
-public final class EditFoodController {
+public class EditFoodController {
 
     private final EditFoodInputBoundary interactor;
 
