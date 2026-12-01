@@ -28,7 +28,7 @@ public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInte
     public static final String ATTENTION = "Attention";
     public static final String MEMORY = "Memory";
     /** Name of the CogSci column that says which test the score belongs to. */
-    private static final String TEST_TYPE_COLUMN = "test_type";
+    private static final String TEST_TYPE_COLUMN = "test";
     private final OkHttpClient client = new OkHttpClient();
     private static final String API_KEY = "sb_publishable_0dPA21pu1aHGE195Aw8YVw_lm45wA_b";
 

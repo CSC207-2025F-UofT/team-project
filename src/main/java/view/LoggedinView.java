@@ -135,7 +135,7 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
         final SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd");
         final StringBuilder sb = new StringBuilder();
         for (CognitiveData d : entries) {
-            sb.append(format.format(d.getDate()))
+            sb.append(d.getDate().toString())
                     .append("  mood: ").append(d.getMood())
                     .append("  ").append(d.getCogTestType()).append(" test: ").append(d.getCogTestResult())
                     .append("  productivity: ").append(d.getProductivityRating())
