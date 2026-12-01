@@ -26,7 +26,7 @@ public class BotSettingsView extends JPanel implements ConfigureBotViewModelList
     private final JSlider aggression = new JSlider(0, 100, 50);
     private final JLabel percentage = new JLabel("50%");
     private final JLabel status = new JLabel(" ");
-    private boolean aggressionEdited = true;
+    private double selectedAggression = 0.5;
 
     public BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles) {
         super(new GridBagLayout());
@@ -44,21 +44,16 @@ public class BotSettingsView extends JPanel implements ConfigureBotViewModelList
         sliderRow.add(percentage, BorderLayout.LINE_END);
 
         JButton save = new JButton("Save");
-        save.addActionListener(event -> {
-            String selectedStyle = (String) style.getSelectedItem();
-            if (aggressionEdited) {
-                controller.savePercent(selectedStyle, aggression.getValue());
-            }
-            else {
-                // Saving just the style must preserve fractional percentages from other frontends.
-                controller.execute(selectedStyle, model.getState().getAggression());
-            }
-        });
+        // Keep the original precision when only the playing style changes.
+        save.addActionListener(event -> controller.execute((String) style.getSelectedItem(), selectedAggression));
         style.addActionListener(event -> status.setText(" "));
         aggression.addChangeListener(event -> {
-            aggressionEdited = true;
-            percentage.setText(aggression.getValue() + "%");
-            status.setText(" ");
+            int percent = aggression.getValue();
+            if (percent != Math.round(selectedAggression * 100)) {
+                selectedAggression = percent / 100.0;
+                percentage.setText(percent + "%");
+                status.setText(" ");
+            }
         });
 
         JPanel fields = new JPanel(new GridLayout(0, 1, 0, 4));
@@ -96,9 +91,9 @@ public class BotSettingsView extends JPanel implements ConfigureBotViewModelList
         }
         // Older profiles can contain a style name outside the current list.
         style.getModel().setSelectedItem(state.getStyleName());
-        aggression.setValue((int) Math.round(state.getAggression() * 100));
-        aggressionEdited = false;
-        percentage.setText(BigDecimal.valueOf(state.getAggression()).movePointRight(2)
+        selectedAggression = state.getAggression();
+        aggression.setValue((int) Math.round(selectedAggression * 100));
+        percentage.setText(BigDecimal.valueOf(selectedAggression).movePointRight(2)
                 .stripTrailingZeros().toPlainString() + "%");
         status.setText(message);
     }
