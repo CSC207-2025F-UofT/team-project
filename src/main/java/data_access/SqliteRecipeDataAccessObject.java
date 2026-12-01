@@ -13,6 +13,7 @@ import java.util.List;
 import use_case.add_meal_to_plan.SavedRecipeLookup;
 import use_case.edit_saved_recipe.EditSavedRecipeDataAccessInterface;
 import use_case.save_recipe.SaveRecipeDataAccessInterface;
+import use_case.undo_edit.UndoEditDataAccessInterface;
 import use_case.view_recipe_details.ViewRecipeDetailsDataAccessInterface;
 import use_case.view_saved_recipes.ViewSavedRecipesDataAccessInterface;
 
@@ -39,7 +40,7 @@ import use_case.view_saved_recipes.ViewSavedRecipesDataAccessInterface;
 public class SqliteRecipeDataAccessObject
     implements SaveRecipeDataAccessInterface, SavedRecipeLookup,
     ViewSavedRecipesDataAccessInterface, EditSavedRecipeDataAccessInterface,
-    ViewRecipeDetailsDataAccessInterface {
+        ViewRecipeDetailsDataAccessInterface, UndoEditDataAccessInterface {
 
   private static final String CREATE_RECIPES_TABLE =
       "CREATE TABLE IF NOT EXISTS recipes ("
