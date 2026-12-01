@@ -1,18 +1,19 @@
 package Entities;
 
+import java.util.HashMap;
+
 public class User {
     private String username;
     private String password;
     private UserProfile profile;
-    private Organization[] organizations;
-    private Department[] departments;
+    private Organization organization;
+    private HashMap<String, Department> departments;
 
     private User(String username, String password, UserProfile profile) {
         this.username = username;
         this.password = password;
         this.profile = profile;
-        this.organizations = new Organization[0];
-        this.departments = new Department[0];
+        this.departments = new HashMap<String, Department>();
     }
 
     public String getUsername() {
@@ -35,19 +36,19 @@ public class User {
         return profile;
     }
 
-    public Organization[] getOrganizations() {
-        return organizations;
+    public Organization getOrganization() {
+        return organization;
     }
 
-    public void setOrganizations(Organization[] organizations) {
-        this.organizations = organizations;
+    public void setOrganization(Organization organization) {
+        this.organization = organization;
     }
 
-    public Department[] getDepartments() {
+    public HashMap<String, Department> getDepartments() {
         return departments;
     }
 
-    public void setDepartments(Department[] departments) {
+    public void setDepartments(HashMap<String, Department> departments) {
         this.departments = departments;
     }
 

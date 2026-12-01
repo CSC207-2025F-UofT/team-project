@@ -1,13 +1,26 @@
 package Entities;
 
+import java.util.HashMap;
+
 public class Organization {
     private String name;
     private String logoURL = null;
-    private Department[] departments;
+    private HashMap<String, Department> departments;
+    private HashMap<String, User> members;
 
     private Organization(String name, String logoURL) {
         this.name = name;
         this.logoURL = logoURL;
+        this.departments = new HashMap<String, Department>();
+        this.members = new HashMap<String, User>();
+    }
+
+    public static Organization OrganizationFactory(String name, String logoURL) throws IllegalArgumentException {
+        if (name == null) {
+            throw new IllegalArgumentException("Organization name is required.");
+        }
+
+        return new Organization(name, logoURL);
     }
 
     public String getName() {
@@ -26,19 +39,45 @@ public class Organization {
         this.logoURL = logoURL;
     }
 
-    public Department[] getDepartments() {
+    public HashMap<String, Department> getDepartments() {
         return departments;
     }
 
-    void setDepartments(Department[] departments) {
+    public void setDepartments(HashMap<String, Department> departments) {
         this.departments = departments;
     }
 
-    public static Organization OrganizationFactory(String name, String logoURL) throws IllegalArgumentException {
-        if (name == null) {
-            throw new IllegalArgumentException("Organization name is required.");
-        }
+    public HashMap<String, User> getMembers() {
+        return members;
+    }
 
-        return new Organization(name, logoURL);
+    public void setMembers(HashMap<String, User> members) {
+        this.members = members;
+    }
+
+    /**
+     * @param member the user to add to this organization
+     * @return whether the user is successfully added
+     */
+    public boolean addMember(User member) {
+        String username = member.getUsername();
+        if (members.containsKey(username)) {
+            return false;
+        }
+        members.put(username, member);
+        return true;
+    }
+
+    /**
+     * @param member the user to remove from this organization
+     * @return whether the user is successfully removed
+     */
+    public boolean removeMember(User member) {
+        String username = member.getUsername();
+        if (members.containsKey(username)) {
+            return false;
+        }
+        members.remove(username);
+        return true;
     }
 }
