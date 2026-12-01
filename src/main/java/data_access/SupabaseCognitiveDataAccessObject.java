@@ -84,6 +84,8 @@ public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInte
      * These comments are so I could understand the code cause I got very confused T_T
      */
     private void upsert(String username, LocalDate date, JSONObject fields) {
+        //TODO if merge with purnima i think i should change and use the "hasUserDoneTest" method
+
         // fields already holds the values to save, e.g. {"mood": "happy"}.
         // Add the username and date, which together say which row they belong to.
         fields.put("username", username);
