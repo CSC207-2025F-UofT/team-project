@@ -66,11 +66,16 @@ import use_case.vote.VoteInteractor;
 import use_case.vote.VoteOutputBoundary;
 import view.ActivitiesView;
 import view.AddExpenseView;
+import view.CenteredLayout;
+import view.GradientPanel;
 import view.CreateTripView;
 import view.DailyBudgetView;
 import view.LoggedInView;
 import view.LoginView;
+import view.TopBar;
 import view.SignupView;
+import view.Surface;
+import view.Theme;
 import view.TripView;
 import view.ViewManager;
 import interface_adapter.log_contribution.LogContributionController;
@@ -82,6 +87,10 @@ import use_case.log_contribution.LogContributionOutputBoundary;
 import view.LogContributionView;
 
 public class AppBuilder {
+  private static final int MIN_WIDTH = 1200;
+  private static final int MIN_HEIGHT = 680;
+  private static final int CONTENT_MAX_WIDTH = 1040;
+
   private final JPanel cardPanel = new JPanel();
   private final CardLayout cardLayout = new CardLayout();
   final UserFactory userFactory = new UserFactory();
@@ -105,6 +114,8 @@ public class AppBuilder {
   private LoginViewModel loginViewModel;
   private LoggedInViewModel loggedInViewModel;
   private LoggedInView loggedInView;
+  private TopBar topBar;
+  private Surface surface;
   private LoginView loginView;
   private AddExpenseViewModel addExpenseViewModel;
   private AddExpenseView addExpenseView;
@@ -156,6 +167,11 @@ public class AppBuilder {
     loggedInViewModel = new LoggedInViewModel();
     loggedInView = new LoggedInView(loggedInViewModel);
     cardPanel.add(loggedInView, LoggedInViewModel.VIEW_NAME);
+    topBar = new TopBar(loggedInViewModel);
+    topBar.setAction(TopBar.Item.HOME, () -> showView(LoggedInViewModel.VIEW_NAME));
+    topBar.setChangePasswordAction(loggedInView::showChangePasswordDialog);
+    viewManagerModel.addListener(
+        () -> topBar.viewChanged(viewManagerModel.getCurrentViewName()));
     return this;
   }
 
@@ -300,7 +316,7 @@ public class AppBuilder {
         new LogoutInteractor(userDataAccessObject, logoutOutputBoundary);
 
     final LogoutController logoutController = new LogoutController(logoutInteractor);
-    loggedInView.setLogoutController(logoutController);
+    topBar.setAction(TopBar.Item.LOG_OUT, logoutController::execute);
     return this;
   }
 
@@ -324,7 +340,8 @@ public class AppBuilder {
         new CreateTripController(createTripInteractor);
     createTripView.setCreateTripController(createTripController);
     tripView.setCreateTripController(createTripController);
-    loggedInView.setCreateTripController(createTripController);
+    topBar.setAction(TopBar.Item.NEW_TRIP, createTripController::openForm);
+    loggedInView.setStartPlanningAction(createTripController::openForm);
     return this;
   }
 
@@ -367,7 +384,8 @@ public class AppBuilder {
     final VoteController voteController = new VoteController(voteInteractor);
     activitiesView.setVoteController(voteController);
     activitiesView.setBackAction(() -> showView(LoggedInViewModel.VIEW_NAME));
-    loggedInView.setOpenActivitiesAction(
+    topBar.setAction(
+        TopBar.Item.ACTIVITIES,
         () -> voteController.open(loggedInViewModel.getState().getUsername()));
     return this;
   }
@@ -388,6 +406,37 @@ public class AppBuilder {
     return this;
   }
 
+  private static boolean isLandingView(String viewName) {
+    return LoginViewModel.VIEW_NAME.equals(viewName)
+        || SignupViewModel.VIEW_NAME.equals(viewName)
+        || LoggedInViewModel.VIEW_NAME.equals(viewName);
+  }
+
+  public JFrame build() {
+    final JFrame application = new JFrame("Trip Planner & Budgeter");
+    application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+
+    application.setMinimumSize(new Dimension(MIN_WIDTH, MIN_HEIGHT));
+    // The whole window is one soft gradient with the navigation bar on top, like a landing page.
+    final GradientPanel background = new GradientPanel(new BorderLayout());
+    background.add(topBar, BorderLayout.NORTH);
+    cardPanel.setOpaque(false);
+    surface = new Surface(cardPanel);
+    // On a wide or full-screen window the screens stay in a centred column, like a website.
+    final JPanel page = new JPanel(new CenteredLayout(CONTENT_MAX_WIDTH));
+    page.setOpaque(false);
+    page.add(surface);
+    background.add(page, BorderLayout.CENTER);
+    application.setContentPane(background);
+    viewManagerModel.addListener(
+        () -> surface.setFramed(!isLandingView(viewManagerModel.getCurrentViewName())));
+
+    viewManagerModel.setState(SignupViewModel.VIEW_NAME);
+    viewManagerModel.notifyViewChanged();
+
+    return application;
+  }
+
   /**
    * Wires the daily budget use case to the signed-in screen.
    *
@@ -400,10 +449,12 @@ public class AppBuilder {
     final DailyBudgetController controller = new DailyBudgetController(interactor);
     dailyBudgetView.setDailyBudgetController(controller);
     dailyBudgetView.setBackAction(() -> showView(LoggedInViewModel.VIEW_NAME));
-    loggedInView.setOpenDailyBudgetAction(() -> {
-      controller.open();
-      showView(DailyBudgetViewModel.VIEW_NAME);
-    });
+    topBar.setAction(
+        TopBar.Item.DAILY_BUDGET,
+        () -> {
+          controller.open();
+          showView(DailyBudgetViewModel.VIEW_NAME);
+        });
     return this;
   }
 
@@ -432,7 +483,7 @@ public class AppBuilder {
     addExpenseView.setLogExpenseController(logExpenseController);
 
     if (loggedInView != null) {
-      loggedInView.setOnOpenLogExpense(this::openLogExpenseForCurrentUser);
+      topBar.setAction(TopBar.Item.LOG_EXPENSE, this::openLogExpenseForCurrentUser);
     }
     return this;
   }

@@ -81,7 +81,7 @@ public class LogContributionView extends JPanel implements LogContributionViewMo
 
         // Header
         final JPanel topBar = new JPanel(new BorderLayout());
-        headerLabel.setFont(headerLabel.getFont().deriveFont(Font.BOLD, 15f));
+        Theme.heading(headerLabel, 24f);
         topBar.add(headerLabel, BorderLayout.WEST);
         topBar.add(backButton, BorderLayout.EAST);
         add(topBar, BorderLayout.NORTH);
@@ -91,7 +91,7 @@ public class LogContributionView extends JPanel implements LogContributionViewMo
 
         // Section title
         sectionTitle = new JLabel("Log a savings contribution");
-        sectionTitle.setFont(sectionTitle.getFont().deriveFont(Font.BOLD, 16f));
+        Theme.heading(sectionTitle, 16f);
         sectionTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
         content.add(sectionTitle);
         content.add(Box.createVerticalStrut(10));

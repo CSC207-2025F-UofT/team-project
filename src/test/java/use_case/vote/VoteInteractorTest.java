@@ -290,6 +290,24 @@ class VoteInteractorTest {
     assertTrue(failing.getActivityIdea("a").hasVoted("amelia"));
   }
 
+  @Test
+  void loadDayListsEveryTripAndUsesTheChosenTripsOwnDays() {
+    final Trip paris =
+        new Trip(
+            "t2", "Paris", "Paris, France", START.plusDays(10), START.plusDays(11), "EUR", 100,
+            "amelia");
+    dao.saveTrip(paris);
+    interactor.loadDay(new LoadDayInputData("t2", null, "amelia"));
+    assertEquals(2, success.getTrips().size());
+    assertEquals("t1", success.getTrips().get(0).getId());
+    assertEquals("Tokyo", success.getTrips().get(0).getName());
+    assertEquals("Paris", success.getTrips().get(1).getName());
+    assertEquals("t2", success.getTripId());
+    assertEquals(2, success.getTripDays().size());
+    assertEquals(START.plusDays(10), success.getDay());
+    assertEquals("t2", dao.getCurrentTripId());
+  }
+
   /** A data access object whose votes can never be saved. */
   private static final class FailingDao extends InMemoryTripDataAccessObject {
     @Override

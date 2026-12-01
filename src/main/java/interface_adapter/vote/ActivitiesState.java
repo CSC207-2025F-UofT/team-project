@@ -13,6 +13,7 @@ public class ActivitiesState {
   private String homeCurrency = "";
   private LocalDate day;
   private List<LocalDate> tripDays = new ArrayList<>();
+  private List<TripChoice> trips = new ArrayList<>();
   private List<IdeaRow> rankedIdeas = new ArrayList<>();
   private int votesLeft;
   private int votesPerDay;
@@ -215,6 +216,55 @@ public class ActivitiesState {
    */
   public void setError(String error) {
     this.error = error;
+  }
+
+  /**
+   * Gets the trips the user can choose from.
+   *
+   * @return the trips
+   */
+  public List<TripChoice> getTrips() {
+    return trips;
+  }
+
+  /**
+   * Sets the trips the user can choose from.
+   *
+   * @param trips the trips
+   */
+  public void setTrips(List<TripChoice> trips) {
+    this.trips = new ArrayList<>(trips);
+  }
+
+  /** One trip as the trip picker shows it. */
+  public static class TripChoice {
+
+    private final String id;
+    private final String name;
+
+    /**
+     * Creates a choice.
+     *
+     * @param id the trip's id
+     * @param name the trip's name, which is also the text shown in the picker
+     */
+    public TripChoice(String id, String name) {
+      this.id = id;
+      this.name = name;
+    }
+
+    public String getId() {
+      return id;
+    }
+
+    public String getName() {
+      return name;
+    }
+
+    @Override
+    public String toString() {
+      return name;
+    }
   }
 
   /** One idea as the activities screen shows it. */

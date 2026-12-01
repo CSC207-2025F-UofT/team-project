@@ -60,7 +60,9 @@ public final class DailyBudgetView extends JPanel implements DailyBudgetViewMode
     controls.setLayout(new BoxLayout(controls, BoxLayout.Y_AXIS));
     final JButton back = new JButton("Back");
     back.addActionListener(event -> backAction.run());
-    controls.add(row(back, emphasized("Daily Budget")));
+    final JLabel title = emphasized("Daily Budget");
+    Theme.heading(title, 24f);
+    controls.add(row(back, title));
     controls.add(row(labelFor("Trip", trips), trips));
     controls.add(row(labelFor("Day", days), days));
     controls.add(row(labelFor("Daily budget", budget), budget, update));

@@ -28,24 +28,9 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
     this.signupViewModel = signupViewModel;
     signupViewModel.addListener(this);
 
-    final JLabel title = new JLabel(SignupViewModel.TITLE_LABEL);
-    title.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-    final LabelTextPanel usernameInfo =
-        new LabelTextPanel(new JLabel(SignupViewModel.USERNAME_LABEL), usernameInputField);
-    final LabelTextPanel passwordInfo =
-        new LabelTextPanel(new JLabel(SignupViewModel.PASSWORD_LABEL), passwordInputField);
-    final LabelTextPanel repeatPasswordInfo =
-        new LabelTextPanel(
-            new JLabel(SignupViewModel.REPEAT_PASSWORD_LABEL), repeatPasswordInputField);
-
-    final JPanel buttons = new JPanel();
     toLogin = new JButton(SignupViewModel.TO_LOGIN_BUTTON_LABEL);
-    buttons.add(toLogin);
     signUp = new JButton(SignupViewModel.SIGNUP_BUTTON_LABEL);
-    buttons.add(signUp);
     cancel = new JButton(SignupViewModel.CANCEL_BUTTON_LABEL);
-    buttons.add(cancel);
 
     signUp.addActionListener(
         // This creates an anonymous subclass of ActionListener and instantiates it.
@@ -75,13 +60,16 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
     addPasswordListener();
     addRepeatPasswordListener();
 
-    this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-
-    this.add(title);
-    this.add(usernameInfo);
-    this.add(passwordInfo);
-    this.add(repeatPasswordInfo);
-    this.add(buttons);
+    final AuthCard card =
+        new AuthCard("Create your account", "Sign up to start planning trips together.");
+    card.addField(SignupViewModel.USERNAME_LABEL, usernameInputField);
+    card.addField(SignupViewModel.PASSWORD_LABEL, passwordInputField);
+    card.addField(SignupViewModel.REPEAT_PASSWORD_LABEL, repeatPasswordInputField);
+    card.addPrimary(signUp);
+    card.addSecondary(toLogin, cancel);
+    this.setOpaque(false);
+    this.setLayout(new BorderLayout());
+    this.add(card, BorderLayout.CENTER);
   }
 
   private void addUsernameListener() {

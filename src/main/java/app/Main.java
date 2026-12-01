@@ -1,9 +1,11 @@
 package app;
 
-import javax.swing.*;
+import javax.swing.JFrame;
+import view.Theme;
 
 public class Main {
   public static void main(String[] args) {
+    Theme.install();
     AppBuilder appBuilder = new AppBuilder();
     JFrame application =
         appBuilder
