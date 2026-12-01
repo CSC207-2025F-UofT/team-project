@@ -1,6 +1,6 @@
 package use_case.search_paper;
 
-import Entity.SearchedPaper;
+import entity.SearchedPaper;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

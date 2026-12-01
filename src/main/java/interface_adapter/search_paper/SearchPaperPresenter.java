@@ -1,6 +1,6 @@
 package interface_adapter.search_paper;
 
-import Entity.SearchedPaper;
+import entity.SearchedPaper;
 import use_case.search_paper.SearchPaperOutputBoundary;
 import use_case.search_paper.SearchPaperOutputData;
 
