@@ -8,6 +8,7 @@ import interface_adapter.ViewManagerModel;
 import org.junit.jupiter.api.Test;
 import use_case.idea_ranking.RankedIdea;
 import use_case.vote.VoteOutputData;
+import use_case.vote.VoteTripOption;
 
 class VotePresenterTest {
 
@@ -16,6 +17,7 @@ class VotePresenterTest {
   private VoteOutputData output(VoteOutputData.Outcome outcome) {
     return new VoteOutputData(
         "t1",
+        List.of(new VoteTripOption("t1", "Tokyo"), new VoteTripOption("t2", "Paris")),
         "amelia",
         "Tokyo",
         "CAD",
@@ -41,6 +43,9 @@ class VotePresenterTest {
     assertEquals(1, model.getState().getRankedIdeas().size());
     assertEquals("Tokyo", model.getState().getTripName());
     assertEquals("t1", model.getState().getTripId());
+    assertEquals(2, model.getState().getTrips().size());
+    assertEquals("t2", model.getState().getTrips().get(1).getId());
+    assertEquals("Paris", model.getState().getTrips().get(1).toString());
     assertEquals("amelia", model.getState().getUsername());
 
     presenter.prepareSuccessView(output(VoteOutputData.Outcome.REMOVED));

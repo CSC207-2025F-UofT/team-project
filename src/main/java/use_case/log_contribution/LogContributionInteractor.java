@@ -8,12 +8,12 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import static java.lang.Math.*;
 
-/** Interactor for Use Case 2: Log a Contribution
+/** Interactor for Use Case 2: Log a Savings Contribution
  * Validates contribution inputs against the open {@link Trip},
  * performs calculations to retrieve output data information,
  * saves resulting {@link Contribution} through {@link LogContributionUserDataAccessInterface} and
@@ -25,7 +25,13 @@ public class LogContributionInteractor implements LogContributionInputBoundary {
     private final LogContributionUserDataAccessInterface userDataAccessObject;
     private final LogContributionTripDataAccessInterface tripDataAccessObject;
     private final LogContributionOutputBoundary logContributionPresenter;
-
+    /**
+     * Creates a {@link LogContributionInteractor}
+     *
+     * @param userDataAccessObject data access for user
+     * @param tripDataAccessObject data access for trip
+     * @param logContributionPresenter output boundary for presenting success or failure
+     */
     public LogContributionInteractor(LogContributionUserDataAccessInterface userDataAccessObject,
                                      LogContributionTripDataAccessInterface tripDataAccessObject,
                                      LogContributionOutputBoundary logContributionPresenter) {
@@ -35,23 +41,33 @@ public class LogContributionInteractor implements LogContributionInputBoundary {
         this.logContributionPresenter = logContributionPresenter;
     }
 
+    /**
+     * Executes Use Case 2: validates positive numeric amount and savings goal, contribution date range,
+     * and saves a contribution.
+     *
+     * @param inputData the input data
+     */
     @Override
     public void execute(LogContributionInputData inputData) {
         // Check if trip exists
-        final String tripID = inputData.getTripId().isBlank()
+        final String requested = inputData.getTripId();
+        final String tripID = (requested == null || requested.isBlank())
                             ? tripDataAccessObject.getCurrentTripId()
-                            : inputData.getTripId();
-        final Trip trip = tripID.isBlank()
+                            : requested;
+        final Trip trip = (tripID == null || tripID.isBlank())
                         ? null
                         : tripDataAccessObject.getTrip(tripID);
         if (trip == null) {
             logContributionPresenter.prepareFailView("No trip is currently open");
             return;
         }
-        // Retrieve trip information
-        final String tripName = trip.getName();
-        final String homeCurrency = trip.getHomeCurrency();
         final String username = userDataAccessObject.getCurrentUsername();
+        if (username == null || !trip.hasMember(username)) {
+            logContributionPresenter.prepareFailView("You are not a member of this trip");
+            return;
+        }
+
+        // Retrieve trip information
         final String amountText = inputData.getAmount();
         final String dateText = inputData.getDate();
         final String savingsGoalText = inputData.getSavingsGoal();
@@ -76,7 +92,6 @@ public class LogContributionInteractor implements LogContributionInputBoundary {
         }
 
         // 2c. The date is on or after the trip's start date.
-        // might want to add a check that user doesn't enter a date earlier than past contributions
         final LocalDate date;
         try {
             if (dateText == null || dateText.isBlank()) {
@@ -112,8 +127,6 @@ public class LogContributionInteractor implements LogContributionInputBoundary {
             }
             // 3. The system records the goal
             trip.setSavingsGoal(username, savingsGoal);
-        } else {
-            savingsGoal = trip.getSavingsGoal(username);
         }
 
 
@@ -121,117 +134,161 @@ public class LogContributionInteractor implements LogContributionInputBoundary {
         final Contribution contribution = new Contribution(UUID.randomUUID().toString(), tripID, username, amount, date);
         tripDataAccessObject.saveContribution(contribution);
 
-        // 4. The system works out how much the user has saved in total, how much is left to reach the goal,
-        //    and how many weeks there are from the contribution's date to the trip's start date.
-        // 5. The system works out how much the user needs to save per week from now to reach the goal in time, and how
-        //    much per week they have saved so far.
-        final List<Contribution> groupContributions = tripDataAccessObject.getContributions(tripID);
-        final List<Contribution> userContributions = tripDataAccessObject.getContributions(tripID, username);
-        // Total user savings
-        double tSaved = 0;
-        for (Contribution userContribution : userContributions) {
-            tSaved += userContribution.getAmount();
-        }
-        final double totalSaved = tSaved;
-        // User progress bar completion percentage
-        final double userProgress = totalSaved / savingsGoal;
-
-        // Group savings: sum member total savings
-        double gSaved = 0;
-        for (Contribution groupContribution : groupContributions) {
-            gSaved += groupContribution.getAmount();
-        }
-        final double groupSaved = gSaved;
-        // Group goal: sum member goals
-        double groupGoal = trip.getTotalSavingsGoal();
-        // Group progress bar completion percentage
-        final double groupProgress = groupSaved / groupGoal;
-
-        // Goal reached
-        final boolean userGoalReached = totalSaved >= savingsGoal;
-        final boolean groupGoalReached = groupSaved >= groupGoal;
-
-        // Weeks remaining until trip
-        final long daysRemainingLong = ChronoUnit.DAYS.between(date, trip.getStartDate());
-        final int daysRemaining = Math.toIntExact(daysRemainingLong);
-        final int weeksRemaining = max(1, (daysRemaining + 6) / 7);
-
-        // 4a. The user's total savings are now equal to or more than their goal.
-        if (userGoalReached) {
-            final double amountRemaining = 0;
-            final boolean onTrack = true;
-
-            // Could null work instead?
-            final double weeklyRequired = 0;
-            final double weeklyPace = 0; // set as 0 for now
-
-            // Prepare output
-            LogContributionOutputData outputData =
-                    new LogContributionOutputData(tripID,
-                            tripName,
-                            homeCurrency,
-                            hasGoal,
-                            savingsGoal,
-                            totalSaved,
-                            amountRemaining,
-                            weeksRemaining,
-                            weeklyRequired,
-                            weeklyPace,
-                            onTrack,
-                            groupSaved,
-                            groupGoal,
-                            userGoalReached,
-                            groupGoalReached,
-                            userProgress,
-                            groupProgress);
-
-            logContributionPresenter.prepareSuccessView(outputData);
-        }
-
-        if (!userGoalReached) {
-            // Remaining amount
-            final double amountRemaining = savingsGoal - totalSaved;
-
-            // Required weekly savings to reach goal
-            final BigDecimal weeklyRequiredBig = BigDecimal.valueOf(amountRemaining / weeksRemaining)
-                                                .setScale(2, RoundingMode.HALF_UP);
-            final double weeklyRequired = weeklyRequiredBig.doubleValue();
-
-            // Current pace
-            final LocalDate firstContributionDate = userContributions.get(0).getDate();
-            final long daysElapsedLong = ChronoUnit.DAYS.between(firstContributionDate, date);
-            final int daysElapsed = Math.toIntExact(daysElapsedLong);
-            final int weeksElapsed = max(1, (daysElapsed + 6) / 7);
-            final BigDecimal weeklyPaceBig = BigDecimal.valueOf(totalSaved / weeksElapsed)
-                                            .setScale(2, RoundingMode.HALF_UP);
-            final double weeklyPace = weeklyPaceBig.doubleValue();
-
-            // On/behind track
-            final boolean onTrack = weeklyPace >= weeklyRequired;
-
-            // Prepare output
-            LogContributionOutputData outputData =
-                    new LogContributionOutputData(tripID,
-                            tripName,
-                            homeCurrency,
-                            hasGoal,
-                            savingsGoal,
-                            totalSaved,
-                            amountRemaining,
-                            weeksRemaining,
-                            weeklyRequired,
-                            weeklyPace,
-                            onTrack,
-                            groupSaved,
-                            groupGoal,
-                            userGoalReached,
-                            groupGoalReached,
-                            userProgress,
-                            groupProgress);
-
-            logContributionPresenter.prepareSuccessView(outputData);
-        }
+        // Output Data
+        logContributionPresenter.prepareSuccessView(buildOutputData(trip, username, date));
     }
 
-    // does trip need to be resaved?
+    /**
+     * Opens Use case 2: Log a Savings Contribution
+     */
+    @Override
+    public void open() {
+
+        final String username = userDataAccessObject.getCurrentUsername();
+        // The user is not a member of the trip (this may be a redundant case, check after updating)
+        if (username == null ) {
+            logContributionPresenter.prepareFailView("Please log in first");
+            return;
+        }
+
+        final List<LogContributionTripOption> options = new ArrayList<>();
+        final String currentTripID = tripDataAccessObject.getCurrentTripId();
+
+        for (Trip trip : tripDataAccessObject.getTripsForMember(username)) {
+            final LogContributionTripOption option =
+                    new LogContributionTripOption(
+                            trip.getId(),
+                            trip.getName() + " — " + trip.getDestination());
+
+            if(trip.getId().equals(currentTripID)) {
+                options.add(0, option);
+            } else {
+                options.add(option);
+            }
+        }
+        logContributionPresenter.showTrips(options);
+
+        if (options.isEmpty()) {
+            logContributionPresenter.prepareFailView(
+                    "You don't have any trips yet. Create or join a trip first");
+            return;
+        }
+        selectTrip(options.get(0).getID());
+    }
+
+    @Override
+    public void selectTrip(String tripID) {
+        final Trip trip = tripDataAccessObject.getTrip(tripID);
+
+        if (trip == null) {
+            logContributionPresenter.prepareFailView("Trip not found");
+            return;
+        }
+
+        final String username = userDataAccessObject.getCurrentUsername();
+        if (username == null || !trip.hasMember(username)) {
+            logContributionPresenter.prepareFailView("Choose a trip you are a member of");
+            return;
+        }
+
+        logContributionPresenter.prepareTripView(buildOutputData(trip, username, LocalDate.now()));
+    }
+
+    /**
+     * Helper function that calculates and returns the necessary output data
+     *
+     * Covers success scenarios:
+     * 4. The system works out how much the user has saved in total, how much is left to reach the goal,
+     *    and how many weeks there are from the contribution's date to the trip's start date.
+     * 5. The system works out how much the user needs to save per week from now to reach the goal in time, and how
+     *    much per week they have saved so far.
+     *
+     * @param trip the trip
+     * @param username the user's username
+     * @param asOf the date the contribution was logged
+     * @return output data
+     */
+    private LogContributionOutputData buildOutputData(Trip trip, String username, LocalDate asOf) {
+
+        // Retrieve this trip's savings information.
+        final String tripID = trip.getId();
+        final boolean hasGoal = trip.hasSavingsGoal(username);
+        final double savingsGoal = trip.getSavingsGoal(username);
+
+        final List<Contribution> userContributions = tripDataAccessObject.getContributions(tripID, username);
+        final List<Contribution> groupContributions = tripDataAccessObject.getContributions(tripID);
+
+        // Total user savings
+        double totalSaved = 0;
+        for (Contribution c : userContributions) {
+            totalSaved += c.getAmount();
+        }
+
+        // Total group savings: sum member total savings
+        double groupSaved = 0;
+        for (Contribution c : groupContributions) {
+            groupSaved += c.getAmount();
+        }
+
+        // Group savings goal
+        final double groupGoal = trip.getTotalSavingsGoal();
+
+        // Goal reached
+        final boolean userGoalReached = hasGoal && totalSaved >= savingsGoal;
+        final boolean groupGoalReached = (groupGoal > 0) && (groupSaved >= groupGoal);
+
+        // Progress bars
+        final double userProgress = hasGoal ? totalSaved / savingsGoal : 0.0;
+        final double groupProgress = groupGoal > 0 ? groupSaved / groupGoal : 0.0;
+
+        // Weekly info
+        final long daysRemaining = ChronoUnit.DAYS.between(asOf, trip.getStartDate());
+        final int weeksRemaining = (int) Math.max(1, (daysRemaining + 6) / 7);
+        double weeklyRequired = 0;
+        double weeklyPace = 0;
+        boolean onTrack = true;
+
+        // Remaining amount
+        final double amountRemaining = savingsGoal - totalSaved;
+
+        // User has a goal and it is not yet reached
+        if (hasGoal && !userGoalReached) {
+            // Required weekly savings to reach goal
+            final BigDecimal weeklyRequiredBig = BigDecimal.valueOf(amountRemaining / weeksRemaining)
+                    .setScale(2, RoundingMode.HALF_UP);
+            weeklyRequired = weeklyRequiredBig.doubleValue();
+
+            // User has not made any contributions
+            if (userContributions.isEmpty()) {
+                onTrack = false;
+            } else {
+                // Weekly pace
+                final long daysElapsed = ChronoUnit.DAYS.between(userContributions.get(0).getDate(), asOf);
+                final long weeksElapsed = (int) Math.max(1, (daysElapsed + 6) / 7);
+                final BigDecimal weeklyPaceBig = BigDecimal.valueOf(totalSaved / weeksElapsed)
+                        .setScale(2, RoundingMode.HALF_UP);
+                weeklyPace = weeklyPaceBig.doubleValue();
+                onTrack = weeklyPace >= weeklyRequired;
+            }
+        }
+
+        // Output data
+        return new LogContributionOutputData(
+                tripID,
+                trip.getName(),
+                trip.getHomeCurrency(),
+                hasGoal,
+                savingsGoal,
+                totalSaved,
+                weeksRemaining,
+                weeklyRequired,
+                weeklyPace,
+                onTrack,
+                groupSaved,
+                groupGoal,
+                userGoalReached,
+                groupGoalReached,
+                userProgress,
+                groupProgress);
+    }
 }

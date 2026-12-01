@@ -4,13 +4,13 @@ import interface_adapter.create_trip.CreateTripController;
 import interface_adapter.create_trip.CreateTripState;
 import interface_adapter.create_trip.CreateTripViewModel;
 import interface_adapter.create_trip.CreateTripViewModelListener;
-import java.awt.Color;
-import java.awt.Component;
+import java.awt.BorderLayout;
 import java.util.function.Consumer;
-import javax.swing.BoxLayout;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -20,6 +20,7 @@ public class CreateTripView extends JPanel implements CreateTripViewModelListene
 
   private static final int FIELD_WIDTH = 15;
   private static final int WIDE_FIELD_WIDTH = 30;
+  private static final int SCROLL_STEP = 16;
 
   private final CreateTripViewModel viewModel;
   private CreateTripController controller;
@@ -42,35 +43,31 @@ public class CreateTripView extends JPanel implements CreateTripViewModelListene
     this.viewModel = viewModel;
     viewModel.addListener(this);
 
-    setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+    final AuthCard card = new AuthCard("Plan a new trip", "Tell us where you are going and when.");
+    card.addField(CreateTripViewModel.NAME_LABEL, nameField);
+    card.addField(CreateTripViewModel.DESTINATION_LABEL, destinationField);
+    card.addField(CreateTripViewModel.START_DATE_LABEL, startDateField);
+    card.addField(CreateTripViewModel.END_DATE_LABEL, endDateField);
+    card.addField(CreateTripViewModel.HOME_CURRENCY_LABEL, homeCurrencyField);
+    card.addField(CreateTripViewModel.DAILY_BUDGET_LABEL, dailyBudgetField);
+    card.addField(CreateTripViewModel.FRIENDS_LABEL, friendsField);
+    card.addMessage(errorLabel);
+    card.addPrimary(createButton());
+    card.addSecondary(cancelButton());
 
-    final JLabel title = new JLabel(CreateTripViewModel.TITLE_LABEL);
-    title.setAlignmentX(Component.CENTER_ALIGNMENT);
-    add(title);
-
-    add(row(CreateTripViewModel.NAME_LABEL, nameField));
-    add(row(CreateTripViewModel.DESTINATION_LABEL, destinationField));
-    add(row(CreateTripViewModel.START_DATE_LABEL, startDateField));
-    add(row(CreateTripViewModel.END_DATE_LABEL, endDateField));
-    add(row(CreateTripViewModel.HOME_CURRENCY_LABEL, homeCurrencyField));
-    add(row(CreateTripViewModel.DAILY_BUDGET_LABEL, dailyBudgetField));
-    add(row(CreateTripViewModel.FRIENDS_LABEL, friendsField));
-
-    errorLabel.setForeground(Color.RED);
-    errorLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-    add(errorLabel);
-
-    add(buttons());
+    // The form can be taller than a small window, so it scrolls instead of being cut off.
+    final JScrollPane scroll = new JScrollPane(card);
+    scroll.setBorder(BorderFactory.createEmptyBorder());
+    scroll.setOpaque(false);
+    scroll.getViewport().setOpaque(false);
+    scroll.getVerticalScrollBar().setUnitIncrement(SCROLL_STEP);
+    setOpaque(false);
+    setLayout(new BorderLayout());
+    add(scroll, BorderLayout.CENTER);
     listenToFields();
   }
 
-  private static LabelTextPanel row(String label, JTextField field) {
-    return new LabelTextPanel(new JLabel(label), field);
-  }
-
-  private JPanel buttons() {
-    final JPanel buttons = new JPanel();
-
+  private JButton createButton() {
     final JButton create = new JButton(CreateTripViewModel.CREATE_BUTTON_LABEL);
     create.addActionListener(
         evt -> {
@@ -84,13 +81,13 @@ public class CreateTripView extends JPanel implements CreateTripViewModelListene
               state.getDailyBudget(),
               state.getFriends());
         });
-    buttons.add(create);
+    return create;
+  }
 
+  private JButton cancelButton() {
     final JButton cancel = new JButton(CreateTripViewModel.CANCEL_BUTTON_LABEL);
     cancel.addActionListener(evt -> controller.switchToHomeView());
-    buttons.add(cancel);
-
-    return buttons;
+    return cancel;
   }
 
   /** Copies what the user types into the view model's state. */

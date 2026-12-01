@@ -20,6 +20,7 @@ public class VoteOutputData {
   }
 
   private final String tripId;
+  private final List<VoteTripOption> trips;
   private final String username;
   private final String tripName;
   private final String homeCurrency;
@@ -34,6 +35,7 @@ public class VoteOutputData {
    * Creates the output data.
    *
    * @param tripId the trip's id
+   * @param trips every trip the user can choose from, including this one
    * @param username the member looking at the ideas
    * @param tripName the trip's name
    * @param homeCurrency the trip's home currency, used to show idea costs
@@ -46,6 +48,7 @@ public class VoteOutputData {
    */
   public VoteOutputData(
       String tripId,
+      List<VoteTripOption> trips,
       String username,
       String tripName,
       String homeCurrency,
@@ -56,6 +59,7 @@ public class VoteOutputData {
       int votesPerDay,
       Outcome outcome) {
     this.tripId = tripId;
+    this.trips = new ArrayList<>(trips);
     this.username = username;
     this.tripName = tripName;
     this.homeCurrency = homeCurrency;
@@ -69,6 +73,10 @@ public class VoteOutputData {
 
   public String getTripId() {
     return tripId;
+  }
+
+  public List<VoteTripOption> getTrips() {
+    return Collections.unmodifiableList(trips);
   }
 
   public String getUsername() {

@@ -74,7 +74,7 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
     setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
 
     final JPanel topBar = new JPanel(new BorderLayout());
-    headerLabel.setFont(headerLabel.getFont().deriveFont(Font.BOLD, 15f));
+    Theme.heading(headerLabel, 24f);
     topBar.add(headerLabel, BorderLayout.WEST);
     final JPanel topRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
     topRight.add(new JLabel("Trip:"));
@@ -87,7 +87,7 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
     content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
 
     final JLabel sectionTitle = new JLabel("Log an expense");
-    sectionTitle.setFont(sectionTitle.getFont().deriveFont(Font.BOLD, 16f));
+    Theme.heading(sectionTitle, 16f);
     sectionTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
     content.add(sectionTitle);
     content.add(Box.createVerticalStrut(10));
@@ -132,7 +132,7 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
     content.add(Box.createVerticalStrut(10));
 
     final JLabel expensesTitle = new JLabel("Expenses");
-    expensesTitle.setFont(expensesTitle.getFont().deriveFont(Font.BOLD, 14f));
+    Theme.heading(expensesTitle, 16f);
     expensesTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
     content.add(expensesTitle);
     content.add(Box.createVerticalStrut(6));
