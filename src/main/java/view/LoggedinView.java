@@ -21,6 +21,7 @@ import interface_adapter.Loggedin.LoggedinState;
 import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.Loggedin.LoggedinViewModelListener;
 import interface_adapter.Loggedin.get_dataController;
+import interface_adapter.TestSelection.TestSelectionViewModel;
 import interface_adapter.add_mood.MoodInputViewModel;
 import interface_adapter.add_productivity.ProductivityInputViewModel;
 import interface_adapter.view_graph.ViewGraphViewModel;
@@ -106,9 +107,8 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
             viewManagerModel.notifyViewChanged();
 
         } else if (evt.getSource().equals(takeTest)){
-            //TODO: Finish this code. What I have done was add LoggedInViewModel into my AddMoodView
-            //viewManagerModel.setState(TestSelectionViewModel.VIEW_NAME);
-            //viewManagerModel.notifyViewChanged();
+            viewManagerModel.setState(TestSelectionViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
         } else if (evt.getSource().equals(viewGraphs)) {
             viewManagerModel.setState(ViewGraphViewModel.VIEW_NAME);
             viewManagerModel.notifyViewChanged();
