@@ -726,6 +726,13 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addChatWithPetUseCase() {
+        PetChatWiring.install(
+                interactWithPetView,
+                interactWithPetViewModel,
+                () -> loggedInViewModel.getState().getUsername());
+        return this;
+    }
 
     public JFrame build() {
         final JFrame application = new JFrame("My Virtual Pet");
