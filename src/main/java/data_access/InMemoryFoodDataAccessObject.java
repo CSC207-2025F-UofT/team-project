@@ -1,9 +1,7 @@
-
 package data_access;
 
 import entity.FoodItem;
 import use_case.add_food.AddFoodDataAccessInterface;
-import use_case.edit_food.EditFoodDataAccessInterface;
 import use_case.search_food.SearchFoodDataAccessInterface;
 import use_case.view_food_bank.ViewFoodBankDataAccessInterface;
 
@@ -16,26 +14,23 @@ import java.util.Map;
 /**
  * In-memory implementation of food data access operations.
  *
- * <p>Supports the Add Food, View Food Bank, Search Food,
- * and Edit Food use cases through their respective
- * data access interfaces.</p>
+ * <p>Supports the Add Food, View Food Bank, and Search Food
+ * use cases through their respective data access interfaces.
  *
- * <p>Food items are stored in a HashMap using their unique
- * identifiers. Food names must also be unique, ignoring
- * capitalization and surrounding whitespace.</p>
+ * <p>Food items are stored in a HashMap using their unique IDs.
+ * Food names must also be unique, ignoring capitalization
+ * and leading or trailing whitespace.
  *
- * <p>All food-management use cases share the same underlying
- * food collection. Search Food retrieves food entries without
- * modifying the repository, while Edit Food replaces an
- * existing entry without changing its identifier.</p>
+ * <p>All three use cases share the same underlying food
+ * collection. Search Food retrieves food entries without
+ * modifying the repository.
  *
- * <p>Data is not persisted after the application closes.</p>
+ * <p>Data is not persisted after the application closes.
  */
 public class InMemoryFoodDataAccessObject
         implements AddFoodDataAccessInterface,
         ViewFoodBankDataAccessInterface,
-        SearchFoodDataAccessInterface,
-        EditFoodDataAccessInterface {
+        SearchFoodDataAccessInterface {
 
     /** Stores food items using their unique identifiers. */
     private final Map<String, FoodItem> foods = new HashMap<>();
@@ -55,7 +50,7 @@ public class InMemoryFoodDataAccessObject
      * Checks whether a food with the specified name exists.
      *
      * <p>Name comparisons ignore capitalization and
-     * surrounding whitespace.</p>
+     * surrounding whitespace.
      *
      * @param name food name to check
      * @return true if an equivalent name exists,
@@ -80,46 +75,9 @@ public class InMemoryFoodDataAccessObject
     }
 
     /**
-     * Checks whether another food uses the specified name.
-     *
-     * <p>The food identified by excludedFoodId is ignored.
-     * This allows users to edit a food without changing its
-     * name or to modify only the name's capitalization.</p>
-     *
-     * <p>Names are compared without regard to capitalization
-     * or surrounding whitespace.</p>
-     *
-     * @param name proposed food name
-     * @param excludedFoodId identifier of the food being edited
-     * @return true if another food has an equivalent name,
-     *         false otherwise
-     */
-    @Override
-    public boolean existsByNameExcludingId(
-            String name,
-            String excludedFoodId) {
-
-        if (name == null) {
-            return false;
-        }
-
-        String normalizedName = normalizeName(name);
-
-        for (FoodItem food : foods.values()) {
-            if (!food.getId().equals(excludedFoodId)
-                    && normalizeName(food.getName())
-                    .equals(normalizedName)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * Adds a food item to the repository.
      *
-     * <p>Rejects foods with duplicate identifiers or names.</p>
+     * <p>Rejects foods with duplicate identifiers or names.
      *
      * @param food food item to add
      * @throws IllegalArgumentException if the food is null,
@@ -152,65 +110,21 @@ public class InMemoryFoodDataAccessObject
      * @param foodId ID of the food to retrieve
      * @return matching food item, or null if none exists
      */
-    @Override
     public FoodItem getFoodById(String foodId) {
         return foods.get(foodId);
-    }
-
-    /**
-     * Replaces an existing food item in the repository.
-     *
-     * <p>The updated food must have an identifier already
-     * present in the repository. The existing identifier is
-     * preserved, so editing does not create another entry.</p>
-     *
-     * <p>The proposed name must not conflict with another
-     * food's name, ignoring capitalization and surrounding
-     * whitespace.</p>
-     *
-     * <p>All validation is completed before replacing the
-     * existing map entry. A rejected update therefore leaves
-     * the stored food unchanged.</p>
-     *
-     * @param updatedFood replacement food information
-     * @throws IllegalArgumentException if the food is null,
-     *                                  does not exist, or
-     *                                  has a conflicting name
-     */
-    @Override
-    public void updateFood(FoodItem updatedFood) {
-        if (updatedFood == null) {
-            throw new IllegalArgumentException(
-                    "Updated food cannot be null.");
-        }
-
-        String foodId = updatedFood.getId();
-
-        if (!existsById(foodId)) {
-            throw new IllegalArgumentException(
-                    "The food to update does not exist.");
-        }
-
-        if (existsByNameExcludingId(
-                updatedFood.getName(), foodId)) {
-            throw new IllegalArgumentException(
-                    "Another food already uses this name.");
-        }
-
-        foods.put(foodId, updatedFood);
     }
 
     /**
      * Retrieves all foods currently stored in the repository.
      *
      * <p>This operation supports both View Food Bank and
-     * Search Food.</p>
+     * Search Food.
      *
      * <p>Returns a new list to prevent callers from directly
-     * modifying the repository's internal collection.</p>
+     * modifying the repository's internal collection.
      *
      * <p>Search Food performs its filtering and sorting
-     * in the interactor rather than inside this DAO.</p>
+     * in the interactor rather than inside this DAO.
      *
      * @return list of stored foods, or an empty list
      *         if no foods have been added
