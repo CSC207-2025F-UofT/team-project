@@ -12,7 +12,10 @@ import org.json.JSONObject;
 import use_case.search_for_image.SearchForImageDataAccessInterface;
 import use_case.search_for_image.SearchImageResult;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -37,6 +40,7 @@ public class SearchForImageDataAccessObject implements SearchForImageDataAccessI
                 .newBuilder()
                 .addQueryParameter("query", query)
                 .addQueryParameter("per_page", "10")
+                .addQueryParameter("content_filter", "high")
                 .build();
 
         final Request request = new Request.Builder()
@@ -63,6 +67,7 @@ public class SearchForImageDataAccessObject implements SearchForImageDataAccessI
 
                 JSONObject urls = photo.getJSONObject("urls");
                 String imageUrl = urls.getString("small");
+                String previewURL = urls.getString("thumb");
 
                 JSONObject links = photo.getJSONObject("links");
                 String downloadLocation = links.getString("download_location");
@@ -71,8 +76,10 @@ public class SearchForImageDataAccessObject implements SearchForImageDataAccessI
                 String photographerName = user.getString("name");
                 String photographerProfileUrl = user.getJSONObject("links").getString("html");
 
+                BufferedImage previewImage = ImageIO.read(new URL(previewURL));
                 SearchImageResult image = new SearchImageResult(photoId, imageUrl, downloadLocation,
-                                                                photographerName, photographerProfileUrl);
+                                                                photographerName, photographerProfileUrl,
+                                                                previewImage);
 
                 images.add(image);
             }
