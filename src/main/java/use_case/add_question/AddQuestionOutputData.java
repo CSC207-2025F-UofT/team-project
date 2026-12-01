@@ -7,13 +7,16 @@ public class AddQuestionOutputData {
     private final String questionText;
     private final int totalAnswersCount;
     private final String message;
+    private final int questionsAdded;
 
     public AddQuestionOutputData(String questionText,
                                  int totalAnswersCount,
-                                 String message) {
+                                 String message,
+                                 int questionsAdded) {
         this.questionText = questionText;
         this.totalAnswersCount = totalAnswersCount;
         this.message = message;
+        this.questionsAdded = questionsAdded;
     }
 
     public String getQuestionText() {
@@ -27,4 +30,6 @@ public class AddQuestionOutputData {
     public String getMessage() {
         return message;
     }
+
+    public int getQuestionsAdded() {return questionsAdded;}
 }

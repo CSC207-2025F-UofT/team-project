@@ -13,6 +13,9 @@ public class AddQuestionInteractor implements AddQuestionInputBoundary {
     private final AddQuestionDataAccessInterface dataAccess;
     private final AddQuestionOutputBoundary presenter;
 
+    private static final int MAX_QUESTIONS = 8;
+    private int questionsAdded = 0;
+
     public AddQuestionInteractor(AddQuestionDataAccessInterface dataAccess,
                                  AddQuestionOutputBoundary presenter) {
         this.dataAccess = dataAccess;
@@ -26,6 +29,11 @@ public class AddQuestionInteractor implements AddQuestionInputBoundary {
         final List<Integer> scores = inputData.getScores();
         final List<List<String>> variants = inputData.getAcceptedVariants();
         final List<Answer> answersList = new ArrayList<>();
+
+        if (questionsAdded >= MAX_QUESTIONS) {
+            presenter.prepareFailView("Maximum limit of " + MAX_QUESTIONS + " questions reached.");
+            return;
+        }
 
         if (questionText == null || questionText.trim().isEmpty()) {
             presenter.prepareFailView("Question text cannot be empty.");
@@ -65,11 +73,13 @@ public class AddQuestionInteractor implements AddQuestionInputBoundary {
 
         final Question newQuestion = new Question(questionText.trim(), answersList);
         dataAccess.saveQuestion(newQuestion);
+        questionsAdded++;
 
         final AddQuestionOutputData outputData = new AddQuestionOutputData(
                 newQuestion.getQuestionText(),
                 answersList.size(),
-                "Question successfully added and saved!"
+                "Question successfully added and saved!",
+                questionsAdded
         );
         presenter.prepareSuccessView(outputData);
     }
