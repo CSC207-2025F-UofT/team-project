@@ -1,10 +1,9 @@
 package app;
 
+import views.*;
+
 import data_access.SQLiteDataAccessObject;
 import interface_adapter.ViewManagerModel;
-import views.StartView;
-import views.ViewManager;
-import views.LoginView;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
@@ -12,12 +11,13 @@ import use_case.login.LoginInputBoundary;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginInteractor;
 
+import interface_adapter.signup.SignupViewModel;
+import interface_adapter.signup.SignupController;
+
 import interface_adapter.doctor_calendar.CalendarViewModel;
-import views.DoctorCalendarView;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.Calendar;
 
 public class AppBuilder {
     private final JPanel mainPanel = new JPanel();
@@ -34,6 +34,9 @@ public class AppBuilder {
     private LoginView loginView;
     private LoginViewModel loginViewModel;
 
+    private SignupView signupView;
+    private SignupViewModel signupViewModel;
+
     private DoctorCalendarView doctorCalendarView;
     private CalendarViewModel calendarViewModel;
 
@@ -49,6 +52,9 @@ public class AppBuilder {
     }
 
     public AppBuilder addSignupView() {
+        signupViewModel = new SignupViewModel();
+        signupView = new SignupView(signupViewModel);
+        mainPanel.add(signupView, SignupViewModel.VIEW_NAME);
         return this;
     }
 
@@ -76,6 +82,8 @@ public class AppBuilder {
     }
 
     public AppBuilder addSignupUseCase() {
+
+        SignupController signupController = new SignupController();
         return this;
     }
 
