@@ -1,14 +1,13 @@
 package UseCases.Login;
 
 import Entities.User;
-import DataAccess.UserDataAccessInterface;
 import java.util.Optional;
 
 public class LoginInteractor implements LoginInputBoundary {
-    private final UserDataAccessInterface userDataAccessObject;
+    private final LoginUserDataAccessInterface userDataAccessObject;
     private final LoginOutputBoundary loginPresenter;
 
-    public LoginInteractor(UserDataAccessInterface userDataAccessInterface,
+    public LoginInteractor(LoginUserDataAccessInterface userDataAccessInterface,
                            LoginOutputBoundary loginOutputBoundary) {
         this.userDataAccessObject = userDataAccessInterface;
         this.loginPresenter = loginOutputBoundary;
@@ -30,6 +29,7 @@ public class LoginInteractor implements LoginInputBoundary {
                 loginPresenter.prepareFailView("Incorrect password.");
             }
             else {
+                userDataAccessObject.setCurrentUsername(username);
                 final LoginOutputData loginOutputData = new LoginOutputData(user.getUsername());
                 loginPresenter.prepareSuccessView(loginOutputData);
             }
