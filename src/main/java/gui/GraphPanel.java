@@ -38,7 +38,9 @@ public class GraphPanel extends JPanel {
     // pre: xpoints and ypoints not empty and equal in size
     public Line addLine(String name, double[] xpoints, double[] ypoints) {
         int number = ++lineCount;
-        if (name.isEmpty()) { name = "Line " + number; }
+        if (name.isEmpty()) {
+            name = "Line " + number;
+        }
 
         // pseudo-random color
         Color color = Color.getHSBColor((number * 0.67f) % 1, 0.75f, 0.85f);
