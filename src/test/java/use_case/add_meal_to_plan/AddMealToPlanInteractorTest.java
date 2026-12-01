@@ -8,6 +8,7 @@ import entity.MealType;
 import entity.Recipe;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import use_case.common.PlannedMeal;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;

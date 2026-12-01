@@ -4,7 +4,7 @@ import entity.MealType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.add_meal_to_plan.AddMealToPlanOutputData;
-import use_case.add_meal_to_plan.PlannedMeal;
+import use_case.common.PlannedMeal;
 
 import java.time.DayOfWeek;
 import java.util.List;

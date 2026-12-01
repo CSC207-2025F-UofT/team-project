@@ -2,7 +2,6 @@ package interface_adapter.meal_plan;
 
 import use_case.add_meal_to_plan.AddMealToPlanOutputBoundary;
 import use_case.add_meal_to_plan.AddMealToPlanOutputData;
-import use_case.add_meal_to_plan.PlannedMeal;
 
 /**
  * Turns Add Meal to Plan results into meal plan screen state. This is where the
@@ -24,10 +23,7 @@ public class AddMealToPlanPresenter implements AddMealToPlanOutputBoundary {
     public void prepareSuccessView(AddMealToPlanOutputData outputData) {
         MealPlanState state = viewModel.getState();
         state.clearPlannedMeals();
-        for (PlannedMeal meal : outputData.getPlannedMeals()) {
-            state.setRecipeName(meal.getDay().name(), meal.getMealType().name(),
-                    meal.getRecipeName());
-        }
+        PlannedMealRows.write(state, outputData.getPlannedMeals());
         state.setStatusMessage("Added " + outputData.getAddedRecipeName() + " to your plan.");
         state.setErrorMessage(null);
         state.setRecipeToReplace(null);

@@ -1,5 +1,6 @@
 package use_case.add_meal_to_plan;
 
+import use_case.common.PlannedMeal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
