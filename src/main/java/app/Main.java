@@ -28,6 +28,13 @@ public class Main {
         writer.log(Level.INFO, String.join("penTex starts running at" , time));
         model.init();
         writer.log(Level.INFO, "Model init complete");
+        // Formulas in PDF text are typeset by the bundled pdfTeX when tex-engine/ is present;
+        // otherwise (or until TeX's version is ready) JLaTeXMath draws them.
+        pdf_editor.data_access.PdfTexTypesetter.locate().ifPresentOrElse(engine -> {
+            pdf_editor.rendering.InlineFormula.useTex(engine);
+            engine.warmUp();
+            writer.log(Level.INFO, "TeX formula engine ready");
+        }, () -> writer.log(Level.INFO, "No TeX formula engine found; using JLaTeXMath"));
         SwingUtilities.invokeAndWait(() -> {
             try {
                 UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());

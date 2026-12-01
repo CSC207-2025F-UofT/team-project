@@ -6,11 +6,16 @@ import java.io.*;
 import java.nio.file.*;
 import java.util.*;
 
-/** Local storage with atomic replacement, separate recovery draft, and header-only listing. */
+/**
+ * Local storage with atomic replacement, separate recovery draft, and header-only listing.
+ * Documents are saved as LaTeX projects (main.tex + figures, see {@link TexDocumentCodec});
+ * files saved by older versions in the binary format still open.
+ */
 public final class FilePdfDocumentRepository implements PdfDocumentRepository {
     private static final long MAX_FILE_BYTES = 256L * 1024 * 1024;
     private final Path directory;
     private final PdfDocumentCodec codec = new PdfDocumentCodec();
+    private final TexDocumentCodec tex = new TexDocumentCodec();
     public FilePdfDocumentRepository(Path directory) { this.directory = Objects.requireNonNull(directory); }
     public static Path defaultDirectory() { return Path.of(System.getProperty("user.home"), ".mathlab", "pdf-documents"); }
     private Path named(UUID id) { return directory.resolve(Objects.requireNonNull(id) + ".mlpdf"); }
@@ -20,8 +25,8 @@ public final class FilePdfDocumentRepository implements PdfDocumentRepository {
         List<Summary> results = new ArrayList<>();
         try (var paths = Files.newDirectoryStream(directory, "*.mlpdf")) {
             for (Path file : paths) {
-                try (DataInputStream in = input(file)) {
-                    var h = codec.header(in);
+                try {
+                    var h = header(file);
                     if (!file.getFileName().equals(named(h.id()).getFileName())) continue;
                     results.add(new Summary(h.id(), h.name(), h.modified(), h.pages(), h.thumbnail()));
                 } catch (IOException | IllegalArgumentException malformed) {
@@ -44,8 +49,7 @@ public final class FilePdfDocumentRepository implements PdfDocumentRepository {
     @Override public synchronized void saveRecovery(SavedPdfDocument doc) throws IOException { write(recovery(), doc, null); }
     @Override public synchronized SavedPdfDocument rename(UUID id, String name, java.time.Instant modifiedAt) throws IOException {
         SavedPdfDocument old = open(id);
-        byte[] thumbnail;
-        try (DataInputStream in = input(named(id))) { thumbnail = codec.header(in).thumbnail(); }
+        byte[] thumbnail = header(named(id)).thumbnail();
         SavedPdfDocument renamed = new SavedPdfDocument(id, name, modifiedAt, old.document(), old.page(), old.zoom());
         write(named(id), renamed, thumbnail);
         return renamed;
@@ -56,14 +60,24 @@ public final class FilePdfDocumentRepository implements PdfDocumentRepository {
         return new DataInputStream(new BufferedInputStream(Files.newInputStream(file)));
     }
     private SavedPdfDocument read(Path file) throws IOException {
-        try (DataInputStream in = input(file)) { return codec.read(in); }
+        try (DataInputStream in = input(file)) { return latex(file) ? tex.read(in) : codec.read(in); }
+    }
+    private PdfDocumentCodec.Header header(Path file) throws IOException {
+        try (DataInputStream in = input(file)) { return latex(file) ? tex.header(in) : codec.header(in); }
+    }
+    // LaTeX projects are zip files ("PK\3\4"); older saves start with the binary format's magic number
+    private static boolean latex(Path file) throws IOException {
+        try (InputStream in = Files.newInputStream(file)) {
+            byte[] head = in.readNBytes(4);
+            return head.length == 4 && head[0] == 'P' && head[1] == 'K' && head[2] == 3 && head[3] == 4;
+        }
     }
     private void write(Path target, SavedPdfDocument document, byte[] thumbnail) throws IOException {
         Files.createDirectories(directory);
         Path temp = Files.createTempFile(directory, "pdf-", ".tmp");
         try {
-            try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(temp)))) {
-                codec.write(out, document, thumbnail);
+            try (OutputStream out = new BufferedOutputStream(Files.newOutputStream(temp))) {
+                tex.write(out, document, thumbnail);
             }
             if (Files.size(temp) > MAX_FILE_BYTES) throw new IOException("PDF save exceeds storage limit");
             try { Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }

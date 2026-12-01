@@ -28,8 +28,7 @@ public final class NoteSpans {
         for (PdfDocument.NoteSpan span : source) {
             int length = span.text().length();
             int a = Math.max(0, from - offset), b = Math.min(length, to - offset);
-            if (b > a) result.add(new PdfDocument.NoteSpan(span.text().substring(a, b),
-                    span.bold(), span.italic(), span.underline(), span.size(), span.fontFamily()));
+            if (b > a) result.add(span.isObject() ? span : span.withText(span.text().substring(a, b)));
             offset += length;
         }
         if (to > offset) throw new IllegalArgumentException("Range past end of text");

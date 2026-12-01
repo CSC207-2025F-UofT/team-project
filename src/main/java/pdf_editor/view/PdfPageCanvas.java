@@ -64,6 +64,24 @@ public final class PdfPageCanvas extends JPanel {
     }
     boolean isTextEditorShowing() { return inlineNote != null || inlineBody != null; }
 
+    // Held here (the formula registry keeps listeners weakly), so it lives exactly as long as this page.
+    private final Runnable texFormulasReady = this::texFormulasTypeset;
+
+    /**
+     * The TeX engine finished some formulas: they now draw (and measure) as TeX typeset them, which can
+     * change their size slightly. Re-measure the open editor, drop cached page pictures, re-flow the text.
+     */
+    private void texFormulasTypeset() {
+        screenRasters.clear();
+        viewportPaint.clear();
+        bodyRasters.clear();
+        InlineNoteEditor editing = inlineBody != null ? inlineBody : inlineNote;
+        if (editing != null) editing.refreshFormulas();      // its commit re-flows the text anyway
+        else if (controller.reflowBody()) listener.bodyChanged();
+        revalidate();
+        repaint();
+    }
+
     /** A selected live GraphCard consumes mouse events; forward its native popup menu
      * to the same PDF command listener used by regular Library materials. */
     void graphContextMenu(String id, MouseEvent mouse) {
@@ -179,11 +197,18 @@ public final class PdfPageCanvas extends JPanel {
             revalidate(); repaint();
         }, () -> checkBodyOverflow());
         bodyEditorPage = editedPage;
+        usePrompt(inlineBody);
+        // this page continues the numbers and open environments of the pages before it; its table of
+        // contents lists the headings of every page
+        java.util.List<java.util.List<PdfDocument.NoteSpan>> pagesBefore = new java.util.ArrayList<>(), pagesAfter = new java.util.ArrayList<>();
+        for (int page = 0; page < controller.pageCount(); page++)
+            if (page < editedPage) pagesBefore.add(controller.body(page));
+            else if (page > editedPage) pagesAfter.add(controller.body(page));
+        inlineBody.setSurroundings(pagesBefore, pagesAfter);
         lastBodyLength = inlineBody.getDocument().getLength();
-        inlineBody.setBorder(null);
+        inlineBody.useBorderlessFrame();
         inlineBody.setOpaque(false);
         inlineBody.setBackground(new Color(0,0,0,0));
-        inlineBody.setMargin(new Insets(6, 7, 6, 7));
         inlineBody.setPassThroughHit(local -> {
             if (inlineBody == null) return false;
             float x = toPageX(inlineBody.getX() + local.x);
@@ -222,7 +247,7 @@ public final class PdfPageCanvas extends JPanel {
         lastBodyLength = length;
         if (!added || inlineBody.getCaretPosition() < length - 2) return;
         java.util.List<PdfDocument.NoteSpan> content =
-                pdf_editor.rendering.NoteTextDocumentFactory.toSpans(inlineBody, zoom());
+                pdf_editor.rendering.NoteTextDocumentFactory.toSpans(inlineBody);   // the editor holds 100% sizes
         boolean overflowing = PdfWrapTextLayout.page(content, 0, controller.placements()).until()
                 < PdfBodyFlowLayout.plainText(content).length();
         if (!overflowing) return;
@@ -275,6 +300,7 @@ public final class PdfPageCanvas extends JPanel {
         // The actual JTextPane is a Swing child above the whole page. While
         // editing a large body note, let clicks on higher PDF materials reach
         // this page instead of being swallowed by that child component.
+        usePrompt(inlineNote);
         inlineNote.setPassThroughHit(local -> {
             InlineNoteEditor editing = inlineNote;
             return editing != null && materialAboveEditingNoteAt(
@@ -314,6 +340,66 @@ public final class PdfPageCanvas extends JPanel {
     public void setInlineFontSize(int size) {
         InlineNoteEditor editing = inlineBody != null ? inlineBody : inlineNote;
         if (editing != null) editing.fontSize(size);
+    }
+    private java.util.function.UnaryOperator<String> formulaPrompt;
+
+    /** Replace the formula edit dialog (tests use this); applies to text editors opened from now on. */
+    public void setFormulaPrompt(java.util.function.UnaryOperator<String> prompt) {
+        formulaPrompt = prompt;
+        InlineNoteEditor editing = inlineBody != null ? inlineBody : inlineNote;
+        if (editing != null && prompt != null) editing.setFormulaPrompt(prompt);
+    }
+
+    private void usePrompt(InlineNoteEditor editor) {
+        if (formulaPrompt != null) editor.setFormulaPrompt(formulaPrompt);
+        // a figure or \includegraphics holds a copy of one of the document's pictures
+        editor.setPicturePrompt(() -> DocumentPictures.choose(this, controller.documentSnapshot()));
+    }
+
+    /** If the open text editor shows a formula under this page point, edit that formula. */
+    boolean editFormulaUnder(Point onPage) {
+        InlineNoteEditor editing = inlineBody != null ? inlineBody : inlineNote;
+        if (editing == null) return false;
+        return editing.editFormulaAt(SwingUtilities.convertPoint(this, onPage, editing));
+    }
+
+    /** Put a formula into the text being edited, at its caret; false when no text is being edited. */
+    public boolean insertInlineFormula(String latex) {
+        InlineNoteEditor editing = inlineBody != null ? inlineBody : inlineNote;
+        if (editing == null) return false;
+        editing.insertFormula(latex);
+        return true;
+    }
+    /** Start a paragraph with a heading, statement or proof label at the caret; false when nothing is edited. */
+    public boolean insertStructure(pdf_editor.domain.Structure kind) {
+        InlineNoteEditor editing = inlineBody != null ? inlineBody : inlineNote;
+        if (editing == null) return false;
+        editing.insertStructure(kind);
+        return true;
+    }
+
+    /** Put a display formula on its own line at the caret; false when no text is being edited. */
+    public boolean insertDisplayFormula(String latex, boolean numbered) {
+        return insertDisplayFormula(latex, numbered ? pdf_editor.domain.Structure.EQUATION : pdf_editor.domain.Structure.DISPLAY);
+    }
+
+    /** Put a display formula of {@code kind} on its own line at the caret; false when no text is being edited. */
+    public boolean insertDisplayFormula(String latex, pdf_editor.domain.Structure kind) {
+        InlineNoteEditor editing = inlineBody != null ? inlineBody : inlineNote;
+        if (editing == null) return false;
+        editing.insertDisplayFormula(latex, kind);
+        return true;
+    }
+
+    /** The innermost environment open at the caret of the text being edited, or null. */
+    public pdf_editor.domain.Structure openEnvironment() {
+        InlineNoteEditor editing = inlineBody != null ? inlineBody : inlineNote;
+        return editing == null ? null : editing.openEnvironment();
+    }
+    /** Show a dialog while text is being edited, without the editor closing when the dialog takes focus. */
+    public <T> T holdInlineEditor(java.util.function.Supplier<T> dialog) {
+        InlineNoteEditor editing = inlineBody != null ? inlineBody : inlineNote;
+        return editing == null ? dialog.get() : editing.holdOpen(dialog);
     }
     public void finishInlineEdit() {
         if (inlineBody != null) inlineBody.finish();
@@ -535,6 +621,7 @@ public final class PdfPageCanvas extends JPanel {
         setFocusable(true);
         setBackground(new Color(243, 247, 253));
         setTransferHandler(new PdfPageDropHandler(controller, this));
+        pdf_editor.rendering.InlineFormula.addTexListener(texFormulasReady);
         MouseAdapter mouse = new MouseAdapter() {
             @Override public void mouseEntered(MouseEvent e) { updateToolCursor(); }
             @Override public void mouseMoved(MouseEvent e) { updateToolCursor(); }
@@ -654,6 +741,7 @@ public final class PdfPageCanvas extends JPanel {
                         listener.typeInDocumentAt(toPageX(e.getX()), toPageY(e.getY()));
                     } else if (controller.selected().isNote()) listener.editNote();
                     else if (!controller.selected().material().isGraph()) listener.editFormula();
+                    editFormulaUnder(e.getPoint());   // a formula in the text: open it for editing
                 }
                 clearedSelectionOnPress = false;
             }
@@ -812,8 +900,11 @@ public final class PdfPageCanvas extends JPanel {
 
     private BufferedImage bodyRaster(List<PdfDocument.NoteSpan> spans,
                                      List<PdfDocument.Placement> placements, int w, int h) {
-        return isPaintingForPrint() ? PdfWrapTextLayout.render(spans, placements, w, h)
-                : bodyRasters.render(spans, placements, w, h);
+        // the environments still open from earlier pages indent and align this one
+        List<PdfDocument.NoteSpan> before = new java.util.ArrayList<>();
+        for (int page = 0; page < controller.currentPage(); page++) before.addAll(controller.body(page));
+        return isPaintingForPrint() ? PdfWrapTextLayout.render(before, spans, placements, w, h)
+                : bodyRasters.render(before, spans, placements, w, h);
     }
 
     private void paintPage(Graphics g) {

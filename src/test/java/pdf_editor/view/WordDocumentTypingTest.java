@@ -27,7 +27,9 @@ class WordDocumentTypingTest {
             var editors=java.util.Arrays.stream(view.pageView().getComponents())
                     .filter(c -> c instanceof InlineNoteEditor).toList();
             assertEquals(1, editors.size(), "One borderless body editor");
-            assertNull(((InlineNoteEditor)editors.get(0)).getBorder());
+            var border = ((InlineNoteEditor)editors.get(0)).getBorder();
+            assertTrue(border == null || border instanceof javax.swing.border.EmptyBorder,
+                    "Borderless: only the invisible text gap");
             view.typeOnPage();
             assertEquals(1,java.util.Arrays.stream(view.pageView().getComponents())
                     .filter(c -> c instanceof InlineNoteEditor).count());

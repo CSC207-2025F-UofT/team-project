@@ -12,9 +12,9 @@ final class RoundedActionButton extends JButton {
     private boolean over;
     RoundedActionButton(String text, Runnable action, boolean primary) {
         super(text);this.primary = primary;
-        setFont(BoardTheme.font(12.5f));
+        setFont(BoardTheme.font(DocChrome.TOOL_TEXT - 0.5f));
         setFocusable(false);setContentAreaFilled(false);setOpaque(false);setBorderPainted(false);
-        setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
+        setBorder(BorderFactory.createEmptyBorder(9, 16, 9, 16));
         setRolloverEnabled(true);
         addActionListener(e -> action.run());
         addMouseListener(new java.awt.event.MouseAdapter() {
@@ -30,7 +30,7 @@ final class RoundedActionButton extends JButton {
     @Override protected void paintComponent(Graphics g) {
         int w = getWidth(), h = getHeight();
         boolean pressed = getModel().isArmed() && getModel().isPressed();
-        view.glass.AppleLook.paintButton((Graphics2D) g, w, h, h, tone(), over, pressed, isEnabled());
+        view.glass.AppleLook.paintButton((Graphics2D) g, w, h, DocChrome.BUTTON_ARC, tone(), over, pressed, isEnabled());
         setForeground(view.glass.AppleLook.buttonText(tone(), isEnabled()));
         super.paintComponent(g);
     }

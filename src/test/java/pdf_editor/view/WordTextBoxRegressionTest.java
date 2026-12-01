@@ -11,9 +11,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class WordTextBoxRegressionTest {
     private PdfDocument.Placement note(){return new DocumentEditor().addNote(0,"Hello",20,30);}
-    @Test void zoomHalfScalesEditorFontNotPersistedFontSize() {
-        var pane = new InlineNoteEditor(note(),0.5,s-> {}, ()-> {});
-        assertEquals(8,StyleConstants.getFontSize(pane.getStyledDocument().getCharacterElement(0).getAttributes()));
+    @Test void zoomHalfScalesEditorFontNotPersistedFontSize() throws Exception {
+        // The editor keeps the text at its real size (laid out exactly like the page) and draws it at the zoom.
+        var half = new InlineNoteEditor(note(),0.5,s-> {}, ()-> {});
+        var full = new InlineNoteEditor(note(),1.0,s-> {}, ()-> {});
+        assertEquals(16,StyleConstants.getFontSize(half.getStyledDocument().getCharacterElement(0).getAttributes()));
+        half.setSize(100, 40); full.setSize(200, 80);
+        int end = "Hello".length();
+        double halfWidth = half.modelToView2D(end).getX() - half.modelToView2D(0).getX();
+        double fullWidth = full.modelToView2D(end).getX() - full.modelToView2D(0).getX();
+        assertEquals(fullWidth / 2, halfWidth, 0.5, "drawn at half size");
     }
     @Test void savingZoomedTextRestoresLogicalFontSize() {
         final List<PdfDocument.NoteSpan>[] result=new List[]{null};

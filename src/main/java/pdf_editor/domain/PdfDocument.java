@@ -18,16 +18,95 @@ public final class PdfDocument {
         return Placement.note("", BODY_LEFT, BODY_TOP, BODY_WIDTH, BODY_HEIGHT).withSpans(spans);
     }
 
-    public record NoteSpan(String text, boolean bold, boolean italic, boolean underline, int size, String fontFamily) {
+    /**
+     * A run of styled text, or (when {@code math} is set) one inline formula given as LaTeX.
+     * A formula run is a single {@link #FORMULA_CHAR} in the text, so character offsets
+     * (slicing, pagination, caret positions) treat it as one character.
+     */
+    /**
+     * A run of styled text; or one object character: an inline formula ({@code math}), a display formula
+     * ({@code math} with a math {@code structure}), or a structure label such as a section number or
+     * "Theorem 2." ({@code structure} alone); or a table, a picture, or an environment's \begin with its
+     * argument, whose LaTeX source {@code math} holds as well (see {@link #source()}). {@code number} is computed from the document order (see
+     * {@link StructureNumbering}): a structure's number, an item's label, the environment an \end closes,
+     * or the entries of a table of contents. A label's bold/italic/size are the style of the text typed after it.
+     */
+    public record NoteSpan(String text, boolean bold, boolean italic, boolean underline, int size, String fontFamily,
+                           String math, Structure structure, String number) {
+        /** Object replacement character: stands for one inline formula (or label) in the plain text. */
+        public static final String FORMULA_CHAR = "￼";
+
         public NoteSpan(String text, boolean bold, boolean italic, boolean underline, int size) {
             this(text, bold, italic, underline, size, "Times New Roman");
+        }
+        public NoteSpan(String text, boolean bold, boolean italic, boolean underline, int size, String fontFamily) {
+            this(text, bold, italic, underline, size, fontFamily, null);
+        }
+        public NoteSpan(String text, boolean bold, boolean italic, boolean underline, int size, String fontFamily,
+                        String math) {
+            this(text, bold, italic, underline, size, fontFamily, math, null, null);
         }
         public NoteSpan {
             Objects.requireNonNull(text, "text");
             Objects.requireNonNull(fontFamily, "fontFamily");
             if (fontFamily.isBlank() || fontFamily.length() > 100) throw new IllegalArgumentException("Invalid font family");
             if (size < 1) throw new IllegalArgumentException("Font size must be positive");
+            if (math != null && (math.isBlank() || !text.equals(FORMULA_CHAR)))
+                throw new IllegalArgumentException("A formula run is one formula character with non-blank LaTeX");
+            if (structure != null && (!text.equals(FORMULA_CHAR) || structure.carriesSource() != (math != null)))
+                throw new IllegalArgumentException("A structure is one object character; it carries LaTeX source exactly when its kind has one");
+            if (number != null && (structure == null || number.isEmpty()))
+                throw new IllegalArgumentException("Only structure carries a number (or item label, closed environment, contents)");
         }
+        /** An inline formula at the given text size and family. */
+        public static NoteSpan formula(String latex, int size, String fontFamily) {
+            return new NoteSpan(FORMULA_CHAR, false, false, false, size, fontFamily, Objects.requireNonNull(latex).strip());
+        }
+        /** A formula on a line of its own, optionally with an equation number. */
+        public static NoteSpan display(String latex, boolean numbered, int size, String fontFamily) {
+            return display(latex, numbered ? Structure.EQUATION : Structure.DISPLAY, size, fontFamily);
+        }
+        /** A display formula of a given kind: \[ \], equation, align*, gather*. */
+        public static NoteSpan display(String latex, Structure kind, int size, String fontFamily) {
+            if (!kind.isMath()) throw new IllegalArgumentException(kind + " is not display math");
+            return new NoteSpan(FORMULA_CHAR, false, false, false, size, fontFamily, Objects.requireNonNull(latex).strip(),
+                    kind, null);
+        }
+        /**
+         * A structure label; the following text is typed with this bold/italic and size. A minipage or
+         * multicols gets its default argument (see {@link #label(Structure, String, boolean, boolean, int, String)}).
+         */
+        public static NoteSpan label(Structure kind, boolean bold, boolean italic, int size, String fontFamily) {
+            return label(kind, kind.takesArgument() ? kind.defaultArgument() : null, bold, italic, size, fontFamily);
+        }
+        /** A structure label with its \begin's argument (a minipage's width, the number of columns), or null. */
+        public static NoteSpan label(Structure kind, String argument, boolean bold, boolean italic, int size,
+                                     String fontFamily) {
+            if (kind.carriesSource() && !kind.takesArgument())
+                throw new IllegalArgumentException(kind + " is drawn content: made with display() or block()");
+            String source = kind.takesArgument() ? Objects.requireNonNull(argument, "argument").strip() : null;
+            return new NoteSpan(FORMULA_CHAR, bold, italic, false, size, fontFamily, source, kind, null);
+        }
+        /** A table (its LaTeX: column spec and rows) or a picture (its {@link Picture} encoding). */
+        public static NoteSpan block(Structure kind, String source, int size, String fontFamily) {
+            if (!kind.isTable() && !kind.isPicture()) throw new IllegalArgumentException(kind + " is not a table or picture");
+            return new NoteSpan(FORMULA_CHAR, false, false, false, size, fontFamily, Objects.requireNonNull(source).strip(),
+                    kind, null);
+        }
+        /** An inline or display formula (other structure carries other source). */
+        public boolean isFormula() { return math != null && (structure == null || structure.isMath()); }
+        /** Its LaTeX source: a formula, a table, a picture's data or an environment's argument; null for text. */
+        public String source() { return math; }
+        /** One object character (formula or label) rather than text. */
+        public boolean isObject() { return math != null || structure != null; }
+        public NoteSpan withBold(boolean on) { return new NoteSpan(text, on, italic, underline, size, fontFamily, math, structure, number); }
+        public NoteSpan withItalic(boolean on) { return new NoteSpan(text, bold, on, underline, size, fontFamily, math, structure, number); }
+        public NoteSpan withUnderline(boolean on) { return new NoteSpan(text, bold, italic, on, size, fontFamily, math, structure, number); }
+        public NoteSpan withSize(int newSize) { return new NoteSpan(text, bold, italic, underline, newSize, fontFamily, math, structure, number); }
+        public NoteSpan withFontFamily(String family) { return new NoteSpan(text, bold, italic, underline, size, family, math, structure, number); }
+        public NoteSpan withNumber(String newNumber) { return new NoteSpan(text, bold, italic, underline, size, fontFamily, math, structure, newNumber); }
+        /** Same style, other text; only for text runs. */
+        public NoteSpan withText(String newText) { return new NoteSpan(newText, bold, italic, underline, size, fontFamily, math, structure, number); }
     }
 
     /** PDF media positioning relative to the independent flowing body text. */

@@ -37,17 +37,21 @@ class HistoryPdfDropAndPopupRegressionTest {
                 new PdfExportInteractor((doc, target) -> { }, (doc, dpi) -> List.of()), PdfWrapTextLayout::reflow));
     }
 
-    @Test void droppedHistoryCalculationIsPlacedAndAutomaticallyImportedIntoLibrary() {
-        MaterialStore library = new MaterialStore();
-        DocumentEditor document = new DocumentEditor();
-        PdfPanel pdf = pdf(library, document);
-        assertTrue(pdf.dropHistoryItem(calculation(), new Point(400, 240)));
-        assertEquals(1, library.items().size(), "PDF drops must also appear in the Library");
-        var item = library.items().get(0);
-        assertEquals("2+3", item.formula());
-        assertEquals("5", item.result());
-        assertEquals(1, document.placements(0).size());
-        assertEquals(item.id(), document.placements(0).get(0).material().id());
+    @Test void droppedHistoryCalculationJoinsThePageTextAndIsImportedIntoLibrary() throws Exception {
+        // on the Swing thread, as in the app: the drop opens the live text editor
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+            MaterialStore library = new MaterialStore();
+            DocumentEditor document = new DocumentEditor();
+            PdfPanel pdf = pdf(library, document);
+            assertTrue(pdf.dropHistoryItem(calculation(), new Point(400, 240)));
+            assertEquals(1, library.items().size(), "PDF drops must also appear in the Library");
+            var item = library.items().get(0);
+            assertEquals("2+3", item.formula());
+            assertEquals("5", item.result());
+            pdf.editor().pageView().finishInlineEdit();
+            assertEquals(0, document.placements(0).size(), "the formula is text, not a box");
+            assertTrue(document.body(0).stream().anyMatch(s -> "2+3 = 5".equals(s.math())));
+        });
     }
 
     @Test void droppedHistoryGraphUsesOriginalPngInBothPlaces() throws Exception {

@@ -75,10 +75,35 @@ public final class PdfEditorController {
     public List<PdfDocument.NoteSpan> body(int targetPage) { return editor.body(targetPage); }
     public void updateFlowingBody(int firstPage, List<List<PdfDocument.NoteSpan>> pages) {
         editor.updateFlowingBody(firstPage, pages);
+        refreshEarlierContents(firstPage);
     }
     public void updateFlowingBody(int firstPage, List<List<PdfDocument.NoteSpan>> pages,
               java.util.Map<String, pdf_editor.use_case.DocumentEditor.BodyAnchorMove> anchors) {
         editor.updateFlowingBody(firstPage, pages, anchors);
+        refreshEarlierContents(firstPage);
+    }
+
+    /*
+     * Repaginating from the edited page keeps a table of contents there up to date, but one on an earlier
+     * page only learns of the change here: if its entries (headings, their pages) changed, lay the body out
+     * again from the start, which fills them in.
+     */
+    private void refreshEarlierContents(int firstPage) {
+        List<List<PdfDocument.NoteSpan>> pages = new java.util.ArrayList<>();
+        boolean earlier = false;
+        for (int p = 0; p < editor.pageCount(); p++) {
+            pages.add(editor.body(p));
+            if (p < firstPage) for (PdfDocument.NoteSpan span : editor.body(p))
+                if (span.structure() == pdf_editor.domain.Structure.CONTENTS) earlier = true;
+        }
+        if (!earlier) return;
+        String entries = pdf_editor.domain.StructureNumbering.encode(pdf_editor.domain.StructureNumbering.contents(pages));
+        for (int p = 0; p < firstPage; p++)
+            for (PdfDocument.NoteSpan span : pages.get(p))
+                if (span.structure() == pdf_editor.domain.Structure.CONTENTS && !entries.equals(span.number())) {
+                    reflowBody();
+                    return;
+                }
     }
     public boolean imageLayout(PdfDocument.ImageLayer layer, PdfDocument.AnchorMode mode,
                                java.util.Map<String,Integer> anchorOffsets) {
@@ -104,6 +129,17 @@ public final class PdfEditorController {
     }
 
     /** Reflow after an existing move/resize snapshot; do not create an extra Undo step. */
+    /**
+     * Re-flow the page text across pages, e.g. after formulas changed size because the TeX engine's
+     * version replaced the preview. Not an undo step: the text itself is unchanged.
+     */
+    public boolean reflowBody() {
+        PdfDocument draft = editor.snapshot();
+        var parts = new java.util.ArrayList<java.util.List<PdfDocument.NoteSpan>>();
+        for (int i = 0; i < draft.pageCount(); i++) parts.add(draft.body(i));
+        if (NoteSpans.plainText(NoteSpans.concat(parts)).isEmpty()) return false;
+        return editor.repaginateAfterImageMove(reflow.paginate(NoteSpans.concat(parts), draft));
+    }
     public boolean reflowAfterImageMove() {
         PdfDocument draft = editor.snapshot();
         boolean wrapping = draft.pages().stream().flatMap(java.util.List::stream)

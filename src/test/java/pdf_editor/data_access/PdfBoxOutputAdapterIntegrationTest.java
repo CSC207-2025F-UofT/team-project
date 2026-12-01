@@ -7,6 +7,10 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.pdmodel.PDResources;
+import org.apache.pdfbox.pdmodel.graphics.PDXObject;
+import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
 import pdf_editor.use_case.MaterialStore;
 import pdf_editor.domain.PdfDocument;
 import pdf_editor.use_case.DocumentEditor;
@@ -40,13 +44,60 @@ class PdfBoxOutputAdapterIntegrationTest {
             assertTrue(text.contains("Appendix"));
             assertTrue(text.contains("x^2+1="));
             assertTrue(text.contains("Result: =2"));
-            var images = pdf.getPage(0).getResources().getXObjectNames().iterator();
-            assertTrue(images.hasNext(), "Formula page must actually contain embedded artwork");
-            var embedded = pdf.getPage(0).getResources().getXObject(images.next());
-            assertTrue(embedded instanceof PDImageXObject);
-            assertEquals(1200, ((PDImageXObject) embedded).getWidth(),
-                    "300 PDF points should produce 1200 source pixels at 4x export quality");
+            var artwork = pdf.getPage(0).getResources().getXObjectNames().iterator();
+            assertTrue(artwork.hasNext(), "Formula page must actually contain embedded artwork");
+            assertTrue(pdf.getPage(0).getResources().getXObject(artwork.next()) instanceof PDFormXObject,
+                    "Formula is placed as vector form content");
+            assertEquals(0, imagesIn(pdf.getPage(0).getResources()), "Formula is not a bitmap");
+            assertTrue(drawsPaths(pdf.getPage(0).getResources()), "Formula glyphs are vector outlines");
         }
+    }
+    @Test void bodyTextAndNotesExportAsVectorsNotBitmaps() throws Exception {
+        var editor = new DocumentEditor();
+        editor.addNote(0, "Note content", 20, 280);
+        editor.place(0, new MaterialStore().addFormula("\\frac{a}{b}+\\sqrt{x}"), 40, 40, 200, 80);
+        Path file = temp.resolve("vector.pdf");
+        adapter.export(editor.snapshot(), file);
+        try (PDDocument pdf = PDDocument.load(file.toFile())) {
+            assertEquals(0, imagesIn(pdf.getPage(0).getResources()), "No rasterized text or formulas");
+            assertTrue(drawsPaths(pdf.getPage(0).getResources()));
+        }
+    }
+    @Test void graphPictureStaysAnEmbeddedImage() throws Exception {
+        var graphPixels = new BufferedImage(100, 60, BufferedImage.TYPE_INT_RGB);
+        var editor = new DocumentEditor();
+        editor.place(0, MaterialStore.region("plot", PngImages.encode(graphPixels)), 20, 20, 300, 200);
+        Path file = temp.resolve("picture.pdf");
+        adapter.export(editor.snapshot(), file);
+        try (PDDocument pdf = PDDocument.load(file.toFile())) {
+            assertEquals(1, imagesIn(pdf.getPage(0).getResources()), "A picture is still a picture");
+        }
+    }
+
+    private static int imagesIn(PDResources resources) throws java.io.IOException {
+        if (resources == null) return 0;
+        int count = 0;
+        for (COSName name : resources.getXObjectNames()) {
+            PDXObject x = resources.getXObject(name);
+            if (x instanceof PDImageXObject) count++;
+            else if (x instanceof PDFormXObject form) count += imagesIn(form.getResources());
+        }
+        return count;
+    }
+
+    // A form whose content stream fills or strokes paths: glyph outlines and rules, not pixels.
+    private static boolean drawsPaths(PDResources resources) throws java.io.IOException {
+        if (resources == null) return false;
+        for (COSName name : resources.getXObjectNames()) {
+            if (!(resources.getXObject(name) instanceof PDFormXObject form)) continue;
+            var parser = new org.apache.pdfbox.pdfparser.PDFStreamParser(form);
+            parser.parse();
+            for (Object token : parser.getTokens())
+                if (token instanceof org.apache.pdfbox.contentstream.operator.Operator op
+                        && java.util.Set.of("f", "f*", "B", "B*", "S").contains(op.getName())) return true;
+            if (drawsPaths(form.getResources())) return true;
+        }
+        return false;
     }
     @Test void graphAndNoteExportDoNotCreateLatexAppendix() throws Exception {
         var graphPixels = new BufferedImage(100, 60, BufferedImage.TYPE_INT_RGB);

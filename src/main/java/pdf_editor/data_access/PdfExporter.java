@@ -11,10 +11,7 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
-import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
-import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 
-import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -36,7 +33,7 @@ public final class PdfExporter {
                         if (!p.isNote() && p.imageLayer() == PdfDocument.ImageLayer.BEHIND_TEXT)
                             drawPlacement(pdf, stream, p);
                     if (!document.body(pageIndex).isEmpty())
-                        drawBody(pdf, stream, document.body(pageIndex), pageItems);
+                        drawBody(pdf, stream, bodyBefore(document, pageIndex), document.body(pageIndex), pageItems);
                     for (PdfDocument.Placement p : pageItems)
                         if (p.isNote() || p.imageLayer() != PdfDocument.ImageLayer.BEHIND_TEXT)
                             drawPlacement(pdf, stream, p);
@@ -46,26 +43,30 @@ public final class PdfExporter {
             return pdf;
         } catch (IOException | RuntimeException ex) { pdf.close(); throw ex; }
     }
+    // the text of the pages before: environments still open there indent and align this page
+    private static java.util.List<PdfDocument.NoteSpan> bodyBefore(PdfDocument document, int page) {
+        java.util.List<PdfDocument.NoteSpan> before = new java.util.ArrayList<>();
+        for (int p = 0; p < page; p++) before.addAll(document.body(p));
+        return before;
+    }
     private static void drawBody(PDDocument pdf, PDPageContentStream stream,
-            java.util.List<PdfDocument.NoteSpan> body,
+            java.util.List<PdfDocument.NoteSpan> before, java.util.List<PdfDocument.NoteSpan> body,
             java.util.List<PdfDocument.Placement> placements) throws IOException {
+        // Lay out in the same 4x box the screen raster uses, but write vectors, not pixels.
         int w = Math.round(PdfDocument.BODY_WIDTH * 4);
         int h = Math.round(PdfDocument.BODY_HEIGHT * 4);
-        BufferedImage image = PdfWrapTextLayout.render(body, placements, w, h);
-        PDImageXObject xobj = LosslessFactory.createFromImage(pdf, image);
-        stream.drawImage(xobj, PdfDocument.BODY_LEFT,
-                PdfDocument.PAGE_HEIGHT - PdfDocument.BODY_TOP - PdfDocument.BODY_HEIGHT,
-                PdfDocument.BODY_WIDTH, PdfDocument.BODY_HEIGHT);
+        VectorArtwork.draw(pdf, stream, PdfDocument.BODY_LEFT, PdfDocument.BODY_TOP,
+                PdfDocument.BODY_WIDTH, PdfDocument.BODY_HEIGHT, w, h,
+                (g, width, height) -> PdfWrapTextLayout.paint(g, before, body, placements, width, height));
     }
     private static void drawPlacement(PDDocument pdf, PDPageContentStream stream,
                                       PdfDocument.Placement p) throws IOException {
         if (p.width() < 1 || p.height() < 1) return;
         int w = Math.min(3200, Math.max(8, Math.round(p.width() * 4)));
         int h = Math.min(3200, Math.max(8, Math.round(p.height() * 4)));
-        BufferedImage image = p.isNote() ? NoteRenderer.render(p, w, h)
-                : MaterialRenderer.render(p.material(), w, h);
-        PDImageXObject xobj = LosslessFactory.createFromImage(pdf, image);
-        stream.drawImage(xobj, p.x(), PdfDocument.PAGE_HEIGHT - p.y() - p.height(), p.width(), p.height());
+        VectorArtwork.draw(pdf, stream, p.x(), p.y(), p.width(), p.height(), w, h,
+                p.isNote() ? (g, width, height) -> NoteRenderer.paint(g, p, width, height)
+                        : (g, width, height) -> MaterialRenderer.paint(g, p.material(), width, height));
     }
 
     private void addAppendix(PDDocument pdf, PdfDocument document) throws IOException {

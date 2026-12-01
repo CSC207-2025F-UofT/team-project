@@ -3,16 +3,15 @@ package view.board.doc;
 import javax.swing.*;
 import java.awt.*;
 
-/** Floating Apple-like controls: rounded capsules rather than full-width white strips. */
+/** Floating panels around the title and the toolbar: white rounded rectangles, not full-width strips. */
 class Capsule extends JPanel {
     Capsule(java.awt.LayoutManager layout) {
         super(layout);
         setOpaque(false);
         setBorder(BorderFactory.createEmptyBorder(5, 8, 5, 8));
     }
-    // a pill while it's one row high, a 14px card once it grows taller
     int arc() {
-        return getHeight() - 3 <= 48 ? getHeight() - 3 : 16;
+        return DocChrome.PANEL_ARC;
     }
     @Override protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();

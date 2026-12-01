@@ -1,0 +1,113 @@
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=mlformula 2026.11.30)  30 NOV 2026 21:00
+entering extended mode
+ restricted \write18 enabled.
+ %&-line parsing enabled.
+**batch20.tex
+(./batch20.tex
+LaTeX2e <2026-11-01>
+L3 programming layer <2026-11-16>
+
+(c:/Source/Repos/team-project/tex-engine/texmf/tex/latex/l3kernel/l3backend-pdf
+tex.def
+File: l3backend-pdftex.def 2026-11-16 L3 backend support: PDF output (pdfTeX)
+\l__color_backend_stack_int=\count297
+) (./batch20.aux)
+\openout1 = `batch20.aux'.
+
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 1.
+LaTeX Font Info:    ... okay on input line 1.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 1.
+LaTeX Font Info:    ... okay on input line 1.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 1.
+LaTeX Font Info:    ... okay on input line 1.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 1.
+LaTeX Font Info:    ... okay on input line 1.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 1.
+LaTeX Font Info:    ... okay on input line 1.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 1.
+LaTeX Font Info:    ... okay on input line 1.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 1.
+LaTeX Font Info:    ... okay on input line 1.
+Preview: Fontsize 10pt
+Preview: PDFoutput 1
+LaTeX Font Info:    Trying to load font information for U+msa on input line 2.
+(c:/Source/Repos/team-project/tex-engine/texmf/tex/latex/amsfonts/umsa.fd
+File: umsa.fd 2013/01/14 v3.01 AMS symbols A
+)
+LaTeX Font Info:    Trying to load font information for U+msb on input line 2.
+(c:/Source/Repos/team-project/tex-engine/texmf/tex/latex/amsfonts/umsb.fd
+File: umsb.fd 2013/01/14 v3.01 AMS symbols B
+)
+MLFORMULA 10.2014pt 8.14003pt 0.0pt
+Preview: Tightpage 0 0 0 0
+[1{pdftex.map}]
+MLFORMULA 16.39322pt 8.79842pt 3.44841pt
+[2]
+MLFORMULA 55.32693pt 10.09451pt 3.5556pt
+[3]
+MLFORMULA 49.44444pt 9.07217pt 1.32779pt
+[4]
+MLFORMULA 63.60027pt 10.17732pt 3.44841pt
+[5]
+MLFORMULA 48.46841pt 8.26085pt 0.83333pt
+[6]
+MLFORMULA 12.66556pt 6.88889pt 0.0pt
+[7]
+MLFORMULA 34.72232pt 14.5001pt 9.50012pt
+[8]
+MLFORMULA 69.03102pt 8.64566pt 3.44841pt
+[9]
+MLFORMULA 32.62494pt 8.14003pt 2.4821pt
+[10]
+MLFORMULA 18.3509pt 6.94444pt 1.94444pt
+[11]
+MLFORMULA 14.11005pt 8.50005pt 3.50006pt
+[12]
+MLFORMULA 46.3194pt 7.51782pt 2.5pt
+[13]
+MLFORMULA 22.79155pt 6.86111pt 0.0pt
+[14]
+MLFORMULA 36.68071pt 9.78334pt 3.5556pt
+[15]
+MLFORMULA 40.57155pt 6.94444pt 1.35971pt
+[16]
+MLFORMULA 48.09702pt 7.5pt 2.5pt
+[17]
+MLFORMULA 4.97223pt 9.58334pt 0.0pt
+[18]
+MLFORMULA 15.58682pt 8.8332pt 0.0pt
+[19]
+MLFORMULA 6.89725pt 6.83331pt 0.0pt
+[20] (./batch20.aux)
+ ***********
+LaTeX2e <2026-11-01>
+L3 programming layer <2026-11-16>
+ ***********
+ ) 
+Here is how much of TeX's memory you used:
+ 258 strings out of 467376
+ 6479 string characters out of 5432635
+ 440176 words of memory out of 5000000
+ 31082 multiletter control sequences out of 15000+600000
+ 631115 words of font info for 51 fonts, out of 8000000 for 9000
+ 14 hyphenation exceptions out of 8191
+ 29i,8n,34p,148b,105s stack positions out of 10000i,1000n,20000p,200000b,200000s
+<c:/Source/Repos/team-project/tex-engine/texmf/fonts/type1/public/amsfonts/cm
+/cmbx10.pfb><c:/Source/Repos/team-project/tex-engine/texmf/fonts/type1/public/a
+msfonts/cm/cmex10.pfb><c:/Source/Repos/team-project/tex-engine/texmf/fonts/type
+1/public/amsfonts/cm/cmmi10.pfb><c:/Source/Repos/team-project/tex-engine/texmf/
+fonts/type1/public/amsfonts/cm/cmmi7.pfb><c:/Source/Repos/team-project/tex-engi
+ne/texmf/fonts/type1/public/amsfonts/cm/cmr10.pfb><c:/Source/Repos/team-project
+/tex-engine/texmf/fonts/type1/public/amsfonts/cm/cmr5.pfb><c:/Source/Repos/team
+-project/tex-engine/texmf/fonts/type1/public/amsfonts/cm/cmr7.pfb><c:/Source/Re
+pos/team-project/tex-engine/texmf/fonts/type1/public/amsfonts/cm/cmsy10.pfb><c:
+/Source/Repos/team-project/tex-engine/texmf/fonts/type1/public/amsfonts/cm/cmsy
+7.pfb><c:/Source/Repos/team-project/tex-engine/texmf/fonts/type1/public/amsfont
+s/symbols/msbm10.pfb>
+Output written on batch20.pdf (20 pages, 95873 bytes).
+PDF statistics:
+ 119 PDF objects out of 1000 (max. 8388607)
+ 76 compressed objects within 1 object stream
+ 0 named destinations out of 1000 (max. 500000)
+ 1 words of extra memory for PDF output out of 10000 (max. 10000000)
+
