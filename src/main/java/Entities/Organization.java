@@ -23,6 +23,34 @@ public class Organization {
         return new Organization(name, logoURL);
     }
 
+    public boolean assignDepartment(User member, Department department) {
+        String username = member.getUsername();
+        if (members.get(username) != member) {
+            return false;
+        }
+        String departmentName = department.getName();
+        if (departments.get(departmentName) != department) {
+            return false;
+        }
+        department.addMember(member);
+        member.addDepartment(department);
+        return true;
+    }
+
+    public boolean unassignDepartment(User member, Department department) {
+        String username = member.getUsername();
+        if (members.get(username) != member) {
+            return false;
+        }
+        String departmentName = department.getName();
+        if (departments.get(departmentName) != department) {
+            return false;
+        }
+        department.removeMember(member);
+        member.removeDepartment(department);
+        return true;
+    }
+
     public String getName() {
         return name;
     }

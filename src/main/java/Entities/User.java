@@ -52,6 +52,24 @@ public class User {
         this.departments = departments;
     }
 
+    public boolean addDepartment(Department department) {
+        String departmentName = department.getName();
+        if(departments.containsKey(departmentName)) {
+            return false;
+        }
+        departments.put(departmentName, department);
+        return true;
+    }
+
+    public boolean removeDepartment(Department department) {
+        String departmentName = department.getName();
+        if(!departments.containsKey(departmentName)) {
+            return false;
+        }
+        departments.remove(departmentName);
+        return true;
+    }
+
     public static User UserFactory(String username, String password, UserProfile profile) throws IllegalArgumentException {
         if (username == null) {
             throw new IllegalArgumentException("Username is required.");
