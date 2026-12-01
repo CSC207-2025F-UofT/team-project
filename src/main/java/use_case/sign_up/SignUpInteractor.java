@@ -25,7 +25,7 @@ public class SignUpInteractor implements SignUpInputBoundary {
 
     @Override
     public void execute(SignUpInputData inputData) {
-        String username = inputData.getUsername();
+        String username = inputData.getUsername() == null ? "": inputData.getUsername().trim();
         String password = inputData.getPassword();
         Country country = inputData.getCountryCode();
 
