@@ -36,6 +36,9 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URLConnection;
 import java.net.URI;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
@@ -59,6 +62,7 @@ import java.util.function.Consumer;
  */
 public class SearchView extends JPanel implements PropertyChangeListener {
     private static final int THUMBNAIL_SIZE = 64;
+    private static final int IMAGE_TIMEOUT_MS = 5000;
 
     private final SearchViewModel viewModel;
     private SearchController searchController;
@@ -235,6 +239,22 @@ public class SearchView extends JPanel implements PropertyChangeListener {
     }
 
     /**
+     * Downloads one image with connect and read timeouts, so a stalled server
+     * cannot hold a background thread forever.
+     *
+     * @return the image, or null if the data is not a readable image
+     * @throws IOException if the connection fails or times out
+     */
+    private static BufferedImage downloadImage(String imageUrl) throws IOException {
+        URLConnection connection = URI.create(imageUrl + "/preview").toURL().openConnection();
+        connection.setConnectTimeout(IMAGE_TIMEOUT_MS);
+        connection.setReadTimeout(IMAGE_TIMEOUT_MS);
+        try (InputStream stream = connection.getInputStream()) {
+            return ImageIO.read(stream);
+        }
+    }
+
+    /**
      * Returns the cached thumbnail, or the placeholder while it loads in the
      * background. Called only on the Swing thread, so the maps need no locking.
      */
@@ -250,7 +270,7 @@ public class SearchView extends JPanel implements PropertyChangeListener {
             new SwingWorker<ImageIcon, Void>() {
                 @Override
                 protected ImageIcon doInBackground() throws Exception {
-                    BufferedImage image = ImageIO.read(URI.create(imageUrl + "/preview").toURL());
+                    BufferedImage image = downloadImage(imageUrl);
                     if (image == null) {
                         return placeholderIcon;
                     }
