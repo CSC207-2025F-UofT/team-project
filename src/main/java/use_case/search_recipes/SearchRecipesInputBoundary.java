@@ -7,8 +7,8 @@ package use_case.search_recipes;
 public interface SearchRecipesInputBoundary {
 
     /**
-     * Searches for recipes and presents the matches, or an error if the
-     * search text is blank, nothing matches, or the recipe service fails.
+     * Searches for recipes and presents the matches (an empty list if there are
+     * none), or an error if the search text is blank or the recipe service fails
      *
      * @param inputData the search text and the kind of search
      */

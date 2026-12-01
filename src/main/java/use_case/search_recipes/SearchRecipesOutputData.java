@@ -4,8 +4,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The recipes that matched a search, for the presenter to show. Never empty:
- * a search with no matches is reported through the fail view instead.
+ * The recipes that matched a search, for the presenter to show.
+ * Can be empty in the event no results are received.
  * Immutable.
  */
 public class SearchRecipesOutputData {

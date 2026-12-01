@@ -7,17 +7,18 @@ package use_case.search_recipes;
 public interface SearchRecipesOutputBoundary {
 
     /**
-     * Shows the recipes that matched the search.
+     * Shows the recipes that matched the search. The list is empty when nothing
+     * matched, and the results already on screen must then be cleared.
      *
-     * @param outputData the matching recipes; never empty
+     * @param outputData the matching recipes; may be empty
      */
     void prepareSuccessView(SearchRecipesOutputData outputData);
 
     /**
-     * Shows why no results were produced. Results already on screen should
-     * stay.
+     * Shows why the search could not be done (blank search text or a service
+     * failure). Results already on screen should stay.
      *
-     * @param errorMessage a message for the user, such as that nothing matched
+     * @param errorMessage a message for the user
      */
     void prepareFailView(String errorMessage);
 }

@@ -122,23 +122,25 @@ class SearchRecipesInteractorTest {
     // ---------- no results ----------
 
     @Test
-    void noNameResultsFails() {
+    void noNameResultsPresentsEmptyList() {
         gateway.nameResults = List.of();
 
         interactor.execute(new SearchRecipesInputData("zzzz", SearchType.NAME));
 
-        assertEquals("No recipes found.", presenter.failMessage);
-        assertNull(presenter.successData);
+        assertNotNull(presenter.successData);
+        assertTrue(presenter.successData.getResults().isEmpty());
+        assertNull(presenter.failMessage);
     }
 
     @Test
-    void noIngredientResultsFails() {
+    void noIngredientResultsPresentsEmptyList() {
         gateway.ingredientResults = List.of();
 
         interactor.execute(new SearchRecipesInputData("zzzz", SearchType.INGREDIENT));
 
-        assertEquals("No recipes found.", presenter.failMessage);
-        assertNull(presenter.successData);
+        assertNotNull(presenter.successData);
+        assertTrue(presenter.successData.getResults().isEmpty());
+        assertNull(presenter.failMessage);
     }
 
     @Test
@@ -147,8 +149,9 @@ class SearchRecipesInteractorTest {
 
         interactor.execute(new SearchRecipesInputData("zzzz", SearchType.NAME));
 
-        assertEquals("No recipes found.", presenter.failMessage);
-        assertNull(presenter.successData);
+        assertNotNull(presenter.successData);
+        assertTrue(presenter.successData.getResults().isEmpty());
+        assertNull(presenter.failMessage);
     }
 
     // ---------- service errors ----------
