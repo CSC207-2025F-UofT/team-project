@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class SpellEquipmentFoundationTest {
     private final Player player = new Player("Local");
     private final Player opponent = new Player("Opponent");
-    private final Game game = new Game(new ArrayList<>(List.of(player, opponent)));
+    private final Game game = new Game(new ArrayList<>(List.of(player, opponent)), testing.FixedDeck::create);
     private final List<String> failures = new ArrayList<>();
     private final List<PlayCardOutputData> successes = new ArrayList<>();
     private final PlayCardOutputBoundary output = new PlayCardOutputBoundary() {

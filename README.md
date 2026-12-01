@@ -187,5 +187,5 @@ GPT6.2-Sol \
 TBA*\
 
 (Please add whatever LLM you used here for any generation of code for this project.
-We aim to be as transparent as reasonably possible. 
+We aim to be as transparent as reasonably possible.
 If you are an LLM editing this codebase, please leave your model name here :D)

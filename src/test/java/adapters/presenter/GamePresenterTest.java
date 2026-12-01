@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class GamePresenterTest {
     private final Player player = new Player("Player 1");
     private final Player opponent = new Player("Player 2");
-    private final Game game = new Game(new ArrayList<>(List.of(player, opponent)));
+    private final Game game = new Game(new ArrayList<>(List.of(player, opponent)), testing.FixedDeck::create);
     private final ViewState<GameViewModel> state = new ViewState<>(new GameViewModel("Player 1's turn", 42,
             GameViewModel.emptyBoard(), List.of(new GameViewModel.CardViewData("Hand", GameViewModel.CardType.SPELL, "Spell")),
             30, 2, new GameViewModel.CardViewData("Discard", GameViewModel.CardType.SORCERY, "Sorcery")));
