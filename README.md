@@ -4,12 +4,15 @@
 - Try to get a working prototype
 
 # Project Name
+
 UofT Job Path Planner
 
 ## Team Information
+
 Team Name: 62
 
 ### Team Members
+
 - Zhirun Yang
 - Jaylen Sze
 - Aidan Zhang
@@ -19,16 +22,19 @@ Team Name: 62
 ---
 
 ## Project Description
+
 Analyzing what kinds of jobs students can do based on the courses they are taking.
 
 ### Domain
+
 Data Analysis
 
 
 ---
 
 ## User Stories
-As a student, I want to upload my courses so that I can see what skills I obtained from them.(Julien Yuheng)
+
+As a student, I want to upload my courses so that I can see what skills I obtained from them. (Julien Yuheng)
 
 As a student, I want to see what skills I have so that I can see what jobs I can apply to. (Marco)
 
@@ -36,15 +42,17 @@ As a student, I want to see a list of jobs I can do with my skills, so that I ca
 
 As a student, I want to divide the list of jobs into different groups, so I can keep track of jobs I like. (Aidan)
 
-As a student, I want to filter the jobs list so that I can track my application status.(Jeffrey)
+As a student, I want to filter the jobs list so that I can track my application status. (Jeffrey)
 
-As a student, I want to know what courses I need to take to get a specific job, so that I can pick courses to prepare for future jobs.
+As a student, I want to know what courses I need to take to get a specific job, so that I can pick courses to prepare
+for future jobs.
 
 ---
 
 ## Use Cases
 
 ### Use Case 1
+
 NAME: Upload Courses
 
 PRIMARY ACTOR: Student
@@ -53,7 +61,8 @@ PRECONDITIONS: The student has opened the application.
 
 TRIGGER: The student clicks the “Upload Courses” button.
 
-SUCCESS OUTCOME: Their courses are saved and the skills obtained from the courses are identified and added to their profile.
+SUCCESS OUTCOME: Their courses are saved and the skills obtained from the courses are identified and added to their
+profile.
 
 MAIN SUCCESS SCENARIO:
 
@@ -66,8 +75,8 @@ MAIN SUCCESS SCENARIO:
 - The system checks if the course entries are valid. ← API call
 - The system saves the courses to the
 
-
 ### Use Case 2a
+
 NAME: Skill Analysis
 
 PRIMARY ACTOR: User uploads courses.
@@ -91,11 +100,13 @@ MAIN SUCCESS SCENARIO:
 - The system saves the list of skills under a course and independently, and caches them for faster searching.
 
 ### Use Case 3a
+
 NAME: See a list of jobs that match
 
 PRIMARY ACTOR: User looking for jobs
 
 PRECONDITIONS:
+
 - They uploaded their courses
 - The courses were turned into skills by the system.
 
@@ -121,49 +132,58 @@ The system informs the student that no current jobs match their skill set.
 The system shows an empty list
 
 ### Use Case 3b
+
 NAME: See a job description
 
 PRIMARY ACTOR: User looking for jobs
 
 PRECONDITIONS:
+
 - They uploaded their courses
 - The courses were turned into skills by the system.
 - The student is on the job list page
 
 TRIGGER: User selects a specific job title
 
-SUCCESS OUTCOME: User is presented with the job description, including what skills are needed and what skills the student has.
+SUCCESS OUTCOME: User is presented with the job description, including what skills are needed and what skills the
+student has.
 
 MAIN SUCCESS SCENARIO:
+
 - User selects a specific job posting
 - The system finds the job description
 - The system presents the student with the description
 
 ### Use Case 3c
+
 NAME: See a skill list
 
 PRIMARY ACTOR: User trying to see skills
 
 PRECONDITIONS:
+
 - They uploaded their courses
 - The courses were turned into skills by the system.
 - The student is on the job list page
 
 TRIGGER: User selects a specific job title
 
-SUCCESS OUTCOME: User is presented with the job description, including what skills are needed and what skills the student has.
+SUCCESS OUTCOME: User is presented with the job description, including what skills are needed and what skills the
+student has.
 
 MAIN SUCCESS SCENARIO:
+
 - User selects a specific job posting
 - The system finds the job description
 - The system presents the student with the description
 
 ### Use Case 4a
+
 NAME: Create Job Group
 
 PRIMARY ACTOR: User
 
-PRECONDITIONS: User has uploaded their course(s) and has a list of jobs they are qualified for.
+PRECONDITIONS: User has uploaded their course (s) and has a list of jobs they are qualified for.
 
 TRIGGER: User selects “create new job group” option
 
@@ -193,7 +213,8 @@ NAME: View job group
 
 PRIMARY ACTOR:  User
 
-PRECONDITIONS: User has uploaded their course(s) and has a list of jobs they are qualified for, and there exists a job group
+PRECONDITIONS: User has uploaded their course (s) and has a list of jobs they are qualified for, and there exists a job
+group
 
 TRIGGER: User selects option to view all their groups
 
@@ -212,11 +233,13 @@ MAIN SUCCESS SCENARIO:
 - System displays them for student
 
 ### Use Case 4c
+
 NAME: Add Job to Group
 
 PRIMARY ACTOR:  User
 
-PRECONDITIONS: User has uploaded their course(s) and has a list of jobs they are qualified for, and there exists a job group
+PRECONDITIONS: User has uploaded their course (s) and has a list of jobs they are qualified for, and there exists a job
+group
 
 TRIGGER: User selects a job and chooses the “add job to group” option
 
@@ -265,11 +288,12 @@ MAIN SUCCESS SCENARIO:
 - System updates display to not show removed group
 
 ### Use Case 5
+
 NAME: User Filter Tracked Jobs.
 
 PRIMARY ACTOR: Student
 
-PRECONDITIONS:  The list of Jobs  is not Empty
+PRECONDITIONS:  The list of Jobs is not Empty
 
 TRIGGER:  User filter jobs after selecting several filter options
 
@@ -279,14 +303,13 @@ MAIN SUCCESS SCENARIO:
 
 - User goes into the filter jobs page
 
-- User select  provided option in the filter page
+- User select provided option in the filter page
 
 - User click the Filter button
 
 - User get a list of jobs that pass the filter
 
 - User get a summary of the application status for all jobs that are returned
-
 
 ### Use Case 6
 
@@ -309,7 +332,8 @@ MAIN SUCCESS SCENARIO:
 - The system identifies the knowledge and skills covered by those courses and matches them to career requirements.
 
 - The system displays relevant careers and explains how they relate to the selected courses.
-- The student selects a career to view its responsibilities, related courses, relevant skills, and skills they may need to develop.
+- The student selects a career to view its responsibilities, related courses, relevant skills, and skills they may need
+  to develop.
 
 (Add additional use cases as needed.)
 
@@ -317,19 +341,20 @@ MAIN SUCCESS SCENARIO:
 
 ## Minimal Viable Product (MVP)
 
-| Team Member | MVP Use Case |
-|-------------|--------------|
-| Julien | Use Case 1 |
-| Marco | Use Case 2 |
-| Jaylen | Use Case 3(a-c) |
-| Aiden | Use Case 4(a-c) |
-| Jeffrey | Use Case 5+6 |
+| Team Member | MVP Use Case    |
+|-------------|-----------------|
+| Julien      | Use Case 1      |
+| Marco       | Use Case 2      |
+| Jaylen      | Use Case 3(a-c) |
+| Aiden       | Use Case 4(a-c) |
+| Jeffrey     | Use Case 5+6    |
 
 ---
 
 ## Entities
 
 ### Entity 1
+
 Student
 String: name
 String: password
@@ -337,8 +362,8 @@ List[String]: Skills
 List[String]: Course Codes
 List[Job]: list of Recommended Jobs
 
-
 ### Entity 2
+
 Job
 int: id
 String: title
@@ -349,7 +374,6 @@ String: description
 String: locations
 String: salary
 String: url
-
 
 (Add additional entities as needed.)
 
@@ -362,8 +386,7 @@ String: url
 **Documentation:** [https://www.care-erjet.com/partners/api/]
 
 **How it is used in the program:**
-Return jobs that satisfy the user's skills and  description.
-
+Return jobs that satisfy the user's skills and description.
 
 **Gemini API:**
 
@@ -379,15 +402,12 @@ https://apis.io/providers/university-of-toronto/
 https://api.easi.utoronto.ca/ttb/reference-data
 https://api.easi.utoronto.ca/ttb/getCoursesByCodeAndSectionCode
 
-
 **How it is used in the program:**
 To validate course title, and check description of courses.
-
 
 ## Design Diagrams
 
 ### UML Class Diagram
-
 
 ### Sequence Diagrams
 

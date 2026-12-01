@@ -1,17 +1,15 @@
 package use_case.course_analysis;
 
-/**
- * The input data for the Course Analysis Use Case.
- */
+/** The input data for the Course Analysis Use Case. */
 public class AnalysisInputData {
 
-    private final String username;
+  private final String username;
 
-    public AnalysisInputData(String username) {
-        this.username = username;
-    }
+  public AnalysisInputData(String username) {
+    this.username = username;
+  }
 
-    String getUsername() {
-        return username;
-    }
+  String getUsername() {
+    return username;
+  }
 }

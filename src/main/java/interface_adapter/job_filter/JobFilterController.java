@@ -7,19 +7,39 @@ import use_case.job_filter.JobFilterInputData;
 
 public class JobFilterController {
 
-    private final JobFilterInputBoundary jobFilterUseCaseInteractor;
+  private final JobFilterInputBoundary jobFilterUseCaseInteractor;
 
-    public JobFilterController(JobFilterInputBoundary jobFilterUseCaseInteractor) {
-        this.jobFilterUseCaseInteractor = jobFilterUseCaseInteractor;
-    }
+  public JobFilterController(JobFilterInputBoundary jobFilterUseCaseInteractor) {
+    this.jobFilterUseCaseInteractor = jobFilterUseCaseInteractor;
+  }
 
-    public void execute(List<String> skillsNeeded, String company,
-                        String startYear, String startMonth, String startDay,
-                        String endYear, String endMonth, String endDay,
-                        String location, String maxSalary, String minSalary, Student student) {
-        JobFilterInputData input = new JobFilterInputData(skillsNeeded, company,
-                startYear, startMonth, startDay, endYear, endMonth, endDay,
-                location, maxSalary, minSalary, student);
-        jobFilterUseCaseInteractor.execute(input);
-    }
+  public void execute(
+      List<String> skillsNeeded,
+      String company,
+      String startYear,
+      String startMonth,
+      String startDay,
+      String endYear,
+      String endMonth,
+      String endDay,
+      String location,
+      String maxSalary,
+      String minSalary,
+      Student student) {
+    JobFilterInputData input =
+        new JobFilterInputData(
+            skillsNeeded,
+            company,
+            startYear,
+            startMonth,
+            startDay,
+            endYear,
+            endMonth,
+            endDay,
+            location,
+            maxSalary,
+            minSalary,
+            student);
+    jobFilterUseCaseInteractor.execute(input);
+  }
 }
