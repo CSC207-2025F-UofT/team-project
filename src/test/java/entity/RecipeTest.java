@@ -1,7 +1,6 @@
 package entity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.ArrayList;
@@ -257,7 +256,23 @@ class RecipeTest {
 
     recipe.restore(after);
     assertEquals(List.of(new Ingredient("Tofu", "400 g")), recipe.getIngredients());
-    assertNotSame(before, after);
+  }
+
+  @Test
+  void restoreWorksOnAFreshlyLoadedCopyOfTheSameRecipe() {
+    // The SQLite DAO returns a new Recipe object on every load, so Undo restores
+    // onto a different object than the one that made the snapshot.
+    Recipe loadedBeforeEdit = new Recipe("52772", "Teriyaki Chicken", "Chicken",
+            List.of(new Ingredient("Chicken", "500 g")), "", "", 2, "Original notes");
+    Recipe.Memento before = loadedBeforeEdit.createMemento();
+    Recipe loadedAfterEdit = new Recipe("52772", "Teriyaki Chicken", "Chicken",
+            List.of(new Ingredient("Tofu", "400 g")), "", "", 5, "Edited notes");
+
+    loadedAfterEdit.restore(before);
+
+    assertEquals(2, loadedAfterEdit.getServings());
+    assertEquals("Original notes", loadedAfterEdit.getUserNotes());
+    assertEquals(List.of(new Ingredient("Chicken", "500 g")), loadedAfterEdit.getIngredients());
   }
 
   @Test

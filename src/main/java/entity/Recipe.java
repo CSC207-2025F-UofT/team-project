@@ -196,5 +196,4 @@ public class Recipe {
             this.ingredients = List.copyOf(ingredients);
         }
     }
-
 }
