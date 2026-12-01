@@ -32,7 +32,7 @@ public class RefreshReportsViewModel {
         changes.firePropertyChange(REFRESH_PROPERTY, null, this.statuses);
     }
 
-    public void addPropertyChangeListner(PropertyChangeListener listener) {
+    public void addPropertyChangeListener(PropertyChangeListener listener) {
         changes.addPropertyChangeListener(listener);
     }
 

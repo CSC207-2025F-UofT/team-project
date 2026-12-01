@@ -3,12 +3,26 @@ package org.example.citywatch.app;
 import java.awt.BorderLayout;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
+import org.example.citywatch.data_access.incidents.FileIncidentCache;
+import org.example.citywatch.data_access.road.TorontoRoadRestrictionsFeed;
+import org.example.citywatch.data_access.ttc.TtcAlertsFeed;
+import org.example.citywatch.interface_adapter.refresh_reports.RefreshReportsController;
+import org.example.citywatch.interface_adapter.refresh_reports.RefreshReportsPresenter;
+import org.example.citywatch.interface_adapter.refresh_reports.RefreshReportsViewModel;
+import org.example.citywatch.use_case.gateway.IncidentCache;
+import org.example.citywatch.use_case.gateway.IncidentFeed;
+import org.example.citywatch.use_case.refresh_reports.RefreshReportsInteractor;
+import org.example.citywatch.use_case.refresh_reports.ReportChangeDetector;
 import org.example.citywatch.data_access.profile.FileProfileRepository;
 import org.example.citywatch.interface_adapter.saved_locations.SavedLocationsController;
 import org.example.citywatch.interface_adapter.saved_locations.SavedLocationsPresenter;
@@ -26,16 +40,23 @@ import org.example.citywatch.view.incident_preferences.IncidentPreferencesView;
 public final class AppBuilder {
     // Share this repository with every feature that reads or changes the profile.
     private final ProfileRepository profileRepository;
+    // Share this cache with every feature that reads reports (dashboard, TTC view, bookmarks).
+    private final IncidentCache incidentCache;
+    // One refresh shared by every view with a refresh button; pass both to those views.
+    private final RefreshReportsViewModel refreshViewModel = new RefreshReportsViewModel();
+    private final RefreshReportsController refreshController;
 
     public AppBuilder() {
-        this(new FileProfileRepository(Path.of(
-                System.getProperty("user.home"),
-                ".citywatch",
-                "profile.properties")));
+        this(new FileProfileRepository(dataFile("profile.properties")),
+                new FileIncidentCache(dataFile("incidents.properties")),
+                List.of(new TorontoRoadRestrictionsFeed(), new TtcAlertsFeed()));
     }
 
-    public AppBuilder(ProfileRepository profileRepository) {
+    public AppBuilder(ProfileRepository profileRepository, IncidentCache incidentCache,
+                      List<IncidentFeed> feeds) {
         this.profileRepository = Objects.requireNonNull(profileRepository);
+        this.incidentCache = Objects.requireNonNull(incidentCache);
+        this.refreshController = createRefreshController(feeds);
     }
 
     public JFrame build() {
@@ -88,5 +109,33 @@ public final class AppBuilder {
         JPanel panel = new JPanel(new BorderLayout());
         panel.add(new JLabel(message, SwingConstants.CENTER), BorderLayout.CENTER);
         return panel;
+    }
+
+    /**
+     * Builds the shared refresh slice: fetches run on one thread per source,
+     * and the refresh itself runs on a background thread so the window never freezes.
+     */
+    private RefreshReportsController createRefreshController(List<IncidentFeed> feeds) {
+        RefreshReportsPresenter presenter =
+                new RefreshReportsPresenter(refreshViewModel, ZoneId.systemDefault());
+        RefreshReportsInteractor interactor = new RefreshReportsInteractor(
+                feeds, incidentCache, new ReportChangeDetector(), presenter,
+                daemonPool("citywatch-fetch", Math.max(1, feeds.size())));
+        return new RefreshReportsController(interactor, daemonPool("citywatch-refresh", 1));
+    }
+
+    /**
+     * A fixed thread pool whose threads do not keep the app running after the window closes.
+     */
+    private static ExecutorService daemonPool(String name, int threads) {
+        return Executors.newFixedThreadPool(threads, task -> {
+            Thread thread = new Thread(task, name);
+            thread.setDaemon(true);
+            return thread;
+        });
+    }
+
+    private static Path dataFile(String name) {
+        return Path.of(System.getProperty("user.home"), ".citywatch", name);
     }
 }
