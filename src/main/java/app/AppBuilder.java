@@ -166,7 +166,7 @@ public class AppBuilder {
 
         application.add(cardPanel);
 
-        viewManagerModel.setState(GameSummaryViewModel.VIEW_NAME);
+        viewManagerModel.setState(MainMenuViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
 
         return application;
