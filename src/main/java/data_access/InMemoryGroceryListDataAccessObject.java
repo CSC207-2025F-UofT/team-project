@@ -5,6 +5,7 @@ import entity.MealPlan;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import use_case.check_off_grocery_item.CheckOffGroceryItemDataAccessInterface;
 import use_case.generate_grocery_list.GenerateGroceryListDataAccessInterface;
 import use_case.load_grocery_list.LoadGroceryListDataAccessInterface;
 
@@ -16,7 +17,8 @@ import use_case.load_grocery_list.LoadGroceryListDataAccessInterface;
  * source again, so meals added after this object was made are included.</p>
  */
 public class InMemoryGroceryListDataAccessObject
-        implements GenerateGroceryListDataAccessInterface, LoadGroceryListDataAccessInterface {
+        implements GenerateGroceryListDataAccessInterface, LoadGroceryListDataAccessInterface,
+        CheckOffGroceryItemDataAccessInterface {
     private final Supplier<MealPlan> mealPlanSource;
     private List<GroceryItem> savedItems = null;
 

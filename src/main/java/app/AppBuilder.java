@@ -5,6 +5,8 @@ import data_access.MealDbApiGateway;
 import data_access.SqliteGroceryListDataAccessObject;
 import data_access.SqliteRecipeDataAccessObject;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.grocery_list.CheckOffGroceryItemController;
+import interface_adapter.grocery_list.CheckOffGroceryItemPresenter;
 import interface_adapter.grocery_list.GenerateGroceryListController;
 import interface_adapter.grocery_list.GenerateGroceryListPresenter;
 import interface_adapter.grocery_list.GroceryListViewModel;
@@ -20,6 +22,7 @@ import interface_adapter.search.SearchViewModel;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesController;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesPresenter;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesViewModel;
+import use_case.check_off_grocery_item.CheckOffGroceryItemInteractor;
 import use_case.generate_grocery_list.GenerateGroceryListInteractor;
 import use_case.load_grocery_list.LoadGroceryListInteractor;
 import use_case.save_recipe.SaveRecipeInteractor;
@@ -170,8 +173,8 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the grocery list screen with the Generate Grocery List use case, and
-     * shows the list saved in the last session.
+     * Adds the grocery list screen with the Generate Grocery List and Check Off
+     * Grocery Item use cases, and shows the list saved in the last session.
      *
      * @return this builder
      */
@@ -183,7 +186,13 @@ public class AppBuilder {
                 new GenerateGroceryListInteractor(groceryListDataAccess, groceryListPresenter);
         GenerateGroceryListController groceryListController =
                 new GenerateGroceryListController(groceryListInteractor);
-        GroceryListView groceryListView = new GroceryListView(groceryListViewModel, groceryListController);
+        // Check Off Grocery Item: ticks are saved with the list.
+        CheckOffGroceryItemInteractor checkOffInteractor = new CheckOffGroceryItemInteractor(
+                groceryListDataAccess, new CheckOffGroceryItemPresenter(groceryListViewModel));
+        CheckOffGroceryItemController checkOffController =
+                new CheckOffGroceryItemController(checkOffInteractor);
+        GroceryListView groceryListView =
+                new GroceryListView(groceryListViewModel, groceryListController, checkOffController);
 
         // Load Grocery List: show the list saved last time, so it survives a restart.
         LoadGroceryListInteractor loadGroceryListInteractor = new LoadGroceryListInteractor(

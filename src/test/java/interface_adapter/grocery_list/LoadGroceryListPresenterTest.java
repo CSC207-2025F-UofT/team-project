@@ -1,6 +1,7 @@
 package interface_adapter.grocery_list;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,8 +31,10 @@ class LoadGroceryListPresenterTest {
     assertEquals(2, items.size());
     assertEquals("Onion", items.get(0).getIngredientName());
     assertEquals("1 × 2, 2 slices", items.get(0).getMeasures());
+    assertFalse(items.get(0).isChecked());
     assertEquals("Salt", items.get(1).getIngredientName());
     assertEquals("", items.get(1).getMeasures());
+    assertTrue(items.get(1).isChecked());
     assertNull(viewModel.getState().getErrorMessage());
     assertEquals(1, notified[0]);
   }

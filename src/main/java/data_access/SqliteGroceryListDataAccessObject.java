@@ -11,6 +11,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import use_case.check_off_grocery_item.CheckOffGroceryItemDataAccessInterface;
 import use_case.generate_grocery_list.GenerateGroceryListDataAccessInterface;
 import use_case.load_grocery_list.LoadGroceryListDataAccessInterface;
 
@@ -35,7 +36,8 @@ import use_case.load_grocery_list.LoadGroceryListDataAccessInterface;
  * {@link SQLException} is rethrown as a {@link GroceryListStorageException}.</p>
  */
 public class SqliteGroceryListDataAccessObject
-    implements GenerateGroceryListDataAccessInterface, LoadGroceryListDataAccessInterface {
+    implements GenerateGroceryListDataAccessInterface, LoadGroceryListDataAccessInterface,
+    CheckOffGroceryItemDataAccessInterface {
 
   private static final String CREATE_ITEMS_TABLE =
       "CREATE TABLE IF NOT EXISTS grocery_items ("

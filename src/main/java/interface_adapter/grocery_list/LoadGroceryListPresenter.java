@@ -23,7 +23,8 @@ public class LoadGroceryListPresenter implements LoadGroceryListOutputBoundary {
   }
 
   /**
-   * Shows the saved list, one line per ingredient, and clears any error.
+   * Shows the saved list, one line per ingredient with its checked state, and
+   * clears any error.
    *
    * @param outputData the saved list, possibly empty
    */
@@ -31,8 +32,8 @@ public class LoadGroceryListPresenter implements LoadGroceryListOutputBoundary {
   public void prepareSuccessView(LoadGroceryListOutputData outputData) {
     List<GroceryListItem> items = new ArrayList<>();
     for (SavedGroceryItem item : outputData.getItems()) {
-      items.add(new GroceryListItem(
-          item.getIngredientName(), GroceryMeasureFormatter.format(item.getMeasures())));
+      items.add(new GroceryListItem(item.getIngredientName(),
+          GroceryMeasureFormatter.format(item.getMeasures()), item.isChecked()));
     }
     GroceryListState state = viewModel.getState();
     state.setItems(items);
