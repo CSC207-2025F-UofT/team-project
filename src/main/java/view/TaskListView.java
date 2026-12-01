@@ -68,7 +68,7 @@ public class TaskListView extends JPanel implements PropertyChangeListener {
         add(new JScrollPane(table), BorderLayout.CENTER); // adds table inside a scroll pane, centered
 
         // form row
-        JPanel form = new JPanel(new FlowLayout(FlowLayout.LEFT)); // places components from left to right in the order they're added
+        JPanel form = new JPanel(new GridLayout(0, 2, 6, 4)); // places components from left to right in the order they're added
         form.add(new JLabel("Title"));
         form.add(titleField);
         form.add(new JLabel("Minutes"));
