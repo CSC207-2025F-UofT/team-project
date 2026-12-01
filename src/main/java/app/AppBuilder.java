@@ -362,10 +362,12 @@ public class AppBuilder {
     logContributionView.setLogContributionController(logContributionController);
 
     if (loggedInView != null) {
-      loggedInView.setOnOpenLogContribution(() -> {
-        logContributionController.open();
-        showView(LogContributionViewModel.VIEW_NAME);
-      });
+      topBar.setAction(
+          TopBar.Item.LOG_CONTRIBUTION,
+          () -> {
+            logContributionController.open();
+            showView(LogContributionViewModel.VIEW_NAME);
+          });
     }
     return this;
   }
@@ -483,7 +485,8 @@ public class AppBuilder {
     addExpenseView.setLogExpenseController(logExpenseController);
 
     if (loggedInView != null) {
-      topBar.setAction(TopBar.Item.LOG_EXPENSE, this::openLogExpenseForCurrentUser);
+      topBar.setAction(
+          TopBar.Item.LOG_EXPENSE, () -> openLogExpenseForCurrentUser(logExpenseController));
     }
     return this;
   }
@@ -508,17 +511,5 @@ public class AppBuilder {
     logExpenseController.selectTrip(username, "");
     viewManagerModel.setState(AddExpenseViewModel.VIEW_NAME);
     viewManagerModel.notifyViewChanged();
-  }
-
-  public JFrame build() {
-    final JFrame application = new JFrame("Trip Planner & Budgeter");
-    application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-
-    application.add(cardPanel);
-
-    viewManagerModel.setState(SignupViewModel.VIEW_NAME);
-    viewManagerModel.notifyViewChanged();
-
-    return application;
   }
 }
