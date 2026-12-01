@@ -8,6 +8,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RecipeTranslationsTest {
     @Test
+    void translatesCranberryOuncesAsWeight() throws Exception {
+        Cocktail source = new CocktailJsonReader()
+                .read("/bar-assistant/data/cocktails/spiced-cranberry-orange-punch/data.json");
+        Cocktail chinese = new RecipeTranslations("zh").translate(source);
+        Cocktail french = new RecipeTranslations("fr").translate(source);
+
+        assertTrue(chinese.getIngredients().stream().anyMatch(ingredient ->
+                "蔓越莓".equals(ingredient.getName()) && "12".equals(ingredient.getAmount())
+                        && "盎司".equals(ingredient.getUnit())));
+        assertTrue(french.getIngredients().stream().anyMatch(ingredient ->
+                "canneberges".equals(ingredient.getName()) && "12".equals(ingredient.getAmount())
+                        && "oz".equals(ingredient.getUnit())));
+    }
+
+    @Test
     void translatesTheCatalogRecipeWithoutChangingItsIdentityOrQuantities() throws Exception {
         Cocktail source = new CocktailJsonReader().read("/bar-assistant/data/cocktails/andalusian-buck/data.json");
         Cocktail chinese = new RecipeTranslations("zh").translate(source);
