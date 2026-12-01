@@ -40,6 +40,7 @@ public class TerrainCleanupInteractor implements TerrainCleanupInputBoundary {
                 inputData.getSeaLevel(), inputData.getTreeLine(), inputData.getSnowLine());
         TerrainMap map = dataAccess.getTerrain();
         TileType[][] finalTypes = new TileType[map.getWidth()][map.getHeight()];
+        double[][] elevations = new double[map.getWidth()][map.getHeight()];
         int treesRemovedFromWater = 0;
         int treesRemovedAboveTreeLine = 0;
 
@@ -57,11 +58,12 @@ public class TerrainCleanupInteractor implements TerrainCleanupInputBoundary {
                 // The original type is preserved; the rules' decision is recorded separately.
                 tile.setFinalType(finalType);
                 finalTypes[x][y] = finalType;
+                elevations[x][y] = tile.getElevation();
             }
         }
 
         dataAccess.saveCleanedTerrain(map);
-        presenter.prepareSuccessView(
-                new TerrainCleanupOutputData(finalTypes, treesRemovedFromWater, treesRemovedAboveTreeLine));
+        presenter.prepareSuccessView(new TerrainCleanupOutputData(
+                finalTypes, elevations, treesRemovedFromWater, treesRemovedAboveTreeLine));
     }
 }

@@ -90,6 +90,34 @@ public class MapView extends StackPane {
         requestLayout();
     }
 
+    // draws a precomputed colour per tile (indexed [x][y]), e.g. the result of a terrain cleanup.
+    // Unlike display(), this keeps the current zoom and pan if the size is unchanged, so before/after can be compared.
+    public void displayColors(TileType.Rgb[][] colors) {
+        int width = colors.length;
+        int height = width == 0 ? 0 : colors[0].length;
+        boolean sizeChanged = canvas.getWidth() != width || canvas.getHeight() != height;
+
+        canvas.setWidth(width);
+        canvas.setHeight(height);
+        var graphics = canvas.getGraphicsContext2D();
+        graphics.clearRect(0, 0, width, height);
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                graphics.setFill(toColor(colors[x][y]));
+                graphics.fillRect(x, y, 1, 1);
+            }
+        }
+
+        if (sizeChanged) {
+            canvas.setTranslateX(0);
+            canvas.setTranslateY(0);
+            dragPosition = null;
+            fitPending = true;
+            fitCanvas();
+            requestLayout();
+        }
+    }
+
     private void fitCanvas() {
         // fits the canvas to the available space
         Insets insets = getInsets();
