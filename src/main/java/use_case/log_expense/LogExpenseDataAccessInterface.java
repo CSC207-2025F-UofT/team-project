@@ -18,6 +18,21 @@ public interface LogExpenseDataAccessInterface {
   String getCurrentTripId();
 
   /**
+   * Records which trip is currently open.
+   *
+   * @param tripId the trip id to open
+   */
+  void setCurrentTripId(String tripId);
+
+  /**
+   * Returns every trip the given user is a member of.
+   *
+   * @param username the user's username
+   * @return the user's trips, in the order they were created
+   */
+  List<Trip> getTripsForMember(String username);
+
+  /**
    * Looks up a {@link Trip} by its unique identifier.
    *
    * @param tripId the trip id to look up

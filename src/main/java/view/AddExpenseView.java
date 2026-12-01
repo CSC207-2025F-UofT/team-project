@@ -4,6 +4,7 @@ import entity.ExpenseCategory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_expense.AddExpenseState;
 import interface_adapter.add_expense.AddExpenseState.ExpenseRow;
+import interface_adapter.add_expense.AddExpenseState.TripOption;
 import interface_adapter.add_expense.AddExpenseViewModel;
 import interface_adapter.add_expense.AddExpenseViewModelListener;
 import interface_adapter.add_expense.LogExpenseController;
@@ -43,6 +44,8 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
   private ViewManagerModel viewManagerModel;
 
   private final JLabel headerLabel = new JLabel("Add Expense");
+  private final JComboBox<TripOption> tripBox = new JComboBox<>();
+  private boolean updatingTrips = false;
   private final JTextField descriptionField = new JTextField(16);
   private final JTextField amountField = new JTextField(10);
   private final JTextField currencyField = new JTextField(6);
@@ -73,7 +76,11 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
     final JPanel topBar = new JPanel(new BorderLayout());
     Theme.heading(headerLabel, 24f);
     topBar.add(headerLabel, BorderLayout.WEST);
-    topBar.add(backButton, BorderLayout.EAST);
+    final JPanel topRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+    topRight.add(new JLabel("Trip:"));
+    topRight.add(tripBox);
+    topRight.add(backButton);
+    topBar.add(topRight, BorderLayout.EAST);
     add(topBar, BorderLayout.NORTH);
 
     final JPanel content = new JPanel();
@@ -161,6 +168,18 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
           }
         });
 
+    tripBox.addActionListener(
+        evt -> {
+          final TripOption selected = (TripOption) tripBox.getSelectedItem();
+          final AddExpenseState state = addExpenseViewModel.getState();
+          if (!updatingTrips
+              && logExpenseController != null
+              && selected != null
+              && !selected.getId().equals(state.getTripId())) {
+            logExpenseController.selectTrip(state.getUsername(), selected.getId());
+          }
+        });
+
     backButton.addActionListener(
         evt -> {
           if (viewManagerModel != null) {
@@ -168,6 +187,22 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
             viewManagerModel.notifyViewChanged();
           }
         });
+  }
+
+  private void refreshTripPicker(AddExpenseState state) {
+    updatingTrips = true;
+    try {
+      tripBox.removeAllItems();
+      for (TripOption option : state.getTripOptions()) {
+        tripBox.addItem(option);
+        if (option.getId().equals(state.getTripId())) {
+          tripBox.setSelectedItem(option);
+        }
+      }
+      tripBox.setEnabled(tripBox.getItemCount() > 1);
+    } finally {
+      updatingTrips = false;
+    }
   }
 
   private static JPanel labeledField(String labelText, Component field) {
@@ -205,6 +240,8 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
     final String tripName = state.getTripName();
     headerLabel.setText(
         tripName == null || tripName.isBlank() ? "Add Expense" : "Add Expense - " + tripName);
+
+    refreshTripPicker(state);
 
     statusLabel.setText(state.getStatusMessage() == null ? " " : state.getStatusMessage());
     statusLabel.setForeground(state.isError() ? ERROR_COLOR : SUCCESS_COLOR);

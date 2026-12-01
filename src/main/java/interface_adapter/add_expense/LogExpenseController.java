@@ -3,6 +3,7 @@ package interface_adapter.add_expense;
 import entity.ExpenseCategory;
 import use_case.log_expense.LogExpenseInputBoundary;
 import use_case.log_expense.LogExpenseInputData;
+import use_case.log_expense.LogExpenseSelectTripInputData;
 
 /**
  * Controller for Use Case 3: Log an expense. Translates Swing form values from {@link
@@ -45,5 +46,15 @@ public class LogExpenseController {
         new LogExpenseInputData(
             tripId, description, amountText, currency, category, dateText, payerUsername);
     logExpenseInteractor.execute(inputData);
+  }
+
+  /**
+   * Switches the trip that expenses are logged against.
+   *
+   * @param username the signed-in user
+   * @param tripId the trip to switch to, or blank for the currently open trip
+   */
+  public void selectTrip(String username, String tripId) {
+    logExpenseInteractor.selectTrip(new LogExpenseSelectTripInputData(username, tripId));
   }
 }

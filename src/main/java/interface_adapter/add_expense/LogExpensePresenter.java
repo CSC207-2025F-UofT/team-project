@@ -2,11 +2,14 @@ package interface_adapter.add_expense;
 
 import entity.Expense;
 import interface_adapter.add_expense.AddExpenseState.ExpenseRow;
+import interface_adapter.add_expense.AddExpenseState.TripOption;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 import use_case.log_expense.LogExpenseOutputBoundary;
 import use_case.log_expense.LogExpenseOutputData;
+import use_case.log_expense.LogExpenseSelectTripOutputData;
+import use_case.log_expense.LogExpenseTripOption;
 
 /**
  * Presenter for Use Case 3: Log an expense. Formats {@link LogExpenseOutputData} or error messages
@@ -42,6 +45,31 @@ public class LogExpensePresenter implements LogExpenseOutputBoundary {
     state.setStatusMessage("Expense saved");
     state.setError(false);
     state.setClearForm(true);
+    addExpenseViewModel.notifyStateChanged();
+  }
+
+  /**
+   * Updates {@link AddExpenseViewModel} to show the newly selected trip, its expenses, and the
+   * trips available in the picker. The user's form inputs are kept.
+   *
+   * @param outputData the selected trip returned by {@link
+   *     use_case.log_expense.LogExpenseInteractor}
+   */
+  @Override
+  public void prepareTripSelectedView(LogExpenseSelectTripOutputData outputData) {
+    final AddExpenseState state = addExpenseViewModel.getState();
+    final List<TripOption> options = new ArrayList<>();
+    for (LogExpenseTripOption option : outputData.getTripOptions()) {
+      options.add(new TripOption(option.getId(), option.getName()));
+    }
+    state.setTripOptions(options);
+    state.setTripId(outputData.getTripId());
+    state.setTripName(outputData.getTripName());
+    state.setHomeCurrency(outputData.getHomeCurrency());
+    state.setExpenses(formatExpenses(outputData.getExpenses(), outputData.getHomeCurrency()));
+    state.setStatusMessage("");
+    state.setError(false);
+    state.setClearForm(false);
     addExpenseViewModel.notifyStateChanged();
   }
 
