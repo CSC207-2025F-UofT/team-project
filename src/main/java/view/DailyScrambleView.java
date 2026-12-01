@@ -60,6 +60,7 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+        setFocusable(true);
 
         JLabel title = new JLabel("Daily Scramble");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 28f));
