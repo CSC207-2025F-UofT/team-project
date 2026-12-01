@@ -40,11 +40,13 @@ class VisualizeGenesInteractorTest {
     @Test
     void freshGraphIsDisplayedAndCachedForTheRequestedAccount() {
         GeneGraph fresh = graph("Fresh");
-        interactor(user -> { assertEquals("Alice", user); return fresh; })
-                .execute(new VisualizeGenesInputData("Alice"));
+        // The account module owns normalization. Even an unfamiliar ID must be used verbatim.
+        String account = " Alice ";
+        interactor(user -> { assertEquals(account, user); return fresh; })
+                .execute(new VisualizeGenesInputData(account));
         assertSame(fresh, output.data.getGraph());
-        assertSame(fresh, cache.saved.get("Alice"));
-        assertEquals("Alice", output.data.getUsername());
+        assertSame(fresh, cache.saved.get(account));
+        assertEquals(account, output.data.getUsername());
         assertFalse(output.data.isCached());
         assertEquals(0, output.failures);
     }

@@ -1,6 +1,6 @@
 package data_access;
 
-import Entity.SearchedPaper;
+import entity.SearchedPaper;
 import okhttp3.OkHttpClient;
 import use_case.search_paper.SearchPaperDataAccessInterface;
 

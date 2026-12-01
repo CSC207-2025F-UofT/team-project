@@ -1,5 +1,5 @@
 package use_case.search_paper;
-import Entity.SearchedPaper;
+import entity.SearchedPaper;
 
 import java.util.ArrayList;
 

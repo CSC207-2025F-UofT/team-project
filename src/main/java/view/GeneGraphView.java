@@ -17,7 +17,11 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.RenderingHints;
+import java.awt.geom.QuadCurve2D;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
 
@@ -25,6 +29,8 @@ import java.util.StringJoiner;
 public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.View {
     private final JLabel status = new JLabel();
     private final DefaultListModel<String> rows = new DefaultListModel<>();
+    private final JList<String> relationships = new JList<>(rows);
+    private final Map<List<String>, List<GeneGraph.Edge>> edgeGroups = new LinkedHashMap<>();
     private final Diagram diagram = new Diagram();
     private GeneGraph graph;
 
@@ -35,7 +41,7 @@ public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.Vie
         add(status, BorderLayout.NORTH);
         add(new JScrollPane(diagram), BorderLayout.CENTER);
 
-        JList<String> relationships = new JList<>(rows);
+        relationships.addListSelectionListener(event -> diagram.repaint());
         relationships.setName("graph.relationships");
         relationships.getAccessibleContext().setAccessibleName("Relationships");
         relationships.setVisibleRowCount(4);
@@ -48,6 +54,7 @@ public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.Vie
     public void showGraph(GeneGraph snapshot, String message) {
         graph = snapshot;
         rows.clear();
+        edgeGroups.clear();
         Map<String, String> names = new HashMap<>();
         StringJoiner geneNames = new StringJoiner(", ");
         FontMetrics metrics = diagram.getFontMetrics(diagram.getFont());
@@ -57,12 +64,19 @@ public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.Vie
             geneNames.add(node.getLabel());
             widestLabel = Math.max(widestLabel, metrics.stringWidth(node.getLabel()));
         }
+        int extraSpace = 0;
         for (GeneGraph.Edge edge : graph.getEdges()) {
+            String from = edge.getSourceId();
+            String to = edge.getTargetId();
+            List<String> pair = from.compareTo(to) <= 0 ? List.of(from, to) : List.of(to, from);
+            List<GeneGraph.Edge> group = edgeGroups.computeIfAbsent(pair, ignored -> new ArrayList<>());
+            group.add(edge);
+            extraSpace = Math.max(extraSpace, 24 * (group.size() - 1));
             String connector = edge.isDirected() ? " → " : " — ";
             rows.addElement(names.get(edge.getSourceId()) + connector + names.get(edge.getTargetId())
                     + " (" + edge.getLabel() + ")");
         }
-        int diameter = Math.max(180, names.size() * 22);
+        int diameter = Math.max(180, names.size() * 22) + extraSpace;
         diagram.setPreferredSize(new Dimension(diameter + widestLabel + 48, diameter + 96));
         diagram.getAccessibleContext().setAccessibleName("Genes: " + geneNames);
         status.setText(message);
@@ -74,6 +88,7 @@ public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.Vie
     public void showError(String message) {
         graph = null;
         rows.clear();
+        edgeGroups.clear();
         diagram.getAccessibleContext().setAccessibleName("Gene graph unavailable");
         diagram.setPreferredSize(null);
         status.setText(message);
@@ -105,8 +120,20 @@ public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.Vie
                         getWidth() / 2 + (int) (radius * Math.cos(angle)),
                         getHeight() / 2 + (int) (radius * Math.sin(angle))));
             }
-            for (GeneGraph.Edge edge : graph.getEdges()) {
-                drawEdge(pen, positions.get(edge.getSourceId()), positions.get(edge.getTargetId()), edge.isDirected());
+            int selected = relationships.getSelectedIndex();
+            GeneGraph.Edge highlighted = selected < 0 ? null : graph.getEdges().get(selected);
+            for (List<GeneGraph.Edge> group : edgeGroups.values()) {
+                for (int i = 0; i < group.size(); i++) {
+                    GeneGraph.Edge edge = group.get(i);
+                    pen.setColor(edge == highlighted ? new Color(202, 74, 15) : getForeground());
+                    double bend = 36 * (i - (group.size() - 1) / 2.0);
+                    // Measure offsets in the same direction even for an opposite-facing arrow.
+                    if (edge.getSourceId().compareTo(edge.getTargetId()) > 0) {
+                        bend = -bend;
+                    }
+                    drawEdge(pen, positions.get(edge.getSourceId()), positions.get(edge.getTargetId()),
+                            edge.isDirected(), bend, i);
+                }
             }
             for (GeneGraph.Node node : graph.getNodes()) {
                 Point p = positions.get(node.getId());
@@ -119,17 +146,27 @@ public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.Vie
             pen.dispose();
         }
 
-        private void drawEdge(Graphics2D pen, Point from, Point to, boolean directed) {
+        private void drawEdge(Graphics2D pen, Point from, Point to, boolean directed, double bend, int index) {
             double angle = Math.atan2(to.y - from.y, to.x - from.x);
-            int x = to.x - (int) (NODE_RADIUS * Math.cos(angle));
-            int y = to.y - (int) (NODE_RADIUS * Math.sin(angle));
+            int x;
+            int y;
             if (from.equals(to)) {
-                pen.drawOval(to.x - 10, to.y - NODE_RADIUS - 20, 20, 20);
-                x = to.x - 10;
-                y = to.y - NODE_RADIUS - 10;
+                int radius = 10 + 6 * index;
+                pen.drawOval(to.x - radius, to.y - NODE_RADIUS - 2 * radius, 2 * radius, 2 * radius);
+                x = to.x - radius;
+                y = to.y - NODE_RADIUS - radius;
                 angle = Math.PI / 2;
             } else {
-                pen.drawLine(from.x, from.y, x, y);
+                double cx = (from.x + to.x) / 2.0 - bend * Math.sin(angle);
+                double cy = (from.y + to.y) / 2.0 + bend * Math.cos(angle);
+                angle = Math.atan2(to.y - cy, to.x - cx);
+                x = to.x - (int) (NODE_RADIUS * Math.cos(angle));
+                y = to.y - (int) (NODE_RADIUS * Math.sin(angle));
+                if (bend == 0) {
+                    pen.drawLine(from.x, from.y, x, y);
+                } else {
+                    pen.draw(new QuadCurve2D.Double(from.x, from.y, cx, cy, x, y));
+                }
             }
             if (directed) {
                 for (double offset : new double[]{-Math.PI / 6, Math.PI / 6}) {
