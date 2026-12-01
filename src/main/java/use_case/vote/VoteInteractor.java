@@ -3,6 +3,7 @@ package use_case.vote;
 import entity.ActivityIdea;
 import entity.Trip;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import use_case.idea_ranking.IdeaRanking;
 
@@ -75,6 +76,7 @@ public class VoteInteractor implements VoteInputBoundary {
     final String username = inputData.getUsername();
     final Trip trip = findTripForMember(inputData.getTripId(), username);
     if (trip != null) {
+      dataAccess.setCurrentTripId(trip.getId());
       LocalDate day = inputData.getDay();
       if (day == null) {
         day = firstDayWithIdeas(trip);
@@ -133,6 +135,15 @@ public class VoteInteractor implements VoteInputBoundary {
     return result;
   }
 
+  /** Every trip the user belongs to, for the trip picker. */
+  private List<VoteTripOption> tripOptions(String username) {
+    final List<VoteTripOption> options = new ArrayList<>();
+    for (Trip candidate : dataAccess.getTripsForMember(username)) {
+      options.add(new VoteTripOption(candidate.getId(), candidate.getName()));
+    }
+    return options;
+  }
+
   private List<ActivityIdea> ideasForDay(String tripId, LocalDate day) {
     return IdeaRanking.ideasForDay(dataAccess.getActivityIdeas(tripId), day);
   }
@@ -174,6 +185,7 @@ public class VoteInteractor implements VoteInputBoundary {
     presenter.prepareSuccessView(
         new VoteOutputData(
             trip.getId(),
+            tripOptions(username),
             username,
             trip.getName(),
             trip.getHomeCurrency(),

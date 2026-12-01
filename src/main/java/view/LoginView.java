@@ -30,19 +30,8 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
     this.loginViewModel = loginViewModel;
     this.loginViewModel.addListener(this);
 
-    final JLabel title = new JLabel("Login Screen");
-    title.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-    final LabelTextPanel usernameInfo =
-        new LabelTextPanel(new JLabel("Username"), usernameInputField);
-    final LabelTextPanel passwordInfo =
-        new LabelTextPanel(new JLabel("Password"), passwordInputField);
-
-    final JPanel buttons = new JPanel();
-    logIn = new JButton("log in");
-    buttons.add(logIn);
-    cancel = new JButton("cancel");
-    buttons.add(cancel);
+    logIn = new JButton("Log in");
+    cancel = new JButton("Cancel");
 
     logIn.addActionListener(
         new ActionListener() {
@@ -84,8 +73,6 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
               }
             });
 
-    this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-
     passwordInputField
         .getDocument()
         .addDocumentListener(
@@ -113,11 +100,16 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
               }
             });
 
-    this.add(title);
-    this.add(usernameInfo);
-    this.add(loginErrorField);
-    this.add(passwordInfo);
-    this.add(buttons);
+    final AuthCard card =
+        new AuthCard("Welcome back", "Log in to plan your next trip together.");
+    card.addField("Username", usernameInputField);
+    card.addField("Password", passwordInputField);
+    card.addMessage(loginErrorField);
+    card.addPrimary(logIn);
+    card.addSecondary(cancel);
+    this.setOpaque(false);
+    this.setLayout(new BorderLayout());
+    this.add(card, BorderLayout.CENTER);
   }
 
   /**
