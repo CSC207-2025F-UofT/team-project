@@ -10,7 +10,6 @@ import entity.Money;
 import entity.Order;
 import entity.OrderException;
 import entity.OrderSide;
-import entity.OrderType;
 import entity.Position;
 import entity.Quote;
 import entity.Trade;

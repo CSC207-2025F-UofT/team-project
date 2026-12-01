@@ -18,7 +18,6 @@ import entity.LedgerBalance;
 import entity.Money;
 import entity.Order;
 import entity.OrderSide;
-import entity.OrderType;
 import entity.PricePoint;
 import entity.Quote;
 import entity.Stock;
@@ -373,9 +372,7 @@ class SellInteractorTest {
     bought++;
     Order order = new Order("buy-" + bought, "acc-1", ticker);
     order.setSide(OrderSide.BUY);
-    order.setOrderType(OrderType.MARKET);
     order.setAmount(quantity);
-    order.acceptOrder();
     order.fillOrder();
     Trade trade = new Trade(ticker, quantity, Money.of(price), NOW, "acc-1", "bt-" + bought);
     dataAccess.executeTrade(order, trade,

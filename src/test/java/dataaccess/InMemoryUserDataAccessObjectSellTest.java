@@ -13,7 +13,6 @@ import entity.LedgerBalance;
 import entity.Money;
 import entity.Order;
 import entity.OrderSide;
-import entity.OrderType;
 import entity.Trade;
 import entity.TradeException;
 import entity.User;
@@ -101,9 +100,7 @@ class InMemoryUserDataAccessObjectSellTest {
   private static Order order(String id, OrderSide side, long quantity) {
     Order order = new Order(id, "acc-1", "AAPL");
     order.setSide(side);
-    order.setOrderType(OrderType.MARKET);
     order.setAmount(quantity);
-    order.acceptOrder();
     order.fillOrder();
     return order;
   }
