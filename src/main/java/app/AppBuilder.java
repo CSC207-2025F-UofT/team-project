@@ -30,7 +30,7 @@ import interface_adapter.load_photos.LoadPhotoController;
 import interface_adapter.load_photos.LoadPhotoPresenter;
 import interface_adapter.load_photos.PhotoImageViewModel;
 import use_case.UuidGenerator;
-import use_case.dashboard.AnalyticsUseCase;
+import use_case.dashboard.AnalyticsInteractor;
 import use_case.import_photos.ImportPhotosInteractor;
 import use_case.manipulate_trips.ManipulateTripsInputBoundary;
 import use_case.manipulate_trips.ManipulateTripsInteractor;
@@ -140,7 +140,7 @@ public class AppBuilder {
     public AppBuilder addDashBoardView() {
         DashboardViewModel dashboardViewModel = new DashboardViewModel();
         DashboardPresenter dashboardPresenter = new DashboardPresenter(dashboardViewModel);
-        AnalyticsUseCase analyticsUseCase = new AnalyticsUseCase(dataAccess, dataAccess, dashboardPresenter);
+        AnalyticsInteractor analyticsUseCase = new AnalyticsInteractor(dataAccess, dataAccess, dashboardPresenter);
         DashboardController dashboardController = new DashboardController(analyticsUseCase);
 
         return addScreen("Dashboard", ViewNames.DASHBOARD, new DashboardView(dashboardViewModel, dashboardController));

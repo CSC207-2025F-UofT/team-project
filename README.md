@@ -3,7 +3,6 @@
 ## Team Information
 
 ### Team Members
-
 - Andrei Berzin
 - Preston Cai
 - Sebastian Cooper-Giannotta
@@ -14,8 +13,7 @@
 ## Project Description
 
 ### Domain
-
-[Project description]
+Journeye is desktop application that automates tracking, analyzing, and visualizing travel history from photo metadata, while giving you full control to configure generated trips.
 
 ---
 
@@ -25,10 +23,10 @@
 As a user, I want to automatically generate my travel history by uploading travel photos.
 
 ### User Story 2
-As a user, I want to split and merge automatically generated trips in order to resolve inaccuracies in trip generation.
+As a user, I want to manipulate automatically generated trips to resolve inaccuracies in trip generation.
 
 ### User Story 3
-As a user, I want to visualize my travels on an interactive map so that I can explore my past trips geographically.
+As a user, I want to see my trips and locations plotted on an interactive map so that I can explore my past trips geographically.
 
 ### User Story 4
 As a user, I want to view analytics regarding my travel history in order to understand my patterns and preferences.
@@ -79,7 +77,6 @@ As a user, I want to view analytics regarding my travel history in order to unde
 - **Name:** Edit Existing Trips
 - **Primary actor:** User viewing past trips
 - **Preconditions:**
-  - A valid archive is open.
   - There is at least one trip.
 - **Trigger:** User selects a trip (on the map or inside the trips tab) and chooses how they want to edit it .
 - **Success outcome:** If "Merge" is selected, the n selected trips are merged into one. If "Split" is selected, the chosen trip gets split into n trips based off the specified cutoffs. 
@@ -94,8 +91,7 @@ As a user, I want to view analytics regarding my travel history in order to unde
 ### Use Case 3
 - **Name:** Explore Travel Map
 - **Primary actor:** User viewing the map
-- **Preconditions:**
-  - A valid archive is open.
+- **Preconditions:** None
 - **Trigger:** The user clicks on the map tab.
 - **Success outcome:** The user's travel history is displayed on a map.
 - **Main success scenario:**
@@ -108,8 +104,7 @@ As a user, I want to view analytics regarding my travel history in order to unde
 ### Use Case 4
 - **Name:** Analyze Travel History
 - **Primary actor:** User viewing the analytics
-- **Preconditions:**
-  - A valid archive is open.
+- **Preconditions:** None
 - **Trigger:** The user clicks on the analytics tab.
 - **Success outcome**: A tab opens up with options to analyze trips.
 - **Main success scenario:**
@@ -130,43 +125,20 @@ As a user, I want to view analytics regarding my travel history in order to unde
 ---
 
 ## Entities
-
-### LocationInfo
-Represents the information for a location including its city, county, state, country, and optionally a landmark (i.e. the Eiffel Tower).
-
-### Location
-Represents the specific latitude and longitude coordinates of a location, as well as its qualitative information.
-
-### Photo
-Represents a photo and its associated data such as time and location captured.
-
-### Trip
-Represents a past trip, containing a name, start date, end date, and a list of photo ids.
+![Entity UML Class Diagram](images/entity-uml-class-diagram.png)
 
 ---
 
 ## API Usage
 
-### OpenStreetMap
-- **Documentation:** [Link](https://wiki.openstreetmap.org/wiki/API)
-- **Usage:** Handles reverse-geocoding to resolve location names and information from latitude and longitude metadata in travel photos.
-
-### Google Cloud Vision API
-- **Documentation:** [Link](https://docs.cloud.google.com/vision/docs)
-- **Usage:** Provides visual landmark detection for travel photos that are missing location metadata.
-
----
-
-## Design Diagrams
-### UML Class Diagram
-### Sequence Diagrams
+### Nominatim API
+- **Documentation:** [Link](https://nominatim.org/release-docs/latest/api/Overview/)
+- **Usage:** Handles geocoding exclusion location description to get it's coordinates and reverse geocoding photo coordinates to get location information like city, country, etc.
 
 ---
 
 ## How to Run
-[Instructions for running the program.]
-
----
-
-## Notes
-[Any additional project information.]
+To run the program, simply enter the project root directory and run the following command:
+```bash
+mvn compile exec:java
+```
