@@ -20,7 +20,9 @@ public class HomeHistoryTest {
         @Override public boolean requestFocusInWindow() { requested[0] = true; return true; }
       };
       BorderLayout layout = (BorderLayout) home.getLayout();
-      javax.swing.JScrollPane list = (javax.swing.JScrollPane) layout.getLayoutComponent(BorderLayout.CENTER);
+      Container library = (Container) layout.getLayoutComponent(BorderLayout.CENTER);
+      BorderLayout libraryLayout = (BorderLayout) library.getLayout();
+      javax.swing.JScrollPane list = (javax.swing.JScrollPane) libraryLayout.getLayoutComponent(BorderLayout.CENTER);
       java.awt.Component background = list.getViewport().getView();
       background.dispatchEvent(new java.awt.event.MouseEvent(background,
           java.awt.event.MouseEvent.MOUSE_PRESSED, 1, 0, 10, 40, 1, false,
@@ -41,7 +43,8 @@ public class HomeHistoryTest {
       BorderLayout layout = (BorderLayout) home.getLayout();
       HistoryControls controls = (HistoryControls) layout.getLayoutComponent(BorderLayout.SOUTH);
       Container form = (Container) layout.getLayoutComponent(BorderLayout.NORTH);
-      JTextField name = (JTextField) form.getComponent(1);
+      Container input = (Container) ((BorderLayout) form.getLayout()).getLayoutComponent(BorderLayout.CENTER);
+      JTextField name = (JTextField) input.getComponent(1);
       name.setText("Draft");
       repo.rename("user", "set", "Genetics");
       set.getCardsList().replaceCard(0, new Flashcard("New question", "New answer"));
