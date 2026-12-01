@@ -46,6 +46,28 @@ public class User {
         return organization.unassignDepartment(this, department);
     }
 
+    /**
+     * @param sameDepartment whether to consider only departments the user is in
+     * @return mapping from username to user of the coworkers
+     */
+    public HashMap<String, User> getCoworkers(boolean sameDepartment) {
+        HashMap<String, User> result = new HashMap<>();
+        if (sameDepartment) {
+            HashMap<String, Department> departments = organization.getDepartments(this);
+            for (Department department : departments.values()) {
+                result.putAll(organization.getMembers(department));
+            }
+        } else {
+            result = organization.getMembers();
+        }
+        result.remove(username);
+        return result;
+    }
+
+    public HashMap<String, User> getCoworkers() {
+        return getCoworkers(false);
+    }
+
     public static User UserFactory(String username, String password, UserProfile profile) throws IllegalArgumentException {
         if (username == null) {
             throw new IllegalArgumentException("Username is required.");
