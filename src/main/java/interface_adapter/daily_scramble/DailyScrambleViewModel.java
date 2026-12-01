@@ -17,7 +17,7 @@ public class DailyScrambleViewModel {
         this.state = state;
     }
 
-    public void addListeners(DailyScrambleViewModelListener listener){
+    public void addListener(DailyScrambleViewModelListener listener){
         listeners.add(listener);
     }
 
