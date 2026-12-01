@@ -11,33 +11,10 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * How {@link LlmOpponentDataAccessObject} reaches the LLM service: the API
- * key, the model, the address of the service, and how long to wait for it.
- *
- * <p>The API key is taken from the environment variable
- * {@value #API_KEY_VARIABLE}, or else from the entry {@value #API_KEY_PROPERTY}
- * of a properties file. The same file may also set {@value #MODEL_PROPERTY}
- * and {@value #TIMEOUT_PROPERTY} (a whole number of seconds). A missing or
- * unreadable file, a missing entry, or a value that cannot be used leaves the
- * default in place.
- *
- * <p>A properties file with every entry looks like this; each line is
- * optional:
- * <pre>
- * api_key=sk-ant-...
- * model=claude-haiku-5-5
- * timeout_seconds=12
- * </pre>
- *
- * <p>The default model is the fastest and cheapest current Claude model. It
- * was chosen because the opponent's turn is a small decision that a person is
- * waiting for. Another model can be named, but it has to be a current one:
- * the request asks for a structured output and sets the effort, which older
- * models reject. The service then answers with an error and the built-in
- * strategy plays instead.
- *
- * <p>The key is only kept in memory: it is never written anywhere, and
- * {@link #toString()} leaves it out.
+ * Startup settings for one opponent service. Each provider reads only its own key environment
+ * variables and properties such as {@code gemini.model} or {@code anthropic.timeout_seconds}.
+ * Unprefixed properties from older installations apply to Anthropic.
+ * Settings properties can change the model and timeout while the credential destination stays fixed.
  */
 final class LlmSettings {
 
@@ -68,6 +45,7 @@ final class LlmSettings {
     private static final String BYTE_ORDER_MARK = "\uFEFF";
     private static final String PATH_SEPARATOR = "/";
 
+    private final LlmProvider provider;
     private final String apiKey;
     private final String model;
     private final String baseUrl;
@@ -85,9 +63,14 @@ final class LlmSettings {
      *        that is not positive gives the default
      */
     LlmSettings(String apiKey, String model, String baseUrl, int timeoutSeconds) {
+        this(LlmProviders.anthropic(), apiKey, model, baseUrl, timeoutSeconds);
+    }
+
+    LlmSettings(LlmProvider provider, String apiKey, String model, String baseUrl, int timeoutSeconds) {
+        this.provider = provider;
         this.apiKey = usableKey(apiKey);
-        this.model = textOrDefault(model, DEFAULT_MODEL);
-        this.baseUrl = withoutTrailingSeparators(textOrDefault(baseUrl, DEFAULT_BASE_URL));
+        this.model = textOrDefault(model, provider.defaultModel());
+        this.baseUrl = withoutTrailingSeparators(baseUrl, provider.baseUrl());
         if (timeoutSeconds > 0) {
             this.timeout = Duration.ofSeconds(timeoutSeconds);
         }
@@ -106,16 +89,32 @@ final class LlmSettings {
      * @throws IllegalArgumentException if environment is null
      */
     static LlmSettings load(Map<String, String> environment, Path file) {
+        return load(LlmProviders.anthropic(), environment, file);
+    }
+
+    static LlmSettings load(LlmProvider provider, Map<String, String> environment, Path file) {
         if (environment == null) {
             throw new IllegalArgumentException("environment must not be null");
         }
         Properties properties = readProperties(file);
-        String apiKey = usableKey(environment.get(API_KEY_VARIABLE));
-        if (apiKey.isEmpty()) {
-            apiKey = properties.getProperty(API_KEY_PROPERTY);
+        String apiKey = property(properties, provider, API_KEY_PROPERTY);
+        for (String variable : provider.keyVariables()) {
+            String value = usableKey(environment.get(variable));
+            if (!value.isEmpty()) {
+                apiKey = value;
+                break;
+            }
         }
-        return new LlmSettings(apiKey, properties.getProperty(MODEL_PROPERTY),
-                DEFAULT_BASE_URL, wholeNumber(properties.getProperty(TIMEOUT_PROPERTY)));
+        return new LlmSettings(provider, apiKey, property(properties, provider, MODEL_PROPERTY), provider.baseUrl(),
+                wholeNumber(property(properties, provider, TIMEOUT_PROPERTY)));
+    }
+
+    private static String property(Properties properties, LlmProvider provider, String name) {
+        return properties.getProperty(provider.id() + "." + name, provider.legacyProperty(properties, name));
+    }
+
+    LlmProvider getProvider() {
+        return provider;
     }
 
     /**
@@ -232,13 +231,13 @@ final class LlmSettings {
         return text.strip();
     }
 
-    private static String withoutTrailingSeparators(String address) {
-        String result = address;
+    private static String withoutTrailingSeparators(String address, String fallback) {
+        String result = textOrDefault(address, fallback);
         while (result.endsWith(PATH_SEPARATOR)) {
             result = result.substring(0, result.length() - 1);
         }
         if (result.isEmpty()) {
-            result = DEFAULT_BASE_URL;
+            result = fallback;
         }
         return result;
     }

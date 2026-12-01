@@ -20,6 +20,7 @@ import interface_adapter.configure_bot.ConfigureBotController;
 import interface_adapter.configure_bot.ConfigureBotViewModel;
 import interface_adapter.configure_bot.ConfigureBotViewModelListener;
 import interface_adapter.configure_bot.ConfigureState;
+import interface_adapter.configure_bot.OpponentProviderSettings;
 
 /** Edits the opponent profile provided by the configure-bot use case. */
 public class BotSettingsView extends JPanel implements ConfigureBotViewModelListener {
@@ -34,7 +35,7 @@ public class BotSettingsView extends JPanel implements ConfigureBotViewModelList
         this(controller, model, styles, null, null);
     }
 
-    /** Adds session credential controls when the opponent supports an Anthropic API key. */
+    /** Adds session credential controls for a single opponent. */
     public BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles,
                            Predicate<char[]> setKey, Runnable clearKey) {
         this(controller, model, styles, setKey, clearKey, null, null);
@@ -44,6 +45,18 @@ public class BotSettingsView extends JPanel implements ConfigureBotViewModelList
     public BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles,
                            Predicate<char[]> setKey, Runnable clearKey, Consumer<char[]> rememberKey,
                            Runnable forgetKey) {
+        this(controller, model, styles, setKey == null || clearKey == null ? null
+                : new OpponentKeyPanel(setKey, clearKey, rememberKey, forgetKey));
+    }
+
+    /** Lets the player choose the opponent provider and manage its credentials. */
+    public BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles,
+                           OpponentProviderSettings providers) {
+        this(controller, model, styles, new OpponentKeyPanel(providers));
+    }
+
+    private BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles,
+                            OpponentKeyPanel keyPanel) {
         super(new GridBagLayout());
         this.model = model;
         style = new JComboBox<>(styles.toArray(new String[0]));
@@ -83,8 +96,8 @@ public class BotSettingsView extends JPanel implements ConfigureBotViewModelList
         form.setBorder(BorderFactory.createEmptyBorder(16, 24, 16, 24));
         form.add(heading, BorderLayout.NORTH);
         form.add(fields, BorderLayout.CENTER);
-        if (setKey != null && clearKey != null) {
-            form.add(new OpponentKeyPanel(setKey, clearKey, rememberKey, forgetKey), BorderLayout.SOUTH);
+        if (keyPanel != null) {
+            form.add(keyPanel, BorderLayout.SOUTH);
         }
         add(form);
         model.addListener(this);

@@ -5,6 +5,7 @@ import java.util.List;
 
 import data_access.LlmOpponentDataAccessObject;
 import entity.strategy.BotStrategyFactory;
+import interface_adapter.configure_bot.OpponentProviderSettings;
 import use_case.opponent_action.OpponentActionDecisionDataAccessInterface;
 import view.BotSettingsView;
 import view.GameTableView;
@@ -17,7 +18,7 @@ public class AppBuilder {
     private static final String PROFILE_FILE = "bot_profile.json";
 
     public static ViewManager createApplication() {
-        return createApplication(DATA_DIRECTORY, new LlmOpponentDataAccessObject());
+        return createApplication(DATA_DIRECTORY, new LlmOpponentProviders(DATA_DIRECTORY));
     }
 
     public static ViewManager createApplication(Path dataDirectory, OpponentActionDecisionDataAccessInterface decisions) {
@@ -32,16 +33,19 @@ public class AppBuilder {
     private static BotSettingsView createSettingsView(PokerSession session,
             OpponentActionDecisionDataAccessInterface decisions) {
         List<String> styles = BotStrategyFactory.styleNames();
-        if (decisions instanceof LlmOpponentDataAccessObject) {
-            LlmOpponentDataAccessObject llm = (LlmOpponentDataAccessObject) decisions;
+        if (decisions instanceof OpponentProviderSettings) {
             return new BotSettingsView(session.configureBot, session.settingsModel, styles,
-                    llm::setSessionApiKey, llm::clearSessionApiKey, llm::rememberApiKey, llm::forgetApiKey);
+                    (OpponentProviderSettings) decisions);
+        }
+        if (decisions instanceof LlmOpponentDataAccessObject) {
+            return new BotSettingsView(session.configureBot, session.settingsModel, styles,
+                    new LlmOpponentProviders(null, List.of((LlmOpponentDataAccessObject) decisions)));
         }
         return new BotSettingsView(session.configureBot, session.settingsModel, styles);
     }
 
     public static GameTableView createTable() {
-        return createTable(DATA_DIRECTORY.resolve(HISTORY_FILE), new LlmOpponentDataAccessObject());
+        return createTable(DATA_DIRECTORY.resolve(HISTORY_FILE), new LlmOpponentProviders(DATA_DIRECTORY));
     }
 
     /** Creates a standalone table using the supplied history file and opponent. */

@@ -18,7 +18,7 @@ week 7 lecture) and meets the project rubric and timeline.
 | UI | Java Swing desktop application |
 | Build | Maven, Java 11 (as in the current `pom.xml`) |
 | Persistence | Local JSON files |
-| External API | A large language model (LLM) API that plays the computer opponent; provider not chosen **(decision needed — see §8)** |
+| External API | The player chooses Anthropic or Gemini for the computer opponent (§8) |
 | Team | 4 members |
 
 ## 2. How the design maps to course requirements
@@ -406,23 +406,25 @@ restart (UC4) and so does the opponent configuration (UC3).
 **API.** The external API is an LLM that plays the computer opponent. The
 chance of winning is computed locally (§6) and does not use it.
 
-- Only `LlmOpponentDataAccessObject` knows the provider, the URL, the prompt,
-  and the response format. It turns the `DecisionContext` and `BotProfile` into
-  a request and the reply into an `Action`.
+- `LlmOpponentDataAccessObject` builds the poker prompt from `DecisionContext`
+  and `BotProfile`, sends it through its provider's `LlmApi`, and validates the
+  resulting action. To add a provider, subclass the abstract `LlmProvider`
+  with the provider's defaults and implement the `LlmApi` methods for its
+  endpoint, authentication headers, request body, and response format.
+  Register an instance in `LlmProviders` to make it available in the settings screen.
 - The request contains only what is in `DecisionContext`, so the model never
   sees the human's hole cards or undealt cards.
 - The playing style in `BotProfile` (UC3) becomes part of the prompt.
 - The interactor checks the returned action with the same legality check it
   uses for the human's action. On a failed call, a timeout, or an illegal
   action, the built-in `BotStrategy` decides instead.
-- The API key is read from an environment variable or a local file that is
-  listed in `.gitignore`; it is never committed. Without a key the program
-  still runs, using the built-in opponent.
+- Each provider has its own session key and optional saved credential in the
+  operating system's credential store. Startup configuration supplies the key
+  when neither is set. Without a key the built-in opponent plays.
 - The request takes noticeable time, so the view must not wait for it on the
   Swing event thread.
 
-Still to decide: which provider, and whether the course permits LLM APIs
-(to be confirmed with the TA).
+The team planned to confirm with the TA whether the course permits LLM APIs.
 
 **Libraries (decision needed).** `pom.xml` currently has no dependencies.
 Needed: JUnit 5 for tests, a JSON library, and an HTTP client. These may only
@@ -501,7 +503,7 @@ patterns count needs to be checked against the lecture list.
 ## 13. Open decisions
 
 1. Which poker variant, and is the match heads-up only?
-2. Which LLM provider to use, and confirmation from the TA that an LLM API is allowed.
+2. Confirmation from the TA that an LLM API is allowed.
 3. Who leads which use case.
 4. JSON and HTTP libraries.
 5. Unit tests and Checkstyle for the entity layer.

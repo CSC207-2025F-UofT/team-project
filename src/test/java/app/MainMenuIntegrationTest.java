@@ -2,11 +2,14 @@ package app;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
@@ -21,17 +24,93 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import data_access.FileBotProfileDataAccessObject;
+import data_access.LlmOpponentDataAccessObject;
+import data_access.LlmProvider;
+import data_access.LlmProviders;
 import entity.Action;
 import entity.BotProfile;
+import entity.DecisionContext;
+import interface_adapter.configure_bot.OpponentProviderSettings;
 import view.ViewManager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MainMenuIntegrationTest {
     @TempDir
     Path data;
+
+    @Test
+    void providerSelectedDuringAHandPlaysTheNextTurnAndIsLoadedOnRestart() throws Exception {
+        RecordingOpponent anthropic = new RecordingOpponent(LlmProviders.anthropic());
+        RecordingOpponent gemini = new RecordingOpponent(LlmProviders.gemini());
+        Path preference = data.resolve("llm-provider");
+        List<LlmOpponentDataAccessObject> available = List.of(anthropic, gemini);
+        LlmOpponentProviders opponents = new LlmOpponentProviders(preference, available);
+        OpponentProviderSettings.Keys originalControls = opponents.keys(opponents.selectedProvider());
+        ViewManager app = onEdt(() -> {
+            ViewManager application = AppBuilder.createApplication(data, opponents);
+            click(application, "Play");
+            click(application, "New Hand");
+            return application;
+        });
+        await(() -> enabled(app, "Call 5"), "human turn after the deal");
+        onEdt(() -> {
+            click(app, "Back to Menu");
+            click(app, "Opponent Settings");
+            JComboBox<?> providers = visible(app, JComboBox.class)
+                    .filter(box -> LlmProviders.anthropic().displayName().equals(box.getSelectedItem()))
+                    .findFirst().orElseThrow();
+            providers.setSelectedItem(LlmProviders.gemini().displayName());
+            click(app, "Back to Menu");
+            click(app, "Play");
+            click(app, "Call 5");
+            return null;
+        });
+        await(() -> enabled(app, "New Hand"), "opponent's fold");
+        assertEquals(1, gemini.turns.get());
+        assertEquals(0, anthropic.turns.get());
+        // A pending credential operation keeps its original account after a switch.
+        originalControls.forgetApiKey();
+        assertEquals(1, anthropic.forgotten);
+        assertEquals(0, gemini.forgotten);
+        assertEquals(LlmProviders.gemini().id(), Files.readString(preference));
+        assertEquals(LlmProviders.gemini().displayName(), new LlmOpponentProviders(data).selectedProvider());
+    }
+
+    @Test
+    void unrecognizedPreferenceUsesDefaultAndUnwritablePreferenceStillAllowsSwitching() throws Exception {
+        Path preference = data.resolve("llm-provider");
+        Files.writeString(preference, "retired-provider");
+        LlmOpponentProviders opponents = new LlmOpponentProviders(data);
+        assertEquals(LlmProviders.anthropic().displayName(), opponents.selectedProvider());
+        Files.delete(preference);
+        Files.createDirectory(preference);
+        assertThrows(IllegalStateException.class, () -> opponents.selectProvider(LlmProviders.gemini().displayName()));
+        assertEquals(LlmProviders.gemini().displayName(), opponents.selectedProvider());
+    }
+
+    private final class RecordingOpponent extends LlmOpponentDataAccessObject {
+        private final AtomicInteger turns = new AtomicInteger();
+        private int forgotten;
+
+        private RecordingOpponent(LlmProvider provider) {
+            super(provider, data.resolve("llm.properties"));
+        }
+
+        @Override
+        public Action decide(DecisionContext context, BotProfile profile) {
+            turns.incrementAndGet();
+            return Action.fold();
+        }
+
+        @Override
+        public void forgetApiKey() {
+            forgotten++;
+        }
+    }
 
     @Test
     void savedSettingsAreShownAfterReturningToTheMenuAndAfterRestart() throws Exception {

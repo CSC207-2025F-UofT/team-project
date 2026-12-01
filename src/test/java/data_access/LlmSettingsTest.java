@@ -204,6 +204,45 @@ class LlmSettingsTest {
         assertThrows(IllegalArgumentException.class, () -> LlmSettings.load(null, null));
     }
 
+    @Test
+    void geminiIgnoresAnthropicEnvironmentAndLegacyProperties() throws IOException {
+        Path config = file("api_key=legacy-key", "model=legacy-model", "timeout_seconds=55",
+                "anthropic.api_key=anthropic-key", "gemini.base_url=https://example.invalid");
+        LlmSettings gemini = LlmSettings.load(LlmProviders.gemini(), Map.of("ANTHROPIC_API_KEY", ENVIRONMENT_KEY), config);
+        assertEquals(LlmProviders.gemini(), gemini.getProvider());
+        assertFalse(gemini.isConfigured());
+        assertEquals("gemini-3.5-flash-lite", gemini.getModel());
+        assertEquals("https://generativelanguage.googleapis.com", gemini.getBaseUrl());
+        assertEquals(Duration.ofSeconds(12), gemini.getTimeout());
+    }
+
+    @Test
+    void eachProviderReadsItsOwnSettingsAndScopedAnthropicValuesOverrideLegacyValues() throws IOException {
+        Path config = file("api_key=legacy-key", "model=legacy-model", "timeout_seconds=55",
+                "anthropic.api_key=first-key", "anthropic.model=first-model", "anthropic.timeout_seconds=4",
+                "gemini.api_key=second-key", "gemini.model=second-model", "gemini.timeout_seconds=7");
+        LlmSettings anthropic = LlmSettings.load(NO_ENVIRONMENT, config);
+        LlmSettings gemini = LlmSettings.load(LlmProviders.gemini(), NO_ENVIRONMENT, config);
+        assertEquals(LlmProviders.anthropic(), anthropic.getProvider());
+        assertEquals("first-key", anthropic.getApiKey());
+        assertEquals("first-model", anthropic.getModel());
+        assertEquals(Duration.ofSeconds(4), anthropic.getTimeout());
+        assertEquals("second-key", gemini.getApiKey());
+        assertEquals("second-model", gemini.getModel());
+        assertEquals(Duration.ofSeconds(7), gemini.getTimeout());
+    }
+
+    @Test
+    void googleKeyTakesPrecedenceThenGeminiKeyThenProviderProperties() throws IOException {
+        Path config = file("gemini.api_key=file-key");
+        Map<String, String> both = Map.of("GOOGLE_API_KEY", "google-key", "GEMINI_API_KEY", "gemini-key");
+        Map<String, String> one = Map.of("GOOGLE_API_KEY", "invalid key", "GEMINI_API_KEY", "gemini-key");
+        assertEquals("google-key", LlmSettings.load(LlmProviders.gemini(), both, config).getApiKey());
+        assertEquals("gemini-key", LlmSettings.load(LlmProviders.gemini(), one, config).getApiKey());
+        assertEquals("file-key", LlmSettings.load(LlmProviders.gemini(), NO_ENVIRONMENT, config).getApiKey());
+        assertFalse(LlmSettings.load(both, config).isConfigured());
+    }
+
     private Path file(String... lines) throws IOException {
         Path file = this.directory.resolve("llm.properties");
         Files.writeString(file, String.join("\n", lines) + "\n");

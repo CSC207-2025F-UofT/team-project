@@ -286,6 +286,37 @@ class LlmHttpTransportTest {
     }
 
     @Test
+    void geminiOpponentSendsOnlyItsKeyAndReturnsThePokerAction() throws OpponentUnavailableException {
+        String key = "test-google-key";
+        AtomicReference<String> googleKey = new AtomicReference<>();
+        AtomicReference<String> anthropicKey = new AtomicReference<>();
+        AtomicReference<String> request = new AtomicReference<>();
+        this.server.createContext("/v1beta/models/test-flash:generateContent", exchange -> {
+            googleKey.set(exchange.getRequestHeaders().getFirst("x-goog-api-key"));
+            anthropicKey.set(exchange.getRequestHeaders().getFirst("x-api-key"));
+            request.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            JSONObject decision = new JSONObject().put("action", "CALL").put("amount", 0).put("reason", "pot odds");
+            JSONObject content = new JSONObject().append("parts", new JSONObject().put("text", decision.toString()));
+            JSONObject candidate = new JSONObject().put("content", content).put("finishReason", "STOP");
+            respond(exchange, 200, new JSONObject().append("candidates", candidate).toString());
+        });
+        LlmSettings settings = new LlmSettings(LlmProviders.gemini(), key, "test-flash", url(""), 20);
+        LlmOpponentDataAccessObject opponent = new LlmOpponentDataAccessObject(settings,
+                new LlmHttpTransport(settings.getTimeout()));
+        DecisionContext turn = new DecisionContext(
+                List.of(new Card(Rank.ACE, Suit.SPADE), new Card(Rank.KING, Suit.DIAMOND)), List.of(),
+                30, 10, List.of(ActionType.FOLD, ActionType.CALL, ActionType.RAISE), 40, 1000, 0.65);
+
+        assertEquals(Action.call(), opponent.decide(turn, new BotProfile("Balanced", 0.5)));
+        assertEquals(key, googleKey.get());
+        assertNull(anthropicKey.get());
+        assertFalse(request.get().contains(key));
+        String prompt = new JSONObject(request.get()).getJSONArray("contents").getJSONObject(0)
+                .getJSONArray("parts").getJSONObject(0).getString("text");
+        assertTrue(prompt.contains("Your hole cards: A♠ K♦"), prompt);
+    }
+
+    @Test
     void theOpponentReportsAServerThatIsTooSlow() throws IOException {
         this.server.createContext("/v1/messages", exchange -> {
             exchange.getRequestBody().readAllBytes();
