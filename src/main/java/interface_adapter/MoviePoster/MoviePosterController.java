@@ -1,7 +1,7 @@
 package interface_adapter.MoviePoster;
 
-import user_case.MoviePoster.MoviePosterInputBoundary;
-import user_case.MoviePoster.MoviePosterInputData;
+import use_case.MoviePoster.MoviePosterInputBoundary;
+import use_case.MoviePoster.MoviePosterInputData;
 
 /**
  * Controller for the View Movie Poster Use Case.

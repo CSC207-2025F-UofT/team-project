@@ -1,4 +1,4 @@
-package user_case.MoviePoster;
+package use_case.MoviePoster;
 
 import java.awt.image.BufferedImage;
 

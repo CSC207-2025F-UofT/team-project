@@ -1,4 +1,4 @@
-package user_case.MoviePoster;
+package use_case.MoviePoster;
 
 /**
  * Input Boundary for actions related to viewing a movie poster.

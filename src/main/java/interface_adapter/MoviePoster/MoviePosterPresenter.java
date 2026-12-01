@@ -1,7 +1,7 @@
 package interface_adapter.MoviePoster;
 
-import user_case.MoviePoster.MoviePosterOutputBoundary;
-import user_case.MoviePoster.MoviePosterOutputData;
+import use_case.MoviePoster.MoviePosterOutputBoundary;
+import use_case.MoviePoster.MoviePosterOutputData;
 
 /**
  * Presenter for the View Movie Poster Use Case.

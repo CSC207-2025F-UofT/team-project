@@ -1,4 +1,4 @@
-package user_case.MoviePoster;
+package use_case.MoviePoster;
 
 /**
  * Input Data for the View Movie Poster Use Case.
