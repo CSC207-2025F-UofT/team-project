@@ -93,6 +93,27 @@ public class TtcRouteStationCatalogTest {
         assertFalse(allStopIds.contains("14708"));
     }
 
+    // Boundary case: York University has no "Station" in its name, and Union's platforms end with "Towards ..."
+    //      toStations still turns both into STATION entries.
+    @Test
+    void testToStationsUnusualNames() {
+        List<String> unusual = List.of(
+                STOPS.get(0),
+                "15666,15666,York University - Northbound Platform,,43.774106,-79.499831,,,,,,1",
+                "15667,15667,York University - Southbound Platform,,43.774106,-79.499831,,,,,,1",
+                "13815,13815,Union Station - Northbound Platform Towards Vaughan Metropolitan Centre,,43.645313,-79.380603,,,,,,1",
+                "13816,13816,Union Station - Northbound Platform Towards Finch,,43.645313,-79.380603,,,,,,1"
+        );
+
+        List<TransitSubscription> stations = TtcRouteStationCatalog.toStations(unusual);
+
+        assertEquals(2, stations.size());
+        assertEquals("York University", stations.get(0).getServiceId());
+        assertEquals(Set.of("15666", "15667"), stations.get(0).getAssociatedStopIds());
+        assertEquals("Union Station", stations.get(1).getServiceId());
+        assertEquals(Set.of("13815", "13816"), stations.get(1).getAssociatedStopIds());
+    }
+
     // ---------- real files ----------
 
     // Success case: the bundled TTC files load, and find() works for both types ROUTE and STATION

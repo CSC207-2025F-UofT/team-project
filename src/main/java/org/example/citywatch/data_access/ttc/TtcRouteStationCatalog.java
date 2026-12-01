@@ -20,10 +20,12 @@ public class TtcRouteStationCatalog implements TransitCatalog {
     // Matches train platforms and captures the station name (group 1):
     //      "Finch West Station - Northbound Platform" -> "Finch West Station"
     //      "Wynford Station Eastbound Platform"       -> "Wynford Station"
+    //      "York University - Northbound Platform"    -> "York University"
+    //      "Union Station - Northbound Platform Towards Finch" -> "Union Station"
     // Matches only train platforms and not buses because a station subscription is about train service there;
     // bus problems reach users through the bus route they follow.
     private static final Pattern PLATFORM = Pattern.compile(
-            "^(.+? Station)(?: -)? (?:Northbound|Southbound|Eastbound|Westbound|Subway|LRT) Platform$"
+            "^(.+?)(?: -)? (?:Northbound|Southbound|Eastbound|Westbound|Subway|LRT) Platform(?: Towards .+)?$"
     );
 
     private List<TransitSubscription> services;
