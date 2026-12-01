@@ -21,12 +21,17 @@ import javax.swing.table.DefaultTableModel;
 /**
  * The grocery list screen: a button that generates the list from the weekly
  * plan, and a table with each ingredient once alongside all of its measures.
+ *
+ * <p>The list is a saved snapshot. It does not change when the meal plan
+ * changes, so a hint under the button tells the user to generate it again.</p>
  */
 public class GroceryListView extends JPanel implements GroceryListViewModelListener {
 
   private static final String TITLE = "Grocery List";
   private static final String EMPTY_MESSAGE =
       "Press Generate to make a list from your weekly plan.";
+  private static final String REGENERATE_HINT =
+      "Changed your meal plan? Press Generate again to update this list.";
   private static final Color ERROR_COLOR = new Color(176, 0, 32);
 
   private final GroceryListViewModel viewModel;
@@ -101,9 +106,14 @@ public class GroceryListView extends JPanel implements GroceryListViewModelListe
     final JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.CENTER));
     buttonRow.add(generateButton);
 
+    final JLabel hintLabel = new JLabel(REGENERATE_HINT, SwingConstants.CENTER);
+    hintLabel.setForeground(Color.GRAY);
+    hintLabel.setFont(hintLabel.getFont().deriveFont(Font.ITALIC));
+
     final JPanel top = new JPanel(new BorderLayout());
     top.add(titleLabel, BorderLayout.NORTH);
-    top.add(buttonRow, BorderLayout.SOUTH);
+    top.add(buttonRow, BorderLayout.CENTER);
+    top.add(hintLabel, BorderLayout.SOUTH);
 
     final JTable table = new JTable(tableModel);
     table.setRowHeight(24);
