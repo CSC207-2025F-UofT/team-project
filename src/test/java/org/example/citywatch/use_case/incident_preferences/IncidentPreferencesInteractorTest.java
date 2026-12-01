@@ -71,7 +71,7 @@ class IncidentPreferencesInteractorTest {
         UserPreferences saved = repository.load().orElseThrow()
                 .getPreferences();
 
-        assertEquals(Set.of("CONSTRUCTION", "EVENT"), saved.getCategories());
+        assertEquals(Set.of("CONSTRUCTION", "ROAD_CLOSED"), saved.getCategories());
         assertEquals(Optional.of(Duration.ofHours(24)),
                 saved.getMaximumAge());
         assertFalse(saved.getIncludeUnknownTimes());
@@ -95,7 +95,7 @@ class IncidentPreferencesInteractorTest {
     @Test
     void emptyCategoriesMeanAllCategoriesAndNoAgeLimitIsSupported() {
         interactor.save(new IncidentPreferencesInputData(
-                "   ",
+                Optional.empty(),
                 Optional.empty(),
                 true,
                 "1", "0", "0", "0"));
@@ -115,7 +115,7 @@ class IncidentPreferencesInteractorTest {
     @Test
     void categoryIdentifiersKeepTheirExactCase() {
         interactor.save(new IncidentPreferencesInputData(
-                "construction, CONSTRUCTION",
+                Optional.of(Set.of("construction", "CONSTRUCTION")),
                 Optional.empty(),
                 true,
                 "1", "0", "0", "0"));
@@ -186,8 +186,7 @@ class IncidentPreferencesInteractorTest {
     }
 
     static Stream<IncidentPreferencesInputData> invalidInputs() {
-        Stream.Builder<IncidentPreferencesInputData> inputs =
-                Stream.builder();
+        Stream.Builder<IncidentPreferencesInputData> inputs = Stream.builder();
 
         for (String invalid : List.of(
                 "", "abc", "-1", "NaN", "Infinity", "-Infinity")) {
@@ -196,7 +195,7 @@ class IncidentPreferencesInteractorTest {
                 weights[index] = invalid;
 
                 inputs.add(new IncidentPreferencesInputData(
-                        "CONSTRUCTION",
+                        Optional.of(Set.of("CONSTRUCTION")),
                         Optional.empty(),
                         true,
                         weights[0], weights[1], weights[2], weights[3]));
@@ -204,31 +203,27 @@ class IncidentPreferencesInteractorTest {
         }
 
         inputs.add(new IncidentPreferencesInputData(
-                "", Optional.empty(), true,
+                Optional.empty(), Optional.empty(), true,
                 "0", "0", "0", "0"));
 
         inputs.add(new IncidentPreferencesInputData(
-                "", Optional.empty(), true,
+                Optional.empty(), Optional.empty(), true,
                 "1e308", "1e308", "1e308", "1e308"));
 
         inputs.add(new IncidentPreferencesInputData(
-                "CONSTRUCTION,,EVENT", Optional.empty(), true,
+                Optional.of(Set.of()), Optional.empty(), true,
                 "1", "1", "1", "1"));
 
         inputs.add(new IncidentPreferencesInputData(
-                "CONSTRUCTION,", Optional.empty(), true,
+                Optional.empty(), Optional.of(Duration.ZERO), true,
                 "1", "1", "1", "1"));
 
         inputs.add(new IncidentPreferencesInputData(
-                "", Optional.of(Duration.ZERO), true,
+                Optional.empty(), Optional.of(Duration.ofHours(-1)), true,
                 "1", "1", "1", "1"));
 
         inputs.add(new IncidentPreferencesInputData(
-                "", Optional.of(Duration.ofHours(-1)), true,
-                "1", "1", "1", "1"));
-
-        inputs.add(new IncidentPreferencesInputData(
-                "", null, true,
+                Optional.empty(), null, true,
                 "1", "1", "1", "1"));
 
         inputs.add(new IncidentPreferencesInputData(
@@ -236,7 +231,7 @@ class IncidentPreferencesInteractorTest {
                 "1", "1", "1", "1"));
 
         inputs.add(new IncidentPreferencesInputData(
-                "", Optional.empty(), true,
+                Optional.empty(), Optional.empty(), true,
                 null, "1", "1", "1"));
 
         inputs.add(null);
@@ -323,7 +318,7 @@ class IncidentPreferencesInteractorTest {
 
     private static IncidentPreferencesInputData validInput() {
         return new IncidentPreferencesInputData(
-                " CONSTRUCTION, EVENT, CONSTRUCTION ",
+                Optional.of(Set.of("CONSTRUCTION", "ROAD_CLOSED")),
                 Optional.of(Duration.ofHours(24)),
                 false,
                 "0.6", "0.2", "0.15", "0.05");
