@@ -38,7 +38,8 @@ public class SignupView extends JPanel implements SignupViewModelListener {
             String name = state.getUsername();
             String secret = state.getPassword();
             String confirmation = state.getRepeatPassword();
-            AccountViewSupport.run(error, () -> controller.execute(name, secret, confirmation), signup, login);
+            AccountViewSupport.run(error, () -> controller.execute(name, secret, confirmation),
+                    username, password, repeated, signup, login);
         });
         login.addActionListener(event -> controller.switchToLoginView());
     }

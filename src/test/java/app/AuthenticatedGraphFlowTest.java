@@ -30,16 +30,16 @@ class AuthenticatedGraphFlowTest {
     private final String password = "only-for-this-test";
 
     @Test
-    void eachLoginSeesOnlyItsOwnLiveAndCachedGraph() throws Exception {
+    void caseDistinctAccountsSeeOnlyTheirOwnLiveAndCachedGraphs() throws Exception {
         FileUserDataAccessObject users = new FileUserDataAccessObject(root.resolve("accounts.properties"));
         String hash = new Pbkdf2PasswordService().hash(password);
-        for (String user : List.of("A", "B")) users.save(new User(user, hash));
-        Path profileA = root.resolve("profiles/41");
-        Path profileB = root.resolve("profiles/42");
+        for (String user : List.of("A", "a")) users.save(new User(user, hash));
+        Path uppercaseProfile = root.resolve("profiles/41");
+        Path lowercaseProfile = root.resolve("profiles/61");
         boolean headless = GraphicsEnvironment.isHeadless();
         // On a desktop A creates this relationship in the real dialog. CI starts with it saved.
-        seed(profileA, "Alpha", "Beta", headless ? "activates" : null, true);
-        seed(profileB, "Gamma", "Delta", "B only", false);
+        seed(uppercaseProfile, "Alpha", "Beta", headless ? "activates" : null, true);
+        seed(lowercaseProfile, "Gamma", "Delta", "lowercase only", false);
         SwingUtilities.invokeAndWait(() -> {
             AccountAppBuilder app = TeamIntegrationMain.createWorkspace(root);
             screens = app.buildPanel();
@@ -60,11 +60,11 @@ class AuthenticatedGraphFlowTest {
                 assertGraph("Alpha → Beta (activates)", false);
                 logout();
             });
-            visitAndLogout("B", "Gamma — Delta (B only)", false);
+            visitAndLogout("a", "Gamma — Delta (lowercase only)", false);
             visitAndLogout(" A ", "Alpha → Beta (activates)", false);
-            Files.writeString(profileA.resolve("genes.json"), "invalid test fixture");
-            Files.writeString(profileB.resolve("genes.json"), "invalid test fixture");
-            visitAndLogout("B", "Gamma — Delta (B only)", true);
+            Files.writeString(uppercaseProfile.resolve("genes.json"), "invalid test fixture");
+            Files.writeString(lowercaseProfile.resolve("genes.json"), "invalid test fixture");
+            visitAndLogout("a", "Gamma — Delta (lowercase only)", true);
             visitAndLogout(" A ", "Alpha → Beta (activates)", true);
         } finally {
             if (frame != null) SwingUtilities.invokeAndWait(frame::dispose);

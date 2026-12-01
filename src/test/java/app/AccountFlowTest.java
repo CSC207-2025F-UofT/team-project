@@ -92,6 +92,33 @@ class AccountFlowTest {
         assertScreen("screen.login");
     }
 
+    @Test
+    void loginAndSignupLockTheirFieldsUntilValidationFinishes() throws Exception {
+        onUi(() -> root = new AccountAppBuilder(
+                new FileUserDataAccessObject(directory.resolve("accounts.properties")),
+                new Pbkdf2PasswordService()).buildPanel());
+
+        submitEmptyForm("login.submit", "login.username", "login.password", "login.signup");
+        click("login.signup");
+        submitEmptyForm("signup.submit", "signup.username", "signup.password", "signup.repeat", "signup.login");
+    }
+
+    private void submitEmptyForm(String submit, String... controls) throws Exception {
+        onUi(() -> {
+            ((JButton) find(submit)).doClick(0);
+            // The worker's completion callback can only run after this Swing event returns.
+            for (String name : controls) {
+                assertFalse(find(name).isEnabled(), name);
+            }
+        });
+        await(() -> find(submit).isEnabled());
+        onUi(() -> {
+            for (String name : controls) {
+                assertTrue(find(name).isEnabled(), name);
+            }
+        });
+    }
+
     private void fill(String name, String value) throws Exception {
         onUi(() -> ((JTextField) find(name)).setText(value));
     }

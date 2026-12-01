@@ -31,7 +31,11 @@ import view.SignupView;
 import view.ViewManager;
 
 
-/** Connects the account screens and provides the workspace for the current signed-in user. */
+/**
+ * Connects the account screens and provides the workspace for the signed-in user.
+ * The account screens and navigation adapt the course's
+ * <a href="https://github.com/CSC207-2026F-UofT/ca-login">Clean Architecture login lab</a>.
+ */
 public final class AccountAppBuilder {
   private final JPanel screens = new JPanel(new CardLayout());
 

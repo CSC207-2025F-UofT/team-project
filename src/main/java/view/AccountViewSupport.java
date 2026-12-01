@@ -56,8 +56,8 @@ final class AccountViewSupport {
         label.setText(error == null ? " " : "<html>" + error + "</html>");
     }
 
-    static void run(JLabel error, Runnable action, JButton... buttons) {
-        for (JButton button : buttons) { button.setEnabled(false); }
+    static void run(JLabel error, Runnable action, JComponent... controls) {
+        for (JComponent control : controls) { control.setEnabled(false); }
         showError(error, null);
         new SwingWorker<Void, Void>() {
             @Override
@@ -74,7 +74,7 @@ final class AccountViewSupport {
                     showError(error, "The operation could not be completed. Please try again.");
                 }
                 finally {
-                    for (JButton button : buttons) { button.setEnabled(true); }
+                    for (JComponent control : controls) { control.setEnabled(true); }
                 }
             }
         }.execute();

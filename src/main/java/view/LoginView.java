@@ -34,7 +34,8 @@ public class LoginView extends JPanel implements LoginViewModelListener {
             state.setPassword(new String(password.getPassword()));
             String name = state.getUsername();
             String secret = state.getPassword();
-            AccountViewSupport.run(error, () -> controller.execute(name, secret), login, signup);
+            AccountViewSupport.run(error, () -> controller.execute(name, secret),
+                    username, password, login, signup);
         });
         password.addActionListener(event -> { if (login.isEnabled()) { login.doClick(); } });
         signup.addActionListener(event -> openSignup.run());

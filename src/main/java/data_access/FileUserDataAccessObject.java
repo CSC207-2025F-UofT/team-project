@@ -44,6 +44,9 @@ public final class FileUserDataAccessObject implements LoginUserDataAccessInterf
 
     @Override
     public synchronized User get(String username) {
+        if (username == null) {
+            return null;
+        }
         String hash = accounts.getProperty(username);
         return hash == null ? null : new User(username, hash);
     }

@@ -22,6 +22,7 @@ class FileUserDataAccessObjectTest {
         assertEquals("encoded-hash", restarted.get("William").getPasswordHash());
         assertNull(restarted.getCurrentUsername());
         assertNull(restarted.get("missing"));
+        assertNull(restarted.get(null));
     }
 
     @Test
