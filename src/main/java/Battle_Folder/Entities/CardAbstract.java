@@ -1,23 +1,27 @@
-package Battle_Folder;
+package Battle_Folder.Entities;
 
 public abstract class CardAbstract {
     private final String name;
     private int hp;
     private final int atk;
+    private final int cost;
     private final boolean owner; // True for the blue team, false for the Red Team
     private final String image;
+    private int charges;
 
-    protected CardAbstract(String name, int hp, int atk, boolean owner) {
+    protected CardAbstract(String name, int hp, int atk, int cost, boolean owner) {
         this.name = name;
         this.hp = hp;
         this.atk = atk;
+        this.cost = cost;
         this.owner = owner;
         this.image = findImage(name);
     }
 
-    /** Copies a card when it changes phase, so damage carries over. */
+    /** Copies a card when it changes phase, so damage and charges carry over. */
     protected CardAbstract(CardAbstract other) {
-        this(other.name, other.hp, other.atk, other.owner);
+        this(other.name, other.hp, other.atk, other.cost, other.owner);
+        this.charges = other.charges;
     }
 
     /** Returns this card as it should be in the next phase. */
@@ -35,12 +39,24 @@ public abstract class CardAbstract {
         return atk;
     }
 
+    public int getCost() {
+        return cost;
+    }
+
     public boolean BlueIsOwner() {
         return owner;
     }
 
     public String getImage() {
         return image;
+    }
+
+    public int getCharges() {
+        return charges;
+    }
+
+    public void setCharges(int charges) {
+        this.charges = charges;
     }
 
     public void ModifyHealth(int amount) {

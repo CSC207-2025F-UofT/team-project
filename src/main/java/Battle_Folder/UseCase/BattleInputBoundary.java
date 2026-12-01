@@ -1,6 +1,6 @@
 package Battle_Folder.UseCase;
 
-import Battle_Folder.PrepTurn;
+import Battle_Folder.Entities.PrepTurn;
 
 /** Everything the outside world can ask the battle to do. */
 public interface BattleInputBoundary {
@@ -15,4 +15,6 @@ public interface BattleInputBoundary {
     void setCharges(int row, int col, int charges);
 
     void showMana(PrepTurn prepTurn, boolean blueTurn);
+
+    void endTurn();
 }

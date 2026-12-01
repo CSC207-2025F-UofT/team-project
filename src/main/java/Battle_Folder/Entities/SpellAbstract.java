@@ -1,4 +1,4 @@
-package Battle_Folder;
+package Battle_Folder.Entities;
 
 public class SpellAbstract {
     private String name;
