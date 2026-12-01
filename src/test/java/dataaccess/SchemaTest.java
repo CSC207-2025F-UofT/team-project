@@ -7,7 +7,6 @@ import entity.EntrySide;
 import entity.LedgerAccount;
 import entity.OrderSide;
 import entity.OrderStatus;
-import entity.OrderType;
 import java.sql.Statement;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,7 +24,7 @@ class SchemaTest {
   void saveOneBuy() {
     run("INSERT INTO users VALUES ('user-1', 'alice', 'hash')");
     run("INSERT INTO accounts VALUES ('acc-1', 'user-1')");
-    insertOrder("order-1", "BUY", "MARKET", "FILLED");
+    insertOrder("order-1", "BUY", "FILLED");
     run("INSERT INTO trades VALUES ('trade-1', 'order-1', 19000, 1)");
     run("INSERT INTO positions VALUES ('acc-1', 'AAPL', 10, 190000)");
     run("INSERT INTO journal_entries VALUES ('entry-1', 'acc-1', 'trade-1', 'Buy 10 AAPL', 1)");
@@ -40,19 +39,13 @@ class SchemaTest {
   @ParameterizedTest
   @EnumSource(OrderSide.class)
   void orders_everyOrderSide_accepted(OrderSide side) {
-    assertDoesNotThrow(() -> insertOrder("order-2", side.name(), "MARKET", "FILLED"));
-  }
-
-  @ParameterizedTest
-  @EnumSource(OrderType.class)
-  void orders_everyOrderType_accepted(OrderType type) {
-    assertDoesNotThrow(() -> insertOrder("order-2", "BUY", type.name(), "FILLED"));
+    assertDoesNotThrow(() -> insertOrder("order-2", side.name(), "FILLED"));
   }
 
   @ParameterizedTest
   @EnumSource(OrderStatus.class)
   void orders_everyOrderStatus_accepted(OrderStatus status) {
-    assertDoesNotThrow(() -> insertOrder("order-2", "BUY", "MARKET", status.name()));
+    assertDoesNotThrow(() -> insertOrder("order-2", "BUY", status.name()));
   }
 
   @ParameterizedTest
@@ -82,13 +75,11 @@ class SchemaTest {
       // A second account for a user, and an account for nobody
       "INSERT INTO accounts VALUES ('acc-2', 'user-1')",
       "INSERT INTO accounts VALUES ('acc-2', 'user-9')",
-      // A repeated order id, a status that doesn't exist, and no shares
-      "INSERT INTO orders VALUES"
-          + " ('order-1', 'acc-1', 'AAPL', 'BUY', 'MARKET', 10, NULL, 'FILLED')",
-      "INSERT INTO orders VALUES"
-          + " ('order-2', 'acc-1', 'AAPL', 'BUY', 'MARKET', 10, NULL, 'FILED')",
-      "INSERT INTO orders VALUES"
-          + " ('order-2', 'acc-1', 'AAPL', 'BUY', 'MARKET', 0, NULL, 'FILLED')",
+      // A repeated order id, a status that doesn't exist, a removed status, and no shares
+      "INSERT INTO orders VALUES ('order-1', 'acc-1', 'AAPL', 'BUY', 10, 'FILLED')",
+      "INSERT INTO orders VALUES ('order-2', 'acc-1', 'AAPL', 'BUY', 10, 'FILED')",
+      "INSERT INTO orders VALUES ('order-2', 'acc-1', 'AAPL', 'BUY', 10, 'OPEN')",
+      "INSERT INTO orders VALUES ('order-2', 'acc-1', 'AAPL', 'BUY', 0, 'FILLED')",
       // A second trade for an order, and a trade for no order
       "INSERT INTO trades VALUES ('trade-2', 'order-1', 19000, 1)",
       "INSERT INTO trades VALUES ('trade-2', 'order-9', 19000, 1)",
@@ -102,9 +93,9 @@ class SchemaTest {
     assertThrows(DatabaseException.class, () -> run(insert));
   }
 
-  private void insertOrder(String id, String side, String type, String status) {
-    run("INSERT INTO orders VALUES ('" + id + "', 'acc-1', 'AAPL', '" + side + "', '" + type
-        + "', 10, NULL, '" + status + "')");
+  private void insertOrder(String id, String side, String status) {
+    run("INSERT INTO orders VALUES ('" + id + "', 'acc-1', 'AAPL', '" + side + "', 10, '"
+        + status + "')");
   }
 
   private void insertLine(int number, String ledgerAccount, String side) {
