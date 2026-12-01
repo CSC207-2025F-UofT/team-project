@@ -36,6 +36,13 @@ public class OpeningViewModel {
         }
     }
 
+    public void setCurrentDocument(String name, String contents) {
+        state.setName(name);
+        state.setContents(contents);
+        state.setError(null);
+        notifyStateChanged();
+    }
+
     public List<String> getAccessibleDocumentNames() {
         return new ArrayList<>(accessibleDocumentNames);
     }
@@ -45,6 +52,15 @@ public class OpeningViewModel {
 
         for (OpeningViewModelListener listener : listeners) {
             listener.accessibleDocumentsChanged();
+        }
+    }
+
+    public void addAccessibleDocumentName(String documentName) {
+        if (!accessibleDocumentNames.contains(documentName)) {
+            accessibleDocumentNames.add(documentName);
+            for (OpeningViewModelListener listener : listeners) {
+                listener.accessibleDocumentsChanged();
+            }
         }
     }
 }

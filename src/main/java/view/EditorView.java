@@ -66,6 +66,8 @@ public class EditorView extends JPanel implements EditorViewModel.Listener, Open
         boldBtn.setFocusable(false);
         italicBtn.setFocusable(false);
         fontBox.setFocusable(false);
+        openDocBox.setPreferredSize(new Dimension(160, 30));
+        openDocBox.setMaximumSize(new Dimension(160, 30));
 
         boldBtn.addActionListener(e -> {
             int[] r = targetRange();
@@ -100,6 +102,13 @@ public class EditorView extends JPanel implements EditorViewModel.Listener, Open
             String contents = textPane.getText();
 
             savingController.execute(currentDocumentName, contents);
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Document saved successfully.",
+                    "Save Successful",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
         });
 
         createDocBtn.addActionListener(e -> {

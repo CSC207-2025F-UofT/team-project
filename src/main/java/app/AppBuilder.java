@@ -2,11 +2,12 @@ package app;
 
 import data_access.FileDataAccess;
 import data_access.GoogleFontsDataAccess;
+import entity.Document;
+import entity.User;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.create_document.CreationController;
 import interface_adapter.create_document.CreationPresenter;
 import interface_adapter.create_document.CreationViewModel;
-import interface_adapter.create_document.NewDocumentViewModel;
 import interface_adapter.editor.EditorViewModel;
 import interface_adapter.format_text.FormatTextController;
 import interface_adapter.format_text.FormatTextPresenter;
@@ -43,7 +44,6 @@ public class AppBuilder {
     /**/
     private final EditorViewModel editorViewModel = new EditorViewModel();
     private final CreationViewModel creationViewModel = new CreationViewModel();
-    private final NewDocumentViewModel newDocumentViewModel = new NewDocumentViewModel();
     private final SavingViewModel savingViewModel = new SavingViewModel();
     private final OpeningViewModel openingViewModel = new OpeningViewModel();
     private final FontDataAccessInterface fontDataAccess = new GoogleFontsDataAccess(System.getenv("GOOGLE_FONTS_API_KEY"));
@@ -81,7 +81,7 @@ public class AppBuilder {
 
     public AppBuilder addCreationUseCase() {
         CreationOutputBoundary presenter = new CreationPresenter(viewManagerModel,
-                creationViewModel, newDocumentViewModel);
+                creationViewModel, openingViewModel);
         final CreationInputBoundary interactor = new CreationInteractor(fileDataAccess, presenter);
         editorView.setCreationController(new CreationController(interactor));
         return this;
@@ -113,6 +113,17 @@ public class AppBuilder {
         viewManagerModel.notifyViewChanged();
 
         return application;
+    }
+
+    // Steps to make the data persistence use cases work until the User accounts use cases are set up. Delete later.
+    public AppBuilder setUp() {
+        User user = new User("New User");
+        Document doc = new Document("Untitled Document", user);
+        fileDataAccess.save(user);
+        fileDataAccess.save(doc);
+        editorView.setCurrentDocumentName("Untitled Document");
+        editorView.setCurrentUser("New User");
+        return this;
     }
 
 }
