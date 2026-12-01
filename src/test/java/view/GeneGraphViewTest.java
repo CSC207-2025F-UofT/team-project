@@ -4,19 +4,111 @@ import entity.GeneGraph;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JComponent;
+import javax.swing.JComboBox;
 import javax.swing.JList;
 import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Graphics2D;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GeneGraphViewTest {
+    @Test
+    void keyboardSelectionKeepsTheGeneByIdAndClearsRemovedOrUnavailableDetails() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            GeneGraphView view = new GeneGraphView();
+            GeneGraph.Node alpha = new GeneGraph.Node("g-a", "Alpha", "First description");
+            GeneGraph.Node isolated = new GeneGraph.Node("g-i", "Isolated", "A lone gene");
+            view.showGraph(new GeneGraph("Graph", "", false, List.of(alpha, isolated), List.of()), "");
+            JComboBox<?> genes = (JComboBox<?>) named(view, "graph.genes");
+            JTextArea details = (JTextArea) named(view, "graph.geneDetails");
+            assertTrue(genes.isFocusable());
+            assertTrue(genes.selectWithKeyChar('i'));
+            assertTrue(details.getText().contains("Isolated (g-i)"));
+            assertTrue(details.getText().contains("A lone gene"));
+            assertTrue(details.getText().contains("No recorded relationships."));
+
+            GeneGraph.Node renamed = new GeneGraph.Node("g-i", "Renamed", "Updated description");
+            view.showGraph(new GeneGraph("Graph", "", false, List.of(renamed, alpha), List.of()), "");
+            assertEquals(1, genes.getSelectedIndex());
+            assertTrue(details.getText().contains("Renamed (g-i)"));
+            assertTrue(details.getText().contains("Updated description"));
+
+            view.showGraph(new GeneGraph("Graph", "", false, List.of(alpha), List.of()), "");
+            assertEquals(0, genes.getSelectedIndex());
+            assertFalse(details.getText().contains("g-i"));
+            genes.setSelectedIndex(1);
+            view.showError("Could not load the graph.");
+            assertFalse(details.getText().contains("First description"));
+            assertTrue(genes.getItemCount() <= 1);
+        });
+    }
+
+    @Test
+    void clickingAGeneHighlightsOnlyItsIncomingAndOutgoingEdges() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            GeneGraphView view = new GeneGraphView();
+            List<GeneGraph.Node> nodes = List.of(new GeneGraph.Node("top", "Top", ""),
+                    new GeneGraph.Node("right", "Right", ""), new GeneGraph.Node("bottom", "Bottom", ""),
+                    new GeneGraph.Node("left", "Left", ""));
+            List<GeneGraph.Edge> edges = List.of(new GeneGraph.Edge("out", "top", "right", "outgoing", true),
+                    new GeneGraph.Edge("in", "bottom", "top", "incoming", true),
+                    new GeneGraph.Edge("other", "right", "bottom", "unrelated", false));
+            view.showGraph(new GeneGraph("Graph", "", false, nodes, edges), "");
+            JComponent diagram = diagram(view);
+            BufferedImage allGenes = render(diagram);
+            diagram.dispatchEvent(new MouseEvent(diagram, MouseEvent.MOUSE_CLICKED, 0L, 0,
+                    150, 60, 1, false, MouseEvent.BUTTON1));
+            assertEquals(1, ((JComboBox<?>) named(view, "graph.genes")).getSelectedIndex());
+            String details = ((JTextArea) named(view, "graph.geneDetails")).getText();
+            assertTrue(details.contains("Top → Right (outgoing)"));
+            assertTrue(details.contains("Bottom → Top (incoming)"));
+            assertFalse(details.contains("unrelated"));
+
+            BufferedImage selected = render(diagram);
+            // Examine the middle of each edge, away from node fills, labels and arrowheads.
+            assertTrue(changedNear(allGenes, selected, 195, 105), "Outgoing edge");
+            assertTrue(changedNear(allGenes, selected, 150, 150), "Incoming edge");
+            assertFalse(changedNear(allGenes, selected, 195, 195), "Unrelated edge");
+        });
+    }
+
+    private static Component named(Container root, String name) {
+        for (Component child : root.getComponents()) {
+            if (name.equals(child.getName())) {
+                return child;
+            }
+            if (child instanceof Container) {
+                Component found = named((Container) child, name);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean changedNear(BufferedImage first, BufferedImage second, int x, int y) {
+        for (int row = y - 4; row <= y + 4; row++) {
+            for (int column = x - 4; column <= x + 4; column++) {
+                if (first.getRGB(column, row) != second.getRGB(column, row)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     @Test
     void refreshKeepsTheSelectedRelationshipWhenRowsMoveOrLabelsChange() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
@@ -25,9 +117,7 @@ class GeneGraphViewTest {
             GeneGraph.Edge first = new GeneGraph.Edge("1", "a", "a", "First", false);
             GeneGraph.Edge second = new GeneGraph.Edge("2", "a", "a", "Second", false);
             view.showGraph(new GeneGraph("Graph", "", false, nodes, List.of(first, second)), "");
-            BorderLayout layout = (BorderLayout) view.getLayout();
-            JScrollPane scroll = (JScrollPane) layout.getLayoutComponent(BorderLayout.SOUTH);
-            JList<?> rows = (JList<?>) scroll.getViewport().getView();
+            JList<?> rows = (JList<?>) named(view, "graph.relationships");
             rows.setSelectedIndex(1);
 
             GeneGraph.Edge renamed = new GeneGraph.Edge("2", "a", "a", "Renamed", true);
@@ -72,9 +162,16 @@ class GeneGraphViewTest {
         GeneGraphView view = new GeneGraphView();
         view.showGraph(new GeneGraph("Test", "", false, List.of(new GeneGraph.Node("a", "A", ""),
                 new GeneGraph.Node("b", "B", "")), List.of(edges)), "");
+        return render(diagram(view));
+    }
+
+    private static JComponent diagram(GeneGraphView view) {
         BorderLayout layout = (BorderLayout) view.getLayout();
         JScrollPane scroll = (JScrollPane) layout.getLayoutComponent(BorderLayout.CENTER);
-        JComponent diagram = (JComponent) scroll.getViewport().getView();
+        return (JComponent) scroll.getViewport().getView();
+    }
+
+    private BufferedImage render(JComponent diagram) {
         diagram.setSize(300, 300);
         diagram.setBackground(Color.WHITE);
         diagram.setForeground(Color.BLACK);
