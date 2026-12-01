@@ -38,6 +38,31 @@ class ViewSavedRecipesPresenterTest {
   }
 
   @Test
+  void apiIdsAreCopiedInSameOrderAsNames() {
+    presenter.prepareSuccessView(outputData("Pancakes", "Tacos", "Lasagne"));
+
+    assertEquals(List.of("id-Pancakes", "id-Tacos", "id-Lasagne"),
+        viewModel.getState().getRecipeApiIds());
+  }
+
+  @Test
+  void oldApiIdsAreClearedWhenEmpty() {
+    presenter.prepareSuccessView(outputData("Tacos"));
+
+    presenter.prepareSuccessView(outputData());
+
+    assertTrue(viewModel.getState().getRecipeApiIds().isEmpty());
+  }
+
+  @Test
+  void recipeApiIdsAreReadOnly() {
+    presenter.prepareSuccessView(outputData("Tacos"));
+    List<String> apiIds = viewModel.getState().getRecipeApiIds();
+
+    assertThrows(UnsupportedOperationException.class, () -> apiIds.add("id-Lasagne"));
+  }
+
+  @Test
   void emptyListSetsMessage() {
     presenter.prepareSuccessView(outputData());
 
