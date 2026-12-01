@@ -19,10 +19,9 @@ import view.GeneManagementView;
 
 import javax.swing.JList;
 import javax.swing.SwingUtilities;
-import java.awt.Component;
-import java.awt.Container;
 import java.util.Set;
 
+import static app.SwingTestComponents.find;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GeneGraphTabTest {
@@ -47,7 +46,7 @@ class GeneGraphTabTest {
                     new GeneInteractionPresenter(builder.getInteractionViewModel())));
             GeneController geneController = new GeneController(new GeneInteractor(genes, interactions,
                     id -> false, new GeneFactory(), new GenePresenter(builder.getGeneViewModel())));
-            JList<?> rows = findRelationships(graph);
+            JList<?> rows = find(graph, JList.class, list -> "graph.relationships".equals(list.getName()));
             assertNotNull(rows);
             assertEquals("Beta → Alpha (inhibits)", rows.getModel().getElementAt(0));
 
@@ -69,20 +68,5 @@ class GeneGraphTabTest {
             assertEquals(0, rows.getModel().getSize());
             management.detachListeners();
         });
-    }
-
-    private static JList<?> findRelationships(Container root) {
-        for (Component child : root.getComponents()) {
-            if (child instanceof JList && "graph.relationships".equals(child.getName())) {
-                return (JList<?>) child;
-            }
-            if (child instanceof Container) {
-                JList<?> found = findRelationships((Container) child);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        return null;
     }
 }

@@ -17,11 +17,11 @@ import use_case.save_paper.SavePaperInteractor;
 import view.GeneManagementView;
 import javax.swing.*;
 import java.awt.Component;
-import java.awt.Container;
 import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import static app.SwingTestComponents.find;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AccountPaperProtectionTest {
@@ -44,9 +44,9 @@ class AccountPaperProtectionTest {
             JTabbedPane tabs = (JTabbedPane) workspace.getComponentAt(workspace.indexOfTab("Papers"));
             tabs.setSelectedIndex(tabs.indexOfTab("organize paper"));
             Component organizer = tabs.getSelectedComponent();
-            find(organizer, JList.class, null).setSelectedIndex(0);
-            find(organizer, JCheckBox.class, "Alpha").doClick(0);
-            find(organizer, JButton.class, "Add gene tags").doClick(0);
+            find(organizer, JList.class, list -> true).setSelectedIndex(0);
+            find(organizer, JCheckBox.class, box -> "Alpha".equals(box.getText())).doClick(0);
+            find(organizer, JButton.class, button -> "Add gene tags".equals(button.getText())).doClick(0);
             assertEquals(List.of("g"), papers.loadLibrary("A").getGeneTags(url));
             deleteGene(workspace);
             assertTrue(new FileGeneDataAccessObject(alice).existsById("g"));
@@ -73,18 +73,5 @@ class AccountPaperProtectionTest {
         } catch (ReflectiveOperationException error) {
             throw new AssertionError(error);
         }
-    }
-
-    private static <T extends Component> T find(Component component, Class<T> type, String text) {
-        if (type.isInstance(component) && (text == null || text.equals(((AbstractButton) component).getText()))) {
-            return type.cast(component);
-        }
-        if (component instanceof Container) {
-            for (Component child : ((Container) component).getComponents()) {
-                T result = find(child, type, text);
-                if (result != null) return result;
-            }
-        }
-        return null;
     }
 }

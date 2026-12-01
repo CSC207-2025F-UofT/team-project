@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Predicate;
+import static app.SwingTestComponents.find;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AuthenticatedGraphFlowTest {
@@ -73,10 +73,9 @@ class AuthenticatedGraphFlowTest {
 
     private void addRelationship() {
         workspace.setSelectedIndex(workspace.indexOfTab("Manage genes"));
-        JPanel interactions = (JPanel) find(workspace, c -> c instanceof JPanel
-                && ((JPanel) c).getBorder() instanceof TitledBorder
-                && "Gene Interactions".equals(((TitledBorder) ((JPanel) c).getBorder()).getTitle()));
-        JButton add = (JButton) find(interactions, c -> c instanceof JButton && "Add".equals(((JButton) c).getText()));
+        JPanel interactions = find(workspace, JPanel.class, panel -> panel.getBorder() instanceof TitledBorder
+                && "Gene Interactions".equals(((TitledBorder) panel.getBorder()).getTitle()));
+        JButton add = find(interactions, JButton.class, button -> "Add".equals(button.getText()));
         SwingUtilities.invokeLater(this::submitRelationshipDialog);
         add.doClick(0);
     }
@@ -84,7 +83,7 @@ class AuthenticatedGraphFlowTest {
     private void submitRelationshipDialog() {
         JDialog dialog = (JDialog) Arrays.stream(Window.getWindows()).filter(w -> w.isShowing()
                 && w instanceof JDialog && "Add Interaction".equals(((JDialog) w).getTitle())).findFirst().orElseThrow();
-        JOptionPane option = (JOptionPane) find(dialog, c -> c instanceof JOptionPane);
+        JOptionPane option = find(dialog, JOptionPane.class, pane -> true);
         JPanel form = (JPanel) option.getMessage();
         try {
             ((JComboBox<?>) form.getComponent(1)).setSelectedItem("Alpha");
@@ -147,14 +146,7 @@ class AuthenticatedGraphFlowTest {
         assertNull(named("graph.relationships"));
     }
 
-    private Component named(String name) { return find(screens, c -> name.equals(c.getName())); }
-
-    private static Component find(Component c, Predicate<Component> match) {
-        if (match.test(c)) return c;
-        if (c instanceof Container) for (Component child : ((Container) c).getComponents()) {
-            Component result = find(child, match);
-            if (result != null) return result;
-        }
-        return null;
+    private Component named(String name) {
+        return find(screens, Component.class, c -> name.equals(c.getName()));
     }
 }
