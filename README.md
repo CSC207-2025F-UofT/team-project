@@ -158,8 +158,8 @@ The computer opponent's chosen playing style and its settings.
 During a computer turn, the optional [Anthropic Messages API](https://platform.claude.com/docs/en/api/messages/create)
 receives the opponent's visible cards, legal actions, and playing style. Set
 `ANTHROPIC_API_KEY` in the environment to enable it. With no key or no valid
-reply, the built-in strategy chooses a legal move. The default table uses the
-balanced profile.
+reply, the built-in strategy chooses a legal move. The opponent starts with the
+Balanced style and 50% aggression. Each new hand uses the profile saved in **Opponent Settings**.
 
 ---
 
@@ -183,12 +183,21 @@ See the sequence diagram in
 ## How to Run
 
 Open the project in IntelliJ IDEA as a Maven project with JDK 11 or later.
-Run `app.Main` to open the table. Run `mvn test` from the project root to check the build and tests.
+Run `app.Main` to open the main menu. Choose **Play** for the table, or **Opponent Settings**
+to choose a style and aggression level. **Save** writes the settings to `data/bot_profile.json`
+for the next hand.
+**Back to Menu** lets you switch pages during a hand and resume it with **Play**.
+Run `mvn test` from the project root to check the build and tests.
 
 Choose **New Hand** to deal. Select a betting action and enter an amount for
 a bet or raise. The computer takes its turn automatically. At the end of a
 hand the table shows the result and the game appends the hand to
 `data/hand_history.json`. Choose **New Hand** to keep the same stacks or **New Match** after the match ends.
+
+To add a Swing page, register its panel with `screens.addScreen("Page name", panel)`
+in `AppBuilder.createApplication`. This adds its menu button and return navigation.
+The optional third argument runs each time the page opens. A second frontend can use
+the controllers and view models from one `app.PokerSession` to play the same game.
 
 ---
 

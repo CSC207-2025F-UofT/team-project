@@ -2,14 +2,27 @@ package use_case.configure_bot;
 
 import entity.BotProfile;
 
-public class ConfigureBotInteractor implements ConfigureBotInputBoundary{
+public class ConfigureBotInteractor implements ConfigureBotInputBoundary {
     private final ConfigureBotDataAccessInterface dataAccessObject;
     private final ConfigureBotOutputBoundary presenter;
 
     public ConfigureBotInteractor(ConfigureBotDataAccessInterface dataAccessObject,
-                                  ConfigureBotOutputBoundary changePasswordOutputBoundary) {
+                                  ConfigureBotOutputBoundary presenter) {
         this.dataAccessObject = dataAccessObject;
-        this.presenter = changePasswordOutputBoundary;
+        this.presenter = presenter;
+    }
+
+    @Override
+    public void load() {
+        final BotProfile profile;
+        try {
+            profile = dataAccessObject.load();
+        }
+        catch (RuntimeException exception) {
+            presenter.prepareLoadFailView("The opponent settings could not be loaded.");
+            return;
+        }
+        presenter.prepareLoadedView(new ConfigureBotOutputData(profile.getStyleName(), profile.getAggression()));
     }
 
     @Override
@@ -26,7 +39,13 @@ public class ConfigureBotInteractor implements ConfigureBotInputBoundary{
             final BotProfile profile = new BotProfile(inputData.getStyleName(),
                     inputData.getAggression());
 
-            dataAccessObject.save(profile);
+            try {
+                dataAccessObject.save(profile);
+            }
+            catch (RuntimeException exception) {
+                presenter.prepareFailView("The opponent settings could not be saved.");
+                return;
+            }
 
             final ConfigureBotOutputData outputData =
                     new ConfigureBotOutputData(inputData.getStyleName(),

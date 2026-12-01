@@ -130,6 +130,11 @@ public class Match {
      * @throws IllegalArgumentException if random is null
      */
     public Game startNextHand(Random random) {
+        return startNextHand(random, null);
+    }
+
+    /** Deals the next hand with the same opponent profile for all of its decisions. */
+    public Game startNextHand(Random random, BotProfile opponentProfile) {
         if (isHandInProgress()) {
             throw new IllegalStateException("the current hand is not finished");
         }
@@ -144,7 +149,7 @@ public class Match {
             bigBlindPlayer = this.computer;
         }
         Game game = new Game(smallBlindPlayer, bigBlindPlayer, this.smallBlind, this.bigBlind,
-                this.deck, random);
+                this.deck, random, opponentProfile);
         this.handNumber++;
         this.currentGame = game;
         return game;
