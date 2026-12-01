@@ -6,8 +6,6 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -20,7 +18,8 @@ import interface_adapter.configure_bot.ConfigureBotController;
 import interface_adapter.configure_bot.ConfigureBotViewModel;
 import interface_adapter.configure_bot.ConfigureBotViewModelListener;
 import interface_adapter.configure_bot.ConfigureState;
-import interface_adapter.configure_bot.OpponentProviderSettings;
+import interface_adapter.configure_bot.ProviderSettingsController;
+import interface_adapter.configure_bot.ProviderSettingsViewModel;
 
 /** Edits the opponent profile provided by the configure-bot use case. */
 public class BotSettingsView extends JPanel implements ConfigureBotViewModelListener {
@@ -32,27 +31,13 @@ public class BotSettingsView extends JPanel implements ConfigureBotViewModelList
     private double selectedAggression = 0.5;
 
     public BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles) {
-        this(controller, model, styles, null, null);
-    }
-
-    /** Adds session credential controls for a single opponent. */
-    public BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles,
-                           Predicate<char[]> setKey, Runnable clearKey) {
-        this(controller, model, styles, setKey, clearKey, null, null);
-    }
-
-    /** Adds opt-in device storage when the opponent provides save and forget operations. */
-    public BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles,
-                           Predicate<char[]> setKey, Runnable clearKey, Consumer<char[]> rememberKey,
-                           Runnable forgetKey) {
-        this(controller, model, styles, setKey == null || clearKey == null ? null
-                : new OpponentKeyPanel(setKey, clearKey, rememberKey, forgetKey));
+        this(controller, model, styles, null);
     }
 
     /** Lets the player choose the opponent provider and manage its credentials. */
     public BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles,
-                           OpponentProviderSettings providers) {
-        this(controller, model, styles, new OpponentKeyPanel(providers));
+                           ProviderSettingsController providers, ProviderSettingsViewModel providerModel) {
+        this(controller, model, styles, new OpponentKeyPanel(providers, providerModel));
     }
 
     private BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles,

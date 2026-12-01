@@ -397,7 +397,8 @@ class may implement several of them.
 | `InMemoryGameSessionDataAccessObject` | `start_hand`, `player_action` | Holds the current `Game` while the program runs |
 | `FileHandHistoryDataAccessObject` | `player_action` (save), `view_history` (load) | `data/hand_history.json` |
 | `FileBotProfileDataAccessObject` | `configure_bot` (save, load), `player_action` (load) | `data/bot_profile.json` |
-| `LlmOpponentDataAccessObject` | `player_action` (the computer's decision) | HTTP request to the LLM API |
+| `LlmOpponentDataAccessObject` | `opponent_action` (the computer's decision) | HTTP request to one LLM service |
+| `LlmOpponentProviders` | `opponent_action` and `configure_bot` | Routes requests to the selected service and delegates preference storage to `FileProviderSelectionStore` |
 | `InMemoryHandHistoryDataAccessObject` | same as the file version | Used in unit tests |
 
 Saving and loading are both visible to the user: hand history survives a
@@ -418,24 +419,33 @@ chance of winning is computed locally (§6) and does not use it.
 - The interactor checks the returned action with the same legality check it
   uses for the human's action. On a failed call, a timeout, or an illegal
   action, the built-in `BotStrategy` decides instead.
-- Each provider has its own session key and optional saved credential in the
-  operating system's credential store. Startup configuration supplies the key
-  when neither is set. Without a key the built-in opponent plays.
+- The settings panel sends provider and credential commands through
+  `ProviderSettingsController` to `ProviderSettingsInteractor`. The interactor
+  activates a session key before attempting an optional device save. It reports
+  the outcome through its output boundary. The presenter updates the view model
+  with the selected provider and a status message. Credentials stay out of the
+  view model and the poker profile.
+- `FileProviderSelectionStore` writes the selected provider's stable ID to
+  `data/llm-provider`. Each provider has a separate system credential store
+  entry. Startup configuration supplies the key when neither a session nor a
+  saved key is set. Without a key the built-in opponent plays.
+- `DecisionContext` calculates break-even call equity and bounds wager sizes.
+  The LLM adapter formats these values for the model. The opponent action
+  interactor checks the final action against the current hand before applying it.
 - The request takes noticeable time, so the view must not wait for it on the
   Swing event thread.
 
 The team planned to confirm with the TA whether the course permits LLM APIs.
 
-**Libraries (decision needed).** `pom.xml` currently has no dependencies.
-Needed: JUnit 5 for tests, a JSON library, and an HTTP client. These may only
-be imported inside `data_access` (and JUnit inside `src/test`).
+The LLM adapters use the JDK HTTP client, `org.json` for wire formats and
+`java-keyring` for device credentials. JUnit is used in the test sources.
 
 ## 9. Dependency rules
 
 | Code in | May import | Must not import |
 |---|---|---|
 | `entity` | `entity`, `java.util` | everything else, including Swing, JSON, HTTP |
-| `use_case.<x>` | `entity`, its own package | `interface_adapter`, `view`, `data_access`, `app`, Swing, JSON, HTTP |
+| `use_case.<x>` | `entity`, its own package, shared table output in `use_case.table` | `interface_adapter`, `view`, `data_access`, `app`, Swing, JSON, HTTP |
 | `interface_adapter.<x>` | `use_case.<x>`, `interface_adapter` | `entity` where avoidable, `view`, `data_access`, `app` |
 | `view` | `interface_adapter`, Swing | `use_case` interactors, `entity`, `data_access` |
 | `data_access` | `use_case.<x>` interfaces, `entity`, JSON and HTTP libraries | `interface_adapter`, `view` |
@@ -443,8 +453,10 @@ be imported inside `data_access` (and JUnit inside `src/test`).
 
 Further rules:
 
-- Input and output data carry only strings, numbers, booleans, and lists of
-  those. Entities do not cross the boundary to presenters or views.
+- Views receive display data such as names, numbers, flags, lists and status
+  messages. A settings command accepts a caller-owned character array for a key.
+  The presenter receives the operation outcome, and the view model carries
+  neither credentials nor poker entities.
 - Input boundary methods return `void`.
 - One use case does not call another use case's interactor.
 - To check: read the `import` lines at the top of each file, or generate a

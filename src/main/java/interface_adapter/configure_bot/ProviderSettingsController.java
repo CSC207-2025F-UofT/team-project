@@ -1,0 +1,32 @@
+package interface_adapter.configure_bot;
+
+import use_case.configure_bot.ProviderSettingsInputBoundary;
+
+/** Forwards the player's provider and credential choices to the settings use case. */
+public final class ProviderSettingsController {
+    private final ProviderSettingsInputBoundary settings;
+
+    public ProviderSettingsController(ProviderSettingsInputBoundary settings) {
+        this.settings = settings;
+    }
+
+    public void load() {
+        settings.load();
+    }
+
+    public void selectProvider(String provider) {
+        settings.selectProvider(provider);
+    }
+
+    public void useKey(String provider, char[] key, boolean remember) {
+        settings.useKey(provider, key, remember);
+    }
+
+    public void clearSessionKey(String provider) {
+        settings.clearSessionKey(provider);
+    }
+
+    public void forgetSavedKey(String provider) {
+        settings.forgetSavedKey(provider);
+    }
+}

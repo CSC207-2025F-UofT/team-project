@@ -20,7 +20,11 @@ import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
 
-import interface_adapter.configure_bot.OpponentProviderSettings;
+import interface_adapter.configure_bot.ProviderSettingsController;
+import interface_adapter.configure_bot.ProviderSettingsPresenter;
+import interface_adapter.configure_bot.ProviderSettingsViewModel;
+import use_case.configure_bot.ProviderSettingsDataAccessInterface;
+import use_case.configure_bot.ProviderSettingsInteractor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -30,9 +34,14 @@ class OpponentKeyPanelTest {
     @Test
     void switchingProviderDiscardsDraftAndRoutesAllKeyActionsToTheSelectedProvider() throws Exception {
         TestProviders providers = new TestProviders();
-        OpponentKeyPanel panel = onEdt(() -> new OpponentKeyPanel(providers));
+        OpponentKeyPanel panel = onEdt(() -> {
+            ProviderSettingsViewModel model = new ProviderSettingsViewModel();
+            ProviderSettingsInteractor interactor = new ProviderSettingsInteractor(providers,
+                    new ProviderSettingsPresenter(model));
+            return new OpponentKeyPanel(new ProviderSettingsController(interactor), model);
+        });
 
-        CountDownLatch saved = onEdt(() -> {
+        CountDownLatch switched = onEdt(() -> {
             JComboBox<?> selector = find(panel, JComboBox.class, box -> true);
             JPasswordField input = find(panel, JPasswordField.class, field -> true);
             JCheckBox remember = find(panel, JCheckBox.class, box -> "Remember on this device".equals(box.getText()));
@@ -43,8 +52,16 @@ class OpponentKeyPanelTest {
 
             remember.doClick(0);
             input.setText("unsubmitted-fixture");
-            selector.setSelectedItem("Gemini");
+            return runWhileSelectorDisabled(selector, () -> selector.setSelectedItem("Gemini"));
+        });
+        assertTrue(switched.await(5, TimeUnit.SECONDS), "provider selection completed");
+
+        CountDownLatch saved = onEdt(() -> {
+            JComboBox<?> selector = find(panel, JComboBox.class, box -> true);
+            JPasswordField input = find(panel, JPasswordField.class, field -> true);
+            JCheckBox remember = find(panel, JCheckBox.class, box -> "Remember on this device".equals(box.getText()));
             assertEquals("Gemini", providers.selectedProvider());
+            assertEquals("Gemini", providers.savedProvider);
             assertEquals(0, input.getPassword().length);
             assertFalse(remember.isSelected());
             assertEquals(input, find(panel, JLabel.class, label -> "Gemini API key".equals(label.getText())).getLabelFor());
@@ -52,7 +69,7 @@ class OpponentKeyPanelTest {
 
             remember.doClick(0);
             input.setText("fixture-g");
-            return clickStorageAction(panel, selector, "Save and use key");
+            return runWhileSelectorDisabled(selector, () -> click(panel, "Save and use key"));
         });
         assertTrue(saved.await(5, TimeUnit.SECONDS), "provider selector re-enabled after save");
 
@@ -60,22 +77,23 @@ class OpponentKeyPanelTest {
             assertEquals(List.of("Anthropic session fixture-a", "Gemini session fixture-g", "Gemini remember fixture-g"),
                     providers.calls);
             click(panel, "Clear session key");
-            return clickStorageAction(panel, find(panel, JComboBox.class, box -> true), "Forget saved key");
+            return runWhileSelectorDisabled(find(panel, JComboBox.class, box -> true),
+                    () -> click(panel, "Forget saved key"));
         });
         assertTrue(forgotten.await(5, TimeUnit.SECONDS), "provider selector re-enabled after forget");
         assertEquals(List.of("Anthropic session fixture-a", "Gemini session fixture-g", "Gemini remember fixture-g",
                 "Gemini clear", "Gemini forget"), providers.calls);
     }
 
-    private static CountDownLatch clickStorageAction(OpponentKeyPanel panel, JComboBox<?> selector, String action) {
+    private static CountDownLatch runWhileSelectorDisabled(JComboBox<?> selector, Runnable operation) {
         CountDownLatch complete = new CountDownLatch(1);
         selector.addPropertyChangeListener("enabled", event -> {
             if (Boolean.TRUE.equals(event.getNewValue())) {
                 complete.countDown();
             }
         });
-        click(panel, action);
-        assertFalse(selector.isEnabled(), action);
+        operation.run();
+        assertFalse(selector.isEnabled());
         return complete;
     }
 
@@ -106,9 +124,10 @@ class OpponentKeyPanelTest {
         return task.get();
     }
 
-    private static final class TestProviders implements OpponentProviderSettings {
+    private static final class TestProviders implements ProviderSettingsDataAccessInterface {
         private final List<String> calls = Collections.synchronizedList(new ArrayList<>());
         private String selected = "Anthropic";
+        private String savedProvider;
 
         @Override
         public List<String> providerNames() {
@@ -126,11 +145,31 @@ class OpponentKeyPanelTest {
         }
 
         @Override
-        public Keys keys(String name) {
-            return new Keys(value -> calls.add(name + " session " + String.valueOf(value)),
-                    () -> calls.add(name + " clear"),
-                    value -> calls.add(name + " remember " + String.valueOf(value)),
-                    () -> calls.add(name + " forget"));
+        public void saveSelectedProvider(String name) {
+            assertFalse(SwingUtilities.isEventDispatchThread());
+            savedProvider = name;
+        }
+
+        @Override
+        public boolean setSessionApiKey(String name, char[] key) {
+            return calls.add(name + " session " + String.valueOf(key));
+        }
+
+        @Override
+        public void clearSessionApiKey(String name) {
+            calls.add(name + " clear");
+        }
+
+        @Override
+        public void rememberApiKey(String name, char[] key) {
+            assertFalse(SwingUtilities.isEventDispatchThread());
+            calls.add(name + " remember " + String.valueOf(key));
+        }
+
+        @Override
+        public void forgetApiKey(String name) {
+            assertFalse(SwingUtilities.isEventDispatchThread());
+            calls.add(name + " forget");
         }
     }
 }

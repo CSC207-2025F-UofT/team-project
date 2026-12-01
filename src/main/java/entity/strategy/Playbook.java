@@ -206,7 +206,7 @@ final class Playbook {
             target = context.getMinWager() + Math.round(RAISE_SHARE_OF_BET * this.size * potAfterCalling);
         }
         int most = context.getMaxWager();
-        int total = (int) Math.min(Math.max(target, context.getMinWager()), most);
+        int total = context.clampWager(target);
         if (total >= COMMITTED * most) {
             total = most;
         }

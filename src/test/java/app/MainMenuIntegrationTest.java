@@ -25,17 +25,16 @@ import org.junit.jupiter.api.io.TempDir;
 
 import data_access.FileBotProfileDataAccessObject;
 import data_access.LlmOpponentDataAccessObject;
+import data_access.LlmOpponentProviders;
 import data_access.LlmProvider;
 import data_access.LlmProviders;
 import entity.Action;
 import entity.BotProfile;
 import entity.DecisionContext;
-import interface_adapter.configure_bot.OpponentProviderSettings;
 import view.ViewManager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MainMenuIntegrationTest {
@@ -49,7 +48,7 @@ class MainMenuIntegrationTest {
         Path preference = data.resolve("llm-provider");
         List<LlmOpponentDataAccessObject> available = List.of(anthropic, gemini);
         LlmOpponentProviders opponents = new LlmOpponentProviders(preference, available);
-        OpponentProviderSettings.Keys originalControls = opponents.keys(opponents.selectedProvider());
+        String originalProvider = opponents.selectedProvider();
         ViewManager app = onEdt(() -> {
             ViewManager application = AppBuilder.createApplication(data, opponents);
             click(application, "Play");
@@ -60,10 +59,11 @@ class MainMenuIntegrationTest {
         onEdt(() -> {
             click(app, "Back to Menu");
             click(app, "Opponent Settings");
-            JComboBox<?> providers = visible(app, JComboBox.class)
-                    .filter(box -> LlmProviders.anthropic().displayName().equals(box.getSelectedItem()))
-                    .findFirst().orElseThrow();
-            providers.setSelectedItem(LlmProviders.gemini().displayName());
+            providerSelector(app).setSelectedItem(LlmProviders.gemini().displayName());
+            return null;
+        });
+        await(() -> providerSelector(app).isEnabled() && shows(app, "Provider selected."), "stored provider choice");
+        onEdt(() -> {
             click(app, "Back to Menu");
             click(app, "Play");
             click(app, "Call 5");
@@ -72,8 +72,8 @@ class MainMenuIntegrationTest {
         await(() -> enabled(app, "New Hand"), "opponent's fold");
         assertEquals(1, gemini.turns.get());
         assertEquals(0, anthropic.turns.get());
-        // A pending credential operation keeps its original account after a switch.
-        originalControls.forgetApiKey();
+        // A credential command captured before switching still targets the original provider.
+        opponents.forgetApiKey(originalProvider);
         assertEquals(1, anthropic.forgotten);
         assertEquals(0, gemini.forgotten);
         assertEquals(LlmProviders.gemini().id(), Files.readString(preference));
@@ -88,8 +88,18 @@ class MainMenuIntegrationTest {
         assertEquals(LlmProviders.anthropic().displayName(), opponents.selectedProvider());
         Files.delete(preference);
         Files.createDirectory(preference);
-        assertThrows(IllegalStateException.class, () -> opponents.selectProvider(LlmProviders.gemini().displayName()));
+        Files.createFile(preference.resolve("occupied"));
+        ViewManager app = onEdt(() -> {
+            ViewManager application = AppBuilder.createApplication(data, opponents);
+            click(application, "Opponent Settings");
+            providerSelector(application).setSelectedItem(LlmProviders.gemini().displayName());
+            return application;
+        });
+        await(() -> providerSelector(app).isEnabled() && shows(app, "Provider selected for this session only."),
+                "selection failure reported without losing the active provider");
         assertEquals(LlmProviders.gemini().displayName(), opponents.selectedProvider());
+        assertEquals(LlmProviders.gemini().displayName(), onEdt(() -> providerSelector(app).getSelectedItem()));
+        assertEquals(LlmProviders.anthropic().displayName(), new LlmOpponentProviders(data).selectedProvider());
     }
 
     private final class RecordingOpponent extends LlmOpponentDataAccessObject {
@@ -204,6 +214,15 @@ class MainMenuIntegrationTest {
 
     private static JComboBox<?> visibleStyle(ViewManager app) {
         return visible(app, JComboBox.class).findFirst().orElseThrow();
+    }
+
+    private static JComboBox<?> providerSelector(ViewManager app) {
+        return (JComboBox<?>) visible(app, JLabel.class).filter(label -> "LLM provider".equals(label.getText()))
+                .findFirst().orElseThrow().getLabelFor();
+    }
+
+    private static boolean shows(ViewManager app, String message) {
+        return visible(app, JLabel.class).anyMatch(label -> message.equals(label.getText()));
     }
 
     private static JSlider visibleSlider(ViewManager app) {

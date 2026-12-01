@@ -4,8 +4,13 @@ import java.nio.file.Path;
 import java.util.List;
 
 import data_access.LlmOpponentDataAccessObject;
+import data_access.LlmOpponentProviders;
 import entity.strategy.BotStrategyFactory;
-import interface_adapter.configure_bot.OpponentProviderSettings;
+import interface_adapter.configure_bot.ProviderSettingsController;
+import interface_adapter.configure_bot.ProviderSettingsPresenter;
+import interface_adapter.configure_bot.ProviderSettingsViewModel;
+import use_case.configure_bot.ProviderSettingsDataAccessInterface;
+import use_case.configure_bot.ProviderSettingsInteractor;
 import use_case.opponent_action.OpponentActionDecisionDataAccessInterface;
 import view.BotSettingsView;
 import view.GameTableView;
@@ -33,15 +38,21 @@ public class AppBuilder {
     private static BotSettingsView createSettingsView(PokerSession session,
             OpponentActionDecisionDataAccessInterface decisions) {
         List<String> styles = BotStrategyFactory.styleNames();
-        if (decisions instanceof OpponentProviderSettings) {
-            return new BotSettingsView(session.configureBot, session.settingsModel, styles,
-                    (OpponentProviderSettings) decisions);
+        ProviderSettingsDataAccessInterface settings;
+        if (decisions instanceof ProviderSettingsDataAccessInterface) {
+            settings = (ProviderSettingsDataAccessInterface) decisions;
         }
-        if (decisions instanceof LlmOpponentDataAccessObject) {
-            return new BotSettingsView(session.configureBot, session.settingsModel, styles,
-                    new LlmOpponentProviders(null, List.of((LlmOpponentDataAccessObject) decisions)));
+        else if (decisions instanceof LlmOpponentDataAccessObject) {
+            settings = new LlmOpponentProviders(null, List.of((LlmOpponentDataAccessObject) decisions));
         }
-        return new BotSettingsView(session.configureBot, session.settingsModel, styles);
+        else {
+            return new BotSettingsView(session.configureBot, session.settingsModel, styles);
+        }
+        ProviderSettingsViewModel providerModel = new ProviderSettingsViewModel();
+        ProviderSettingsInteractor configureProvider = new ProviderSettingsInteractor(settings,
+                new ProviderSettingsPresenter(providerModel));
+        return new BotSettingsView(session.configureBot, session.settingsModel, styles,
+                new ProviderSettingsController(configureProvider), providerModel);
     }
 
     public static GameTableView createTable() {

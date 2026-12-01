@@ -12,16 +12,20 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import data_access.LlmHttpReply;
+import data_access.LlmOpponentProviders;
 import data_access.LlmProvider;
 import data_access.LlmProviders;
 import entity.Action;
 import entity.ActionType;
 import entity.BotProfile;
 import entity.DecisionContext;
+import interface_adapter.configure_bot.ProviderSettingsController;
+import interface_adapter.configure_bot.ProviderSettingsPresenter;
+import interface_adapter.configure_bot.ProviderSettingsViewModel;
+import use_case.configure_bot.ProviderSettingsInteractor;
 import use_case.opponent_action.OpponentUnavailableException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LlmProviderExtensionTest {
     @Test
@@ -46,9 +50,15 @@ class LlmProviderExtensionTest {
             LlmProvider fixture = new FixtureProvider("http://127.0.0.1:" + server.getAddress().getPort());
             LlmOpponentProviders opponents = new LlmOpponentProviders(List.of(LlmProviders.anthropic(), fixture),
                     directory);
-            assertEquals(List.of("Anthropic", "Fixture"), opponents.providerNames());
-            opponents.selectProvider("Fixture");
-            assertTrue(opponents.keys("Fixture").setSessionApiKey("test-token".toCharArray()));
+            ProviderSettingsViewModel model = new ProviderSettingsViewModel();
+            ProviderSettingsController settings = new ProviderSettingsController(new ProviderSettingsInteractor(
+                    opponents, new ProviderSettingsPresenter(model)));
+            settings.load();
+            assertEquals(List.of("Anthropic", "Fixture"), model.getState().providerNames());
+            settings.selectProvider("Fixture");
+            assertEquals("Fixture", model.getState().selectedProvider());
+            assertEquals("fixture", Files.readString(directory.resolve("llm-provider")));
+            settings.useKey("Fixture", "test-token".toCharArray(), false);
             DecisionContext context = new DecisionContext(List.of(), List.of(), 20, 0,
                     List.of(ActionType.CHECK), 0, 0, 0.5);
             assertEquals(Action.check(), opponents.decide(context, new BotProfile("Balanced", 0.5)));
