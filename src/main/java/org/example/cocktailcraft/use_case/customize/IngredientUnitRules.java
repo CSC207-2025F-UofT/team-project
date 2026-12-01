@@ -6,7 +6,7 @@ import java.util.Set;
 
 import org.example.cocktailcraft.entity.RecipeIngredient;
 
-/** Rejects clear mismatches while allowing the catalog's spoon and cup measures. */
+/** Validates recognized unit spellings and rejects clear ingredient-unit mismatches. */
 final class IngredientUnitRules {
     private static final Set<String> SUGARS = Set.of(
             "sugar", "white sugar", "granulated sugar", "brown sugar", "caster sugar",
@@ -67,6 +67,28 @@ final class IngredientUnitRules {
             "片", "角", "枝", "片叶", "叶", "块", "根", "撮",
             "tranche", "tranches", "quartier", "quartiers", "brin", "brins", "feuille", "feuilles",
             "tige", "tiges", "bâton", "bâtons", "pincée", "pincées");
+    private static final Set<String> OTHER_SUPPORTED_UNITS = Set.of(
+            // Mass, spoons and cups.
+            "mg", "g", "kg", "gram", "grams", "gramme", "grammes", "kilogram", "kilograms", "kilogramme",
+            "kilogrammes", "lb", "lbs", "pound", "pounds", "livre", "livres", "oz", "ounce", "ounces",
+            "once", "onces", "毫克", "克", "千克", "公斤", "磅", "盎司",
+            "tsp", "tbsp", "teaspoon", "teaspoons", "tablespoon", "tablespoons", "barspoon", "barspoons",
+            "cup", "cups", "茶匙", "茶勺", "汤匙", "汤勺", "吧勺", "杯",
+            "c. à café", "c. à soupe", "cuillère à café", "cuillères à café", "cuillère à soupe",
+            "cuillères à soupe", "cuillère de bar", "cuillères de bar", "tasse", "tasses",
+            // Countable measures and bar measures used in the catalog.
+            "bean", "beans", "bottle", "bottles", "capsule", "capsules", "chunk", "chunks",
+            "dash", "dashes", "drop", "drops", "inch", "inches", "part", "parts", "peel", "peels",
+            "piece", "pieces", "scoop", "scoops", "shot", "shots", "splash", "splashes",
+            "whole", "yolk", "yolks", "unit", "units",
+            "粒", "瓶", "滴注", "滴", "英寸", "份", "片果皮", "勺", "小杯", "少许", "个", "个蛋黄",
+            "grain", "grains", "bouteille", "bouteilles", "morceau", "morceaux", "trait", "traits",
+            "goutte", "gouttes", "pouce", "pouces", "zeste", "zestes",
+            "boule", "boules", "dose", "doses", "entier", "jaune", "unité", "unités",
+            // The bundled catalog stores these legacy markers and preparation directions in the unit field.
+            "1", "float", "hand-whipped", "rinse", "strong", "top", "topup", "top up",
+            "浮层", "手打", "润杯", "浓", "补满",
+            "couche flottante", "fouetté à la main", "rincer le verre", "fort", "compléter");
 
     private IngredientUnitRules() {
     }
@@ -74,7 +96,12 @@ final class IngredientUnitRules {
     static String validate(RecipeIngredient ingredient) {
         String name = normalize(ingredient.getName());
         String unit = normalize(ingredient.getUnit()).replaceFirst("\\.$", "");
-        if (LIQUID_VOLUME_UNITS.contains(unit)) {
+        boolean liquidVolume = LIQUID_VOLUME_UNITS.contains(unit);
+        boolean solidPiece = SOLID_PIECE_UNITS.contains(unit);
+        if (!liquidVolume && !solidPiece && !OTHER_SUPPORTED_UNITS.contains(unit)) {
+            return "Unrecognized unit. Use a supported unit such as ml, g, or tsp.";
+        }
+        if (liquidVolume) {
             if (SUGARS.contains(name)) {
                 return "Use grams (g) or a spoon measure for dry sugar.";
             }
@@ -85,7 +112,7 @@ final class IngredientUnitRules {
                 return "Use grams (g) or count the pieces for a solid ingredient.";
             }
         }
-        if (SOLID_PIECE_UNITS.contains(unit) && LIQUID_INGREDIENTS.contains(name)) {
+        if (solidPiece && LIQUID_INGREDIENTS.contains(name)) {
             return "Use a liquid measure such as milliliters (ml) or drops.";
         }
         return null;
