@@ -1,5 +1,6 @@
 package app;
 
+import data_access.DailySummaryDataAccessObject;
 import data_access.InMemoryFoodDataAccessObject;
 import data_access.InMemoryMealPlanDataAccessObject;
 import data_access.external.SpoonacularRecipeClient;
@@ -7,11 +8,19 @@ import data_access.external.TheMealDbClient;
 import interface_adapter.add_food.AddFoodController;
 import interface_adapter.add_food.AddFoodPresenter;
 import interface_adapter.add_food.AddFoodViewModel;
+import interface_adapter.daily_summary.DailySummaryController;
+import interface_adapter.daily_summary.DailySummaryPresenter;
+import interface_adapter.daily_summary.DailySummaryViewModel;
+
 import interface_adapter.edit_food.EditFoodController;
 import interface_adapter.edit_food.EditFoodPresenter;
 import interface_adapter.edit_food.EditFoodViewModel;
 import interface_adapter.edit_planned_meal.ChangePlannedPortionController;
 import interface_adapter.edit_planned_meal.ChangePlannedPortionPresenter;
+import interface_adapter.edit_planned_meal.RemovePlannedPortionController;
+import interface_adapter.edit_planned_meal.RemovePlannedPortionPresenter;
+import interface_adapter.edit_planned_meal.SwapPlannedMealsController;
+import interface_adapter.edit_planned_meal.SwapPlannedMealsPresenter;
 import interface_adapter.meal_generator.MealGeneratorController;
 import interface_adapter.meal_generator.MealGeneratorPresenter;
 import interface_adapter.meal_generator.MealGeneratorViewModel;
@@ -33,6 +42,10 @@ import interface_adapter.view_food_bank.ViewFoodBankViewModel;
 import use_case.add_food.AddFoodInputBoundary;
 import use_case.add_food.AddFoodInteractor;
 import use_case.add_food.AddFoodOutputBoundary;
+import use_case.daily_summary.DailySummaryDataAccessInterface;
+import use_case.daily_summary.DailySummaryInputBoundary;
+import use_case.daily_summary.DailySummaryInteractor;
+import use_case.daily_summary.DailySummaryOutputBoundary;
 import use_case.edit_food.EditFoodInputBoundary;
 import use_case.edit_food.EditFoodInteractor;
 import use_case.edit_food.EditFoodOutputBoundary;
@@ -49,23 +62,28 @@ import use_case.search_food.SearchFoodOutputBoundary;
 import use_case.edit_meal.change.ChangePlannedPortionInputBoundary;
 import use_case.edit_meal.change.ChangePlannedPortionInteractor;
 import use_case.edit_meal.change.ChangePlannedPortionOutputBoundary;
+
 import use_case.edit_meal.add.AddPlannedMealInputBoundary;
 import use_case.edit_meal.add.AddPlannedMealInteractor;
 import use_case.edit_meal.add.AddPlannedMealOutputBoundary;
-import use_case.create_plan.CreatePlanInputBoundary;
-import use_case.create_plan.CreatePlanInteractor;
-import use_case.create_plan.CreatePlanOutputBoundary;
-import use_case.view_food_bank.ViewFoodBankInputBoundary;
-import use_case.view_food_bank.ViewFoodBankInteractor;
-import use_case.view_food_bank.ViewFoodBankOutputBoundary;
-import interface_adapter.edit_planned_meal.RemovePlannedPortionController;
-import interface_adapter.edit_planned_meal.RemovePlannedPortionPresenter;
+
 import use_case.edit_meal.remove.RemovePlannedPortionInputBoundary;
 import use_case.edit_meal.remove.RemovePlannedPortionInteractor;
 import use_case.edit_meal.remove.RemovePlannedPortionOutputBoundary;
+import use_case.edit_meal.swap.SwapPlannedMealsInputBoundary;
+import use_case.edit_meal.swap.SwapPlannedMealsInteractor;
+
+import use_case.create_plan.CreatePlanInputBoundary;
+import use_case.create_plan.CreatePlanInteractor;
+import use_case.create_plan.CreatePlanOutputBoundary;
+
+import use_case.view_food_bank.ViewFoodBankInputBoundary;
+import use_case.view_food_bank.ViewFoodBankInteractor;
+import use_case.view_food_bank.ViewFoodBankOutputBoundary;
 import view.AddFoodView;
 import view.AddPlannedMealView;
 import view.CreatePlanView;
+import view.DailySummaryView;
 import view.FoodBankView;
 import view.MealGeneratorView;
 
@@ -286,8 +304,40 @@ public class AppBuilder {
                         mealPlanDataAccess, removePresenter);
         RemovePlannedPortionController removeController =
                 new RemovePlannedPortionController(removeInteractor);
+        SwapPlannedMealsPresenter swapPresenter =
+                new SwapPlannedMealsPresenter(viewModel);
+        SwapPlannedMealsInputBoundary swapInteractor =
+                new SwapPlannedMealsInteractor(
+                        mealPlanDataAccess, swapPresenter);
+        SwapPlannedMealsController swapController =
+                new SwapPlannedMealsController(swapInteractor);
 
         return new AddPlannedMealView(
-                controller, changeController, removeController, viewModel);
+                controller, changeController, removeController,
+                swapController, viewModel);
+    }
+    /**
+     * Builds the Daily Summary view and its dependencies.
+     *
+     * @return configured Daily Summary view
+     */
+    public DailySummaryView buildDailySummaryView() {
+
+        DailySummaryViewModel viewModel =
+                new DailySummaryViewModel();
+
+        DailySummaryOutputBoundary presenter =
+                new DailySummaryPresenter(viewModel);
+
+        DailySummaryDataAccessInterface dataAccess =
+                new DailySummaryDataAccessObject(mealPlanDataAccess);
+
+        DailySummaryInputBoundary interactor =
+                new DailySummaryInteractor(dataAccess, presenter);
+
+        DailySummaryController controller =
+                new DailySummaryController(interactor);
+
+        return new DailySummaryView(controller, viewModel);
     }
 }

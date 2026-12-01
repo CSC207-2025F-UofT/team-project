@@ -42,7 +42,7 @@ public class DailySummaryView extends JPanel {
             new MealDisplayPanel("Planned");
 
     private final MealDisplayPanel actualPanel =
-            new MealDisplayPanel("Actual");
+            new MealDisplayPanel("Actual (Not Connected)");
 
     private final JButton previousButton = new JButton("◀");
     private final JButton nextButton = new JButton("▶");
@@ -74,7 +74,15 @@ public class DailySummaryView extends JPanel {
                 new JPanel(new GridLayout(1, 2, 12, 0));
 
         comparisonPanel.add(plannedPanel);
-        comparisonPanel.add(actualPanel);
+
+        JPanel unavailablePanel = new JPanel(new BorderLayout());
+        unavailablePanel.add(
+                new JLabel("Actual food recording is not connected.",
+                        JLabel.CENTER),
+                BorderLayout.CENTER
+        );
+
+        comparisonPanel.add(unavailablePanel);
 
         add(comparisonPanel, BorderLayout.CENTER);
         add(messageLabel, BorderLayout.SOUTH);

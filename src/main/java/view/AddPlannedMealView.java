@@ -4,6 +4,7 @@ import interface_adapter.meal_planning.AddPlannedMealController;
 import interface_adapter.meal_planning.AddPlannedMealViewModel;
 import interface_adapter.meal_planning.AddPlannedMealViewModel.OptionItem;
 import interface_adapter.edit_planned_meal.ChangePlannedPortionController;
+import interface_adapter.edit_planned_meal.SwapPlannedMealsController;
 import interface_adapter.meal_planning.AddPlannedMealViewModel.PortionItem;
 import interface_adapter.edit_planned_meal.RemovePlannedPortionController;
 import javax.swing.BoxLayout;
@@ -14,7 +15,6 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -24,6 +24,7 @@ public class AddPlannedMealView extends JPanel {
     private final JTextField dateField =
             new JTextField(LocalDate.now().toString());
     private final JComboBox<OptionItem> slotBox = new JComboBox<>();
+    private final JComboBox<OptionItem> targetSlotBox = new JComboBox<>();
     private final JComboBox<OptionItem> foodBox = new JComboBox<>();
     private final JTextField gramsField = new JTextField();
     private final JLabel messageLabel = new JLabel(" ");
@@ -32,7 +33,9 @@ public class AddPlannedMealView extends JPanel {
     private final ChangePlannedPortionController changeController;
     private final AddPlannedMealViewModel viewModel;
     private final RemovePlannedPortionController removeController;
+    private final SwapPlannedMealsController swapController;
     private final JButton removeButton = new JButton("Remove Food");
+    private final JButton swapButton = new JButton("Swap Meals");
     private final JComboBox<PortionItem> portionBox = new JComboBox<>();
     private final JTextField newGramsField = new JTextField();
     private final JButton loadPortionsButton = new JButton("Load Planned Foods");
@@ -49,21 +52,25 @@ public class AddPlannedMealView extends JPanel {
             AddPlannedMealController addController,
             ChangePlannedPortionController changeController,
             RemovePlannedPortionController removeController,
+            SwapPlannedMealsController swapController,
             AddPlannedMealViewModel viewModel) {
         this.addController = addController;
         this.changeController = changeController;
         this.removeController = removeController;
+        this.swapController = swapController;
         this.viewModel = viewModel;
 
 
         setLayout(new BorderLayout(10, 10));
         setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        JPanel form = new JPanel(new GridLayout(6, 2, 10, 10));
+        JPanel form = new JPanel(new GridLayout(7, 2, 10, 10));
         form.add(new JLabel("Date (YYYY-MM-DD):"));
         form.add(dateField);
         form.add(new JLabel("Meal slot:"));
         form.add(slotBox);
+        form.add(new JLabel("Swap with:"));
+        form.add(targetSlotBox);
         form.add(new JLabel("Food:"));
         form.add(foodBox);
         form.add(new JLabel("Add grams:"));
@@ -79,6 +86,9 @@ public class AddPlannedMealView extends JPanel {
         changeButton.addActionListener(event -> changeGrams());
         addButton.addActionListener(event -> addMeal());
         removeButton.addActionListener(event -> removeFood());
+        swapButton.addActionListener(event -> swapMeals());
+        swapButton.setToolTipText(
+                "Exchange the foods in the two selected meals.");
 
         JPanel buttons = new JPanel(new GridLayout(2, 3, 10, 8));
         buttons.add(loadButton);
@@ -86,6 +96,7 @@ public class AddPlannedMealView extends JPanel {
         buttons.add(loadPortionsButton);
         buttons.add(changeButton);
         buttons.add(removeButton);
+        buttons.add(swapButton);
 
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
@@ -96,14 +107,26 @@ public class AddPlannedMealView extends JPanel {
         add(messageLabel, BorderLayout.SOUTH);
 
         slotBox.setEnabled(false);
+        targetSlotBox.setEnabled(false);
         foodBox.setEnabled(false);
         addButton.setEnabled(false);
         portionBox.setEnabled(false);
         loadPortionsButton.setEnabled(false);
         changeButton.setEnabled(false);
         removeButton.setEnabled(false);
+        swapButton.setEnabled(false);
 
-        slotBox.addActionListener(event -> clearPortions());
+        slotBox.addActionListener(event -> {
+            clearPortions();
+            OptionItem source = (OptionItem) slotBox.getSelectedItem();
+            OptionItem target = (OptionItem) targetSlotBox.getSelectedItem();
+            if (source != null && target != null
+                    && source.getId().equals(target.getId())
+                    && targetSlotBox.getItemCount() > 1) {
+                targetSlotBox.setSelectedIndex(
+                        slotBox.getSelectedIndex() == 0 ? 1 : 0);
+            }
+        });
 
         portionBox.addActionListener(event -> {
             PortionItem portion = (PortionItem) portionBox.getSelectedItem();
@@ -144,11 +167,14 @@ public class AddPlannedMealView extends JPanel {
         loadPortionsButton.setEnabled(false);
         viewModel.clearOptions();
         slotBox.removeAllItems();
+        targetSlotBox.removeAllItems();
         foodBox.removeAllItems();
         slotBox.setEnabled(false);
+        targetSlotBox.setEnabled(false);
         foodBox.setEnabled(false);
         addButton.setEnabled(false);
         removeButton.setEnabled(false);
+        swapButton.setEnabled(false);
 
         try {
             LocalDate date =
@@ -169,6 +195,10 @@ public class AddPlannedMealView extends JPanel {
     private void showOptions() {
         for (OptionItem slot : viewModel.getMealSlots()) {
             slotBox.addItem(slot);
+            targetSlotBox.addItem(slot);
+        }
+        if (targetSlotBox.getItemCount() > 1) {
+            targetSlotBox.setSelectedIndex(1);
         }
         for (OptionItem food : viewModel.getFoods()) {
             foodBox.addItem(food);
@@ -178,9 +208,11 @@ public class AddPlannedMealView extends JPanel {
         boolean hasFoods = foodBox.getItemCount() > 0;
 
         slotBox.setEnabled(hasSlots);
+        targetSlotBox.setEnabled(targetSlotBox.getItemCount() > 1);
         foodBox.setEnabled(hasFoods);
         addButton.setEnabled(hasSlots && hasFoods);
         loadPortionsButton.setEnabled(hasSlots);
+        swapButton.setEnabled(targetSlotBox.getItemCount() > 1);
 
         messageLabel.setText(hasSlots && hasFoods
                 ? "Select a meal slot, food, and quantity."
@@ -323,4 +355,23 @@ public class AddPlannedMealView extends JPanel {
                 messageLabel.setText("Please enter a date as YYYY-MM-DD.");
             }
         }
+
+    private void swapMeals() {
+        try {
+            LocalDate date = LocalDate.parse(dateField.getText().trim());
+            OptionItem source = (OptionItem) slotBox.getSelectedItem();
+            OptionItem target = (OptionItem) targetSlotBox.getSelectedItem();
+            if (!date.equals(loadedDate) || source == null || target == null) {
+                messageLabel.setText("Load options for this date first.");
+                return;
+            }
+            if (source.getId().equals(target.getId())) {
+                messageLabel.setText("Select two different meal slots.");
+                return;
+            }
+            swapController.swap(date, source.getId(), target.getId());
+        } catch (DateTimeParseException exception) {
+            messageLabel.setText("Please enter a date as YYYY-MM-DD.");
+        }
+    }
 }
