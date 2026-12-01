@@ -1,7 +1,6 @@
-package home;
+package home.ui;
 
 import javax.swing.*;
-import java.awt.*;
 
 public class HomeUI extends JPanel {
     public HomeUI() {
