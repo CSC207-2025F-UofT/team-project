@@ -93,7 +93,7 @@ public class AppBuilder {
         controller.addStyle("grunge");
 
         cardPanel.add(generateOutfitView.GeneratePage(), ViewNames.QUESTIONNAIRE);
-        windowSizes.put(ViewNames.QUESTIONNAIRE, new Dimension(465, 700));
+        windowSizes.put(ViewNames.QUESTIONNAIRE, new Dimension(465, 610));
         return this;
     }
 

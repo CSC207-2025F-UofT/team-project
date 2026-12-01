@@ -23,6 +23,7 @@ public class GenerateOutfitView {
 
     public JPanel GeneratePage() {
         Color lightPink = new Color(255, 228, 239);
+//        Color lightPink = new Color(247, 218, 230);
         Color darkPink = new Color(163, 52, 100);
         Color darkGreen = new Color(184, 219, 128);
         Color lightGreen = new Color(247, 246, 211);
@@ -31,8 +32,8 @@ public class GenerateOutfitView {
 
         JPanel titlePanel = new JPanel();
         titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
-        JLabel titleLabel = new JLabel("Outfit Questionnaire:");
-        titleLabel.setFont(titleLabel.getFont().deriveFont(30f));
+        JLabel titleLabel = new JLabel("~ Outfit Questionnaire ~");
+        titleLabel.setFont(titleLabel.getFont().deriveFont(24f));
         titleLabel.setForeground(darkPink);
         titleLabel.setAlignmentX(JComponent.CENTER_ALIGNMENT);
         titlePanel.add(titleLabel);
@@ -134,7 +135,7 @@ public class GenerateOutfitView {
         closetButton.setMaximumSize(buttonSize);
         homeButton.setAlignmentX(JComponent.CENTER_ALIGNMENT);
         closetButton.setAlignmentX(JComponent.CENTER_ALIGNMENT);
-        directoryPanel.add(Box.createVerticalStrut(335));
+        directoryPanel.add(Box.createVerticalStrut(230));
         directoryPanel.add(Box.createHorizontalGlue());
         directoryPanel.add(homeButton);
         directoryPanel.add(Box.createRigidArea(new Dimension(145, 0)));
@@ -214,9 +215,9 @@ public class GenerateOutfitView {
 
         JPanel mainPanel = new JPanel();
         mainPanel.setLayout(new BoxLayout(mainPanel, BoxLayout.Y_AXIS));
-        mainPanel.add(Box.createVerticalStrut(60));
-        mainPanel.add(titlePanel);
         mainPanel.add(Box.createVerticalStrut(45));
+        mainPanel.add(titlePanel);
+        mainPanel.add(Box.createVerticalStrut(35));
         mainPanel.add(questionnairePanel);
         mainPanel.add(submitPanel);
         mainPanel.add(directoryPanel);
