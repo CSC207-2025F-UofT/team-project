@@ -23,10 +23,12 @@ public class StartGameInteractor implements StartGameInputBoundary {
         if (!checkNotEmptyTeamNames(team1Name, team2Name)) {
             // prepare fail view
             startGamePresenter.prepareFailView("Team names must not be empty.");
+            return;
         }
         // Check same name
         if (team1Name.equalsIgnoreCase(team2Name)) {
             startGamePresenter.prepareFailView("Team names must not be equal.");
+            return;
         }
 
         // Check Team Already Exist in Database and Create new Team Objects
@@ -42,8 +44,6 @@ public class StartGameInteractor implements StartGameInputBoundary {
         else {
             Team team2 = new Team(team2Name);
         }
-        // Create final output data
-        // TODO: Implement output data
         final StartGameOutputData startGameOutputData = new StartGameOutputData(team1Name, team2Name);
 
         // Prepare Success View
@@ -56,7 +56,6 @@ public class StartGameInteractor implements StartGameInputBoundary {
         // Check Empty
         if (!checkEmptyName(team1Name)) { return false; }
         if (!checkEmptyName(team2Name)) { return false; }
-
 
         return true;
     }
