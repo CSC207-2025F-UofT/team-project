@@ -10,6 +10,7 @@ import entity.Canvas;
 
 /**
  * The state for the Canvas View Model.
+ * Holds only plain display data (no entities), so the View never depends on entity classes.
  */
 public class CanvasState {
 
@@ -24,6 +25,8 @@ public class CanvasState {
     private String errorMessage;
     private String userId;
     private String displayName;
+    private boolean canUndo;
+    private boolean canRedo;
 
     private List<String> layerNames = new ArrayList<>();
     private String selectedLayerName;
@@ -109,5 +112,22 @@ public class CanvasState {
     }
     public void setDisplayName(String displayName) {
         this.displayName = displayName;
+    }
+
+
+    public boolean getCanUndo() {
+        return canUndo;
+    }
+
+    public void setCanUndo(boolean canUndo) {
+        this.canUndo = canUndo;
+    }
+
+    public boolean getCanRedo() {
+        return canRedo;
+    }
+
+    public void setCanRedo(boolean canRedo) {
+        this.canRedo = canRedo;
     }
 }
