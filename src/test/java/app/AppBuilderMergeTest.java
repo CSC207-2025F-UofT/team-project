@@ -11,10 +11,12 @@ import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import view.GeneManagementView;
+import view.OrganizePaperView;
 import view.SearchPaperView;
 import view.ViewSavedPapersView;
 
 import javax.swing.JDialog;
+import javax.swing.JCheckBox;
 import javax.swing.JList;
 import javax.swing.JTabbedPane;
 import javax.swing.ListModel;
@@ -33,6 +35,31 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AppBuilderMergeTest {
     @TempDir Path directory;
+
+    @Test
+    void returningToPapersRefreshesTheSelectedOrganizerAfterEditingGenes() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            GeneWorkspace workspace = TeamIntegrationMain.createGeneWorkspace(
+                    directory, new InMemoryPaperLibraryDataAccess());
+            workspace.addNotify();
+            try {
+                workspace.sessionChanged("alice");
+                OrganizePaperView organizer = find(workspace, OrganizePaperView.class, view -> true);
+                JTabbedPane papers = (JTabbedPane) organizer.getParent();
+                workspace.setSelectedComponent(papers);
+                papers.setSelectedComponent(organizer);
+                assertNull(find(organizer, JCheckBox.class, box -> "BRCA1".equals(box.getText())));
+
+                workspace.setSelectedIndex(workspace.indexOfTab("Manage genes"));
+                workspace.getGeneDataAccess().save(new Gene("g", "BRCA1", Set.of()));
+                workspace.setSelectedComponent(papers);
+                assertNotNull(find(organizer, JCheckBox.class, box -> "BRCA1".equals(box.getText())));
+            } finally {
+                workspace.sessionChanged(null);
+                workspace.removeNotify();
+            }
+        });
+    }
 
     @Test
     void searchSavesIntoTheSignedInUsersLibraryAcrossAccountSwitches() throws Exception {

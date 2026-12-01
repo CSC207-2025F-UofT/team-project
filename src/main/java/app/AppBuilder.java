@@ -36,6 +36,7 @@ import interface_adapter.open_pdf.OpenPdfPresenter;
 import interface_adapter.open_pdf.OpenPdfViewModel;
 import use_case.open_pdf.OpenPdfInteractor;
 
+import java.awt.event.HierarchyEvent;
 import java.nio.file.Path;
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
@@ -153,6 +154,13 @@ public class AppBuilder {
         organizeView.setOrganizePaperController(controller);
         views.addChangeListener(event -> {
             if (views.getSelectedComponent() == organizeView) {
+                controller.load();
+            }
+        });
+        // Returning from Manage genes can reveal the same selected paper tab.
+        views.addHierarchyListener(event -> {
+            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
+                    && views.isShowing() && views.getSelectedComponent() == organizeView) {
                 controller.load();
             }
         });
