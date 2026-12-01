@@ -2,7 +2,7 @@ package use_case.history;
 
 import entity.EventType;
 import entity.PantryEvent;
-import use_case.data_access.HistoryDataAccessInterface;
+import use_case.HistoryDataAccessInterface;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
