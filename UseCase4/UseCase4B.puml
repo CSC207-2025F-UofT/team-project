@@ -9,6 +9,10 @@ boundary "MonitoringView" as monitoringView
 control "CustomizeMonitoringController" as customizeMonitoringController
 participant "CustomizeMonitoringInputBoundary <<Interface>>" as customizeMonitoringInputBoundary
 control "CustomizeMonitoringInteractor" as customizeMonitoringInteractor
+participant "SessionManagerBoundary <<Interface>>" as sessionManagerBoundary
+participant "SessionManager" as sessionManager
+participant "DataAccessInterface" as dataAccessInterface
+participant "DataAccess" as dataAccess
 participant "CustomizeMonitoringOutputBoundary <<Interface>>" as customizeMonitoringOutputBoundary
 control "customizeMonitoringPresenter" as customizeMonitoringPresenter
 participant "MonitoringViewModel" as monitoringViewModel
@@ -17,10 +21,15 @@ humanStudentUser -> monitoringView: Customize the Monitoring window algorithms
 monitoringView -> customizeMonitoringController: execute(RawCustomizeInputData)
 customizeMonitoringController -> customizeMonitoringInputBoundary: execute(CustomizedMonitoringInputData)
 customizeMonitoringInputBoundary -> customizeMonitoringInteractor: execute(CustomizedMonitoringInputData)
+customizeMonitoringInteractor -> sessionManagerBoundary: getCurrentUser()
+sessionManagerBoundary -> sessionManager: getCurrentUser()
+customizeMonitoringInteractor <-- sessionManager
 customizeMonitoringInteractor -> dataAccessInterface: extractTasks()
-customizeMonitoringInteractor -> customizeMonitoringInteractor: removeCompletedTasks
-customizeMonitoringInteractor -> customizeMonitoringInteractor : Divide into overdue and upcoming tasks
-customizeMonitoringInteractor -> customizeMonitoringInteractor : Sort by deadline, then title
+dataAccessInterface -> dataAccess: extractTasks()
+customizeMonitoringInteractor -> customizeMonitoringInteractor: removeCompletedTasks()
+customizeMonitoringInteractor -> customizeMonitoringInteractor: selectIncomingTasks()
+customizeMonitoringInteractor -> customizeMonitoringInteractor: customizedSelection(CustomizedMonitoringInputData)
+customizeMonitoringInteractor -> customizeMonitoringInteractor: customizedSort(CustomizedMonitoringInputData)
 customizeMonitoringInteractor -> customizeMonitoringOutputBoundary: prepareMonitoringView(CustomizedMonitoringOutputData)
 customizeMonitoringOutputBoundary -> customizeMonitoringPresenter: prepareMonitoringView(CustomizedMonitoringOutputData)
 customizeMonitoringPresenter -> monitoringViewModel: setState(CustomizeMonitoringState)
