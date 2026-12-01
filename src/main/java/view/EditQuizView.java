@@ -400,9 +400,24 @@ public class EditQuizView extends JPanel implements PropertyChangeListener {
         JPanel addRowPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         addRowPanel.add(addOptionButton);
 
-        JPanel box = new JPanel(new BorderLayout(0, GAP));
-        box.add(optionsPanel, BorderLayout.CENTER);
-        box.add(addRowPanel, BorderLayout.SOUTH);
+        JPanel table = new JPanel(new BorderLayout(0, GAP));
+        table.add(optionsPanel, BorderLayout.CENTER);
+        table.add(addRowPanel, BorderLayout.SOUTH);
+
+        JPanel box = new JPanel(new BorderLayout()) {
+            @Override
+            public Dimension getPreferredSize() {
+                Dimension size = super.getPreferredSize();
+                int missingRows = viewModel.getMaxOptions() - rows.size();
+                if (missingRows > 0 && !rows.isEmpty()) {
+                    // Room for the missing rows, each as tall as the last option row
+                    Component lastRow = optionsPanel.getComponent(optionsPanel.getComponentCount() - 1);
+                    size.height += missingRows * lastRow.getPreferredSize().height;
+                }
+                return size;
+            }
+        };
+        box.add(table, BorderLayout.NORTH);
         return box;
     }
 
