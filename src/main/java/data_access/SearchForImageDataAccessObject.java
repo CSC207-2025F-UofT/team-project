@@ -23,6 +23,7 @@ import java.util.Objects;
 public class SearchForImageDataAccessObject implements SearchForImageDataAccessInterface {
 
     private static final String API_URL = "https://api.unsplash.com/";
+    final OkHttpClient client = new OkHttpClient.Builder().build();
 
 
     public static String getAPIKey() {
@@ -31,9 +32,6 @@ public class SearchForImageDataAccessObject implements SearchForImageDataAccessI
 
     @Override
     public List<SearchImageResult> searchForImages(String query) {
-
-        final OkHttpClient client = new OkHttpClient.Builder()
-                .build();
 
         final HttpUrl url = Objects.requireNonNull(
                         HttpUrl.parse(API_URL + "/search/photos"))
@@ -66,18 +64,14 @@ public class SearchForImageDataAccessObject implements SearchForImageDataAccessI
                 String photoId = photo.getString("id");
 
                 JSONObject urls = photo.getJSONObject("urls");
-                String imageUrl = urls.getString("small");
                 String previewURL = urls.getString("thumb");
-
-                JSONObject links = photo.getJSONObject("links");
-                String downloadLocation = links.getString("download_location");
 
                 JSONObject user = photo.getJSONObject("user");
                 String photographerName = user.getString("name");
                 String photographerProfileUrl = user.getJSONObject("links").getString("html");
 
                 BufferedImage previewImage = ImageIO.read(new URL(previewURL));
-                SearchImageResult image = new SearchImageResult(photoId, imageUrl, downloadLocation,
+                SearchImageResult image = new SearchImageResult(photoId,
                                                                 photographerName, photographerProfileUrl,
                                                                 previewImage);
 
@@ -91,6 +85,61 @@ public class SearchForImageDataAccessObject implements SearchForImageDataAccessI
         }
         catch (JSONException exception) {
             throw new RuntimeException("Unable to process the image search results returned by Unsplash.", exception);
+        }
+    }
+
+    @Override
+    public String[] getPhotoDetails(String photoId) {
+        String url = API_URL + "/photos/" + photoId;
+
+        Request request = new Request.Builder()
+                .url(url)
+                .addHeader("Authorization", "Client-ID " + getAPIKey())
+                .build();
+
+        try (Response response = client.newCall(request).execute()) {
+
+            if (!response.isSuccessful() || response.body() == null) {
+                throw new RuntimeException("Unable to retrieve photo details.");
+            }
+
+            JSONObject json = new JSONObject(response.body().string());
+
+            String imageUrl = json.getJSONObject("urls")
+                    .getString("regular");
+
+            String downloadLocation = json.getJSONObject("links")
+                    .getString("download_location");
+
+            return new String[]{imageUrl, downloadLocation};
+
+        } catch (IOException e) {
+            throw new RuntimeException("Unable to connect to Unsplash.", e);
+        }
+    }
+
+    @Override
+    public void trackDownload(String downloadLocation) {
+        Request request = new Request.Builder()
+                .url(downloadLocation)
+                .addHeader("Authorization", "Client-ID " + getAPIKey())
+                .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful()) {
+                throw new RuntimeException("Unable to track image download.");
+            }
+        } catch (IOException e) {
+            throw new RuntimeException("Unable to track image download.", e);
+        }
+    }
+
+    @Override
+    public BufferedImage downloadImage(String imageUrl) {
+        try {
+            return ImageIO.read(new URL(imageUrl));
+        } catch (IOException e) {
+            throw new RuntimeException("Unable to download image.", e);
         }
     }
 }
