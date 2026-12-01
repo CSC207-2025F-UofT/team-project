@@ -40,6 +40,10 @@ public class CudaBackend implements TensorBackend {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
+    public Tensor log(Tensor a) {
+        throw new UnsupportedOperationException("Not implemented yet");
+    }
+
     public Tensor multiply(Tensor a, Tensor b) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
@@ -63,6 +67,8 @@ public class CudaBackend implements TensorBackend {
     public Tensor meanBackward(Tensor a, Tensor gradOut) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
+
+    public Tensor broadcast(int[] shape, Tensor a) {throw new UnsupportedOperationException("Not implemented yet");}
 
     public void fill_(Tensor a, float val) {
         throw new UnsupportedOperationException("Not implemented yet");

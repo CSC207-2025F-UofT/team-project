@@ -17,6 +17,8 @@ public interface TensorBackend {
 
     Tensor exp(Tensor a);
 
+    Tensor log(Tensor a);
+
     Tensor relu(Tensor a);
 
     Tensor reluBackward(Tensor a, Tensor gradOut);
@@ -26,6 +28,8 @@ public interface TensorBackend {
     Tensor meanBackward(Tensor a, Tensor gradOut);
 
     Tensor dot(Tensor a, Tensor b);
+
+    Tensor broadcast(int[] shape, Tensor a);
 
     double sum(Tensor a);
 

@@ -335,10 +335,35 @@ public class CpuBackend implements TensorBackend {
         return b;
     }
 
+    public Tensor log(Tensor a) {
+        Tensor b = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad());
+        float[] x = contig(a);
+        float[] y = floats(b);
+
+        parallelFor(x.length, (s, e) -> {
+            for (int i = s; i < e; i++) {
+                y[i] = (float) Math.log((double) x[i]);
+            }
+        });
+
+        return b;
+    }
+
     public Tensor mean(Tensor a) {
         Tensor b = Tensor.zeroes(new int[]{1}, Device.CPU, a.requiresGrad());
         fill_(b, (float) (sum(a) / Tensor.flatDimension(a.getShape())));
         return b;
+    }
+
+    public Tensor broadcast(int[] shape, Tensor a) {
+        if (Tensor.flatDimension(a.getShape()) != 1)
+            throw new IllegalStateException(
+                    "Broadcasting tensor must be scalar :("
+            );
+
+        float[] data = new float[Tensor.flatDimension(shape)];
+        Arrays.fill(data, a.get(new int[]{0}));
+        return new Tensor(shape, data, a.getDevice(), a.requiresGrad());
     }
 
     public Tensor meanBackward(Tensor a, Tensor gradOut) {

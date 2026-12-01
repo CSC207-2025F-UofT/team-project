@@ -131,18 +131,20 @@ public class TensorOps {
         sameDevice(a, b);
         sameShape(a, b);
 
-        Tensor out = BackendFactory.backendFor(a.getDevice()).dot(a, b);
+        TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+
+        Tensor out = backend.dot(a, b);
 
         if (a.requiresGrad() || b.requiresGrad()) {
             out.setRequiresGrad(true);
 
             out.setBackward(() -> {
                 if (a.requiresGrad()) {
-                    a.addGrad(b);
+                    a.addGrad(backend.multiply(backend.broadcast(b.getShape(), out.getGrad()), b));
                 }
 
                 if (b.requiresGrad()) {
-                    b.addGrad(a);
+                    b.addGrad(backend.multiply(backend.broadcast(a.getShape(), out.getGrad()), a));
                 }
             }, a, b);
         }
@@ -246,6 +248,36 @@ public class TensorOps {
             }, a);
         }
 
+        return out;
+    }
+
+    public static Tensor log(Tensor a) {
+        TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+        Tensor out = backend.log(a);
+
+        if (a.requiresGrad()) {
+            out.setRequiresGrad(true);
+
+            out.setBackward(() -> {
+                Tensor gradA = backend.multiply(out.getGrad(), backend.divide(Tensor.ones(out.getShape(), out.getDevice(), true), a));
+                a.addGrad(gradA);
+            }, a);
+        }
+
+        return out;
+    }
+
+    public static Tensor broadcast(int[] shape, Tensor a) {
+        TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+        Tensor out = backend.broadcast(shape, a);
+
+        if (a.requiresGrad()) {
+            out.setRequiresGrad(true);
+
+            out.setBackward(() -> {
+                a.addGrad(backend.dot(out.getGrad(), Tensor.ones(shape, a.getDevice(), true)));
+            }, a);
+        }
         return out;
     }
 }

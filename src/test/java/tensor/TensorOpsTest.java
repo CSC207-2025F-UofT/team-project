@@ -299,6 +299,101 @@ public class TensorOpsTest {
         assertVec(a.getGrad(), 2f, 3f * (float) Math.E);
     }
 
+    // log
+
+    @Test
+    void logAppliesElementwise() {
+        assertVec(TensorOps.log(vec(1f, (float) Math.E, 0.5f, 10f)),
+                0f, 1f, (float) Math.log(0.5), (float) Math.log(10.0));
+    }
+
+    @Test
+    void logKeepsShapeOfMatrix() {
+        Tensor a = new Tensor(new int[]{2, 2}, new float[]{1f, 2f, 4f, 8f});
+
+        assertMat(TensorOps.log(a), 2, 2,
+                0f, (float) Math.log(2.0), (float) Math.log(4.0), (float) Math.log(8.0));
+    }
+
+    @Test
+    void logAcceptsTransposedView() {
+        Tensor a = new Tensor(new int[]{2, 3}, new float[]{1f, 2f, 3f, 4f, 5f, 6f});
+
+        Tensor out = TensorOps.log(a.transpose());
+
+        assertMat(out, 3, 2,
+                (float) Math.log(1.0), (float) Math.log(4.0),
+                (float) Math.log(2.0), (float) Math.log(5.0),
+                (float) Math.log(3.0), (float) Math.log(6.0));
+    }
+
+    @Test
+    void logDoesNotMutateInput() {
+        Tensor a = vec(1f, 2f, 3f);
+
+        TensorOps.log(a);
+
+        assertVec(a, 1f, 2f, 3f);
+    }
+
+    @Test
+    void logOfZeroIsNegativeInfinity() {
+        assertEquals(Float.NEGATIVE_INFINITY, TensorOps.log(vec(0f)).get(new int[]{0}));
+    }
+
+    @Test
+    void logOfNegativeIsNaN() {
+        assertTrue(Float.isNaN(TensorOps.log(vec(-1f)).get(new int[]{0})));
+    }
+
+    @Test
+    void logPropagatesRequiresGrad() {
+        assertFalse(TensorOps.log(vec(1f)).requiresGrad());
+        assertTrue(TensorOps.log(vec(true, 1f)).requiresGrad());
+    }
+
+    @Test
+    void logUndoesExp() {
+        assertVec(TensorOps.log(TensorOps.exp(vec(-2f, 0f, 1.5f))), -2f, 0f, 1.5f);
+    }
+
+    @Test
+    void logBackwardIsReciprocalOfInput() {
+        Tensor a = vec(true, 1f, 2f, 4f);
+
+        TensorOps.log(a).backward(ones(3));
+
+        // d/da log(a) = 1 / a
+        assertVec(a.getGrad(), 1f, 0.5f, 0.25f);
+    }
+
+    @Test
+    void logBackwardScalesByUpstreamGradient() {
+        Tensor a = vec(true, 1f, 2f);
+
+        TensorOps.log(a).backward(vec(2f, 3f));
+
+        assertVec(a.getGrad(), 2f, 1.5f);
+    }
+
+    @Test
+    void logBackwardThroughExpIsIdentity() {
+        Tensor a = vec(true, -1f, 0f, 2f);
+
+        TensorOps.log(TensorOps.exp(a)).backward(ones(3));
+
+        assertVec(a.getGrad(), 1f, 1f, 1f);
+    }
+
+    @Test
+    void logBackwardSkippedWithoutRequiresGrad() {
+        Tensor a = vec(1f, 2f);
+
+        TensorOps.log(a);
+
+        assertNull(a.getGrad());
+    }
+
     // chaining
 
     @Test
