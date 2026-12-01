@@ -8,7 +8,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 
 
@@ -104,9 +103,6 @@ public class FileSavedQueryDataAccessObject {
      * @return The path of the user's saved observations file.
      */
     private Path getFile(String username) {
-        String id = UUID.nameUUIDFromBytes(
-                username.getBytes(StandardCharsets.UTF_8)).toString();
-
-        return directory.resolve(id + ".csv");
+        return directory.resolve(username + ".csv");
     }
 }
