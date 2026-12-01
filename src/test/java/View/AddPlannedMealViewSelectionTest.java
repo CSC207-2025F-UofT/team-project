@@ -2,6 +2,7 @@ package View;
 
 import interface_adapter.edit_planned_meal.ChangePlannedPortionController;
 import interface_adapter.edit_planned_meal.RemovePlannedPortionController;
+import interface_adapter.edit_planned_meal.SwapPlannedMealsController;
 import interface_adapter.meal_planning.AddPlannedMealController;
 import interface_adapter.meal_planning.AddPlannedMealViewModel;
 import interface_adapter.meal_planning.AddPlannedMealViewModel.OptionItem;
@@ -25,6 +26,45 @@ import java.util.function.Predicate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class AddPlannedMealViewSelectionTest {
+
+    @Test
+    void sendsBothMealSlotsToSwapAction() throws Exception {
+        AddPlannedMealViewModel model = new AddPlannedMealViewModel();
+        List<String> actions = new ArrayList<>();
+        AddPlannedMealInputBoundary addUseCase = new AddPlannedMealInputBoundary() {
+            @Override
+            public void execute(AddPlannedMealInputData input) {
+            }
+
+            @Override
+            public void loadOptions(LocalDate date) {
+                model.updateOptions(List.of(
+                        new OptionItem("breakfast", "Breakfast"),
+                        new OptionItem("lunch", "Lunch")), List.of());
+            }
+
+            @Override
+            public void loadPortions(LocalDate date, String slotId) {
+                model.updatePortions(List.of());
+            }
+        };
+        SwapPlannedMealsController swapController =
+                new SwapPlannedMealsController(
+                        input -> actions.add("swap:" + input.getFirstSlotId()
+                                + ":" + input.getSecondSlotId()));
+
+        SwingUtilities.invokeAndWait(() -> {
+            AddPlannedMealView view = new AddPlannedMealView(
+                    new AddPlannedMealController(addUseCase),
+                    new ChangePlannedPortionController(input -> {}),
+                    new RemovePlannedPortionController(input -> {}),
+                    swapController, model);
+            button(view, "Load Options").doClick(0);
+            button(view, "Swap Meals").doClick(0);
+        });
+
+        assertEquals(List.of("swap:breakfast:lunch"), actions);
+    }
 
     @Test
     void keepsEditedFoodSelectedAcrossConsecutiveEdits() throws Exception {
@@ -65,6 +105,7 @@ class AddPlannedMealViewSelectionTest {
                     new AddPlannedMealController(addUseCase),
                     changeController,
                     new RemovePlannedPortionController(input -> {}),
+                    new SwapPlannedMealsController(input -> {}),
                     model);
 
             button(view, "Load Options").doClick(0);
