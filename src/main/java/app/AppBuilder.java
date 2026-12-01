@@ -183,7 +183,7 @@ public class AppBuilder {
     public AppBuilder addTestSelectionView()
     {
         testSelectionViewModel = new TestSelectionViewModel();
-        testSelectionView = new TestSelectionView(testSelectionViewModel);
+        testSelectionView = new TestSelectionView(testSelectionViewModel, loggedinViewModel);
         cardPanel.add(testSelectionView, testSelectionViewModel.VIEW_NAME);
         return this;
     }

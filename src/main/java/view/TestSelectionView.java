@@ -1,9 +1,29 @@
 package view;
 
+import interface_adapter.Loggedin.LoggedinState;
 import interface_adapter.TestSelection.TestSelectionState;
 import interface_adapter.TestSelection.TestSelectionViewModelListener;
 import interface_adapter.TestSelection.TestSelectionController;
 import interface_adapter.TestSelection.TestSelectionViewModel;
+import interface_adapter.Loggedin.LoggedinViewModel; // to keep the username so it wont get lost when doing tests (i implemented this so saveUserAttemptTest saves the data for the correct user)
+/**
+ *
+ * Before implementing TestSelectionView has a loggedinViewModel, the problem was:
+ LoggedinState ("jerry")
+ ↓   ← the missing link: nothing passed it on here
+ TestSelectionView
+ ↓
+ TestSelectionInteractor      uses it for hasUserDoneTest
+ ↓
+ TestSelectionPresenter       copies it into MemoryTestState or AttentionTestState
+ ↓
+ MemorizationView / AttentionTestView
+ ↓
+ Memory / Attention interactor    uses it for saveUserAttemptTest
+ ↓
+ Results view
+
+ */
 
 import javax.swing.*;
 import java.awt.*;
@@ -12,21 +32,24 @@ import java.awt.event.ActionListener;
 
 /**
  * The View for when the user chooses to do Cognitive Test.
+ *
  */
 
 public class TestSelectionView extends JPanel implements ActionListener, TestSelectionViewModelListener {
 
     private final TestSelectionViewModel testSelectionViewModel;
+    private final LoggedinViewModel loggedinViewModel;
     private final JButton memoryTest;
     private final JButton attentionTest;
     private final JButton back;
     private final JLabel testErrorField = new JLabel();
     private TestSelectionController testSelectionController = null;
 
-    public TestSelectionView(TestSelectionViewModel testSelectionViewModel)
+    public TestSelectionView(TestSelectionViewModel testSelectionViewModel, LoggedinViewModel loggedinViewModel)
     {
 
         this.testSelectionViewModel = testSelectionViewModel;
+        this.loggedinViewModel = loggedinViewModel;
         this.testSelectionViewModel.addListener(this);
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -52,7 +75,7 @@ public class TestSelectionView extends JPanel implements ActionListener, TestSel
                 new ActionListener() {
                     public void actionPerformed(ActionEvent evt) {
                         if (evt.getSource().equals(memoryTest)) {
-                            final TestSelectionState currentState = testSelectionViewModel.getState();
+                            final LoggedinState currentState = loggedinViewModel.getState();
                             testSelectionController.execute(
                                     currentState.getUsername(),
                                     "MEMORY"
@@ -66,7 +89,7 @@ public class TestSelectionView extends JPanel implements ActionListener, TestSel
                 new ActionListener() {
                     public void actionPerformed(ActionEvent evt) {
                         if (evt.getSource().equals(attentionTest)) {
-                            final TestSelectionState currentState = testSelectionViewModel.getState();
+                            final LoggedinState currentState = loggedinViewModel.getState();
                             testSelectionController.execute(
                                     currentState.getUsername(),
                                     "ATTENTION"
@@ -80,7 +103,7 @@ public class TestSelectionView extends JPanel implements ActionListener, TestSel
                 new ActionListener() {
                     public void actionPerformed(ActionEvent evt) {
                         if (evt.getSource().equals(back)) {
-                            final TestSelectionState currentState = testSelectionViewModel.getState();
+                            final LoggedinState currentState = loggedinViewModel.getState();
                             testSelectionController.executeReturnHome(currentState.getUsername());
                         }
                     }

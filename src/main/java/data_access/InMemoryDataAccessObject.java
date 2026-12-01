@@ -1,8 +1,9 @@
 package data_access;
 
 import entities.CognitiveData;
+import org.json.JSONObject;
 import use_case.get_data.get_dataDataAccessInterface;
-import use_case.save_data.save_dataDataAccessInterface;
+import use_case.MemoryTest.CognitiveTestDataAccessInterface;
 import use_case.add_mood.MoodDataAccessInterface;
 import use_case.add_productivity.ProductivityDataAccessInterface;
 
@@ -20,7 +21,7 @@ import java.util.TreeMap; // Keeping dates in order
  * Also has lots of comments cause I got confused lol T_T
  */
 // It implements the same interfaces as the SupabaseCognitiveDataAccessObject class, so the interactors can use either one.
-public class InMemoryDataAccessObject implements get_dataDataAccessInterface, save_dataDataAccessInterface,
+public class InMemoryDataAccessObject implements get_dataDataAccessInterface, CognitiveTestDataAccessInterface,
         MoodDataAccessInterface, ProductivityDataAccessInterface {
 
     /** username -> (date -> that day's data). TreeMap keeps the dates in order. */
@@ -68,9 +69,10 @@ public class InMemoryDataAccessObject implements get_dataDataAccessInterface, sa
     }
 
     @Override
-    public void saveTestResult(String username, LocalDate date, String testType, double score) {
-        // score is a double but cogTest takes a Double. Java converts it automatically (this is called autoboxing).
-        put(username, copyOf(username, date).cogTest(testType, score).build());
+    public void saveUserAttemptTest(String username, boolean doneTest, String testType, double score) {
+        if (doneTest) {
+            put(username, copyOf(username, LocalDate.now()).cogTest(testType, score).build());
+        }
     }
 
     /**

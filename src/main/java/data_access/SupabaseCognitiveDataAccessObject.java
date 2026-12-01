@@ -23,18 +23,22 @@ import use_case.TestSelection.TestSelectionDataAccessInterface;
 import use_case.add_mood.MoodDataAccessInterface;
 import use_case.add_productivity.ProductivityDataAccessInterface;
 import use_case.get_data.get_dataDataAccessInterface;
-import use_case.save_data.save_dataDataAccessInterface;
 
-public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInterface, save_dataDataAccessInterface,
+
+public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInterface,
         MoodDataAccessInterface, ProductivityDataAccessInterface, CognitiveTestDataAccessInterface,
-        TestSelectionDataAccessInterface{
+        TestSelectionDataAccessInterface {
 
     private static final String BASE_URL =
             "https://lycetkmgbgkdgcbxhezw.supabase.co/rest/v1/CogSci";
-    /** The two cognitive test types a row can hold. */
+    /**
+     * The two cognitive test types a row can hold.
+     */
     public static final String ATTENTION = "Attention";
     public static final String MEMORY = "Memory";
-    /** Name of the CogSci column that says which test the score belongs to. */
+    /**
+     * Name of the CogSci column that says which test the score belongs to.
+     */
     private static final String TEST_TYPE_COLUMN = "test_type";
     private final OkHttpClient client = new OkHttpClient();
     private static final String API_KEY = "sb_publishable_0dPA21pu1aHGE195Aw8YVw_lm45wA_b";
@@ -73,23 +77,15 @@ public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInte
 
     }
 
-    @Override
-    public void saveTestResult(String username, LocalDate date, String testType, double score) {
-        upsert(username, date, new JSONObject()
-                .put(TEST_TYPE_COLUMN, testType)
-                .put("score", score));
-    }
-
     /**
      * Creates or updates the data that will be saved in Supabase. (this is why it's called upsert; update, insert)
      * after doing tests and inputting mood and productivity, no CognitiveData object is created. objects of this class is only created when we fetch existing data from supabase.
      * If user performed cognitive test: String username, LocalDate date, String testType, double score is saved
      * If user inputs only their mood and productivity, only these two are saved.
-     *
+     * <p>
      * These comments are so I could understand the code cause I got very confused T_T
      */
     private void upsert(String username, LocalDate date, JSONObject fields) {
-        //TODO if merge with purnima i think i should change and use the "hasUserDoneTest" method
 
         // fields already holds the values to save, e.g. {"mood": "happy"}.
         // Add the username and date, which together say which row they belong to.
@@ -158,8 +154,7 @@ public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInte
                 result.add(toEntity(rows.getJSONObject(i)));
             }
             return result;
-        }
-        catch (IOException | JSONException ex) {
+        } catch (IOException | JSONException ex) {
             throw new RuntimeException("Failed to fetch cognitive data: " + ex.getMessage(), ex);
         }
     }
@@ -168,16 +163,19 @@ public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInte
         // Tolerate both "2026-11-24" and "2026-11-24T00:00:00" style values.
         final String rawDate = row.getString("date");
         final LocalDate date = LocalDate.parse(rawDate.substring(0, 10));
+        final String rawType = row.optString(TEST_TYPE_COLUMN, "");
+        final String testType = rawType.trim().isEmpty() ? "blank" : toTestType(rawType);
 
         return new CognitiveData.CogBuilder(date)
                 .mood(row.optString("mood", "none"))
                 .productivityRating(row.optDouble("productivity", 0.0))
-                .cogTest(toTestType(row.optString(TEST_TYPE_COLUMN, "")), row.optDouble("score", 0.0))
+                .cogTest(testType, row.optDouble("score", 0.0))
                 .build();
     }
 
     /**
      * Converts the stored test type to "Attention" or "Memory" (case-insensitive).
+     *
      * @param raw the value stored in the table
      * @return {@link #ATTENTION} or {@link #MEMORY}
      * @throws JSONException if the value is neither
@@ -196,11 +194,21 @@ public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInte
 
     @Override
     public void saveUserAttemptTest(String username, boolean doneTest, String testType, double score) {
-
+        if (doneTest) {
+            upsert(username, LocalDate.now(), new JSONObject()
+                    .put(TEST_TYPE_COLUMN, toTestType(testType))
+                    .put("score", score));
+        }
     }
 
     @Override
+    // checks if user has done any test (so a user can do either an attention or memory test in one day)
     public boolean hasUserDoneTest(String username) {
+        for (CognitiveData entry : fetchByUsername(username)) {
+            if (entry.getDate().equals(LocalDate.now()) && !"blank".equals(entry.getCogTestType())) {
+                return true;
+            }
+        }
         return false;
     }
 }
