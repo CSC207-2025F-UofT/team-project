@@ -7,7 +7,7 @@ public class Organization {
     private String logoURL = null;
     private final HashMap<String, Department> departments;
     private final HashMap<String, User> members;
-    private final HashMap<String, HashMap<String, Department>> usersToDepartments;
+    private final HashMap<String, HashMap<String, Department>> membersToDepartments;
     private final HashMap<String, HashMap<String, User>> departmentsToUsers;
 
     private Organization(String name, String logoURL) {
@@ -15,7 +15,7 @@ public class Organization {
         this.logoURL = logoURL;
         this.departments = new HashMap<String, Department>();
         this.members = new HashMap<String, User>();
-        this.usersToDepartments = new HashMap<String, HashMap<String, Department>>();
+        this.membersToDepartments = new HashMap<String, HashMap<String, Department>>();
         this.departmentsToUsers = new HashMap<String, HashMap<String, User>>();
     }
 
@@ -36,7 +36,7 @@ public class Organization {
         if (departments.get(departmentName) != department) {
             return false;
         }
-        usersToDepartments.get(username).put(departmentName, department);
+        membersToDepartments.get(username).put(departmentName, department);
         departmentsToUsers.get(departmentName).put(username, member);
         return true;
     }
@@ -60,7 +60,7 @@ public class Organization {
         if (departments.get(departmentName) != department) {
             return false;
         }
-        usersToDepartments.get(username).remove(departmentName);
+        membersToDepartments.get(username).remove(departmentName);
         departmentsToUsers.get(departmentName).remove(username);
         return true;
     }
@@ -100,7 +100,7 @@ public class Organization {
         if (members.get(username) != member) {
             return new HashMap<String, Department>();
         }
-        return usersToDepartments.get(username);
+        return membersToDepartments.get(username);
     }
 
     public HashMap<String, User> getMembers() {
@@ -125,7 +125,7 @@ public class Organization {
             return false;
         }
         members.put(username, member);
-        usersToDepartments.put(username, new HashMap<String, Department>());
+        membersToDepartments.put(username, new HashMap<String, Department>());
         return true;
     }
 
@@ -138,8 +138,14 @@ public class Organization {
         if (members.get(username) != member) {
             return false;
         }
+
+        HashMap<String, Department> dependentDepartments = membersToDepartments.get(username);
+        for (String departmentName : dependentDepartments.keySet()) {
+            departmentsToUsers.get(departmentName).remove(username);
+        }
+
         members.remove(username);
-        usersToDepartments.remove(username);
+        membersToDepartments.remove(username);
         return true;
     }
 
@@ -166,6 +172,12 @@ public class Organization {
         if (departments.get(departmentName) != department) {
             return false;
         }
+
+        HashMap<String, User> dependentMembers = departmentsToUsers.get(departmentName);
+        for (String username : dependentMembers.keySet()) {
+            membersToDepartments.get(username).remove(departmentName);
+        }
+
         departments.remove(departmentName);
         departmentsToUsers.remove(departmentName);
         return true;
