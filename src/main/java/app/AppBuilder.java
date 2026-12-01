@@ -40,6 +40,14 @@ import java.awt.Font;
 import java.awt.GridLayout;
 import java.time.LocalDate;
 import java.util.List;
+import data_access.history.FileHistoryDataAccessObject;
+import interface_adapter.history.HistoryController;
+import interface_adapter.history.HistoryPresenter;
+import interface_adapter.history.HistoryViewModel;
+import use_case.history.HistoryInteractor;
+import view.HistoryView;
+
+import java.nio.file.Path;
 
 public class AppBuilder {
     private static final String EXPIRED_AND_EXPIRING = "expired and expiring";
@@ -51,20 +59,9 @@ public class AppBuilder {
     private final JPanel cardPanel = new JPanel(cardLayout);
     private final PantryItemFactory pantryItemFactory = new PantryItemFactory();
     private final PantryDataAccessInterface pantryDataAccessObject;
-    private final HistoryDataAccessInterface historyDataAccessObject =
-            // NOTE THIS IS A PLACEHOLDER FOR RIGHT NOW
-            // THIS SHOULD BE CHANGED TO NEW HistoryDataAccessObject WHEN CAYDEN HAS HIS IMPLEMENTATION
-            new HistoryDataAccessInterface() {
-                @Override
-                public void record(PantryEvent event) {
-                    // Placeholder until the history DAO is available.
-                }
+    private final HistoryDataAccessInterface historyDataAccessObject;
 
-                @Override
-                public List<PantryEvent> getEvents(LocalDate from, LocalDate to) {
-                    return List.of();
-                }
-            };
+    private HistoryView historyView;
 
     private DashboardViewModel dashboardViewModel;
     private DashboardView dashboardView;
@@ -78,6 +75,9 @@ public class AppBuilder {
 
     public AppBuilder(String csvPath) {
         pantryDataAccessObject = new PantryDataAccessObject(csvPath, pantryItemFactory);
+        historyDataAccessObject = new FileHistoryDataAccessObject(
+                Path.of(csvPath).resolveSibling("history.csv").toString()
+      );
     }
 
     public AppBuilder addDashboardView() {
@@ -144,11 +144,35 @@ public class AppBuilder {
         return this;
     }
 
+    private void addHistoryView() {
+        final HistoryViewModel historyViewModel =
+                new HistoryViewModel();
+
+        final HistoryPresenter presenter =
+                new HistoryPresenter(historyViewModel);
+
+        final HistoryInteractor interactor =
+                new HistoryInteractor(
+                        historyDataAccessObject,
+                        presenter
+                );
+
+        final HistoryController controller =
+                new HistoryController(interactor);
+
+        historyView = new HistoryView(
+                controller,
+                historyViewModel
+        );
+
+        cardPanel.add(historyView, PANTRY_HISTORY);
+    }
+
     public JFrame build() {
         cardPanel.add(createPlaceholder("Expired and Expiring"), EXPIRED_AND_EXPIRING);
         cardPanel.add(createPlaceholder("Shopping Lists"), SHOPPING_LISTS);
         cardPanel.add(createPlaceholder("Suggest Recipes"), RECIPES);
-        cardPanel.add(createPlaceholder("Pantry History"), PANTRY_HISTORY);
+        addHistoryView();
 
         final JLabel title = new JLabel("Pantry Tracker");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 26f));
@@ -187,7 +211,7 @@ public class AppBuilder {
         buttons.add(createNavigationButton("Expired and Expiring", EXPIRED_AND_EXPIRING));
         buttons.add(createNavigationButton("Add/View Shopping Lists", SHOPPING_LISTS));
         buttons.add(createNavigationButton("Suggest Recipes", RECIPES));
-        buttons.add(createNavigationButton("View Pantry History", PANTRY_HISTORY));
+        buttons.add(createNavigationButton("View Pantry History", PANTRY_HISTORY, historyView::refresh));
 
         final JPanel sidebar = new JPanel(new BorderLayout());
         sidebar.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
