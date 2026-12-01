@@ -133,6 +133,29 @@ class EditSavedRecipeInteractorTest {
     }
 
     @Test
+    void nullIngredientNameFailsAndLeavesRecipeUnchanged() {
+        // Arrange: collection holds the sample recipe; form sends a null name
+        // for one ingredient and also changes notes and servings
+        FakeEditDataAccess dataAccess = new FakeEditDataAccess();
+        RecordingPresenter presenter = new RecordingPresenter();
+        EditSavedRecipeInputBoundary interactor =
+                new EditSavedRecipeInteractor(dataAccess, presenter);
+        dataAccess.add(sampleRecipe());
+        List<IngredientData> rows = List.of(
+                new IngredientData("Soy Sauce", "3/4 cup"),
+                new IngredientData(null, "1/2 cup"));
+
+        // Act
+        interactor.execute(new EditSavedRecipeInputData(API_ID, "Less salt", 4, rows));
+
+        // Assert: BLANK_INGREDIENT_MESSAGE, recipe unchanged, DAO never saved
+        assertEquals(EditSavedRecipeInteractor.BLANK_INGREDIENT_MESSAGE, presenter.failMessage);
+        assertRecipeUnchanged(dataAccess.getSavedRecipe(API_ID));
+        assertEquals(0, dataAccess.getSaveCount());
+        assertNull(presenter.successData);
+    }
+
+    @Test
     void editThatCreatesDuplicateMidwaySavesCorrectOrder() {
         // Arrange: sample recipe is [Soy Sauce, Water]; form is [Water, Rice],
         // so after row 0 the recipe briefly holds Water twice
