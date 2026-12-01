@@ -180,7 +180,7 @@ public class CpuBackend implements TensorBackend {
         return c;
     }
 
-   public Tensor multiply(Tensor a, Tensor b) {
+    public Tensor multiply(Tensor a, Tensor b) {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
 
@@ -192,11 +192,11 @@ public class CpuBackend implements TensorBackend {
             for (int i = s; i < e; i++) {
                 z[i] = x[i] * y[i];
             }
-        }); 
+        });
 
         return c;
     }
-    
+
     public Tensor negate(Tensor a) {
         Tensor b = Tensor.zeroes(a.getShape(), a.getDevice(), a.requiresGrad());
 
@@ -227,6 +227,7 @@ public class CpuBackend implements TensorBackend {
 
         return b;
     }
+
     public Tensor reluBackward(Tensor a, Tensor grad) {
         checkElementwise(a, grad);
         Tensor b = Tensor.zeroes(a.getShape(), Device.CPU, false);
@@ -252,7 +253,7 @@ public class CpuBackend implements TensorBackend {
 
         parallelFor(x.length, (s, e) -> {
             double local = 0.0;
-            for (int i = s; i < e; i ++) {
+            for (int i = s; i < e; i++) {
                 local += x[i];
             }
 
@@ -335,7 +336,7 @@ public class CpuBackend implements TensorBackend {
     }
 
     public Tensor mean(Tensor a) {
-        Tensor b = Tensor.zeroes(new int[] {1}, Device.CPU, a.requiresGrad());
+        Tensor b = Tensor.zeroes(new int[]{1}, Device.CPU, a.requiresGrad());
         fill_(b, (float) (sum(a) / Tensor.flatDimension(a.getShape())));
         return b;
     }
@@ -345,5 +346,5 @@ public class CpuBackend implements TensorBackend {
         fill_(b, floats(gradOut)[0] / Tensor.flatDimension(a.getShape()));
         return b;
     }
-   
+
 }

@@ -4,6 +4,7 @@ package tensor;
 import tensor.storage.Storage;
 import tensor.storage.StorageFactory;
 import tensor.backend.BackendFactory;
+
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -150,10 +151,12 @@ public class Tensor {
 
     public boolean isContiguous() {
         return Arrays.equals(this.strides, contiguousStrides(this.shape));
-    } 
+    }
 
     public Tensor contiguous() {
-        if (isContiguous()) { return this; }
+        if (isContiguous()) {
+            return this;
+        }
         Tensor out = Tensor.zeroes(this.shape, this.getDevice(), this.requiresGrad);
         int n = flatDimension(this.shape);
         int[] idx = new int[this.shape.length];
@@ -168,6 +171,7 @@ public class Tensor {
         }
         return out;
     }
+
     public void set(int[] idx, float val) {
         this.storage.set(flatIndex(idx), val);
     }
