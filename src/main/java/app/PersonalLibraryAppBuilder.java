@@ -53,6 +53,11 @@ public class PersonalLibraryAppBuilder {
         this.geneDataAccess = geneDataAccess;
     }
 
+    public PersonalLibraryAppBuilder addSearchPaperView() {
+        views.addTab("Search Papers", SearchPaperApp.createSearchPaperUseCaseView(dataAccess, userId));
+        return this;
+    }
+
     public PersonalLibraryAppBuilder addSavePaperView() {
         saveView = new SavePaperView(saveViewModel);
         views.addTab(SavePaperViewModel.VIEW_NAME, saveView);
@@ -125,6 +130,14 @@ public class PersonalLibraryAppBuilder {
             }
         });
         controller.execute();
+        return this;
+    }
+
+    public PersonalLibraryAppBuilder addLibraryRemovalUseCase() {
+        final RemovePaperViewModel model = new RemovePaperViewModel();
+        final RemovePaperController controller = new RemovePaperController(
+                new RemovePaperInteractor(dataAccess, new RemovePaperPresenter(model), userId));
+        viewSavedPapersView.connectRemovePaper(controller, model);
         return this;
     }
 

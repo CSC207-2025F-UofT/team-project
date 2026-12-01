@@ -1,5 +1,7 @@
 package view;
 
+import interface_adapter.save_paper.SavePaperController;
+import interface_adapter.save_paper.SavePaperViewModel;
 import interface_adapter.search_paper.SearchPaperController;
 import interface_adapter.search_paper.SearchPaperState;
 import interface_adapter.search_paper.SearchPaperState.PaperEntry;
@@ -9,6 +11,8 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -26,6 +30,8 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.AbstractTableModel;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Desktop;
@@ -55,6 +61,7 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
     private final SearchPaperViewModel viewModel;
     private SearchPaperController controller;
     private boolean asyncExecution = true;
+    private SavePaperController saveController;
 
     private final JTextField queryField = new JTextField(26);
     private final JSpinner maxCountSpinner = new JSpinner(new SpinnerNumberModel(10, 1, 100, 1));
@@ -100,6 +107,49 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         this.controller = controller;
     }
 
+    public void connectSavePaper(SavePaperController controller, SavePaperViewModel saveModel) {
+        this.saveController = controller;
+        saveModel.addListener(() -> {
+            String message = saveModel.getState().getMessage();
+            if (!message.isEmpty()) {
+                showSaveMessage(message);
+            }
+        });
+    }
+
+    protected void showSaveMessage(String message) {
+        JOptionPane.showMessageDialog(this, message, "Save Paper", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    protected void showPaperMenu(JPopupMenu menu, int x, int y) {
+        menu.show(resultsTable, x, y);
+    }
+
+    private void showSaveMenu(MouseEvent event) {
+        if (!event.isPopupTrigger() || viewModel.getState().isLoading()) {
+            return;
+        }
+        int row = resultsTable.rowAtPoint(event.getPoint());
+        if (row < 0) {
+            return;
+        }
+        resultsTable.setRowSelectionInterval(row, row);
+        // Capture the clicked paper so later selection/filter changes cannot save another row.
+        final PaperEntry paper = tableModel.getEntryAt(resultsTable.convertRowIndexToModel(row));
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem saveItem = new JMenuItem("Save Paper");
+        saveItem.setEnabled(saveController != null);
+        saveItem.addActionListener(action -> {
+            try {
+                saveController.execute(paper.getLink());
+            } catch (RuntimeException exception) {
+                showSaveMessage("Save failed. Please try again.");
+            }
+        });
+        menu.add(saveItem);
+        showPaperMenu(menu, event.getX(), event.getY());
+    }
+
     public void setAsyncExecution(boolean asyncExecution) {
         this.asyncExecution = asyncExecution;
     }
@@ -124,6 +174,18 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         resultsTable.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 updateDetailPaneFromSelection();
+            }
+        });
+
+        resultsTable.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent event) {
+                showSaveMenu(event);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent event) {
+                showSaveMenu(event);
             }
         });
 

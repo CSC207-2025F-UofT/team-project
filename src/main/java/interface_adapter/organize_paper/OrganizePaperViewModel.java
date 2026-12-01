@@ -5,7 +5,7 @@ import java.util.List;
 
 /** The View Model for the OrganizePaper View. */
 public class OrganizePaperViewModel {
-    public static final String VIEW_NAME = "organize paper";
+    public static final String VIEW_NAME = "Organize papers";
     private final List<OrganizePaperViewModelListener> listeners = new ArrayList<>();
     private OrganizePaperState state = new OrganizePaperState();
 

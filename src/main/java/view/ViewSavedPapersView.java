@@ -4,6 +4,12 @@ import interface_adapter.view_saved_papers.ViewSavedPapersController;
 import interface_adapter.view_saved_papers.ViewSavedPapersState;
 import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
 import interface_adapter.view_saved_papers.ViewSavedPapersViewModelListener;
+import interface_adapter.remove_paper.RemovePaperController;
+import interface_adapter.remove_paper.RemovePaperViewModel;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
 import java.awt.BorderLayout;
 import java.awt.Desktop;
 import java.io.IOException;
@@ -27,6 +33,7 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
     private final JButton openButton = new JButton("Open Paper");
     private final JButton refreshButton = new JButton("Refresh");
     private ViewSavedPapersController controller;
+    private RemovePaperController removeController;
 
     public ViewSavedPapersView(ViewSavedPapersViewModel viewModel) {
         this.viewModel = viewModel;
@@ -47,12 +54,67 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
                 openButton.setEnabled(paperList.getSelectedValue() != null));
         refreshButton.addActionListener(event -> controller.execute());
         openButton.addActionListener(event -> openSelectedPaper());
+        paperList.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent event) {
+                showRemoveMenu(event);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent event) {
+                showRemoveMenu(event);
+            }
+        });
         stateChanged();
     }
 
     public void setViewSavedPapersController(ViewSavedPapersController controller) {
         this.controller = controller;
         refreshButton.setEnabled(true);
+    }
+
+    public void connectRemovePaper(RemovePaperController removeController, RemovePaperViewModel removeModel) {
+        this.removeController = removeController;
+        removeModel.addListener(() -> {
+            final String message = removeModel.getState().getMessage();
+            if (!message.isEmpty()) {
+                // Refresh before displaying the result, including when a stale paper was already removed.
+                controller.execute();
+                showRemoveMessage(message);
+            }
+        });
+    }
+
+    private void showRemoveMenu(MouseEvent event) {
+        if (!event.isPopupTrigger() || removeController == null || controller == null) {
+            return;
+        }
+        final int row = paperList.locationToIndex(event.getPoint());
+        // JList returns the nearest row even for blank space: verify its actual bounds.
+        if (row < 0 || !paperList.getCellBounds(row, row).contains(event.getPoint())) {
+            return;
+        }
+        paperList.setSelectedIndex(row);
+        final String url = papers.getElementAt(row);
+        final JPopupMenu menu = new JPopupMenu();
+        final JMenuItem removeItem = new JMenuItem("Remove Paper");
+        removeItem.addActionListener(action -> {
+            try {
+                removeController.execute(url);
+            } catch (RuntimeException exception) {
+                showRemoveMessage("Remove failed. Please refresh your library and try again.");
+            }
+        });
+        menu.add(removeItem);
+        showPaperMenu(menu, event.getX(), event.getY());
+    }
+
+    protected void showPaperMenu(JPopupMenu menu, int x, int y) {
+        menu.show(paperList, x, y);
+    }
+
+    protected void showRemoveMessage(String message) {
+        JOptionPane.showMessageDialog(this, message, "Remove Paper", JOptionPane.INFORMATION_MESSAGE);
     }
 
     @Override
