@@ -80,7 +80,7 @@ public final class AppFactory {
     }
 
     /**
-     * Builds the column beside the map. Each use case is wired as
+     * Builds the panel that floats over the map. Each use case is wired as
      * view -> controller -> interactor -> presenter -> view model. Route planning and rerouting share one
      * network, one profile and one set of active disruptions, so a simulated disruption or a live alert
      * changes what the planner can find.

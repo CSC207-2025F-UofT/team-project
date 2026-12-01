@@ -3,17 +3,31 @@ package org.accessgraph.view;
 import org.accessgraph.interface_adapter.manage_profile.ManageProfileViewModel;
 import org.accessgraph.interface_adapter.reroute.RerouteViewModel;
 
+import javax.swing.BorderFactory;
 import javax.swing.JComponent;
-import javax.swing.JTabbedPane;
+import javax.swing.JPanel;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Dimension;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * The column beside the map: one tab plans a route, one simulates disruptions and one holds the passenger's
- * accessibility profile. The second tab's title counts the active disruptions, so the passenger can tell
- * while planning that simulated conditions are in effect.
+ * The glass panel floating beside the map: one section plans a route, one simulates disruptions, one keeps
+ * saved trips and one holds the passenger's accessibility profile. The Disruptions segment carries a count
+ * of the active disruptions, so the passenger can tell while planning that changed conditions are in effect.
  */
-public final class JourneyTabs extends JTabbedPane {
+public final class JourneyTabs extends GlassSurface {
+    /** The width of the glass itself; the component is wider by the room it leaves for its shadow. */
+    static final int GLASS_WIDTH = 360;
+    private static final int SHADOW = 16;
     private static final String DISRUPTIONS = "Disruptions";
-
+    private final List<String> titles = new ArrayList<>();
+    private final List<JComponent> sections = new ArrayList<>();
+    private final CardLayout cards = new CardLayout();
+    private final JPanel deck = new JPanel(cards);
+    private final Segmented segments = new Segmented(this::show);
+    private int selected;
 
     public JourneyTabs(
             JComponent routePlanner,
@@ -30,9 +44,18 @@ public final class JourneyTabs extends JTabbedPane {
             JComponent savedTrips,
             RerouteViewModel viewModel) {
 
-        setFont(Ui.font(13, true));
-        setBackground(Ui.PAPER);
-        setOpaque(true);
+        super(new BorderLayout(), 28, SHADOW, 0.54f, 0.34f);
+        followPointer();
+        setPreferredSize(new Dimension(GLASS_WIDTH + 2 * SHADOW, 0));
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        header.setBorder(BorderFactory.createEmptyBorder(6, 12, 0, 12));
+        header.add(segments, BorderLayout.CENTER);
+        deck.setOpaque(false);
+        deck.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+        add(header, BorderLayout.NORTH);
+        add(deck, BorderLayout.CENTER);
 
         addTab("Plan route", routePlanner);
         addTab(DISRUPTIONS, disruptions);
@@ -65,5 +88,51 @@ public final class JourneyTabs extends JTabbedPane {
                 setSelectedComponent(profile);
             }
         });
+    }
+
+    private void addTab(String title, JComponent section) {
+        titles.add(title);
+        sections.add(section);
+        deck.add(section, Integer.toString(sections.size() - 1));
+        segments.addSegment(title);
+    }
+
+    /** The section's title; for Disruptions it ends with the number of active disruptions in brackets. */
+    public String getTitleAt(int index) { return titles.get(index); }
+
+    public int getSelectedIndex() { return selected; }
+
+    public void setSelectedComponent(JComponent section) {
+        int index = sections.indexOf(section);
+        if (index >= 0 && index != selected) {
+            segments.select(index);
+            show(index);
+        }
+    }
+
+    /** Shows a count in brackets at the end of a title as a badge on the segment instead. */
+    private void setTitleAt(int index, String title) {
+        titles.set(index, title);
+        int bracket = title.lastIndexOf(" (");
+        boolean counted = bracket > 0 && title.endsWith(")");
+        segments.describe(index, counted ? title.substring(0, bracket) : title,
+                counted ? title.substring(bracket + 2, title.length() - 1) : null, title);
+    }
+
+    private void show(int index) {
+        selected = index;
+        cards.show(deck, Integer.toString(index));
+        playSection();
+    }
+
+    private void playSection() {
+        Stack content = Stack.find(sections.get(selected));
+        if (content != null) { content.playEnter(); }
+    }
+
+    /** Arrives from the left, with the open section's contents following it in. */
+    @Override void enter(int delay, double dx, double dy) {
+        super.enter(delay, dx, dy);
+        playSection();
     }
 }

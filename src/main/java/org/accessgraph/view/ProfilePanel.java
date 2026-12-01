@@ -5,60 +5,65 @@ import org.accessgraph.interface_adapter.manage_profile.ManageProfileState;
 import org.accessgraph.interface_adapter.manage_profile.ManageProfileViewModel;
 
 import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
-import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Dimension;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Lets the passenger choose and save their accessibility needs, and explains what they mean for routes. */
 public final class ProfilePanel extends JPanel {
-    private final JCheckBox wheelchair = checkBox("I use a wheelchair (elevators and ramps only)");
-    private final JCheckBox stairs = checkBox("Stairs are OK");
-    private final JCheckBox escalators = checkBox("Escalators are OK");
-    private final JComboBox<Integer> transfers = new JComboBox<>();
-    private final JTextArea message = new JTextArea();
+    private final JCheckBox wheelchair = new Switch("I use a wheelchair (elevators and ramps only)");
+    private final JCheckBox stairs = new Switch("Stairs are OK");
+    private final JCheckBox escalators = new Switch("Escalators are OK");
+    private final JComboBox<Integer> transfers = GlassCombo.compact(new JComboBox<>());
+    private final JTextArea message = Ui.prose();
+    private final Card status = new Card();
+    private String shown = "";
 
     /** @param maxTransfersLimit the largest transfer limit offered in the drop-down */
     public ProfilePanel(ManageProfileController controller, ManageProfileViewModel viewModel,
                         int maxTransfersLimit) {
-        super(new BorderLayout(0, 8));
-        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        setBackground(Ui.PAPER);
-        setPreferredSize(new Dimension(320, 0));
+        super(new BorderLayout());
+        setOpaque(false);
         for (int limit = 0; limit <= maxTransfersLimit; limit++) {
             transfers.addItem(limit);
         }
         wheelchair.addActionListener(event -> matchWheelchair());
-        JButton save = Ui.button("Save profile", true);
+        GlassButton save = new GlassButton("Save profile", GlassButton.Kind.TINT);
         save.addActionListener(event -> controller.save(wheelchair.isSelected(), stairs.isSelected(),
                 escalators.isSelected(), (Integer) transfers.getSelectedItem()));
 
-        JPanel form = new JPanel();
-        form.setOpaque(false);
-        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        form.add(left(Ui.label("Your accessibility profile", 18, true)));
-        form.add(left(wheelchair));
-        form.add(left(stairs));
-        form.add(left(escalators));
-        form.add(left(Ui.label("Maximum transfers", 13, false)));
-        form.add(left(transfers));
-        form.add(left(save));
+        Card needs = new Card();
+        needs.add(wheelchair);
+        needs.add(Ui.hairline());
+        needs.add(stairs);
+        needs.add(Ui.hairline());
+        needs.add(escalators);
 
-        message.setEditable(false);
-        message.setLineWrap(true);
-        message.setWrapStyleWord(true);
-        message.setFont(Ui.font(13, false));
-        add(form, BorderLayout.NORTH);
-        add(new JScrollPane(message), BorderLayout.CENTER);
+        JLabel limit = Ui.label("Maximum transfers", 14, false);
+        limit.setLabelFor(transfers);
+        JPanel limitRow = new JPanel(new BorderLayout(8, 0));
+        limitRow.setOpaque(false);
+        limitRow.setBorder(BorderFactory.createEmptyBorder(6, 14, 6, 6));
+        limitRow.add(limit, BorderLayout.CENTER);
+        limitRow.add(transfers, BorderLayout.EAST);
+        Card limits = new Card();
+        limits.add(limitRow);
+
+        message.getAccessibleContext().setAccessibleName("Profile status");
+        status.add(message);
+
+        Stack content = new Stack(14, 18, 16, 22, 16);
+        content.add(Ui.title("Your accessibility profile"));
+        content.add(needs);
+        content.add(limits);
+        content.add(save);
+        content.add(status);
+        add(Ui.scroll(content), BorderLayout.CENTER);
 
         viewModel.addPropertyChangeListener(event -> show(viewModel.getState()));
         show(viewModel.getState());
@@ -84,6 +89,12 @@ public final class ProfilePanel extends JPanel {
             message.setText(String.join("\n", lines));
         }
         message.setCaretPosition(0);
+        status.setVisible(!message.getText().isEmpty());
+        if (!message.getText().equals(shown)) {
+            shown = message.getText();
+            status.appear();
+        }
+        revalidate();
     }
 
     /** A wheelchair profile cannot allow stairs or escalators, so those choices are cleared and disabled. */
@@ -95,19 +106,5 @@ public final class ProfilePanel extends JPanel {
         }
         stairs.setEnabled(free);
         escalators.setEnabled(free);
-    }
-
-    private static JCheckBox checkBox(String text) {
-        JCheckBox box = new JCheckBox(text);
-        box.setOpaque(false);
-        box.setFont(Ui.font(13, false));
-        box.setForeground(Ui.INK);
-        return box;
-    }
-
-    private static Component left(JComponent component) {
-        component.setAlignmentX(Component.LEFT_ALIGNMENT);
-        component.setMaximumSize(new Dimension(Integer.MAX_VALUE, component.getPreferredSize().height));
-        return component;
     }
 }

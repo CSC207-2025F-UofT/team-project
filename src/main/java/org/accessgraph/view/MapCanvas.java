@@ -9,13 +9,13 @@ import javax.swing.BorderFactory;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.border.Border;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
-import java.awt.Cursor;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
@@ -27,6 +27,7 @@ import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
+import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -44,7 +45,7 @@ final class MapCanvas extends JPanel {
     }
 
     private static final Color DEVICE = new Color(0x246BD5);
-    private static final Color STATION = new Color(0x06635B);
+    private static final double PULSE_SECONDS = 2.4;
     private static final double ZOOM_PER_NOTCH = 1.0 / 8;
     private static final double MILLIS_PER_NOTCH = 100;
     private static final int ANCESTOR_LEVELS = 6;
@@ -66,12 +67,15 @@ final class MapCanvas extends JPanel {
     private long lastScrollTime;
     private double lastDirection;
     private double availableNotches;
+    private final Timer pulse = Anim.loop(40, this::beat);
+    private BufferedImage frosted;
+    private boolean frostedStale = true;
+    private boolean quiet;
 
     MapCanvas(TileLoader tiles, Gestures gestures) {
         this.tiles = tiles;
         setOpaque(true);
-        setBackground(new Color(0xE3EBE8));
-        setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
+        setBackground(new Color(0xECEAE5));
         setFocusable(true);
         getAccessibleContext().setAccessibleName("TTC station map");
         getAccessibleContext().setAccessibleDescription(
@@ -79,7 +83,7 @@ final class MapCanvas extends JPanel {
         MouseAdapter mouse = new MouseAdapter() {
             @Override public void mousePressed(MouseEvent event) {
                 if (viewport != null && SwingUtilities.isLeftMouseButton(event)) {
-                    requestFocusInWindow();
+                    requestFocusInWindow(FocusEvent.Cause.MOUSE_EVENT);
                     last = event.getPoint();
                 }
             }
@@ -112,9 +116,9 @@ final class MapCanvas extends JPanel {
         bind("DOWN", () -> gestures.pan(0, -0.15));
         for (String key : new String[]{"EQUALS", "shift EQUALS", "PLUS", "ADD"}) { bind(key, () -> gestures.zoomStep(1)); }
         for (String key : new String[]{"MINUS", "SUBTRACT"}) { bind(key, () -> gestures.zoomStep(-1)); }
-        Border focus = BorderFactory.createLineBorder(Ui.JADE, 2);
+        Border focus = BorderFactory.createLineBorder(Ui.ACCENT, 2);
         addFocusListener(new FocusAdapter() {
-            @Override public void focusGained(FocusEvent event) { setBorder(focus); }
+            @Override public void focusGained(FocusEvent event) { if (Ui.fromKeyboard(event)) { setBorder(focus); } }
             @Override public void focusLost(FocusEvent event) { setBorder(null); }
         });
     }
@@ -163,6 +167,7 @@ final class MapCanvas extends JPanel {
 
     void setPosition(GeoPosition position) {
         this.position = position;
+        if (position == null) { pulse.stop(); } else { pulse.start(); }
         repaint();
     }
 
@@ -171,54 +176,100 @@ final class MapCanvas extends JPanel {
         position = null;
         last = null;
         lastDirection = 0;
+        pulse.stop();
         tiles.cancel();
         repaint();
+    }
+
+    /** Everything that changes the map asks for a repaint, which is also when its blurred copy goes stale. */
+    @Override public void repaint(long time, int x, int y, int width, int height) {
+        if (!quiet) { frostedStale = true; }
+        super.repaint(time, x, y, width, height);
+    }
+
+    /** Redraws just the ring around the device position, so that it appears to pulse. */
+    private void beat() {
+        if (position == null || viewport == null) { return; }
+        MapViewport.Pixel point = viewport.screenPoint(position.getLatitude(), position.getLongitude());
+        quiet = true;
+        repaint((int) point.x - 42, (int) point.y - 42, 84, 84);
+        quiet = false;
+    }
+
+    /** A small, blurred copy of the map for glass controls to show through; null until there is a map. */
+    BufferedImage frosted() {
+        if (viewport == null || getWidth() < 1 || getHeight() < 1) { return null; }
+        BufferedImage buffer = Glass.snapshot(frosted, getWidth(), getHeight());
+        if (buffer != frosted || frostedStale) {
+            frosted = buffer;
+            frostedStale = false;
+            Graphics2D g = buffer.createGraphics();
+            try {
+                g.scale(buffer.getWidth() / (double) getWidth(), buffer.getHeight() / (double) getHeight());
+                paintScene(g, false);
+            } finally {
+                g.dispose();
+            }
+            Glass.frost(buffer);
+        }
+        return frosted;
     }
 
     @Override protected void paintComponent(Graphics graphics) {
         Graphics2D g = (Graphics2D) graphics.create();
         try {
-            g.setColor(getBackground());
-            g.fillRect(0, 0, getWidth(), getHeight());
-            if (viewport == null) { return; }
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            for (Tile tile : visibleTiles(viewport)) {
-                BufferedImage image = tiles.get(tile.zoom, tile.x, tile.y);
-                if (image != null) {
-                    g.drawImage(image, tile.left, tile.top, tile.right - tile.left, tile.bottom - tile.top, null);
-                } else {
-                    // Until the exact tile arrives, show what is already in memory: a coarser parent tile,
-                    // then any sharper child tiles on top (these are what the map just showed when zooming out).
-                    drawAncestor(g, tile);
-                    drawDescendants(g, tile.zoom, tile.x, tile.y, tile.left, tile.top, tile.right, tile.bottom,
-                            DESCENDANT_LEVELS);
-                }
-            }
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            List<Pin> pins = new ArrayList<>();
-            for (Station station : stations) {
-                MapViewport.Pixel point = viewport.screenPoint(station.getLatitude(), station.getLongitude());
-                if (point.x > -10 && point.y > -10 && point.x < getWidth() + 10 && point.y < getHeight() + 10) {
-                    Pin pin = new Pin(station.getName(), (int) Math.round(point.x), (int) Math.round(point.y));
-                    pins.add(pin);
-                    drawDot(g, pin.x, pin.y, 5);
-                }
-            }
-            drawLabels(g, pins);
-            if (position == null) { return; }
-            MapViewport.Pixel point = viewport.screenPoint(position.getLatitude(), position.getLongitude());
-            int x = (int) Math.round(point.x);
-            int y = (int) Math.round(point.y);
-            g.setColor(new Color(36, 107, 213, 60));
-            g.fillOval(x - 20, y - 20, 40, 40);
-            g.setColor(Color.WHITE);
-            g.fillOval(x - 11, y - 11, 22, 22);
-            g.setColor(DEVICE);
-            g.fillOval(x - 8, y - 8, 16, 16);
+            paintScene(g, true);
         } finally {
             g.dispose();
         }
+    }
+
+    /** Paints the map. Without {@code detail} the labels and the device position are left out. */
+    private void paintScene(Graphics2D g, boolean detail) {
+        g.setColor(getBackground());
+        g.fillRect(0, 0, getWidth(), getHeight());
+        if (viewport == null) { return; }
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        for (Tile tile : visibleTiles(viewport)) {
+            BufferedImage image = tiles.get(tile.zoom, tile.x, tile.y);
+            if (image != null) {
+                g.drawImage(image, tile.left, tile.top, tile.right - tile.left, tile.bottom - tile.top, null);
+            } else {
+                // Until the exact tile arrives, show what is already in memory: a coarser parent tile,
+                // then any sharper child tiles on top (these are what the map just showed when zooming out).
+                drawAncestor(g, tile);
+                drawDescendants(g, tile.zoom, tile.x, tile.y, tile.left, tile.top, tile.right, tile.bottom,
+                        DESCENDANT_LEVELS);
+            }
+        }
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        List<Pin> pins = new ArrayList<>();
+        for (Station station : stations) {
+            MapViewport.Pixel point = viewport.screenPoint(station.getLatitude(), station.getLongitude());
+            if (point.x > -10 && point.y > -10 && point.x < getWidth() + 10 && point.y < getHeight() + 10) {
+                Pin pin = new Pin(station.getName(), (int) Math.round(point.x), (int) Math.round(point.y));
+                pins.add(pin);
+                drawDot(g, pin.x, pin.y, 5);
+            }
+        }
+        if (!detail) { return; }
+        drawLabels(g, pins);
+        if (position == null) { return; }
+        MapViewport.Pixel point = viewport.screenPoint(position.getLatitude(), position.getLongitude());
+        int x = (int) Math.round(point.x);
+        int y = (int) Math.round(point.y);
+        // The ring swells and fades every couple of seconds; with motion reduced it stays put.
+        double beat = pulse.isRunning() ? System.nanoTime() / 1e9 % PULSE_SECONDS / PULSE_SECONDS : 0.35;
+        double radius = 12 + 26 * beat;
+        g.setColor(new Color(36, 107, 213, (int) Math.round(110 * (1 - beat))));
+        g.fill(new Ellipse2D.Double(x - radius, y - radius, 2 * radius, 2 * radius));
+        g.setColor(new Color(0, 0, 0, 36));
+        g.fillOval(x - 12, y - 11, 24, 24);
+        g.setColor(Color.WHITE);
+        g.fillOval(x - 11, y - 11, 22, 22);
+        g.setColor(DEVICE);
+        g.fillOval(x - 8, y - 8, 16, 16);
     }
 
     private void drawAncestor(Graphics2D g, Tile tile) {
@@ -291,12 +342,14 @@ final class MapCanvas extends JPanel {
                     if (!bounds.contains(label) || taken.stream().anyMatch(label::intersects)) { continue; }
                     taken.add(label);
                     g.setStroke(new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                    g.setColor(STATION);
+                    g.setColor(Ui.STATION);
                     g.drawLine(pin.x + direction[0] * 6, pin.y + direction[1] * 6, endX, endY);
+                    g.setColor(new Color(0, 0, 0, 30));
+                    g.fillRoundRect(label.x - 1, label.y, label.width + 2, label.height + 2, height + 2, height + 2);
                     g.setColor(Color.WHITE);
                     g.fillRoundRect(label.x, label.y, label.width, label.height, height, height);
-                    g.setStroke(new BasicStroke(1.5f));
-                    g.setColor(STATION);
+                    g.setStroke(new BasicStroke(1f));
+                    g.setColor(new Color(0, 0, 0, 46));
                     g.drawRoundRect(label.x, label.y, label.width, label.height, height, height);
                     g.setColor(Ui.INK);
                     g.drawString(pin.name, label.x + LABEL_PADDING_X, label.y + LABEL_PADDING_Y + metrics.getAscent());
@@ -311,7 +364,7 @@ final class MapCanvas extends JPanel {
     private static void drawDot(Graphics2D g, int x, int y, int radius) {
         g.setColor(Color.WHITE);
         g.fillOval(x - radius - 2, y - radius - 2, 2 * radius + 4, 2 * radius + 4);
-        g.setColor(STATION);
+        g.setColor(Ui.STATION);
         g.fillOval(x - radius, y - radius, 2 * radius, 2 * radius);
     }
 
