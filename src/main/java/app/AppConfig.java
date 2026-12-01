@@ -16,7 +16,9 @@ import java.util.Properties;
  * <ul>
  *   <li>{@code fake} (default): fake stock gateway and in-memory DAOs. Needs no API keys and keeps
  *       nothing between runs.
- *   <li>{@code real}: the Finnhub / Twelve Data gateways and the SQLite DAOs.
+ *   <li>{@code real}: the SQLite DAOs, which keep users and trades in {@code data/papertrade.db}.
+ *       Stock data still comes from the fake gateway until the Finnhub and Twelve Data gateways
+ *       are added (SCRUM-31).
  * </ul>
  *
  * <p>Set it in {@code config.properties} ({@code data.mode=real}) or on the command line ({@code

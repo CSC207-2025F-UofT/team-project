@@ -4,13 +4,10 @@ import interfaceadapter.ViewNames;
 import interfaceadapter.navigation.NavigationController;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.RenderingHints;
 import javax.swing.BorderFactory;
@@ -18,20 +15,16 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.border.AbstractBorder;
 
 /**
  * Content of the home screen after login (wireframe 02), laid out as designed but with no data:
- * total value, chart area, range toggles, buying power and shortcuts on the left, and the Stocks
- * and Watchlist card on the right. US-09 fills it in.
+ * total value, buying power and shortcuts on the left, and the Stocks and Watchlist card on the
+ * right. US-09 fills it in.
  */
 public class DashboardView extends JPanel {
 
-  private static final String[] RANGES = {"1D", "1W", "1M", "3M", "1Y", "ALL"};
-  /** The selected range pill: the accent green at 16% over the background. */
-  private static final Color SELECTED_RANGE = Color.decode("#163026");
   private static final String NO_DATA = "—";
 
   /**
@@ -54,47 +47,12 @@ public class DashboardView extends JPanel {
     column.add(Theme.hero("$" + NO_DATA));
     column.add(Box.createVerticalStrut(4));
     column.add(Theme.small("Today"));
-    column.add(chartArea());
-    column.add(Box.createVerticalStrut(16));
-    column.add(rangeToggles());
-    column.add(Box.createVerticalStrut(20));
+    column.add(Box.createVerticalStrut(32));
     column.add(divider());
     column.add(row("Buying power", NO_DATA, null, navigation));
     column.add(divider());
-    column.add(row("Open orders", "›", ViewNames.OPEN_ORDERS, navigation));
-    column.add(divider());
     column.add(row("Last trade", "›", ViewNames.TRADE_HISTORY, navigation));
     return column;
-  }
-
-  private static JComponent chartArea() {
-    JPanel chart = new JPanel(new GridBagLayout());
-    chart.setOpaque(false);
-    chart.setAlignmentX(LEFT_ALIGNMENT);
-    chart.setPreferredSize(new Dimension(0, 300));
-    chart.add(Theme.footnote("Portfolio value chart · US-09"));
-    return chart;
-  }
-
-  private static JComponent rangeToggles() {
-    JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
-    row.setOpaque(false);
-    row.setAlignmentX(LEFT_ALIGNMENT);
-    for (String range : RANGES) {
-      boolean selected = "1D".equals(range);
-      JLabel pill = Theme.label(range, 12, true, selected ? Theme.UP : Theme.MUTED);
-      pill.setHorizontalAlignment(JLabel.CENTER);
-      pill.setPreferredSize(new Dimension(48, 28));
-      if (selected) {
-        RoundedPanel background = new RoundedPanel(new BorderLayout(), SELECTED_RANGE, 14);
-        background.add(pill);
-        row.add(background);
-      } else {
-        row.add(pill);
-      }
-    }
-    row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
-    return row;
   }
 
   /** A full-width row; clickable when {@code target} is not null. */

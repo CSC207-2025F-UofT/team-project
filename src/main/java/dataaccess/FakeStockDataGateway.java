@@ -30,8 +30,8 @@ import usecase.shared.StockDataUnavailableException;
  *
  * <p>The recorded history stops at {@link #LAST_RECORDED_DAY}. Anything that works out dates
  * from today, such as the chart's 1M, 6M and 1Y ranges, must use a {@code Clock} fixed to that
- * day when running on this fake (in offline mode too), or its results come back partly or
- * entirely empty.
+ * day when running on this fake, including in fake data mode, or its results come back partly
+ * or entirely empty.
  */
 public class FakeStockDataGateway implements StockDataGateway {
 
@@ -102,26 +102,6 @@ public class FakeStockDataGateway implements StockDataGateway {
       throw new StockDataUnavailableException("No quote for ticker: " + ticker);
     }
     return quote;
-  }
-
-  /**
-   * Moves a stock's price, for tests. The day's high and low are both set to the new price, so
-   * a limit order's fill depends only on the price the test chose and not on the recorded
-   * range. The open, previous close and time are unchanged.
-   *
-   * @param ticker one of {@link #TICKERS}
-   * @param price the new price; greater than zero
-   * @throws IllegalArgumentException if {@code ticker} has no recorded data or {@code price} is
-   *     not greater than zero
-   */
-  public void setPrice(String ticker, Money price) {
-    Quote old = quotes.get(ticker);
-    if (old == null) {
-      throw new IllegalArgumentException("No recorded data for ticker: " + ticker);
-    }
-    quotes.put(
-        ticker,
-        new Quote(ticker, price, old.open(), price, price, old.previousClose(), old.time()));
   }
 
   @Override

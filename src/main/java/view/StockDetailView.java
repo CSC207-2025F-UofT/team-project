@@ -41,13 +41,12 @@ import usecase.viewstock.ChartRange;
 
 /**
  * The Stock detail screen from wireframe 04: the company, its price and today's change, a
- * price chart with 1M, 6M and 1Y buttons, the key stats, and Buy, Sell and Limit buttons that
- * open the Trade ticket. It asks the {@link ViewStockController} for data and redraws whenever
+ * price chart with 1M, 6M and 1Y buttons, the key stats, and Buy and Sell buttons that open
+ * the Trade ticket. It asks the {@link ViewStockController} for data and redraws whenever
  * the {@link ViewStockViewModel} changes.
  *
- * <p>Left out until their user stories exist: the "Your position" panel (US-07), "Add to
- * watchlist" (US-09) and the stock's open orders (US-10). The sidebar and "Back to Search"
- * link belong to the app shell (SCRUM-23).
+ * <p>Left out until their user stories exist: the "Your position" panel (US-07) and "Add to
+ * watchlist" (US-09). The sidebar and "Back to Search" link belong to the app shell (SCRUM-23).
  */
 public class StockDetailView extends JPanel implements PropertyChangeListener {
 
@@ -76,7 +75,6 @@ public class StockDetailView extends JPanel implements PropertyChangeListener {
   final JPanel keyStatsPanel = new JPanel(new GridLayout(0, 4, 16, 12));
   final JButton buyButton = new JButton("Buy");
   final JButton sellButton = new JButton("Sell");
-  final JButton limitButton = new JButton("Limit order");
 
   /** The chart's data: one closing price per trading day. */
   final TimeSeries chartSeries = new TimeSeries("Close");
@@ -133,7 +131,7 @@ public class StockDetailView extends JPanel implements PropertyChangeListener {
   }
 
   /**
-   * Sets what the Buy, Sell and Limit buttons call. The app shell calls this once the Trade
+   * Sets what the Buy and Sell buttons call. The app shell calls this once the Trade
    * ticket exists; until then the buttons do nothing.
    *
    * @param tradeTicketOpener opens the Trade ticket
@@ -237,7 +235,6 @@ public class StockDetailView extends JPanel implements PropertyChangeListener {
     setButtonsEnabled(!state.ticker().isBlank());
     buyButton.setEnabled(loaded);
     sellButton.setEnabled(loaded);
-    limitButton.setEnabled(loaded);
   }
 
   private void showKeyStats(ViewStockState state) {
@@ -272,7 +269,6 @@ public class StockDetailView extends JPanel implements PropertyChangeListener {
     if (!enabled) {
       buyButton.setEnabled(false);
       sellButton.setEnabled(false);
-      limitButton.setEnabled(false);
     }
   }
 
@@ -336,14 +332,13 @@ public class StockDetailView extends JPanel implements PropertyChangeListener {
   private JPanel createTradePanel() {
     buyButton.addActionListener(event -> openTicket(TradeTicketOpener.Action.BUY));
     sellButton.addActionListener(event -> openTicket(TradeTicketOpener.Action.SELL));
-    limitButton.addActionListener(event -> openTicket(TradeTicketOpener.Action.LIMIT));
     buyButton.setBackground(GAIN);
     buyButton.setForeground(Color.BLACK);
     buyButton.setFont(buyButton.getFont().deriveFont(Font.BOLD));
 
     JPanel panel = new JPanel();
     panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-    for (JButton button : new JButton[] {buyButton, sellButton, limitButton}) {
+    for (JButton button : new JButton[] {buyButton, sellButton}) {
       button.setAlignmentX(LEFT_ALIGNMENT);
       button.setMaximumSize(new Dimension(240, 44));
       button.setPreferredSize(new Dimension(240, 44));

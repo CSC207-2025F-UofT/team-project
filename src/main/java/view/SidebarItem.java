@@ -7,9 +7,8 @@ public enum SidebarItem {
   DASHBOARD("Dashboard", ViewNames.DASHBOARD),
   SEARCH("Search", ViewNames.SEARCH),
   PORTFOLIO("Portfolio", ViewNames.PORTFOLIO),
-  ORDERS("Orders", ViewNames.OPEN_ORDERS),
   HISTORY("History", ViewNames.TRADE_HISTORY),
-  STATEMENTS("Statements", ViewNames.ACCOUNT_STATEMENT),
+  REALIZED_GAINS("Realized gains", ViewNames.REALIZED_GAINS),
   /** No wireframe yet, so it opens nothing. Log out sits at the bottom of the sidebar. */
   ACCOUNT("Account", null);
 
