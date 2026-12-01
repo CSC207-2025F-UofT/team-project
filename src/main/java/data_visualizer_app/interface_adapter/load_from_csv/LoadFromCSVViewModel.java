@@ -1,4 +1,4 @@
-package data_visualizer_app.interface_adapter;
+package data_visualizer_app.interface_adapter.load_from_csv;
 
 import java.util.ArrayList;
 import java.util.List;
