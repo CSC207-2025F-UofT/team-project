@@ -3,6 +3,7 @@ package interface_adapter.Annotation;
 import entity.AnnotationPosition;
 import use_case.add_annotation.AddAnnotationInputBoundary;
 import use_case.add_annotation.AddAnnotationInputData;
+import use_case.add_annotation.AnnotationPositionInputData;
 
 /** Controller for adding annotations to documents. */
 public final class AnnotationController {
@@ -37,6 +38,15 @@ public final class AnnotationController {
       final String refersTo) {
     inputBoundary.addAnnotation(
       new AddAnnotationInputData(
-        documentId, page, position, latex, kind, refersTo));
+        documentId,
+        page,
+        new AnnotationPositionInputData(
+            position.getX(),
+            position.getY(),
+            position.getWidth(),
+            position.getHeight()),
+        latex,
+        kind,
+        refersTo));
   }
 }
