@@ -1,6 +1,6 @@
 package data_access;
 
-import user_case.MoviePoster.MoviePosterDataAccessInterface;
+import use_case.MoviePoster.MoviePosterDataAccessInterface;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
