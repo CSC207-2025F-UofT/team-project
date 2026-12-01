@@ -17,6 +17,7 @@ import java.awt.BorderLayout;
 import java.io.File;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.function.Function;
 
 /** The View for uploading a PDF. Lists the PDFs uploaded so far. */
 public class UploadPdfView extends JPanel implements UploadPdfViewModelListener {
@@ -57,6 +58,11 @@ public class UploadPdfView extends JPanel implements UploadPdfViewModelListener 
     public void stateChanged() {
         refreshPdfs();
         JOptionPane.showMessageDialog(this, viewModel.getState().getMessage());
+    }
+
+    /** Shows each PDF's paper next to its name, e.g. "attention.pdf  →  https://arxiv.org/...". */
+    public void showAttachedPapers(Function<String, String> paperUrlForPdf) {
+        pdfList.setCellRenderer(new PdfFileCellRenderer(paperUrlForPdf));
     }
 
     public void refreshPdfs() {

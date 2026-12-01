@@ -20,6 +20,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.function.Function;
 
 /** The View for opening an uploaded PDF. Double-click a PDF to open it. */
 public class OpenPdfView extends JPanel implements OpenPdfViewModelListener {
@@ -73,6 +74,11 @@ public class OpenPdfView extends JPanel implements OpenPdfViewModelListener {
         } catch (IOException | UnsupportedOperationException e) {
             JOptionPane.showMessageDialog(this, "Could not open " + viewModel.getState().getFileName() + ".");
         }
+    }
+
+    /** Shows each PDF's paper next to its name, e.g. "attention.pdf  →  https://arxiv.org/...". */
+    public void showAttachedPapers(Function<String, String> paperUrlForPdf) {
+        pdfList.setCellRenderer(new PdfFileCellRenderer(paperUrlForPdf));
     }
 
     public void refreshPdfs() {

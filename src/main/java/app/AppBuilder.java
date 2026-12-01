@@ -15,6 +15,7 @@ import view.SavePaperView;
 import data_access.InMemoryPdfLibraryDataAccess;
 import view.PdfMenuView;
 
+import java.nio.file.Path;
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
 import javax.swing.WindowConstants;
@@ -74,6 +75,19 @@ public class AppBuilder {
         final PdfMenuView pdfView = new PdfManagementBuilder(pdfDataAccess, userId).build();
         views.addTab(PdfMenuView.VIEW_NAME, pdfView);
         views.addChangeListener(event -> pdfView.refreshCurrentScreen());
+        return this;
+    }
+
+    /** Adds paper search (arXiv + PubMed) as a tab. */
+    public AppBuilder addSearchPaperView() {
+        views.addTab("search paper", SearchPaperApp.createSearchPaperUseCaseView());
+        return this;
+    }
+
+    /** Adds gene management ("Manage genes" + "Gene graph") as a tab. */
+    public AppBuilder addGeneManagementView() {
+        final Path dataDirectory = Path.of(System.getProperty("user.home"), ".csc207-gene-demo");
+        views.addTab("genes", GeneWorkspace.forDemo(dataDirectory));
         return this;
     }
 
