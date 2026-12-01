@@ -1,5 +1,6 @@
 package app;
 
+import data_access.JsonGameSaveDataAccessObject;
 import data_access.JsonStoryTemplateDataAccessObject;
 import interface_adapter.*;
 import java.util.Optional;
@@ -21,8 +22,12 @@ public final class AppBuilder implements AutoCloseable {
     private final GameView view;
 
     public AppBuilder(StoryTemplateDataAccessInterface templates) {
-        StartGameInputBoundary start = new StartGameInteractor(context, new GameFactory(new Random()),
-                templates, assembler, output);
+        this(templates, new JsonGameSaveDataAccessObject());
+    }
+
+    public AppBuilder(StoryTemplateDataAccessInterface templates, GameSaveDataAccessInterface saves) {
+        GameFactory factory = new GameFactory(new Random());
+        StartGameInputBoundary start = new StartGameInteractor(context, factory, templates, assembler, output);
         TriviaInputBoundary trivia = new TriviaInputBoundary() {
             public void open(String lockId) {
                 boolean retained = context.requireCurrent().triviaFor(lockId).isPresent();
@@ -34,12 +39,11 @@ public final class AppBuilder implements AutoCloseable {
                 present(context.requireCurrent().submitAnswer(lockId, answer).resultText(), Optional.of(lockId));
             }
         };
-        // Replace these bindings as the feature owners merge their use cases.
         controller = new GameController(start, new InteractInteractor(context, assembler, output),
                 lockId -> present(context.requireCurrent().useItems(lockId).resultText(), Optional.empty()),
                 trivia, new MoveInteractor(context, assembler, output),
-                () -> present("Saving is unavailable in this build.", Optional.empty()),
-                () -> present("Loading is unavailable in this build.", Optional.empty()), commands);
+                new SaveGameInteractor(context, saves, assembler, output),
+                new LoadGameInteractor(context, saves, templates, factory, assembler, output), commands);
         view = new GameView(controller, model);
     }
 
