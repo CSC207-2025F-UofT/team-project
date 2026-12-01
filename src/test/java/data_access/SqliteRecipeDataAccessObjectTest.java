@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import use_case.edit_saved_recipe.EditSavedRecipeDataAccessInterface;
 
 /**
  * Tests for {@link SqliteRecipeDataAccessObject}. Each test gets its own empty
@@ -148,6 +149,33 @@ class SqliteRecipeDataAccessObjectTest {
 
     // Assert: the second DAO sees the same content
     assertSameContent(recipe, loaded);
+  }
+
+  /**
+   * Edit Saved Recipe goes through {@link EditSavedRecipeDataAccessInterface}.
+   * An edit saved that way must still be there for a new DAO on the same file.
+   */
+  @Test
+  void editedRecipePersistsThroughEditInterface() {
+    // Arrange: save a recipe through the edit interface
+    EditSavedRecipeDataAccessInterface dataAccess =
+        new SqliteRecipeDataAccessObject(databaseUrl());
+    dataAccess.save(recipe("52772", "Chicken Teriyaki"));
+
+    // Act: load it, change servings, notes and the second ingredient, save it
+    Recipe editing = dataAccess.getSavedRecipe("52772");
+    editing.setServings(4);
+    editing.updateNotes("Less soy sauce");
+    editing.replaceIngredientAt(1, new Ingredient("Tamari", "1/2 cup"));
+    dataAccess.save(editing);
+
+    // Assert: a new DAO on the same file sees all three changes
+    Recipe reloaded = new SqliteRecipeDataAccessObject(databaseUrl()).getSavedRecipe("52772");
+    assertNotNull(reloaded);
+    assertEquals(4, reloaded.getServings());
+    assertEquals("Less soy sauce", reloaded.getUserNotes());
+    assertEquals(new Ingredient("Tamari", "1/2 cup"), reloaded.getIngredients().get(1));
+    assertEquals(2, reloaded.getIngredients().size());
   }
 
   @Test
