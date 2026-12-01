@@ -1,6 +1,5 @@
 package interface_adapter.Annotation;
 
-import entity.AnnotationPosition;
 import use_case.add_annotation.AddAnnotationInputBoundary;
 import use_case.add_annotation.AddAnnotationInputData;
 import use_case.add_annotation.AnnotationPositionInputData;
@@ -32,7 +31,7 @@ public final class AnnotationController {
   public void addAnnotation(
       final String documentId,
       final int page,
-      final AnnotationPosition position,
+      final AnnotationPositionRequest position,
       final String latex,
       final String kind,
       final String refersTo) {
