@@ -36,9 +36,9 @@ import use_case.MovieDetail.*;
 import views.MovieDetailView;
 import data_access.WatchlistDataAccessObject;
 import entities.WatchlistMovieFactory;
-import interface_adapter.AddToWatchlist.*;
+import interface_adapter.ManageWatchlist.*;
 import interface_adapter.ViewWatchlist.*;
-import use_case.AddToWatchlist.*;
+import use_case.ManageWatchlist.*;
 import use_case.ViewWatchlist.*;
 import views.WatchlistPageView;
 import interface_adapter.Logout.*;
@@ -70,7 +70,7 @@ public class AppBuilder {
     private IntFunction<String> addFavorite;
     private SearchedResultsPageView resultView;
     private MovieDetailController movieDetailController;
-    private AddToWatchlistController addToWatchlistController;
+    private ManageWatchlistController manageWatchlistController;
     private ViewWatchlistController viewWatchlistController;
     private String watchlistReturnView = SearchBarViewModel.VIEW_NAME;
     private LogoutController logoutController;
@@ -172,7 +172,7 @@ public class AppBuilder {
                     resultView.setSearchController(controller);
                     resultView.setMovieDetailController(movieDetailController);
                     resultView.setReviewsController(reviewsController);
-                    resultView.setAddToWatchlistController(addToWatchlistController);
+                    resultView.setManageWatchlistController(manageWatchlistController);
                     resultView.setUsername(loggedInViewModel.getState().getUsername());
                     resultView.onOpenWatchlist(() -> openWatchlist(SearchedViewModel.VIEW_NAME));
 
@@ -255,7 +255,7 @@ public class AppBuilder {
     }
 
     /**
-     * Wires the watchlist display and Add-to-watchlist Use Cases
+     * Wires the watchlist display and Manage Watchlist Use Cases
      * @return this builder for chaining additional configuration methods
      */
     public AppBuilder addWatchlistUseCases() {
@@ -280,16 +280,16 @@ public class AppBuilder {
         watchlistPage.add(watchlistView, BorderLayout.CENTER);
         views.add(watchlistPage, WatchlistViewModel.VIEW_NAME);
 
-        //add to watchlist
-        AddToWatchlistViewModel addViewModel = new AddToWatchlistViewModel();
-        AddToWatchlistOutputBoundary addPresenter = new AddToWatchlistPresenter(addViewModel);
-        AddToWatchlistInputBoundary addInteractor =
-                new AddToWatchlistInteractor(dataAccess, addPresenter, new WatchlistMovieFactory());
-        addToWatchlistController = new AddToWatchlistController(addInteractor);
-        watchlistView.setAddToWatchlistController(addToWatchlistController);
+        //manage watchlist (add + remove)
+        ManageWatchlistViewModel manageViewModel = new ManageWatchlistViewModel();
+        ManageWatchlistOutputBoundary managePresenter = new ManageWatchlistPresenter(manageViewModel);
+        ManageWatchlistInputBoundary manageInteractor =
+                new ManageWatchlistInteractor(dataAccess, managePresenter, new WatchlistMovieFactory());
+        manageWatchlistController = new ManageWatchlistController(manageInteractor);
+        watchlistView.setManageWatchlistController(manageWatchlistController);
 
-        //show confirmation / error after "Add to Watchlist" is clicked
-        addViewModel.addListener(state -> JOptionPane.showMessageDialog(views, state.getMessage(),
+        //show confirmation / error after "Add to Watchlist" or "Remove" is clicked
+        manageViewModel.addListener(state -> JOptionPane.showMessageDialog(views, state.getMessage(),
                 "Watchlist", state.isSuccess()
                         ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE));
         return this;

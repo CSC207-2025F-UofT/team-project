@@ -1,6 +1,6 @@
 package views;
 
-import interface_adapter.AddToWatchlist.AddToWatchlistController;
+import interface_adapter.ManageWatchlist.ManageWatchlistController;
 import interface_adapter.Favorite.FavoriteController;
 import interface_adapter.Search.SearchBarViewModel;
 import interface_adapter.Search.SearchState;
@@ -31,7 +31,7 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
     private final JButton logout;
     private SearchController searchController = null;
     private FavoriteController favouriteController = null;
-    private AddToWatchlistController watchlistController = null;
+    private ManageWatchlistController watchlistController = null;
 
     /**
      * The class constructor which takes the search view model, and loads the Java Swing visual user interface
@@ -182,7 +182,7 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
     /**
      * Sets the watchlist controller
      */
-    public void setWatchlistController(AddToWatchlistController watchlistController) {
+    public void setWatchlistController(ManageWatchlistController watchlistController) {
         this.watchlistController = watchlistController;
     }
 
