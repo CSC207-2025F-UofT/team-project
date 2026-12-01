@@ -9,8 +9,10 @@ public class Main {
             final JFrame application = new AppBuilder("demo-user")
                     .addSavePaperView()
                     .addRemovePaperView()
+                    .addOrganizePaperView()
                     .addSavePaperUseCase()
                     .addRemovePaperUseCase()
+                    .addOrganizePaperUseCase()
                     .build();
             application.setSize(560, 300);
             application.setLocationRelativeTo(null);

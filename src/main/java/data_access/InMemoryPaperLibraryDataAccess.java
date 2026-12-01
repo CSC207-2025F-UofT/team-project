@@ -1,13 +1,15 @@
 package data_access;
 
 import entity.PaperLibrary;
+import use_case.organize_paper.OrganizePaperDataAccessInterface;
 import use_case.remove_paper.RemovePaperDataAccessInterface;
 import use_case.save_paper.SavePaperDataAccessInterface;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public class InMemoryPaperLibraryDataAccess implements SavePaperDataAccessInterface, RemovePaperDataAccessInterface {
+public class InMemoryPaperLibraryDataAccess implements SavePaperDataAccessInterface, RemovePaperDataAccessInterface,
+        OrganizePaperDataAccessInterface {
     private final Map<String, PaperLibrary> libraries = new HashMap<>();
 
     @Override
