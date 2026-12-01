@@ -55,3 +55,6 @@ __pycache__/
 
 /logs
 /.acl-recovery/
+
+# 本地 PDF 文件
+/math-lab.pdf
