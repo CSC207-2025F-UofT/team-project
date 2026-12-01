@@ -4,6 +4,9 @@ import interface_adapter.edit_saved_recipe.EditSavedRecipeController;
 import interface_adapter.edit_saved_recipe.EditSavedRecipeState;
 import interface_adapter.edit_saved_recipe.EditSavedRecipeViewModel;
 import interface_adapter.edit_saved_recipe.EditSavedRecipeViewModelListener;
+import interface_adapter.undo_edit.UndoEditController;
+import interface_adapter.undo_edit.UndoEditState;
+import interface_adapter.undo_edit.UndoEditViewModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
@@ -26,7 +29,8 @@ import javax.swing.table.DefaultTableModel;
 /**
  * The edit form for one saved recipe: notes, servings and the ingredient rows.
  * Save sends the form to the Edit Saved Recipe use case and stays on screen to
- * show the result. The recipe name is shown but cannot be edited.
+ * show the result. Undo puts back the recipe as it was before the last save.
+ * The recipe name is shown but cannot be edited.
  */
 public class EditRecipeView extends JPanel implements EditSavedRecipeViewModelListener {
 
@@ -48,8 +52,11 @@ public class EditRecipeView extends JPanel implements EditSavedRecipeViewModelLi
       new DefaultTableModel(new Object[] {"Ingredient", "Measure"}, 0);
   private final JTable ingredientTable = new JTable(ingredientTableModel);
   private final JLabel messageLabel = new JLabel(NO_MESSAGE, SwingConstants.CENTER);
+  private final JButton undoButton = new JButton("Undo");
 
   private Runnable onBack = () -> { };
+  private UndoEditViewModel undoEditViewModel;
+  private UndoEditController undoEditController;
 
   /**
    * Creates the view. It shows a recipe once the view model is filled.
@@ -77,6 +84,21 @@ public class EditRecipeView extends JPanel implements EditSavedRecipeViewModelLi
     servingsSpinner.setValue(state.getServings());
     showIngredients(state.getIngredientNames(), state.getIngredientMeasures());
     showMessage(state.getSuccessMessage(), state.getErrorMessage());
+  }
+
+  /**
+   * Connects the Undo button to the Undo Edit use case. Until this is called,
+   * Undo stays disabled.
+   *
+   * @param undoEditViewModel  the view model that holds the undo result
+   * @param undoEditController the controller called on Undo
+   */
+  public void setUndoEdit(UndoEditViewModel undoEditViewModel,
+                          UndoEditController undoEditController) {
+    this.undoEditViewModel = undoEditViewModel;
+    this.undoEditController = undoEditController;
+    undoEditViewModel.addListener(this::showUndoResult);
+    undoButton.setEnabled(true);
   }
 
   /**
@@ -111,6 +133,22 @@ public class EditRecipeView extends JPanel implements EditSavedRecipeViewModelLi
 
     editSavedRecipeController.execute(state.getApiId(), state.getNotes(), state.getServings(),
         state.getIngredientNames(), state.getIngredientMeasures());
+  }
+
+  /**
+   * Asks the Undo Edit use case to put back the recipe as it was before the
+   * last save. Anything typed but not saved is dropped.
+   */
+  private void undo() {
+    if (ingredientTable.isEditing()) {
+      ingredientTable.getCellEditor().cancelCellEditing();
+    }
+    undoEditController.execute(editSavedRecipeViewModel.getState().getApiId());
+  }
+
+  private void showUndoResult() {
+    final UndoEditState state = undoEditViewModel.getState();
+    showMessage(state.getSuccessMessage(), state.getErrorMessage());
   }
 
   private void goBack() {
@@ -182,8 +220,11 @@ public class EditRecipeView extends JPanel implements EditSavedRecipeViewModelLi
     saveButton.addActionListener(event -> save());
     final JButton backButton = new JButton("Back");
     backButton.addActionListener(event -> goBack());
+    undoButton.setEnabled(false);
+    undoButton.addActionListener(event -> undo());
     final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER));
     buttons.add(backButton);
+    buttons.add(undoButton);
     buttons.add(saveButton);
 
     final JPanel bottom = new JPanel(new BorderLayout());
