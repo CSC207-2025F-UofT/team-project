@@ -4,6 +4,10 @@ import data_access.MealDbApiGateway;
 import data_access.SqliteGroceryListDataAccessObject;
 import data_access.SqliteMealPlanDataAccessObject;
 import data_access.SqliteRecipeDataAccessObject;
+import data_access.InMemoryRecipeEditHistory;
+import interface_adapter.undo_edit.UndoEditController;
+import interface_adapter.undo_edit.UndoEditPresenter;
+import interface_adapter.undo_edit.UndoEditViewModel;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.edit_saved_recipe.EditRecipeFormPresenter;
 import interface_adapter.edit_saved_recipe.EditSavedRecipeController;
@@ -28,6 +32,7 @@ import interface_adapter.view_recipe_details.ViewRecipeDetailsController;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesController;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesPresenter;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesViewModel;
+import use_case.undo_edit.UndoEditInteractor;
 import use_case.check_off_grocery_item.CheckOffGroceryItemInteractor;
 import use_case.edit_saved_recipe.EditSavedRecipeInteractor;
 import use_case.generate_grocery_list.GenerateGroceryListInteractor;
@@ -85,6 +90,9 @@ public class AppBuilder {
     // Reads the plan through mealPlanDataAccess on every call, so meals planned later are included.
     private final SqliteGroceryListDataAccessObject groceryListDataAccess =
             new SqliteGroceryListDataAccessObject(DATABASE_URL, mealPlanDataAccess::getMealPlan);
+    // Undo Edit's caretaker (Memento pattern): one instance shared by Edit Saved Recipe, which
+    // records a snapshot before each save, and Undo Edit, which takes the latest one back.
+    private final InMemoryRecipeEditHistory recipeEditHistory = new InMemoryRecipeEditHistory();
 
     private ViewSavedRecipesController mealPlanRecipeLoader;
     private ViewMealPlanController mealPlanLoader;
@@ -184,10 +192,16 @@ public class AppBuilder {
         // Edit Saved Recipe use case: Save on the form
         EditSavedRecipeViewModel editViewModel = new EditSavedRecipeViewModel();
         EditSavedRecipeInteractor editInteractor = new EditSavedRecipeInteractor(
-                recipeDataAccess, new EditSavedRecipePresenter(editViewModel));
+                recipeDataAccess, new EditSavedRecipePresenter(editViewModel), recipeEditHistory);
         EditRecipeView editRecipeView =
                 new EditRecipeView(editViewModel, new EditSavedRecipeController(editInteractor));
         editRecipeView.setOnBack(() -> showView(savedRecipesViewName));
+
+        // Undo Edit use case: Undo on the form puts back the recipe as it was before the last save
+        UndoEditViewModel undoViewModel = new UndoEditViewModel();
+        UndoEditInteractor undoInteractor = new UndoEditInteractor(recipeDataAccess,
+                recipeEditHistory, new UndoEditPresenter(editViewModel, undoViewModel));
+        editRecipeView.setUndoEdit(undoViewModel, new UndoEditController(undoInteractor));
 
         // View Recipe Details use case: Edit on Saved Recipes loads the form
         EditRecipeFormPresenter formPresenter = new EditRecipeFormPresenter(editViewModel,
