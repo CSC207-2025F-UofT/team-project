@@ -40,14 +40,20 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         questionLabel.setFont(new Font("Franklin Gothic Demi", Font.PLAIN, 24));
         questionPanel.add(questionLabel);
         questionPanel.setMaximumSize(new Dimension(1000, 50));
+        questionPanel.setBackground(Color.decode("#111B7C"));
 
         final JPanel answers = new JPanel();
         answers.setLayout(new BoxLayout(answers, BoxLayout.X_AXIS));
+        answers.setBackground(Color.decode("#111B7C"));
 
         final JPanel answersLeft = new JPanel();
         answersLeft.setLayout(new BoxLayout(answersLeft, BoxLayout.Y_AXIS));
+        answersLeft.setBackground(Color.decode("#111B7C"));
+
         final JPanel answersRight = new JPanel();
         answersRight.setLayout(new BoxLayout(answersRight, BoxLayout.Y_AXIS));
+        answersRight.setBackground(Color.decode("#111B7C"));
+
 
         for (int i = 0; i < answerLabels.length; i++){
             answerLabels[i] = new JLabel("_");
@@ -65,7 +71,13 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         //SUBMIT SON
         final JPanel inputPanel = new JPanel();
         JButton submitAnswerButton = new JButton("Submit");
+        submitAnswerButton.setBackground(Color.decode("#3048B6"));
+        submitAnswerButton.setForeground(Color.decode("#F9EFE7"));
+        submitAnswerButton.setOpaque(true);
+        submitAnswerButton.setBorderPainted(false);
         inputPanel.add(answerInput);
+        inputPanel.setBackground(Color.decode("#111B7C"));
+
         submitAnswerButton.addActionListener(
                 evt -> {
                     this.questionInputController.execute(this.answerInput.getText());
@@ -78,12 +90,18 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
 
         final JPanel loadQuestionButtonPanel = new JPanel();
         JButton loadQuestionButton = new JButton("Load Question");
+        loadQuestionButton.setBackground(Color.decode("#3048B6"));
+        loadQuestionButton.setForeground(Color.decode("#F9EFE7"));
+        loadQuestionButton.setOpaque(true);
+        loadQuestionButton.setBorderPainted(false);
         loadQuestionButton.addActionListener(
                 evt -> {
                     this.loadQuestionController.execute();
                 }
         );
         loadQuestionButtonPanel.add(loadQuestionButton);
+        loadQuestionButtonPanel.setBackground(Color.decode("#111B7C"));
+
 
         this.add(title);
         this.add(Box.createRigidArea(new Dimension(0, 40)));

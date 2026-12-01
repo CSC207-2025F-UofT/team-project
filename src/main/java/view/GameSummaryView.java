@@ -48,11 +48,13 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
         resultPanel.add(resultLabel);
         resultPanel.add(questionCountLabel);
         resultPanel.setMaximumSize(new Dimension(1000, 70));
+        resultPanel.setBackground(Color.decode("#111B7C"));
 
         roundsPanel.setLayout(new BoxLayout(roundsPanel, BoxLayout.Y_AXIS));
         final JScrollPane roundsScrollPane = new JScrollPane(roundsPanel);
         roundsScrollPane.setMaximumSize(new Dimension(900, 380));
         roundsScrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        roundsScrollPane.setBackground(Color.decode("#111B7C"));
 
         // TODO: Add a "Back to Main Menu" button once that is all figured out
 
