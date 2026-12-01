@@ -39,7 +39,6 @@ public class OpponentActionInteractor implements OpponentActionInputBoundary {
     private static final String HAND_MOVED_ON =
             "The hand moved on while the opponent was deciding, so its move was not played.";
     private static final String NOT_SAVED = "The hand is over, but it could not be saved to the history.";
-    private static final double DEFAULT_AGGRESSION = 0.5;
 
     private final OpponentActionGameDataAccessInterface gameDataAccess;
     private final OpponentActionHistoryDataAccessInterface historyDataAccess;
@@ -153,7 +152,10 @@ public class OpponentActionInteractor implements OpponentActionInputBoundary {
     private void takeTurn(Match match, Game game) {
         int eventsBefore = game.getEvents().size();
         Player opponent = match.getComputer();
-        BotProfile profile = loadProfile();
+        BotProfile profile = game.getOpponentProfile();
+        if (profile == null) {
+            profile = this.profileDataAccess.loadForPlay();
+        }
         // The opponent's own view of the hand: its cards and the revealed community cards, nothing else.
         double winChance = worthOf(opponent.winChance(game.getBoard(), this.calculator));
         DecisionContext context = game.getDecisionContext(winChance);
@@ -217,24 +219,6 @@ public class OpponentActionInteractor implements OpponentActionInputBoundary {
         if (!saved) {
             this.outputBoundary.prepareFailView(NOT_SAVED);
         }
-    }
-
-    /**
-     * Returns the opponent's profile, or the balanced style at the neutral
-     * aggression if the stored profile cannot be read.
-     */
-    private BotProfile loadProfile() {
-        BotProfile profile;
-        try {
-            profile = this.profileDataAccess.load();
-        }
-        catch (RuntimeException exception) {
-            profile = null;
-        }
-        if (profile == null) {
-            profile = new BotProfile(BotStrategyFactory.STYLE_BALANCED, DEFAULT_AGGRESSION);
-        }
-        return profile;
     }
 
     /**

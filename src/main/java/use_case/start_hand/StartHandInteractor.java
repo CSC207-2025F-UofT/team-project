@@ -1,7 +1,9 @@
 package use_case.start_hand;
 
 import java.util.Random;
+import java.util.function.Supplier;
 
+import entity.BotProfile;
 import entity.EquityCalculator;
 import entity.Game;
 import entity.Match;
@@ -41,6 +43,7 @@ public class StartHandInteractor implements StartHandInputBoundary {
     private final StartHandOutputBoundary outputBoundary;
     private final Random random;
     private final TableReporter reporter;
+    private final Supplier<BotProfile> opponentProfile;
 
     /**
      * Creates the interactor.
@@ -56,6 +59,12 @@ public class StartHandInteractor implements StartHandInputBoundary {
         this(gameDataAccess, outputBoundary, random, new EquityCalculator());
     }
 
+    /** Uses the opponent settings in force when a new hand is dealt. */
+    public StartHandInteractor(StartHandGameDataAccessInterface gameDataAccess, Supplier<BotProfile> opponentProfile,
+                               StartHandOutputBoundary outputBoundary, Random random) {
+        this(gameDataAccess, outputBoundary, random, new EquityCalculator(), opponentProfile);
+    }
+
     /**
      * Creates the interactor with the calculator of the chances it reports
      * supplied by the caller.
@@ -69,13 +78,20 @@ public class StartHandInteractor implements StartHandInputBoundary {
     public StartHandInteractor(StartHandGameDataAccessInterface gameDataAccess,
                                StartHandOutputBoundary outputBoundary, Random random,
                                EquityCalculator calculator) {
-        if (gameDataAccess == null || outputBoundary == null || random == null) {
-            throw new IllegalArgumentException("gameDataAccess, outputBoundary, and random must not be null");
+        this(gameDataAccess, outputBoundary, random, calculator, () -> null);
+    }
+
+    private StartHandInteractor(StartHandGameDataAccessInterface gameDataAccess,
+                                StartHandOutputBoundary outputBoundary, Random random,
+                                EquityCalculator calculator, Supplier<BotProfile> opponentProfile) {
+        if (gameDataAccess == null || outputBoundary == null || random == null || opponentProfile == null) {
+            throw new IllegalArgumentException("game data, output boundary, random, and profile source must not be null");
         }
         this.gameDataAccess = gameDataAccess;
         this.outputBoundary = outputBoundary;
         this.random = random;
         this.reporter = new TableReporter(calculator);
+        this.opponentProfile = opponentProfile;
     }
 
     @Override
@@ -108,7 +124,7 @@ public class StartHandInteractor implements StartHandInputBoundary {
             this.outputBoundary.prepareFailView(String.format(MATCH_OVER, winnerOf(match).getName()));
         }
         else {
-            match.startNextHand(this.random);
+            match.startNextHand(this.random, this.opponentProfile.get());
             this.outputBoundary.prepareSuccessView(this.reporter.report(match, 0, TableOutputData.NONE));
         }
     }

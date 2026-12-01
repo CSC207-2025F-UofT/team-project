@@ -2,6 +2,7 @@ package data_access;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -194,20 +195,34 @@ final class LlmSettings {
      * @return the key, or an empty text
      */
     private static String usableKey(String candidate) {
-        if (candidate == null) {
-            return "";
-        }
-        String key = candidate.strip();
+        return candidate == null ? "" : usableKey(CharBuffer.wrap(candidate)).toString();
+    }
+
+    /** Returns a view of the usable characters so session input can stay in a mutable buffer. */
+    static CharBuffer usableKey(CharBuffer candidate) {
+        CharBuffer key = strip(candidate);
         if (key.length() >= 2 && QUOTES.indexOf(key.charAt(0)) >= 0 && key.charAt(0) == key.charAt(key.length() - 1)) {
-            key = key.substring(1, key.length() - 1).strip();
+            key = strip(key.subSequence(1, key.length() - 1));
         }
         for (int i = 0; i < key.length(); i++) {
             char character = key.charAt(i);
             if (character < FIRST_KEY_CHARACTER || character > LAST_KEY_CHARACTER) {
-                return "";
+                return key.subSequence(0, 0);
             }
         }
         return key;
+    }
+
+    private static CharBuffer strip(CharBuffer text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && Character.isWhitespace(text.charAt(start))) {
+            start++;
+        }
+        while (end > start && Character.isWhitespace(text.charAt(end - 1))) {
+            end--;
+        }
+        return text.subSequence(start, end);
     }
 
     private static String textOrDefault(String text, String fallback) {

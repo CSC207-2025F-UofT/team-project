@@ -79,7 +79,7 @@ so that I can learn which hands are worth playing.
 
 ### Use Case 5: Calculate the chance of winning
 
-1. The user enters their own hole cards and 0, 3, 4, or 5 community cards (none before the flop, then 3, 4, and 5 after the flop, turn, and river).
+1. The user enters their own hole cards and between zero and five community cards.
 2. If the input is not valid, for example the same card entered twice, the system tells the user.
 3. Otherwise the system shows the chances of winning, tying, and losing, based only on the cards the user entered.
 
@@ -156,10 +156,18 @@ The computer opponent's chosen playing style and its settings.
 ## API Usage
 
 During a computer turn, the optional [Anthropic Messages API](https://platform.claude.com/docs/en/api/messages/create)
-receives the opponent's visible cards, legal actions, and playing style. Set
-`ANTHROPIC_API_KEY` in the environment to enable it. With no key or no valid
-reply, the built-in strategy chooses a legal move. The default table uses the
-balanced profile.
+receives the opponent's visible cards, legal actions, and playing style. Open
+**Opponent Settings** and enter your key in the masked **Anthropic API key** field.
+Choose **Use for this session** to keep it in memory until you clear it or exit.
+To reuse it after restarting, select **Remember on this device** and choose **Save and use key**.
+This saves it in your operating system's credential store. If the store is unavailable,
+the settings screen reports the failure and the key still works for the current session.
+
+**Clear session key** removes the temporary key. **Forget saved key** removes the saved copy.
+The game uses a session key first, then a remembered key, then its startup configuration
+(including `ANTHROPIC_API_KEY`). With no key or no valid
+reply, the built-in strategy chooses a legal move. The opponent starts with the
+Balanced style and 50% aggression. Each new hand uses the profile saved in **Opponent Settings**.
 
 ---
 
@@ -183,16 +191,21 @@ See the sequence diagram in
 ## How to Run
 
 Open the project in IntelliJ IDEA as a Maven project with JDK 11 or later.
-Run `app.Main` to open the table. Run `mvn test` from the project root to check the build and tests.
+Run `app.Main` to open the main menu. Choose **Play** for the table, or **Opponent Settings**
+to choose a style and aggression level. **Save** writes the playing style and aggression to `data/bot_profile.json`
+for the next hand.
+**Back to Menu** lets you switch pages during a hand and resume it with **Play**.
+Run `mvn test` from the project root to check the build and tests.
 
 Choose **New Hand** to deal. Select a betting action and enter an amount for
 a bet or raise. The computer takes its turn automatically. At the end of a
 hand the table shows the result and the game appends the hand to
 `data/hand_history.json`. Choose **New Hand** to keep the same stacks or **New Match** after the match ends.
 
-Open the **Chance of winning** tab to pick your two hole cards and 0, 3, 4, or 5
-community cards, then choose **Calculate** to see your chances of winning,
-tying, and losing against one opponent holding any two unseen cards.
+To add a Swing page, register its panel with `screens.addScreen("Page name", panel)`
+in `AppBuilder.createApplication`. This adds its menu button and return navigation.
+The optional third argument runs each time the page opens. A second frontend can use
+the controllers and view models from one `app.PokerSession` to play the same game.
 
 ---
 
