@@ -167,4 +167,18 @@ public class GenerateGroceryListInteractorTest {
         assertEquals(Map.of("Onion", List.of("1", "1")), presenter.outputData.getItems());
     }
 
+    @Test
+    void regeneratingClearsOldTicks() {
+        // Arrange: a saved list where Onion is checked off
+        Recipe a = recipe("1", new Ingredient("Onion", "1"));
+        InMemoryGroceryListDataAccessObject dao = new InMemoryGroceryListDataAccessObject(() -> planWith(a));
+        dao.saveGroceryList(List.of(new GroceryItem("Onion", List.of("1"), true)));
+
+        // Act: generate again
+        new GenerateGroceryListInteractor(dao, new RecordingPresenter()).execute();
+
+        // Assert: the new list starts unchecked
+        assertEquals(1, dao.getGroceryList().size());
+        assertFalse(dao.getGroceryList().get(0).isChecked());
+    }
 }
