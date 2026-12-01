@@ -1,0 +1,244 @@
+package view;
+
+import interface_adapters.ViewModel;
+import interface_adapters.use_case_4_edit_events.CalenderState;
+import interface_adapters.use_case_4_edit_events.Controller;
+
+import javax.swing.JDialog;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Dialog;
+import java.awt.Dimension;
+import java.awt.FontMetrics;
+import java.awt.GraphicsEnvironment;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.Shape;
+import java.awt.Window;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
+import java.util.List;
+
+// Draws the week as seven day columns with the time down the left side, one box per block
+// Clicking a box asks the controller to view that event, then opens the event editor on it
+
+public class CalenderWeekView extends JPanel implements PropertyChangeListener {
+
+    private static final String[] DAYS = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+    private static final int HEADER_HEIGHT = 28;
+    private static final int TIME_COLUMN_WIDTH = 52;
+    private static final int BOTTOM_PADDING = 12;   // room under the last hour line for its label
+    private static final int DEFAULT_FIRST_HOUR = 8;   // the grid always shows at least 08:00 to 18:00
+    private static final int DEFAULT_LAST_HOUR = 18;
+
+    private static final Color FIXED_COLOR = new Color(66, 133, 244);    // events
+    private static final Color FLEXIBLE_COLOR = new Color(52, 168, 83);  // focus blocks
+    private static final Color GRID_COLOR = new Color(220, 220, 220);
+
+    private final ViewModel<CalenderState> viewModel;
+    private final Controller controller;
+
+    private List<CalenderState.BlockRow> blocks = List.of();
+    private String selectedId; // id of the block being edited, null if none
+
+    private JDialog editorDialog; // the event editor window, built the first time it is needed
+    private boolean openEditorOnNextState; // true only while a click is waiting for the presenter's answer
+
+    public CalenderWeekView(ViewModel<CalenderState> viewModel, Controller controller) {
+        this.viewModel = viewModel;
+        this.controller = controller;
+
+        viewModel.addPropertyChangeListener(this); // receives signal from ViewModel via firePropertyChange during setState function
+
+        setPreferredSize(new Dimension(760, 420));
+        setBackground(Color.WHITE);
+
+        // Clicking a block sends its id to the controller
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                CalenderState.BlockRow hit = blockAt(e.getX(), e.getY());
+                if (hit != null) {
+                    // The presenter answers right away through the view model. If the event is found,
+                    // showState sees this flag and opens the editor. If not, an error comes back and nothing opens.
+                    openEditorOnNextState = true;
+                    controller.viewEvent(hit.getId());
+                    openEditorOnNextState = false;
+                }
+            }
+        });
+
+        showState(viewModel.getState());
+    }
+
+    // ViewModel -> screen
+    // Called everytime presenter calls viewModel.setState()
+    @Override
+    public void propertyChange(PropertyChangeEvent event) {
+        showState(viewModel.getState());
+    }
+
+    public void showState(CalenderState state) {
+        if (state.getError() != null) { // errors are shown by the form, keep drawing the last good week
+            return;
+        }
+        blocks = state.getBlocks();
+        selectedId = state.getEventId();
+        repaint();
+        if (openEditorOnNextState) {
+            openEditorOnNextState = false;
+            openEditor();
+        }
+    }
+
+    // Shows the event editor in its own window, which fills itself from the same view model
+    // The window is built once and reused, so the editor only registers as a listener once
+    private void openEditor() {
+        if (editorDialog == null) {
+            Window owner = SwingUtilities.getWindowAncestor(this);
+            editorDialog = new JDialog(owner, "Edit event", Dialog.ModalityType.MODELESS);
+            editorDialog.add(new EventEditorView(viewModel, controller));
+            editorDialog.pack();
+            placeEditorBeside(owner);
+        }
+        editorDialog.setVisible(true);
+        editorDialog.toFront();
+    }
+
+    // Drawing
+    @Override
+    protected void paintComponent(Graphics graphics) {
+        super.paintComponent(graphics);
+        Graphics2D g = (Graphics2D) graphics.create();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        int firstHour = firstHour();
+        int lastHour = lastHour();
+        FontMetrics metrics = g.getFontMetrics();
+
+        // day headings
+        double columnWidth = columnWidth();
+        for (int d = 0; d < DAYS.length; d++) {
+            int x = (int) (TIME_COLUMN_WIDTH + d * columnWidth);
+            g.setColor(Color.DARK_GRAY);
+            g.drawString(DAYS[d], x + (int) (columnWidth - metrics.stringWidth(DAYS[d])) / 2, HEADER_HEIGHT - 9);
+        }
+
+        // hour lines and time labels
+        for (int h = firstHour; h <= lastHour; h++) {
+            int y = yOfMinute(h * 60, firstHour, lastHour);
+            g.setColor(GRID_COLOR);
+            g.drawLine(TIME_COLUMN_WIDTH, y, getWidth(), y);
+            g.setColor(Color.GRAY);
+            g.drawString(String.format("%02d:00", h), 8, y + metrics.getAscent() / 2 - 1);
+        }
+
+        // day dividers
+        g.setColor(GRID_COLOR);
+        for (int d = 0; d <= DAYS.length; d++) {
+            int x = (int) (TIME_COLUMN_WIDTH + d * columnWidth);
+            g.drawLine(x, HEADER_HEIGHT, x, getHeight());
+        }
+
+        // blocks
+        for (CalenderState.BlockRow block : blocks) {
+            Shape box = boundsOf(block, firstHour, lastHour);
+            g.setColor(block.isFixed() ? FIXED_COLOR : FLEXIBLE_COLOR);
+            g.fill(box);
+            if (block.getId().equals(selectedId)) {
+                g.setColor(Color.BLACK);
+                g.setStroke(new BasicStroke(2.5f));
+                g.draw(box);
+                g.setStroke(new BasicStroke(1f));
+            }
+            // title and start time, clipped to the box
+            Graphics2D clipped = (Graphics2D) g.create();
+            clipped.clip(box);
+            clipped.setColor(Color.WHITE);
+            int textX = box.getBounds().x + 6;
+            int textY = box.getBounds().y + metrics.getAscent() + 3;
+            clipped.drawString(block.getTitle(), textX, textY);
+            clipped.drawString(block.getTimeLabel(), textX, textY + metrics.getHeight());
+            clipped.dispose();
+        }
+        g.dispose();
+    }
+
+    // Puts the editor to the right of the calendar window so the week stays clickable.
+    // If there is no room on the right, it goes below the window, and failing that, in the screen's top right corner.
+    private void placeEditorBeside(Window owner) {
+        if (owner == null) {
+            editorDialog.setLocationRelativeTo(null);
+            return;
+        }
+        java.awt.Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int gap = 8;
+        int rightX = owner.getX() + owner.getWidth() + gap;
+        int belowY = owner.getY() + owner.getHeight() + gap;
+        if (rightX + editorDialog.getWidth() <= screen.x + screen.width) {
+            editorDialog.setLocation(rightX, owner.getY());
+        } else if (belowY + editorDialog.getHeight() <= screen.y + screen.height) {
+            editorDialog.setLocation(owner.getX(), belowY);
+        } else {
+            editorDialog.setLocation(screen.x + screen.width - editorDialog.getWidth(), screen.y);
+        }
+    }
+
+    // Layout helpers
+    private double columnWidth() {
+        return (getWidth() - TIME_COLUMN_WIDTH) / (double) DAYS.length;
+    }
+
+    // earliest hour shown: 08:00, or earlier if a block starts before it
+    private int firstHour() {
+        int first = DEFAULT_FIRST_HOUR;
+        for (CalenderState.BlockRow b : blocks) {
+            first = Math.min(first, b.getStartMinute() / 60);
+        }
+        return first;
+    }
+
+    // latest hour shown: 18:00, or later if a block ends after it (never past midnight)
+    private int lastHour() {
+        int last = DEFAULT_LAST_HOUR;
+        for (CalenderState.BlockRow b : blocks) {
+            int end = Math.min(b.getStartMinute() + b.getDurationMinutes(), 24 * 60);
+            last = Math.max(last, (end + 59) / 60);
+        }
+        return last;
+    }
+
+    private int yOfMinute(int minute, int firstHour, int lastHour) {
+        double gridHeight = getHeight() - HEADER_HEIGHT - BOTTOM_PADDING;
+        double span = (lastHour - firstHour) * 60.0;
+        return HEADER_HEIGHT + (int) ((minute - firstHour * 60) / span * gridHeight);
+    }
+
+    // the rectangle a block is drawn in
+    private java.awt.Rectangle boundsOf(CalenderState.BlockRow block, int firstHour, int lastHour) {
+        double columnWidth = columnWidth();
+        int x = (int) (TIME_COLUMN_WIDTH + (block.getWeekdayIndex() - 1) * columnWidth) + 2;
+        int top = yOfMinute(block.getStartMinute(), firstHour, lastHour);
+        int endMinute = Math.min(block.getStartMinute() + block.getDurationMinutes(), 24 * 60);
+        int bottom = yOfMinute(endMinute, firstHour, lastHour);
+        return new java.awt.Rectangle(x, top + 1, (int) columnWidth - 4, Math.max(bottom - top - 2, 4));
+    }
+
+    // the block drawn at this point, or null if the click landed on empty space
+    private CalenderState.BlockRow blockAt(int x, int y) {
+        int firstHour = firstHour();
+        int lastHour = lastHour();
+        for (CalenderState.BlockRow block : blocks) {
+            if (boundsOf(block, firstHour, lastHour).contains(x, y)) {
+                return block;
+            }
+        }
+        return null;
+    }
+}

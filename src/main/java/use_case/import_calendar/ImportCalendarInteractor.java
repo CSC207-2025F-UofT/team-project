@@ -35,6 +35,13 @@ public class ImportCalendarInteractor implements ImportCalendarInputBoundary {
             return;
         }
 
+        if (input.getRangeStart() != null
+                && input.getRangeEnd() != null
+                && !input.getRangeEnd().isAfter(input.getRangeStart())) {
+            importCalendarPresenter.prepareFailView("End time must be after start time.");
+            return;
+        }
+
         CalendarSourceGateway gateway = gateways.get(input.getSourceType());
         if (gateway == null) {
             importCalendarPresenter.prepareFailView(

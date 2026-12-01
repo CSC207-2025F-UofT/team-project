@@ -4,6 +4,8 @@ import use_case.import_calendar.ImportCalendarInputBoundary;
 import use_case.import_calendar.ImportCalendarInputData;
 import use_case.import_calendar.ImportSourceType;
 
+import java.time.LocalDateTime;
+
 public class ImportCalendarController {
     private static final String DEFAULT_CALENDAR_ID = "primary";
     private final ImportCalendarInputBoundary interactor;
@@ -16,8 +18,8 @@ public class ImportCalendarController {
         interactor.importCalendar(new ImportCalendarInputData(ImportSourceType.ICS_FILE, filePath, replaceExisting));
     }
 
-    public void importFromGoogleCalendar(boolean replaceExisting) {
-        interactor.importCalendar(new ImportCalendarInputData(ImportSourceType.GOOGLE_CALENDAR, DEFAULT_CALENDAR_ID, replaceExisting));
+    public void importFromGoogleCalendar(boolean replaceExisting, LocalDateTime rangeStart, LocalDateTime rangeEnd) {
+        interactor.importCalendar(new ImportCalendarInputData(ImportSourceType.GOOGLE_CALENDAR, DEFAULT_CALENDAR_ID, replaceExisting, rangeStart, rangeEnd));
     }
 
     public void clearCalendar() {

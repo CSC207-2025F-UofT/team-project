@@ -1,5 +1,6 @@
 // Temporary class for Import Calendar testing purposes
 
+import data_access.GoogleCalendarGateway;
 import data_access.IcsCalendarGateway;
 import data_access.InMemoryDataAccessObject;
 import interface_adapters.ViewModel;
@@ -25,7 +26,7 @@ public class ImportCalendarApp {
 
             ImportCalendarPresenter presenter = new ImportCalendarPresenter(viewModel);
             ImportCalendarInteractor interactor =
-                    new ImportCalendarInteractor(storage, presenter, List.of(new IcsCalendarGateway()));
+                    new ImportCalendarInteractor(storage, presenter, List.of(new IcsCalendarGateway(), new GoogleCalendarGateway()));
             ImportCalendarController controller = new ImportCalendarController(interactor);
 
             ImportCalendarView view = new ImportCalendarView(viewModel, controller);
