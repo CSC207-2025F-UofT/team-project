@@ -40,9 +40,10 @@ class AccountPaperProtectionTest {
         new SavePaperInteractor(papers, new SavePaperPresenter(new SavePaperViewModel()), "A")
                 .execute(new SavePaperInputData(url));
         SwingUtilities.invokeAndWait(() -> {
-            GeneWorkspace workspace = TeamIntegrationMain.createGeneWorkspace(directory, papers);
+            SignedInWorkspace workspace = TeamIntegrationMain.createWorkspace(directory, papers);
             workspace.sessionChanged("A");
-            JTabbedPane tabs = (JTabbedPane) workspace.getComponentAt(workspace.indexOfTab("Papers"));
+            JTabbedPane tabs = find(workspace, JTabbedPane.class,
+                    pane -> pane.indexOfTab(OrganizePaperViewModel.VIEW_NAME) >= 0);
             tabs.setSelectedIndex(tabs.indexOfTab(OrganizePaperViewModel.VIEW_NAME));
             Component organizer = tabs.getSelectedComponent();
             find(organizer, JList.class, list -> true).setSelectedIndex(0);
@@ -64,8 +65,8 @@ class AccountPaperProtectionTest {
     }
 
     // Call the controller behind the Delete button without opening modal confirmation dialogs.
-    private static void deleteGene(GeneWorkspace workspace) {
-        GeneManagementView management = (GeneManagementView) workspace.getComponentAt(0);
+    private static void deleteGene(SignedInWorkspace workspace) {
+        GeneManagementView management = find(workspace, GeneManagementView.class, view -> true);
         management.detachListeners();
         try {
             Field field = GeneManagementView.class.getDeclaredField("geneController");
