@@ -141,24 +141,6 @@ public class LoggedInView extends JPanel implements LoggedInViewModelListener {
     this.changePasswordController = changePasswordController;
   }
 
-  /**
-   * Sets the callback invoked when the user clicks the Log Contribution button
-   *
-   * @param onOpenLogContribution the navigation callback
-   */
-  public void setOnOpenLogContribution(Runnable onOpenLogContribution) {
-    this.onOpenLogContribution = onOpenLogContribution;
-  }
-
-  /**
-   * Sets the callback invoked when the user clicks the Log Expense button.
-   *
-   * @param onOpenLogExpense the navigation callback
-   */
-  public void setOnOpenLogExpense(Runnable onOpenLogExpense) {
-    this.onOpenLogExpense = onOpenLogExpense;
-  }
-
   /** The logged-in state was updated. */
   @Override
   public void stateChanged() {
