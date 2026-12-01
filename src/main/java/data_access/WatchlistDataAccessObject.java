@@ -50,6 +50,14 @@ public class WatchlistDataAccessObject implements AddToWatchlistDataAccessInterf
     }
 
     @Override
+    public void removeFromWatchlist(String username, String movieId) {
+        final List<WatchlistMovie> movies = watchlist.get(username);
+        if (movies != null && movies.removeIf(movie -> movie.getId().equals(movieId))) {
+            save();
+        }
+    }
+
+    @Override
     public List<WatchlistMovie> getWatchlist(String username) {
         return new ArrayList<>(watchlist.getOrDefault(username, List.of()));
     }

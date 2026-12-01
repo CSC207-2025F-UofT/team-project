@@ -24,4 +24,15 @@ public class AddToWatchlistController {
     public void execute(String username, String movieId, String movieTitle, String posterUrl) {
         interactor.execute(new AddToWatchlistInputData(username, movieId, movieTitle, posterUrl));
     }
+
+    /**
+     * Removes the given movie from the user's watchlist.
+     * @param username the logged-in user
+     * @param movieId the id of the movie to remove
+     * @param movieTitle the title of the movie to remove
+     * @param posterUrl the full poster URL of the movie to remove
+     */
+    public void remove(String username, String movieId, String movieTitle, String posterUrl) {
+        interactor.remove(new AddToWatchlistInputData(username, movieId, movieTitle, posterUrl));
+    }
 }

@@ -286,6 +286,7 @@ public class AppBuilder {
         AddToWatchlistInputBoundary addInteractor =
                 new AddToWatchlistInteractor(dataAccess, addPresenter, new WatchlistMovieFactory());
         addToWatchlistController = new AddToWatchlistController(addInteractor);
+        watchlistView.setAddToWatchlistController(addToWatchlistController);
 
         //show confirmation / error after "Add to Watchlist" is clicked
         addViewModel.addListener(state -> JOptionPane.showMessageDialog(views, state.getMessage(),

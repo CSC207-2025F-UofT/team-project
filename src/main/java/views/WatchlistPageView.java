@@ -1,5 +1,6 @@
 package views;
 
+import interface_adapter.AddToWatchlist.AddToWatchlistController;
 import interface_adapter.ViewWatchlist.ViewWatchlistController;
 import interface_adapter.ViewWatchlist.WatchlistState;
 import interface_adapter.ViewWatchlist.WatchlistViewModel;
@@ -37,6 +38,7 @@ public class WatchlistPageView extends JPanel implements WatchlistViewModelListe
 
     private final WatchlistViewModel watchlistViewModel;
     private ViewWatchlistController viewWatchlistController;
+    private AddToWatchlistController addToWatchlistController;
 
     private final JLabel titleLabel = new JLabel("My Watchlist");
     private final JLabel messageLabel = new JLabel(" ");
@@ -88,6 +90,10 @@ public class WatchlistPageView extends JPanel implements WatchlistViewModelListe
 
     public void setViewWatchlistController(ViewWatchlistController viewWatchlistController) {
         this.viewWatchlistController = viewWatchlistController;
+    }
+
+    public void setAddToWatchlistController(AddToWatchlistController addToWatchlistController) {
+        this.addToWatchlistController = addToWatchlistController;
     }
 
     /**
@@ -148,8 +154,22 @@ public class WatchlistPageView extends JPanel implements WatchlistViewModelListe
                         + escapeHtml(item.getTitle()) + "</div></html>",
                 SwingConstants.CENTER);
 
+        final JButton removeButton = new JButton("Remove");
+        removeButton.addActionListener(event -> {
+            if (addToWatchlistController != null) {
+                addToWatchlistController.remove(watchlistViewModel.getState().getUsername(),
+                        item.getMovieId(), item.getTitle(), item.getPosterUrl());
+                loadWatchlist();
+            }
+        });
+
+        final JPanel bottom = new JPanel(new BorderLayout(2, 2));
+        bottom.setOpaque(false);
+        bottom.add(nameLabel, BorderLayout.CENTER);
+        bottom.add(removeButton, BorderLayout.SOUTH);
+
         card.add(posterLabel, BorderLayout.CENTER);
-        card.add(nameLabel, BorderLayout.SOUTH);
+        card.add(bottom, BorderLayout.SOUTH);
         return card;
     }
 

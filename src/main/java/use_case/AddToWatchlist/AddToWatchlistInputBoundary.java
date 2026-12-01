@@ -6,4 +6,10 @@ public interface AddToWatchlistInputBoundary {
      * @param inputData Movie and Username Data to add
      */
     void execute(AddToWatchlistInputData inputData);
+
+    /**
+     * Remove a movie from the user's watchlist.
+     * @param inputData Movie and Username Data to remove
+     */
+    void remove(AddToWatchlistInputData inputData);
 }

@@ -17,4 +17,11 @@ public interface AddToWatchlistDataAccessInterface {
      * @param movie the movie to save
      */
     void addToWatchlist(String username, WatchlistMovie movie);
+
+    /**
+     * Removes a movie from the user's watchlist and saves the change permanently.
+     * @param username the user
+     * @param movieId the id of the movie to remove
+     */
+    void removeFromWatchlist(String username, String movieId);
 }

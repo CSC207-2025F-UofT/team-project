@@ -38,4 +38,24 @@ public class AddToWatchlistInteractor implements AddToWatchlistInputBoundary {
                 movieId, movieTitle, posterUrl, movieTitle + " was added to your watchlist.");
         presenter.prepareSuccessView(outputData);
     }
+
+    @Override
+    public void remove(AddToWatchlistInputData inputData) {
+        final String username = inputData.getUsername();
+        final String movieId = inputData.getMovieId();
+        final String movieTitle = inputData.getMovieTitle();
+        final String posterUrl = inputData.getPosterUrl();
+
+        // The movie must be in the watchlist to be removed
+        if (!dataAccess.isInWatchlist(username, movieId)) {
+            presenter.prepareFailView(movieTitle + " is not in your watchlist.");
+            return;
+        }
+
+        dataAccess.removeFromWatchlist(username, movieId);
+
+        final AddToWatchlistOutputData outputData = new AddToWatchlistOutputData(
+                movieId, movieTitle, posterUrl, movieTitle + " was removed from your watchlist.");
+        presenter.prepareSuccessView(outputData);
+    }
 }
