@@ -1,5 +1,8 @@
 package Battle_Folder.Entities;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Entity: the battlefield and its movement rules. No Swing or AWT here.
  */
@@ -31,6 +34,8 @@ public class Board {
     // null where the layout has a gap
     private final Slot[][] slots = new Slot[ROWS][COLS];
     private PrepTurn prepTurn; // saved by placeCard, used to check mana
+    private ActionTurn actionTurn;
+    private List<CardAbstract> cardsToAction = new ArrayList<>();
 
     public Board() {
         for (int r = 0; r < ROWS; r++) {
@@ -48,6 +53,10 @@ public class Board {
         }
     }
 
+    public List<CardAbstract> getCardsToAction(){
+        return cardsToAction;
+    }
+
     /** Place a card in a slot (used by the game logic / demo setup). */
     public void placeCard(PrepTurn prepTurn, int row, int col, String name, int hp, int atk, int cost, boolean canAct) {
         this.prepTurn = prepTurn;
@@ -59,7 +68,7 @@ public class Board {
         }
         else if(row == 12 || row == 0){
             boolean blue = row != 0; // the top hand is red's
-            HandCard card = new HandCard(new PrepCard(name, hp, atk, cost, blue));
+            HandCard card = new HandCard(HandCardFactory.makeCard(name, blue));
             card.updateCanPlace(prepTurn);
             slots[row][col].setCard(card);
         }
@@ -83,33 +92,38 @@ public class Board {
         slots[row][col].setCard(new CardAtSlot(null));
     }
 
-    /** Moves the card in one slot to another, if the rules allow it. */
+    /** Moves the card in one slot to another, if the rules allow it. Playing a card costs mana. */
     public void moveCard(int fromRow, int fromCol, int toRow, int toCol) {
         Slot from = slots[fromRow][fromCol];
         Slot target = slots[toRow][toCol];
-        if (from == null || target == null) {
+        if (prepTurn == null || from == null || target == null) {  // check for valid clicks i think
             return;
         }
         CardAtSlot selected = from.getCard();
         if (selected == null || target.getCard() != null) {
             return;
         }
+        int cost = 0;
         if (selected instanceof HandCard) {
             HandCard hand = (HandCard) selected;
             hand.updateCanPlace(prepTurn); // mana may have changed
             if (!hand.canPlace || !hand.isOnOwnSide(target.row)) {
                 return;
             }
+            cost = hand.getCard().getCost();
         }
         if (selected.isMovable()){
             from.clearCard();
             target.setCard(selected);
             selected.lockMoveable();
+            prepTurn.setMana(cost);
 
             // a hand card played outside the hand rows becomes a board card
             if (selected instanceof HandCard && target.row != 0 && target.row != ROWS - 1) {
                 target.setCard(((HandCard) selected).toBoardCard());
+                cardsToAction.add(target.getCard().getCard());
             }
+            setPrepTurn(prepTurn); // re-check which hand cards are still affordable
         }
     }
 
@@ -132,6 +146,9 @@ public class Board {
                 }
             }
         }
+    }
+    public void setActionTurn(ActionTurn actionTurn){
+        this.actionTurn = actionTurn;
     }
 
     private static class Slot {
@@ -157,7 +174,7 @@ public class Board {
 
     /** Anything in a slot. On its own it is a deck, which has no card. */
     public static class CardAtSlot {
-        private final CardAbstract card;
+        private CardAbstract card;
         private boolean isMovable;
 
         private CardAtSlot(CardAbstract card) {
@@ -167,6 +184,11 @@ public class Board {
 
         public CardAbstract getCard() {
             return card;
+        }
+
+        public CardAtSlot nextPhase(){
+            card = card.nextPhase();
+            return this;
         }
 
         /** Whether this should be highlighted as usable. */
@@ -192,13 +214,14 @@ public class Board {
         }
 
         private BoardCard toBoardCard(){
+            nextPhase();
             return new BoardCard(getCard(), false);
         }
 
         /** Cards can go up to the middle row, but not past it. */
         private boolean isOnOwnSide(int row){
             int middle = ROWS / 2;
-            return getCard().BlueIsOwner() ? row >= middle : row <= middle;
+            return getCard().isOwner() ? row > middle : row < middle;
         }
 
         public void updateCanPlace(PrepTurn prepTurn){
@@ -223,6 +246,16 @@ public class Board {
         @Override
         public boolean isHighlighted() {
             return canAct;
+        }
+    }
+    /** Prep is over: every card on the board becomes an action card. Hand cards and decks are left alone. */
+    public void advanceToAction() {
+        for (Slot[] row : slots) {
+            for (Slot slot : row) {
+                if (slot != null && slot.getCard() instanceof BoardCard) {
+                    slot.getCard().nextPhase(); // swaps the card inside the slot
+                }
+            }
         }
     }
 }

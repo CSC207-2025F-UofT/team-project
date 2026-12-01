@@ -1,5 +1,8 @@
 package Battle_Folder.InterfaceAdapter;
 
+import Battle_Folder.Entities.CardAbstract;
+import Battle_Folder.Entities.HandCard;
+import Battle_Folder.Entities.PrepCard;
 import Battle_Folder.Entities.PrepTurn;
 import Battle_Folder.UseCase.BattleInputBoundary;
 
@@ -17,11 +20,21 @@ public class BattleController {
     }
 
     /** Place a card in a slot (used by the game logic / demo setup). */
-    public void placeCard(PrepTurn prepTurn, int row, int col, String name, int hp, int atk, int cost,
+    public void placeHandCard(PrepTurn prepTurn, int row, int col, String card,
                           boolean canAct) {
-        interactor.placeCard(prepTurn, row, col, name, hp, atk, cost, canAct);
+        boolean owner = row == 12;
+        interactor.placeHandCard(prepTurn, row, col, createHandCard(card, owner), canAct);
     }
+    public void placeCard(PrepTurn prepTurn, int row, int col, HandCard card,
+                          boolean canAct) {
+        boolean owner = card.isOwner();
 
+        interactor.placeCard(prepTurn, row, col, createPrepCard(card), canAct);
+    }
+    private HandCard createHandCard(String name, boolean owner){
+        return interactor.createHandCard(name, owner);
+    }
+    private PrepCard createPrepCard(HandCard card){return interactor.createPrepCard(card);}
     public void moveCard(int fromRow, int fromCol, int toRow, int toCol) {
         interactor.moveCard(fromRow, fromCol, toRow, toCol);
     }

@@ -43,7 +43,7 @@ public abstract class CardAbstract {
         return cost;
     }
 
-    public boolean BlueIsOwner() {
+    public boolean isOwner() {
         return owner;
     }
 

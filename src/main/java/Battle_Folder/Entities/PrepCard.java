@@ -14,4 +14,14 @@ public class PrepCard extends CardAbstract {
     public CardAbstract nextPhase() {
         return new ActionCard(this);
     }
+
+    public void revealAbility(){}
 }
+
+class FlintPrep extends PrepCard{
+
+    public FlintPrep(HandCard card){
+        super(card);
+    }
+}
+
