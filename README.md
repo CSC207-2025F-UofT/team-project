@@ -158,6 +158,17 @@ A user's completed solve of a daily scramble (username, scramble, solve time in 
 **Documentation:** https://github.com/thewca/tnoodle-lib 
 **How it is used in the program:** TODO
 
+
+## Database
+**Service:** MongoDB Atlas (free M0 tier), database `cuble`.
+**Driver:** `org.mongodb:mongodb-driver-sync` (see `pom.xml`).
+**Access:** all database code lives in `data_access/`. DAOs get the shared connection from `MongoConnection.getDatabase()`.
+
+### Formats for Data
+- Dates are stored as `"yyyy-MM-dd"` strings
+- Puzzle types are stored as the `PuzzleType` enum's `name()` (e.g. `"THREE"`, not `"3x3x3"`)
+- Solve times are stored as a `long` in milliseconds
+
 ---
 ## Design Diagrams
 ### UML Class Diagram
