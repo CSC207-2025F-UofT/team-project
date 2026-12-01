@@ -12,7 +12,7 @@ public class FauxPresenter implements ViewGraphOutputBoundry {
         this.output = output;
     }
 
-    public void prepareReturnView() {};
+    public void prepareFailView(String message) {};
 
 
     public String outputxAxis() { return this.output.getxAxis(); }

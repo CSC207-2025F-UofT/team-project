@@ -34,6 +34,7 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
         this.viewGraphViewModel = viewGraphViewModel;
         this.loggedinViewModel = loggedinViewModel;
         this.viewManagerModel = viewManagerModel;
+        this.viewGraphViewModel.addListener(this);
 
 
         // set button texts
@@ -41,6 +42,7 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
         moodButton = new JButton(viewGraphViewModel.MOOD_LABEL);
         scoreButton = new JButton(viewGraphViewModel.SCORE_LABEL);
         returnButton = new JButton(viewGraphViewModel.RETURN);
+        returnButton.addActionListener(this);
 
 
         // set the overall layout
@@ -70,11 +72,10 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
         this.add(graphPanel);
         this.add(bottomPanel);
 
-        // add listeners to buttons
+//         add listeners to buttons
         moodButton.addActionListener(
                 new ActionListener() {
                     public void actionPerformed(ActionEvent evt) {
-                        testLabel.setText("Mood Bar Graph Here");
 
                         String typeChoice = "mood";
                         String username = loggedinViewModel.getState().getUsername();
@@ -88,7 +89,6 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
         scoreButton.addActionListener(
                 new ActionListener() {
                     public void actionPerformed(ActionEvent e) {
-                        testLabel.setText("Scores Line Graph Here");
 
                         String typeChoice = "score";
                         String username = loggedinViewModel.getState().getUsername();
@@ -102,7 +102,7 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
         returnButton.addActionListener(
                 new ActionListener() {
                     public void actionPerformed(ActionEvent e) {
-                        testLabel.setText("Return to home view");
+                        testLabel.setText("Graph Status here");
                     }
                 }
         );
@@ -113,9 +113,10 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
      */
     public void stateChanged() {
         ViewGraphState state = viewGraphViewModel.getState();
+        this.testLabel.setText(state.getMessage());
+
         if (state.needGraph()) {
             // call to graph maker
-            this.testLabel.setText("success");
             graphFrame.setVisible(false);
 
             GraphGenerator GraphMaker = new GraphGenerator();
@@ -162,6 +163,7 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
         }
     }
 
+    @Override
     public void actionPerformed(ActionEvent evt){
         if (evt.getSource().equals(returnButton)) {
             graphFrame.setVisible(false);

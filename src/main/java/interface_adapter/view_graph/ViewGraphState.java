@@ -15,7 +15,10 @@ public class ViewGraphState {
 
     private String type;
 
+    private String message;
+
     public void setNeedGraph() { this.needGraph = true; }
+    public void setNotNeedGraph() { this.needGraph = false; }
     public Boolean needGraph() { return this.needGraph; }
 
     public void setxTitle(String title) { this.xTitle = title; }
@@ -39,5 +42,8 @@ public class ViewGraphState {
 
     public void setUsername(String username) { this.username = username; }
     public String getUsername() {return this.username; }
+
+    public void setMessage(String message) { this.message = message; }
+    public String getMessage() { return this.message; }
 
 }

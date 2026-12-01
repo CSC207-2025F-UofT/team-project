@@ -33,12 +33,22 @@ public class ViewGraphPresenter implements ViewGraphOutputBoundry {
 
         state.setType(outputData.getType());
 
+        // sets the success message
+        state.setMessage("success");
+
         viewManagerModel.setState(viewGraphViewModel.VIEW_NAME);
         viewGraphViewModel.setState(state);
         viewGraphViewModel.notifyStateChanged();
     }
 
-    public void prepareReturnView(){
-        // uses loggedinviewmodel to get the username
+    public void prepareFailView(String message){
+        ViewGraphState state = viewGraphViewModel.getState();
+        // sets the error message
+        state.setMessage(message);
+        state.setNotNeedGraph();
+
+        viewManagerModel.setState(viewGraphViewModel.VIEW_NAME);
+        viewGraphViewModel.setState(state);
+        viewGraphViewModel.notifyStateChanged();
     }
 }
