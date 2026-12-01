@@ -92,6 +92,7 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         this.add(answers);
         this.add(inputPanel);
         this.add(loadQuestionButtonPanel);
+        this.setBackground(Color.decode("#111B7C"));
     }
 
     @Override

@@ -61,6 +61,8 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
         this.add(resultPanel);
         this.add(Box.createRigidArea(new Dimension(0, 10)));
         this.add(roundsScrollPane);
+        this.setBackground(Color.decode("#111B7C"));
+
     }
 
     @Override
