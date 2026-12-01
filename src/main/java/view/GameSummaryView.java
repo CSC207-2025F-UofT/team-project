@@ -42,8 +42,10 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
         final JPanel resultPanel = new JPanel();
         resultPanel.setLayout(new BoxLayout(resultPanel, BoxLayout.Y_AXIS));
         resultLabel.setFont(new Font("Franklin Gothic Demi", Font.PLAIN, 24));
+        resultLabel.setForeground(Color.decode("#F9EFE7"));
         resultLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         questionCountLabel.setFont(new Font("Franklin Gothic Demi", Font.PLAIN, 18));
+        questionCountLabel.setForeground(Color.decode("#F9EFE7"));
         questionCountLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         resultPanel.add(resultLabel);
         resultPanel.add(questionCountLabel);
@@ -51,6 +53,8 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
         resultPanel.setBackground(Color.decode("#111B7C"));
 
         roundsPanel.setLayout(new BoxLayout(roundsPanel, BoxLayout.Y_AXIS));
+        roundsPanel.setBackground(Color.decode("#111B7C"));
+
         final JScrollPane roundsScrollPane = new JScrollPane(roundsPanel);
         roundsScrollPane.setMaximumSize(new Dimension(900, 380));
         roundsScrollPane.getVerticalScrollBar().setUnitIncrement(16);
