@@ -53,24 +53,40 @@ public class EditSavedRecipeInteractor implements EditSavedRecipeInputBoundary {
             presenter.prepareFailView(INGREDIENT_COUNT_MESSAGE);
             return;
         }
-        List<Ingredient> newIngredients;
-        try {
-            newIngredients = buildIngredients(inputData.getIngredients());
-        } catch (IllegalArgumentException e) {
+        if (hasBlankName(inputData.getIngredients())) {
             presenter.prepareFailView(BLANK_INGREDIENT_MESSAGE);
             return;
         }
+        List<Ingredient> newIngredients = buildIngredients(inputData.getIngredients());
         applyChanges(recipe, inputData, newIngredients);
         recipeDataAccess.save(recipe);
         presenter.prepareSuccessView(buildOutputData(recipe));
     }
 
     /**
-     * Turns the form's ingredient rows into Ingredient entities, in order.
+     * Checks whether any ingredient row has a null or blank name. Uses the same
+     * rule as {@link Ingredient}'s constructor, so rows that pass this check
+     * always build.
+     *
+     * @param rows the ingredient rows from the form
+     * @return true if at least one row has no name
+     */
+    private boolean hasBlankName(List<IngredientData> rows) {
+        for (IngredientData row : rows) {
+            String name = row.getName();
+            if (name == null || name.isBlank()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Turns the form's ingredient rows into Ingredient entities, in order. Call
+     * only after {@link #hasBlankName(List)} returns false.
      *
      * @param rows the ingredient rows from the form
      * @return the new ingredients, same order and count as the rows
-     * @throws IllegalArgumentException if any row has a blank name
      */
     private List<Ingredient> buildIngredients(List<IngredientData> rows) {
         List<Ingredient> ingredients = new ArrayList<>();
