@@ -9,9 +9,6 @@ import entity.card.CharacterCard;
 import entity.card.SpellCard;
 import entity.card.SpellCardFactory;
 import frameworks.GameCastDataAccess;
-import yuhangusecase.castspell.CastInputData;
-import yuhangusecase.castspell.CastInteractor;
-import yuhangusecase.castspell.CastOutputData;
 
 import java.util.ArrayList;
 

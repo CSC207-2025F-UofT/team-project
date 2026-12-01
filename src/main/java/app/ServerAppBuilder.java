@@ -10,7 +10,7 @@ import networking.server.GameRoom;
 import networking.server.GameServer;
 import networking.server.RoomManager;
 import org.java_websocket.WebSocket;
-import yuhangusecase.castspell.CastInteractor;
+import usecase.castspell.CastInteractor;
 
 /** Composition root: connects concrete implementations to the use-case interfaces. */
 public final class ServerAppBuilder {

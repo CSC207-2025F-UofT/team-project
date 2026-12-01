@@ -3,8 +3,8 @@ package networking.client;
 import adapters.controller.CastDeliveryException;
 import networking.protocol.MessageCodec;
 import networking.protocol.MessageType;
-import yuhangusecase.castspell.CastInputBoundary;
-import yuhangusecase.castspell.CastInputData;
+import usecase.castspell.CastInputBoundary;
+import usecase.castspell.CastInputData;
 
 import java.util.function.Consumer;
 

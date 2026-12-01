@@ -11,7 +11,7 @@ import app.demo.CastDemoGame;
 import entity.board.Direction;
 import frameworks.GameSnapshotReader;
 import org.junit.jupiter.api.Test;
-import yuhangusecase.castspell.CastInputData;
+import usecase.castspell.CastInputData;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;

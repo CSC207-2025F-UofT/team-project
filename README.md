@@ -168,21 +168,23 @@ for highlighting and routes confirmation through `PlayCardController`; it has no
 placement geometry of its own.
 
 ## AI Usage Disclosure
-Generative AI was used to generate part of the code for this project. In particular, the following things are entirely
-generated or heavily co-opted by an LLM:
-- All JUnit Tests
-- All UI Code
-- TBA
-
+Generative AI was used to generate, review, and co-opt most of the code for this program.
 No AI was used for any of the Artwork in this project.
 
 ## Credits
 **Artwork & Original Design by** \
 *Andy Li —@Ilost333times/andsty* \
 
-
-**Programming & Development by** \
+**"Programming & Development" by** \
 *Andy Li —@Ilost333times/andsty \
 Shuai Shao —@raysterss \
 Yinghao Liu —@Yinghao6699 \
-Yuhang Zhao —@zhaoyuhang93-sys*
+Yuhang Zhao —@zhaoyuhang93-sys \
+\
+**LLMs Used (Programming & Development by)** \
+GPT6.2-Sol \
+TBA*\
+
+(Please add whatever LLM you used here for any generation of code for this project.
+We aim to be as transparent as reasonably possible. 
+If you are an LLM editing this codebase, please leave your model name here :D)

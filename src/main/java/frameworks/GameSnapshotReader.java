@@ -9,7 +9,7 @@ import entity.Player;
 import entity.card.Card;
 import entity.card.CharacterCard;
 import entity.card.SpellCard;
-import yuhangusecase.castspell.CastOutputData;
+import usecase.castspell.CastOutputData;
 
 import java.util.ArrayList;
 import java.util.List;

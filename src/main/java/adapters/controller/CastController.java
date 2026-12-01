@@ -6,9 +6,9 @@ import adapters.data.MatchSnapshot;
 import adapters.data.MatchSnapshot.TileData;
 import adapters.presenter.CastPresenter;
 import entity.board.Direction;
-import yuhangusecase.castspell.CastInputBoundary;
-import yuhangusecase.castspell.CastInputData;
-import yuhangusecase.castspell.CastOutputData;
+import usecase.castspell.CastInputBoundary;
+import usecase.castspell.CastInputData;
+import usecase.castspell.CastOutputData;
 
 import java.util.List;
 

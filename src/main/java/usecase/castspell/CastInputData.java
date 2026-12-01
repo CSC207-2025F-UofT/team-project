@@ -1,4 +1,4 @@
-package yuhangusecase.castspell;
+package usecase.castspell;
 
 import entity.board.Direction;
 

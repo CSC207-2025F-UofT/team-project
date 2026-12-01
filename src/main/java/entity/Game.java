@@ -1,8 +1,11 @@
 package entity;
 
 import entity.board.Board;
+import entity.board.BoardPosition;
+import entity.board.IllegalMoveException;
 import entity.card.Card;
 import entity.card.CharacterCard;
+import entity.card.SpellCard;
 import entity.deck.Deck;
 import entity.deck.DeckFactory;
 
@@ -86,13 +89,14 @@ public class Game {
     public synchronized List<Player> getPlayers() { return List.copyOf(players); }
 
     public synchronized List<Card> getHandCards(Player player) {
-        return handPiles.get(player).getCards();
+        return handFor(player).getCards();
     }
 
     /** Matches the Play Card lifecycle hook; pending casts temporarily block ordinary play. */
     public synchronized void setOrdinaryCardPlayAllowed(boolean allowed) {
         ordinaryCardPlayAllowedByPhase = allowed;
         ordinaryCardPlayAllowed = allowed && pendingCast == null;
+    }
 
     /** Fixed world coordinates for two players: constructor player 0 starts at the bottom. */
     public synchronized int getStartingRow(Player player) {
@@ -109,6 +113,8 @@ public class Game {
 
     public synchronized List<Card> getDiscard(Player player) {
         return discardPiles.get(player).getCards();
+    }
+
     /** Includes turn, hand membership, ownership, type, phase and geometry eligibility. */
     public synchronized Set<BoardPosition> getCharacterPlacementDestinations(Player player, Card card) {
         if (characterSelectionFailure(player, card) != null) {

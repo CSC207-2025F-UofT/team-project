@@ -1,4 +1,4 @@
-package yuhangusecase.castspell;
+package usecase.castspell;
 
 public interface CastOutputBoundary {
     void sendCastToOpponent(CastOutputData outputData);
