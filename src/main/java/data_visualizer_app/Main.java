@@ -8,6 +8,8 @@ public class Main
     {
         JFrame frame = new AppBuilder()
                 .addExportUseCase()
+                .addLoadFromCSVView()
+                .addLoadFromCSVUseCase()
                 .build();
 
         frame.pack();
