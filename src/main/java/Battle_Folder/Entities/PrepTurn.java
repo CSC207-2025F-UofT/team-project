@@ -1,11 +1,11 @@
-package Battle_Folder;
+package Battle_Folder.Entities;
 
 public class PrepTurn {
     private boolean blueTurn;
     private int turnNumber;
     private int mana;
 
-    PrepTurn(boolean blueTurn, int turnNumber){
+    public PrepTurn(boolean blueTurn, int turnNumber){
         this.blueTurn = blueTurn;
         this.turnNumber = turnNumber;
         this.mana = turnNumber;
