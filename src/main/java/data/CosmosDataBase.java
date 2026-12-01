@@ -10,6 +10,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import entity.Product;
 import entity.ProductFactory;
 import uses.ProductsDataBase;
+import uses.browse.BrowseDataAccessInterface;
+import uses.browse.ProductBlock;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -21,7 +23,7 @@ import java.util.Map;
  * Raw documents are converted to {@link Product}s by {@link ProductFactory}.
  * TODO: use ProductQueryBuilder to build queries using a given InputData object, rather than exposing ProductQuery to the use case.
  */
-public class CosmosDataBase implements ProductsDataBase {
+public class CosmosDataBase implements ProductsDataBase, BrowseDataAccessInterface {
     private static final int DEFAULT_PAGE_SIZE = 20;
 
     private final CosmosContainer container;
@@ -30,6 +32,7 @@ public class CosmosDataBase implements ProductsDataBase {
 
     private SqlQuerySpec lastQuery;
     private String nextPageToken;
+    private int activePageSize;
 
     /**
      * Connects to the given Cosmos DB container. Don't hardcode the key; read it from an
@@ -70,6 +73,7 @@ public class CosmosDataBase implements ProductsDataBase {
         this.container = container;
         this.productFactory = new ProductFactory();
         this.pageSize = pageSize;
+        this.activePageSize = pageSize;
     }
 
     /**
@@ -78,7 +82,8 @@ public class CosmosDataBase implements ProductsDataBase {
      * @return the first page, or an empty array if no products match
      */
     @Override
-    public Product[] getProducts(ProductQuery productQuery) {
+    public synchronized Product[] getProducts(ProductQuery productQuery) {
+        activePageSize = pageSize;
         lastQuery = toQuerySpec(productQuery);
         nextPageToken = null;
         return fetchPage(null);
@@ -90,7 +95,7 @@ public class CosmosDataBase implements ProductsDataBase {
      * @throws IllegalStateException if no query has been started
      */
     @Override
-    public Product[] nextProducts() {
+    public synchronized Product[] nextProducts() {
         if (lastQuery == null) {
             throw new IllegalStateException("Call getProducts(...) before nextProducts()");
         }
@@ -100,22 +105,60 @@ public class CosmosDataBase implements ProductsDataBase {
         return fetchPage(nextPageToken);
     }
 
+    @Override
+    public synchronized ProductBlock loadFirstBlock(int blockSize) {
+        if (blockSize <= 0) {
+            throw new IllegalArgumentException("Block size must be positive");
+        }
+        activePageSize = blockSize;
+        lastQuery = toQuerySpec(new ProductQueryBuilder().first().build());
+        nextPageToken = null;
+        Product[] products = fetchPage(null);
+        return toProductBlock(products);
+    }
+
+    @Override
+    public synchronized ProductBlock loadNextBlock() {
+        if (lastQuery == null) {
+            throw new IllegalStateException("Call loadFirstBlock(...) first");
+        }
+        if (nextPageToken == null) {
+            return new ProductBlock(new ArrayList<>(), false);
+        }
+        Product[] products = fetchPage(nextPageToken);
+        return toProductBlock(products);
+    }
+
     private Product[] fetchPage(String continuationToken) {
         Iterator<FeedResponse<JsonNode>> pages = container
                 .queryItems(lastQuery, new CosmosQueryRequestOptions(), JsonNode.class)
-                .iterableByPage(continuationToken, pageSize)
+                .iterableByPage(continuationToken, activePageSize)
                 .iterator();
 
         // Cross-partition queries can return empty pages that still have more results after them.
         while (pages.hasNext()) {
             FeedResponse<JsonNode> page = pages.next();
-            nextPageToken = page.getContinuationToken();
-            if (!page.getResults().isEmpty() || nextPageToken == null) {
-                return page.getResults().stream().map(productFactory).toArray(Product[]::new);
+            String pageContinuationToken = page.getContinuationToken();
+            if (!page.getResults().isEmpty() || pageContinuationToken == null) {
+                Product[] products = page.getResults().stream()
+                        .map(productFactory)
+                        .toArray(Product[]::new);
+                nextPageToken = pageContinuationToken;
+                return products;
             }
         }
         nextPageToken = null;
         return new Product[0];
+    }
+
+    private ProductBlock toProductBlock(Product[] products) {
+        List<Product> nonNullProducts = new ArrayList<>();
+        for (Product product : products) {
+            if (product != null) {
+                nonNullProducts.add(product);
+            }
+        }
+        return new ProductBlock(nonNullProducts, nextPageToken != null);
     }
 
     private static SqlQuerySpec toQuerySpec(ProductQuery productQuery) {
