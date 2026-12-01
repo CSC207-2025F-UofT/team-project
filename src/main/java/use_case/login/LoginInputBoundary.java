@@ -9,4 +9,6 @@ public interface LoginInputBoundary {
     void execute(LoginInputData loginInputData);
 
     void switchToRegisterView();
+
+    void switchToForgotPasswordView();
 }

@@ -32,7 +32,7 @@ public class RegisterView extends JPanel implements RegisterViewModelListener {
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 
         this.add(new LabelTextPanel(new JLabel("Email: "), emailField));
-        this.add(new LabelTextPanel(new JLabel("Username "), usernameField));
+        this.add(new LabelTextPanel(new JLabel("Username: "), usernameField));
         this.add(new LabelTextPanel(new JLabel("Password: "), passwordField));
         this.add(new LabelTextPanel(new JLabel("Confirm Password: "), confirmPasswordField));
         this.add(Box.createVerticalStrut(50));

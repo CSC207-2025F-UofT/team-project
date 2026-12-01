@@ -14,7 +14,7 @@ public class LoginView extends JPanel implements LoginViewModelListener {
     private final LoginViewModel loginViewModel;
     private LoginController loginController = null;
 
-    private final JTextField usernameField = new JTextField();
+    private final JTextField usernameOrEmailField = new JTextField();
     private final JPasswordField passwordField = new JPasswordField();
 
     private final JButton loginButton = new JButton("Login");
@@ -32,7 +32,7 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         this.add(title);
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        this.add(new LabelTextPanel(new JLabel("Username: "), this.usernameField));
+        this.add(new LabelTextPanel(new JLabel("Username/Email: "), this.usernameOrEmailField));
         this.add(new LabelTextPanel(new JLabel("Password: "), this.passwordField));
 
         JPanel buttons = new JPanel();
@@ -62,6 +62,14 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         registerButton.addActionListener(e -> {
             loginController.switchToRegisterView();
         });
+
+        loginButton.addActionListener(e -> {
+            loginController.execute(usernameOrEmailField.getText(), passwordField.getPassword());
+        });
+
+        forgotPasswordButton.addActionListener(e -> {
+            loginController.switchToForgotPasswordView();
+        });
     }
 
     public void setLoginController(LoginController loginController) {
@@ -70,7 +78,7 @@ public class LoginView extends JPanel implements LoginViewModelListener {
 
 
     private void clearFields() {
-        this.usernameField.setText("");
+        this.usernameOrEmailField.setText("");
         this.passwordField.setText("");
     }
 

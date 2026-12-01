@@ -1,6 +1,8 @@
 package use_case.register;
 
+import use_case.data_access.UserDataAccessInterface;
 import use_case.password_hasher.PasswordHasher;
+import use_case.userid_hasher.UserIDHasher;
 import use_case.verification.VerificationService;
 
 public class RegisterInteractor implements RegisterInputBoundary{
@@ -9,13 +11,18 @@ public class RegisterInteractor implements RegisterInputBoundary{
     private final VerificationService verificationService;
     private final PendingRegistration pendingRegistration;
     private final PasswordHasher passwordHasher;
+    private final UserIDHasher userIDHasher;
+    private final UserDataAccessInterface userDataAccessObject;
 
     public RegisterInteractor(RegisterOutputBoundary registerPresenter, VerificationService verificationService,
-                              PendingRegistration pendingRegistration, PasswordHasher passwordHasher) {
+                              PendingRegistration pendingRegistration, PasswordHasher passwordHasher,
+                              UserIDHasher userIDHasher, UserDataAccessInterface userDataAccessObject) {
         this.registerPresenter = registerPresenter;
         this.verificationService = verificationService;
         this.pendingRegistration = pendingRegistration;
         this.passwordHasher = passwordHasher;
+        this.userIDHasher = userIDHasher;
+        this.userDataAccessObject = userDataAccessObject;
     }
 
     public void execute(RegisterInputData registerInputData) {
@@ -51,10 +58,13 @@ public class RegisterInteractor implements RegisterInputBoundary{
         }
 
         try {
+            verificationService.generateCode();
             verificationService.sendCode(registerInputData.getEmail());
             String salt = passwordHasher.generateSalt();
             String passwordHash = passwordHasher.hash(registerInputData.getPassword(), salt);
-            pendingRegistration.setData(registerInputData.getEmail(), registerInputData.getUsername(), salt, passwordHash);
+            String userID = userIDHasher.hash(registerInputData.getUsername(), salt);
+            pendingRegistration.setData(registerInputData.getEmail(), registerInputData.getUsername(), salt,
+                    passwordHash, userID);
             registerPresenter.prepareSuccessView();
         }
         catch(IllegalStateException e){
@@ -63,18 +73,17 @@ public class RegisterInteractor implements RegisterInputBoundary{
     }
 
     private boolean userExists(String username){
-        //need to implement with DAO
-        return false;
+        return userDataAccessObject.checkUsernameExist(username);
     }
 
     private boolean emailExists(String email){
-        //need to implement with DAO
-        return false;
+        return userDataAccessObject.checkEmailExist(email);
     }
 
     private boolean passwordValid(String password){
         return password.length() >= 8;
     }
+
     private boolean passwordMatches(String password, String confirmPassword){
         return password.equals(confirmPassword);
     }

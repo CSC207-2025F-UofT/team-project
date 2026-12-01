@@ -1,14 +1,14 @@
 package frameworks_and_drivers;
 import use_case.password_hasher.PasswordHasher;
+import use_case.userid_hasher.UserIDHasher;
 
 import java.security.SecureRandom;
 import java.security.GeneralSecurityException;
-import java.security.MessageDigest;
 import java.util.Base64;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
-public class PBKDF2PasswordHasher implements PasswordHasher {
+public class PBKDF2Hasher implements PasswordHasher, UserIDHasher {
 
     @Override
     public String generateSalt(){
@@ -18,9 +18,9 @@ public class PBKDF2PasswordHasher implements PasswordHasher {
     }
 
     @Override
-    public String hash(String password, String salt) {
+    public String hash(String string, String salt) {
         byte[] saltBytes = Base64.getDecoder().decode(salt);
-        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), saltBytes, 500000, 256);
+        PBEKeySpec spec = new PBEKeySpec(string.toCharArray(), saltBytes, 500000, 256);
 
         try {
             SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
@@ -35,6 +35,7 @@ public class PBKDF2PasswordHasher implements PasswordHasher {
         }
     }
 
+    //PasswordHasher
     @Override
     public boolean verify(String password, String salt, String hash){
         return(hash.equals(hash(password, salt)));

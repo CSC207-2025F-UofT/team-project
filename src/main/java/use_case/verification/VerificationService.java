@@ -7,13 +7,12 @@ public class VerificationService {
     private final EmailSender mailjetEmailSender;
 
     public VerificationService(EmailSender mailjetEmailSender) {
-        this.code = generateCode();
         this.mailjetEmailSender = mailjetEmailSender;
     }
 
-    public String generateCode(){
+    public void generateCode(){
         SecureRandom random = new SecureRandom();
-        return String.valueOf(100000 + random.nextInt(899999));
+        code = String.valueOf(100000 + random.nextInt(899999));
     }
 
     public String getCode(){
@@ -26,9 +25,5 @@ public class VerificationService {
 
     public boolean verifyCode(String code){
         return this.code.equals(code);
-    }
-
-    public void resetCode(){
-        this.code = generateCode();
     }
 }

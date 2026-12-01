@@ -76,13 +76,24 @@ public class ConfirmEmailView extends JPanel implements ConfirmEmailViewModelLis
 
     @Override
     public void stateChanged(){
-        if(!confirmEmailViewModel.getMessage().isBlank()) {
-            JOptionPane.showMessageDialog(this, confirmEmailViewModel.getMessage());
-        }
-        else{
-            JOptionPane.showMessageDialog(this, "Correct Code");
+        ConfirmEmailViewModel.ConfirmEmailViewActions action = confirmEmailViewModel.getAction();
+        confirmEmailViewModel.setAction(ConfirmEmailViewModel.ConfirmEmailViewActions.NONE);
+
+        switch(action){
+            case MESSAGE:
+                JOptionPane.showMessageDialog(this, confirmEmailViewModel.getMessage());
+                break;
+            case CLEAR_FIELDS:
+                clearFields();
+                break;
+            case NONE:
+                break;
         }
     };
+
+    private void clearFields(){
+        codeField.setText("");
+    }
 
     private void initializeListeners(){
         confirmButton.addActionListener(e ->{
