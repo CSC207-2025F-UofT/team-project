@@ -4,8 +4,10 @@ import data_access.FileGeneDataAccessObject;
 import data_access.FileGeneInteractionDataAccessObject;
 import entity.Gene;
 import entity.GeneInteraction;
+import interface_adapter.gene.GeneController;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import view.GeneManagementView;
 
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -13,6 +15,7 @@ import javax.swing.JList;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
@@ -30,7 +33,7 @@ class GeneWorkspaceTest {
         seed(a, "A link");
         seed(b, "B link");
         SwingUtilities.invokeAndWait(() -> {
-            workspace = new GeneWorkspace(root);
+            workspace = new GeneWorkspace(root, user -> id -> false);
             workspace.sessionChanged("A");
             JList<?> oldRows = relationships();
             assertOnlyRow("A link");
@@ -60,6 +63,37 @@ class GeneWorkspaceTest {
             assertOnlyRow("A link");
             assertTrue(status().contains("out of date"), status());
         });
+    }
+
+    @Test
+    void deletionChecksTheCurrentAccountsPaperReferences() throws Exception {
+        Path alice = root.resolve("profiles/41/genes.json");
+        Path bob = root.resolve("profiles/42/genes.json");
+        for (Path path : new Path[]{alice, bob}) {
+            new FileGeneDataAccessObject(path).save(new Gene("g", "Gamma", Set.of()));
+        }
+        SwingUtilities.invokeAndWait(() -> {
+            workspace = new GeneWorkspace(root, user -> id -> user.equals("A") && id.equals("g"));
+            workspace.sessionChanged("A");
+            managementController().deleteGene("g");
+            workspace.sessionChanged("B");
+            managementController().deleteGene("g");
+        });
+        assertTrue(new FileGeneDataAccessObject(alice).existsById("g"));
+        assertFalse(new FileGeneDataAccessObject(bob).existsById("g"));
+    }
+
+    // Exercise the controller installed in the active tab without opening Swing dialogs.
+    private GeneController managementController() {
+        GeneManagementView management = (GeneManagementView) workspace.getComponentAt(0);
+        management.detachListeners();
+        try {
+            Field controller = GeneManagementView.class.getDeclaredField("geneController");
+            controller.setAccessible(true);
+            return (GeneController) controller.get(management);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError(error);
+        }
     }
 
     private void seed(Path profile, String label) {

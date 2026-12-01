@@ -109,7 +109,14 @@ public class GeneInteractor implements GeneInputBoundary {
             return;
         }
 
-        if (paperReferenceDAO.hasAssociatedPapers(id)) {
+        boolean hasPapers;
+        try {
+            hasPapers = paperReferenceDAO.hasAssociatedPapers(id);
+        } catch (IllegalStateException error) {
+            presenter.prepareFailView("Could not check paper references. Please try deleting the gene again later.");
+            return;
+        }
+        if (hasPapers) {
             presenter.prepareFailView(
                     "Cannot delete a gene associated with papers.");
             return;

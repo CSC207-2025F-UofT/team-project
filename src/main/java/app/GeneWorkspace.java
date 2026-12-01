@@ -6,6 +6,7 @@ import data_access.InMemoryGeneGraphCache;
 import data_access.TeamGeneGraphDataAccessObject;
 import interface_adapter.visualize_genes.VisualizeGenesPresenter;
 import org.json.JSONException;
+import use_case.gene.GenePaperReferenceDataAccessInterface;
 import use_case.visualize_genes.GeneGraphStorageException;
 import use_case.visualize_genes.VisualizeGenesInputData;
 import use_case.visualize_genes.VisualizeGenesInteractor;
@@ -16,25 +17,29 @@ import javax.swing.JButton;
 import javax.swing.JTabbedPane;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.Objects;
 import java.util.function.Function;
 
 /** Account login and logout call sessionChanged on the Swing event thread. */
 final class GeneWorkspace extends JTabbedPane {
     private final Function<String, Path> profileDirectory;
+    private final Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount;
     private final InMemoryGeneGraphCache cache = new InMemoryGeneGraphCache();
     private Runnable detach;
 
-    GeneWorkspace(Path dataDirectory) {
-        this(user -> dataDirectory.resolve("profiles").resolve(profileKey(user)));
+    GeneWorkspace(Path dataDirectory, Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount) {
+        this(user -> dataDirectory.resolve("profiles").resolve(profileKey(user)), paperReferencesForAccount);
     }
 
-    private GeneWorkspace(Function<String, Path> profileDirectory) {
+    private GeneWorkspace(Function<String, Path> profileDirectory,
+                          Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount) {
         this.profileDirectory = profileDirectory;
+        this.paperReferencesForAccount = Objects.requireNonNull(paperReferencesForAccount);
         setName("workspace.tabs");
     }
 
     static GeneWorkspace forDemo(Path directory) {
-        GeneWorkspace workspace = new GeneWorkspace(user -> directory);
+        GeneWorkspace workspace = new GeneWorkspace(user -> directory, user -> id -> false);
         workspace.sessionChanged("Demo");
         return workspace;
     }
@@ -60,15 +65,20 @@ final class GeneWorkspace extends JTabbedPane {
         Path directory = profileDirectory.apply(username);
         FileGeneDataAccessObject genes;
         FileGeneInteractionDataAccessObject interactions;
+        GenePaperReferenceDataAccessInterface paperReferences;
         try {
             genes = new FileGeneDataAccessObject(directory.resolve("genes.json"));
             interactions = new FileGeneInteractionDataAccessObject(directory.resolve("interactions.json"), genes);
+            paperReferences = paperReferencesForAccount.apply(username);
+            if (paperReferences == null) {
+                throw new IllegalStateException("Paper references are unavailable for this account.");
+            }
         } catch (IllegalStateException | IllegalArgumentException | JSONException error) {
             showSavedGraph(username, error);
             return;
         }
 
-        GeneManagementBuilder builder = new GeneManagementBuilder(genes, interactions, id -> false);
+        GeneManagementBuilder builder = new GeneManagementBuilder(genes, interactions, paperReferences);
         GeneManagementView management = builder.build();
         TeamGeneGraphDataAccessObject source = new TeamGeneGraphDataAccessObject(
                 user -> genes.getAllGenes(), user -> interactions.getAllInteractions());

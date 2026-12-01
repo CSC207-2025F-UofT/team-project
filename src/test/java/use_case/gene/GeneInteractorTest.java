@@ -133,6 +133,20 @@ class GeneInteractorTest {
     }
 
     @Test
+    void unavailablePaperReferencesPreventDeletion() {
+        Gene gene = new Gene("TP53", null);
+        geneDAO.save(gene);
+        interactor = new GeneInteractor(geneDAO, interactionDAO,
+                id -> { throw new IllegalStateException("Paper library unavailable"); },
+                new GeneFactory(), presenter);
+
+        interactor.deleteGene(new DeleteGeneInputData(gene.getId()));
+
+        assertTrue(geneDAO.existsById(gene.getId()));
+        assertTrue(presenter.errorMessage.contains("Could not check paper references"));
+    }
+
+    @Test
     void testDeleteGeneAssociatedWithInteraction() {
         Gene left = new Gene("MDM2", null);
         Gene right = new Gene("TP53", null);
