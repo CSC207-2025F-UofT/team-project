@@ -6,5 +6,10 @@ import data_visualizer_app.use_case.data_to_visualization.DataToVisualisationDat
 import data_visualizer_app.use_case.data_to_visualization.DataToVisualisationDataInterface;
 import data_visualizer_app.entity.*;
 
-public class DataToVisualisationInteractor {
+public class DataToVisualisationInteractor implements DataToVisualisationInputBoundary{
+
+    public void execute(){
+
+
+    }
 }
