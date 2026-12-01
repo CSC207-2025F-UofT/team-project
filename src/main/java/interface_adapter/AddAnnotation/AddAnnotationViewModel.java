@@ -1,4 +1,4 @@
-package interface_adapter.Annotation;
+package interface_adapter.AddAnnotation;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
@@ -6,7 +6,7 @@ import java.beans.PropertyChangeSupport;
 /**
  * Stores and publishes the current annotation operation state.
  */
-public final class AnnotationViewModel {
+public final class AddAnnotationViewModel {
   /** Property name published when the annotation state changes. */
   public static final String STATE_PROPERTY = "annotationState";
 
@@ -29,8 +29,8 @@ public final class AnnotationViewModel {
   }
 
   /** @return an immutable snapshot of the current state */
-  public AnnotationState getState() {
-    return new AnnotationState(message, success);
+  public AddAnnotationState getState() {
+    return new AddAnnotationState(message, success);
   }
 
   /**
@@ -70,7 +70,7 @@ public final class AnnotationViewModel {
 
   private void updateState(
       final String statusMessage, final boolean operationSucceeded) {
-    AnnotationState previousState = getState();
+    AddAnnotationState previousState = getState();
     message = statusMessage;
     success = operationSucceeded;
     propertyChangeSupport.firePropertyChange(

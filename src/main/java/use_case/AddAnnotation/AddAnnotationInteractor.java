@@ -1,4 +1,4 @@
-package use_case.add_annotation;
+package use_case.AddAnnotation;
 
 import entity.Annotation;
 import entity.AnnotationPosition;

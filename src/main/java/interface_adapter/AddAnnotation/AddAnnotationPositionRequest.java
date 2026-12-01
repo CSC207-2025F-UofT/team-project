@@ -1,10 +1,10 @@
-package interface_adapter.Annotation;
+package interface_adapter.AddAnnotation;
 
 /**
  * The purpose of this class is to act as a container to bring AnnotationPosition
  * data from the view layer to the controller layer without breaking DIP.
  */
-public final class AnnotationPositionRequest {
+public final class AddAnnotationPositionRequest {
     // These values are null when unset.
     private final Double x;
     private final Double y;
@@ -21,7 +21,7 @@ public final class AnnotationPositionRequest {
      * @param inputWidth the width, or null if unset
      * @param inputHeight the height, or null if unset
      */
-    public AnnotationPositionRequest(
+    public AddAnnotationPositionRequest(
         final Double inputX, 
         final Double inputY, 
         final Double inputWidth, 

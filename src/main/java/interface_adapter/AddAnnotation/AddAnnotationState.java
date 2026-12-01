@@ -1,11 +1,11 @@
-package interface_adapter.Annotation;
+package interface_adapter.AddAnnotation;
 
 import java.util.Objects;
 
 /**
  * State representing the result of an annotation operation.
  */
-public final class AnnotationState {
+public final class AddAnnotationState {
   /** Status message presented to the user. */
   private final String message;
   /** Whether the annotation operation succeeded. */
@@ -17,7 +17,7 @@ public final class AnnotationState {
   * @param statusMessage the result message
   * @param operationSucceeded whether the operation succeeded
    */
-  public AnnotationState(
+  public AddAnnotationState(
       final String statusMessage, final boolean operationSucceeded) {
     this.message = statusMessage;
     this.success = operationSucceeded;
@@ -35,10 +35,10 @@ public final class AnnotationState {
 
   @Override
   public boolean equals(final Object other) {
-    if (!(other instanceof AnnotationState)) {
+    if (!(other instanceof AddAnnotationState)) {
       return false;
     }
-    AnnotationState that = (AnnotationState) other;
+    AddAnnotationState that = (AddAnnotationState) other;
     return success == that.success && Objects.equals(message, that.message);
   }
 

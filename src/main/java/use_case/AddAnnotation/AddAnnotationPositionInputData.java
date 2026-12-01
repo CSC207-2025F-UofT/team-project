@@ -1,7 +1,7 @@
-package use_case.add_annotation;
+package use_case.AddAnnotation;
 
 /** Geometry values accepted by the add-annotation use case. */
-public final class AnnotationPositionInputData {
+public final class AddAnnotationPositionInputData {
   /** Horizontal coordinate, if supplied. */
   private final Double x;
   /** Vertical coordinate, if supplied. */
@@ -19,7 +19,7 @@ public final class AnnotationPositionInputData {
    * @param inputWidth annotation width, if supplied
    * @param inputHeight annotation height, if supplied
    */
-  public AnnotationPositionInputData(
+  public AddAnnotationPositionInputData(
       final Double inputX,
       final Double inputY,
       final Double inputWidth,

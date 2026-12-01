@@ -2,9 +2,11 @@ package app;
 
 import data_access.SqliteAnnotationDAO;
 import database.DatabaseManager;
-import interface_adapter.Annotation.AnnotationController;
-import interface_adapter.Annotation.AnnotationPresenter;
-import interface_adapter.Annotation.AnnotationViewModel;
+import interface_adapter.AddAnnotation.AddAnnotationController;
+import interface_adapter.AddAnnotation.AddAnnotationPresenter;
+import interface_adapter.AddAnnotation.AddAnnotationViewModel;
+import use_case.AddAnnotation.AddAnnotationInteractor;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -12,7 +14,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
-import use_case.add_annotation.AddAnnotationInteractor;
+
 import view.SwingView;
 
 /** Composition root: all concrete dependencies are wired here. */
@@ -43,10 +45,10 @@ public final class Main {
             ensureDefaultDocument(database);
             SqliteAnnotationDAO dataAccess =
               new SqliteAnnotationDAO(database);
-            AnnotationViewModel viewModel = new AnnotationViewModel();
-            AnnotationPresenter presenter = new AnnotationPresenter(viewModel);
-            AnnotationController controller =
-              new AnnotationController(
+            AddAnnotationViewModel viewModel = new AddAnnotationViewModel();
+            AddAnnotationPresenter presenter = new AddAnnotationPresenter(viewModel);
+            AddAnnotationController controller =
+              new AddAnnotationController(
                 new AddAnnotationInteractor(dataAccess, presenter));
             new SwingView(controller, viewModel).setVisible(true);
           } catch (Exception exception) {

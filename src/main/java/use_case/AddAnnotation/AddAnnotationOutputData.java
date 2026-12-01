@@ -1,4 +1,4 @@
-package use_case.add_annotation;
+package use_case.AddAnnotation;
 
 /**
  * Output data for a successfully added annotation.

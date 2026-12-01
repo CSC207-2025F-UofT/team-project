@@ -1,2 +1,2 @@
 /** Use case for adding annotations to PDF documents. */
-package use_case.add_annotation;
+package use_case.AddAnnotation;

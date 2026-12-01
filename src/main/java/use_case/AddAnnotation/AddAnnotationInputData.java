@@ -1,4 +1,4 @@
-package use_case.add_annotation;
+package use_case.AddAnnotation;
 
 /**
  * Input data for the add annotation use case.
@@ -9,7 +9,7 @@ public final class AddAnnotationInputData {
   /** One-based page number. */
   private final int pageNumber;
   /** Annotation geometry. */
-  private final AnnotationPositionInputData position;
+  private final AddAnnotationPositionInputData position;
   /** LaTeX content. */
   private final String latexContent;
   /** Annotation kind. */
@@ -30,7 +30,7 @@ public final class AddAnnotationInputData {
   public AddAnnotationInputData(
       final String inputDocumentId,
       final int inputPage,
-      final AnnotationPositionInputData inputPosition,
+      final AddAnnotationPositionInputData inputPosition,
       final String inputLatex,
       final String inputKind,
       final String inputRefersTo) {

@@ -1,21 +1,21 @@
-package interface_adapter.Annotation;
+package interface_adapter.AddAnnotation;
 
-import use_case.add_annotation.AddAnnotationOutputBoundary;
-import use_case.add_annotation.AddAnnotationOutputData;
+import use_case.AddAnnotation.AddAnnotationOutputBoundary;
+import use_case.AddAnnotation.AddAnnotationOutputData;
 
 /**
  * Presenter for the annotation use case.
  */
-public final class AnnotationPresenter implements AddAnnotationOutputBoundary {
+public final class AddAnnotationPresenter implements AddAnnotationOutputBoundary {
   /** View model updated by this presenter. */
-  private final AnnotationViewModel viewModel;
+  private final AddAnnotationViewModel viewModel;
 
   /**
    * Constructs an annotation presenter.
    *
   * @param annotationViewModel the view model to update
    */
-  public AnnotationPresenter(final AnnotationViewModel annotationViewModel) {
+  public AddAnnotationPresenter(final AddAnnotationViewModel annotationViewModel) {
     this.viewModel = annotationViewModel;
   }
 

@@ -1,11 +1,11 @@
-package interface_adapter.Annotation;
+package interface_adapter.AddAnnotation;
 
-import use_case.add_annotation.AddAnnotationInputBoundary;
-import use_case.add_annotation.AddAnnotationInputData;
-import use_case.add_annotation.AnnotationPositionInputData;
+import use_case.AddAnnotation.AddAnnotationInputBoundary;
+import use_case.AddAnnotation.AddAnnotationInputData;
+import use_case.AddAnnotation.AddAnnotationPositionInputData;
 
 /** Controller for adding annotations to documents. */
-public final class AnnotationController {
+public final class AddAnnotationController {
   /** Boundary that receives annotation requests. */
   private final AddAnnotationInputBoundary inputBoundary;
 
@@ -14,7 +14,7 @@ public final class AnnotationController {
    *
    * @param boundary the boundary that handles annotation requests
    */
-  public AnnotationController(final AddAnnotationInputBoundary boundary) {
+  public AddAnnotationController(final AddAnnotationInputBoundary boundary) {
     this.inputBoundary = boundary;
   }
 
@@ -31,7 +31,7 @@ public final class AnnotationController {
   public void addAnnotation(
       final String documentId,
       final int page,
-      final AnnotationPositionRequest position,
+      final AddAnnotationPositionRequest position,
       final String latex,
       final String kind,
       final String refersTo) {
@@ -39,7 +39,7 @@ public final class AnnotationController {
       new AddAnnotationInputData(
         documentId,
         page,
-        new AnnotationPositionInputData(
+        new AddAnnotationPositionInputData(
             position.getX(),
             position.getY(),
             position.getWidth(),

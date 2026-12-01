@@ -4,9 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-import entity.Annotation;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+
+import entity.Annotation;
+import use_case.AddAnnotation.AddAnnotationDataAccessInterface;
+import use_case.AddAnnotation.AddAnnotationInputData;
+import use_case.AddAnnotation.AddAnnotationInteractor;
+import use_case.AddAnnotation.AddAnnotationOutputBoundary;
+import use_case.AddAnnotation.AddAnnotationOutputData;
+import use_case.AddAnnotation.AddAnnotationPositionInputData;
 
 class AddAnnotationInteractorTest {
   @Test
@@ -19,7 +26,7 @@ class AddAnnotationInteractorTest {
         new AddAnnotationInputData(
           "document-1",
           2,
-          new AnnotationPositionInputData(1.0, 2.0, 3.0, 4.0),
+          new AddAnnotationPositionInputData(1.0, 2.0, 3.0, 4.0),
           "x^2",
           "manual",
           null));
@@ -43,7 +50,7 @@ class AddAnnotationInteractorTest {
         new AddAnnotationInputData(
           "document-1",
           0,
-          new AnnotationPositionInputData(1.0, 2.0, 3.0, 4.0),
+          new AddAnnotationPositionInputData(1.0, 2.0, 3.0, 4.0),
           "x^2",
           "manual",
           null));
@@ -66,7 +73,7 @@ class AddAnnotationInteractorTest {
         new AddAnnotationInputData(
           "document-1",
           1,
-          new AnnotationPositionInputData(1.0, 2.0, 3.0, 4.0),
+          new AddAnnotationPositionInputData(1.0, 2.0, 3.0, 4.0),
           "x^2",
           "manual",
           null));

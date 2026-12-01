@@ -1,5 +1,5 @@
 /* CHECKSTYLE.OFF: PackageName */
-package use_case.add_annotation;
+package use_case.AddAnnotation;
 /* CHECKSTYLE.ON: PackageName */
 
 /**
