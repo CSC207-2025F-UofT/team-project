@@ -3,6 +3,7 @@ package data_access;
 import entity.MealPlan;
 import entity.MealPlanEntry;
 import use_case.add_meal_to_plan.AddMealToPlanDataAccessInterface;
+import use_case.view_meal_plan.ViewMealPlanDataAccessInterface;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -11,7 +12,8 @@ import java.time.LocalDate;
  * Keeps the weekly plan in memory. Used for tests and until the SQLite version
  * exists. Nothing is kept after the app closes.
  */
-public class InMemoryMealPlanDataAccessObject implements AddMealToPlanDataAccessInterface {
+public class InMemoryMealPlanDataAccessObject
+        implements AddMealToPlanDataAccessInterface, ViewMealPlanDataAccessInterface {
     private final MealPlan plan;
 
     /**

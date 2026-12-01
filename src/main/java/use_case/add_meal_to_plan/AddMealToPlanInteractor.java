@@ -4,8 +4,7 @@ import entity.MealPlan;
 import entity.MealPlanEntry;
 import entity.Recipe;
 
-import java.util.ArrayList;
-import java.util.List;
+import use_case.common.PlannedMeal;
 
 /**
  * Puts a saved recipe in a day and meal slot of the weekly plan.
@@ -56,15 +55,6 @@ public class AddMealToPlanInteractor implements AddMealToPlanInputBoundary {
 
         MealPlan updatedPlan = planDataAccess.getMealPlan();
         presenter.prepareSuccessView(
-                new AddMealToPlanOutputData(recipe.getName(), toPlannedMeals(updatedPlan)));
-    }
-
-    private static List<PlannedMeal> toPlannedMeals(MealPlan plan) {
-        List<PlannedMeal> plannedMeals = new ArrayList<>();
-        for (MealPlanEntry entry : plan.getEntries()) {
-            plannedMeals.add(new PlannedMeal(entry.getDay(), entry.getMealType(),
-                    entry.getRecipe().getName()));
+                new AddMealToPlanOutputData(recipe.getName(), PlannedMeal.listFrom(updatedPlan)));
         }
-        return plannedMeals;
     }
-}

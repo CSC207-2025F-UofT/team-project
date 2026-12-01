@@ -5,6 +5,11 @@ import entity.Recipe;
 import interface_adapter.meal_plan.MealPlanViewModel;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesController;
 import org.junit.jupiter.api.Test;
+import data_access.InMemoryMealPlanDataAccessObject;
+import entity.MealPlanEntry;
+import entity.MealType;
+import interface_adapter.meal_plan.ViewMealPlanController;
+import java.time.DayOfWeek;
 
 import java.util.List;
 import java.util.Map;
@@ -28,6 +33,18 @@ class MealPlanUseCaseFactoryTest {
         loader.execute();
         assertEquals(List.of("52854", "52772"),
                 List.copyOf(viewModel.getState().getRecipeOptions().keySet()));
+    }
+    @Test
+    void planLoaderShowsTheStoredPlan() {
+        InMemoryMealPlanDataAccessObject plans = new InMemoryMealPlanDataAccessObject();
+        plans.saveEntry(new MealPlanEntry(DayOfWeek.TUESDAY, MealType.LUNCH,
+                new Recipe("52854", "Pancakes", "", List.of(), "", "")));
+        MealPlanViewModel viewModel = new MealPlanViewModel();
+        ViewMealPlanController loader = MealPlanUseCaseFactory.createPlanLoader(viewModel, plans);
+
+        loader.execute();
+
+        assertEquals("Pancakes", viewModel.getState().getRecipeName("TUESDAY", "LUNCH"));
     }
 }
 

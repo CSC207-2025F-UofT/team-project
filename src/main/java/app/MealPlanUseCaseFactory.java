@@ -5,6 +5,10 @@ import interface_adapter.meal_plan.AddMealToPlanPresenter;
 import interface_adapter.meal_plan.MealPlanRecipeOptionsPresenter;
 import interface_adapter.meal_plan.MealPlanViewModel;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesController;
+import interface_adapter.meal_plan.ViewMealPlanController;
+import interface_adapter.meal_plan.ViewMealPlanPresenter;
+import use_case.view_meal_plan.ViewMealPlanDataAccessInterface;
+import use_case.view_meal_plan.ViewMealPlanInteractor;
 import use_case.add_meal_to_plan.AddMealToPlanDataAccessInterface;
 import use_case.add_meal_to_plan.AddMealToPlanInteractor;
 import use_case.add_meal_to_plan.SavedRecipeLookup;
@@ -55,6 +59,19 @@ public final class MealPlanUseCaseFactory {
         ViewSavedRecipesInteractor interactor =
                 new ViewSavedRecipesInteractor(recipeList, presenter);
         return new ViewSavedRecipesController(interactor);
+    }
+    /**
+     * Creates the controller that shows the stored plan on the meal plan screen,
+     * for example when the screen opens after the app restarts.
+     *
+     * @param viewModel      the meal plan view model to update
+     * @param planDataAccess where the weekly plan is read from
+     * @return a controller; call {@code execute()} to show the stored plan
+     */
+    public static ViewMealPlanController createPlanLoader(
+            MealPlanViewModel viewModel, ViewMealPlanDataAccessInterface planDataAccess) {
+        ViewMealPlanPresenter presenter = new ViewMealPlanPresenter(viewModel);
+        return new ViewMealPlanController(new ViewMealPlanInteractor(planDataAccess, presenter));
     }
 }
 
