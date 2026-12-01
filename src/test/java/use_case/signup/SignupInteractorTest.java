@@ -105,4 +105,48 @@ class SignupInteractorTest {
         new SignupInteractor(userRepository, failurePresenter, new UserFactory());
     interactor.execute(inputData);
   }
+
+  @Test
+  void failureEmptyPasswordTest() {
+    SignupInputData inputData = new SignupInputData("Paul", "", "");
+    assertFailsWith(inputData, "New password cannot be empty");
+  }
+
+  @Test
+  void failureEmptyUsernameTest() {
+    SignupInputData inputData = new SignupInputData("", "password", "password");
+    assertFailsWith(inputData, "Username cannot be empty");
+  }
+
+  /**
+   * Runs signup with the given input and checks that it fails with the expected message and saves
+   * no user.
+   */
+  private static void assertFailsWith(SignupInputData inputData, String expectedError) {
+    SignupUserDataAccessInterface userRepository = new InMemoryUserDataAccessObject();
+    String[] error = new String[1];
+
+    SignupOutputBoundary failurePresenter =
+        new SignupOutputBoundary() {
+          @Override
+          public void prepareSuccessView(SignupOutputData user) {
+            fail("Use case success is unexpected.");
+          }
+
+          @Override
+          public void prepareFailView(String message) {
+            error[0] = message;
+          }
+
+          @Override
+          public void switchToLoginView() {
+            fail("Switching views is unexpected.");
+          }
+        };
+
+    new SignupInteractor(userRepository, failurePresenter, new UserFactory()).execute(inputData);
+
+    assertEquals(expectedError, error[0]);
+    assertFalse(userRepository.existsByName(inputData.getUsername()));
+  }
 }
