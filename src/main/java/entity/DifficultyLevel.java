@@ -2,9 +2,9 @@ package entity;
 
 public enum DifficultyLevel {
 
-  EASY("Easy"),
+  DIFFICULT("Difficult"),
   AVERAGE("Average"),
-  DIFFICULT("Difficult");
+  EASY("Easy");
 
   private final String displayName;
 

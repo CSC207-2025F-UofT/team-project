@@ -14,9 +14,9 @@ hide empty members
 
 ' The enumeration here must be properly ordered
 enum DifficultyLevel {
-  EASY
-  AVERAGE
   DIFFICULT
+  AVERAGE
+  EASY
   --
   -displayName: String
   --
@@ -27,10 +27,13 @@ enum DifficultyLevel {
 enum SortingStrategy {
   BY_DUE_DATE
   BY_SUGGESTED_HOURS_TO_WORK_PER_DAY
+  BY_DIFFICULTY_LEVEL
   --
   -displayName: String
+  -context: String
   --
   +getDisplayName(): String
+  +getContext(): String
   +toString(): String
 }
 
@@ -48,6 +51,16 @@ enum Country {
   --
   +getDisplayName(): String
   +toString(): String
+}
+
+enum TaskDue {
+  OVERDUE
+  INCOMING
+}
+
+enum TaskCompletion {
+  INCOMPLETE
+  COMPLETED
 }
 
 ' The `uniqueTaskId` is only unique per user
@@ -108,19 +121,38 @@ class StudentTaskUser {
   + {final} studentTaskFactory : StudentTaskFactory
 }
 
-class SortingByDueDateStrategy {
-}
-
-class SortingBySuggestedHoursToWorkPerDayStrategy {
-  - today : LocalDate
-}
-
 ' Country code is in ISO 3166-1 alpha-2 code
 class Holidays {
   - countryCodeToHolidays: Map<Country, Set<LocalDate>>
 }
 
+class SuggestedHoursToWorkPerDay {
+  + {static} getSuggestedHoursToWorkPerDay(task : StudentTask, today : LocalDate) : double
+}
+
+class SortingByDueDateStrategy {
+}
+
+class SortingByDifficultyLevel {
+}
+
+class SortingBySuggestedHoursToWorkPerDayStrategy {
+  - {final} today : LocalDate
+}
+
 interface Comparator<StudentTask>
+
+abstract class Classification<T extends Task, S extends ENUM<S>> {
+  - groupedTasks : Map<S, List<T>>
+}
+
+class StudentTaskCompletionClassification {
+  + StudentTaskCompletionClassification(tasks : List<StudentTask>)
+}
+
+class StudentTaskOverdueClassification {
+  + StudentTaskOverdueClassification(tasks : List<StudentTask>, today : LocalDate)
+}
 
 Task <|-- StudentTask
 
@@ -131,8 +163,18 @@ Task <--o TaskUser
 
 DifficultyLevel <--o StudentTask
 
+Country <--o Holidays
+Country <--o StudentTaskUser
+
 Comparator <|.. SortingByDueDateStrategy
 Comparator <|.. SortingBySuggestedHoursToWorkPerDayStrategy
+Comparator <|.. SortingByDifficultyLevel
+
+Classification <|-- StudentTaskOverdueClassification
+Classification <|-- StudentTaskCompletionClassification
+
+TaskDue <--o StudentTaskOverdueClassification
+TaskCompletion <--o StudentTaskCompletionClassification
 
 @enduml
 

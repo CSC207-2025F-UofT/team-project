@@ -1,6 +1,6 @@
 package use_case.monitoring;
 
-import entity.StudentTask;
+import entity.*;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -49,39 +49,16 @@ public class MonitoringInteractor implements MonitoringInputBoundary {
         LocalDate today = LocalDate.now();
 
         Comparator<StudentTask> sortByDeadlineThenTitle =
-                new Comparator<StudentTask>() {
-                    @Override
-                    public int compare(StudentTask first, StudentTask second) {
-                        int deadlineComparison = first.getDeadline().compareTo(second.getDeadline());
+            (new StudentTaskSortingStrategyFactory()).createStrategy(SortingStrategy.BY_DUE_DATE);
 
-                        if (deadlineComparison != 0) {
-                            return deadlineComparison;
-                        }
+        StudentTaskCompletionClassification studentTaskCompletionClassification =
+            new StudentTaskCompletionClassification(tasks);
+        List<StudentTask> incompleteTasks = studentTaskCompletionClassification.getTasks(TaskCompletion.INCOMPLETE);
 
-                        return first.getTitle().compareToIgnoreCase(second.getTitle());
-                    }
-                };
-
-        List<StudentTask> incompleteTasks = new ArrayList<>();
-
-        for (StudentTask task : tasks) {
-            if (task.getCompletionProgress() < 100) {
-                incompleteTasks.add(task);
-            }
-        }
-
-        List<StudentTask> overdueTasks = new ArrayList<>();
-        List<StudentTask> upcomingTasks = new ArrayList<>();
-
-        for (StudentTask task : incompleteTasks) {
-            boolean overdue = !task.getDeadline().isAfter(today);
-
-            if (overdue) {
-                overdueTasks.add(task);
-            } else {
-                upcomingTasks.add(task);
-            }
-        }
+        StudentTaskOverdueClassification studentTaskOverdueClassification =
+            new StudentTaskOverdueClassification(incompleteTasks, today);
+        List<StudentTask> overdueTasks = studentTaskOverdueClassification.getTasks(TaskDue.OVERDUE);
+        List<StudentTask> upcomingTasks = studentTaskOverdueClassification.getTasks(TaskDue.INCOMING);
 
         overdueTasks.sort(sortByDeadlineThenTitle);
         upcomingTasks.sort(sortByDeadlineThenTitle);
