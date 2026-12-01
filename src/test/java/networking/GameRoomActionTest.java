@@ -2,6 +2,12 @@ package networking;
 
 import adapters.data.MatchSnapshot;
 import app.demo.CastDemoGame;
+import app.ServerAppBuilder;
+import entity.board.Direction;
+import usecase.castresponse.CastResponseInput;
+import usecase.castspell.CastInputData;
+import usecase.resolvecast.ResolveCastInput;
+import usecase.resolvecast.ResolveCastResult;
 import entity.Game;
 import entity.Player;
 import frameworks.GameSnapshotReader;
@@ -65,16 +71,57 @@ class GameRoomActionTest {
         assertTrue(second.messages.isEmpty());
     }
 
+    @Test void castMirrorAndPassPublishToBothConnectionsInOrder() {
+        var responseGame = CastDemoGame.createResponseDemo();
+        var builder = new ServerAppBuilder();
+        builder.addMatch("MAIN", responseGame);
+        var server = builder.build(0);
+        var first = new SocketProbe();
+        var second = new SocketProbe();
+        server.onMessage(first.socket, codec.encode(MessageType.JOIN_ROOM, "MAIN"));
+        server.onMessage(second.socket, codec.encode(MessageType.JOIN_ROOM, "MAIN"));
+        server.onMessage(first.socket, codec.encode(MessageType.CAST_SPELL,
+                new CastInputData("Player 1", 2, 3, 1, Direction.UP, revision(first))));
+        var before = snapshot(second);
+        assertEquals("Player 2", before.castResponder());
+        var hand = before.hand();
+        int mirror = java.util.stream.IntStream.range(0, hand.size())
+                .filter(index -> hand.get(index).name().equals("Mirror")).findFirst().orElseThrow();
+
+        server.onMessage(second.socket, codec.encode(MessageType.RESPOND_TO_SPELL,
+                new CastResponseInput(mirror, 2, 2, Direction.RIGHT, before.revision())));
+        for (var probe : List.of(first, second)) {
+            var updated = snapshot(probe);
+            assertEquals("Player 1", updated.castResponder());
+            assertEquals(Direction.RIGHT, updated.board().get(2 * 6 + 2).facing());
+        }
+        assertEquals(hand.size() - 1, snapshot(second).hand().size());
+
+        server.onMessage(first.socket, codec.encode(MessageType.RESOLVE_CAST,
+                new ResolveCastInput(revision(first))));
+        for (var probe : List.of(first, second)) {
+            var resolution = codec.decode(probe.messages.get(probe.messages.size() - 2));
+            assertEquals(MessageType.RESOLVE_CAST, resolution.type());
+            assertFalse(codec.decodePayload(resolution, ResolveCastResult.class).steps().isEmpty());
+            assertNull(snapshot(probe).pendingCast());
+            assertNull(snapshot(probe).castResponder());
+        }
+    }
+
     private void dispatch(SocketProbe connection, long version) {
         room.getRouter().dispatch(connection.socket,
                 codec.decode(codec.encode(MessageType.MOVE, new Request(version))));
     }
 
     private long revision(SocketProbe connection) {
+        return snapshot(connection).revision();
+    }
+
+    private MatchSnapshot snapshot(SocketProbe connection) {
         return connection.messages.stream().map(codec::decode)
                 .filter(message -> message.type() == MessageType.MATCH_STATE)
                 .map(message -> codec.decodePayload(message, MatchSnapshot.class))
-                .reduce((previous, current) -> current).orElseThrow().revision();
+                .reduce((previous, current) -> current).orElseThrow();
     }
 
     private static final class SocketProbe {

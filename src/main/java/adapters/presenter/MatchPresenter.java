@@ -1,7 +1,12 @@
 package adapters.presenter;
 
 import adapters.data.MatchSnapshot;
+import adapters.viewmodel.CastReactionViewModel;
+import adapters.viewmodel.CastReactionViewModel.Arrow;
 import adapters.viewmodel.GameViewModel;
+import entity.board.BoardPosition;
+import java.util.ArrayList;
+import java.util.HashSet;
 import adapters.viewmodel.GameViewModel.CardType;
 import adapters.viewmodel.GameViewModel.CardViewData;
 import adapters.viewmodel.GameViewModel.TileViewData;
@@ -26,6 +31,36 @@ public final class MatchPresenter {
                 0, board, snapshot.hand().stream().map(this::card).toList(),
                 snapshot.drawCount(), discard.size(),
                 discard.isEmpty() ? null : card(discard.getLast())));
+    }
+
+    public CastReactionViewModel castReaction(MatchSnapshot snapshot) {
+        var arrows = new ArrayList<Arrow>();
+        var destinations = new HashSet<BoardPosition>();
+        var mirrors = new HashSet<Integer>();
+        var pending = snapshot.pendingCast();
+        boolean canRespond = pending != null && snapshot.ready()
+                && snapshot.localPlayer().equals(snapshot.castResponder());
+        String status = "";
+        for (var tile : snapshot.board()) {
+            if (tile.facing() != null) arrows.add(new Arrow(tile.x(), tile.y(), tile.facing()));
+            if (canRespond && tile.occupant() == null && tile.spells().isEmpty()) {
+                destinations.add(new BoardPosition(tile.x(), tile.y()));
+            }
+        }
+        if (pending != null) {
+            arrows.add(new Arrow(pending.getX(), pending.getY(), pending.getDirection()));
+            status = pending.getPlayerName() + " · " + pending.getSpellName() + " · "
+                    + pending.getDirection() + " · " + (canRespond ? "Play Mirror or Pass"
+                    : "Waiting for " + snapshot.castResponder());
+        }
+        if (canRespond) {
+            for (int index = 0; index < snapshot.hand().size(); index++) {
+                var card = snapshot.hand().get(index);
+                if (card.kind() == MatchSnapshot.Kind.SORCERY && card.name().equals("Mirror")) mirrors.add(index);
+            }
+        }
+        return new CastReactionViewModel(snapshot.revision(), canRespond, status,
+                java.util.List.copyOf(arrows), java.util.Set.copyOf(mirrors), java.util.Set.copyOf(destinations));
     }
 
     private CardViewData card(MatchSnapshot.CardData card) {

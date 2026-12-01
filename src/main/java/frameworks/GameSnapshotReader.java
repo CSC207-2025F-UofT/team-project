@@ -30,7 +30,9 @@ public final class GameSnapshotReader {
                             ? tile.getCharacterCard() : tile.getSorceryCard();
                     var spells = tile.getSpells() == null ? List.<CardData>of()
                             : tile.getSpells().stream().map(this::card).toList();
-                    board.add(new TileData(x, y, card(occupant), spells));
+                    var sorcery = tile.getSorceryCard();
+                    board.add(new TileData(x, y, card(occupant), spells,
+                            sorcery == null ? null : sorcery.getFacing()));
                 }
             }
             CastOutputData pendingData = null;
@@ -44,7 +46,7 @@ public final class GameSnapshotReader {
             return new MatchSnapshot(revision, viewer.getName(), game.getCurrentPlayer().getName(),
                     ready, board, game.getHandCards(viewer).stream().map(this::card).toList(),
                     game.getDrawCount(viewer), game.getDiscard(viewer).stream().map(this::card).toList(),
-                    pendingData);
+                    pendingData, pending == null ? null : game.getCastResponder().getName());
         }
     }
 

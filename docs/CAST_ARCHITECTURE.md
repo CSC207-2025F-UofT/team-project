@@ -17,13 +17,14 @@ Use JDK 21 or newer and reload the Maven project if IntelliJ requests it.
    You can also click C4 on the board to select Aki.
 5. Click **Cast spell**. The caster sees a waiting message; the other window shows
    the spell and direction and indicates that a response is required.
-6. Close both windows to stop the demo server. Run again for a fresh scenario.
+6. To try a reflection, cast **UP** and have **Player 2** select **Mirror** from
+   their hand, click **C3**, select a facing, and click **Place Mirror**. **Player 1**
+   can place another Mirror or click **Pass** to play the flight animation.
+7. Close both windows to stop the demo server. Run again for a fresh scenario.
 
 The prepared board belongs to `CastDemoGame`; it is not the normal game's initial
-board. It makes Cast testable while the team's Play Card flow is being integrated.
-The demo intentionally remains at the pending-cast stage until Cast Response and
-Resolve Cast are connected. The Pass button is disabled because those actions
-are separate teammates' use cases.
+board. The demo deals the full deck to each player so both have Mirrors.
+Pass is enabled for the player who has the current response window.
 
 ### Two devices
 
@@ -180,14 +181,12 @@ synchronized (existingGame) {
 }
 ```
 
-Resolve Cast clears `existingGame.clearPendingCast()` after completing its own
-response/effect rules. End Turn calls `existingGame.beginNextTurn()` at the proper
-turn transition. Neither happens automatically in the Cast use case.
-
-Publishing a snapshot with no pending cast clears the cast notification and
-re-enables controls if the current player can act. Publishing a turn change
-updates which client may select Cast. The integration tests simulate these two
-teammate hooks; they do not implement the missing rules.
+Cast Response and Resolve Cast are registered by `ServerAppBuilder.addMatch()`.
+The response handler places the exact selected Mirror, changes the responder,
+and publishes `MATCH_STATE` to both clients. Resolve Cast clears the pending
+intent after flight-path damage and broadcasts the ordered flight before the
+final snapshot. Swing applies that snapshot after playback. End Turn remains
+responsible for calling `existingGame.beginNextTurn()` at its turn transition.
 
 ## Verification
 

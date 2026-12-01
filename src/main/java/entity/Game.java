@@ -2,10 +2,12 @@ package entity;
 
 import entity.board.Board;
 import entity.board.BoardPosition;
+import entity.board.Direction;
 import entity.board.IllegalMoveException;
 import entity.card.Card;
 import entity.card.CharacterCard;
 import entity.card.SpellCard;
+import entity.card.SorceryCard;
 import entity.deck.Deck;
 import entity.deck.DeckFactory;
 
@@ -26,6 +28,7 @@ public class Game {
     private int turn;
     private int maxTurn;
     private PendingCast pendingCast;
+    private Player castResponder;
     private boolean ordinaryCardPlayAllowed = true;
     private boolean ordinaryCardPlayAllowedByPhase = true;
 
@@ -394,7 +397,42 @@ public class Game {
 
     public synchronized void setPendingCast(PendingCast pendingCast) {
         this.pendingCast = pendingCast;
+        castResponder = pendingCast == null ? null : otherPlayer(pendingCast.getPlayer());
         ordinaryCardPlayAllowed = pendingCast == null && ordinaryCardPlayAllowedByPhase;
+    }
+
+    public synchronized Player getCastResponder() {
+        return castResponder;
+    }
+
+    public synchronized void playMirrorResponse(int handIndex, int x, int y, Direction facing) {
+        Deck hand = handFor(castResponder);
+        SorceryCard mirror = (SorceryCard) hand.getCards().get(handIndex);
+        // Place before removing from hand so a failed board placement leaves the hand intact.
+        board.playCard(x, y, mirror);
+        mirror.face(facing);
+        hand.removeCard(mirror);
+        castResponder = otherPlayer(castResponder);
+    }
+
+    private Player otherPlayer(Player player) {
+        return players.getFirst() == player ? players.getLast() : players.getFirst();
+    }
+
+    /** Returns whether a character was present and took damage. */
+    public synchronized boolean damageCharacterAt(BoardPosition position, int damage) {
+        var tile = board.getTile(position.x(), position.y());
+        var character = tile.getCharacterCard();
+        if (character == null) return false;
+        character.takeDamage(damage);
+        if (character.getHP() == 0) {
+            discardPiles.get(character.getOwner()).addCard(character);
+            if (tile.getSpells() != null) {
+                for (SpellCard spell : tile.getSpells()) discardPiles.get(spell.getOwner()).addCard(spell);
+            }
+            tile.clearTile();
+        }
+        return true;
     }
 
     public synchronized void clearPendingCast() {

@@ -13,7 +13,8 @@
   intent to the opponent through the server and record the cast on the shared game.
 - Run `app.demo.CastDemoMain` for a prepared two-client Cast scenario.
   See [Cast setup, architecture, and integration](docs/CAST_ARCHITECTURE.md).
-  Cast Response, Resolve Cast, and the other gameplay flows require separate integration.
+  The responder can place a Mirror or pass. Passing resolves the spell on the server
+  and both clients animate the flight before restoring Cast controls.
 
 ### Features // WIP
 - A 6x6 board where your characters can move around and sling spells

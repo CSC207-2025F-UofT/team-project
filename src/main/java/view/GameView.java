@@ -1,6 +1,10 @@
 package view;
 
 import adapters.controller.CastController;
+import adapters.controller.CastDeliveryException;
+import adapters.controller.CastResponseController;
+import adapters.controller.ResolveCastController;
+import adapters.viewmodel.CastReactionViewModel;
 import adapters.viewmodel.CastControlsViewModel;
 import adapters.viewmodel.CastViewModel;
 import adapters.controller.ConfirmMoveController;
@@ -10,6 +14,8 @@ import adapters.viewmodel.GameViewModel.CardViewData;
 import adapters.viewmodel.GameViewModel.TileViewData;
 import adapters.viewmodel.ViewState;
 import entity.board.BoardPosition;
+import entity.board.Direction;
+import usecase.resolvecast.ResolveCastResult;
 import view.GameArtwork.Portrait;
 
 import javax.swing.BorderFactory;
@@ -17,12 +23,14 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -48,6 +56,16 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     private final GameArtwork artwork = new GameArtwork();
     private final BufferedImage background = GameArtwork.screenBackground("Game");
     private final JLabel gameStatus = GameViewStyle.label("");
+    private final JButton pass = GameViewStyle.passButton();
+    private final JButton placeMirror = new JButton("Place Mirror");
+    private final JComboBox<Direction> mirrorFacing = new JComboBox<>(Direction.values());
+    private final JPanel mirrorControls = new JPanel(new FlowLayout(FlowLayout.LEFT));
+    private CastResponseController castResponseController;
+    private ResolveCastController resolveCastController;
+    private CastReactionViewModel reaction;
+    private int mirrorIndex = -1;
+    private Point mirrorTile;
+    private Timer resolutionTimer;
     private final JLabel castStatus = GameViewStyle.label("");
     private final CastControlsPanel castControls = new CastControlsPanel();
     private final JLabel timer = GameViewStyle.label("");
@@ -132,6 +150,7 @@ public final class GameView extends JPanel implements PropertyChangeListener {
 
     public void bindCastController(CastController controller) {
         castControls.setController(controller);
+        castControls.setVisible(true);
         boardPanel.setOnTileSelected((position, spellIndex) -> {
             controller.selectCharacter(position.x, position.y);
             if (spellIndex >= 0) controller.selectSpell(spellIndex);
@@ -221,7 +240,107 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         repaint();
     }
 
+    public void bindCastReaction(CastResponseController response, ResolveCastController resolve) {
+        castResponseController = response;
+        resolveCastController = resolve;
+    }
+
+    public void renderCastReaction(CastReactionViewModel next) {
+        reaction = next;
+        boardPanel.effects().showDirections(next.arrows());
+        resetMirrorSelection();
+        pass.setEnabled(next.canRespond());
+        if (!next.status().isBlank()) {
+            castStatus.setText(next.status());
+            castStatus.setVisible(true);
+        }
+    }
+
+    public void clearCastReaction() {
+        if (resolutionTimer != null) {
+            resolutionTimer.stop();
+            resolutionTimer = null;
+        }
+        reaction = null;
+        pass.setEnabled(false);
+        boardPanel.effects().showDirections(List.of());
+        resetMirrorSelection();
+    }
+
+    private void resetMirrorSelection() {
+        if (mirrorIndex >= 0) setHighlightedTiles(List.of());
+        mirrorIndex = -1;
+        mirrorTile = null;
+        mirrorControls.setVisible(false);
+        placeMirror.setEnabled(false);
+    }
+
+    private void submitReaction(Runnable action) {
+        pass.setEnabled(false);
+        resetMirrorSelection();
+        try {
+            action.run();
+        } catch (CastDeliveryException failure) {
+            clearCastReaction();
+            castStatus.setText("Could not send your response. Reopen the client to reconnect.");
+            castStatus.setVisible(true);
+        }
+    }
+
+    public void animateCastResolution(ResolveCastResult result, Runnable finished) {
+        // Keep placed cards visible, but hide intent arrows during flight.
+        clearCastReaction();
+        castStatus.setText("Resolving spell…");
+        castStatus.setVisible(true);
+        if (result.steps().isEmpty()) {
+            finished.run();
+            return;
+        }
+        int duration = Math.min(125, Math.max(30, 2400 / result.steps().size()));
+        var steps = result.steps().iterator();
+        Point origin = new Point(result.origin().x(), result.origin().y());
+        final class Flight {
+            Point from = origin;
+            ResolveCastResult.Step arriving;
+
+            void advance() {
+                if (arriving != null && arriving.hit()) flashTiles(List.of(from));
+                if (steps.hasNext()) {
+                    arriving = steps.next();
+                    var to = new Point(arriving.position().x(), arriving.position().y());
+                    animateTrajectory(from, to, duration);
+                    from = to;
+                } else {
+                    resolutionTimer.stop();
+                    if (result.loop()) {
+                        var knockouts = result.loopKnockouts().stream().map(p -> new Point(p.x(), p.y())).toList();
+                        flashTiles(knockouts.isEmpty() ? List.of(from) : knockouts);
+                    }
+                    // Let the last impact flash finish before enabling ordinary actions.
+                    resolutionTimer = new Timer(GameViewStyle.HIT_FLASH_MILLIS, event -> {
+                        resolutionTimer = null;
+                        finished.run();
+                    });
+                    resolutionTimer.setRepeats(false);
+                    resolutionTimer.start();
+                }
+            }
+        }
+        Flight flight = new Flight();
+        resolutionTimer = new Timer(duration, event -> flight.advance());
+        flight.advance();
+        resolutionTimer.start();
+    }
+
     private void selectBoardTile(Point position) {
+        if (mirrorIndex >= 0) {
+            if (reaction.mirrorDestinations().contains(new BoardPosition(position.x, position.y))) {
+                mirrorTile = new Point(position);
+                placeMirror.setEnabled(true);
+                setHighlightedTiles(List.of(mirrorTile));
+            }
+            return;
+        }
         if (submittingAction) {
             return;
         }
@@ -280,6 +399,18 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     }
 
     private void selectHandCard(int handIndex) {
+        if (pass.isEnabled() && reaction != null && reaction.mirrorHandIndices().contains(handIndex)) {
+            if (mirrorIndex == handIndex) {
+                resetMirrorSelection();
+            } else {
+                mirrorIndex = handIndex;
+                mirrorTile = null;
+                placeMirror.setEnabled(false);
+                mirrorControls.setVisible(true);
+                setHighlightedTiles(reaction.mirrorDestinations().stream().map(p -> new Point(p.x(), p.y())).toList());
+            }
+            return;
+        }
         if (playController == null || submittingAction || handIndex < 0 || handIndex >= model.hand().size()) {
             return;
         }
@@ -483,7 +614,6 @@ public final class GameView extends JPanel implements PropertyChangeListener {
 
     private JPanel createFooter() {
         JPanel footer = GameViewStyle.section(new BorderLayout(GameViewStyle.GAP, 0));
-        footer.add(castControls, BorderLayout.NORTH);
         JPanel cards = new JPanel(new BorderLayout(GameViewStyle.GAP, 0));
         cards.setOpaque(false);
 
@@ -506,12 +636,22 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         cards.add(piles, BorderLayout.EAST);
         footer.add(cards, BorderLayout.CENTER);
 
-        JButton pass = GameViewStyle.passButton();
+        pass.setName("cast-pass");
+        placeMirror.setName("place-mirror");
+        mirrorFacing.setName("mirror-facing");
         pass.setPreferredSize(new Dimension(88, 36));
         pass.setEnabled(false);
-        pass.setToolTipText("Waiting for the end-turn and cast-response integration.");
-        pass.addActionListener(event -> {
-            // TODO: Forward Pass to the end-turn or cast-response controller for the current phase.
+        pass.addActionListener(event -> submitReaction(() -> resolveCastController.pass(reaction.revision())));
+        mirrorControls.setOpaque(false);
+        mirrorControls.add(GameViewStyle.label("Select an empty tile · Mirror faces"));
+        mirrorControls.add(mirrorFacing);
+        mirrorControls.add(placeMirror);
+        mirrorControls.setVisible(false);
+        placeMirror.addActionListener(event -> {
+            int index = mirrorIndex;
+            Point tile = mirrorTile;
+            Direction facing = (Direction) mirrorFacing.getSelectedItem();
+            submitReaction(() -> castResponseController.playMirror(index, tile.x, tile.y, facing, reaction.revision()));
         });
         JPanel actions = new JPanel(new BorderLayout());
         actions.setOpaque(false);
@@ -524,7 +664,13 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         actions.add(movement, BorderLayout.NORTH);
         actions.add(pass, BorderLayout.SOUTH);
         footer.add(actions, BorderLayout.EAST);
-        footer.add(moveFeedback, BorderLayout.NORTH);
+        JPanel feedback = new JPanel(new BorderLayout());
+        feedback.setOpaque(false);
+        castControls.setVisible(false);
+        feedback.add(castControls, BorderLayout.NORTH);
+        feedback.add(moveFeedback, BorderLayout.CENTER);
+        feedback.add(mirrorControls, BorderLayout.SOUTH);
+        footer.add(feedback, BorderLayout.NORTH);
 
         return footer;
     }

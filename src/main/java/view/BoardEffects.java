@@ -1,6 +1,8 @@
 package view;
 
 import adapters.viewmodel.GameViewModel;
+import adapters.viewmodel.CastReactionViewModel.Arrow;
+import entity.board.GridTransform;
 
 import javax.swing.JComponent;
 import javax.swing.Timer;
@@ -33,6 +35,7 @@ final class BoardEffects extends JComponent {
     private static final BasicStroke TRAIL_LINE = roundStroke(3f);
 
     private final Function<Point, Rectangle> tileBounds;
+    private List<Arrow> directionArrows = List.of();
     private final List<TilePath> arrows = new ArrayList<>();
     private final List<Trajectory> trajectories = new ArrayList<>();
     private final Map<Point, Animation> flashes = new HashMap<>();
@@ -48,6 +51,11 @@ final class BoardEffects extends JComponent {
             arrows.add(path);
             repaint();
         }
+    }
+
+    void showDirections(List<Arrow> arrows) {
+        directionArrows = arrows;
+        repaint();
     }
 
     void clearArrows() {
@@ -87,7 +95,7 @@ final class BoardEffects extends JComponent {
 
     @Override
     protected void paintComponent(Graphics graphics) {
-        if (arrows.isEmpty() && trajectories.isEmpty() && flashes.isEmpty()) {
+        if (arrows.isEmpty() && directionArrows.isEmpty() && trajectories.isEmpty() && flashes.isEmpty()) {
             return;
         }
         long now = System.nanoTime();
@@ -97,6 +105,15 @@ final class BoardEffects extends JComponent {
         paintFlashes(painter, now);
         for (TilePath arrow : arrows) {
             paintArrow(painter, center(arrow.from()), center(arrow.to()));
+        }
+        for (Arrow arrow : directionArrows) {
+            var next = new GridTransform(arrow.x(), arrow.y(), arrow.direction()).step();
+            Rectangle tile = tileBounds.apply(new Point(arrow.x(), arrow.y()));
+            // Keep the arrow inside the tile, including when it points off the board.
+            double x = tile.getCenterX(), y = tile.getCenterY();
+            double dx = (next.x() - arrow.x()) * tile.width * 0.38;
+            double dy = (next.y() - arrow.y()) * tile.height * 0.38;
+            paintArrow(painter, new Point2D.Double(x - dx, y - dy), new Point2D.Double(x + dx, y + dy));
         }
         for (Trajectory trajectory : trajectories) {
             double progress = trajectory.timing().progress(now);
