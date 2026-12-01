@@ -17,6 +17,12 @@ public class Main {
                     .addGetDataUseCase()
                     .addMoodInputUseCase()
                     .addProductivityUseCase()
+                    .addMemoryTestView()
+                    .addMemoryTestUseCase()
+                    .addAttentionTestView()
+                    .addAttentionTestUseCase()
+                    .addTestSelectionView()
+                    .addTestSelectionUseCase()
                     .build();
 
             application.pack();
