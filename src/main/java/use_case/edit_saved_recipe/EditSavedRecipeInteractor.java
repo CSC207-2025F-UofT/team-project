@@ -20,17 +20,33 @@ public class EditSavedRecipeInteractor implements EditSavedRecipeInputBoundary {
 
     private final EditSavedRecipeDataAccessInterface recipeDataAccess;
     private final EditSavedRecipeOutputBoundary presenter;
+    private final RecipeSnapshotRecorder snapshotRecorder;
 
     /**
-     * Creates the interactor.
+     * Creates the interactor without undo history: edits are not recorded.
      *
      * @param recipeDataAccess the user's saved-recipe collection
      * @param presenter        receives the success or fail result
      */
     public EditSavedRecipeInteractor(EditSavedRecipeDataAccessInterface recipeDataAccess,
                                      EditSavedRecipeOutputBoundary presenter) {
+        this(recipeDataAccess, presenter, (apiId, snapshot) -> { });
+    }
+
+    /**
+     * Creates the interactor that records a snapshot of the recipe before each
+     * successful edit, so Undo Edit can put it back.
+     *
+     * @param recipeDataAccess the user's saved-recipe collection
+     * @param presenter        receives the success or fail result
+     * @param snapshotRecorder where the snapshot taken before each edit is kept
+     */
+    public EditSavedRecipeInteractor(EditSavedRecipeDataAccessInterface recipeDataAccess,
+                                     EditSavedRecipeOutputBoundary presenter,
+                                     RecipeSnapshotRecorder snapshotRecorder) {
         this.recipeDataAccess = recipeDataAccess;
         this.presenter = presenter;
+        this.snapshotRecorder = snapshotRecorder;
     }
 
     /**
@@ -58,6 +74,9 @@ public class EditSavedRecipeInteractor implements EditSavedRecipeInputBoundary {
             return;
         }
         List<Ingredient> newIngredients = buildIngredients(inputData.getIngredients());
+        // Every check passed: keep the recipe's current state so this edit can be undone.
+        snapshotRecorder.record(recipe.getApiId(), recipe.createMemento());
+        applyChanges(recipe, inputData, newIngredients);
         applyChanges(recipe, inputData, newIngredients);
         recipeDataAccess.save(recipe);
         presenter.prepareSuccessView(buildOutputData(recipe));
