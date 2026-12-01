@@ -105,6 +105,18 @@ class ApiClientTest {
   }
 
   @Test
+  void get_notOk_keepsTheStatusAndBodyButLeavesTheBodyOutOfTheMessage() {
+    // Action
+    HttpStatusException e = assertInstanceOf(HttpStatusException.class,
+        failure(answering(400, "{\"status\":\"error\"}")));
+
+    // Assertion
+    assertEquals(400, e.code());
+    assertEquals("{\"status\":\"error\"}", e.body());
+    assertFalse(e.getMessage().contains("status"));
+  }
+
+  @Test
   void get_networkFailure_wrapsTheIoException() {
     // Inputs
     Interceptor timeout = chain -> {

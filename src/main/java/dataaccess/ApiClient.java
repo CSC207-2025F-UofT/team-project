@@ -17,7 +17,8 @@ import usecase.shared.StockDataUnavailableException;
  * <p>The API key goes in a request header, never in the URL, so it can't end up in an error
  * message or a log. Every failure (no network, a timeout, a rejected key, too many requests or
  * any other non-2xx answer) becomes a {@link StockDataUnavailableException} that names the
- * service and the path but not the key.
+ * service and the path but not the key. A non-2xx answer is an {@link HttpStatusException},
+ * which also keeps the status and body.
  */
 final class ApiClient {
 
@@ -66,7 +67,8 @@ final class ApiClient {
    * @param path the path after the base address, e.g. {@code quote} or {@code stock/profile2}
    * @param query the query parameters, which are URL-encoded here
    * @return the response body, as text
-   * @throws StockDataUnavailableException if the request fails or the answer isn't 2xx
+   * @throws HttpStatusException if the answer isn't 2xx; it keeps the status and body
+   * @throws StockDataUnavailableException if the request fails
    */
   String get(String path, Map<String, String> query) throws StockDataUnavailableException {
     HttpUrl.Builder url = baseUrl.newBuilder().addPathSegments(path);
@@ -76,11 +78,13 @@ final class ApiClient {
     String what = service + " /" + path;
 
     try (Response response = http.newCall(request).execute()) {
-      if (!response.isSuccessful()) {
-        throw new StockDataUnavailableException(what + " failed: " + reason(response.code()));
-      }
       ResponseBody body = response.body();
-      return body == null ? "" : body.string();
+      String text = body == null ? "" : body.string();
+      if (!response.isSuccessful()) {
+        throw new HttpStatusException(
+            what + " failed: " + reason(response.code()), response.code(), text);
+      }
+      return text;
     } catch (IOException e) {
       throw new StockDataUnavailableException(
           what + " failed: could not reach " + service + " (" + e.getMessage() + ")", e);

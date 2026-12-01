@@ -18,8 +18,8 @@ import usecase.shared.StockDataUnavailableException;
  * Turns Twelve Data responses into entities. Used by the Twelve Data gateway for live responses
  * and by {@link FakeStockDataGateway} for recorded ones, so both read them the same way.
  *
- * <p>Twelve Data reports problems inside a normal response, as {@code {"status": "error",
- * "code": 400, "message": "..."}}, so every method checks for that first.
+ * <p>Twelve Data reports problems in the body as {@code {"status": "error", "code": 400,
+ * "message": "..."}}, usually with the same HTTP status, so every method checks for that first.
  */
 final class TwelveDataJson {
 
