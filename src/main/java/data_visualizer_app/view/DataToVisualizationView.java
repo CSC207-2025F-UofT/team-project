@@ -1,5 +1,9 @@
 package data_visualizer_app.view;
 
+import data_visualizer_app.interface_adapter.data_to_visualisation.DataToVisualisationController;
+import data_visualizer_app.interface_adapter.data_to_visualisation.DataToVisualizationState;
+import data_visualizer_app.interface_adapter.data_to_visualisation.DataToVisualizationViewModel;
+import data_visualizer_app.interface_adapter.data_to_visualisation.DataToVisualizationViewModelListener;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
@@ -9,36 +13,54 @@ import org.jfree.data.xy.XYSeriesCollection;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
-public class DataToVisualizationView extends JPanel {
+public class DataToVisualizationView extends JPanel implements DataToVisualizationViewModelListener {
 
-    // Placeholder for the data to plot. Each List is one point: [x, y].
-    // Empty for now; later this comes from the view model's state.
-    private Set<List<Float>> pointsHolder = new HashSet<>();
+    private final DataToVisualizationViewModel viewModel;
+    private DataToVisualisationController controller;
 
     // The Swing component that displays a JFreeChart.
     private final ChartPanel chartPanel = new ChartPanel(null);
+    private final JLabel errorLabel = new JLabel(" ");
 
-    public DataToVisualizationView() {
+    public DataToVisualizationView(DataToVisualizationViewModel viewModel) {
+        this.viewModel = viewModel;
+        this.viewModel.addListener(this);
+
         setLayout(new BorderLayout());
         add(chartPanel, BorderLayout.CENTER);
+        errorLabel.setForeground(Color.RED);
+        add(errorLabel, BorderLayout.SOUTH);
     }
 
     /**
-     * Builds a scatter plot from pointsHolder and shows it in the chart panel.
+     * Called by the view model after the presenter updates the state.
+     */
+    @Override
+    public void stateChanged() {
+        final DataToVisualizationState state = viewModel.getState();
+        if (state.getErrorMessage() != null) {
+            errorLabel.setText(state.getErrorMessage());
+            return;
+        }
+        errorLabel.setText(" ");
+        drawScatterPlot();
+    }
+
+    /**
+     * Builds a scatter plot from the points in the view model's state and shows it in the chart panel.
      */
     public void drawScatterPlot() {
+        final DataToVisualizationState state = viewModel.getState();
         XYSeries series = new XYSeries("Data");
 
-        for (List<Float> point : pointsHolder) {
+        for (List<Double> point : state.getPoints()) {
             if (point.size() < 2) {
                 continue; // skip anything that isn't an (x, y) pair
             }
-            float x = point.get(0);
-            float y = point.get(1);
+            double x = point.get(0);
+            double y = point.get(1);
             series.add(x, y);
         }
 
@@ -47,8 +69,8 @@ public class DataToVisualizationView extends JPanel {
 
         JFreeChart chart = ChartFactory.createScatterPlot(
                 "Scatter Plot",            // title
-                "X",                       // x-axis label
-                "Y",                       // y-axis label
+                state.getXLabel(),         // x-axis label
+                state.getYLabel(),         // y-axis label
                 dataset,
                 PlotOrientation.VERTICAL,
                 true,                      // show legend
@@ -57,5 +79,9 @@ public class DataToVisualizationView extends JPanel {
         );
 
         chartPanel.setChart(chart);
+    }
+
+    public void setController(DataToVisualisationController controller) {
+        this.controller = controller;
     }
 }
