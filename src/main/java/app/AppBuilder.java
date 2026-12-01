@@ -1,9 +1,11 @@
 package app;
 
 import data_access.InMemoryTaskDataAccess;
+import data_access.InMemoryUserDataAccess;
+import entity.StudentTask;
+import entity.StudentUserFactory;
 import data_access.NagerDateHolidayService;
 import entity.DifficultyLevel;
-import entity.StudentTask;
 import entity.StudentTaskFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.delete_task.DeleteTaskController;
@@ -15,6 +17,9 @@ import interface_adapter.create_task.CreateTaskViewModel;
 import interface_adapter.edit_task.EditTaskController;
 import interface_adapter.edit_task.EditTaskPresenter;
 import interface_adapter.edit_task.EditTaskViewModel;
+import interface_adapter.sign_up.SignUpController;
+import interface_adapter.sign_up.SignUpPresenter;
+import interface_adapter.sign_up.SignUpViewModel;
 import interface_adapter.welcome.WelcomeViewModel;
 import use_case.delete_task.DeleteTaskInteractor;
 import interface_adapter.monitoring.MonitoringController;
@@ -23,6 +28,8 @@ import interface_adapter.monitoring.MonitoringViewModel;
 import use_case.create_task.CreateTaskInteractor;
 import use_case.edit_task.EditTaskInteractor;
 import use_case.edit_task.EditTaskOutputData;
+import use_case.sign_up.SignUpInteractor;
+import view.SignUpView;
 import use_case.monitoring.HolidayService;
 import use_case.monitoring.MonitoringInteractor;
 import view.DeleteTaskView;
@@ -42,22 +49,28 @@ public class AppBuilder {
     private final JPanel cardPanel = new JPanel(cardLayout);
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private static final String SAMPLE_TASKS = "sample tasks";
+    // TODO: Replace with the real Login view's name when the Login use case is integrated.
+    private static final String LOGIN_VIEW_NAME = "login";
+
     private static final String MONITORING = "monitoring";
 
     public AppBuilder() {
         new ViewManager(cardPanel, cardLayout, viewManagerModel);
-        WelcomeView welcome = new WelcomeView(new WelcomeViewModel());
+        WelcomeView welcome = new WelcomeView(
+                () -> show(SignUpViewModel.VIEW_NAME),
+                () -> show(LOGIN_VIEW_NAME));
 
         // TODO: This Open sample tasks is just for demo and testing, it should be removed after the user is
         //  able to enter the actual task lists.
         JButton openTasks = new JButton("Open sample tasks");
         openTasks.addActionListener(event -> show(SAMPLE_TASKS));
+        openTasks.setAlignmentX(Component.CENTER_ALIGNMENT);
         welcome.add(openTasks);
 
-        JButton openMonitoring = new JButton("Open monitoring");
-        welcome.add(openMonitoring);
 
-        // TODO: This should be kept, since we have a welcome page at the beginning of the app.
+        JButton openMonitoring = new JButton("Open monitoring");
+        openMonitoring.setAlignmentX(Component.CENTER_ALIGNMENT);
+        welcome.add(openMonitoring);
         cardPanel.add(welcome, WelcomeViewModel.VIEW_NAME);
 
         // This branch has no login or persistent task list yet.
@@ -75,11 +88,26 @@ public class AppBuilder {
         // TODO: In the real DAO, read the country from the authenticated user's saved profile.
         dao.registerUser(sampleUserId, "CA");
 
-        // TODO: These should be kept: viewModel, presenter, controller, interactor for editTask use case.
         EditTaskViewModel editTaskViewModel = new EditTaskViewModel();
         EditTaskPresenter editTaskPresenter = new EditTaskPresenter(editTaskViewModel);
         EditTaskInteractor editTaskInteractor = new EditTaskInteractor(dao, editTaskPresenter);
         EditTaskController editTaskController = new EditTaskController(editTaskInteractor);
+
+        // TODO: Replace this in-memory store with the shared persistent user DAO.
+        // Initialize exactly one user factory from the saved next user ID.
+        InMemoryUserDataAccess userDao = new InMemoryUserDataAccess();
+        StudentUserFactory userFactory = new StudentUserFactory(userDao.getNextUniqueId());
+        SignUpViewModel signUpViewModel = new SignUpViewModel();
+        SignUpPresenter signUpPresenter = new SignUpPresenter(signUpViewModel);
+        SignUpInteractor signUpInteractor = new SignUpInteractor(userDao, signUpPresenter, userFactory);
+        SignUpController signUpController = new SignUpController(signUpInteractor);
+        SignUpView signUpView = new SignUpView(
+                signUpController, signUpViewModel, viewManagerModel, LOGIN_VIEW_NAME);
+        cardPanel.add(signUpView, SignUpViewModel.VIEW_NAME);
+
+        // TODO: Replace this temporary page with the Login View and its use case.
+        // Pass the same userDao instance to the Login interactor so it can read registered users.
+        cardPanel.add(createLoginPlaceholder(), LOGIN_VIEW_NAME);
 
         // Keep this chain when the real main view replaces the temporary task list.
         // Edit and Delete must both use the same task DAO.
@@ -134,11 +162,30 @@ public class AppBuilder {
         viewManagerModel.notifyViewChanged();
     }
 
+    /** Temporary navigation target, not a Login implementation. */
+    private JPanel createLoginPlaceholder() {
+        JPanel panel = new JPanel(new BorderLayout(8, 12));
+        panel.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
+        panel.add(new JLabel("Login", SwingConstants.CENTER), BorderLayout.NORTH);
+        panel.add(new JLabel("Login is not available yet.", SwingConstants.CENTER), BorderLayout.CENTER);
+        JButton back = new JButton("Back to Welcome");
+        back.addActionListener(event -> show(WelcomeViewModel.VIEW_NAME));
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.TRAILING));
+        actions.add(back);
+        panel.add(actions, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    /** Returns the assembled cards with the Welcome screen selected. */
+    JPanel buildContent() {
+        show(WelcomeViewModel.VIEW_NAME);
+        return cardPanel;
+    }
+
     public JFrame build() {
         JFrame application = new JFrame("Student Task Planner");
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        application.add(cardPanel);
-        show(WelcomeViewModel.VIEW_NAME);
+        application.add(buildContent());
         return application;
     }
 }
