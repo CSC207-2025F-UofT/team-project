@@ -136,8 +136,14 @@ public class AppBuilder {
                 loadPantryController::execute,
                 dashboardView::showDeleteItemSuccess,
                 dashboardView::showDeleteItemError);
+
         final DeleteItemInteractor interactor =
-                new DeleteItemInteractor(pantryDataAccessObject, presenter);
+                new DeleteItemInteractor(
+                        pantryDataAccessObject,
+                        presenter,
+                        historyDataAccessObject
+                );
+
         final DeleteItemController controller = new DeleteItemController(interactor);
 
         dashboardView.setDeleteItemAction(controller::execute);
