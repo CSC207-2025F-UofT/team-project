@@ -1,4 +1,4 @@
-package data_access;
+package data_access.llm;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

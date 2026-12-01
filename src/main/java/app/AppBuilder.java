@@ -3,8 +3,8 @@ package app;
 import java.nio.file.Path;
 import java.util.List;
 
-import data_access.LlmOpponentDataAccessObject;
-import data_access.LlmOpponentProviders;
+import data_access.llm.LlmOpponentDataAccessObject;
+import data_access.llm.LlmOpponentProviders;
 import entity.strategy.BotStrategyFactory;
 import interface_adapter.configure_bot.ProviderSettingsController;
 import interface_adapter.configure_bot.ProviderSettingsPresenter;

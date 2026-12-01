@@ -1,4 +1,4 @@
-package data_access;
+package data_access.llm;
 
 /** An optional persistent credential for the LLM opponent. Store failures use sanitized exceptions. */
 interface SavedApiKeyStore {

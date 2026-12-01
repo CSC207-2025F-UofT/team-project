@@ -24,10 +24,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import data_access.FileBotProfileDataAccessObject;
-import data_access.LlmOpponentDataAccessObject;
-import data_access.LlmOpponentProviders;
-import data_access.LlmProvider;
-import data_access.LlmProviders;
+import data_access.llm.LlmOpponentDataAccessObject;
+import data_access.llm.LlmOpponentProviders;
+import data_access.llm.LlmProvider;
+import data_access.llm.LlmProviders;
 import entity.Action;
 import entity.BotProfile;
 import entity.DecisionContext;

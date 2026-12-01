@@ -1,4 +1,4 @@
-package data_access;
+package data_access.llm;
 
 import java.util.EnumSet;
 import java.util.List;

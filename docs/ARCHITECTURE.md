@@ -173,7 +173,10 @@ src/main/java/
 │   ├── FileHandHistoryDataAccessObject.java
 │   ├── InMemoryHandHistoryDataAccessObject.java   for tests
 │   ├── FileBotProfileDataAccessObject.java
-│   └── LlmOpponentDataAccessObject.java           calls the LLM API
+│   └── llm/                                      LLM opponents and provider settings
+│       ├── LlmOpponentDataAccessObject.java       requests one opponent decision
+│       ├── LlmOpponentProviders.java             routes decisions to the selected provider
+│       └── LlmProviders.java                     registers the available providers
 └── view/
     ├── ViewManager.java
     ├── MainMenuView.java
@@ -407,7 +410,9 @@ restart (UC4) and so does the opponent configuration (UC3).
 **API.** The external API is an LLM that plays the computer opponent. The
 chance of winning is computed locally (§6) and does not use it.
 
-- `LlmOpponentDataAccessObject` builds the poker prompt from `DecisionContext`
+- The `data_access.llm` package contains the provider protocols, HTTP transport,
+  and provider-specific configuration and credential storage.
+  `LlmOpponentDataAccessObject` builds the poker prompt from `DecisionContext`
   and `BotProfile`, sends it through its provider's `LlmApi`, and validates the
   resulting action. To add a provider, subclass the abstract `LlmProvider`
   with the provider's defaults and implement the `LlmApi` methods for its
@@ -448,7 +453,7 @@ The LLM adapters use the JDK HTTP client, `org.json` for wire formats and
 | `use_case.<x>` | `entity`, its own package, shared table output in `use_case.table` | `interface_adapter`, `view`, `data_access`, `app`, Swing, JSON, HTTP |
 | `interface_adapter.<x>` | `use_case.<x>`, `interface_adapter` | `entity` where avoidable, `view`, `data_access`, `app` |
 | `view` | `interface_adapter`, Swing | `use_case` interactors, `entity`, `data_access` |
-| `data_access` | `use_case.<x>` interfaces, `entity`, JSON and HTTP libraries | `interface_adapter`, `view` |
+| `data_access` and `data_access.llm` | `use_case.<x>` interfaces, `entity`, JSON and HTTP libraries | `interface_adapter`, `view` |
 | `app` | everything | n/a |
 
 Further rules:

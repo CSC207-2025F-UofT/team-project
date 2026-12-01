@@ -11,10 +11,10 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import data_access.LlmHttpReply;
-import data_access.LlmOpponentProviders;
-import data_access.LlmProvider;
-import data_access.LlmProviders;
+import data_access.llm.LlmHttpReply;
+import data_access.llm.LlmOpponentProviders;
+import data_access.llm.LlmProvider;
+import data_access.llm.LlmProviders;
 import entity.Action;
 import entity.ActionType;
 import entity.BotProfile;

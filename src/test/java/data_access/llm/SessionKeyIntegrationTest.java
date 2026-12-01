@@ -1,4 +1,4 @@
-package data_access;
+package data_access.llm;
 
 import java.awt.Component;
 import java.awt.Container;
@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import app.AppBuilder;
-import data_access.LlmOpponentDataAccessObjectTest.ScriptedTransport;
+import data_access.llm.LlmOpponentDataAccessObjectTest.ScriptedTransport;
 import view.ViewManager;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
