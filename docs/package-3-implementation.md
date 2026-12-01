@@ -90,6 +90,13 @@ Fresh output clears old story/tool/answer selections, including after load. Move
 uses the output's `canMove` and `finalRoom` flags for a single Next room / Escape button.
 Rendering and queries never obtain items or replay earlier acquisition feedback.
 
+For rooms with multiple objects, the player selects an object and uses Back to room
+to return to the object list. A valid exploration target stays selected through
+ordinary interaction results and busy updates. Changing rooms or requesting Start
+or Load clears that target; if a replacement output no longer contains the selected
+object, the view returns to the available objects. This also handles replacement
+sessions that reuse the same room ID.
+
 ## Integration contracts
 
 The repository initially contained only `Room.java`. Shared value types and concrete
@@ -152,4 +159,6 @@ only; expected answers never enter UI output.
 | `GameOutputAssemblerTest` | Immediate inventory/gate/movement refresh, distinguishable action labels, immutable output, read-only assembly, and answer-free question data. |
 | `GameControllerTest` | Deferred routing of every command and exact stable-ID arguments. |
 | `GameViewTest` | Actual Swing controls on the EDT, duplicate labels, busy handling, load selection reset, complete long-choice previews/submission, answer input, menu/escape behavior, and text layout. |
+| `GameViewExplorationTest` | Same-room replacement, Start/Load exploration reset, removed targets, room changes, and selection preservation through interaction/busy updates. |
 | `Package3FlowTest` | Real button clicks through controller, interactor, domain, assembler, model, and view: drawer discovery, clue reading, wrong/correct answer, unlocking, and escape. |
+| `Package3StoryFlowTest` | Complete merged three-room story through the actual application worker and Swing controls, including retained tools, generated clues, wrong/correct answers, and final escape. |
