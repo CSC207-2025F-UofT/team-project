@@ -3,13 +3,21 @@ package data_access;
 import entity.Card;
 import entity.Deck;
 
-import entity.User;
 import use_case.add_card.AddCardDataAccessInterface;
+import use_case.add_deck.AddDeckDataAccessInterfaceException;
 import use_case.edit_card.EditCardDataAccessInterface;
 import use_case.edit_card.EditCardDataAccessException;
 
+import use_case.add_deck.AddDeckDataAccessInterface;
+import use_case.edit_deck.EditDeckDataAccessException;
+import use_case.edit_deck.EditDeckDataAccessInterface;
+import use_case.access_deck.DeckPermissionAccess;
+import use_case.access_deck.DeckPermissionException;
+
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+
+
 import java.io.*;
 import java.util.*;
 
@@ -17,11 +25,15 @@ import java.util.*;
  * DAO for deck repository data implemented using a File to persist the data.
  */
 public class FileDeckRepository implements AddCardDataAccessInterface,
-                                           EditCardDataAccessInterface {
+                                           EditCardDataAccessInterface,
+                                           AddDeckDataAccessInterface,
+                                           EditDeckDataAccessInterface,
+                                           DeckPermissionAccess {
     private final File jsonFile;
     private final Map<Integer, Deck> inmemoryDecks = new HashMap<>();
 
     private int nextCardId = 1;
+    private int nextDeckId = 1;
 
     public FileDeckRepository(String jsonPath) {
         jsonFile = new File(jsonPath);
@@ -42,6 +54,7 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
                         for (Card card : deck.getCards()) {
                             nextCardId = Math.max(nextCardId, card.getId() + 1);
                         }
+                        nextDeckId = Math.max(nextDeckId, deck.getId() + 1);
                     }
                 }
             }
@@ -51,6 +64,7 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         }
     }
 
+    // FileDeckRepo helper, recreating deck from stored Dtos.
     private Deck toDeck(DeckDto deckDto) {
         int deckId = deckDto.deckId;
         String deckName = deckDto.deckName;
@@ -64,9 +78,10 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
 
         for (CardDto cardDto : deckDto.cards) {
             int id = cardDto.id;
+            String title = cardDto.title;
             String question = cardDto.question;
             String answer = cardDto.answer;
-            Card card = new Card(id, question, answer);
+            Card card = new Card(id, title, question, answer);
             deck.add_card(card);
         }
         return deck;
@@ -91,22 +106,21 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         }
     }
 
+    // save method helper, creating one deckDto for each deck in memory.
     private static DeckDto getDeckDto(Deck deck) {
         int deckId = deck.getId();
         String deckName = deck.getName();
         String owner = deck.getOwner();
 
-        ArrayList<String> editors = new ArrayList<>();
-        for (String editor: deck.getEditors()) {
-            editors.add(editor);
-        }
+        ArrayList<String> editors = new ArrayList<>(deck.getEditors());
 
         ArrayList<CardDto> cardDtos = new ArrayList<>();
         for (Card card: deck.getCards()){
             int id = card.getId();
+            String title = card.getTitle();
             String question = card.getQuestion();
             String answer = card.getAnswer();
-            CardDto cardDto = new CardDto(id,question,answer);
+            CardDto cardDto = new CardDto(id,title,question,answer);
             cardDtos.add(cardDto);
         }
 
@@ -114,6 +128,7 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         return deckDto;
     }
 
+    // Gson helper class, representing the entire deck repo.
     private static class DeckStoreDto {
         ArrayList<DeckDto> decks;
 
@@ -122,6 +137,7 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         }
     }
 
+    // Gson helper class, representing one deck in the entire deck repo.
     private static class DeckDto {
         int deckId;
         String deckName;
@@ -139,13 +155,16 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         }
     }
 
+    // Gson helper class, representing one card in a deck.
     private static class CardDto {
         int id;
+        String title;
         String question;
         String answer;
 
-        CardDto(int id, String question, String answer) {
+        CardDto(int id, String title,String question, String answer) {
             this.id = id;
+            this.title = title;
             this.question = question;
             this.answer = answer;
         }
@@ -153,23 +172,125 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
 
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
 
+    // AddCardDaoInterface, EditCardDaoInterface, AddDeckDaoInterface methods
     @Override
     public boolean deckExists(int deckId) {
         return inmemoryDecks.containsKey(deckId);
     }
 
+    // AddDeckDaoInterface methods
+    @Override
+    public int generateDeckId() {
+        return nextDeckId++;
+    }
+
+    @Override
+    public void saveDeck(Deck deck) {
+        if (inmemoryDecks.containsKey(deck.getId())) {
+            throw new AddDeckDataAccessInterfaceException(
+                    "id " + deck.getId() + " already exists");
+        }
+        inmemoryDecks.put(deck.getId(), deck);
+
+        save();
+    }
+
+    // EditDeckDaoInterface methods
+    @Override
+    public Optional<Deck> findDeck(int deckId) {
+        Deck stored = inmemoryDecks.get(deckId);
+
+        if (stored == null) {
+            return Optional.empty();
+        }
+
+        Deck snapshot = new Deck(
+                stored.getId(),
+                stored.getName(),
+                stored.getOwner()
+        );
+
+        for (Card card : stored.getCards()) {
+            snapshot.add_card(new Card(
+                    card.getId(),
+                    card.getTitle(),
+                    card.getQuestion(),
+                    card.getAnswer()
+            ));
+        }
+
+        snapshot.getEditors().addAll(stored.getEditors());
+
+        return Optional.of(snapshot);
+    }
+
+    @Override
+    public void renameDeck(int deckId, String name, String actingUsername) {
+        Deck stored = inmemoryDecks.get(deckId);
+
+        if (stored == null) {
+            throw new EditDeckDataAccessException(
+                    "Deck no longer exists."
+            );
+        }
+
+        // only the owner can rename a deck.
+        if (!stored.getOwner().equals(actingUsername)) {
+            throw new EditDeckDataAccessException(
+                    "User is no longer allowed to rename this deck."
+            );
+        }
+
+        stored.rename(name);
+        save();
+    }
+
+    // DeckPermissionDaoInterface methods, for adding and editing cards.
+    @Override
+    public boolean canEditDeck(int deckId, String username) {
+        if (username == null || username.isBlank()) {
+            return false;
+        }
+
+        Deck deck = inmemoryDecks.get(deckId);
+
+        if (deck == null) {
+            return false;
+        }
+
+        if (username.equals(deck.getOwner())) {
+            return true;
+        }
+
+        return deck.getEditors().stream()
+                .anyMatch(username::equals);
+    }
+
+    // helper method for managing permission to add and edit cards in a deck.
+    private void requireEditPermission(int deckId, String username) {
+        if (!canEditDeck(deckId, username)) {
+            throw new DeckPermissionException(
+                    "You do not have permission to edit this deck."
+            );
+        }
+    }
+
+    // AddCardDaoInterface methods
     @Override
     public int generateCardId() {
         return nextCardId++;
     }
 
     @Override
-    public void saveCard(int deckId, Card card) {
+    public void saveCard(int deckId, Card card, String actingUsername) {
+        // check owner name is on edit list for deck
+        requireEditPermission(deckId, actingUsername);
         Deck deck = inmemoryDecks.get(deckId);
 
         if (deck == null) {
             throw new IllegalArgumentException("Deck with id " + deckId + " does not exist");
         }
+
         for (Deck existingDeck : inmemoryDecks.values()) {
             for (Card existingCard : existingDeck.getCards()) {
                 if (existingCard.getId() == card.getId()) {
@@ -183,13 +304,10 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         save();
     }
 
-    /**
-     * ensure replacement edit
-     * update an existing card, but will not insert a new card into deck.
-     * Throw EditCardDataAccessException if cannot finish the update
-     **/
+    // EditCardDaoInterface methods
     @Override
-    public void updateCard(int deckId, Card updatedCard) {
+    public void updateCard(int deckId, Card updatedCard, String actingUsername) {
+        requireEditPermission(deckId, actingUsername);
         Deck deck = inmemoryDecks.get(deckId);
 
         if (deck == null) {
@@ -199,6 +317,7 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         for (Card existingCard : deck.getCards()) {
             if (existingCard.getId() == updatedCard.getId()) {
                 existingCard.updateContent(
+                        updatedCard.getTitle(),
                         updatedCard.getQuestion(),
                         updatedCard.getAnswer()
                 );
@@ -222,6 +341,7 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
             if (card.getId() == cardId) {
                 return Optional.of(new Card(
                         card.getId(),
+                        card.getTitle(),
                         card.getQuestion(),
                         card.getAnswer()
                 ));
@@ -230,5 +350,6 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
 
         return Optional.empty();
     }
+
 
 }

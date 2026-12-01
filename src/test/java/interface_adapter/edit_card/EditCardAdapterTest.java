@@ -15,10 +15,11 @@ class EditCardAdapterTest {
     @Test
     void controller_buildsInputDataAndCallsInteractor() {
         List<EditCardInputData> received = new ArrayList<>();
-        new EditCardController(received::add).execute(1, 2, "Q", "A");
+        new EditCardController(received::add).execute(1, 2,"T", "Q", "A");
         assertEquals(1, received.size());
         assertEquals(1, received.get(0).getDeckId());
         assertEquals(2, received.get(0).getCardId());
+        assertEquals("T", received.get(0).getTitle());
         assertEquals("Q", received.get(0).getQuestion());
         assertEquals("A", received.get(0).getAnswer());
     }
@@ -29,10 +30,11 @@ class EditCardAdapterTest {
         List<PropertyChangeEvent> events = new ArrayList<>();
         vm.addPropertyChangeListener(events::add);
 
-        new EditCardPresenter(vm).prepareSuccessView(new EditCardOutputData(1, 2, "Q", "A"));
+        new EditCardPresenter(vm).prepareSuccessView(new EditCardOutputData(1, 2, "T","Q", "A"));
 
         assertEquals(1, vm.getDeckId());
         assertEquals(2, vm.getCardId());
+        assertEquals("T", vm.getTitle());
         assertEquals("Q", vm.getQuestion());
         assertEquals("A", vm.getAnswer());
         assertEquals("Card update success!", vm.getMessage());
@@ -46,7 +48,7 @@ class EditCardAdapterTest {
         EditCardViewModel vm = new EditCardViewModel();
         List<PropertyChangeEvent> events = new ArrayList<>();
         EditCardPresenter p = new EditCardPresenter(vm);
-        p.prepareSuccessView(new EditCardOutputData(1, 2, "Q", "A"));
+        p.prepareSuccessView(new EditCardOutputData(1, 2, "","Q", "A"));
         vm.addPropertyChangeListener(events::add);
 
         p.prepareFailView("Unable to update card");
