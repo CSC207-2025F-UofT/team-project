@@ -1,6 +1,7 @@
 package interface_adapter.open_document;
 
 import interface_adapter.ViewManagerModel;
+import interface_adapter.editor.EditorViewModel;
 import use_case.open_document.OpeningOutputBoundary;
 import use_case.open_document.OpeningOutputData;
 
@@ -21,13 +22,17 @@ public class OpeningPresenter implements OpeningOutputBoundary {
     }
 
     @Override
-    public void prepareSuccessView(OpeningOutputData openingOutputData) {
-        // On success, switch to the open document view.
-        final OpenDocumentState openDocumentState = openingViewModel.getState();
-        openDocumentState.setName(openingOutputData.getDocument().getName());
+    public void prepareSuccessView(OpeningOutputData outputData) {
+        OpenDocumentState state = openingViewModel.getState();
+
+        state.setName(outputData.getDocument().getName());
+        state.setContents(outputData.getDocument().getContents());
+        state.setError(null);
+
+        openingViewModel.setState(state);
         openingViewModel.notifyStateChanged();
 
-        viewManagerModel.setState(OpeningViewModel.VIEW_NAME);
+        viewManagerModel.setState(EditorViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
     }
 

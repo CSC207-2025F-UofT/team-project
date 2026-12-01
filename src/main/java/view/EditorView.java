@@ -6,6 +6,7 @@ import interface_adapter.format_text.FormatTextController;
 import interface_adapter.load_fonts.LoadFontsController;
 
 // Added for data persistence use cases
+import interface_adapter.open_document.OpenDocumentState;
 import interface_adapter.save_document.SavingController;
 import interface_adapter.create_document.CreationController;
 import interface_adapter.open_document.OpeningViewModelListener;
@@ -250,7 +251,15 @@ public class EditorView extends JPanel implements EditorViewModel.Listener, Open
         });
     }
 
-    public void stateChanged() {}
+    @Override
+    public void stateChanged() {
+        SwingUtilities.invokeLater(() -> {
+            OpenDocumentState state = openingViewModel.getState();
+
+            textPane.setText(state.getContents());
+            currentDocumentName = state.getName();
+        });
+    }
     //
 
     public void loadFonts(){

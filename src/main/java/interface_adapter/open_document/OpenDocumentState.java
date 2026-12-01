@@ -7,20 +7,22 @@ import entity.User;
  */
 public class OpenDocumentState {
     private String name = "";
-    private User accessor = new User("name");
+    private String contents = "";
     private String error;
 
     public String getName() {
         return name;
     }
 
-    public User getAccessor() { return accessor; }
-
     public String getError() { return error; }
+
+    public String getContents() { return contents; }
 
     public void setName(String name) { this.name = name; }
 
-    public void setAccessor(User accessor) { this.accessor = accessor; }
+    public void setContents(String contents) {
+        this.contents = contents;
+    }
 
     public void setError(String error) { this.error = error; }
 
@@ -28,7 +30,7 @@ public class OpenDocumentState {
     public String toString() {
         return "OpenDocumentState{"
                 + "name='" + name + '\''
-                + ", accessor='" + accessor.getName() + '\''
+                + ", contents='" + contents + '\''
                 + '}';
     }
 }

@@ -19,6 +19,7 @@ public class EditorViewModel {
     private String applyFont;
     private TextStyle shownStyle = new TextStyle(false, false, "Serif");
     private List<String> fonts = new ArrayList<>();
+    public static final String VIEW_NAME = "editor";
 
     public void setListener(Listener listener){
         this.listener = listener;
