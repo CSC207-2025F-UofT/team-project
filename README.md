@@ -357,9 +357,9 @@ String: url
 
 ## API Usage
 
-**Careerjet:**
+**Adzuna:**
 
-**Documentation:** [https://www.care-erjet.com/partners/api/]
+**Documentation:** [https://developer.adzuna.com/docs/version]
 
 **How it is used in the program:**
 Return jobs that satisfy the user's skills and  description.
