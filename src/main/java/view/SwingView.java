@@ -3,7 +3,7 @@ package view;
 import interface_adapter.Annotation.AnnotationController;
 import interface_adapter.Annotation.AnnotationState;
 import interface_adapter.Annotation.AnnotationViewModel;
-import entity.AnnotationPosition;
+import interface_adapter.Annotation.AnnotationPositionRequest;
 import java.awt.BorderLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
@@ -72,7 +72,7 @@ public final class SwingView extends JFrame implements PropertyChangeListener {
           controller.addAnnotation(
               "unsaved-document",
               pdfPanel.getPage(),
-              new AnnotationPosition(null, null, null, null),
+              new AnnotationPositionRequest(null, null, null, null),
               annotationText.getText(),
               "manual",
               null);

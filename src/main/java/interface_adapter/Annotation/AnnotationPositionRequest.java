@@ -6,13 +6,15 @@ package interface_adapter.Annotation;
  */
 public final class AnnotationPositionRequest {
     // These values are null when unset.
-    private final double x;
-    private final double y;
-    private final double width;
-    private final double height;
+    private final Double x;
+    private final Double y;
+    private final Double width;
+    private final Double height;
 
     /**
      * Creates an AnnotationPositionRequest with the given position and size.
+     * 
+     * Using Double wrapper allows nullability
      * 
      * @param inputX the x-coordinate, or null if unset
      * @param inputY the y-coordinate, or null if unset
@@ -20,10 +22,10 @@ public final class AnnotationPositionRequest {
      * @param inputHeight the height, or null if unset
      */
     public AnnotationPositionRequest(
-        final double inputX, 
-        final double inputY, 
-        final double inputWidth, 
-        final double inputHeight) {
+        final Double inputX, 
+        final Double inputY, 
+        final Double inputWidth, 
+        final Double inputHeight) {
         this.x = inputX;
         this.y = inputY;
         this.width = inputWidth;
