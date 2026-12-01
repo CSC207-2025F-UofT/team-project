@@ -19,18 +19,18 @@ import java.beans.PropertyChangeListener;
 final class GeneGraphTab extends JPanel {
     private final GeneManagementBuilder management;
     private final PropertyChangeListener onChange;
+    private final GeneGraphView view = new GeneGraphView();
+    private final JButton refreshButton = new JButton("Refresh");
 
     GeneGraphTab(GeneManagementBuilder management, GeneGraphDataAccessInterface source,
                  GeneGraphCacheInterface cache, String username) {
         super(new BorderLayout());
         this.management = management;
-        GeneGraphView view = new GeneGraphView();
         VisualizeGenesInteractor interactor = new VisualizeGenesInteractor(
                 source, cache, new VisualizeGenesPresenter(view));
         VisualizeGenesInputData input = new VisualizeGenesInputData(username);
         Runnable refresh = () -> interactor.execute(input);
 
-        JButton refreshButton = new JButton("Refresh");
         refreshButton.addActionListener(event -> refresh.run());
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.TRAILING));
         controls.add(refreshButton);
@@ -51,5 +51,7 @@ final class GeneGraphTab extends JPanel {
     void detach() {
         management.getGeneViewModel().removePropertyChangeListener(onChange);
         management.getInteractionViewModel().removePropertyChangeListener(onChange);
+        refreshButton.setEnabled(false);
+        view.showError("");
     }
 }
