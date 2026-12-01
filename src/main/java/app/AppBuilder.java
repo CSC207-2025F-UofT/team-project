@@ -2,9 +2,11 @@ package app;
 
 import data_access.InMemoryTaskDataAccess;
 import data_access.InMemoryUserDataAccess;
+import data_access.NagerDateHolidayService;
+import data_access.NagerDateHolidayService;
+import data_access.CommentService;
 import entity.StudentTask;
 import entity.StudentUserFactory;
-import data_access.NagerDateHolidayService;
 import entity.DifficultyLevel;
 import entity.StudentTaskFactory;
 import interface_adapter.ViewManagerModel;
@@ -21,17 +23,18 @@ import interface_adapter.sign_up.SignUpController;
 import interface_adapter.sign_up.SignUpPresenter;
 import interface_adapter.sign_up.SignUpViewModel;
 import interface_adapter.welcome.WelcomeViewModel;
-import use_case.delete_task.DeleteTaskInteractor;
 import interface_adapter.monitoring.MonitoringController;
 import interface_adapter.monitoring.MonitoringPresenter;
 import interface_adapter.monitoring.MonitoringViewModel;
 import use_case.create_task.CreateTaskInteractor;
 import use_case.edit_task.EditTaskInteractor;
 import use_case.edit_task.EditTaskOutputData;
+import use_case.delete_task.DeleteTaskInteractor;
 import use_case.sign_up.SignUpInteractor;
-import view.SignUpView;
 import use_case.monitoring.HolidayService;
 import use_case.monitoring.MonitoringInteractor;
+import use_case.monitoring.AiCommentService;
+import view.SignUpView;
 import view.DeleteTaskView;
 import view.TaskListView;
 import view.ViewManager;
@@ -123,9 +126,10 @@ public class AppBuilder {
         CreateTaskController createTaskController = new CreateTaskController(createTaskInteractor);
 
         HolidayService holidayService = new NagerDateHolidayService();
+        AiCommentService aiCommentService = new CommentService();
         MonitoringViewModel monitoringViewModel = new MonitoringViewModel();
         MonitoringPresenter monitoringPresenter = new MonitoringPresenter(monitoringViewModel);
-        MonitoringInteractor monitoringInteractor = new MonitoringInteractor(dao, holidayService, monitoringPresenter);
+        MonitoringInteractor monitoringInteractor = new MonitoringInteractor(dao, holidayService, aiCommentService, monitoringPresenter);
         MonitoringController monitoringController = new MonitoringController(monitoringInteractor);
         MonitoringView monitoringView = new MonitoringView(monitoringController, monitoringViewModel, sampleUserId);
 

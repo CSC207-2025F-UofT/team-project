@@ -13,11 +13,23 @@ public class MonitoringInteractor implements MonitoringInputBoundary {
     private final MonitoringDataAccessInterface monitoringDataAccessObject;
     private final HolidayService holidayService;
     private final MonitoringOutputBoundary monitoringPresenter;
+    private final AiCommentService aiCommentService;
 
     public MonitoringInteractor(MonitoringDataAccessInterface monitoringDataAccessObject,
                                 HolidayService holidayService, MonitoringOutputBoundary monitoringPresenter) {
+        this(
+                monitoringDataAccessObject,
+                holidayService,
+                prompt -> "",
+                monitoringPresenter
+        );
+    }
+
+    public MonitoringInteractor(MonitoringDataAccessInterface monitoringDataAccessObject, HolidayService holidayService,
+            AiCommentService aiCommentService, MonitoringOutputBoundary monitoringPresenter) {
         this.monitoringDataAccessObject = monitoringDataAccessObject;
         this.holidayService = holidayService;
+        this.aiCommentService = aiCommentService;
         this.monitoringPresenter = monitoringPresenter;
     }
 
@@ -74,25 +86,41 @@ public class MonitoringInteractor implements MonitoringInputBoundary {
         overdueTasks.sort(sortByDeadlineThenTitle);
         upcomingTasks.sort(sortByDeadlineThenTitle);
 
-        List<StudentTask> sortedTasks = new ArrayList<>();
-        sortedTasks.addAll(overdueTasks);
-        sortedTasks.addAll(upcomingTasks);
+        List<StudentTask> displayedTasks = new ArrayList<>();
+        displayedTasks.addAll(overdueTasks);
+        int upcomingCount = 0;
+        for (StudentTask task : upcomingTasks) {
+            if (upcomingCount < 3) {
+                displayedTasks.add(task);
+                upcomingCount++;
+            }
+        }
 
         List<MonitoringOutputData.MonitoringTaskData> outputTasks = new ArrayList<>();
 
-        for (StudentTask task : sortedTasks) {
+        for (StudentTask task : displayedTasks) {
             boolean overdue = !task.getDeadline().isAfter(today);
 
             Optional<String> holidayName = holidayService.getHolidayName(task.getDeadline(), countryCode);
 
             MonitoringOutputData.MonitoringTaskData taskData = new MonitoringOutputData.MonitoringTaskData(
                     task.getUniqueTaskId(), task.getTitle(), task.getDeadline(), task.getCompletionProgress(),
-                    task.getDifficultyLevel().toString(), overdue, holidayName);
+                    task.getDifficultyLevel().toString(), overdue, holidayName, task.getDescription(),
+                    task.getEstimatedHoursToCompleteTask());
 
             outputTasks.add(taskData);
         }
+        String markdownPrompt = MonitoringPromptBuilder.buildPrompt(outputTasks);
+        String aiSuggestion;
 
-        MonitoringOutputData outputData = new MonitoringOutputData(outputTasks);
+        try {
+            aiSuggestion = aiCommentService.getComment(markdownPrompt);
+        }
+        catch (RuntimeException exception) {
+            aiSuggestion = "AI suggestion is temporarily unavailable.";
+        }
+
+        MonitoringOutputData outputData = new MonitoringOutputData(outputTasks, aiSuggestion);
 
         monitoringPresenter.prepareSuccessView(outputData);
     }

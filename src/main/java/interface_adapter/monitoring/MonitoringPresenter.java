@@ -28,6 +28,7 @@ public class MonitoringPresenter implements MonitoringOutputBoundary {
 
         monitoringViewModel.setTaskRows(taskRows);
         monitoringViewModel.setErrorMessage("");
+        monitoringViewModel.setAiSuggestion(outputData.getAiSuggestion());
         monitoringViewModel.firePropertyChanged();
     }
 
@@ -36,5 +37,6 @@ public class MonitoringPresenter implements MonitoringOutputBoundary {
         monitoringViewModel.setTaskRows(new ArrayList<MonitoringViewModel.MonitoringTaskRow>());
         monitoringViewModel.setErrorMessage(errorMessage);
         monitoringViewModel.firePropertyChanged();
+        monitoringViewModel.setAiSuggestion("");
     }
 }

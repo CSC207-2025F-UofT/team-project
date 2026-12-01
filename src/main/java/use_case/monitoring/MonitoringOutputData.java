@@ -6,13 +6,23 @@ import java.util.Optional;
 
 public class MonitoringOutputData {
     private final List<MonitoringTaskData> tasks;
+    private final String aiSuggestion;
 
     public MonitoringOutputData(List<MonitoringTaskData> tasks) {
+        this(tasks, "");
+    }
+
+    public MonitoringOutputData(List<MonitoringTaskData> tasks, String aiSuggestion) {
         this.tasks = tasks;
+        this.aiSuggestion = aiSuggestion;
     }
 
     public List<MonitoringTaskData> getTasks() {
         return tasks;
+    }
+
+    public String getAiSuggestion() {
+        return aiSuggestion;
     }
 
     public static class MonitoringTaskData {
@@ -23,9 +33,12 @@ public class MonitoringOutputData {
         private final String difficultyLevel;
         private final boolean overdue;
         private final Optional<String> holidayName;
+        private final String description;
+        private final double estimatedHoursToCompleteTask;
 
         public MonitoringTaskData(int uniqueTaskId, String title, LocalDate deadline, byte completionProgress,
-                                  String difficultyLevel, boolean overdue, Optional<String> holidayName) {
+                                  String difficultyLevel, boolean overdue, Optional<String> holidayName,
+                                  String description, double estimatedHoursToCompleteTask) {
             this.uniqueTaskId = uniqueTaskId;
             this.title = title;
             this.deadline = deadline;
@@ -33,7 +46,9 @@ public class MonitoringOutputData {
             this.difficultyLevel = difficultyLevel;
             this.overdue = overdue;
             this.holidayName = holidayName;
-        }
+            this.description = description;
+            this.estimatedHoursToCompleteTask = estimatedHoursToCompleteTask;
+         }
 
         public int getUniqueTaskId() {
             return uniqueTaskId;
@@ -62,6 +77,13 @@ public class MonitoringOutputData {
         public Optional<String> getHolidayName() {
             return holidayName;
         }
+
+        public String getDescription() {
+            return description;
+        }
+
+        public double getEstimatedHoursToCompleteTask() {
+            return estimatedHoursToCompleteTask;
     }
 
 }

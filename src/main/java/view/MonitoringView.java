@@ -10,6 +10,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.JTextArea;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
@@ -26,6 +27,7 @@ public class MonitoringView extends JPanel implements PropertyChangeListener{
     private final DefaultTableModel overdueTableModel;
     private final DefaultTableModel upcomingTableModel;
     private final JLabel errorLabel = new JLabel();
+    private final JTextArea suggestionArea = new JTextArea();
 
     public MonitoringView(MonitoringController monitoringController, MonitoringViewModel monitoringViewModel,
                           int uniqueUserId) {
@@ -48,10 +50,14 @@ public class MonitoringView extends JPanel implements PropertyChangeListener{
         JPanel contentPanel = new JPanel(new GridLayout(2, 1, 0, 15));
 
         contentPanel.add(createTaskSection("Overdue", overdueTableModel));
-
         contentPanel.add(createTaskSection("Upcoming — Top 3", upcomingTableModel));
-
         add(contentPanel, BorderLayout.CENTER);
+
+        suggestionArea.setEditable(false);
+        suggestionArea.setLineWrap(true);
+        suggestionArea.setWrapStyleWord(true);
+        suggestionArea.setBorder(BorderFactory.createTitledBorder("Suggestion"));
+        add(new JScrollPane(suggestionArea), BorderLayout.EAST);
 
         JPanel bottomPanel = new JPanel(new BorderLayout());
 
@@ -117,6 +123,7 @@ public class MonitoringView extends JPanel implements PropertyChangeListener{
         upcomingTableModel.setRowCount(0);
 
         errorLabel.setText(monitoringViewModel.getErrorMessage());
+        suggestionArea.setText(monitoringViewModel.getAiSuggestion());
 
         int upcomingTaskCount = 0;
 
