@@ -11,12 +11,17 @@ public final class ItemLock extends Lock {
     private final Set<String> requiredItemIds;
 
     public ItemLock(String id, String description, String successText, Set<String> requiredItemIds) {
+        this(id, description, successText, requiredItemIds, false);
+    }
+
+    public ItemLock(String id, String description, String successText, Set<String> requiredItemIds, boolean unlocked) {
         super(id, description, successText, LockKind.ITEM);
         if (requiredItemIds == null || requiredItemIds.isEmpty()
                 || requiredItemIds.stream().anyMatch(value -> value == null || value.isBlank())) {
             throw new IllegalArgumentException("An item lock requires nonempty item IDs");
         }
         this.requiredItemIds = Collections.unmodifiableSet(new LinkedHashSet<>(requiredItemIds));
+        if (unlocked) markUnlocked();
     }
 
     public Set<String> requiredItemIds() { return requiredItemIds; }
