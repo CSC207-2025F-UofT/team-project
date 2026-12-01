@@ -6,8 +6,10 @@ public class Main
 {
     public static void main(String[] args)
     {
-        JFrame frame = new AppBuilder().build();
-
+        JFrame frame = new AppBuilder()
+                .addLoadFromCSVView()
+                .addLoadFromCSVUseCase()
+                .build();
         frame.pack();
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
