@@ -27,6 +27,7 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
 
     // For any error
     private final JLabel dateError = new JLabel();
+    private final JLabel ratingError = new JLabel();
 
 
     public ProductivityInputView(ProductivityInputViewModel viewModel,
@@ -67,6 +68,7 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
 
         // Error messages
         dateError.setForeground(Color.RED);
+        ratingError.setForeground(Color.RED);
 
         // Add components to the screen
         this.add(title);
@@ -75,6 +77,7 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
         this.add(dateError);
         this.add(rating_instructions);
         this.add(ratingInfo);
+        this.add(ratingError);
         this.add(buttons);
     }
 
@@ -100,7 +103,20 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
     public void stateChanged(){
         AddProductivityState state = this.viewModel.getState();
 
+        // set the errors automatically
         dateError.setText(state.getError());
+        ratingError.setText(state.getError());
+
+        // get rid of any wrong error text
+        if (!state.getError().isEmpty()){
+            if (!state.getError().toString().equals("The date you entered is invalid. Please try again!")){
+                if (!state.getError().startsWith("You already have added")) {
+                    dateError.setText("");
+                }
+            }  else {
+                ratingError.setText("");    // The error text is to do with the date
+            }
+        }
     }
 
     public void setController(AddProductivityController controller){

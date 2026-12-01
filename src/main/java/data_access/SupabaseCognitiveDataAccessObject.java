@@ -53,12 +53,14 @@ public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInte
     @Override
     public void updateProductivity(String username, LocalDate date, Double productivity) {
         // TODO: Thanika maybe is doing this?
+        System.out.println("hello, update productivity is being called");
 
     }
 
     @Override
     public void updateMood(String username, LocalDate date, String mood) {
         // TODO: Thankia is maybe doing this too?
+        System.out.println("updateMood is running");
 
     }
 

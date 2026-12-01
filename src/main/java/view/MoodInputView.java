@@ -10,13 +10,13 @@ import java.awt.event.ActionListener;
 import javax.swing.*;
 
 
-public class MoodInputView extends JPanel implements ActionListener {
+public class MoodInputView extends JPanel implements ActionListener, MoodInputViewModelListener {
 
     private final MoodInputViewModel viewModel;
     private AddMoodController controller;
 
     // The date part of the input and it's error message
-    private final JLabel dateError = new JLabel();
+    private JLabel dateError = new JLabel();
     private final JTextField dateInput = new JTextField(10);
 
 
@@ -90,10 +90,18 @@ public class MoodInputView extends JPanel implements ActionListener {
         this.add(date_title);
         this.add(date_instructions);
         this.add(dateInfo);
+        this.add(dateError);
         this.add(mood_title);
         this.add(mood_instructions);
         this.add(moodOptions);
         this.add(buttons);
+    }
+
+    @Override
+    public void stateChanged(){
+        AddMoodState state = this.viewModel.getState();
+
+        this.dateError = new JLabel(state.getError());
     }
 
     @Override
