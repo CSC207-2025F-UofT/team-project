@@ -1,6 +1,5 @@
 package interface_adapter.daily_scramble;
 
-import use_case.DailyScrambleProvider;
 import use_case.load_scramble.LoadScrambleOutputBoundary;
 import use_case.load_scramble.LoadScrambleOutputData;
 import use_case.submit_solve.SubmitSolveOutputBoundary;

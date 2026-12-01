@@ -1,14 +1,13 @@
 package interface_adapter.daily_scramble;
 
 import entity.PuzzleType;
-import entity.Scramble;
 
 /** Everything the Daily Scramble view needs to display. Text is already formatted for display. */
 public class DailyScrambleState {
 
+    /** 5 different states in the Cuber's flow*/
     public enum Status{
         NOTHING_SELECTED, READY_TO_SOLVE, ALREADY_SOLVED, SOLVE_SAVED, ERROR
-        /** 5 different states in the Cuber's flow*/
     }
 
     private Status status = Status.NOTHING_SELECTED;
