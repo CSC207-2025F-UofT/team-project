@@ -32,26 +32,33 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         this.setSize(1000, 600);
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 
-        final JLabel title = new JLabel("Family Feud");
-        title.setFont(new Font("Bernard MT Condensed", Font.PLAIN, 48));
+        ImageIcon familyFeudLogo = new ImageIcon("src/assets/logo.png");
+        final JLabel title = new JLabel(familyFeudLogo);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JPanel questionPanel = new JPanel();
         questionLabel.setFont(new Font("Franklin Gothic Demi", Font.PLAIN, 24));
         questionPanel.add(questionLabel);
         questionPanel.setMaximumSize(new Dimension(1000, 50));
+        questionPanel.setBackground(Color.decode("#111B7C"));
 
         final JPanel answers = new JPanel();
         answers.setLayout(new BoxLayout(answers, BoxLayout.X_AXIS));
+        answers.setBackground(Color.decode("#111B7C"));
 
         final JPanel answersLeft = new JPanel();
         answersLeft.setLayout(new BoxLayout(answersLeft, BoxLayout.Y_AXIS));
+        answersLeft.setBackground(Color.decode("#111B7C"));
+
         final JPanel answersRight = new JPanel();
         answersRight.setLayout(new BoxLayout(answersRight, BoxLayout.Y_AXIS));
+        answersRight.setBackground(Color.decode("#111B7C"));
+
 
         for (int i = 0; i < answerLabels.length; i++){
             answerLabels[i] = new JLabel("_");
             answerLabels[i].setFont(new Font("Franklin Gothic Demi", Font.PLAIN, 28));
+            answerLabels[i].setForeground(Color.decode("#F9EFE7"));
             answerLabels[i].setPreferredSize(new Dimension(100, 50));
             answerLabels[i].setHorizontalAlignment(SwingConstants.CENTER);
             if (i < answerLabels.length / 2) answersLeft.add(answerLabels[i]);
@@ -65,7 +72,15 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         //SUBMIT SON
         final JPanel inputPanel = new JPanel();
         JButton submitAnswerButton = new JButton("Submit");
+        submitAnswerButton.setBackground(Color.decode("#3048B6"));
+        submitAnswerButton.setForeground(Color.decode("#F9EFE7"));
+        submitAnswerButton.setOpaque(true);
+        submitAnswerButton.setBorderPainted(false);
+        answerInput.setForeground(Color.decode("#F9EFE7"));
+        answerInput.setBackground(Color.decode("#3048B6"));
         inputPanel.add(answerInput);
+        inputPanel.setBackground(Color.decode("#111B7C"));
+
         submitAnswerButton.addActionListener(
                 evt -> {
                     this.questionInputController.execute(this.answerInput.getText());
@@ -85,12 +100,18 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
 
         final JPanel loadQuestionButtonPanel = new JPanel();
         JButton loadQuestionButton = new JButton("Load Question");
+        loadQuestionButton.setBackground(Color.decode("#3048B6"));
+        loadQuestionButton.setForeground(Color.decode("#F9EFE7"));
+        loadQuestionButton.setOpaque(true);
+        loadQuestionButton.setBorderPainted(false);
         loadQuestionButton.addActionListener(
                 evt -> {
                     this.loadQuestionController.execute();
                 }
         );
         loadQuestionButtonPanel.add(loadQuestionButton);
+        loadQuestionButtonPanel.setBackground(Color.decode("#111B7C"));
+
 
         this.add(title);
         this.add(Box.createRigidArea(new Dimension(0, 40)));
@@ -99,6 +120,7 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         this.add(answers);
         this.add(inputPanel);
         this.add(loadQuestionButtonPanel);
+        this.setBackground(Color.decode("#111B7C"));
     }
 
     @Override

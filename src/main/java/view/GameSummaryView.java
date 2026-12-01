@@ -35,24 +35,30 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
         this.setSize(1000, 600);
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 
-        final JLabel title = new JLabel("Family Feud Summary");
-        title.setFont(new Font("Bernard MT Condensed", Font.PLAIN, 48));
+        ImageIcon familyFeudLogo = new ImageIcon("src/assets/logo.png");
+        final JLabel title = new JLabel(familyFeudLogo);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         final JPanel resultPanel = new JPanel();
         resultPanel.setLayout(new BoxLayout(resultPanel, BoxLayout.Y_AXIS));
         resultLabel.setFont(new Font("Franklin Gothic Demi", Font.PLAIN, 24));
+        resultLabel.setForeground(Color.decode("#F9EFE7"));
         resultLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         questionCountLabel.setFont(new Font("Franklin Gothic Demi", Font.PLAIN, 18));
+        questionCountLabel.setForeground(Color.decode("#F9EFE7"));
         questionCountLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         resultPanel.add(resultLabel);
         resultPanel.add(questionCountLabel);
         resultPanel.setMaximumSize(new Dimension(1000, 70));
+        resultPanel.setBackground(Color.decode("#111B7C"));
 
         roundsPanel.setLayout(new BoxLayout(roundsPanel, BoxLayout.Y_AXIS));
+        roundsPanel.setBackground(Color.decode("#111B7C"));
+
         final JScrollPane roundsScrollPane = new JScrollPane(roundsPanel);
         roundsScrollPane.setMaximumSize(new Dimension(900, 380));
         roundsScrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        roundsScrollPane.setBackground(Color.decode("#111B7C"));
 
         // TODO: Add a "Back to Main Menu" button once that is all figured out
 
@@ -61,6 +67,8 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
         this.add(resultPanel);
         this.add(Box.createRigidArea(new Dimension(0, 10)));
         this.add(roundsScrollPane);
+        this.setBackground(Color.decode("#111B7C"));
+
     }
 
     @Override
