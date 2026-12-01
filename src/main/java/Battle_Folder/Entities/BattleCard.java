@@ -1,11 +1,9 @@
-package Battle_Folder;
+package Battle_Folder.Entities;
 
 public class BattleCard extends CardAbstract {
-    private int charges;
 
     public BattleCard(ActionCard other) {
         super(other);
-        this.charges = other.getCharges(); // keep the charges bought earlier
     }
 
     public void attack(CardAbstract target) {
@@ -14,15 +12,11 @@ public class BattleCard extends CardAbstract {
 
     /** Spends one charge. Returns false if there are none left. */
     public boolean useCharge() {
-        if (charges == 0) {
+        if (getCharges() == 0) {
             return false;
         }
-        charges--;
+        setCharges(getCharges() - 1);
         return true;
-    }
-
-    public int getCharges() {
-        return charges;
     }
 
     @Override
