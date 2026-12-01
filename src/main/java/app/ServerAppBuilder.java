@@ -4,8 +4,8 @@ import entity.Game;
 import frameworks.GameCastDataAccess;
 import frameworks.GameSnapshotReader;
 import networking.MessageRouter;
+import networking.protocol.MessageCodec;
 import networking.protocol.MessageType;
-import networking.server.CastNetworkOutput;
 import networking.server.GameRoom;
 import networking.server.GameServer;
 import networking.server.RoomManager;
@@ -23,8 +23,9 @@ public final class ServerAppBuilder {
 
     public GameRoom addMatch(String code, Game game) {
         GameRoom room = new GameRoom(game, new GameSnapshotReader(game)::snapshot);
+        MessageCodec codec = new MessageCodec();
         room.registerCast(new CastInteractor(new GameCastDataAccess(game),
-                new CastNetworkOutput(room::broadcast)));
+                output -> room.broadcast(codec.encode(MessageType.CAST_SPELL, output))));
         rooms.addRoom(code, room);
         return room;
     }

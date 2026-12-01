@@ -63,7 +63,7 @@ client entry point uses a server address and room code.
 | Presentation data | `CastControlsViewModel`, `CastViewModel`, `GameViewModel`, `ViewState` | Describe controls, cast status, and board/hand state; notify the view when values change. |
 | Shared adapter data | `MatchSnapshot`, `CastControlsData` | Carry copied match values and unformatted selection state. They never expose the live `Game`. |
 | Data access implementation | `GameCastDataAccess`, `GameSnapshotReader` | Read/write the same server game and copy it into network-safe values. |
-| Network implementations | `CastNetworkInput`, `CastNetworkOutput`, `GameClient`, `GameServer`, `GameRoom`, `RoomManager` | Encode/decode, send/receive, assign connections to matches, and serialize actions on each game's lock. |
+| Network implementations | `GameClient`, `GameServer`, `GameRoom`, `RoomManager` | Encode/decode, send/receive, assign connections to matches, and serialize actions on each game's lock. |
 | Swing | `GameView`, `BoardPanel`, `CastControlsPanel` | Render states and forward user gestures to the controller. |
 | Composition roots | `ClientAppBuilder`, `ServerAppBuilder`, entry-point classes | Construct concrete objects and inject them through the interfaces. |
 
@@ -73,11 +73,11 @@ The runtime flow below is **not** the source dependency direction:
 sequenceDiagram
     participant View as GameView / CastControlsPanel
     participant Controller as CastController
-    participant Client as CastNetworkInput / GameClient
+    participant Client as Client send lambda / GameClient
     participant Room as GameServer / GameRoom
     participant Cast as CastInteractor
     participant Data as GameCastDataAccess / Game
-    participant Output as CastNetworkOutput
+    participant Output as Server broadcast lambda
     participant UI as Both clients' Presenters / ViewStates
     View->>Controller: Character, spell index, direction, submit
     Controller->>Client: CastInputBoundary.execute(input)
@@ -91,17 +91,16 @@ sequenceDiagram
     UI->>View: Notify updated ViewModels
 ```
 
-`CastInteractor` depends on `CastGameDataAccess` and `CastOutputBoundary`, **not**
-on `GameCastDataAccess` or `CastNetworkOutput`. Those concrete outer classes
-implement the interfaces defined by the use-case layer. This is dependency
-inversion; moving a class to a differently named package alone would not provide it.
+`CastInteractor` depends on `CastGameDataAccess` and `CastOutputBoundary`.
+`ServerAppBuilder.addMatch()` supplies the concrete data access and a lambda
+that encodes and broadcasts the cast result.
 
-Both `CastInteractor` and `CastNetworkInput` implement `CastInputBoundary` for
-different runtime locations. On the client, that interface forwards the request.
-On the server, the same interface executes the actual use case.
+`ClientAppBuilder.build()` supplies a `CastInputBoundary` lambda that forwards
+the request over the socket. The server uses `CastInteractor` as its
+implementation of that same input boundary.
 
-`CastPresenter` receives the decoded server output on the client. It is not the
-server's output-boundary implementation: `CastNetworkOutput` has that role.
+`CastPresenter` receives the decoded server output on the client through
+`CastController`.
 `CastViewModel` contains status text; `CastControlsViewModel` contains selectable
 options and enabled flags; `GameViewModel` contains the board and the local hand.
 `GameView` listens to all three `ViewState` instances.

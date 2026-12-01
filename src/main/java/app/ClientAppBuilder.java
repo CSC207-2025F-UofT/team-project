@@ -1,6 +1,7 @@
 package app;
 
 import adapters.controller.CastController;
+import adapters.controller.CastDeliveryException;
 import adapters.controller.ConfirmMoveController;
 import adapters.controller.PlayCardController;
 import adapters.data.MatchSnapshot;
@@ -21,7 +22,6 @@ import java.util.Objects;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import networking.MessageRouter;
-import networking.client.CastNetworkInput;
 import networking.client.GameClient;
 import networking.protocol.MessageCodec;
 import networking.protocol.MessageType;
@@ -44,7 +44,15 @@ public final class ClientAppBuilder {
         var matchPresenter = new MatchPresenter(gameState);
         MessageRouter<Void> router = new MessageRouter<>();
         GameClient client = new GameClient(address, router);
-        CastController controller = new CastController(new CastNetworkInput(client::send), castPresenter);
+        MessageCodec codec = new MessageCodec();
+        CastController controller = new CastController(input -> {
+            String message = codec.encode(MessageType.CAST_SPELL, input);
+            try {
+                client.send(message);
+            } catch (RuntimeException exception) {
+                throw new CastDeliveryException(exception);
+            }
+        }, castPresenter);
         router.register(MessageType.MATCH_STATE, MatchSnapshot.class, (context, snapshot) -> {
             matchPresenter.present(snapshot);
             controller.receiveMatch(snapshot);
@@ -58,7 +66,7 @@ public final class ClientAppBuilder {
         client.setConnectionListeners(() -> {
             controller.connected();
             try {
-                client.send(new MessageCodec().encode(MessageType.JOIN_ROOM, roomCode));
+                client.send(codec.encode(MessageType.JOIN_ROOM, roomCode));
             } catch (RuntimeException exception) {
                 controller.disconnected("Could not join the match. Reopen the client to reconnect.");
             }
