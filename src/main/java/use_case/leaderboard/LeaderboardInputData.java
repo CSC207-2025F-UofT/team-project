@@ -1,27 +1,25 @@
 package use_case.leaderboard;
 
+import entity.PuzzleType;
 import java.time.LocalDate;
 
 public class LeaderboardInputData {
-    private final String cubeType;
+    private final PuzzleType puzzleType;
     private final LocalDate date;
     private final String username;
     private final int page;
 
     public LeaderboardInputData(
-            String cubeType,
-            LocalDate date,
-            String username,
-            int page
+            PuzzleType puzzleType, LocalDate date, String username, int page
     ) {
-        this.cubeType = cubeType;
+        this.puzzleType = puzzleType;
         this.date = date;
         this.username = username;
         this.page = page;
     }
 
-    public String getCubeType() {
-        return cubeType;
+    public PuzzleType getPuzzleType() {
+        return puzzleType;
     }
 
     public LocalDate getDate() {

@@ -2,7 +2,7 @@ package interface_adapter.leaderboard;
 
 import use_case.leaderboard.LeaderboardInputBoundary;
 import use_case.leaderboard.LeaderboardInputData;
-
+import entity.PuzzleType;
 import java.time.LocalDate;
 
 public class LeaderboardController {
@@ -12,9 +12,9 @@ public class LeaderboardController {
         this.interactor = interactor;
     }
 
-    public void execute(String cubeType, LocalDate date, String username, int page) {
+    public void execute(PuzzleType puzzleType, LocalDate date, String username, int page) {
         LeaderboardInputData inputData =
-                new LeaderboardInputData(cubeType, date, username, page);
+                new LeaderboardInputData(puzzleType, date, username, page);
         interactor.execute(inputData);
     }
 }

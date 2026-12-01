@@ -1,6 +1,8 @@
 package use_case.leaderboard;
 
 import entity.Solve;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 public class LeaderboardInteractor implements LeaderboardInputBoundary {
@@ -17,14 +19,30 @@ public class LeaderboardInteractor implements LeaderboardInputBoundary {
 
     @Override
     public void execute(LeaderboardInputData inputData) {
-        List<Solve> solves = dataAccess.getSolvesForLeaderboard(
-                inputData.getCubeType(),
-                inputData.getDate()
+        List<Solve> allSolves = new ArrayList<>(
+                dataAccess.getSolvesForLeaderboard(
+                        inputData.getPuzzleType(),
+                        inputData.getDate()
+                )
         );
 
-        LeaderboardOutputData outputData =
-                new LeaderboardOutputData(solves, null, false);
+        allSolves.sort(Comparator.comparingLong(Solve::getSolveTime));
 
-        presenter.present(outputData);
+        Integer userRank = null;
+        for (int i = 0; i < allSolves.size(); i++) {
+            if (allSolves.get(i).getUsername().equals(inputData.getUsername())) {
+                userRank = i + 1;
+                break;
+            }
+        }
+
+        int page = Math.max(inputData.getPage(), 0);
+        int start = Math.min(page * 10, allSolves.size());
+        int end = Math.min(start + 10, allSolves.size());
+
+        List<Solve> pageSolves = new ArrayList<>(allSolves.subList(start, end));
+        boolean hasMore = end < allSolves.size();
+
+        presenter.present(new LeaderboardOutputData(pageSolves, userRank, hasMore));
     }
 }
