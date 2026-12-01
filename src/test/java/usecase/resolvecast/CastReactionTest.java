@@ -98,6 +98,47 @@ class CastReactionTest {
         assertEquals(100, character.getHP());
     }
 
+    @Test void latestRedirectIsDisplayedAndDeflectRestoresPreviousDirection() {
+        start(2, 3, 3, false);
+        play(opponent, "Redirect", Direction.UP, null);
+        play(caster, "Redirect", Direction.DOWN, null);
+        var reader = new frameworks.GameSnapshotReader(game);
+        var snapshot = reader.snapshot(opponent, 2, true);
+        assertEquals(Direction.DOWN, snapshot.pendingCast().getDirection());
+        assertEquals(1, snapshot.reactions().size(), "Previous Redirect is hidden");
+
+        play(opponent, "Deflect", null, 1);
+        assertEquals(Direction.UP, reader.snapshot(caster, 3, true).pendingCast().getDirection());
+        assertEquals(new BoardPosition(2, 2), resolve().steps().getFirst().position());
+        assertEquals(2, game.getDiscard(opponent).size());
+        assertEquals(1, game.getDiscard(caster).size());
+    }
+
+    @Test void counteringDeflectReactivatesRedirect() {
+        start(2, 3, 3, false);
+        play(opponent, "Redirect", Direction.UP, null);
+        play(caster, "Deflect", null, 0);
+        assertEquals(Direction.RIGHT, game.getPendingCast().effectiveDirection(game.getPendingCast().negatedReactions()));
+        play(opponent, "Deflect", null, 1);
+        assertEquals(new BoardPosition(2, 2), resolve().steps().getFirst().position());
+    }
+
+    @Test void deflectSuppressesMirrorForThisCastWithoutRemovingIt() {
+        start(2, 3, 3, false);
+        new CastResponseInteractor(game).execute(
+                new CastResponseInput(mirrorIndex(opponent), 3, 3, Direction.UP, 2));
+        play(caster, "Deflect", null, 0);
+        assertEquals(new BoardPosition(5, 3), resolve().steps().getLast().position());
+        assertEquals(Direction.UP, game.getBoard().getTile(3, 3).getSorceryCard().getFacing());
+    }
+
+    private void play(entity.Player player, String name, Direction direction, Integer target) {
+        var hand = game.getHandCards(player);
+        int index = IntStream.range(0, hand.size()).filter(i -> hand.get(i).getName().equals(name))
+                .findFirst().orElseThrow();
+        new CastResponseInteractor(game).execute(new CastResponseInput(index, 0, 0, direction, 0, target));
+    }
+
     private CharacterCard start(int x, int y, int range, boolean piercing) {
         game.getBoard().getTile(2, 3).clearTile();
         game.getBoard().getTile(3, 3).clearTile();

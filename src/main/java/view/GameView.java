@@ -52,18 +52,25 @@ import java.util.Set;
 public final class GameView extends JPanel implements PropertyChangeListener {
     private static final int CARD_BUTTON_PADDING = 12;
     private static final int SCROLLBAR_SPACE = 16;
+    private static final int REACTION_CARD_HEIGHT = 64;
 
     private final GameArtwork artwork = new GameArtwork();
     private final BufferedImage background = GameArtwork.screenBackground("Game");
     private final JLabel gameStatus = GameViewStyle.label("");
     private final JButton pass = GameViewStyle.passButton();
-    private final JButton placeMirror = new JButton("Place Mirror");
-    private final JComboBox<Direction> mirrorFacing = new JComboBox<>(Direction.values());
-    private final JPanel mirrorControls = new JPanel(new FlowLayout(FlowLayout.LEFT));
+    private final JButton confirmResponse = new JButton("Place Mirror");
+    private final JComboBox<Direction> responseDirection = new JComboBox<>(Direction.values());
+    private final JLabel responsePrompt = GameViewStyle.label("");
+    private final JComboBox<DeflectChoice> deflectTarget = new JComboBox<>();
+    private final JPanel redirects = new JPanel();
+    private final java.util.Map<Integer, JComponent> reactionCards = new java.util.HashMap<>();
+    private CastReactionViewModel.Reaction hoveredDeflect;
+    private final JPanel deflects = new JPanel();
+    private final JPanel responseControls = new JPanel(new FlowLayout(FlowLayout.LEFT));
     private CastResponseController castResponseController;
     private ResolveCastController resolveCastController;
     private CastReactionViewModel reaction;
-    private int mirrorIndex = -1;
+    private int responseHandIndex = -1;
     private Point mirrorTile;
     private Timer resolutionTimer;
     private final JLabel castStatus = GameViewStyle.label("");
@@ -248,7 +255,8 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     public void renderCastReaction(CastReactionViewModel next) {
         reaction = next;
         boardPanel.effects().showDirections(next.arrows());
-        resetMirrorSelection();
+        resetResponseSelection();
+        showReactionCards(next.reactions());
         pass.setEnabled(next.canRespond());
         if (!next.status().isBlank()) {
             castStatus.setText(next.status());
@@ -264,20 +272,87 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         reaction = null;
         pass.setEnabled(false);
         boardPanel.effects().showDirections(List.of());
-        resetMirrorSelection();
+        showReactionCards(List.of());
+        resetResponseSelection();
     }
 
-    private void resetMirrorSelection() {
-        if (mirrorIndex >= 0) setHighlightedTiles(List.of());
-        mirrorIndex = -1;
+    private record DeflectChoice(int id, String label) {
+        @Override public String toString() { return label; }
+    }
+
+    private void showReactionCards(List<CastReactionViewModel.Reaction> entries) {
+        hoveredDeflect = null;
+        reactionCards.clear();
+        redirects.removeAll();
+        deflects.removeAll();
+        var negatedTiles = new ArrayList<Point>();
+        for (var entry : entries) {
+            if (entry.tile() != null) {
+                reactionCards.put(entry.id(), boardPanel.tileComponent(entry.tile().x(), entry.tile().y()));
+                if (entry.negated()) negatedTiles.add(new Point(entry.tile().x(), entry.tile().y()));
+                continue;
+            }
+            var card = cardButton(REACTION_CARD_HEIGHT);
+            card.setName("reaction-" + entry.id());
+            card.setIcon(artwork.card(new CardViewData(entry.name(), GameViewModel.CardType.SORCERY,
+                    reactionLabel(entry))).icon(REACTION_CARD_HEIGHT));
+            reactionCards.put(entry.id(), card);
+            card.setEnabled(!entry.negated());
+            if (entry.target() != null) {
+                card.addMouseListener(new java.awt.event.MouseAdapter() {
+                    @Override public void mouseEntered(java.awt.event.MouseEvent event) {
+                        hoveredDeflect = entry;
+                        repaint();
+                    }
+
+                    @Override public void mouseExited(java.awt.event.MouseEvent event) {
+                        hoveredDeflect = null;
+                        repaint();
+                    }
+                });
+            }
+            card.setToolTipText(reactionLabel(entry) + (entry.negated() ? " · Negated" : ""));
+            (entry.name().equals("Redirect") ? redirects : deflects).add(card);
+        }
+        boardPanel.effects().shadeTiles(negatedTiles);
+        redirects.setVisible(redirects.getComponentCount() > 0);
+        deflects.setVisible(deflects.getComponentCount() > 0);
+        revalidate();
+        repaint();
+    }
+
+    @Override
+    protected void paintChildren(Graphics graphics) {
+        super.paintChildren(graphics);
+        if (hoveredDeflect == null) return;
+        JComponent source = reactionCards.get(hoveredDeflect.id());
+        JComponent target = reactionCards.get(hoveredDeflect.target());
+        if (source == null || target == null) return;
+        Point from = SwingUtilities.convertPoint(source, source.getWidth() / 2, source.getHeight() / 2, this);
+        Point to = SwingUtilities.convertPoint(target, target.getWidth() / 2, target.getHeight() / 2, this);
+        var painter = (java.awt.Graphics2D) graphics.create();
+        BoardEffects.paintArrow(painter, from, to);
+        painter.dispose();
+    }
+
+    private String reactionLabel(CastReactionViewModel.Reaction entry) {
+        String detail = entry.tile() != null ? " at " + coordinate(new Point(entry.tile().x(), entry.tile().y()))
+                : entry.direction() != null ? " · " + entry.direction()
+                : entry.target() != null ? " · counters #" + (entry.target() + 1) : "";
+        return "#" + (entry.id() + 1) + " " + entry.name() + detail + " · " + entry.owner();
+    }
+
+    private void resetResponseSelection() {
+        if (responseHandIndex >= 0) setHighlightedTiles(List.of());
+        responseHandIndex = -1;
         mirrorTile = null;
-        mirrorControls.setVisible(false);
-        placeMirror.setEnabled(false);
+        responseControls.setVisible(false);
+        confirmResponse.setEnabled(false);
     }
 
     private void submitReaction(Runnable action) {
         pass.setEnabled(false);
-        resetMirrorSelection();
+        resetResponseSelection();
         try {
             action.run();
         } catch (CastDeliveryException failure) {
@@ -333,10 +408,10 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     }
 
     private void selectBoardTile(Point position) {
-        if (mirrorIndex >= 0) {
+        if (responseHandIndex >= 0 && reaction.mirrorHandIndices().contains(responseHandIndex)) {
             if (reaction.mirrorDestinations().contains(new BoardPosition(position.x, position.y))) {
                 mirrorTile = new Point(position);
-                placeMirror.setEnabled(true);
+                confirmResponse.setEnabled(true);
                 setHighlightedTiles(List.of(mirrorTile));
             }
             return;
@@ -399,17 +474,33 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     }
 
     private void selectHandCard(int handIndex) {
-        if (pass.isEnabled() && reaction != null && reaction.mirrorHandIndices().contains(handIndex)) {
-            if (mirrorIndex == handIndex) {
-                resetMirrorSelection();
-            } else {
-                mirrorIndex = handIndex;
-                mirrorTile = null;
-                placeMirror.setEnabled(false);
-                mirrorControls.setVisible(true);
-                setHighlightedTiles(reaction.mirrorDestinations().stream().map(p -> new Point(p.x(), p.y())).toList());
+        if (pass.isEnabled() && reaction != null) {
+            boolean mirror = reaction.mirrorHandIndices().contains(handIndex);
+            boolean redirect = reaction.redirectHandIndices().contains(handIndex);
+            boolean deflect = reaction.deflectHandIndices().contains(handIndex);
+            if (mirror || redirect || deflect) {
+                boolean sameSelection = responseHandIndex == handIndex;
+                resetResponseSelection();
+                if (sameSelection) return;
+                responseHandIndex = handIndex;
+                responseControls.setVisible(true);
+                responseDirection.setVisible(!deflect);
+                deflectTarget.setVisible(deflect);
+                responsePrompt.setText(mirror ? "Select an empty tile · Mirror faces"
+                        : redirect ? "Redirect toward" : "Deflect");
+                confirmResponse.setText(mirror ? "Place Mirror" : redirect ? "Play Redirect" : "Play Deflect");
+                confirmResponse.setEnabled(!mirror);
+                if (mirror) {
+                    setHighlightedTiles(reaction.mirrorDestinations().stream()
+                            .map(p -> new Point(p.x(), p.y())).toList());
+                }
+                if (deflect) {
+                    deflectTarget.removeAllItems();
+                    reaction.reactions().stream().filter(entry -> !entry.negated()).forEach(entry ->
+                            deflectTarget.addItem(new DeflectChoice(entry.id(), reactionLabel(entry))));
+                }
+                return;
             }
-            return;
         }
         if (playController == null || submittingAction || handIndex < 0 || handIndex >= model.hand().size()) {
             return;
@@ -598,6 +689,10 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         castStatus.setVisible(false);
         boardFrame.add(castStatus, BorderLayout.SOUTH);
         playArea.add(boardFrame, BorderLayout.CENTER);
+        redirects.setOpaque(false);
+        redirects.setLayout(new BoxLayout(redirects, BoxLayout.Y_AXIS));
+        redirects.setVisible(false);
+        playArea.add(redirects, BorderLayout.WEST);
 
         JPanel preview = GameViewStyle.section(new BorderLayout(0, GameViewStyle.GAP));
         preview.getAccessibleContext().setAccessibleName("Card inspection");
@@ -607,7 +702,14 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         relatedScroll.setPreferredSize(new Dimension(0, GameViewStyle.SPELL_PREVIEW_HEIGHT + SCROLLBAR_SPACE));
         relatedScroll.setVisible(false);
         preview.add(relatedScroll, BorderLayout.SOUTH);
-        playArea.add(preview, BorderLayout.EAST);
+        deflects.setOpaque(false);
+        deflects.setLayout(new BoxLayout(deflects, BoxLayout.Y_AXIS));
+        deflects.setVisible(false);
+        var right = new JPanel(new BorderLayout(GameViewStyle.GAP, 0));
+        right.setOpaque(false);
+        right.add(deflects, BorderLayout.WEST);
+        right.add(preview, BorderLayout.CENTER);
+        playArea.add(right, BorderLayout.EAST);
 
         return playArea;
     }
@@ -637,21 +739,30 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         footer.add(cards, BorderLayout.CENTER);
 
         pass.setName("cast-pass");
-        placeMirror.setName("place-mirror");
-        mirrorFacing.setName("mirror-facing");
+        confirmResponse.setName("place-mirror");
+        responseDirection.setName("mirror-facing");
         pass.setPreferredSize(new Dimension(88, 36));
         pass.setEnabled(false);
         pass.addActionListener(event -> submitReaction(() -> resolveCastController.pass(reaction.revision())));
-        mirrorControls.setOpaque(false);
-        mirrorControls.add(GameViewStyle.label("Select an empty tile · Mirror faces"));
-        mirrorControls.add(mirrorFacing);
-        mirrorControls.add(placeMirror);
-        mirrorControls.setVisible(false);
-        placeMirror.addActionListener(event -> {
-            int index = mirrorIndex;
+        responseControls.setOpaque(false);
+        responseControls.add(responsePrompt);
+        responseControls.add(responseDirection);
+        responseControls.add(deflectTarget);
+        deflectTarget.setName("deflect-target");
+        responseControls.add(confirmResponse);
+        responseControls.setVisible(false);
+        confirmResponse.addActionListener(event -> {
+            int index = responseHandIndex;
             Point tile = mirrorTile;
-            Direction facing = (Direction) mirrorFacing.getSelectedItem();
-            submitReaction(() -> castResponseController.playMirror(index, tile.x, tile.y, facing, reaction.revision()));
+            Direction facing = (Direction) responseDirection.getSelectedItem();
+            if (reaction.redirectHandIndices().contains(index)) {
+                submitReaction(() -> castResponseController.redirect(index, facing, reaction.revision()));
+            } else if (reaction.deflectHandIndices().contains(index)) {
+                var target = (DeflectChoice) deflectTarget.getSelectedItem();
+                submitReaction(() -> castResponseController.deflect(index, target.id(), reaction.revision()));
+            } else {
+                submitReaction(() -> castResponseController.playMirror(index, tile.x, tile.y, facing, reaction.revision()));
+            }
         });
         JPanel actions = new JPanel(new BorderLayout());
         actions.setOpaque(false);
@@ -669,7 +780,7 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         castControls.setVisible(false);
         feedback.add(castControls, BorderLayout.NORTH);
         feedback.add(moveFeedback, BorderLayout.CENTER);
-        feedback.add(mirrorControls, BorderLayout.SOUTH);
+        feedback.add(responseControls, BorderLayout.SOUTH);
         footer.add(feedback, BorderLayout.NORTH);
 
         return footer;
@@ -826,9 +937,12 @@ public final class GameView extends JPanel implements PropertyChangeListener {
     }
 
     private static JButton cardButton() {
+        return cardButton(GameViewStyle.HAND_CARD_HEIGHT);
+    }
+
+    private static JButton cardButton(int height) {
         JButton button = GameViewStyle.button("");
         button.setAlignmentY(Component.TOP_ALIGNMENT);
-        int height = GameViewStyle.HAND_CARD_HEIGHT;
         Dimension size = new Dimension(Portrait.cardWidth(height) + CARD_BUTTON_PADDING, height + CARD_BUTTON_PADDING);
         button.setPreferredSize(size);
         button.setMinimumSize(size);

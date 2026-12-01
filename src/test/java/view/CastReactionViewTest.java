@@ -78,6 +78,50 @@ class CastReactionViewTest {
         assertTrue(finished.await(5, TimeUnit.SECONDS));
     }
 
+    @Test void redirectAndDeflectSendDirectionAndTargetWithoutSelectingATile() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var game = CastDemoGame.createResponseDemo();
+            var caster = game.getCurrentPlayer();
+            var opponent = game.getPlayers().getLast();
+            var source = game.getBoard().getTile(2, 3);
+            game.setPendingCast(new PendingCast(caster, source.getCharacterCard(),
+                    2, 3, source.getSpells().getFirst(), Direction.RIGHT));
+            var reader = new GameSnapshotReader(game);
+            var state = new ViewState<>(GameViewModel.empty());
+            var presenter = new MatchPresenter(state);
+            var view = new GameView();
+            var requests = new ArrayList<CastResponseInput>();
+            view.bindCastReaction(new CastResponseController(requests::add), new ResolveCastController(input -> fail()));
+            var snapshot = reader.snapshot(opponent, 2, true);
+            presenter.present(snapshot);
+            view.render(state.getState());
+            var reaction = presenter.castReaction(snapshot);
+            view.renderCastReaction(reaction);
+            assertTrue(reaction.deflectHandIndices().isEmpty());
+            int redirect = reaction.redirectHandIndices().iterator().next();
+            ((JButton) find(view, "hand-card-" + redirect)).doClick(0);
+            ((JComboBox<?>) find(view, "mirror-facing")).setSelectedItem(Direction.UP);
+            ((JButton) find(view, "place-mirror")).doClick(0);
+            assertEquals(new CastResponseInput(redirect, 0, 0, Direction.UP, 2), requests.getLast());
+
+            game.playCastResponse(redirect, 0, 0, Direction.UP, null);
+            snapshot = reader.snapshot(caster, 3, true);
+            presenter.present(snapshot);
+            view.render(state.getState());
+            reaction = presenter.castReaction(snapshot);
+            view.renderCastReaction(reaction);
+            int deflect = reaction.deflectHandIndices().iterator().next();
+            ((JButton) find(view, "hand-card-" + deflect)).doClick(0);
+            ((JButton) find(view, "place-mirror")).doClick(0);
+            assertEquals(new CastResponseInput(deflect, 0, 0, null, 3, 0), requests.getLast());
+
+            game.playCastResponse(deflect, 0, 0, null, 0);
+            view.renderCastReaction(presenter.castReaction(reader.snapshot(opponent, 4, true)));
+            assertFalse(((JButton) find(view, "reaction-0")).isEnabled());
+            assertTrue(((JButton) find(view, "reaction-1")).isEnabled());
+        });
+    }
+
     private Component find(Component component, String name) {
         if (name.equals(component.getName())) return component;
         if (component instanceof Container container) {

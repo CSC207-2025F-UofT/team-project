@@ -35,6 +35,7 @@ final class BoardEffects extends JComponent {
     private static final BasicStroke TRAIL_LINE = roundStroke(3f);
 
     private final Function<Point, Rectangle> tileBounds;
+    private List<Point> shadedTiles = List.of();
     private List<Arrow> directionArrows = List.of();
     private final List<TilePath> arrows = new ArrayList<>();
     private final List<Trajectory> trajectories = new ArrayList<>();
@@ -51,6 +52,11 @@ final class BoardEffects extends JComponent {
             arrows.add(path);
             repaint();
         }
+    }
+
+    void shadeTiles(List<Point> tiles) {
+        shadedTiles = List.copyOf(tiles);
+        repaint();
     }
 
     void showDirections(List<Arrow> arrows) {
@@ -95,13 +101,18 @@ final class BoardEffects extends JComponent {
 
     @Override
     protected void paintComponent(Graphics graphics) {
-        if (arrows.isEmpty() && directionArrows.isEmpty() && trajectories.isEmpty() && flashes.isEmpty()) {
+        if (arrows.isEmpty() && shadedTiles.isEmpty() && directionArrows.isEmpty() && trajectories.isEmpty() && flashes.isEmpty()) {
             return;
         }
         long now = System.nanoTime();
         Graphics2D painter = (Graphics2D) graphics.create();
         painter.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
+        painter.setColor(new Color(65, 65, 65, 165));
+        for (Point position : shadedTiles) {
+            Rectangle area = tileBounds.apply(position);
+            painter.fillRect(area.x, area.y, area.width, area.height);
+        }
         paintFlashes(painter, now);
         for (TilePath arrow : arrows) {
             paintArrow(painter, center(arrow.from()), center(arrow.to()));
@@ -151,7 +162,7 @@ final class BoardEffects extends JComponent {
         painter.setComposite(AlphaComposite.SrcOver);
     }
 
-    private static void paintArrow(Graphics2D painter, Point2D from, Point2D to) {
+    static void paintArrow(Graphics2D painter, Point2D from, Point2D to) {
         double dx = to.getX() - from.getX();
         double dy = to.getY() - from.getY();
         double length = Math.hypot(dx, dy);

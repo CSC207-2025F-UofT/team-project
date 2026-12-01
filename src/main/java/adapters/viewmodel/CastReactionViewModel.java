@@ -8,6 +8,10 @@ import java.util.Set;
 
 public record CastReactionViewModel(long revision, boolean canRespond, String status,
                                     List<Arrow> arrows, Set<Integer> mirrorHandIndices,
-                                    Set<BoardPosition> mirrorDestinations) {
+                                    Set<BoardPosition> mirrorDestinations, Set<Integer> redirectHandIndices,
+                                    Set<Integer> deflectHandIndices, List<Reaction> reactions) {
+    public record Reaction(int id, String name, String owner, BoardPosition tile,
+                           Direction direction, Integer target, boolean negated) { }
+
     public record Arrow(int x, int y, Direction direction) { }
 }

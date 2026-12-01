@@ -399,20 +399,41 @@ public class Game {
         this.pendingCast = pendingCast;
         castResponder = pendingCast == null ? null : otherPlayer(pendingCast.getPlayer());
         ordinaryCardPlayAllowed = pendingCast == null && ordinaryCardPlayAllowedByPhase;
+        if (pendingCast != null) {
+            for (int y = 0; y < 6; y++) {
+                for (int x = 0; x < 6; x++) {
+                    var mirror = board.getTile(x, y).getSorceryCard();
+                    if (mirror != null && mirror.getFacing() != null) {
+                        pendingCast.addReaction(mirror, new BoardPosition(x, y), mirror.getFacing(), null);
+                    }
+                }
+            }
+        }
     }
 
     public synchronized Player getCastResponder() {
         return castResponder;
     }
 
-    public synchronized void playMirrorResponse(int handIndex, int x, int y, Direction facing) {
+    public synchronized void playCastResponse(int handIndex, int x, int y, Direction facing, Integer target) {
         Deck hand = handFor(castResponder);
-        SorceryCard mirror = (SorceryCard) hand.getCards().get(handIndex);
-        // Place before removing from hand so a failed board placement leaves the hand intact.
-        board.playCard(x, y, mirror);
-        mirror.face(facing);
-        hand.removeCard(mirror);
+        SorceryCard card = (SorceryCard) hand.getCards().get(handIndex);
+        BoardPosition position = null;
+        if (card.getName().equals("Mirror")) {
+            board.playCard(x, y, card);
+            card.face(facing);
+            position = new BoardPosition(x, y);
+        }
+        pendingCast.addReaction(card, position, facing, target);
+        hand.removeCard(card);
         castResponder = otherPlayer(castResponder);
+    }
+
+    public synchronized void finishCast() {
+        for (var reaction : pendingCast.reactions()) {
+            if (reaction.tile() == null) discardPiles.get(reaction.card().getOwner()).addCard(reaction.card());
+        }
+        clearPendingCast();
     }
 
     private Player otherPlayer(Player player) {

@@ -188,6 +188,21 @@ intent after flight-path damage and broadcasts the ordered flight before the
 final snapshot. Swing applies that snapshot after playback. End Turn remains
 responsible for calling `existingGame.beginNextTurn()` at its turn transition.
 
+## Redirect and Deflect
+
+During a response, select **Redirect** in hand, choose a new direction, and
+confirm. Both clients show the current Redirect to the left of the board and
+update the casting arrow. The newest active Redirect takes precedence.
+
+Select **Deflect** and pick an active Sorcery from the target list. This can
+include a board Mirror, the current Redirect, or another Deflect. Negated
+cards are greyed out. Deflect appears beside the inspection panel, and hovering
+over it draws an arrow to its displayed target. Countering a Deflect restores
+its target if no other Deflect still counters it. If a Redirect is negated,
+the prior active Redirect or the original casting direction takes effect.
+Mirrors persist after the cast. Redirect and Deflect go to their owners'
+discard piles after resolution.
+
 ## Verification
 
 Run the Maven `test` lifecycle in IntelliJ or `mvn test` with JDK 21 or newer.

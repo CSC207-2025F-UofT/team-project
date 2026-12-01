@@ -22,7 +22,7 @@ public class DeckFactory {
         addCopies(deck, charFactory, owner, "Goose", 1);
         addCopies(deck, charFactory, owner, "Kava", 1);
         addCopies(deck, charFactory, owner, "Kia", 1);
-        addCopies(deck, charFactory, owner, "KiaGaming_UWU", 1);
+        addCopies(deck, charFactory, owner, "KiaGamingUWU", 1);
         addCopies(deck, charFactory, owner, "Lost", 1);
         addCopies(deck, charFactory, owner, "Mel", 1);
         addCopies(deck, charFactory, owner, "Sarah", 1);

@@ -11,6 +11,6 @@ public final class CastResponseInteractor implements CastResponseInputBoundary {
 
     @Override
     public void execute(CastResponseInput input) {
-        game.playMirrorResponse(input.handIndex(), input.x(), input.y(), input.direction());
+        game.playCastResponse(input.handIndex(), input.x(), input.y(), input.direction(), input.target());
     }
 }

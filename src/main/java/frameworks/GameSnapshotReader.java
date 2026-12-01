@@ -37,16 +37,28 @@ public final class GameSnapshotReader {
             }
             CastOutputData pendingData = null;
             var pending = game.getPendingCast();
+            var reactions = new ArrayList<MatchSnapshot.ReactionData>();
             if (pending != null) {
                 var spells = game.getBoard().getTile(pending.getX(), pending.getY()).getSpells();
                 int index = spells == null ? -1 : spells.indexOf(pending.getSpell());
+                var negated = pending.negatedReactions();
+                var redirect = pending.activeRedirect(negated);
+                var entries = pending.reactions();
+                for (int id = 0; id < entries.size(); id++) {
+                    var entry = entries.get(id);
+                    if (entry.card().getName().equals("Redirect")
+                            && !java.util.Objects.equals(redirect, id) && !negated.contains(id)) continue;
+                    reactions.add(new MatchSnapshot.ReactionData(id, entry.card().getName(),
+                            entry.card().getOwner().getName(), entry.tile(), entry.direction(),
+                            entry.target(), negated.contains(id)));
+                }
                 pendingData = new CastOutputData(pending.getPlayer().getName(), pending.getX(),
-                        pending.getY(), index, pending.getSpell().getName(), pending.getDirection());
+                        pending.getY(), index, pending.getSpell().getName(), pending.effectiveDirection(negated));
             }
             return new MatchSnapshot(revision, viewer.getName(), game.getCurrentPlayer().getName(),
                     ready, board, game.getHandCards(viewer).stream().map(this::card).toList(),
                     game.getDrawCount(viewer), game.getDiscard(viewer).stream().map(this::card).toList(),
-                    pendingData, pending == null ? null : game.getCastResponder().getName());
+                    pendingData, pending == null ? null : game.getCastResponder().getName(), reactions);
         }
     }
 

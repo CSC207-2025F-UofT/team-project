@@ -71,7 +71,7 @@ class GameRoomActionTest {
         assertTrue(second.messages.isEmpty());
     }
 
-    @Test void castMirrorAndPassPublishToBothConnectionsInOrder() {
+    @Test void castReactionsAndPassPublishToBothConnectionsInOrder() {
         var responseGame = CastDemoGame.createResponseDemo();
         var builder = new ServerAppBuilder();
         builder.addMatch("MAIN", responseGame);
@@ -85,8 +85,7 @@ class GameRoomActionTest {
         var before = snapshot(second);
         assertEquals("Player 2", before.castResponder());
         var hand = before.hand();
-        int mirror = java.util.stream.IntStream.range(0, hand.size())
-                .filter(index -> hand.get(index).name().equals("Mirror")).findFirst().orElseThrow();
+        int mirror = handIndex(second, "Mirror");
 
         server.onMessage(second.socket, codec.encode(MessageType.RESPOND_TO_SPELL,
                 new CastResponseInput(mirror, 2, 2, Direction.RIGHT, before.revision())));
@@ -97,6 +96,19 @@ class GameRoomActionTest {
         }
         assertEquals(hand.size() - 1, snapshot(second).hand().size());
 
+        server.onMessage(first.socket, codec.encode(MessageType.RESPOND_TO_SPELL,
+                new CastResponseInput(handIndex(first, "Redirect"), 0, 0, Direction.LEFT, revision(first))));
+        assertEquals(Direction.LEFT, snapshot(second).pendingCast().getDirection());
+        int redirectId = snapshot(second).reactions().stream().filter(card -> card.name().equals("Redirect"))
+                .findFirst().orElseThrow().id();
+        server.onMessage(second.socket, codec.encode(MessageType.RESPOND_TO_SPELL,
+                new CastResponseInput(handIndex(second, "Deflect"), 0, 0, null, revision(second), redirectId)));
+        for (var probe : List.of(first, second)) {
+            var updated = snapshot(probe);
+            assertEquals(Direction.UP, updated.pendingCast().getDirection());
+            assertTrue(updated.reactions().stream().anyMatch(card -> card.id() == redirectId && card.negated()));
+        }
+
         server.onMessage(first.socket, codec.encode(MessageType.RESOLVE_CAST,
                 new ResolveCastInput(revision(first))));
         for (var probe : List.of(first, second)) {
@@ -106,6 +118,12 @@ class GameRoomActionTest {
             assertNull(snapshot(probe).pendingCast());
             assertNull(snapshot(probe).castResponder());
         }
+    }
+
+    private int handIndex(SocketProbe probe, String name) {
+        var hand = snapshot(probe).hand();
+        return java.util.stream.IntStream.range(0, hand.size())
+                .filter(index -> hand.get(index).name().equals(name)).findFirst().orElseThrow();
     }
 
     private void dispatch(SocketProbe connection, long version) {

@@ -16,9 +16,9 @@ public final class CastDemoGame {
         return createWithHandSize(5);
     }
 
-    /** Full demo hands guarantee that both players can try a Mirror. */
+    /** Full demo hands guarantee that both players can try every reaction. */
     public static Game createResponseDemo() {
-        return createWithHandSize(36);
+        return createWithHandSize(Integer.MAX_VALUE);
     }
 
     private static Game createWithHandSize(int handSize) {

@@ -23,7 +23,7 @@ public final class ResolveCastInteractor implements ResolveCastInputBoundary {
         ResolveCastResult result;
         synchronized (game) {
             result = resolve();
-            game.clearPendingCast();
+            game.finishCast();
         }
         output.present(result);
     }
@@ -33,7 +33,14 @@ public final class ResolveCastInteractor implements ResolveCastInputBoundary {
         var spell = cast.getSpell();
         var board = game.getBoard();
         var origin = new BoardPosition(cast.getX(), cast.getY());
-        var flight = new GridTransform(origin.x(), origin.y(), cast.getDirection());
+        var negated = cast.negatedReactions();
+        var reactions = cast.reactions();
+        var inactiveTiles = new java.util.HashSet<BoardPosition>();
+        for (int index : negated) {
+            var tile = reactions.get(index).tile();
+            if (tile != null) inactiveTiles.add(tile);
+        }
+        var flight = new GridTransform(origin.x(), origin.y(), cast.effectiveDirection(negated));
         var steps = new ArrayList<ResolveCastResult.Step>();
         var departures = new HashMap<GridTransform, Integer>();
         int remaining = spell.getRange();
@@ -51,7 +58,7 @@ public final class ResolveCastInteractor implements ResolveCastInputBoundary {
             }
 
             var mirror = tile.getSorceryCard();
-            if (mirror != null && mirror.getFacing() != null) {
+            if (mirror != null && mirror.getFacing() != null && !inactiveTiles.contains(position)) {
                 var outgoing = mirror.getFacing() == flight.direction()
                         ? Directions.reverse(flight.direction()) : mirror.getFacing();
                 flight = new GridTransform(flight.x(), flight.y(), outgoing);
