@@ -3,12 +3,13 @@ package interface_adapter.view_saved_recipes;
 import java.util.List;
 
 /**
- * The state for the View Saved Recipes View Model: the names to list, and the
- * message shown when there are none.
+ * The state for the View Saved Recipes View Model: the names to list, their
+ * apiIds in the same order, and the message shown when there are none.
  */
 public class ViewSavedRecipesState {
 
   private List<String> recipeNames = List.of();
+  private List<String> recipeApiIds = List.of();
   private String message = null;
 
   /**
@@ -27,6 +28,25 @@ public class ViewSavedRecipesState {
    */
   public void setRecipeNames(List<String> recipeNames) {
     this.recipeNames = List.copyOf(recipeNames);
+  }
+
+  /**
+   * Returns the apiIds of the saved recipes. The apiId at index i belongs to
+   * the name at index i of {@link #getRecipeNames()}.
+   *
+   * @return a read-only list, empty when nothing is saved
+   */
+  public List<String> getRecipeApiIds() {
+    return recipeApiIds;
+  }
+
+  /**
+   * Replaces the apiIds with a copy of the given list.
+   *
+   * @param recipeApiIds the apiIds, in the same order as the names
+   */
+  public void setRecipeApiIds(List<String> recipeApiIds) {
+    this.recipeApiIds = List.copyOf(recipeApiIds);
   }
 
   /**

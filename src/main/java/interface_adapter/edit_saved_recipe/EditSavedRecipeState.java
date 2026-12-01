@@ -12,6 +12,7 @@ import java.util.List;
 public class EditSavedRecipeState {
 
     private String apiId = null;
+    private String recipeName = "";
     private String notes = "";
     private int servings = 1;
     private List<String> ingredientNames = new ArrayList<>();
@@ -35,6 +36,25 @@ public class EditSavedRecipeState {
      */
     public void setApiId(String apiId) {
         this.apiId = apiId;
+    }
+
+    /**
+     * Returns the name of the recipe being edited, shown as the form's title.
+     * The name itself cannot be edited.
+     *
+     * @return the recipe name, or "" if no recipe is loaded
+     */
+    public String getRecipeName() {
+        return recipeName;
+    }
+
+    /**
+     * Sets the name of the recipe being edited.
+     *
+     * @param recipeName the recipe name
+     */
+    public void setRecipeName(String recipeName) {
+        this.recipeName = recipeName;
     }
 
     /**

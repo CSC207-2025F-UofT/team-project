@@ -5,6 +5,10 @@ import data_access.SqliteGroceryListDataAccessObject;
 import data_access.SqliteMealPlanDataAccessObject;
 import data_access.SqliteRecipeDataAccessObject;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.edit_saved_recipe.EditRecipeFormPresenter;
+import interface_adapter.edit_saved_recipe.EditSavedRecipeController;
+import interface_adapter.edit_saved_recipe.EditSavedRecipePresenter;
+import interface_adapter.edit_saved_recipe.EditSavedRecipeViewModel;
 import interface_adapter.grocery_list.CheckOffGroceryItemController;
 import interface_adapter.grocery_list.CheckOffGroceryItemPresenter;
 import interface_adapter.grocery_list.GenerateGroceryListController;
@@ -20,15 +24,19 @@ import interface_adapter.save_recipe.SaveRecipeViewModel;
 import interface_adapter.search.SearchController;
 import interface_adapter.search.SearchPresenter;
 import interface_adapter.search.SearchViewModel;
+import interface_adapter.view_recipe_details.ViewRecipeDetailsController;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesController;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesPresenter;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesViewModel;
 import use_case.check_off_grocery_item.CheckOffGroceryItemInteractor;
+import use_case.edit_saved_recipe.EditSavedRecipeInteractor;
 import use_case.generate_grocery_list.GenerateGroceryListInteractor;
 import use_case.load_grocery_list.LoadGroceryListInteractor;
 import use_case.save_recipe.SaveRecipeInteractor;
 import use_case.search_recipes.SearchRecipesInteractor;
+import use_case.view_recipe_details.ViewRecipeDetailsInteractor;
 import use_case.view_saved_recipes.ViewSavedRecipesInteractor;
+import view.EditRecipeView;
 import view.GroceryListView;
 import view.MealPlanView;
 import view.SaveRecipePanel;
@@ -141,7 +149,8 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the saved recipes screen with the View Saved Recipes use case.
+     * Adds the saved recipes screen with the View Saved Recipes use case, and
+     * the edit screen its Edit button opens.
      * The view is added straight to the card panel, because it reloads itself
      * on componentShown, which only fires on the card itself.
      *
@@ -157,7 +166,39 @@ public class AppBuilder {
 
         savedRecipesViewName = savedRecipesView.getViewName();
         cardPanel.add(savedRecipesView, savedRecipesViewName);
+        addEditRecipeView(viewModel, savedRecipesView);
         return this;
+    }
+
+    /**
+     * Adds the edit screen with the Edit Saved Recipe use case, and hooks Saved
+     * Recipes' Edit button to the View Recipe Details use case, which fills the
+     * form and switches to it. Back returns to Saved Recipes, which reloads
+     * itself when shown.
+     *
+     * @param savedRecipesViewModel shows the error if a recipe cannot be loaded
+     * @param savedRecipesView      the screen whose Edit button opens the form
+     */
+    private void addEditRecipeView(ViewSavedRecipesViewModel savedRecipesViewModel,
+                                   SavedRecipesView savedRecipesView) {
+        // Edit Saved Recipe use case: Save on the form
+        EditSavedRecipeViewModel editViewModel = new EditSavedRecipeViewModel();
+        EditSavedRecipeInteractor editInteractor = new EditSavedRecipeInteractor(
+                recipeDataAccess, new EditSavedRecipePresenter(editViewModel));
+        EditRecipeView editRecipeView =
+                new EditRecipeView(editViewModel, new EditSavedRecipeController(editInteractor));
+        editRecipeView.setOnBack(() -> showView(savedRecipesViewName));
+
+        // View Recipe Details use case: Edit on Saved Recipes loads the form
+        EditRecipeFormPresenter formPresenter = new EditRecipeFormPresenter(editViewModel,
+                savedRecipesViewModel, viewManagerModel, editRecipeView.getViewName());
+        ViewRecipeDetailsInteractor detailsInteractor = new ViewRecipeDetailsInteractor(
+                recipeDataAccess, mealDbApiGateway::fetchById, formPresenter);
+        ViewRecipeDetailsController detailsController =
+                new ViewRecipeDetailsController(detailsInteractor);
+        savedRecipesView.setOnEditRecipe(detailsController::execute);
+
+        cardPanel.add(editRecipeView, editRecipeView.getViewName());
     }
 
     /**

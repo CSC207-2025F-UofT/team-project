@@ -8,7 +8,7 @@ import use_case.view_saved_recipes.ViewSavedRecipesOutputData;
 
 /**
  * The Presenter for the View Saved Recipes use case. Turns the saved recipes
- * into names, or a message when there are none.
+ * into names and apiIds, or a message when there are none.
  */
 public class ViewSavedRecipesPresenter implements ViewSavedRecipesOutputBoundary {
 
@@ -26,15 +26,18 @@ public class ViewSavedRecipesPresenter implements ViewSavedRecipesOutputBoundary
   }
 
   /**
-   * Shows the recipe names in saved order, or a message when nothing is saved.
+   * Shows the recipe names and their apiIds in saved order, or a message when
+   * nothing is saved.
    *
    * @param outputData the saved recipes, in saved order
    */
   @Override
   public void prepareSuccessView(ViewSavedRecipesOutputData outputData) {
-    final List<String> names = toNames(outputData.getSavedRecipes());
+    final List<SavedRecipeSummary> summaries = outputData.getSavedRecipes();
+    final List<String> names = toNames(summaries);
     final ViewSavedRecipesState state = viewSavedRecipesViewModel.getState();
     state.setRecipeNames(names);
+    state.setRecipeApiIds(toApiIds(summaries));
     state.setMessage(names.isEmpty() ? EMPTY_MESSAGE : null);
     viewSavedRecipesViewModel.notifyStateChanged();
   }
@@ -45,5 +48,13 @@ public class ViewSavedRecipesPresenter implements ViewSavedRecipesOutputBoundary
       names.add(summary.getName());
     }
     return names;
+  }
+
+  private List<String> toApiIds(List<SavedRecipeSummary> summaries) {
+    final List<String> apiIds = new ArrayList<>();
+    for (SavedRecipeSummary summary : summaries) {
+      apiIds.add(summary.getApiId());
+    }
+    return apiIds;
   }
 }
