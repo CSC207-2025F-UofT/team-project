@@ -205,6 +205,54 @@ class RecipeTest {
     assertEquals(List.of(salt), recipe.getIngredients());
   }
 
+  @Test
+  void replaceIngredientAtKeepsPosition() {
+    // Arrange: a recipe with two identical rows, the case replaceIngredient gets wrong
+    Ingredient salt = new Ingredient("Salt", "1 tsp");
+    Recipe recipe = createRecipe(List.of(salt, salt));
+
+    // Act: replace the second row by index
+    recipe.replaceIngredientAt(1, new Ingredient("Sugar", "1 tbsp"));
+
+    // Assert: only the second row changed
+    assertEquals(List.of(salt, new Ingredient("Sugar", "1 tbsp")), recipe.getIngredients());
+  }
+
+  @Test
+  void replaceIngredientAtWithNullThrows() {
+    // Arrange: a one-ingredient recipe
+    Ingredient salt = new Ingredient("Salt", "1 tsp");
+    Recipe recipe = createRecipe(List.of(salt));
+
+    // Act + Assert: null replacement throws, list unchanged
+    assertThrows(IllegalArgumentException.class, () -> recipe.replaceIngredientAt(0, null));
+    assertEquals(List.of(salt), recipe.getIngredients());
+  }
+
+  @Test
+  void replaceIngredientAtNegativeIndexThrows() {
+    // Arrange: a one-ingredient recipe
+    Ingredient salt = new Ingredient("Salt", "1 tsp");
+    Ingredient sugar = new Ingredient("Sugar", "1 tbsp");
+    Recipe recipe = createRecipe(List.of(salt));
+
+    // Act + Assert: index -1 throws, list unchanged
+    assertThrows(IllegalArgumentException.class, () -> recipe.replaceIngredientAt(-1, sugar));
+    assertEquals(List.of(salt), recipe.getIngredients());
+  }
+
+  @Test
+  void replaceIngredientAtIndexTooLargeThrows() {
+    // Arrange: a one-ingredient recipe
+    Ingredient salt = new Ingredient("Salt", "1 tsp");
+    Ingredient sugar = new Ingredient("Sugar", "1 tbsp");
+    Recipe recipe = createRecipe(List.of(salt));
+
+    // Act + Assert: index equal to size throws, list unchanged
+    assertThrows(IllegalArgumentException.class, () -> recipe.replaceIngredientAt(1, sugar));
+    assertEquals(List.of(salt), recipe.getIngredients());
+  }
+
   /** Creates a valid recipe with 4 servings, notes and the given ingredients. */
   private static Recipe createRecipe(List<Ingredient> ingredients) {
     return new Recipe("52772", "Teriyaki Chicken", "Chicken", ingredients,

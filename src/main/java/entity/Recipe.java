@@ -126,6 +126,26 @@ public class Recipe {
     }
 
     /**
+     * Replaces the ingredient at one position. Unlike
+     * {@link #replaceIngredient(Ingredient, Ingredient)}, this works when the
+     * list holds identical ingredients, because it never searches the list.
+     *
+     * @param index       the position to replace, from 0 to size - 1
+     * @param replacement the new ingredient
+     * @throws IllegalArgumentException if replacement is null or index is out
+     *                                  of range
+     */
+    public void replaceIngredientAt(int index, Ingredient replacement) {
+        if (replacement == null) {
+            throw new IllegalArgumentException("Replacement ingredient must not be null.");
+        }
+        if (index < 0 || index >= ingredients.size()) {
+            throw new IllegalArgumentException("No ingredient at index " + index + ".");
+        }
+        ingredients.set(index, replacement);
+    }
+
+    /**
      * @throws IllegalArgumentException if servings is below 1
      */
     public void setServings(int servings) {
