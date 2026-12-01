@@ -8,8 +8,8 @@ import networking.protocol.MessageCodec;
 import networking.protocol.MessageType;
 import org.java_websocket.WebSocket;
 import org.java_websocket.exceptions.WebsocketNotConnectedException;
-import yuhangusecase.castspell.CastInputBoundary;
-import yuhangusecase.castspell.CastInputData;
+import usecase.castspell.CastInputBoundary;
+import usecase.castspell.CastInputData;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

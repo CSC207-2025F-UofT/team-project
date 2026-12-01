@@ -14,7 +14,7 @@ import networking.server.GameServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import yuhangusecase.castspell.CastInputData;
+import usecase.castspell.CastInputData;
 
 import javax.swing.SwingUtilities;
 import java.beans.PropertyChangeListener;

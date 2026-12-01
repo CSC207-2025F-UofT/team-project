@@ -130,18 +130,38 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         GameArtwork.paintBackground(graphics, background, new Rectangle(0, 0, getWidth(), getHeight()));
     }
 
+    public void bindCastController(CastController controller) {
+        castControls.setController(controller);
+        boardPanel.setOnTileSelected((position, spellIndex) -> {
+            controller.selectCharacter(position.x, position.y);
+            if (spellIndex >= 0) controller.selectSpell(spellIndex);
+        });
+    }
+
+    public void renderCastControls(CastControlsViewModel snapshot) {
+        castControls.render(snapshot);
+    }
+
     @Override
     public void propertyChange(PropertyChangeEvent event) {
-        if (ViewState.STATE_PROPERTY.equals(event.getPropertyName()) && event.getNewValue() instanceof GameViewModel snapshot) {
+        if (!ViewState.STATE_PROPERTY.equals(event.getPropertyName())) {
+            return;
+        }
+
+        Object snapshot = event.getNewValue();
+        if (snapshot instanceof GameViewModel gameSnapshot) {
             // Remember even a queued refresh so an old hand selection cannot submit first.
-            latestSnapshot = snapshot;
-            if (SwingUtilities.isEventDispatchThread()) {
-                renderSnapshot(snapshot);
-            } else {
-                SwingUtilities.invokeLater(() -> renderSnapshot(snapshot));
+            latestSnapshot = gameSnapshot;
+        }
+        Runnable update = () -> {
+            if (snapshot instanceof GameViewModel gameSnapshot) {
+                renderSnapshot(gameSnapshot);
+            } else if (snapshot instanceof CastViewModel castSnapshot) {
+                renderCast(castSnapshot);
+            } else if (snapshot instanceof CastControlsViewModel controlsSnapshot) {
+                renderCastControls(controlsSnapshot);
             }
         };
-
         if (SwingUtilities.isEventDispatchThread()) {
             update.run();
         } else {
@@ -199,6 +219,8 @@ public final class GameView extends JPanel implements PropertyChangeListener {
 
         revalidate();
         repaint();
+    }
+
     private void selectBoardTile(Point position) {
         if (submittingAction) {
             return;

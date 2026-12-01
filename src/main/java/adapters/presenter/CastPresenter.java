@@ -7,7 +7,7 @@ import adapters.viewmodel.CastControlsViewModel.SpellChoice;
 import adapters.viewmodel.CastViewModel;
 import adapters.viewmodel.CastControlsViewModel;
 import adapters.viewmodel.ViewState;
-import yuhangusecase.castspell.CastOutputData;
+import usecase.castspell.CastOutputData;
 
 import java.util.List;
 import java.util.stream.IntStream;

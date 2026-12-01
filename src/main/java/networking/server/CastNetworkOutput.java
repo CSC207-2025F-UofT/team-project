@@ -2,8 +2,8 @@ package networking.server;
 
 import networking.protocol.MessageCodec;
 import networking.protocol.MessageType;
-import yuhangusecase.castspell.CastOutputBoundary;
-import yuhangusecase.castspell.CastOutputData;
+import usecase.castspell.CastOutputBoundary;
+import usecase.castspell.CastOutputData;
 
 import java.util.function.Consumer;
 

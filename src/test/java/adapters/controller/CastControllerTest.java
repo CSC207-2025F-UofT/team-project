@@ -10,7 +10,7 @@ import entity.board.Direction;
 import frameworks.GameSnapshotReader;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import yuhangusecase.castspell.CastInputData;
+import usecase.castspell.CastInputData;
 
 import java.util.ArrayList;
 import java.util.List;

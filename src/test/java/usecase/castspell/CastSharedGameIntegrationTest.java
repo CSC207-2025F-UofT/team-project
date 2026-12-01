@@ -6,8 +6,6 @@ import entity.board.Direction;
 import frameworks.GameCastDataAccess;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import yuhangusecase.castspell.CastInputData;
-import yuhangusecase.castspell.CastInteractor;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;

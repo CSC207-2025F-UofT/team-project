@@ -4,7 +4,7 @@ import entity.Game;
 import entity.PendingCast;
 import entity.Player;
 import entity.board.Board;
-import yuhangusecase.castspell.CastGameDataAccess;
+import usecase.castspell.CastGameDataAccess;
 
 import java.util.function.Supplier;
 

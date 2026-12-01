@@ -1,6 +1,6 @@
 package adapters.data;
 
-import yuhangusecase.castspell.CastOutputData;
+import usecase.castspell.CastOutputData;
 
 import java.util.List;
 
