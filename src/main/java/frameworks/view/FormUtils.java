@@ -1,4 +1,4 @@
-package view;
+package frameworks.view;
 
 import java.awt.Color;
 import java.awt.Component;

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import org.junit.jupiter.api.Test;
 
-import data_access.Sha256PasswordHasher;
+import frameworks.data_access.Sha256PasswordHasher;
 import entity.Admin;
 import use_case.PasswordHasher;
 

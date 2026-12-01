@@ -6,16 +6,14 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
-import data_access.FileAdminDataAccessObject;
-import data_access.FileAdopterDataAccessObject;
-import data_access.FilePetDataAccessObject;
-import data_access.Sha256PasswordHasher;
+import frameworks.data_access.FileAdminDataAccessObject;
+import frameworks.data_access.FileAdopterDataAccessObject;
+import frameworks.data_access.FilePetDataAccessObject;
+import frameworks.data_access.Sha256PasswordHasher;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_pet.AddPetController;
 import interface_adapter.add_pet.AddPetPresenter;
 import interface_adapter.add_pet.AddPetViewModel;
-import data_access.Sha256PasswordHasher;
-import interface_adapter.ViewManagerModel;
 import interface_adapter.adopter_login.AdopterLoginController;
 import interface_adapter.adopter_login.AdopterLoginPresenter;
 import interface_adapter.adopter_login.AdopterLoginViewModel;
@@ -33,16 +31,13 @@ import use_case.add_pet.AddPetInteractor;
 import use_case.adopter_login.AdopterLoginInteractor;
 import use_case.adopter_signup.AdopterSignupInteractor;
 import use_case.admin_login.AdminLoginInteractor;
-import view.AddPetView;
-import use_case.adopter_login.AdopterLoginInteractor;
-import use_case.adopter_signup.AdopterSignupInteractor;
-import use_case.admin_login.AdminLoginInteractor;
-import view.AdminLoginView;
-import view.AdopterLoginView;
-import view.AdopterSignupView;
-import view.LoggedInView;
-import view.RoleSelectView;
-import view.ViewManager;
+import frameworks.view.AddPetView;
+import frameworks.view.AdminLoginView;
+import frameworks.view.AdopterLoginView;
+import frameworks.view.AdopterSignupView;
+import frameworks.view.LoggedInView;
+import frameworks.view.RoleSelectView;
+import frameworks.view.ViewManager;
 
 /**
  * Builds all the objects and connects them. This is the only class that
