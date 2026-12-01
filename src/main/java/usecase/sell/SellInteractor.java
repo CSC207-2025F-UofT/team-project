@@ -173,7 +173,6 @@ public class SellInteractor implements SellInputBoundary {
     }
     Order order = new Order(orderId, accountId, ticker);
     order.setSide(OrderSide.SELL);
-    order.setOrderType(OrderType.MARKET);
     try {
       order.setAmount(inputData.amount());
     } catch (OrderException e) {
@@ -210,7 +209,6 @@ public class SellInteractor implements SellInputBoundary {
         LedgerAccount.CASH, dataAccess.findJournalEntries(accountId));
 
     // 7. Fill the order and save everything together.
-    order.acceptOrder();
     order.fillOrder();
     try {
       dataAccess.executeTrade(order, trade, entry);
