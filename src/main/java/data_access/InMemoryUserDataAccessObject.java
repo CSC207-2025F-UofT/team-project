@@ -15,8 +15,10 @@ import java.util.Map;
 public class InMemoryUserDataAccessObject implements ProfileUserDataAccessInterface {
 
     private final Map<String, Tutor> tutors = new HashMap<>();
+    private final Map<String, User> users = new HashMap<>();
 
     private String currentUsername;
+    private String password;
 
     @Override
     public boolean existsByName(String identifier) {
@@ -28,4 +30,13 @@ public class InMemoryUserDataAccessObject implements ProfileUserDataAccessInterf
         tutors.put(tutor.getTutorName(), tutor);
     }
 
+    @Override
+    public String getCurrentUsername() {
+        return currentUsername;
+    }
+
+    @Override
+    public String getPassword() {
+        return password;
+    }
 }

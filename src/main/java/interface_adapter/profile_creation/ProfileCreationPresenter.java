@@ -9,37 +9,39 @@ import use_case.profile_creation.ProfileOutputData;
 
 public class ProfileCreationPresenter implements ProfileOutputBoundary {
     private final ViewManagerModel viewManagerModel;
+    private final ProfileCreationViewModel profileCreationViewModel;
     private final StudentLoggedInViewModel studentLoggedInViewModel;
+    private final TutorLoggedInViewModel tutorLoggedInViewModel;
 
-    public ProfileCreationPresenter(ViewManagerModel viewManagerModel,
-                                  StudentLoggedInViewModel studentLoggedInViewModel) {
+    public ProfileCreationPresenter(ViewManagerModel viewManagerModel, ProfileCreationViewModel profileCreationViewModel, StudentLoggedInViewModel studentLoggedInViewModel, TutorLoggedInViewModel tutorLoggedInViewModel) {
         this.viewManagerModel = viewManagerModel;
+        this.profileCreationViewModel = profileCreationViewModel;
         this.studentLoggedInViewModel = studentLoggedInViewModel;
+        this.tutorLoggedInViewModel = tutorLoggedInViewModel;
     }
 
-    public void switchToUserHomeView() {
-        viewManagerModel.setState(studentLoggedInViewModel.getViewName());
-        viewManagerModel.notifyViewChanged();
-    }
+    // constructor assigns all four
 
     @Override
     public void prepareSuccessView(ProfileOutputData outputData) {
-        // on success, switch to the tutor logged in view.
-        final TutorLoggedInState tutorLoggedInState = tutorLoggedInViewModel.getState();
-        tutorLoggedInState.setUsername(response.getUsername());
-        studentLoggedInViewModel.notifyStateChanged();
+        final TutorLoggedInState state = tutorLoggedInViewModel.getState();
+        state.setName(outputData.getName());
+        tutorLoggedInViewModel.notifyStateChanged();
 
-        viewManagerModel.setState(TutorLoggedInViewModel.VIEW_NAME);
+        viewManagerModel.setState(tutorLoggedInViewModel.getViewName());
         viewManagerModel.notifyViewChanged();
     }
 
     @Override
     public void prepareFailView(String errorMessage) {
-
+        final ProfileCreationState state = profileCreationViewModel.getState();
+        state.setError(errorMessage);
+        profileCreationViewModel.notifyStateChanged();
     }
 
     @Override
-    public void switchToTutorLoggedInView() {
-
+    public void switchToStudentLoggedInView() {
+        viewManagerModel.setState(studentLoggedInViewModel.getViewName());
+        viewManagerModel.notifyViewChanged();
     }
 }

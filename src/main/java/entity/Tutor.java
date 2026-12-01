@@ -57,7 +57,6 @@ public class Tutor extends User {
 
     public float getRate() { return this.rate; }
 
-
     public String getDescription() {return this.description;}
 
     public String getContact() {return this.contact;}

@@ -18,4 +18,8 @@ public interface ProfileUserDataAccessInterface {
      * @param tutor the user to save
      */
     void save(Tutor tutor);
+
+    String getCurrentUsername();
+
+    String getPassword();
 }

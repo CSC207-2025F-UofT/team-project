@@ -1,21 +1,20 @@
 package use_case.profile_creation;
 
 import java.util.ArrayList;
-import java.util.List;
 
 public class ProfileInputData {
 
-    private String name = "";
-    private final int price;
+    private static String name = "";
     private final int year;
-    private final String program;
+    private final ArrayList<String> program;
     private final ArrayList<String> courses;
     private final String description;
     private final String contact;
+    private final float rate;
 
-    public ProfileInputData(String name, int price, String program, int year, ArrayList<String> courses, String description, String contact) {
+    public ProfileInputData(String name, float price, ArrayList<String> program, int year, ArrayList<String> courses, String description, String contact) {
         this.name = name;
-        this.price = price;
+        this.rate = price;
         this.year = year;
         this.program = program;
         this.courses = courses;
@@ -27,19 +26,19 @@ public class ProfileInputData {
         return name;
     }
 
-    public int getPrice() {
-        return price;
+    public float getRate() {
+        return rate;
     }
 
     public int getYear() {
         return year;
     }
 
-    public String getProgram() {
+    public ArrayList<String> getProgram() {
         return program;
     }
 
-    public List<String> getCourses() {
+    public ArrayList<String> getCourses() {
         return courses;
     }
 

@@ -1,21 +1,21 @@
 package use_case.profile_creation;
 
+import data_access.InMemoryUserDataAccessObject;
 import entity.Tutor;
-import entity.User;
 import entity.UserFactory;
 
 /**
  * The Signup Interactor.
  */
 public class ProfileCreationInteractor implements ProfileInputBoundary {
-    private final ProfileUserDataAccessInterface profileDataAccessObject;
+    private final InMemoryUserDataAccessObject profileDataAccessObject;
     private final ProfileOutputBoundary userPresenter;
     private final UserFactory userFactory;
 
-    public ProfileCreationInteractor(ProfileUserDataAccessInterface profileDataAccessInterface,
-                                     ProfileOutputBoundary profileOutputBoundary, ProfileUserDataAccessInterface profileDataAccessObject,
+    public ProfileCreationInteractor(InMemoryUserDataAccessObject profileDataAccessInterface,
+                                     ProfileOutputBoundary profileOutputBoundary,
                                      UserFactory userFactory) {
-        this.profileDataAccessObject = profileDataAccessObject;
+        this.profileDataAccessObject = profileDataAccessInterface;
         this.userPresenter = profileOutputBoundary;
         this.userFactory = userFactory;
     }
@@ -28,22 +28,29 @@ public class ProfileCreationInteractor implements ProfileInputBoundary {
         else if ("".equals(profileInputData.getTutorName())) {
             userPresenter.prepareFailView("New password cannot be empty");
         }
-        else if (profileInputData.getPrice()==0) {
+        else if (profileInputData.getRate()==0) {
             userPresenter.prepareFailView("Please enter a valid hourly charge.");
         }
         else {
-            final Tutor tutor = userFactory.createTutor(ProfileInputData.getTutorName(),
+            final Tutor tutor = userFactory.createTutor(profileDataAccessObject.getCurrentUsername(), profileDataAccessObject.getPassword(), ProfileInputData.getTutorName(),
                     profileInputData.getDescription(), profileInputData.getProgram(), profileInputData.getYear(),
-                    profileInputData.getCourses(), profileInputData.getPrice(), profileInputData.getContact());
+                    profileInputData.getCourses(), profileInputData.getRate(), profileInputData.getContact());
             profileDataAccessObject.save(tutor);
 
-            final ProfileOutputData profileOutputData = new ProfileOutputData(tutor.getTutorName());
+            final ProfileOutputData profileOutputData = new ProfileOutputData(
+                    tutor.getTutorName(),
+                    profileInputData.getProgram(),
+                    profileInputData.getYear(),
+                    profileInputData.getRate(),
+                    profileInputData.getCourses(),
+                    profileInputData.getDescription(),
+                    profileInputData.getContact());
             userPresenter.prepareSuccessView(profileOutputData);
         }
     }
 
     @Override
-    public void switchToTutorLoggedInView() {
-        userPresenter.switchToTutorLoggedInView();
+    public void switchToStudentLoggedInView() {
+        userPresenter.switchToStudentLoggedInView();
     }
 }

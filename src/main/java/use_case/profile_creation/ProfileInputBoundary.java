@@ -12,7 +12,7 @@ public interface ProfileInputBoundary {
     void execute(ProfileInputData profileInputData);
 
     /**
-     * Executes the switch to tutor logged in view use case.
+     * Executes the switch to student logged in view use case.
      */
-    void switchToTutorLoggedInView();
+    void switchToStudentLoggedInView();
 }

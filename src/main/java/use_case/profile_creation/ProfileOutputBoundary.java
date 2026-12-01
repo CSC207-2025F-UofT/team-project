@@ -16,5 +16,5 @@ public interface ProfileOutputBoundary {
     /**
      * Switches to the Tutor Logged In View.
      */
-    void switchToTutorLoggedInView();
+    void switchToStudentLoggedInView();
     }
