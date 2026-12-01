@@ -109,11 +109,7 @@ public class EditSavedRecipeInteractor implements EditSavedRecipeInputBoundary {
         recipe.updateNotes(inputData.getNotes());
         recipe.setServings(inputData.getServings());
         for (int i = 0; i < newIngredients.size(); i++) {
-            Ingredient current = recipe.getIngredients().get(i);
-            Ingredient replacement = newIngredients.get(i);
-            if (!current.equals(replacement)) {
-                recipe.replaceIngredientAt(i, replacement);
-            }
+            recipe.replaceIngredientAt(i, newIngredients.get(i));
         }
     }
 
