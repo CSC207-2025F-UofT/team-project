@@ -34,6 +34,37 @@ public final class Game {
 
     public Game(String name, String background, Map<String, Room> rooms, String startingRoomId,
                 String templateId, int templateVersion, Map<String, String> generatedValues) {
+        this(name, background, rooms, startingRoomId, templateId, templateVersion, generatedValues, List.of());
+        enterRoom(startingRoomId);
+    }
+
+    /** Builds a session at its saved position without triggering room-entry acquisition. */
+    public Game(String name, String background, Map<String, Room> rooms, String startingRoomId,
+                GameSnapshot saved, List<Collectable> heldItems) {
+        this(name, background, rooms, startingRoomId, saved.templateId(), saved.templateVersion(),
+                saved.generatedValues(), heldItems);
+        currentRoomId = saved.currentRoomId();
+        status = saved.status();
+        if (!this.rooms.containsKey(currentRoomId)) throw new IllegalArgumentException("Unknown saved current room");
+        for (Room candidate : this.rooms.values()) {
+            ItemLock door = candidate.doorLock();
+            if (door.isUnlocked() && !inventory.containsAll(door.requiredItemIds())) {
+                throw new IllegalArgumentException("Unlocked door requires its items in inventory: " + candidate.id());
+            }
+        }
+        Room room = this.rooms.get(startingRoomId);
+        while (!room.id().equals(currentRoomId)) {
+            if (!room.canLeave()) throw new IllegalArgumentException("Incomplete gates in preceding room: " + room.id());
+            room = this.rooms.get(room.nextRoomId().orElseThrow());
+        }
+        if (status == GameStatus.ESCAPED && !(room.isFinal() && room.canLeave())) {
+            throw new IllegalArgumentException("Escape requires both gates in the final room");
+        }
+    }
+
+    private Game(String name, String background, Map<String, Room> rooms, String startingRoomId,
+                 String templateId, int templateVersion, Map<String, String> generatedValues,
+                 List<Collectable> heldItems) {
         this.templateId = templateId;
         this.templateVersion = templateVersion;
         this.generatedValues = Map.copyOf(generatedValues);
@@ -43,8 +74,11 @@ public final class Game {
         this.name = name;
         this.background = background;
         this.rooms = new LinkedHashMap<>(Objects.requireNonNull(rooms, "rooms"));
+        for (Collectable item : heldItems) {
+            if (!item.isRevealed()) throw new IllegalArgumentException("Held item must be revealed: " + item.id());
+            inventory.add(item);
+        }
         validateWorld(startingRoomId);
-        enterRoom(startingRoomId);
     }
 
     public String templateId() { return templateId; }
@@ -230,13 +264,17 @@ public final class Game {
 
     private void validateWorld(String startingRoomId) {
         if (rooms.isEmpty() || !rooms.containsKey(startingRoomId)) throw new IllegalArgumentException("A valid starting room is required");
-        Set<String> globalIds = new LinkedHashSet<>();
+        Set<String> itemIds = new LinkedHashSet<>(inventory.itemIds());
+        Set<String> globalIds = new LinkedHashSet<>(itemIds);
         for (Map.Entry<String, Room> entry : rooms.entrySet()) {
             Room room = Objects.requireNonNull(entry.getValue(), "room");
             if (!room.id().equals(entry.getKey())) throw new IllegalArgumentException("Room map keys must match IDs");
             unique(globalIds, room.id());
             for (Interactable object : room.interactables()) unique(globalIds, object.id());
-            for (Collectable item : room.allCollectables()) unique(globalIds, item.id());
+            for (Collectable item : room.allCollectables()) {
+                unique(globalIds, item.id());
+                itemIds.add(item.id());
+            }
             for (Lock lock : room.availableLocks()) unique(globalIds, lock.id());
         }
         Set<String> visited = new LinkedHashSet<>();
@@ -248,11 +286,8 @@ public final class Game {
         }
         if (visited.size() != rooms.size()) throw new IllegalArgumentException("Room chain must cover every room");
         for (Room room : rooms.values()) {
-            for (String requiredId : room.doorLock().requiredItemIds()) {
-                boolean found = rooms.values().stream().flatMap(value -> value.allCollectables().stream())
-                        .anyMatch(item -> item.id().equals(requiredId));
-                if (!found) throw new IllegalArgumentException("Unknown required item: " + requiredId);
-            }
+            Set<String> required = room.doorLock().requiredItemIds();
+            if (!itemIds.containsAll(required)) throw new IllegalArgumentException("Unknown required item in " + room.id());
         }
     }
 

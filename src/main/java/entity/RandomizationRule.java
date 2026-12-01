@@ -19,7 +19,19 @@ public final class RandomizationRule {
     }
 
     public String generate(Random random) {
-        int value = random.ints(1, minInclusive, maxExclusive).findFirst().orElseThrow();
+        return format(random.ints(1, minInclusive, maxExclusive).findFirst().orElseThrow());
+    }
+
+    public boolean accepts(String saved) {
+        try {
+            int value = Integer.parseInt(saved);
+            return value >= minInclusive && value < maxExclusive && format(value).equals(saved);
+        } catch (NumberFormatException invalid) {
+            return false;
+        }
+    }
+
+    private String format(int value) {
         return width == 0 ? Integer.toString(value) : String.format(Locale.ROOT, "%0" + width + "d", value);
     }
 }
