@@ -40,3 +40,4 @@ build/
 ### App data (created when you run the app) ###
 users.csv
 trips.json
+.idea/
