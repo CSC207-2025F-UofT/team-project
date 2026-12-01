@@ -10,7 +10,6 @@ import entity.Money;
 import entity.Order;
 import entity.OrderException;
 import entity.OrderSide;
-import entity.OrderType;
 import entity.Quote;
 import entity.Trade;
 import entity.User;
@@ -155,7 +154,6 @@ public class BuyInteractor implements BuyInputBoundary {
     }
     Order order = new Order(orderId, accountId, ticker);
     order.setSide(OrderSide.BUY);
-    order.setOrderType(OrderType.MARKET);
     try {
       order.setAmount(inputData.amount());
     } catch (OrderException e) {
@@ -193,7 +191,6 @@ public class BuyInteractor implements BuyInputBoundary {
     }
 
     // 6. Fill the order and save everything together.
-    order.acceptOrder();
     order.fillOrder();
     JournalEntry entry = JournalEntryFactory.forBuy(idGenerator.nextId(), now, trade, COMMISSION);
     try {

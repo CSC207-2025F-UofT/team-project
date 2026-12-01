@@ -14,9 +14,9 @@ import javax.swing.JComponent;
 import javax.swing.JPanel;
 
 /**
- * Content for a screen that has not been built yet: its title (and tabs, if it has any), then an
- * empty card saying which user story builds it, which wireframe to follow, and buttons for the
- * moves the navigation map allows from it.
+ * Content for a screen that has not been built yet: its title, then an empty card saying which
+ * user story builds it, which wireframe to follow, and buttons for the moves the navigation map
+ * allows from it.
  *
  * <p>The feature owner replaces this with their real view by changing only their own {@code
  * addXView()} method in {@code AppBuilder}.
@@ -27,7 +27,6 @@ public class PlaceholderView extends JPanel {
    * Builds the placeholder.
    *
    * @param title the page title
-   * @param tabs tabs under the title, or null if the screen has none
    * @param userStories which user stories the real screen covers, e.g. {@code "US-03"}
    * @param wireframe the wireframe file to follow, e.g. {@code "03-search.svg"}
    * @param navigation used to switch screens when a link is clicked
@@ -35,7 +34,6 @@ public class PlaceholderView extends JPanel {
    */
   public PlaceholderView(
       String title,
-      TabBar tabs,
       String userStories,
       String wireframe,
       NavigationController navigation,
@@ -44,15 +42,7 @@ public class PlaceholderView extends JPanel {
     setBackground(Theme.BACKGROUND);
     setBorder(BorderFactory.createEmptyBorder(48, 40, 40, 40));
 
-    JPanel header = new JPanel();
-    header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
-    header.setOpaque(false);
-    header.add(Theme.h1(title));
-    if (tabs != null) {
-      header.add(Box.createVerticalStrut(24));
-      header.add(tabs);
-    }
-    add(header, BorderLayout.NORTH);
+    add(Theme.h1(title), BorderLayout.NORTH);
     add(emptyCard(userStories, wireframe, navigation, links), BorderLayout.CENTER);
   }
 

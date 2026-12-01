@@ -5,18 +5,13 @@ import java.util.Objects;
 import java.util.Optional;
 import usecase.shared.PasswordHasher;
 import usecase.shared.SessionHolder;
-import usecase.shared.StockDataUnavailableException;
 
 /**
  * Logs a user in with the username and password they typed.
  *
  * <p>If the username exists (ignoring case) and the password matches its stored hash, the
- * user's session starts, the presenter is told who logged in, and then the
- * {@link AfterLoginStep} runs. Otherwise the presenter gets an error and no session starts.
- *
- * <p>The step runs last so that login is already complete whatever happens in it. If it can't
- * get prices it throws {@link StockDataUnavailableException}, which is caught here: the user
- * stays logged in and the step's work waits for the next price refresh.
+ * user's session starts and the presenter is told who logged in. Otherwise the presenter gets
+ * an error and no session starts.
  *
  * <p>A wrong password and an unknown username give the same message on purpose, so the login
  * form can't be used to find out which usernames exist.
@@ -41,9 +36,6 @@ public class LoginInteractor implements LoginInputBoundary {
   /** Remembers who is logged in once login succeeds. */
   private final SessionHolder sessionHolder;
 
-  /** Work to do right after a successful login, such as filling open orders. */
-  private final AfterLoginStep afterLoginStep;
-
   /**
    * Creates the interactor.
    *
@@ -51,21 +43,17 @@ public class LoginInteractor implements LoginInputBoundary {
    * @param presenter receives the outcome
    * @param passwordHasher checks the password against the stored hash
    * @param sessionHolder starts the session of the user who logs in
-   * @param afterLoginStep runs right after a successful login; {@link AfterLoginStep#NONE} if
-   *     there's nothing to do
    * @throws NullPointerException if any argument is null
    */
   public LoginInteractor(
       LoginUserDataAccessInterface userDataAccess,
       LoginOutputBoundary presenter,
       PasswordHasher passwordHasher,
-      SessionHolder sessionHolder,
-      AfterLoginStep afterLoginStep) {
+      SessionHolder sessionHolder) {
     this.userDataAccess = Objects.requireNonNull(userDataAccess, "userDataAccess");
     this.presenter = Objects.requireNonNull(presenter, "presenter");
     this.passwordHasher = Objects.requireNonNull(passwordHasher, "passwordHasher");
     this.sessionHolder = Objects.requireNonNull(sessionHolder, "sessionHolder");
-    this.afterLoginStep = Objects.requireNonNull(afterLoginStep, "afterLoginStep");
   }
 
   /**
@@ -92,12 +80,6 @@ public class LoginInteractor implements LoginInputBoundary {
     User user = found.get();
     sessionHolder.start(user);
     presenter.prepareSuccessView(new LoginOutputData(user.username()));
-    try {
-      afterLoginStep.afterLogin(user);
-    } catch (StockDataUnavailableException e) {
-      // Login has already succeeded. Open orders are checked again after the next price
-      // refresh (SCRUM-41), so there's nothing to undo or report here.
-    }
   }
 
   /**

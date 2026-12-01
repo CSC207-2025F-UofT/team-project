@@ -39,7 +39,6 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import usecase.buy.BuyDataAccessInterface;
 import usecase.buy.BuyInteractor;
-import usecase.login.AfterLoginStep;
 import usecase.login.LoginInteractor;
 import usecase.login.LoginUserDataAccessInterface;
 import usecase.logout.LogoutInteractor;
@@ -55,7 +54,6 @@ import view.NavLink;
 import view.PlaceholderView;
 import view.ShellView;
 import view.SidebarItem;
-import view.TabBar;
 import view.Theme;
 import view.TradeHistoryView;
 import view.TradeTicketView;
@@ -210,9 +208,8 @@ public class AppBuilder {
   public AppBuilder addLoginUseCase() {
     LoginPresenter presenter =
         new LoginPresenter(loginViewModel, loggedInViewModel, viewManagerModel);
-    // SCRUM-41 replaces NONE with the open-order check.
-    LoginInteractor interactor = new LoginInteractor(
-        loginDataAccess, presenter, passwordHasher, sessionHolder, AfterLoginStep.NONE);
+    LoginInteractor interactor =
+        new LoginInteractor(loginDataAccess, presenter, passwordHasher, sessionHolder);
     requireLoginView().setLoginController(new LoginController(interactor));
     return this;
   }
@@ -264,7 +261,6 @@ public class AppBuilder {
         SidebarItem.SEARCH,
         new PlaceholderView(
             "Search",
-            null,
             "US-03",
             "03-search.svg",
             navigation,
@@ -280,7 +276,6 @@ public class AppBuilder {
         SidebarItem.SEARCH,
         new PlaceholderView(
             "Stock detail",
-            null,
             "US-04",
             "04-stock-detail.svg",
             navigation,
@@ -289,12 +284,11 @@ public class AppBuilder {
                 new NavLink("Sell", ViewNames.TRADE_TICKET))));
   }
 
-  // ---- 05 Trade ticket (US-05, US-06, US-10) ----
+  // ---- 05 Trade ticket (US-05, US-06) ----
 
   /**
-   * Adds the trade ticket. It buys at the market price (US-05); selling (US-06) and limit
-   * orders (US-10) are added to it by their own tickets. Each time the ticket is opened it
-   * gets a new order id.
+   * Adds the trade ticket. It buys at the market price (US-05); selling (US-06) is added to it
+   * by its own ticket. Each time the ticket is opened it gets a new order id.
    */
   public AppBuilder addTradeTicketView() {
     tradeTicketView = new TradeTicketView(buyViewModel, navigation);
@@ -325,17 +319,6 @@ public class AppBuilder {
     return this;
   }
 
-  // ---- 06 Open orders (US-10) ----
-
-  /** Adds the open limit orders screen. */
-  public AppBuilder addOpenOrdersView() {
-    return addScreen(
-        ViewNames.OPEN_ORDERS,
-        SidebarItem.ORDERS,
-        new PlaceholderView(
-            "Open orders", null, "US-10", "06-open-orders.svg", navigation, List.of()));
-  }
-
   // ---- 07 Portfolio (US-07) ----
 
   /** Adds the portfolio screen. */
@@ -345,7 +328,6 @@ public class AppBuilder {
         SidebarItem.PORTFOLIO,
         new PlaceholderView(
             "Portfolio",
-            null,
             "US-07",
             "07-portfolio.svg",
             navigation,
@@ -384,32 +366,15 @@ public class AppBuilder {
     return this;
   }
 
-  // ---- 09 Account statement (US-11) ----
-
-  /** Adds the account statement, the first tab under Statements. */
-  public AppBuilder addAccountStatementView() {
-    return addScreen(
-        ViewNames.ACCOUNT_STATEMENT,
-        SidebarItem.STATEMENTS,
-        new PlaceholderView(
-            "Statements",
-            statementTabs(ViewNames.ACCOUNT_STATEMENT),
-            "US-11",
-            "09-account-statement.svg",
-            navigation,
-            List.of()));
-  }
-
   // ---- 10 Realized gains (US-12) ----
 
-  /** Adds the realized gains report, the second tab under Statements. */
+  /** Adds the realized gains report. */
   public AppBuilder addRealizedGainsView() {
     return addScreen(
         ViewNames.REALIZED_GAINS,
-        SidebarItem.STATEMENTS,
+        SidebarItem.REALIZED_GAINS,
         new PlaceholderView(
-            "Statements",
-            statementTabs(ViewNames.REALIZED_GAINS),
+            "Realized gains",
             "US-12",
             "10-realized-gains.svg",
             navigation,
@@ -477,14 +442,5 @@ public class AppBuilder {
         new ShellView(viewName, selected, navigation, loggedInViewModel, this::logOut, content),
         viewName);
     return this;
-  }
-
-  private TabBar statementTabs(String selected) {
-    return new TabBar(
-        List.of(
-            new NavLink("Account statement", ViewNames.ACCOUNT_STATEMENT),
-            new NavLink("Realized gains", ViewNames.REALIZED_GAINS)),
-        selected,
-        navigation);
   }
 }

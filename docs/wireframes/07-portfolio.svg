@@ -32,10 +32,9 @@
   <text x="32" y="160" class="b">Search</text>
   <rect x="16" y="179" width="184" height="38" rx="8" fill="#1F2329"/>
   <text x="32" y="204" class="bb">Portfolio</text>
-  <text x="32" y="248" class="b">Orders</text>
-  <text x="32" y="292" class="b">History</text>
-  <text x="32" y="336" class="b">Statements</text>
-  <text x="32" y="380" class="b">Account</text>
+  <text x="32" y="248" class="b">History</text>
+  <text x="32" y="292" class="b">Realized gains</text>
+  <text x="32" y="336" class="b">Account</text>
   <circle cx="40" cy="712" r="16" fill="#1F2329"/>
   <text x="40" y="716" text-anchor="middle" class="sb">JL</text>
   <text x="66" y="708" class="bb">jordan.lee</text>
@@ -51,7 +50,7 @@
   <rect x="506" y="176" width="234" height="96" rx="12" fill="#16191E"/>
   <text x="526" y="206" class="s">Cash</text>
   <text x="526" y="234" class="h2">$941.75</text>
-  <text x="526" y="254" class="s">$270.00 held for orders</text>
+  <text x="526" y="254" class="s">Available to buy</text>
   <rect x="756" y="176" width="234" height="96" rx="12" fill="#16191E"/>
   <text x="776" y="206" class="s">Unrealized P/L</text>
   <text x="776" y="234" class="h2 up">+$99.50</text>
