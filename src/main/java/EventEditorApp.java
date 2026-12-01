@@ -1,7 +1,7 @@
 // This class will be replaced by the project's main file.
 // Temporary class for use case 4 testing purposes
 
-import data_access.InMemoryScheduleDataAccessObject;
+import data_access.InMemoryDataAccessObject;
 import entity.Event;
 import entity.FocusBlock;
 import entity.Schedule;
@@ -10,7 +10,6 @@ import interface_adapters.use_case_4_edit_events.CalenderState;
 import interface_adapters.use_case_4_edit_events.Controller;
 import interface_adapters.use_case_4_edit_events.Presenter;
 import use_case.use_case4_edit_events.EditEventsInteractor;
-import use_case.use_case4_edit_events.EventDataAccessInterface;
 import view.EventEditorView;
 
 import javax.swing.JComponent;
@@ -40,7 +39,8 @@ public class EventEditorApp {
     // Wires the layers together, the same order as TaskListApp
     static JComponent createContent() {
         // 1. Storage (outermost layer), with a few events to edit
-        EventDataAccessInterface storage = new InMemoryScheduleDataAccessObject(sampleSchedule());
+        InMemoryDataAccessObject storage = new InMemoryDataAccessObject();
+        storage.saveSchedule(sampleSchedule());
 
         // 2. View model: holds the screen's state, starting empty
         ViewModel<CalenderState> viewModel = new ViewModel<>(CalenderState.empty());

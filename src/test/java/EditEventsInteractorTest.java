@@ -4,12 +4,12 @@ import entity.Schedule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import use_case.ScheduleDataAccessInterface;
 import use_case.use_case4_edit_events.EditEventsInputData;
 import use_case.use_case4_edit_events.EditEventsInteractor;
 import use_case.use_case4_edit_events.EditEventsOutputBoundary;
 import use_case.use_case4_edit_events.EditEventsOutputData;
 import use_case.use_case4_edit_events.EventData;
-import use_case.use_case4_edit_events.EventDataAccessInterface;
 
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
@@ -39,7 +39,7 @@ public class EditEventsInteractorTest {
         failMessage = null;
         success = null;
 
-        EventDataAccessInterface dao = new EventDataAccessInterface() {
+        ScheduleDataAccessInterface dao = new ScheduleDataAccessInterface() {
             public Schedule getSchedule() { return schedule; }
             public void saveSchedule(Schedule s) {}
         };
