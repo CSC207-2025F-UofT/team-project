@@ -1,7 +1,7 @@
 package interface_adapter.publish_project;
 
-import interface_adapter.CanvasState;
-import interface_adapter.CanvasViewModel;
+import interface_adapter.canvas.CanvasState;
+import interface_adapter.canvas.CanvasViewModel;
 import use_case.publish_project.PublishProjectOutputBoundary;
 import use_case.publish_project.PublishProjectOutputData;
 

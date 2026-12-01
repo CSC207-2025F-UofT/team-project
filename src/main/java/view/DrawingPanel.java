@@ -1,5 +1,7 @@
 package view;
 
+import interface_adapter.canvas.CanvasState;
+import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawState;
 import interface_adapter.free_draw.FreeDrawViewModel;
@@ -22,6 +24,7 @@ import java.util.List;
  */
 public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
 
+    private final CanvasViewModel canvasViewModel;
     private final FreeDrawViewModel freeDrawViewModel;
     private FreeDrawController freeDrawController;
 
@@ -30,7 +33,8 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
     // The stroke the user is drawing right now (before the mouse is released)
     private final List<Point2D.Double> currentPoints = new ArrayList<>();
 
-    public DrawingPanel(FreeDrawViewModel freeDrawViewModel) {
+    public DrawingPanel(CanvasViewModel canvasViewModel, FreeDrawViewModel freeDrawViewModel) {
+        this.canvasViewModel = canvasViewModel;
         this.freeDrawViewModel = freeDrawViewModel;
         freeDrawViewModel.addListener(this);
 
@@ -119,6 +123,13 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
         super.paintComponent(g);   // paints the background colour
         final Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+        // Imported images, from the canvas state
+        for (CanvasState.DrawnImage image : canvasViewModel.getState().getImages()) {
+            if (image.isVisible()) {
+                g2.drawImage(image.getImage(), image.getX(), image.getY(), this);
+            }
+        }
 
         final FreeDrawState state = freeDrawViewModel.getState();
 
