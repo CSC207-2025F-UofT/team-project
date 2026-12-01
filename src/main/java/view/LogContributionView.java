@@ -198,7 +198,9 @@ public class LogContributionView extends JPanel implements LogContributionViewMo
         this.viewManagerModel = viewManagerModel;
     }
 
-
+    /**
+     * Changes state and calls update view when a user interacts with the log contribution view
+     */
     @Override
     public void stateChanged() {
         final LogContributionState state = logContributionViewModel.getState();
@@ -292,6 +294,9 @@ public class LogContributionView extends JPanel implements LogContributionViewMo
         repaint();
     }
 
+    /**
+     * View when user selects a trip
+     */
     private void selectTrip() {
         final LogContributionTripOption trip = selectedTrip();
         final boolean hasTrip = trip != null;
