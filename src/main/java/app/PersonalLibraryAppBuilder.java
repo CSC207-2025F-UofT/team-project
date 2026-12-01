@@ -1,5 +1,11 @@
 package app;
 
+import interface_adapter.view_saved_papers.ViewSavedPapersController;
+import interface_adapter.view_saved_papers.ViewSavedPapersPresenter;
+import interface_adapter.view_saved_papers.ViewSavedPapersViewModel;
+import use_case.view_saved_papers.ViewSavedPapersInteractor;
+import view.ViewSavedPapersView;
+
 import data_access.InMemoryPaperLibraryDataAccess;
 import data_access.GeneDataAccessObject;
 import use_case.gene.GeneDataAccessInterface;
@@ -24,7 +30,7 @@ import javax.swing.JTabbedPane;
 import javax.swing.WindowConstants;
 
 /** Assembles the views and use cases using one personal library. */
-public class AppBuilder {
+public class PersonalLibraryAppBuilder {
     private final InMemoryPaperLibraryDataAccess dataAccess = new InMemoryPaperLibraryDataAccess();
     private final String userId;
     private final GeneDataAccessInterface geneDataAccess;
@@ -33,25 +39,27 @@ public class AppBuilder {
     private final JTabbedPane views = new JTabbedPane();
     private final SavePaperViewModel saveViewModel = new SavePaperViewModel();
     private final RemovePaperViewModel removeViewModel = new RemovePaperViewModel();
+    private final ViewSavedPapersViewModel viewSavedPapersViewModel = new ViewSavedPapersViewModel();
+    private ViewSavedPapersView viewSavedPapersView;
     private SavePaperView saveView;
     private RemovePaperView removeView;
 
-    public AppBuilder(String userId) {
+    public PersonalLibraryAppBuilder(String userId) {
         this(userId, new GeneDataAccessObject());
     }
 
-    public AppBuilder(String userId, GeneDataAccessInterface geneDataAccess) {
+    public PersonalLibraryAppBuilder(String userId, GeneDataAccessInterface geneDataAccess) {
         this.userId = userId;
         this.geneDataAccess = geneDataAccess;
     }
 
-    public AppBuilder addSavePaperView() {
+    public PersonalLibraryAppBuilder addSavePaperView() {
         saveView = new SavePaperView(saveViewModel);
         views.addTab(SavePaperViewModel.VIEW_NAME, saveView);
         return this;
     }
 
-    public AppBuilder addRemovePaperView() {
+    public PersonalLibraryAppBuilder addRemovePaperView() {
         removeView = new RemovePaperView(removeViewModel,
                 () -> dataAccess.loadLibrary(userId).getSavedUrls());
         views.addTab(RemovePaperViewModel.VIEW_NAME, removeView);
@@ -59,13 +67,13 @@ public class AppBuilder {
         return this;
     }
 
-    public AppBuilder addOrganizePaperView() {
+    public PersonalLibraryAppBuilder addOrganizePaperView() {
         organizeView = new OrganizePaperView(organizeViewModel);
         views.addTab(OrganizePaperViewModel.VIEW_NAME, organizeView);
         return this;
     }
 
-    public AppBuilder addOrganizePaperUseCase() {
+    public PersonalLibraryAppBuilder addOrganizePaperUseCase() {
         final OrganizePaperPresenter presenter = new OrganizePaperPresenter(organizeViewModel);
         final OrganizePaperInteractor interactor = new OrganizePaperInteractor(
                 dataAccess, geneDataAccess, presenter, userId);
@@ -80,14 +88,14 @@ public class AppBuilder {
         return this;
     }
 
-    public AppBuilder addSavePaperUseCase() {
+    public PersonalLibraryAppBuilder addSavePaperUseCase() {
         final SavePaperPresenter presenter = new SavePaperPresenter(saveViewModel);
         final SavePaperInteractor interactor = new SavePaperInteractor(dataAccess, presenter, userId);
         saveView.setSavePaperController(new SavePaperController(interactor));
         return this;
     }
 
-    public AppBuilder addRemovePaperUseCase() {
+    public PersonalLibraryAppBuilder addRemovePaperUseCase() {
         final RemovePaperPresenter presenter = new RemovePaperPresenter(removeViewModel);
         final RemovePaperInteractor interactor = new RemovePaperInteractor(dataAccess, presenter, userId);
         removeView.setRemovePaperController(new RemovePaperController(interactor));
@@ -95,8 +103,28 @@ public class AppBuilder {
     }
 
     /** Supplies user story 1 results; use the Swing event thread for later updates. */
-    public AppBuilder setSearchResults(java.util.List<entity.Paper> papers) {
+    public PersonalLibraryAppBuilder setSearchResults(java.util.List<entity.Paper> papers) {
         saveViewModel.setSearchResults(papers);
+        return this;
+    }
+
+    public PersonalLibraryAppBuilder addViewSavedPapersView() {
+        viewSavedPapersView = new ViewSavedPapersView(viewSavedPapersViewModel);
+        views.addTab(ViewSavedPapersViewModel.VIEW_NAME, viewSavedPapersView);
+        return this;
+    }
+
+    public PersonalLibraryAppBuilder addViewSavedPapersUseCase() {
+        final ViewSavedPapersPresenter presenter = new ViewSavedPapersPresenter(viewSavedPapersViewModel);
+        final ViewSavedPapersInteractor interactor = new ViewSavedPapersInteractor(dataAccess, presenter, userId);
+        final ViewSavedPapersController controller = new ViewSavedPapersController(interactor);
+        viewSavedPapersView.setViewSavedPapersController(controller);
+        views.addChangeListener(event -> {
+            if (views.getSelectedComponent() == viewSavedPapersView) {
+                controller.execute();
+            }
+        });
+        controller.execute();
         return this;
     }
 
