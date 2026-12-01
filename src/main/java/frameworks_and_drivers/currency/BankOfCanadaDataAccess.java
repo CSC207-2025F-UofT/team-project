@@ -30,7 +30,7 @@ public final class BankOfCanadaDataAccess implements BankOfCanadaDataAccessInter
 
         String series = "FX" + this.currencyCode + "CAD";
         String url = "https://www.bankofcanada.ca/valet/observations/" + series
-          + "/json?start_date=" + this.date + "&end_date=" + this.date;
+            + "/json?start_date=" + this.date.minusDays(7) + "&end_date=" + this.date;
         HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() != 200) {
@@ -41,29 +41,28 @@ public final class BankOfCanadaDataAccess implements BankOfCanadaDataAccessInter
         if (json.getJSONArray("observations").length() == 0) {
           throw new IOException("No exchange-rate observation is available for " + date + ".");
       }
-        String value = json.getJSONArray("observations").getJSONObject(0)
-           .getJSONObject(series).get("v").toString();
+      int lastIndex = json.getJSONArray("observations").length() - 1;
+
+      String value = json.getJSONArray("observations").getJSONObject(lastIndex)
+          .getJSONObject(series).get("v").toString();
 
         this.exchangeRate = new BigDecimal(value);
     }
 
     @Override
     public BigDecimal getCadPerUnit(String CurrencyCode, LocalDate date) throws IOException, InterruptedException {
-      BankOfCanadaDataAccess thisData = new BankOfCanadaDataAccess(CurrencyCode, date);
-      return thisData.exchangeRate;}
+      return this.exchangeRate;}
 
     @Override
     public String getCurrencyCode(String CurrencyCode, LocalDate date) throws IOException, InterruptedException {
-      BankOfCanadaDataAccess thisData = new BankOfCanadaDataAccess(CurrencyCode, date);
-      return thisData.currencyCode;}
+      return this.currencyCode;}
 
     @Override
     public LocalDate getDate(String CurrencyCode, LocalDate date) throws IOException, InterruptedException {
-      BankOfCanadaDataAccess thisData = new BankOfCanadaDataAccess(CurrencyCode, date);
-      return thisData.date;}
+      return this.date;}
 
     @Override
     public BigDecimal exchangeCurrency(BankOfCanadaDataAccess fromCurrency, BankOfCanadaDataAccess toCurrency) throws IOException, InterruptedException {
-      return fromCurrency.getCadPerUnit(fromCurrency.currencyCode, fromCurrency.date).divide( toCurrency.getCadPerUnit(toCurrency.currencyCode, toCurrency.date))
+      return fromCurrency.getCadPerUnit(fromCurrency.currencyCode, fromCurrency.date).divide(toCurrency.getCadPerUnit(toCurrency.currencyCode, toCurrency.date))
          ;}
   }

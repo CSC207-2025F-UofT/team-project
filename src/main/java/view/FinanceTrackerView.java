@@ -193,8 +193,9 @@ public final class FinanceTrackerView extends JFrame {
       try {
         label = new JLabel(transaction.getDate() + " | "
             + transaction.getDescription() + " | " + getSymbol(transaction.getCurrency())
-            + transaction.getAmount().toPlainString());
-      } catch (IOException e) {
+            + transaction.getAmount().toPlainString() + " | " + getSymbol(getDefaultCurrency()) + getConvertedBalance(transaction.getAmount().floatValue(), transaction.getCurrency(), getDefaultCurrency(), transaction.getDate())
+            );
+      } catch (IOException | InterruptedException e) {
         throw new RuntimeException(e);
       }
       label.setOpaque(true);
@@ -376,6 +377,9 @@ public final class FinanceTrackerView extends JFrame {
   }
 
   public static float getCADExchangeRate(String fromCurrency, LocalDate date) throws IOException, InterruptedException {
+    if (fromCurrency.equals("CAD")) {
+      return 1.0F;
+    } else {
     BankOfCanadaDataAccess bocDataAccess = new BankOfCanadaDataAccess(fromCurrency, date);
     BankOfCanadaViewModel bocViewModel = new BankOfCanadaViewModel(fromCurrency, date, bocDataAccess.getCadPerUnit(fromCurrency, date));
     BankOfCanadaPresenter bocPresenter = new BankOfCanadaPresenter(bocViewModel);
@@ -383,12 +387,23 @@ public final class FinanceTrackerView extends JFrame {
     BankOfCanadaController bocController = new BankOfCanadaController(bocInteractor);
     bocController.execute(fromCurrency, date);
     return bocViewModel.getExchangeRate().floatValue();
-  }
+  }}
 
   public static float generalizedExchange(String fromCurrency, String toCurrency, LocalDate date) throws IOException, InterruptedException {
     float fromRate = getCADExchangeRate(fromCurrency, date);
     float toRate = getCADExchangeRate(toCurrency, date);
     return fromRate / toRate;
+  }
+
+  public static float getConvertedBalance(float balance, String fromCurrency, String toCurrency, LocalDate date) throws IOException, InterruptedException {
+    float exchangeRate = generalizedExchange(fromCurrency, toCurrency, date);
+    CurrencyConvertDataAccess convertDataAccess = new CurrencyConvertDataAccess(balance, fromCurrency, toCurrency, exchangeRate);
+    CurrencyConvertViewModel convertViewModel = new CurrencyConvertViewModel(convertDataAccess.getConvertedAmount(balance, fromCurrency, toCurrency, exchangeRate));
+    CurrencyConvertPresenter convertPresenter = new CurrencyConvertPresenter(convertViewModel);
+    CurrencyConvertInteractor convertInteractor = new CurrencyConvertInteractor(convertDataAccess, convertPresenter);
+    CurrencyConvertController convertController = new CurrencyConvertController(convertInteractor);
+    convertController.execute(balance, fromCurrency, toCurrency, exchangeRate);
+    return Math.round(convertViewModel.getUpdatedBalance() * 100f) / 100f;
   }
 }
 
