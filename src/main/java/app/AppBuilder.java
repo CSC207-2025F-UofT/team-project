@@ -153,6 +153,16 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addStartGameUseCase() {
+        final StartGameOutputBoundary startGameOutputBoundary = new StartGamePresenter(viewManagerModel, createTeamViewModel, gameRunningViewModel);
+        final StartGameInputBoundary startGameInteractor = new StartGameInteractor(dataAccessObject, startGameOutputBoundary);
+
+        StartGameController startGameController = new StartGameController(startGameInteractor);
+        createTeamView.setStartGameController(startGameController);
+
+        return this;
+    }
+
     public AppBuilder addMainMenuSwitchUseCase() {
         final MainMenuSwitchOutputBoundary mainMenuSwitchOutputBoundary = new MainMenuSwitchPresenter(createTeamViewModel, viewManagerModel);
         final MainMenuSwitchInputBoundary mainMenuSwitchInteractor = new MainMenuSwitchInteractor(mainMenuSwitchOutputBoundary);
