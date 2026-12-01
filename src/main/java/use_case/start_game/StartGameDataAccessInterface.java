@@ -1,7 +1,6 @@
 package use_case.start_game;
 
 import entity.Team;
-import entity.Board;
 
 public interface StartGameDataAccessInterface {
     /**
