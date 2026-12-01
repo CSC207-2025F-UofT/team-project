@@ -177,6 +177,16 @@ public class GoogleCalendarGateway implements CalendarSourceGateway {
 
     }
 
+    @Override
+    public void clearCredentials() throws CalendarImportException {
+        stopActiveReceiver();
+        try {
+            clearStoredTokens();
+        } catch (IOException e) {
+            throw new CalendarImportException("Failed to sign out of Google Calendar.", e);
+        }
+    }
+
     private Event convertEvent(com.google.api.services.calendar.model.Event googleEvent) {
         LocalDateTime start = toLocalDateTime(googleEvent.getStart());
         LocalDateTime end = toLocalDateTime(googleEvent.getEnd());
