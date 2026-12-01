@@ -18,7 +18,7 @@ public class SaveDataViewModel {
 
     public void notifyExportCompleted() {
         for (SaveDataViewModelListener listener : listeners) {
-            listener.ExportCompleted();
+            listener.exportCompleted();
         }
     }
 }

@@ -1,0 +1,159 @@
+package export;
+
+import data_visualizer_app.usecase.export.SaveDataInteractor;
+import data_visualizer_app.usecase.export.SaveDataInputData;
+import data_visualizer_app.usecase.export.SaveDataAccessInterface;
+import data_visualizer_app.usecase.export.ExportType;
+import data_visualizer_app.usecase.export.SaveDataOutputBoundary;
+import data_visualizer_app.usecase.export.SaveDataOutputData;
+
+import org.junit.Test;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.Assert.*;
+
+public class SaveDataInteractorTest {
+
+    // Fake DAo
+    private static class FakeSaveDataAccessObject implements SaveDataAccessInterface {
+        boolean csvSaved = false;
+        boolean jpgSaved = false;
+        boolean pdfSaved = false;
+
+        @Override
+        public void saveCsv(List<List<String>> data, String filePath) {
+            csvSaved = true;
+        }
+
+        @Override
+        public void saveJpg(BufferedImage chartImage, String filePath) {
+            jpgSaved = true;
+        }
+
+        @Override
+        public void savePdf(List<List<String>> data, BufferedImage chartImage, String filePath) {
+            pdfSaved = true;
+        }
+    }
+
+    @Test
+    public void successTestCsv() {
+        // Fake data and DAO
+        FakeSaveDataAccessObject fakeDao = new FakeSaveDataAccessObject();
+        List<List<String>> data = List.of(List.of("1", "1"));
+
+        SaveDataOutputBoundary successPresenter = new SaveDataOutputBoundary() {
+            @Override
+            public void prepareSuccessView(SaveDataOutputData outputData) {
+                assertEquals("Export successful!", outputData.getMessage());
+                assertTrue("CSV should be saved", fakeDao.csvSaved);
+            }
+
+            @Override
+            public void prepareFailView(String error) {
+                fail("The expectation was success, but the failure logic was triggered.：" + error);
+            }
+        };
+
+        SaveDataInteractor interactor = new SaveDataInteractor(fakeDao, successPresenter);
+        SaveDataInputData inputData = new SaveDataInputData(data, "test.csv", null, ExportType.CSV_DATA);
+
+        interactor.excute(inputData);
+    }
+
+    @Test
+    public void successTestJpg() {
+        FakeSaveDataAccessObject fakeDao = new FakeSaveDataAccessObject();
+        BufferedImage fakeImage = new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB);
+
+        SaveDataOutputBoundary successPresenter = new SaveDataOutputBoundary() {
+            @Override
+            public void prepareSuccessView(SaveDataOutputData outputData) {
+                assertTrue("JPG should be saved", fakeDao.jpgSaved);
+            }
+
+            @Override
+            public void prepareFailView(String error) {
+                fail("The expectation was success, but the failure logic was triggered.：" + error);
+            }
+        };
+
+        SaveDataInteractor interactor = new SaveDataInteractor(fakeDao, successPresenter);
+        SaveDataInputData inputData = new SaveDataInputData(null, "test.jpg", fakeImage, ExportType.JPG_CHART_ONLY);
+
+        interactor.excute(inputData);
+    }
+
+    @Test
+    public void failureTestEmptyPath() {
+        FakeSaveDataAccessObject fakeDao = new FakeSaveDataAccessObject();
+        List<List<String>> data = List.of(List.of("1", "1"));
+
+        SaveDataOutputBoundary failurePresenter = new SaveDataOutputBoundary() {
+            @Override
+            public void prepareSuccessView(SaveDataOutputData outputData) {
+                fail("Expected failure due to missing filepath, but success logic triggered");
+            }
+
+            @Override
+            public void prepareFailView(String error) {
+                assertEquals("Export failed: File path cannot be empty.", error);
+                assertFalse("The DAO's method should not be called.", fakeDao.csvSaved);
+            }
+        };
+
+        SaveDataInteractor interactor = new SaveDataInteractor(fakeDao, failurePresenter);
+        // empty filepath
+        SaveDataInputData inputData = new SaveDataInputData(data, "", null, ExportType.CSV_DATA);
+
+        interactor.excute(inputData);
+    }
+
+    @Test
+    public void failureTestMissingDataForCsv() {
+        FakeSaveDataAccessObject fakeDao = new FakeSaveDataAccessObject();
+
+        SaveDataOutputBoundary failurePresenter = new SaveDataOutputBoundary() {
+            @Override
+            public void prepareSuccessView(SaveDataOutputData outputData) {
+                fail("Expected failure due to missing data, but success logic triggered");
+            }
+
+            @Override
+            public void prepareFailView(String error) {
+                assertEquals("Export failed: No data to export.", error);
+            }
+        };
+
+        SaveDataInteractor interactor = new SaveDataInteractor(fakeDao, failurePresenter);
+        // empty data list
+        SaveDataInputData inputData = new SaveDataInputData(new ArrayList<>(), "test.csv", null, ExportType.CSV_DATA);
+
+        interactor.excute(inputData);
+    }
+
+    @Test
+    public void failureTestMissingImageForJpg() {
+        FakeSaveDataAccessObject fakeDao = new FakeSaveDataAccessObject();
+
+        SaveDataOutputBoundary failurePresenter = new SaveDataOutputBoundary() {
+            @Override
+            public void prepareSuccessView(SaveDataOutputData outputData) {
+                fail("Expected failure due to missing image data, but success logic triggered");
+            }
+
+            @Override
+            public void prepareFailView(String error) {
+                assertEquals("Export failed: No chart image to export.", error);
+            }
+        };
+
+        SaveDataInteractor interactor = new SaveDataInteractor(fakeDao, failurePresenter);
+        // it is a blank image
+        SaveDataInputData inputData = new SaveDataInputData(null, "test.jpg", null, ExportType.JPG_CHART_ONLY);
+
+        interactor.excute(inputData);
+    }
+}

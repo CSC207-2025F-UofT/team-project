@@ -6,7 +6,9 @@ public class Main
 {
     public static void main(String[] args)
     {
-        JFrame frame = new AppBuilder().build();
+        JFrame frame = new AppBuilder()
+                .addExportUseCase()
+                .build();
 
         frame.pack();
         frame.setLocationRelativeTo(null);

@@ -1,6 +1,9 @@
 package data_visualizer_app.usecase.export;
 import java.util.List;
+import java.awt.image.BufferedImage;
 
 public interface SaveDataAccessInterface {
-    void saveData(List<List<String>> data, String filepath);
+    void saveCsv(List<List<String>> data, String filepath);
+    void saveJpg(BufferedImage chartImage, String filepath);
+    void savePdf(List<List<String>> data, BufferedImage chartImage, String filepath);
 }
