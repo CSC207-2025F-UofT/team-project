@@ -2,6 +2,10 @@ package tensor;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -220,5 +224,137 @@ public class TensorTest {
             }
         }
         assertTrue(differs);
+    }
+
+    @Test
+    void addGradRejectsShapeMismatch() {
+        Tensor t = new Tensor(new int[]{2}, new float[]{1f, 2f}, true);
+        Tensor gradient = new Tensor(1f);
+
+        assertThrows(IllegalArgumentException.class, () -> t.addGrad(gradient));
+    }
+
+    @Test
+    void addGradIgnoredWithoutRequiresGrad() {
+        Tensor t = new Tensor(2f);
+
+        t.addGrad(new Tensor(1f));
+
+        assertNull(t.getGrad());
+    }
+
+    @Test
+    void zeroGradClearsComputationalGraph() {
+        Tensor a = new Tensor(new int[]{1}, new float[]{2f}, true);
+        Tensor b = TensorOps.multiply(a, a);
+
+        b.backward();
+
+        assertEquals(4f, a.getGrad().get(new int[]{0}));
+        assertEquals(1f, b.getGrad().get(new int[]{0}));
+
+        b.zeroGrad();
+
+        assertEquals(0f, a.getGrad().get(new int[]{0}));
+        assertEquals(0f, b.getGrad().get(new int[]{0}));
+    }
+
+    @Test
+    void backwardRejectsNonScalarWithoutGradient() {
+        Tensor t = new Tensor(new int[]{2}, new float[]{1f, 2f}, true);
+
+        assertThrows(IllegalStateException.class, t::backward);
+    }
+
+    @Test
+    void backwardHandlesSharedParents() {
+        Tensor a = new Tensor(new int[]{1}, new float[]{2f}, true);
+
+        Tensor b = TensorOps.add(a, a);
+        Tensor c = TensorOps.multiply(a, a);
+        Tensor out = TensorOps.add(b, c);
+
+        out.backward();
+
+        assertEquals(8f, out.get(new int[]{0}));
+        assertEquals(6f, a.getGrad().get(new int[]{0}));
+    }
+
+    @Test
+    void backwardOnZeroTensor() {
+        Tensor t = Tensor.zeroes(new int[]{1}, Device.CPU, true);
+
+        t.backward();
+
+        assertEquals(1f, t.getGrad().get(new int[]{0}));
+    }
+
+    @Test
+    void setBackwardIgnoredWithoutRequiresGrad() {
+        Tensor t = new Tensor(2f);
+
+        t.setBackward(() -> {
+            throw new AssertionError("Backward function should not run.");
+        });
+        t.backward();
+
+        assertNull(t.getGrad());
+    }
+
+    @Test
+    void transposeBackwardTransposesGradient() {
+        Tensor a = new Tensor(new int[]{2, 3}, new float[]{1f, 2f, 3f, 4f, 5f, 6f}, true);
+        Tensor gradient = new Tensor(new int[]{3, 2}, new float[]{1f, 2f, 3f, 4f, 5f, 6f});
+
+        a.transpose().backward(gradient);
+
+        assertArrayEquals(new int[]{2, 3}, a.getGrad().getShape());
+        assertEquals(1f, a.getGrad().get(new int[]{0, 0}));
+        assertEquals(3f, a.getGrad().get(new int[]{0, 1}));
+        assertEquals(5f, a.getGrad().get(new int[]{0, 2}));
+        assertEquals(2f, a.getGrad().get(new int[]{1, 0}));
+        assertEquals(4f, a.getGrad().get(new int[]{1, 1}));
+        assertEquals(6f, a.getGrad().get(new int[]{1, 2}));
+    }
+
+    @Test
+    void contiguousConvertsTransposedTensor() {
+        Tensor a = new Tensor(new int[]{2, 3}, new float[]{1f, 2f, 3f, 4f, 5f, 6f});
+
+        assertTrue(a.isContiguous());
+        assertTrue(a == a.contiguous());
+
+        Tensor transposed = a.transpose();
+        assertFalse(transposed.isContiguous());
+
+        Tensor out = transposed.contiguous();
+
+        assertTrue(out.isContiguous());
+        assertArrayEquals(new int[]{3, 2}, out.getShape());
+        assertArrayEquals(new int[]{2, 1}, out.getStrides());
+        assertEquals(1f, out.get(new int[]{0, 0}));
+        assertEquals(4f, out.get(new int[]{0, 1}));
+        assertEquals(2f, out.get(new int[]{1, 0}));
+        assertEquals(5f, out.get(new int[]{1, 1}));
+        assertEquals(3f, out.get(new int[]{2, 0}));
+        assertEquals(6f, out.get(new int[]{2, 1}));
+    }
+
+    @Test
+    void saveAndLoadPreserveTensorData() throws IOException {
+        Tensor original = new Tensor(new int[]{2, 2}, new float[]{1f, 2f, 3f, 4f});
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+        original.save(output);
+
+        Tensor restored = Tensor.zeroes(new int[]{2, 2}, Device.CPU, false);
+        ByteArrayInputStream input = new ByteArrayInputStream(output.toByteArray());
+        restored.load(input);
+
+        assertArrayEquals(original.getShape(), restored.getShape());
+        assertEquals(1f, restored.get(new int[]{0, 0}));
+        assertEquals(2f, restored.get(new int[]{0, 1}));
+        assertEquals(3f, restored.get(new int[]{1, 0}));
+        assertEquals(4f, restored.get(new int[]{1, 1}));
     }
 }

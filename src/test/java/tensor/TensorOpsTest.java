@@ -2,6 +2,8 @@ package tensor;
 
 import org.junit.jupiter.api.Test;
 
+import tensor.backend.*;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -407,5 +409,81 @@ public class TensorOpsTest {
 
         assertVec(a.getGrad(), 5f, 8f);
         assertVec(b.getGrad(), 1f, 2f);
+    }
+
+    // multiply
+
+    @Test
+    void multiplyForwardAndBackward() {
+        Tensor a = vec(true, 2f, 3f);
+        Tensor b = vec(true, 4f, 5f);
+
+        Tensor out = TensorOps.multiply(a, b);
+
+        assertVec(out, 8f, 15f);
+        assertTrue(out.requiresGrad());
+
+        out.backward(vec(2f, 3f));
+
+        assertVec(a.getGrad(), 8f, 15f);
+        assertVec(b.getGrad(), 4f, 9f);
+    }
+
+    // relu
+
+    @Test
+    void reluForwardAndBackward() {
+        Tensor a = vec(true, -2f, 3f);
+        Tensor out = TensorOps.relu(a);
+
+        assertVec(out, 0f, 3f);
+        assertTrue(out.requiresGrad());
+
+        out.backward(vec(2f, 4f));
+
+        assertVec(a.getGrad(), 0f, 4f);
+    }
+
+    // mean
+
+    @Test
+    void meanForwardAndBackward() {
+        Tensor a = vec(true, 2f, 4f, 6f, 8f);
+        Tensor out = TensorOps.mean(a);
+
+        assertVec(out, 5f);
+        assertTrue(out.requiresGrad());
+
+        out.backward();
+
+        assertVec(a.getGrad(), 0.25f, 0.25f, 0.25f, 0.25f);
+    }
+
+    // broadcast
+
+    @Test
+    void broadcastForwardAndBackward() {
+        Tensor a = vec(true, 2f);
+        Tensor out = TensorOps.broadcast(new int[]{3}, a);
+
+        assertVec(out, 2f, 2f, 2f);
+        assertTrue(out.requiresGrad());
+
+        out.backward(vec(1f, 2f, 3f));
+
+        assertVec(a.getGrad(), 6f);
+    }
+
+    @Test
+    void rejectsDeviceMismatch() {
+        Tensor a = vec(1f, 2f);
+        Tensor b = new Tensor(new int[]{2}, new float[]{3f, 4f}) {
+            @Override
+            public Device getDevice() {
+                return Device.CUDA;
+            }
+        };
+
+        assertThrows(InvalidDeviceException.class, () -> TensorOps.add(a, b));
     }
 }
