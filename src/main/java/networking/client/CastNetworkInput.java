@@ -1,0 +1,27 @@
+package networking.client;
+
+import networking.protocol.MessageCodec;
+import networking.protocol.MessageType;
+import yuhangusecase.castspell.CastInputBoundary;
+import yuhangusecase.castspell.CastInputData;
+
+import java.util.function.Consumer;
+
+public class CastNetworkInput implements CastInputBoundary {
+    private final MessageCodec codec = new MessageCodec();
+    private final Consumer<String> sendMessage;
+
+    public CastNetworkInput(Consumer<String> sendMessage) {
+        this.sendMessage = sendMessage;
+    }
+
+    @Override
+    public void execute(CastInputData inputData) {
+        String message = codec.encode(
+                MessageType.CAST_SPELL,
+                inputData
+        );
+
+        sendMessage.accept(message);
+    }
+}
