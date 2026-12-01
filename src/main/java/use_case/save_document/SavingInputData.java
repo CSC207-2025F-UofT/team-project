@@ -5,13 +5,20 @@ import entity.User;
 
 public class SavingInputData {
 
-    private final Document document;
+    private final String documentName;
+    private final String contents;
 
-    public SavingInputData(Document document) {
-        this.document = document;
+    public SavingInputData(String documentName, String contents) {
+
+        this.documentName = documentName;
+        this.contents = contents;
     }
 
-    public Document getDocument() {
-        return document;
+    public String getDocumentName() {
+        return documentName;
+    }
+
+    public String getContents() {
+        return contents;
     }
 }

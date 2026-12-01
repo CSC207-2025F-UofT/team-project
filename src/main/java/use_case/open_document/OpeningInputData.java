@@ -5,18 +5,18 @@ import entity.User;
 public class OpeningInputData {
 
     private final String documentName;
-    private final User accessor;
+    private final String accessorName;
 
-    public OpeningInputData(String documentName, User accessor) {
+    public OpeningInputData(String documentName, String accessorName) {
         this.documentName = documentName;
-        this.accessor = accessor;
+        this.accessorName = accessorName;
     }
 
     String getDocumentName() {
         return documentName;
     }
 
-    User getAccessor() {
-        return accessor;
+    String getAccessorName() {
+        return accessorName;
     }
 }

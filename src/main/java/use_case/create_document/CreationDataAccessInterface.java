@@ -1,6 +1,7 @@
 package use_case.create_document;
 
 import entity.Document;
+import entity.User;
 
 public interface CreationDataAccessInterface {
 
@@ -16,4 +17,11 @@ public interface CreationDataAccessInterface {
      * @param document the document to save
      */
     void save(Document document);
+
+    /**
+     * Gets the user with the given name
+     * @param username the name of the user
+     * @return the user
+     */
+    User getUser(String username);
 }
