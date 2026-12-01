@@ -1,5 +1,9 @@
 package app;
 
+import interface_adapter.signup.SignupPresenter;
+import use_case.signup.SignupInputBoundary;
+import use_case.signup.SignupInteractor;
+import use_case.signup.SignupOutputBoundary;
 import views.*;
 
 import data_access.SQLiteDataAccessObject;
@@ -46,14 +50,14 @@ public class AppBuilder {
 
     public AppBuilder addLoginView() {
         loginViewModel = new LoginViewModel();
-        loginView = new LoginView(loginViewModel);
+        loginView = new LoginView(loginViewModel, viewManagerModel);
         mainPanel.add(loginView, LoginViewModel.VIEW_NAME);
         return this;
     }
 
     public AppBuilder addSignupView() {
         signupViewModel = new SignupViewModel();
-        signupView = new SignupView(signupViewModel);
+        signupView = new SignupView(signupViewModel, viewManagerModel);
         mainPanel.add(signupView, SignupViewModel.VIEW_NAME);
         return this;
     }
@@ -82,8 +86,11 @@ public class AppBuilder {
     }
 
     public AppBuilder addSignupUseCase() {
+        final SignupOutputBoundary signupOutputBoundary = new SignupPresenter(signupViewModel, viewManagerModel);
+        final SignupInputBoundary signupInteractor = new SignupInteractor(signupOutputBoundary, userDataAccessObject);
 
-        SignupController signupController = new SignupController();
+        SignupController signupController = new SignupController(signupInteractor);
+        signupView.setSignupController(signupController);
         return this;
     }
 

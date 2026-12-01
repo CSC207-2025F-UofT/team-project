@@ -4,8 +4,9 @@ import java.sql.*;
 
 import use_case.login.LoginDataAccessInterface;
 import entity.User;
+import use_case.signup.SignupDataAccessInterface;
 
-public class SQLiteDataAccessObject implements LoginDataAccessInterface {
+public class SQLiteDataAccessObject implements LoginDataAccessInterface, SignupDataAccessInterface {
 
     public SQLiteDataAccessObject() {
         String sql = "CREATE TABLE IF NOT EXISTS users("

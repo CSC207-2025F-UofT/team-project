@@ -1,5 +1,6 @@
 package views;
 
+import interface_adapter.ViewManagerModel;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.login.LoginState;
 import interface_adapter.login.LoginController;
@@ -12,16 +13,18 @@ import java.awt.Dimension;
 
 public class LoginView extends JPanel implements LoginViewModelListener {
     private final LoginViewModel loginViewModel;
+    private final ViewManagerModel viewManagerModel;
 
     private final JLabel errorField = new JLabel();
 
     private final JTextField usernameField = new JTextField(15);
-    private final JTextField passwordField = new JTextField(15);
+    private final JPasswordField passwordField = new JPasswordField(15);
 
     private LoginController loginController = null;
 
-    public LoginView(LoginViewModel loginViewModel) {
+    public LoginView(LoginViewModel loginViewModel, ViewManagerModel viewManagerModel) {
         this.loginViewModel = loginViewModel;
+        this.viewManagerModel = viewManagerModel;
         this.loginViewModel.addListener(this);
 
         JPanel usernamePanel = new JPanel();
@@ -34,6 +37,8 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         usernamePanel.setMaximumSize(usernamePanel.getPreferredSize());
         usernamePanel.setAlignmentX(JComponent.CENTER_ALIGNMENT);
 
+        passwordField.setEchoChar('*');
+
         passwordPanel.setLayout(new BoxLayout(passwordPanel, BoxLayout.Y_AXIS));
         passwordPanel.add(new JLabel("Password"));
         passwordPanel.add(passwordField);
@@ -43,9 +48,11 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         passwordPanel.setAlignmentX(JComponent.CENTER_ALIGNMENT);
 
         final JButton login = new JButton("Log In");
+        final JButton signup = new JButton("Sign Up");
 
-        buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.Y_AXIS));
+        buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.X_AXIS));
         buttonPanel.add(login);
+        buttonPanel.add(signup);
         buttonPanel.setAlignmentX(JComponent.CENTER_ALIGNMENT);
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -62,14 +69,26 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         login.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                String password = new String(passwordField.getPassword());
                 final LoginState state = loginViewModel.getState();
 
                 state.setUsername(usernameField.getText());
-                state.setPassword(passwordField.getText());
+                state.setPassword(password);
 
                 loginViewModel.setState(state);
 
                 loginController.execute(state.getUsername(), state.getPassword());
+            }
+        });
+
+        signup.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                viewManagerModel.setState("signup");
+                viewManagerModel.notifyViewChanged();
+
+                loginViewModel.setState(new LoginState());
+                loginViewModel.notifyStateChanged();
             }
         });
 
