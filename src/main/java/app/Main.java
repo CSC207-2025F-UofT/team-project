@@ -138,7 +138,7 @@ public class Main {
             viewManagerModel.setState(newPlayerView.getViewName());
             viewManagerModel.notifyViewChanged();
 
-            final JFrame frame = new JFrame("CityGuesser");
+            final JFrame frame = new JFrame("Birdle");
             frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
             frame.setContentPane(views);
             frame.pack();
