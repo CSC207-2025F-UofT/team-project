@@ -5,7 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
-import entity.Track;
+import entity.Song;
 import use_case.search_tracks.TrackSearchDataAccessInterface;
 import use_case.search_tracks.TrackSearchException;
 
@@ -19,6 +19,7 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -45,7 +46,7 @@ public class SpotifyTrackSearchDataAccessObject implements TrackSearchDataAccess
      * <p>A {@code limit} above {@link #MAX_RESULTS_PER_REQUEST} is reduced to it.</p>
      */
     @Override
-    public List<Track> searchTracks(String query, int limit, String accessToken)
+    public List<Song> searchTracks(String query, int limit, String accessToken)
             throws TrackSearchException {
 
         final int effectiveLimit = Math.max(1, Math.min(limit, MAX_RESULTS_PER_REQUEST));
@@ -59,7 +60,7 @@ public class SpotifyTrackSearchDataAccessObject implements TrackSearchDataAccess
         }
 
         try {
-            return parseTracks(responseBody);
+            return parseSongs(responseBody);
         } catch (JsonParseException | IllegalStateException ex) {
             throw new TrackSearchException("Spotify returned an unexpected response.", ex);
         }
@@ -149,49 +150,85 @@ public class SpotifyTrackSearchDataAccessObject implements TrackSearchDataAccess
         return fallback;
     }
 
-    private List<Track> parseTracks(String responseBody) {
-        final List<Track> tracks = new ArrayList<>();
+    private List<Song> parseSongs(String responseBody) {
+        final List<Song> songs = new ArrayList<>();
 
         final JsonObject root = JsonParser.parseString(responseBody).getAsJsonObject();
         final JsonArray items = getArray(getObject(root, "tracks"), "items");
 
         for (JsonElement item : items) {
             if (item != null && item.isJsonObject()) {
-                final Track track = parseTrack(item.getAsJsonObject());
-                if (track != null) {
-                    tracks.add(track);
+                final Song song = parseSong(item.getAsJsonObject());
+                if (song != null) {
+                    songs.add(song);
                 }
             }
         }
-        return tracks;
+        return songs;
     }
 
     /**
-     * Converts one Spotify track object into a {@link Track}.
+     * Converts one Spotify track object into a {@link Song}.
      *
-     * @return the track, or null if it lacks an id or a name
+     * @return the song, or null if it lacks an id, a name, or any named artist
+     *         (a {@link Song} requires all three)
      */
-    private Track parseTrack(JsonObject item) {
-        final String id = getString(item, "id");
-        final String title = getString(item, "name");
-        if (id.isEmpty() || title.isEmpty()) {
-            return null;
-        }
+    private Song parseSong(JsonObject item) {
+        final String id = getString(item, "id").trim();
+        final String title = getString(item, "name").trim();
 
         final List<String> artistNames = new ArrayList<>();
+        final List<String> artistIds = new ArrayList<>();
+        boolean everyArtistHasId = true;
         for (JsonElement artist : getArray(item, "artists")) {
             if (artist != null && artist.isJsonObject()) {
-                final String artistName = getString(artist.getAsJsonObject(), "name");
+                final JsonObject artistObject = artist.getAsJsonObject();
+                final String artistName = getString(artistObject, "name").trim();
                 if (!artistName.isEmpty()) {
+                    final String artistId = getString(artistObject, "id").trim();
                     artistNames.add(artistName);
+                    artistIds.add(artistId);
+                    everyArtistHasId &= !artistId.isEmpty();
                 }
             }
         }
 
-        final String albumName = getString(getObject(item, "album"), "name");
-        final long durationMs = Math.max(0L, getLong(item, "duration_ms"));
+        if (id.isEmpty() || title.isEmpty() || artistNames.isEmpty()) {
+            return null;
+        }
 
-        return new Track(id, title, artistNames, albumName, durationMs);
+        final JsonObject album = getObject(item, "album");
+
+        return new Song(
+                id,
+                title,
+                artistNames,
+                // Keep the ID list index-aligned with the names, or leave it empty.
+                everyArtistHasId ? artistIds : Collections.<String>emptyList(),
+                getString(album, "name"),
+                // Track objects carry no genres; Spotify lists genres on full artist objects.
+                Collections.<String>emptyList(),
+                parseReleaseYear(getString(album, "release_date")),
+                getString(getObject(item, "external_ids"), "isrc"));
+    }
+
+    /**
+     * Extracts the year from a Spotify release date, which may be
+     * "YYYY", "YYYY-MM", or "YYYY-MM-DD".
+     *
+     * @return the year, or 0 if the date is missing or malformed
+     */
+    private static int parseReleaseYear(String releaseDate) {
+        if (releaseDate.length() < 4) {
+            return 0;
+        }
+        final String year = releaseDate.substring(0, 4);
+        for (int i = 0; i < year.length(); i++) {
+            if (!Character.isDigit(year.charAt(i))) {
+                return 0;
+            }
+        }
+        return Integer.parseInt(year);
     }
 
     private static JsonObject getObject(JsonObject parent, String key) {
@@ -213,13 +250,6 @@ public class SpotifyTrackSearchDataAccessObject implements TrackSearchDataAccess
         return element != null && element.isJsonPrimitive()
                 ? element.getAsString()
                 : "";
-    }
-
-    private static long getLong(JsonObject parent, String key) {
-        final JsonElement element = parent.get(key);
-        return element != null && element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber()
-                ? element.getAsLong()
-                : 0L;
     }
 
     /**
