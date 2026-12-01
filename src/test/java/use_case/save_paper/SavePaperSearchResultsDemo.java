@@ -1,6 +1,6 @@
 package use_case.save_paper;
 
-import app.AppBuilder;
+import app.PersonalLibraryAppBuilder;
 import entity.Paper;
 import java.util.List;
 import javax.swing.JFrame;
@@ -9,7 +9,7 @@ import javax.swing.SwingUtilities;
 public class SavePaperSearchResultsDemo {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            final JFrame application = new AppBuilder("demo-user")
+            final JFrame application = new PersonalLibraryAppBuilder("demo-user")
                     .addSavePaperView()
                     .addRemovePaperView()
                     .addSavePaperUseCase()

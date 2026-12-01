@@ -1,6 +1,6 @@
 package data_access;
 
-import Entity.SearchedPaper;
+import entity.SearchedPaper;
 import okhttp3.HttpUrl;
 import okhttp3.Interceptor;
 import okhttp3.MediaType;

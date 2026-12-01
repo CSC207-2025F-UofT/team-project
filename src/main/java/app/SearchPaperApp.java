@@ -1,5 +1,11 @@
 package app;
 
+import data_access.InMemoryPaperLibraryDataAccess;
+import interface_adapter.save_paper.SavePaperController;
+import interface_adapter.save_paper.SavePaperPresenter;
+import interface_adapter.save_paper.SavePaperViewModel;
+import use_case.save_paper.SavePaperDataAccessInterface;
+import use_case.save_paper.SavePaperInteractor;
 import data_access.ArxivPaperDataAccessObject;
 import data_access.PubMedDataAccessObject;
 import interface_adapter.search_paper.SearchPaperController;
@@ -20,6 +26,11 @@ import java.util.Arrays;
 public class SearchPaperApp {
 
     public static SearchPaperView createSearchPaperUseCaseView() {
+        return createSearchPaperUseCaseView(new InMemoryPaperLibraryDataAccess(), "demo-user");
+    }
+
+    public static SearchPaperView createSearchPaperUseCaseView(
+            SavePaperDataAccessInterface libraries, String userId) {
         SearchPaperViewModel viewModel = new SearchPaperViewModel();
         SearchPaperPresenter presenter = new SearchPaperPresenter(viewModel);
 
@@ -28,7 +39,11 @@ public class SearchPaperApp {
                 Arrays.asList(new ArxivPaperDataAccessObject(), new PubMedDataAccessObject()));
 
         SearchPaperController controller = new SearchPaperController(interactor);
-        return new SearchPaperView(viewModel, controller);
+        SearchPaperView view = new SearchPaperView(viewModel, controller);
+        SavePaperViewModel saveModel = new SavePaperViewModel();
+        view.connectSavePaper(new SavePaperController(new SavePaperInteractor(
+                libraries, new SavePaperPresenter(saveModel), userId)), saveModel);
+        return view;
     }
 
     public static void main(String[] args) {

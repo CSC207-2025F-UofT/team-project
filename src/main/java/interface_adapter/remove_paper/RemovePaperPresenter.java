@@ -11,7 +11,7 @@ public class RemovePaperPresenter implements RemovePaperOutputBoundary {
 
     @Override
     public void prepareSuccessView() {
-        viewModel.getState().setMessage("Paper removed.");
+        viewModel.getState().setMessage("Paper removed successfully.");
         viewModel.notifyStateChanged();
     }
 
