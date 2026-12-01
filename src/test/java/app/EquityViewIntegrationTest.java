@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.nio.file.Path;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -18,8 +19,11 @@ import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import entity.Action;
 import view.EquityView;
+import view.ViewManager;
 
 class EquityViewIntegrationTest {
 
@@ -65,6 +69,36 @@ class EquityViewIntegrationTest {
             }
             return !hasLabel(view, "On the flop") && !hasLabel(view, "%");
         }));
+    }
+
+    @Test
+    void theMainMenuOpensTheChanceOfWinningScreen(@TempDir Path data) throws Exception {
+        ViewManager app = onEdt(() -> AppBuilder.createApplication(data, (context, profile) -> Action.check()));
+        assertFalse(onEdt(() -> equityScreenOnShow(app)), "the menu shows first");
+
+        onEdt(() -> {
+            contents(app).filter(JButton.class::isInstance).map(JButton.class::cast)
+                    .filter(button -> "Chance of Winning".equals(button.getText()))
+                    .findFirst().orElseThrow().doClick(0);
+            return null;
+        });
+
+        assertTrue(onEdt(() -> equityScreenOnShow(app)));
+    }
+
+    private static boolean equityScreenOnShow(ViewManager app) {
+        return contents(app).filter(EquityView.class::isInstance)
+                .anyMatch(EquityViewIntegrationTest::isOnVisibleCard);
+    }
+
+    /** True if the component and every container above it, up to the menu, is visible. */
+    private static boolean isOnVisibleCard(Component component) {
+        for (Component c = component; c != null && !(c instanceof ViewManager); c = c.getParent()) {
+            if (!c.isVisible()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static void choose(EquityView view, String slot, String card) throws Exception {

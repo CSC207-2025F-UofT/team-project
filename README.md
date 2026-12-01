@@ -79,7 +79,7 @@ so that I can learn which hands are worth playing.
 
 ### Use Case 5: Calculate the chance of winning
 
-1. The user enters their own hole cards and between zero and five community cards.
+1. The user enters their own hole cards and 0, 3, 4, or 5 community cards (none before the flop, then 3, 4, and 5 after the flop, turn, and river).
 2. If the input is not valid, for example the same card entered twice, the system tells the user.
 3. Otherwise the system shows the chances of winning, tying, and losing, based only on the cards the user entered.
 
@@ -201,6 +201,11 @@ Choose **New Hand** to deal. Select a betting action and enter an amount for
 a bet or raise. The computer takes its turn automatically. At the end of a
 hand the table shows the result and the game appends the hand to
 `data/hand_history.json`. Choose **New Hand** to keep the same stacks or **New Match** after the match ends.
+
+Choose **Chance of Winning** in the main menu to pick your two hole cards and 0, 3, 4, or 5
+community cards, then choose **Calculate** to see your chances of winning, tying, and losing
+against one opponent holding any two unseen cards. Before the flop it also ranks your
+starting hand among all 169 kinds; from the flop on it names the hand your cards make.
 
 To add a Swing page, register its panel with `screens.addScreen("Page name", panel)`
 in `AppBuilder.createApplication`. This adds its menu button and return navigation.

@@ -5,8 +5,13 @@ import java.util.List;
 
 import data_access.LlmOpponentDataAccessObject;
 import entity.strategy.BotStrategyFactory;
+import interface_adapter.calculate_equity.CalculateEquityController;
+import interface_adapter.calculate_equity.CalculateEquityPresenter;
+import interface_adapter.calculate_equity.CalculateEquityViewModel;
+import use_case.calculate_equity.CalculateEquityInteractor;
 import use_case.opponent_action.OpponentActionDecisionDataAccessInterface;
 import view.BotSettingsView;
+import view.EquityView;
 import view.GameTableView;
 import view.ViewManager;
 
@@ -26,6 +31,7 @@ public class AppBuilder {
         ViewManager screens = new ViewManager();
         screens.addScreen("Play", createTable(session));
         screens.addScreen("Opponent Settings", createSettingsView(session, decisions), session.configureBot::load);
+        screens.addScreen("Chance of Winning", createEquityView());
         return screens;
     }
 
@@ -51,5 +57,15 @@ public class AppBuilder {
 
     private static GameTableView createTable(PokerSession session) {
         return new GameTableView(session.tableModel, session.startHand, session.playerAction, session.opponentAction);
+    }
+
+    /**
+     * Creates the chance-of-winning screen and connects it to its use case. It
+     * needs nothing from the game being played, so it does not use the session.
+     */
+    public static EquityView createEquityView() {
+        CalculateEquityViewModel model = new CalculateEquityViewModel();
+        CalculateEquityInteractor interactor = new CalculateEquityInteractor(new CalculateEquityPresenter(model));
+        return new EquityView(model, new CalculateEquityController(interactor));
     }
 }
