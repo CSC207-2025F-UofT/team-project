@@ -1,6 +1,7 @@
 package use_case.start_game;
 
 import entity.Team;
+import entity.Board;
 
 public interface StartGameDataAccessInterface {
     /**
@@ -16,4 +17,11 @@ public interface StartGameDataAccessInterface {
      * @return the team entity with the given team name.
      */
     Team getTeam(String teamName);
+
+    /**
+     * Set the current team entities.
+     * @param team1 the name of the first team to be stored
+     * @param team2 the name of the second team to be stored
+     */
+    void setTeams(String team1, String team2);
 }

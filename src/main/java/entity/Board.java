@@ -25,6 +25,14 @@ public class Board {
         this.wrongCount = 0;
     }
 
+    public Board() {
+        this.currentQuestion = null;
+        this.team1 = null;
+        this.team2 = null;
+        this.activeTeam = 1;
+        this.wrongCount = 0;
+    }
+
     /**
      * Sets the current question for the board.
      * @param newQuestion the question to be put on the board
@@ -82,5 +90,21 @@ public class Board {
         else {
             this.activeTeam = 1;
         }
+    }
+
+    public void setTeam1(Team team1) {
+        this.team1 = team1;
+    }
+
+    public Team getTeam1(Team team1) {
+        return this.team1;
+    }
+
+    public void setTeam2(Team team2) {
+        this.team2 = team2;
+    }
+
+    public Team getTeam2(Team team2) {
+        return this.team2;
     }
 }
