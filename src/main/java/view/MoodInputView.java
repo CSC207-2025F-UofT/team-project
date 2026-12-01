@@ -35,13 +35,30 @@ public class MoodInputView extends JPanel implements ActionListener {
         this.loggedinViewModel= loggedinViewModel;
 
         // Title and instructions
-        JLabel title = new JLabel("Mood Selection Page\n");
+        JLabel title = new JLabel("Mood Selection Page");
+        title.setFont(new Font("Arial", Font.BOLD, 24));
+        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+        title.setHorizontalAlignment(SwingConstants.CENTER);
+        JLabel mood_title = new JLabel("Mood");
+        mood_title.setFont(new Font("Arial", Font.BOLD, 16));
+        mood_title.setAlignmentX(SwingConstants.LEFT);
+
         JLabel mood_instructions = new JLabel(
-                "Please select the mood that best describes your overall for your chosen date\n"
+                "Please select the mood that best describes your overall for your chosen date"
         );
+        mood_instructions.setHorizontalAlignment(0);
+        mood_instructions.setAlignmentX(Component.LEFT_ALIGNMENT);
+        mood_instructions.setFont(new Font("Arial", Font.ITALIC, 11));
+
+        JLabel date_title = new JLabel("Date");
+        date_title.setFont(new Font("Arial", Font.BOLD, 16));
+        date_title.setAlignmentX(0);
         JLabel date_instructions = new JLabel(
-                "Please enter in the format of DD/MM/YYYY (e.g. 01/02/2026 for February 1st, 2026)\n"
+                "Please enter in the format of DD/MM/YYYY (e.g. 01/02/2026 for February 1st, 2026)"
         );
+        date_instructions.setFont(new Font("Arial", Font.ITALIC, 11));
+        date_instructions.setAlignmentX(Component.LEFT_ALIGNMENT);
+        date_instructions.setHorizontalAlignment(0);
 
         // Error messages
         dateError.setForeground(Color.RED);
@@ -68,9 +85,13 @@ public class MoodInputView extends JPanel implements ActionListener {
         this.cancel.addActionListener(this);
 
         // Add the components to the screen
+        this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         this.add(title);
-        this.add(mood_instructions);
+        this.add(date_title);
         this.add(date_instructions);
+        this.add(dateInfo);
+        this.add(mood_title);
+        this.add(mood_instructions);
         this.add(moodOptions);
         this.add(buttons);
     }

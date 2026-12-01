@@ -47,9 +47,9 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
 
         final JPanel buttons = new JPanel();
         logIn = new JButton("log in");
-        buttons.add(logIn);
         signUp = new JButton("sign up");
         buttons.add(signUp);
+        buttons.add(logIn);
 
         logIn.addActionListener(this);
         signUp.addActionListener(this);

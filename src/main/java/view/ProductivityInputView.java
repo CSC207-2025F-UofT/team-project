@@ -71,11 +71,11 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
         // Add components to the screen
         this.add(title);
         this.add(date_instructions);
-        this.add(rating_instructions);
-        this.add(dateError);
-        this.add(buttons);
-        this.add(ratingInfo);
         this.add(dateInfo);
+        this.add(dateError);
+        this.add(rating_instructions);
+        this.add(ratingInfo);
+        this.add(buttons);
     }
 
     @Override
