@@ -1,157 +1,182 @@
 @startuml
-!pragma layout smetana
-title Story 3 | Monitoring — class diagram
+title Story 3 — Monitoring Use Case Class Diagram
 
-skinparam shadowing false
 skinparam classAttributeIconSize 0
-skinparam packageStyle rectangle
-skinparam defaultFontSize 14
 hide empty members
 
-legend top left
-  White = current implementation
-  <back:#FFF0CD> Gold </back> = proposed interface-adapter or view class
-  + public    - private    {readOnly} final field
-endlegend
-
-package "view (proposed)" {
-    class MonitoringView #FFF0CD {
-        -controller: MonitoringController
-        -viewModel: MonitoringViewModel
-        +MonitoringView(controller: MonitoringController,\nviewModel: MonitoringViewModel)
-        -onOpenMonitoring(): void
-        +stateChanged(): void
+package app {
+    class AppBuilder {
+        - cardPanel : JPanel
+        - viewManagerModel : ViewManagerModel
+        + AppBuilder()
+        + build() : JFrame
     }
 }
 
-package "interface_adapter.monitoring (proposed)" {
-    class MonitoringController #FFF0CD {
-        -inputBoundary: MonitoringInputBoundary
-        +MonitoringController(inputBoundary: MonitoringInputBoundary)
-        +execute(uniqueUserId: int): void
+package view {
+    class MonitoringView {
+        - monitoringController : MonitoringController
+        - monitoringViewModel : MonitoringViewModel
+        - uniqueUserId : int
+        - overdueTableModel : DefaultTableModel
+        - upcomingTableModel : DefaultTableModel
+        - errorLabel : JLabel
+        + MonitoringView(controller, viewModel, uniqueUserId)
+        + loadTasks() : void
+        + propertyChange(event) : void
+        - updateView() : void
     }
 
-    class MonitoringPresenter #FFF0CD {
-        -viewModel: MonitoringViewModel
-        +MonitoringPresenter(viewModel: MonitoringViewModel)
-        +prepareSuccessView(outputData: MonitoringOutputData): void
-        +prepareFailView(errorMessage: String): void
-    }
+    class ViewManager
+}
 
-    class MonitoringViewModel #FFF0CD {
-        -tasks: List<MonitoringTaskData>
-        -errorMessage: String
-        +setSuccess(outputData: MonitoringOutputData): void
-        +setError(errorMessage: String): void
-        +getTasks(): List<MonitoringTaskData>
-        +getErrorMessage(): String
+package interface_adapter {
+    class ViewManagerModel {
+        + setState(viewName) : void
+        + notifyViewChanged() : void
     }
 }
 
-package "use_case.monitoring" {
+package interface_adapter.monitoring {
+    class MonitoringController {
+        - monitoringInteractor : MonitoringInputBoundary
+        + MonitoringController(monitoringInteractor)
+        + execute(uniqueUserId : int) : void
+    }
+
+    class MonitoringPresenter {
+        - monitoringViewModel : MonitoringViewModel
+        + MonitoringPresenter(monitoringViewModel)
+        + prepareSuccessView(outputData) : void
+        + prepareFailView(errorMessage) : void
+    }
+
+    class MonitoringViewModel {
+        - taskRows : List<MonitoringTaskRow>
+        - errorMessage : String
+        - support : PropertyChangeSupport
+        + getTaskRows() : List<MonitoringTaskRow>
+        + setTaskRows(taskRows) : void
+        + getErrorMessage() : String
+        + setErrorMessage(errorMessage) : void
+        + addPropertyChangeListener(listener) : void
+        + firePropertyChanged() : void
+    }
+
+    class MonitoringTaskRow {
+        - uniqueTaskId : int
+        - title : String
+        - deadline : LocalDate
+        - completionProgress : byte
+        - difficultyLevel : String
+        - overdue : boolean
+        - holidayName : String
+    }
+}
+
+package use_case.monitoring {
     interface MonitoringInputBoundary {
-        +execute(inputData: MonitoringInputData): void
-    }
-
-    class MonitoringInteractor {
-        -monitoringDataAccessObject: MonitoringDataAccessInterface {readOnly}
-        -holidayService: HolidayService {readOnly}
-        -monitoringPresenter: MonitoringOutputBoundary {readOnly}
-        +MonitoringInteractor(dataAccess: MonitoringDataAccessInterface,\nholidayService: HolidayService,\npresenter: MonitoringOutputBoundary)
-        +execute(inputData: MonitoringInputData): void
+        + execute(inputData : MonitoringInputData) : void
     }
 
     class MonitoringInputData {
-        -uniqueUserId: int {readOnly}
-        +MonitoringInputData(uniqueUserId: int)
-        +getUniqueUserId(): int
+        - uniqueUserId : int
+        + MonitoringInputData(uniqueUserId)
+        + getUniqueUserId() : int
     }
 
-    interface MonitoringOutputBoundary {
-        +prepareSuccessView(outputData: MonitoringOutputData): void
-        +prepareFailView(errorMessage: String): void
-    }
-
-    class MonitoringOutputData {
-        -tasks: List<MonitoringTaskData> {readOnly}
-        +MonitoringOutputData(tasks: List<MonitoringTaskData>)
-        +getTasks(): List<MonitoringTaskData>
-    }
-
-    class MonitoringTaskData {
-        -uniqueTaskId: int {readOnly}
-        -title: String {readOnly}
-        -deadline: LocalDate {readOnly}
-        -completionProgress: byte {readOnly}
-        -difficultyLevel: DifficultyLevel {readOnly}
-        -overdue: boolean {readOnly}
-        -holidayName: Optional<String> {readOnly}
-        +isOverdue(): boolean
-        +getHolidayName(): Optional<String>
+    class MonitoringInteractor {
+        - monitoringDataAccessObject : MonitoringDataAccessInterface
+        - holidayService : HolidayService
+        - monitoringPresenter : MonitoringOutputBoundary
+        + MonitoringInteractor(dao, holidayService, presenter)
+        + execute(inputData : MonitoringInputData) : void
     }
 
     interface MonitoringDataAccessInterface {
-        +getTasksByUserId(uniqueUserId: int): List<StudentTask>
-        +getCountryCodeByUserId(uniqueUserId: int): String
+        + getTasksByUserId(uniqueUserId : int) : List<StudentTask>
+        + getCountryCodeByUserId(uniqueUserId : int) : String
     }
 
     interface HolidayService {
-        +getHolidayName(date: LocalDate,\ncountryCode: String): Optional<String>
+        + getHolidayName(date : LocalDate, countryCode : String) : Optional<String>
+    }
+
+    interface MonitoringOutputBoundary {
+        + prepareSuccessView(outputData : MonitoringOutputData) : void
+        + prepareFailView(errorMessage : String) : void
+    }
+
+    class MonitoringOutputData {
+        - tasks : List<MonitoringTaskData>
+        + getTasks() : List<MonitoringTaskData>
+    }
+
+    class MonitoringTaskData {
+        - uniqueTaskId : int
+        - title : String
+        - deadline : LocalDate
+        - completionProgress : byte
+        - difficultyLevel : String
+        - overdue : boolean
+        - holidayName : Optional<String>
     }
 }
 
-package "data_access" {
+package data_access {
+    class InMemoryTaskDataAccess
+
     class NagerDateHolidayService {
-        -BASE_URL: String {static}
-        -cache: Map<String, Map<LocalDate, String>>
-        +getHolidayName(date: LocalDate,\ncountryCode: String): Optional<String>
-    }
-
-    class MonitoringDataAccessObject #FFF0CD {
-        +getTasksByUserId(uniqueUserId: int): List<StudentTask>
-        +getCountryCodeByUserId(uniqueUserId: int): String
+        - client : HttpClient
+        - cache : Map<String, Map<LocalDate, String>>
+        + getHolidayName(date, countryCode) : Optional<String>
     }
 }
 
-package "entity" {
-    abstract class Task {
-        -uniqueTaskId: int {readOnly}
-        -uniqueUserId: int {readOnly}
-        +getUniqueTaskId(): int
-        +getUniqueUserId(): int
-    }
-
+package entity {
     class StudentTask {
-        -title: String
-        -deadline: LocalDate
-        -completionProgress: byte
-        -difficultyLevel: DifficultyLevel
-        +getTitle(): String
-        +getDeadline(): LocalDate
-        +getCompletionProgress(): byte
-        +getDifficultyLevel(): DifficultyLevel
+        + getUniqueTaskId() : int
+        + getTitle() : String
+        + getDeadline() : LocalDate
+        + getCompletionProgress() : byte
+        + getDifficultyLevel() : DifficultyLevel
     }
 }
 
-MonitoringView --> MonitoringController
-MonitoringView --> MonitoringViewModel
-MonitoringController --> MonitoringInputBoundary
-MonitoringController ..> MonitoringInputData : creates
+MonitoringView --> MonitoringController : calls
+MonitoringView --> MonitoringViewModel : observes
+MonitoringViewModel *-- MonitoringTaskRow
+
+MonitoringController --> MonitoringInputBoundary : calls
+MonitoringController --> MonitoringInputData : creates
 
 MonitoringInteractor ..|> MonitoringInputBoundary
-MonitoringInteractor --> MonitoringDataAccessInterface
-MonitoringInteractor --> HolidayService
-MonitoringInteractor --> MonitoringOutputBoundary
-MonitoringInteractor ..> MonitoringOutputData : creates
-MonitoringOutputData --> "*" MonitoringTaskData
+MonitoringInteractor --> MonitoringDataAccessInterface : reads tasks/country
+MonitoringInteractor --> HolidayService : gets holiday warning
+MonitoringInteractor --> MonitoringOutputBoundary : presents result
+MonitoringInteractor --> MonitoringInputData
+MonitoringInteractor --> MonitoringOutputData : creates
 
 MonitoringPresenter ..|> MonitoringOutputBoundary
-MonitoringPresenter --> MonitoringViewModel
-MonitoringViewModel --> "*" MonitoringTaskData
+MonitoringPresenter --> MonitoringViewModel : updates
+MonitoringPresenter --> MonitoringOutputData : reads
 
+MonitoringOutputData *-- MonitoringTaskData
+
+InMemoryTaskDataAccess ..|> MonitoringDataAccessInterface
 NagerDateHolidayService ..|> HolidayService
-MonitoringDataAccessObject ..|> MonitoringDataAccessInterface
-MonitoringDataAccessInterface ..> StudentTask
+MonitoringDataAccessInterface --> StudentTask : returns
 
-StudentTask --|> Task
+AppBuilder --> MonitoringView
+AppBuilder --> MonitoringController
+AppBuilder --> MonitoringPresenter
+AppBuilder --> MonitoringViewModel
+AppBuilder --> MonitoringInteractor
+AppBuilder --> NagerDateHolidayService
+AppBuilder --> InMemoryTaskDataAccess
+AppBuilder --> ViewManagerModel
+
+ViewManager --> ViewManagerModel : listens to
+ViewManager --> MonitoringView : displays
+
 @enduml

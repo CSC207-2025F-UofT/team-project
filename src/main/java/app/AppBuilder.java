@@ -4,7 +4,16 @@ import data_access.InMemoryTaskDataAccess;
 import data_access.InMemoryUserDataAccess;
 import entity.StudentTask;
 import entity.StudentUserFactory;
+import data_access.NagerDateHolidayService;
+import entity.DifficultyLevel;
+import entity.StudentTaskFactory;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.delete_task.DeleteTaskController;
+import interface_adapter.delete_task.DeleteTaskPresenter;
+import interface_adapter.delete_task.DeleteTaskViewModel;
+import interface_adapter.create_task.CreateTaskController;
+import interface_adapter.create_task.CreateTaskPresenter;
+import interface_adapter.create_task.CreateTaskViewModel;
 import interface_adapter.edit_task.EditTaskController;
 import interface_adapter.edit_task.EditTaskPresenter;
 import interface_adapter.edit_task.EditTaskViewModel;
@@ -12,13 +21,22 @@ import interface_adapter.sign_up.SignUpController;
 import interface_adapter.sign_up.SignUpPresenter;
 import interface_adapter.sign_up.SignUpViewModel;
 import interface_adapter.welcome.WelcomeViewModel;
+import use_case.delete_task.DeleteTaskInteractor;
+import interface_adapter.monitoring.MonitoringController;
+import interface_adapter.monitoring.MonitoringPresenter;
+import interface_adapter.monitoring.MonitoringViewModel;
+import use_case.create_task.CreateTaskInteractor;
 import use_case.edit_task.EditTaskInteractor;
 import use_case.edit_task.EditTaskOutputData;
 import use_case.sign_up.SignUpInteractor;
 import view.SignUpView;
+import use_case.monitoring.HolidayService;
+import use_case.monitoring.MonitoringInteractor;
+import view.DeleteTaskView;
 import view.TaskListView;
 import view.ViewManager;
 import view.WelcomeView;
+import view.MonitoringView;
 
 import javax.swing.*;
 import java.awt.*;
@@ -34,6 +52,8 @@ public class AppBuilder {
     // TODO: Replace with the real Login view's name when the Login use case is integrated.
     private static final String LOGIN_VIEW_NAME = "login";
 
+    private static final String MONITORING = "monitoring";
+
     public AppBuilder() {
         new ViewManager(cardPanel, cardLayout, viewManagerModel);
         WelcomeView welcome = new WelcomeView(
@@ -47,23 +67,30 @@ public class AppBuilder {
         openTasks.setAlignmentX(Component.CENTER_ALIGNMENT);
         welcome.add(openTasks);
 
+
+        JButton openMonitoring = new JButton("Open monitoring");
+        openMonitoring.setAlignmentX(Component.CENTER_ALIGNMENT);
+        welcome.add(openMonitoring);
         cardPanel.add(welcome, WelcomeViewModel.VIEW_NAME);
 
         // This branch has no login or persistent task list yet.
         int sampleUserId = 1;
         LocalDate today = LocalDate.now();
+        StudentTaskFactory sampleTaskFactory = new StudentTaskFactory(1, sampleUserId);
         List<StudentTask> samples = List.of(
-                new StudentTask(1, sampleUserId, "Finish CSC207 MVP", "Review the edit flow",
-                        today.plusDays(7), 10, (byte) 20, (byte) 2),
-                new StudentTask(2, sampleUserId, "Write unit tests", "", today.plusDays(3),
-                        3, (byte) 0, (byte) 1));
+                sampleTaskFactory.createStudentTask("Finish CSC207 MVP", "Review the edit flow",
+                        today.plusDays(7), 10, (byte) 20, DifficultyLevel.AVERAGE),
+                sampleTaskFactory.createStudentTask("Write unit tests", "", today.plusDays(3),
+                        3, (byte) 0, DifficultyLevel.EASY));
 
         // TODO: The DAO should be replaced with the real DAO after it is implemented.
-        InMemoryTaskDataAccess taskDao = new InMemoryTaskDataAccess(samples);
+        InMemoryTaskDataAccess dao = new InMemoryTaskDataAccess(samples);
+        // TODO: In the real DAO, read the country from the authenticated user's saved profile.
+        dao.registerUser(sampleUserId, "CA");
 
         EditTaskViewModel editTaskViewModel = new EditTaskViewModel();
         EditTaskPresenter editTaskPresenter = new EditTaskPresenter(editTaskViewModel);
-        EditTaskInteractor editTaskInteractor = new EditTaskInteractor(taskDao, editTaskPresenter);
+        EditTaskInteractor editTaskInteractor = new EditTaskInteractor(dao, editTaskPresenter);
         EditTaskController editTaskController = new EditTaskController(editTaskInteractor);
 
         // TODO: Replace this in-memory store with the shared persistent user DAO.
@@ -82,6 +109,26 @@ public class AppBuilder {
         // Pass the same userDao instance to the Login interactor so it can read registered users.
         cardPanel.add(createLoginPlaceholder(), LOGIN_VIEW_NAME);
 
+        // Keep this chain when the real main view replaces the temporary task list.
+        // Edit and Delete must both use the same task DAO.
+        DeleteTaskViewModel deleteTaskViewModel = new DeleteTaskViewModel();
+        DeleteTaskPresenter deleteTaskPresenter = new DeleteTaskPresenter(deleteTaskViewModel);
+        DeleteTaskInteractor deleteTaskInteractor = new DeleteTaskInteractor(dao, deleteTaskPresenter);
+        DeleteTaskController deleteTaskController = new DeleteTaskController(deleteTaskInteractor);
+        DeleteTaskView deleteTaskView = new DeleteTaskView(deleteTaskController, deleteTaskViewModel);
+
+        CreateTaskViewModel createTaskViewModel = new CreateTaskViewModel();
+        CreateTaskPresenter createTaskPresenter = new CreateTaskPresenter(createTaskViewModel);
+        CreateTaskInteractor createTaskInteractor = new CreateTaskInteractor(dao, createTaskPresenter, sampleTaskFactory);
+        CreateTaskController createTaskController = new CreateTaskController(createTaskInteractor);
+
+        HolidayService holidayService = new NagerDateHolidayService();
+        MonitoringViewModel monitoringViewModel = new MonitoringViewModel();
+        MonitoringPresenter monitoringPresenter = new MonitoringPresenter(monitoringViewModel);
+        MonitoringInteractor monitoringInteractor = new MonitoringInteractor(dao, holidayService, monitoringPresenter);
+        MonitoringController monitoringController = new MonitoringController(monitoringInteractor);
+        MonitoringView monitoringView = new MonitoringView(monitoringController, monitoringViewModel, sampleUserId);
+
         // TODO: After sign-in, use the authenticated user's ID to load their tasks from
         //  the shared DAO. Populate the task list with those results and remove the sample data.
         List<EditTaskOutputData> rows = samples.stream().map(task -> new EditTaskOutputData(
@@ -92,7 +139,22 @@ public class AppBuilder {
         // TODO: Register the main view in cardPanel under its own view name and navigate
         //  there after sign-in. Then remove the sample button, this TaskListView registration,
         //  and the SAMPLE_TASKS constant.
-        cardPanel.add(new TaskListView(sampleUserId, rows, editTaskController, editTaskViewModel), SAMPLE_TASKS);
+        cardPanel.add(new TaskListView(
+                sampleUserId,
+                rows,
+                editTaskController,
+                editTaskViewModel,
+                createTaskController,
+                createTaskViewModel,
+                deleteTaskView
+        ), SAMPLE_TASKS);
+
+        cardPanel.add(monitoringView, MONITORING);
+
+        openMonitoring.addActionListener(event -> {
+            monitoringView.loadTasks();
+            show(MONITORING);
+        });
     }
 
     private void show(String name) {

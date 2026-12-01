@@ -1,21 +1,30 @@
 @startuml
-title Story 3 — Monitor incomplete tasks and holiday warnings
+title Story 3 — Monitoring incomplete tasks and holiday warnings
+
 hide footbox
 skinparam shadowing false
 skinparam sequenceMessageAlign center
 
 actor Student as User
-boundary "MonitoringView" as View
+
+boundary "WelcomeView" as WelcomeView
+control "AppBuilder" as AppBuilder
+boundary "MonitoringView" as MonitoringView
 control "MonitoringController" as Controller
 control "MonitoringInteractor" as Interactor
-participant "Monitoring DAO" as DAO
-participant "HolidayService\n(NagerDateHolidayService)" as Holiday
+participant "InMemoryTaskDataAccess" as DAO
+participant "HolidayService\n(NagerDateHolidayService)" as HolidayService
 control "MonitoringPresenter" as Presenter
-participant "MonitoringViewModel" as VM
+participant "MonitoringViewModel" as ViewModel
+control "ViewManagerModel" as ViewManagerModel
+boundary "ViewManager" as ViewManager
 
-User -> View : Open Monitoring page
-View -> Controller : Request monitoring data
-Controller -> Controller : Create MonitoringInputData(userId)
+User -> WelcomeView : Click "Open monitoring"
+WelcomeView -> AppBuilder : ActionListener runs
+
+AppBuilder -> MonitoringView : loadTasks()
+MonitoringView -> Controller : execute(sampleUserId)
+Controller -> Controller : new MonitoringInputData(userId)
 Controller -> Interactor : execute(inputData)
 
 Interactor -> DAO : getTasksByUserId(userId)
@@ -26,24 +35,42 @@ DAO --> Interactor : countryCode
 
 alt Country code missing
     Interactor -> Presenter : prepareFailView("Country code not found.")
-    Presenter -> VM : Set error message
-    VM -> View : Notify state change
-    View --> User : Show error message
-else Country code found
-    Interactor -> Interactor : Remove 100% complete tasks
-    Interactor -> Interactor : Divide into overdue and upcoming tasks
+
+    Presenter -> ViewModel : setTaskRows(empty list)
+    Presenter -> ViewModel : setErrorMessage(error message)
+    Presenter -> ViewModel : firePropertyChanged()
+
+    ViewModel -> MonitoringView : propertyChange(...)
+    MonitoringView -> MonitoringView : updateView()\nShow error message
+
+else Country code exists
+    Interactor -> Interactor : Remove tasks with progress = 100
+    Interactor -> Interactor : Split overdue and upcoming tasks
     Interactor -> Interactor : Sort by deadline, then title
 
-    loop For each displayed task
-        Interactor -> Holiday : getHolidayName(deadline, countryCode)
-        Holiday --> Interactor : Optional<String> holidayName
+    loop Every incomplete task
+        Interactor -> HolidayService : getHolidayName(deadline, countryCode)
+        HolidayService --> Interactor : Optional<String> holiday name
     end
 
     Interactor -> Interactor : Create MonitoringOutputData
     Interactor -> Presenter : prepareSuccessView(outputData)
-    Presenter -> VM : Set task rows and warnings
-    VM -> View : Notify state change
-    View --> User : Show overdue tasks first,\nthen upcoming tasks
+
+    Presenter -> Presenter : Create MonitoringTaskRow objects
+    Presenter -> ViewModel : setTaskRows(task rows)
+    Presenter -> ViewModel : setErrorMessage("")
+    Presenter -> ViewModel : firePropertyChanged()
+
+    ViewModel -> MonitoringView : propertyChange(...)
+    MonitoringView -> MonitoringView : updateView()
+    MonitoringView -> MonitoringView : Display overdue table
+    MonitoringView -> MonitoringView : Display first 3 upcoming tasks
+    MonitoringView -> MonitoringView : Display holiday warning, if present
 end
+
+AppBuilder -> ViewManagerModel : setState("monitoring")
+AppBuilder -> ViewManagerModel : notifyViewChanged()
+ViewManagerModel -> ViewManager : viewChanged()
+ViewManager -> MonitoringView : Show Monitoring page
 
 @enduml
