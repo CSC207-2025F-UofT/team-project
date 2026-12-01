@@ -22,7 +22,6 @@ public class AddMealToPlanPresenter implements AddMealToPlanOutputBoundary {
     @Override
     public void prepareSuccessView(AddMealToPlanOutputData outputData) {
         MealPlanState state = viewModel.getState();
-        state.clearPlannedMeals();
         PlannedMealRows.write(state, outputData.getPlannedMeals());
         state.setStatusMessage("Added " + outputData.getAddedRecipeName() + " to your plan.");
         state.setErrorMessage(null);

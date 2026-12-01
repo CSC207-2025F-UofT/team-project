@@ -1,14 +1,15 @@
 package app;
 
 import data_access.InMemoryGroceryListDataAccessObject;
-import data_access.InMemoryMealPlanDataAccessObject;
 import data_access.MealDbApiGateway;
+import data_access.SqliteMealPlanDataAccessObject;
 import data_access.SqliteRecipeDataAccessObject;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.grocery_list.GenerateGroceryListController;
 import interface_adapter.grocery_list.GenerateGroceryListPresenter;
 import interface_adapter.grocery_list.GroceryListViewModel;
 import interface_adapter.meal_plan.MealPlanViewModel;
+import interface_adapter.meal_plan.ViewMealPlanController;
 import interface_adapter.save_recipe.SaveRecipeController;
 import interface_adapter.save_recipe.SaveRecipePresenter;
 import interface_adapter.save_recipe.SaveRecipeViewModel;
@@ -59,17 +60,20 @@ public class AppBuilder {
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private final ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
 
-    // Data access. Saved recipes are stored in SQLite; the meal plan and grocery list
-    // are still in-memory until their SQLite versions land.
+    // Data access. Saved recipes and the meal plan are stored in SQLite (the plan looks its
+    // recipes up through recipeDataAccess, so it must come after it). The grocery list is
+    // still in-memory until its SQLite version lands.
     private final MealDbApiGateway mealDbApiGateway = new MealDbApiGateway();
     private final SqliteRecipeDataAccessObject recipeDataAccess =
             new SqliteRecipeDataAccessObject(DATABASE_URL);
-    private final InMemoryMealPlanDataAccessObject mealPlanDataAccess = new InMemoryMealPlanDataAccessObject();
+    private final SqliteMealPlanDataAccessObject mealPlanDataAccess =
+            new SqliteMealPlanDataAccessObject(DATABASE_URL, recipeDataAccess);
     // Reads the plan through mealPlanDataAccess on every call, so meals planned later are included.
     private final InMemoryGroceryListDataAccessObject groceryListDataAccess =
             new InMemoryGroceryListDataAccessObject(mealPlanDataAccess::getMealPlan);
 
     private ViewSavedRecipesController mealPlanRecipeLoader;
+    private ViewMealPlanController mealPlanLoader;
     private String searchViewName;
     private String mealPlanViewName;
     private String groceryListViewName;
@@ -161,6 +165,8 @@ public class AppBuilder {
                 MealPlanUseCaseFactory.create(mealPlanViewModel, recipeDataAccess, mealPlanDataAccess);
         mealPlanRecipeLoader = MealPlanUseCaseFactory.createRecipeOptionsLoader(
                 mealPlanViewModel, recipeDataAccess);
+        mealPlanLoader = MealPlanUseCaseFactory.createPlanLoader(
+                mealPlanViewModel, mealPlanDataAccess);
         mealPlanViewName = mealPlanView.getViewName();
         cardPanel.add(mealPlanView, mealPlanViewName);
         return this;
@@ -238,9 +244,10 @@ public class AppBuilder {
         return bar;
     }
 
-    /** Refreshes the recipe drop-down from the saved recipes, then shows the plan. */
+    /** Refreshes the recipe drop-down and the stored plan, then shows the plan screen. */
     private void showMealPlan() {
         mealPlanRecipeLoader.execute();
+        mealPlanLoader.execute();
         showView(mealPlanViewName);
     }
 
