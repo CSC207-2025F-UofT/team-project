@@ -10,12 +10,12 @@ public class InspirationalQuoteInteractor implements InspirationalQuoteInputBoun
                     "Howl's Moving Castle"); // in case API call doesn't work
 
 
-    private final InspirationalQuoteDataAcessInterface dataAcess;
+    private final InspirationalQuoteDataAcessInterface dataAccess;
     private final InspirationalQuoteOutputBoundary presenter;
 
 
     public InspirationalQuoteInteractor(InspirationalQuoteDataAcessInterface dataAcess, InspirationalQuoteOutputBoundary presenter) {
-        this.dataAcess = dataAcess;
+        this.dataAccess = dataAcess;
         this.presenter = presenter;
     }
 
@@ -23,7 +23,7 @@ public class InspirationalQuoteInteractor implements InspirationalQuoteInputBoun
     public void execute(){
         InspirationalQuote quote;
         try {
-            quote = dataAcess.getRandomQuote();
+            quote = dataAccess.getRandomQuote();
         } catch (Exception e) {
             quote = fixQuote;
 

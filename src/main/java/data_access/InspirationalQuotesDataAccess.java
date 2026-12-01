@@ -43,7 +43,7 @@ public class InspirationalQuotesDataAccess implements InspirationalQuoteDataAces
         try {
              Response response = client.newCall(request).execute();
                 final JSONArray quotes = new JSONArray(response.body().string());
-                final JSONObject firstQuote = quotes.getJSONObject(0);
+                final JSONObject firstQuote = quotes.getJSONObject(0); //TODO add loop
                 return new InspirationalQuote(
                         firstQuote.getString(QUOTE),
                         firstQuote.optString(AUTHOR));
