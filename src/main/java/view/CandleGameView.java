@@ -62,6 +62,8 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
         quitButton.setBackground(Color.decode("#362514"));
         quitButton.setForeground(Color.WHITE);
         quitButton.addActionListener(this);
+        quitButton.setOpaque(true);
+        quitButton.setBorderPainted(false);
         this.add(quitButton);
 
         // Instructions Button
@@ -71,6 +73,8 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
         instructionsButton.setBackground(Color.decode("#362514"));
         instructionsButton.setForeground(Color.WHITE);
         instructionsButton.addActionListener(this);
+        instructionsButton.setOpaque(true);
+        instructionsButton.setBorderPainted(false);
         this.add(instructionsButton);
 
         // Submit Button
@@ -80,6 +84,8 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
         submitButton.setBackground(Color.decode("#362514"));
         submitButton.setForeground(Color.WHITE);
         submitButton.addActionListener(this);
+        submitButton.setOpaque(true);
+        submitButton.setBorderPainted(false);
         this.add(submitButton);
 
         //TODO new Jlabel, add Bounds of the Jlabel, Jlabel stuff
@@ -115,13 +121,12 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
                 @Override
                 public void keyPressed(KeyEvent e) {
                     int index = Arrays.asList(numberBoxes).indexOf(e.getSource());
-                    if (e.getKeyCode() == KeyEvent.VK_BACK_SPACE) {
-                        if (numberBoxes[index].getText().isEmpty()&& index>0){
+                    if (e.getKeyCode() == KeyEvent.VK_BACK_SPACE && numberBoxes[index].getText().isEmpty()&& index>0){
                             numberBoxes[index-1].setText("");
                             numberBoxes[index-1].requestFocus();
                             e.consume();
                         }
-                    }
+
                 }
 
                 @Override

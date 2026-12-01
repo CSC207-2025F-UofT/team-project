@@ -81,19 +81,20 @@ public class CandleGame {
         Guess recentGuess = guesses.get(guesses.size()-1);
         List<CandleType> feedback = recentGuess.getFeedback();
         boolean isCorrect = true;
-        for (int i = 0; i<feedback.size(); i++) {
-            if (feedback.get(i) != CandleType.BRIGHT) {
+        for (CandleType candleType : feedback) {
+            if (candleType != CandleType.BRIGHT) {
                 isCorrect = false;
+                break;
             }
         }
-        if ((!isCorrect) && (getMaxTries() == guesses.size())) {
+        if (isCorrect) {
+            gameCondition = GameCondition.WON;
+        }
+        else if (getAttemptsRemaining() == 0) {
             gameCondition = GameCondition.LOSS;
         }
-        else if ((!isCorrect) && (getAttemptsRemaining() > 0)) {
-            gameCondition = GameCondition.ON_GOING;
-        }
         else {
-            gameCondition = GameCondition.WON;
+            gameCondition = GameCondition.ON_GOING;
         }
     }
 

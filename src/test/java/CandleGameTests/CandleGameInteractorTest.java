@@ -1,3 +1,5 @@
+package CandleGameTests;
+
 import entities.Game.CandleGame;
 import entities.Game.GameCondition;
 import entities.Game.CandleGameSession;
