@@ -1,9 +1,10 @@
-
 package use_case.manage_layers;
 
 import entity.Canvas;
 import entity.Layer;
-import Edithistory;
+import use_case.undo_redo.DeleteLayerCommand;
+import use_case.undo_redo.EditHistory;
+import use_case.undo_redo.ReorderLayerCommand;
 
 import java.util.List;
 
@@ -21,38 +22,52 @@ public class ManageLayersInteractor implements ManageLayersInputBoundary {
     }
 
     @Override
-    public void reorderLayer(ReorderLayersInputData in) {
-        Canvas canvas = dataAccess.getProject(in.getProjectId()).getCanvas();
-        List<Layer> layers = canvas.getLayers();
-        int from = layers.indexOf(in.getLayer());
-        int to = in.getToIndex();
+    public void reorderLayer(ReorderLayersInputData inputData) {
+        final Canvas canvas = dataAccess.getProject(inputData.getProjectId()).getCanvas();
+        final List<Layer> layers = canvas.getLayers();
+        final Layer layer = inputData.getLayer();
+        final int toIndex = inputData.getToIndex();
 
-        if (from == -1) { presenter.prepareFailView("No layer selected."); return; }
-        if (to < 0 || to >= layers.size()) { presenter.prepareFailView("Invalid layer position."); return; }
-
-        if (from != to) {   // a no-op shouldn't go on the undo stack
-            editHistory.executeCommand(new ReorderLayerCommand(canvas, from, to));
+        if (layer == null || !layers.contains(layer)) {
+            presenter.prepareFailView("No layer selected.");
         }
-        presenter.prepareSuccessView(new ManageLayersOutputData(canvas, in.getLayer()));
+        else if (toIndex < 0 || toIndex >= layers.size()) {
+            presenter.prepareFailView("Invalid layer position.");
+        }
+        else {
+            // skip the undo stack if the layer isn't actually moving
+            if (layers.indexOf(layer) != toIndex) {
+                editHistory.execute(new ReorderLayerCommand(canvas, layer, toIndex));
+            }
+            presenter.prepareSuccessView(new ManageLayersOutputData(canvas));
+        }
     }
 
     @Override
-    public void toggleVisibility(LayerInputData in) {
-        Canvas canvas = dataAccess.getProject(in.getProjectId()).getCanvas();
-        if (in.getLayer() == null || !canvas.getLayers().contains(in.getLayer())) {
-            presenter.prepareFailView("No layer selected."); return;
+    public void toggleVisibility(LayerInputData inputData) {
+        final Canvas canvas = dataAccess.getProject(inputData.getProjectId()).getCanvas();
+        final Layer layer = inputData.getLayer();
+
+        if (layer == null || !canvas.getLayers().contains(layer)) {
+            presenter.prepareFailView("No layer selected.");
         }
-        in.getLayer().toggleLayer();
-        presenter.prepareSuccessView(new ManageLayersOutputData(canvas, in.getLayer()));
+        else {
+            layer.toggleLayer();
+            presenter.prepareSuccessView(new ManageLayersOutputData(canvas));
+        }
     }
 
     @Override
-    public void deleteLayer(LayerInputData in) {
-        Canvas canvas = dataAccess.getProject(in.getProjectId()).getCanvas();
-        if (in.getLayer() == null || !canvas.getLayers().contains(in.getLayer())) {
-            presenter.prepareFailView("No layer selected."); return;
+    public void deleteLayer(LayerInputData inputData) {
+        final Canvas canvas = dataAccess.getProject(inputData.getProjectId()).getCanvas();
+        final Layer layer = inputData.getLayer();
+
+        if (layer == null || !canvas.getLayers().contains(layer)) {
+            presenter.prepareFailView("No layer selected.");
         }
-        editHistory.executeCommand(new DeleteLayerCommand(canvas, in.getLayer()));
-        presenter.prepareSuccessView(new ManageLayersOutputData(canvas, null));
+        else {
+            editHistory.execute(new DeleteLayerCommand(canvas, layer));
+            presenter.prepareSuccessView(new ManageLayersOutputData(canvas));
+        }
     }
 }
