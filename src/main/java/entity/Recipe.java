@@ -78,7 +78,7 @@ public class Recipe {
 
     /**
      * Returns a read-only view of the ingredients. Use
-     * {@link #replaceIngredient(Ingredient, Ingredient)} to change one.
+     * {@link #replaceIngredientAt(int, Ingredient)} to change one.
      */
     public List<Ingredient> getIngredients() {
         return Collections.unmodifiableList(ingredients);
@@ -108,27 +108,8 @@ public class Recipe {
     }
 
     /**
-     * Swaps one ingredient for another, keeping its position in the list.
-     *
-     * @throws IllegalArgumentException if replacement is null or oldIngredient
-     *                                  is not in this recipe
-     */
-    public void replaceIngredient(Ingredient oldIngredient, Ingredient replacement) {
-        if (replacement == null) {
-            throw new IllegalArgumentException("Replacement ingredient must not be null.");
-        }
-        int index = ingredients.indexOf(oldIngredient);
-        if (index == -1) {
-            throw new IllegalArgumentException(
-                    "Ingredient not in recipe: " + oldIngredient);
-        }
-        ingredients.set(index, replacement);
-    }
-
-    /**
-     * Replaces the ingredient at one position. Unlike
-     * {@link #replaceIngredient(Ingredient, Ingredient)}, this works when the
-     * list holds identical ingredients, because it never searches the list.
+     * Replaces the ingredient at one position. Works when the list holds
+     * identical ingredients, because it never searches the list.
      *
      * @param index       the position to replace, from 0 to size - 1
      * @param replacement the new ingredient

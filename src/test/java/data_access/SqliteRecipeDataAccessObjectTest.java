@@ -121,8 +121,7 @@ class SqliteRecipeDataAccessObjectTest {
     // Act: change A (notes, servings, one ingredient) and save it again
     recipeA.updateNotes("Less soy sauce");
     recipeA.setServings(3);
-    recipeA.replaceIngredient(new Ingredient("Soy Sauce", "3/4 cup"),
-        new Ingredient("Tamari", "1/2 cup"));
+    recipeA.replaceIngredientAt(1, new Ingredient("Tamari", "1/2 cup"));
     dataAccess.save(recipeA);
     List<Recipe> saved = dataAccess.getSavedRecipes();
 

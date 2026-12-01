@@ -166,48 +166,11 @@ class RecipeTest {
     assertEquals(4, recipe.getServings());
   }
 
-  // Group 5: replaceIngredient
-
-  @Test
-  void replaceIngredientKeepsPosition() {
-    Recipe recipe = createRecipe(List.of(
-        new Ingredient("Chicken", "500 g"),
-        new Ingredient("Salt", "1 tsp"),
-        new Ingredient("Soy Sauce", "3/4 cup")));
-
-    recipe.replaceIngredient(new Ingredient("Salt", "1 tsp"), new Ingredient("Sugar", "1 tbsp"));
-
-    assertEquals(
-        List.of(
-            new Ingredient("Chicken", "500 g"),
-            new Ingredient("Sugar", "1 tbsp"),
-            new Ingredient("Soy Sauce", "3/4 cup")),
-        recipe.getIngredients());
-  }
-
-  @Test
-  void replaceIngredientWithNullThrows() {
-    Ingredient salt = new Ingredient("Salt", "1 tsp");
-    Recipe recipe = createRecipe(List.of(salt));
-
-    assertThrows(IllegalArgumentException.class, () -> recipe.replaceIngredient(salt, null));
-    assertEquals(List.of(salt), recipe.getIngredients());
-  }
-
-  @Test
-  void replaceUnknownIngredientThrows() {
-    Ingredient salt = new Ingredient("Salt", "1 tsp");
-    Ingredient unknown = new Ingredient("Pepper", "1 tsp");
-    Ingredient sugar = new Ingredient("Sugar", "1 tbsp");
-    Recipe recipe = createRecipe(List.of(salt));
-
-    assertThrows(IllegalArgumentException.class, () -> recipe.replaceIngredient(unknown, sugar));
-    assertEquals(List.of(salt), recipe.getIngredients());
-  }
+  // Group 5: replaceIngredientAt
 
   @Test
   void replaceIngredientAtKeepsPosition() {
-    // Arrange: a recipe with two identical rows, the case replaceIngredient gets wrong
+    // Arrange: a recipe with two identical rows
     Ingredient salt = new Ingredient("Salt", "1 tsp");
     Recipe recipe = createRecipe(List.of(salt, salt));
 
