@@ -229,6 +229,7 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
             }
 
         }
+        submitButton.setVisible(true);
 
     }
 
