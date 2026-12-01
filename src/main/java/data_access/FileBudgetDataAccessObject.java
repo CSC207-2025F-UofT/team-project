@@ -254,4 +254,18 @@ public class FileBudgetDataAccessObject implements SetBudgetDataAccessInterface,
         save(next);
         return newBalance;
     }
+    /** Compare and commit a whole coin round with one atomic file replacement. */
+    public synchronized void updateCoinBalance(String username, int expectedBalance, int newBalance)
+            throws IOException {
+        if (expectedBalance < 0 || newBalance < 0) {
+            throw new IllegalArgumentException("Coin balance cannot be negative.");
+        }
+        if (getCoinBalance(username) != expectedBalance) {
+            throw new IllegalStateException("Your coin balance changed. Please try again.");
+        }
+        JSONObject next = copy();
+        account(next, username).put("coinBalance", newBalance);
+        commit(next);
+    }
+
 }

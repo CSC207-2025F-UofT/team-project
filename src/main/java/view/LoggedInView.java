@@ -42,6 +42,7 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
 
     private final JButton bankSystem = new JButton("Bank system");
     private final JButton pet = new JButton("Pet");
+    private final JButton gamble = new JButton("Gamble with Coins");
 
     private final JPanel bankPanel = new JPanel();
     private final JPanel petPanel = new JPanel();
@@ -165,6 +166,8 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
         petShop.setEnabled(true);
         petPanel.add(interactPet);
         petPanel.add(petShop);
+        petPanel.add(gamble);
+        gamble.setEnabled(false);
         petPanel.setVisible(true);
 
         bankSystem.addActionListener(event -> {
@@ -259,6 +262,11 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
         else {
             JOptionPane.showMessageDialog(this, state.getPasswordError());
         }
+    }
+
+    public void setShowGamble(Runnable action) {
+        gamble.addActionListener(event -> action.run());
+        gamble.setEnabled(true);
     }
 
     public void setShowBank(Runnable action) {

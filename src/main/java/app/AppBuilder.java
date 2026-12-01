@@ -124,6 +124,14 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 
 import data_access.FileTransactionDataAccessObject;
+import data_access.FileGambleCoinDataAccessObject;
+import data_access.DefaultGambleOutcomeGateway;
+import interface_adapter.gamble.GambleController;
+import interface_adapter.gamble.GamblePresenter;
+import interface_adapter.gamble.GambleViewModel;
+import use_case.gamble.GambleInteractor;
+import view.GambleView;
+import view.GambleRulesetView;
 
 public class AppBuilder {
     private final JPanel cardPanel = new JPanel();
@@ -173,6 +181,9 @@ public class AppBuilder {
     private ViewBudgetProgressController budgetProgressController;
     private TransactionHistoryViewModel transactionHistoryViewModel;
     private TransactionHistoryView transactionHistoryView;
+    private GambleViewModel gambleViewModel;
+    private GambleView gambleView;
+    private GambleRulesetView gambleRulesetView;
 
 //    private final EarnRewardCoinsDataAccessObject rewardDataAccessObject =
 //            new EarnRewardCoinsDataAccessObject();
@@ -677,6 +688,50 @@ public class AppBuilder {
         setBudgetView.setShowLoggedIn(() -> {
             refreshBankSummary();
 
+            viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
+        return this;
+    }
+
+    public AppBuilder addGambleView() {
+        gambleViewModel = new GambleViewModel();
+        gambleView = new GambleView(gambleViewModel);
+        cardPanel.add(gambleView, GambleViewModel.VIEW_NAME);
+        gambleRulesetView = new GambleRulesetView(() -> {
+            viewManagerModel.setState(GambleViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
+        cardPanel.add(gambleRulesetView, GambleRulesetView.VIEW_NAME);
+        gambleView.setRulesAction(() -> {
+            viewManagerModel.setState(GambleRulesetView.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
+        return this;
+    }
+
+    public AppBuilder addGambleUseCase() {
+        GamblePresenter presenter = new GamblePresenter(gambleViewModel, action -> {
+            if (SwingUtilities.isEventDispatchThread()) { action.run(); }
+            else { SwingUtilities.invokeLater(action); }
+        });
+        GambleController controller = new GambleController(new GambleInteractor(
+                new FileGambleCoinDataAccessObject(userDataAccessObject, budgetDataAccessObject),
+                new DefaultGambleOutcomeGateway(), presenter));
+        gambleView.setController(controller);
+        loggedInView.setShowGamble(() -> {
+            gambleView.resetForm();
+            controller.load();
+            viewManagerModel.setState(GambleViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
+        gambleView.setBackAction(() -> {
+            String username = userDataAccessObject.getCurrentUsername();
+            if (username != null && !username.isBlank()) {
+                Wallet wallet = budgetDataAccessObject.getWallet(username);
+                loggedInView.updateBankSummary(wallet == null ? null : wallet.getBalance(),
+                        budgetDataAccessObject.getCoinBalance(username));
+            }
             viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
             viewManagerModel.notifyViewChanged();
         });
