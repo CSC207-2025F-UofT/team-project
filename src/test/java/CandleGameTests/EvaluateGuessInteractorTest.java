@@ -1,3 +1,5 @@
+package CandleGameTests;
+
 import entities.Game.CandleGame;
 import entities.Game.CandleGameSession;
 import org.junit.Test;
@@ -6,9 +8,7 @@ import use_case.use_case_EvaluateGuess.EvaluateGuessInteractor;
 import use_case.use_case_EvaluateGuess.EvaluateGuessOutputBoundary;
 import use_case.use_case_EvaluateGuess.EvaluateGuessOutputData;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 
 import static org.junit.Assert.*;
 

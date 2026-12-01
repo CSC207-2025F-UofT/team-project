@@ -1,6 +1,5 @@
 package interface_adapters.candle_game;
 
-import entities.Game.CandleGame;
 import use_case.use_case_EvaluateGuess.EvaluateGuessInputBoundary;
 import use_case.use_case_EvaluateGuess.EvaluateGuessInputData;
 

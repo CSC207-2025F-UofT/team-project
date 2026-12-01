@@ -61,13 +61,11 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
 
         this.setLayout(null);
 
-
         //Attempts Remaining Tracker
         attemptsRemaining = new JLabel("10");
         attemptsRemaining.setBounds(75, 80, 500, 35);
         attemptsRemaining.setFont(FontManager.getWinkle(48f));
         this.add(attemptsRemaining);
-
 
         // Quit Button
         quitButton = new JButton("QUIT");
@@ -76,8 +74,9 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
         quitButton.setBackground(Color.decode("#362514"));
         quitButton.setForeground(Color.WHITE);
         quitButton.addActionListener(this);
+        quitButton.setOpaque(true);
+        quitButton.setBorderPainted(false);
         this.add(quitButton);
-
 
         // Instructions Button
         instructionsButton = new JButton("?");
@@ -86,6 +85,8 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
         instructionsButton.setBackground(Color.decode("#362514"));
         instructionsButton.setForeground(Color.WHITE);
         instructionsButton.addActionListener(this);
+        instructionsButton.setOpaque(true);
+        instructionsButton.setBorderPainted(false);
         this.add(instructionsButton);
 
         // Submit Button
@@ -95,6 +96,8 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
         submitButton.setBackground(Color.decode("#362514"));
         submitButton.setForeground(Color.WHITE);
         submitButton.addActionListener(this);
+        submitButton.setOpaque(true);
+        submitButton.setBorderPainted(false);
         this.add(submitButton);
 
         // Background
@@ -124,30 +127,29 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
                     if (!Character.isDigit(digit) || !numberBoxes[currentIndex].getText().isEmpty()){
                         e.consume();
                     }
-
                 }
 
                 @Override
                 public void keyPressed(KeyEvent e) {
                     int index = Arrays.asList(numberBoxes).indexOf(e.getSource());
-                    if (e.getKeyCode() == KeyEvent.VK_BACK_SPACE) {
-                        if (numberBoxes[index].getText().isEmpty()&& index>0){
+                    if (e.getKeyCode() == KeyEvent.VK_BACK_SPACE && numberBoxes[index].getText().isEmpty()&& index>0){
                             numberBoxes[index-1].setText("");
                             numberBoxes[index-1].requestFocus();
+                            e.consume();
                         }
-                    }
-                }
 
+                }
 
                 @Override
                 public void keyReleased(KeyEvent e) {
-                    if (!numberBoxes[currentIndex].getText().isEmpty() && currentIndex < numberBoxes.length-1) {
+                    if (!numberBoxes[currentIndex].getText().isEmpty()
+                            && currentIndex < numberBoxes.length-1
+                            && Character.isDigit(e.getKeyChar())) {
                         numberBoxes[currentIndex+1].requestFocusInWindow();
                     }
                 }
             });
         }
-
 
         // Candle Flames
         candleFlames = new JLabel[5];
@@ -222,7 +224,6 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
         } else if (e.getSource() == quitButton) {
             if (candleGameController != null) {
                 candleGameController.quitGame();
-
             }
             // Needs to bring back to home view but will implement later
             System.out.println("Quit button clicked!");
@@ -235,7 +236,6 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
                 if (!digit.matches("[0-9]") || digit.isEmpty()) {
                     return;
                 }
-
                 guess.append(digit);
             }
 
@@ -260,6 +260,7 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
             }
 
         }
+        submitButton.setVisible(true);
 
     }
 
@@ -293,7 +294,7 @@ public class CandleGameView extends JPanel implements ActionListener, CandleGame
                         "\n"+
 
                 "Submitting a Guess \n" +
-                        "   - You can either click each label on the candle and type in a digit, which are numbers from 0-9 ~.\n"+
+                        "   - You can either click each label on the candle and type in a digit, which are numbers from 0-9.\n"+
                         "       - Once you type a digit in, it automatically moves to the next box. \n" +
                         "   - You can press the backspace key on the label to delete a digit. \n" +
                         "   - Click the SUBMIT button to submit a guess\n" +

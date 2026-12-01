@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.text.*;
-import javax.swing.text.StyleConstants;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -23,20 +22,11 @@ public class FlashcardGeneratorView extends JPanel implements ActionListener, Fl
 
     private final FlashcardGeneratorViewModel flashcardGeneratorViewModel;
     private FlashcardGeneratorController controller;
-    private final HomeViewModel homeViewModel;
 
-    private Image backgroundImage;
-    private ImageIcon catBox;
-    private ImageIcon clock;
-    private ImageIcon tutorialBG;
+  private final Image backgroundImage;
 
-   private final JLabel title;
-   private final JLabel title2;
-   private final JLabel tutorialTitle;
-   private final JTextPane textInput;
-   private final JTextArea tutorial;
-   private final JScrollPane scrollPane;
-   private final JButton generateButton;
+  private final JTextPane textInput;
+  private final JButton generateButton;
    private final JButton boldButton;
 
 
@@ -46,8 +36,7 @@ public class FlashcardGeneratorView extends JPanel implements ActionListener, Fl
      *
      */
     public FlashcardGeneratorView(FlashcardGeneratorViewModel flashcardGeneratorViewModel, HomeViewModel homeViewModel){
-        this.homeViewModel = homeViewModel;
-        this.flashcardGeneratorViewModel = flashcardGeneratorViewModel;
+      this.flashcardGeneratorViewModel = flashcardGeneratorViewModel;
         this.setLayout(null);
 
         TimerDisplayPanel timerPanel = new TimerDisplayPanel(homeViewModel);
@@ -64,17 +53,17 @@ public class FlashcardGeneratorView extends JPanel implements ActionListener, Fl
 
         flashcardGeneratorViewModel.addListener(this); // register view as listener
 
-        title = new JLabel("FLASHCARD");
+      JLabel title = new JLabel("FLASHCARD");
         title.setBounds(10, 20, 500, 40);
         title.setFont(FontManager.getWinkle(50f));
         this.add(title);
 
-        title2 = new JLabel("GENERATOR!!!");
+      JLabel title2 = new JLabel("GENERATOR!!!");
         title2.setBounds(10, 75, 500, 40);
         title2.setFont(FontManager.getWinkle(50f));
         this.add(title2);
 
-        tutorialBG = new ImageIcon("src/images/tutorial_background.png");
+      ImageIcon tutorialBG = new ImageIcon("src/images/tutorial_background.png");
         JLabel tutorialLabel = new JLabel(tutorialBG); // creates clock label
         tutorialLabel.setBounds(-15, 150, 370, 300);
 
@@ -83,16 +72,16 @@ public class FlashcardGeneratorView extends JPanel implements ActionListener, Fl
         this.add(tutorialLabel);
 
 
-        tutorialTitle = new JLabel("TUTORIAL");
+      JLabel tutorialTitle = new JLabel("TUTORIAL");
         tutorialTitle.setBounds(10,130,200,35);
         tutorialTitle.setFont(FontManager.getGinny(45f));
         this.add(tutorialTitle);
 
-        tutorial = new JTextArea("• Write your question (make sure it's bolded using the BOLD button) \n" +
-                "• Write your answer (make sure it's NOT bolded) \n" +
-                "• Repeat this until you have completed your deck. Click generate \n" +
-                "•Enjoy your new study set!! \n" +
-                "*TIP* Make sure questions are in BOLD and answers are UNBOLDED for generation to work properly");
+      JTextArea tutorial = new JTextArea("• Write your question (make sure it's bolded using the BOLD button) \n" +
+          "• Write your answer (make sure it's NOT bolded) \n" +
+          "• Repeat this until you have completed your deck. Click generate \n" +
+          "•Enjoy your new study set!! \n" +
+          "*TIP* Make sure questions are in BOLD and answers are UNBOLDED for generation to work properly");
         tutorial.setEditable(false);
         tutorial.setBounds(10,170, 350,300);
         tutorial.setFont(FontManager.getAppleGaramond(20f));
@@ -110,15 +99,15 @@ public class FlashcardGeneratorView extends JPanel implements ActionListener, Fl
         textInput.setBounds(400,100, 375, 350);
         textInput.setFont(new Font("Arial", Font.PLAIN, 17));
 
-        catBox = new ImageIcon("src/images/cat_textbox.png");
-        JLabel catBoxLabel = new JLabel(catBox); // creeates cat label
+      ImageIcon catBox = new ImageIcon("src/images/cat_textbox.png");
+        JLabel catBoxLabel = new JLabel(catBox); // creates cat label
         Image scaledCat = catBox.getImage().getScaledInstance(540, 490, Image.SCALE_SMOOTH); // rescales the cat
         catBoxLabel.setIcon(new ImageIcon(scaledCat));
         catBoxLabel.setBounds(305, 55, 540, 490);
         this.add(catBoxLabel);
 
 
-        scrollPane = new JScrollPane(textInput);
+      JScrollPane scrollPane = new JScrollPane(textInput);
         scrollPane.setBounds(408, 140, 324, 297);
         scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
@@ -140,8 +129,8 @@ public class FlashcardGeneratorView extends JPanel implements ActionListener, Fl
         this.add(boldButton);
 
 
-        clock = new ImageIcon("src/images/clock_design.png");
-        JLabel clockLabel = new JLabel(clock); // creeates clock label
+      ImageIcon clock = new ImageIcon("src/images/clock_design.png");
+        JLabel clockLabel = new JLabel(clock); // creates clock label
         clockLabel.setBounds(287, -7, 250, 100);
 
         Image scaledClock = clock.getImage().getScaledInstance(250,100, Image.SCALE_SMOOTH); // rescales the cat
@@ -203,7 +192,6 @@ public class FlashcardGeneratorView extends JPanel implements ActionListener, Fl
 
     /**
      * Returns a list of TextPieces containing whether each text segment is bold/unbolded (and in order)
-     * @return
      */
     private List<TextPiece> extractText(){
         List<TextPiece> pieces = new ArrayList<>();

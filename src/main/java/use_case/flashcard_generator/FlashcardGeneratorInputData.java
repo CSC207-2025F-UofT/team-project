@@ -26,7 +26,6 @@ public class FlashcardGeneratorInputData {
 
             /**
              * An object that represents a piece of text and whether it is bolded
-             * @return
              */
             public String getText(){
                 return this.text;
@@ -42,14 +41,16 @@ public class FlashcardGeneratorInputData {
         public List<TextPiece> getListTextPiece(){ return this.listTextPiece;}
 
 
-    /**
-     * Returns TextPiece at given index
-     * @param index the index we want to retrieve
-     * @return the TextPiece at index
-     */
-    public TextPiece getTextPiece(int index){
-        return this.listTextPiece.get(index);
-    }
+// --Commented out by Inspection START (2026-11-30, 10:42 a.m.):
+//    /**
+//     * Returns TextPiece at given index
+//     * @param index the index we want to retrieve
+//     * @return the TextPiece at index
+//     */
+//    public TextPiece getTextPiece(int index){
+//        return this.listTextPiece.get(index);
+//    }
+// --Commented out by Inspection STOP (2026-11-30, 10:42 a.m.)
 
 
     }

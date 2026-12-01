@@ -2,9 +2,7 @@ package flashcard_generator;
 
 
 import data_access.FlashcardDataAccessInterface;
-import entities.Card;
 import entities.Deck;
-import interface_adapters.flashcard_generator.FlashcardGeneratorPresenter;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -14,6 +12,7 @@ import use_case.flashcard_generator.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@SuppressWarnings("ExtractMethodRecommender")
 public class FlashcardGeneratorInteractorTest {
 
     /**
@@ -33,8 +32,8 @@ public class FlashcardGeneratorInteractorTest {
         FlashcardGeneratorOutputBoundary flashcardPresenter = new FlashcardGeneratorOutputBoundary() {
             @Override
             public void prepareSuccessView(FlashcardGeneratorOutputData data) {
-                Deck deck = data.getDeck();
-                assertEquals("Flashcard Deck1", data.getTitle());
+                Deck deck = flashcardRepository.loadDeck(data.getTitle());
+                assertEquals("Flashcard Deck1", deck.getTitle());
                 assertEquals(1, deck.getFlashcardDeck().size());
 
                 assertEquals("What course is this project for?", deck.getFlashcardDeck().get(0).getQuestion());
@@ -73,7 +72,7 @@ public class FlashcardGeneratorInteractorTest {
         FlashcardGeneratorOutputBoundary flashcardPresenter = new FlashcardGeneratorOutputBoundary() {
             @Override
             public void prepareSuccessView(FlashcardGeneratorOutputData data) {
-                Deck deck = data.getDeck();
+                Deck deck = flashcardRepository.loadDeck(data.getTitle());
                 assertEquals("Flashcard Deck1", data.getTitle());
                 assertEquals(1, deck.getFlashcardDeck().size());
 
@@ -112,7 +111,7 @@ public class FlashcardGeneratorInteractorTest {
         FlashcardGeneratorOutputBoundary flashcardPresenter = new FlashcardGeneratorOutputBoundary() {
             @Override
             public void prepareSuccessView(FlashcardGeneratorOutputData data) {
-                Deck deck = data.getDeck();
+                Deck deck = flashcardRepository.loadDeck(data.getTitle());
 
                 assertEquals("Flashcard Deck1", data.getTitle());
                 assertEquals(1, deck.getFlashcardDeck().size());
@@ -151,7 +150,7 @@ public class FlashcardGeneratorInteractorTest {
         FlashcardGeneratorOutputBoundary flashcardPresenter = new FlashcardGeneratorOutputBoundary() {
             @Override
             public void prepareSuccessView(FlashcardGeneratorOutputData data) {
-                Deck deck = data.getDeck();
+                Deck deck = flashcardRepository.loadDeck(data.getTitle());
                 assertEquals("Flashcard Deck1", data.getTitle());
                 assertEquals(2, deck.getFlashcardDeck().size());
 
