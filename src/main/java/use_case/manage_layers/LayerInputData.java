@@ -1,11 +1,14 @@
 package use_case.manage_layers;
 
-import entity.Layer;
-
 public class LayerInputData {
     private final String projectId;
-    private final Layer layer;
-    public LayerInputData(String projectId, Layer layer) { this.projectId = projectId; this.layer = layer; }
+    private final int layerIndex;
+
+    public LayerInputData(String projectId, int layerIndex) {
+        this.projectId = projectId;
+        this.layerIndex = layerIndex;
+    }
+
     public String getProjectId() { return projectId; }
-    public Layer getLayer() { return layer; }
+    public int getLayerIndex() { return layerIndex; }
 }
