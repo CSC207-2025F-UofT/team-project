@@ -42,6 +42,16 @@ class MealPlanTest {
     }
 
     @Test
+    void getEntrySkipsMealsInOtherSlots() {
+        MealPlan plan = new MealPlan(WEEK_START);
+        plan.addEntry(new MealPlanEntry(DayOfWeek.MONDAY, MealType.BREAKFAST, pancakes));
+        plan.addEntry(new MealPlanEntry(DayOfWeek.MONDAY, MealType.DINNER, teriyaki));
+
+        assertSame(teriyaki, plan.getEntry(DayOfWeek.MONDAY, MealType.DINNER).getRecipe());
+        assertNull(plan.getEntry(DayOfWeek.TUESDAY, MealType.DINNER));
+    }
+
+    @Test
     void addEntryReplacesMealInSameSlot() {
         MealPlan plan = new MealPlan(WEEK_START);
         plan.addEntry(new MealPlanEntry(DayOfWeek.MONDAY, MealType.DINNER, teriyaki));
