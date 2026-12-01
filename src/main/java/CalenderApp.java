@@ -1,13 +1,12 @@
 // This class will be replaced by the project's main file.
 // Temporary class for use case 4 testing purposes: just the week calendar
 
-import data_access.InMemoryScheduleDataAccessObject;
+import data_access.InMemoryDataAccessObject;
 import interface_adapters.ViewModel;
 import interface_adapters.use_case_4_edit_events.CalenderState;
 import interface_adapters.use_case_4_edit_events.Controller;
 import interface_adapters.use_case_4_edit_events.Presenter;
 import use_case.use_case4_edit_events.EditEventsInteractor;
-import use_case.use_case4_edit_events.EventDataAccessInterface;
 import view.CalenderWeekView;
 
 import javax.swing.JComponent;
@@ -34,7 +33,8 @@ public class CalenderApp {
     // Wires the layers together, the same order as TaskListApp
     static JComponent createContent() {
         // 1. Storage (outermost layer), reusing the sample week from EventEditorApp
-        EventDataAccessInterface storage = new InMemoryScheduleDataAccessObject(EventEditorApp.sampleSchedule());
+        InMemoryDataAccessObject storage = new InMemoryDataAccessObject();
+        storage.saveSchedule(EventEditorApp.sampleSchedule());
 
         // 2. View model: holds the screen's state, starting empty
         ViewModel<CalenderState> viewModel = new ViewModel<>(CalenderState.empty());
