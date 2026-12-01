@@ -34,6 +34,7 @@ public class QuestionInputPresenter implements QuestionInputOutputBoundary {
         state.setQuestionText(question);
 
         System.out.println("suck");
+        gameRunningViewModel.notifyStateChanged();
     }
 
     /**
@@ -43,5 +44,6 @@ public class QuestionInputPresenter implements QuestionInputOutputBoundary {
     public void prepareFailView(String errorMessage) {
         gameRunningViewModel.getState().setQuestionInputError(errorMessage);
         System.out.println("fail");
+        gameRunningViewModel.notifyStateChanged();
     }
 }
