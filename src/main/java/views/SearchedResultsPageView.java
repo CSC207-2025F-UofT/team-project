@@ -41,7 +41,12 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
         this(searchedViewModel, null);
     }
 
-    /** The favourite action saves the selected movie and returns the presenter's feedback. */
+    /**
+     * Builds the results page with an optional add-to-favorites action.
+     *
+     * @param searchedViewModel model containing the search results
+     * @param addFavorite action that saves a movie ID and returns feedback, or null to disable adding
+     */
     public SearchedResultsPageView(SearchedViewModel searchedViewModel, IntFunction<String> addFavorite) {
 
         this.searchedViewModel = searchedViewModel;
@@ -284,6 +289,11 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
         searchInputField.setText(state.getTitle());
     }
 
+    /**
+     * Registers the action that opens the favorites gallery.
+     *
+     * @param action navigation action to run when Favorites is clicked
+     */
     public void onOpenFavorites(Runnable action) {
         favourites.addActionListener(event -> action.run());
     }

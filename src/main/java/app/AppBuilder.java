@@ -219,7 +219,11 @@ public class AppBuilder {
         return this;
     }
 
-    /** Connect adding and displaying favorites to the same store and login session. */
+    /**
+     * Wires add, view and remove actions to the logged-in account and shared favorites store.
+     *
+     * @return this builder
+     */
     public AppBuilder addFavoriteUseCase() {
         Path file = Path.of(System.getProperty("user.home"), ".flicksy", "favorites.json");
         FavoriteDataAccessObject favorites = new FavoriteDataAccessObject(file.toString());
@@ -239,6 +243,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Refreshes the gallery and remembers where the Back button should return.
+     *
+     * @param previousCard name of the card to show when the user returns
+     */
     private void openFavorites(String previousCard) {
         if (favoritesPage != null) {
             favoritesPage.open(loggedInViewModel.getState().getUsername(),
