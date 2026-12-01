@@ -1,23 +1,24 @@
 package interface_adapter.submit_guess;
 
-import entity.City;
+import entity.GuessResult;
 
-import java.util.LinkedHashSet;
+import java.util.ArrayList;
+import java.util.List;
 
 public class SubmitGuessState {
-  private final LinkedHashSet<String> previouslyGuessed = new LinkedHashSet<>();
+  private final List<GuessResult> previouslyGuessed = new ArrayList<>();
   private int guessesRemaining;
   private String failure;
   private int zoomStep;
   private String username;
 
-  public void setPreviouslyGuessed(LinkedHashSet<String> guesses) {
-    LinkedHashSet<String> copy = new LinkedHashSet<>(guesses);
+  public void setPreviouslyGuessed(List<GuessResult> guesses) {
+    List<GuessResult> copy = new ArrayList<>(guesses);
     this.previouslyGuessed.clear();
     this.previouslyGuessed.addAll(copy);
   }
 
-  public void initialize(LinkedHashSet<String> guesses, int guessesRemaining, int zoomStep) {
+  public void initialize(List<GuessResult> guesses, int guessesRemaining, int zoomStep) {
     setPreviouslyGuessed(guesses);
     this.guessesRemaining = guessesRemaining;
     this.zoomStep = zoomStep;
@@ -47,7 +48,7 @@ public class SubmitGuessState {
     this.username = username;
   }
 
-  public LinkedHashSet<String> getPreviouslyGuessed() {
+  public List<GuessResult> getPreviouslyGuessed() {
     return previouslyGuessed;
   }
 

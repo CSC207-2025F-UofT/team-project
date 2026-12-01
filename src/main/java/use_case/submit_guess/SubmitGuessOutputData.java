@@ -1,10 +1,12 @@
 package use_case.submit_guess;
 
-import java.util.LinkedHashSet;
+import entity.GuessResult;
+
+import java.util.List;
 
 public class SubmitGuessOutputData {
 
-  private final LinkedHashSet<String> previouslyGuessed;
+  private final List<GuessResult> previouslyGuessed;
   private final boolean correctGuess;
   private final int guessesRemaining;
   private final int zoomStep;
@@ -12,7 +14,7 @@ public class SubmitGuessOutputData {
   private final String correctCityName;
   private final boolean roundOver;
 
-  public SubmitGuessOutputData(boolean correctGuess, LinkedHashSet<String> previouslyGuessed,
+  public SubmitGuessOutputData(boolean correctGuess, List<GuessResult> previouslyGuessed,
                                int guessesRemaining, int zoomStep, String imageURL,
                                String correctCityName, boolean roundOver) {
     this.previouslyGuessed = previouslyGuessed;
@@ -28,7 +30,7 @@ public class SubmitGuessOutputData {
     return correctGuess;
   }
 
-  public LinkedHashSet<String> getPreviouslyGuessed() {
+  public List<GuessResult> getPreviouslyGuessed() {
     return this.previouslyGuessed;
   }
 
