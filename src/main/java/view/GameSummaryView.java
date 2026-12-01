@@ -35,8 +35,8 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
         this.setSize(1000, 600);
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 
-        final JLabel title = new JLabel("Family Feud Summary");
-        title.setFont(new Font("Bernard MT Condensed", Font.PLAIN, 48));
+        ImageIcon familyFeudLogo = new ImageIcon("src/assets/logo.png");
+        final JLabel title = new JLabel(familyFeudLogo);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         final JPanel resultPanel = new JPanel();
