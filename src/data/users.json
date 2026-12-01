@@ -1,5 +1,4 @@
 [
-  {
-    "item": "Test"
-  }
+    {"item": "Test"},
+    {"item2": "test2"}
 ]
