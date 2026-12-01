@@ -1,0 +1,27 @@
+package Battle_Folder.Entities;
+
+public class PrepCard extends CardAbstract {
+
+    public PrepCard(String name, int hp, int atk, int cost, boolean owner) {
+        super(name, hp, atk, cost, owner);
+    }
+
+    public PrepCard(CardAbstract other) {
+        super(other);
+    }
+
+    @Override
+    public CardAbstract nextPhase() {
+        return new ActionCard(this);
+    }
+
+    public void revealAbility(){}
+}
+
+class FlintPrep extends PrepCard{
+
+    public FlintPrep(HandCard card){
+        super(card);
+    }
+}
+

@@ -1,0 +1,69 @@
+package Battle_Folder.Entities;
+
+public abstract class CardAbstract {
+    private final String name;
+    private int hp;
+    private final int atk;
+    private final int cost;
+    private final boolean owner; // True for the blue team, false for the Red Team
+    private final String image;
+    private int charges;
+
+    protected CardAbstract(String name, int hp, int atk, int cost, boolean owner) {
+        this.name = name;
+        this.hp = hp;
+        this.atk = atk;
+        this.cost = cost;
+        this.owner = owner;
+        this.image = findImage(name);
+    }
+
+    /** Copies a card when it changes phase, so damage and charges carry over. */
+    protected CardAbstract(CardAbstract other) {
+        this(other.name, other.hp, other.atk, other.cost, other.owner);
+        this.charges = other.charges;
+    }
+
+    /** Returns this card as it should be in the next phase. */
+    public abstract CardAbstract nextPhase();
+
+    public String getName() {
+        return name;
+    }
+
+    public int getHp() {
+        return hp;
+    }
+
+    public int getAtk() {
+        return atk;
+    }
+
+    public int getCost() {
+        return cost;
+    }
+
+    public boolean isOwner() {
+        return owner;
+    }
+
+    public String getImage() {
+        return image;
+    }
+
+    public int getCharges() {
+        return charges;
+    }
+
+    public void setCharges(int charges) {
+        this.charges = charges;
+    }
+
+    public void ModifyHealth(int amount) {
+        hp = Math.max(0, hp + amount);
+    }
+
+    private static String findImage(String name) {
+        return "images/" + name + ".png"; // change to match your folder
+    }
+}
