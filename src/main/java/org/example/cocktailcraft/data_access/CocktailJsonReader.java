@@ -9,6 +9,7 @@ import org.example.cocktailcraft.entity.RecipeIngredient;
 import org.example.cocktailcraft.use_case.click.ClickDataAccessInterface;
 import org.example.cocktailcraft.entity.Tags;
 import org.example.cocktailcraft.entity.Tags.BaseSpirit;
+import org.example.cocktailcraft.use_case.profile.ProfileCatalogDataAccessInterface;
 
 import java.io.IOException;
 import java.io.BufferedReader;
@@ -26,7 +27,9 @@ import java.util.Set;
 import java.util.function.UnaryOperator;
 import java.util.Locale;
 
-public class CocktailJsonReader implements ClickDataAccessInterface {
+public class CocktailJsonReader
+        implements ClickDataAccessInterface,
+        ProfileCatalogDataAccessInterface {
     public static final String DATASET_INDEX = "/bar-assistant/cocktail-index.txt";
     private final Map<String, String> ingredientParents = new HashMap<>();
     private final UnaryOperator<Cocktail> translate;
