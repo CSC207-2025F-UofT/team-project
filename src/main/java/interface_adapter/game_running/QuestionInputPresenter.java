@@ -1,0 +1,49 @@
+package interface_adapter.game_running;
+
+import interface_adapter.ViewManagerModel;
+import interface_adapter.game_summary.GameSummaryViewModel;
+import use_case.question_input.QuestionInputOutputBoundary;
+import use_case.question_input.QuestionInputOutputData;
+
+public class QuestionInputPresenter implements QuestionInputOutputBoundary {
+    private final GameRunningViewModel gameRunningViewModel;
+    private final ViewManagerModel viewManagerModel;
+
+    public QuestionInputPresenter(ViewManagerModel viewManagerModel, GameRunningViewModel gameRunningViewModel) {
+        this.gameRunningViewModel = gameRunningViewModel;
+        this.viewManagerModel = viewManagerModel;
+    }
+    /**
+     * Prepares the success view for the Question input Use Case.
+     * @param outputData the output data
+     */
+    public void prepareSuccessView(QuestionInputOutputData outputData) {
+        // This is so that the views null check in GameRunningView actually gets logged and stops invalid guesses
+        final GameRunningState state = gameRunningViewModel.getState();
+        state.setQuestionInputError(null);
+        String teamName = outputData.getTeamName();
+        String question =  outputData.getQuestionText();
+        String guess = outputData.getGuess();
+        boolean correct = outputData.getCorrectAnswer();
+        int pointsAwarded = outputData.getPointsAwarded();
+
+        state.setPointsAwarded(pointsAwarded);
+        state.setActiveTeam(teamName);
+        state.setCorrect(correct);
+        state.setGuess(guess);
+        state.setQuestionText(question);
+
+        System.out.println("suck");
+        gameRunningViewModel.notifyStateChanged();
+    }
+
+    /**
+     * Prepares the failure view for the Question input Use Case.
+     * @param errorMessage the explanation of the failure
+     */
+    public void prepareFailView(String errorMessage) {
+        gameRunningViewModel.getState().setQuestionInputError(errorMessage);
+        System.out.println("fail");
+        gameRunningViewModel.notifyStateChanged();
+    }
+}
