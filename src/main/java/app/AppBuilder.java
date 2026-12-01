@@ -35,7 +35,7 @@ public class AppBuilder {
         if (decisions instanceof LlmOpponentDataAccessObject) {
             LlmOpponentDataAccessObject llm = (LlmOpponentDataAccessObject) decisions;
             return new BotSettingsView(session.configureBot, session.settingsModel, styles,
-                    llm::setSessionApiKey, llm::clearSessionApiKey);
+                    llm::setSessionApiKey, llm::clearSessionApiKey, llm::rememberApiKey, llm::forgetApiKey);
         }
         return new BotSettingsView(session.configureBot, session.settingsModel, styles);
     }

@@ -19,7 +19,8 @@ import use_case.opponent_action.OpponentUnavailableException;
  * Asks an LLM for the computer opponent's next action. The service is the
  * Anthropic Messages API, called over HTTP.
  *
- * <p>A key entered for this session takes precedence over the startup key.
+ * <p>A key entered for this session takes precedence over a key remembered
+ * in the system credential store, followed by the startup key.
  * The startup key comes from the environment variable {@code ANTHROPIC_API_KEY}
  * or, if that is not set, from the entry {@code api_key} of the file
  * {@code data/llm.properties}. The same file may also set {@code model}
@@ -57,7 +58,11 @@ public class LlmOpponentDataAccessObject implements OpponentActionDecisionDataAc
     private final LlmSettings settings;
     private final LlmTransport transport;
     private final LongSupplier nanoClock;
+    private final SavedApiKeyStore savedKeys;
     private char[] sessionApiKey;
+    // Under savedKeyLock, null means that no lookup has been attempted yet.
+    private final Object savedKeyLock = new Object();
+    private char[] rememberedKey;
 
     /** Whether a request has ever timed out. Until then {@link #pausedUntil} means nothing. */
     private volatile boolean timedOut;
@@ -84,7 +89,7 @@ public class LlmOpponentDataAccessObject implements OpponentActionDecisionDataAc
     }
 
     private LlmOpponentDataAccessObject(LlmSettings settings) {
-        this(settings, new LlmHttpTransport(settings.getTimeout()));
+        this(settings, new LlmHttpTransport(settings.getTimeout()), System::nanoTime, new SystemApiKeyStore());
     }
 
     /**
@@ -112,12 +117,18 @@ public class LlmOpponentDataAccessObject implements OpponentActionDecisionDataAc
      * @throws IllegalArgumentException if an argument is null
      */
     LlmOpponentDataAccessObject(LlmSettings settings, LlmTransport transport, LongSupplier nanoClock) {
+        this(settings, transport, nanoClock, null);
+    }
+
+    LlmOpponentDataAccessObject(LlmSettings settings, LlmTransport transport, LongSupplier nanoClock,
+                                SavedApiKeyStore savedKeys) {
         if (settings == null || transport == null || nanoClock == null) {
             throw new IllegalArgumentException("settings, transport, and clock must not be null");
         }
         this.settings = settings;
         this.transport = transport;
         this.nanoClock = nanoClock;
+        this.savedKeys = savedKeys;
     }
 
     /**
@@ -126,8 +137,15 @@ public class LlmOpponentDataAccessObject implements OpponentActionDecisionDataAc
      *
      * @return true if the LLM service can be asked
      */
-    public synchronized boolean isConfigured() {
-        return this.sessionApiKey != null || this.settings.isConfigured();
+    public boolean isConfigured() {
+        synchronized (this) {
+            if (this.sessionApiKey != null || this.settings.isConfigured()) {
+                return true;
+            }
+        }
+        synchronized (savedKeyLock) {
+            return rememberedKey().length != 0;
+        }
     }
 
     /**
@@ -149,7 +167,7 @@ public class LlmOpponentDataAccessObject implements OpponentActionDecisionDataAc
         return true;
     }
 
-    /** Erases the session override. Subsequent decisions use the key supplied at startup, if present. */
+    /** Erases the session override. Subsequent requests can use the remembered or startup key. */
     public synchronized void clearSessionApiKey() {
         if (this.sessionApiKey != null) {
             Arrays.fill(this.sessionApiKey, '\0');
@@ -157,8 +175,79 @@ public class LlmOpponentDataAccessObject implements OpponentActionDecisionDataAc
         }
     }
 
-    private synchronized String keyForRequest() {
-        return this.sessionApiKey == null ? this.settings.getApiKey() : new String(this.sessionApiKey);
+    /** Stores a validated key for future launches. The caller retains ownership of the input array. */
+    public void rememberApiKey(char[] candidate) {
+        if (candidate == null) {
+            throw new IllegalArgumentException("Enter a valid API key.");
+        }
+        CharBuffer value = LlmSettings.usableKey(CharBuffer.wrap(candidate));
+        if (!value.hasRemaining()) {
+            throw new IllegalArgumentException("Enter a valid API key.");
+        }
+        char[] key = new char[value.remaining()];
+        value.get(key);
+        try {
+            synchronized (savedKeyLock) {
+                credentialStore().save(key);
+                replaceRememberedKey(key.clone());
+            }
+        }
+        finally {
+            Arrays.fill(key, '\0');
+        }
+    }
+
+    /** Removes the durable copy. An explicitly entered session key continues to work. */
+    public void forgetApiKey() {
+        synchronized (savedKeyLock) {
+            credentialStore().delete();
+            replaceRememberedKey(new char[0]);
+        }
+    }
+
+    private SavedApiKeyStore credentialStore() {
+        if (savedKeys == null) {
+            throw new IllegalStateException("System credential storage is unavailable.");
+        }
+        return savedKeys;
+    }
+
+    private char[] rememberedKey() {
+        if (rememberedKey == null) {
+            try {
+                rememberedKey = savedKeys == null ? new char[0] : savedKeys.load();
+            }
+            catch (IllegalStateException unavailable) {
+                // A locked or unavailable credential store does not prevent offline play.
+                rememberedKey = new char[0];
+            }
+        }
+        return rememberedKey;
+    }
+
+    private void replaceRememberedKey(char[] replacement) {
+        if (rememberedKey != null) {
+            Arrays.fill(rememberedKey, '\0');
+        }
+        rememberedKey = replacement;
+    }
+
+    private String keyForRequest() {
+        synchronized (this) {
+            if (sessionApiKey != null) {
+                return new String(sessionApiKey);
+            }
+        }
+        synchronized (savedKeyLock) {
+            char[] saved = rememberedKey();
+            synchronized (this) {
+                // The user can paste a session key while the system store is unlocking.
+                if (sessionApiKey != null) {
+                    return new String(sessionApiKey);
+                }
+            }
+            return saved.length == 0 ? settings.getApiKey() : new String(saved);
+        }
     }
 
     /**

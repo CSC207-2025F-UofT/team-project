@@ -157,10 +157,15 @@ The computer opponent's chosen playing style and its settings.
 
 During a computer turn, the optional [Anthropic Messages API](https://platform.claude.com/docs/en/api/messages/create)
 receives the opponent's visible cards, legal actions, and playing style. Open
-**Opponent Settings**, enter your key in **Anthropic API key**, and choose **Use for this session**.
-The field masks the key. The application keeps it in memory until you clear it or exit.
-Choose **Clear session key** to return to the startup configuration. You can also set
-`ANTHROPIC_API_KEY` before launching the application. With no key or no valid
+**Opponent Settings** and enter your key in the masked **Anthropic API key** field.
+Choose **Use for this session** to keep it in memory until you clear it or exit.
+To reuse it after restarting, select **Remember on this device** and choose **Save and use key**.
+This saves it in your operating system's credential store. If the store is unavailable,
+the settings screen reports the failure and the key still works for the current session.
+
+**Clear session key** removes the temporary key. **Forget saved key** removes the saved copy.
+The game uses a session key first, then a remembered key, then its startup configuration
+(including `ANTHROPIC_API_KEY`). With no key or no valid
 reply, the built-in strategy chooses a legal move. The opponent starts with the
 Balanced style and 50% aggression. Each new hand uses the profile saved in **Opponent Settings**.
 
