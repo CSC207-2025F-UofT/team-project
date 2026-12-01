@@ -11,7 +11,6 @@ import java.util.List;
  */
 public class SearchRecipesInteractor implements SearchRecipesInputBoundary {
     static final String BLANK_QUERY_MESSAGE = "Please enter a search term.";
-    static final String NO_RESULTS_MESSAGE = "No recipes found.";
     static final String SERVICE_ERROR_MESSAGE = "The search failed. Please try again.";
 
     private final SearchRecipesGateway gateway;
@@ -31,8 +30,8 @@ public class SearchRecipesInteractor implements SearchRecipesInputBoundary {
 
     /**
      * Searches for recipes. Presents an error, without calling the recipe
-     * service, if the search text is null or blank. Presents an error if
-     * nothing matches or the service fails.
+     * service, if the search text is null or blank, and presents an error if
+     * the service fails. If nothing matches, presents an empty list of results.
      *
      * @param inputData the search text and the kind of search
      */
@@ -57,9 +56,8 @@ public class SearchRecipesInteractor implements SearchRecipesInputBoundary {
             return;
         }
 
-        if (results == null || results.isEmpty()) {
-            presenter.prepareFailView(NO_RESULTS_MESSAGE);
-            return;
+        if (results == null) {
+            results = List.of();
         }
         presenter.prepareSuccessView(new SearchRecipesOutputData(results));
     }

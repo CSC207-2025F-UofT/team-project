@@ -6,8 +6,13 @@ import interface_adapter.search.SearchResultItem;
 import interface_adapter.search.SearchState;
 import interface_adapter.search.SearchViewModel;
 
+import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
-import javax.swing.DefaultListCellRenderer;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.ListCellRenderer;
+import javax.swing.SwingWorker;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -23,12 +28,21 @@ import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.image.BufferedImage;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.net.URI;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -44,6 +58,7 @@ import java.util.function.Consumer;
  *   status message
  */
 public class SearchView extends JPanel implements PropertyChangeListener {
+    private static final int THUMBNAIL_SIZE = 64;
 
     private final SearchViewModel viewModel;
     private SearchController searchController;
@@ -60,6 +75,10 @@ public class SearchView extends JPanel implements PropertyChangeListener {
     private final DefaultListModel<SearchResultItem> listModel = new DefaultListModel<>();
     private final JList<SearchResultItem> resultList = new JList<>(listModel);
     private final JLabel statusLabel = new JLabel(" ");
+
+    private final Map<String, ImageIcon> thumbnails = new HashMap<>();
+    private final Set<String> loadingThumbnails = new HashSet<>();
+    private final ImageIcon placeholderIcon = createPlaceholderIcon();
 
     public SearchView(SearchViewModel viewModel) {
         this.viewModel = viewModel;
@@ -106,19 +125,8 @@ public class SearchView extends JPanel implements PropertyChangeListener {
 
     private JScrollPane buildResultsPanel() {
         resultList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        resultList.setFixedCellHeight(36);
-        resultList.setCellRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                                                          boolean isSelected, boolean cellHasFocus) {
-                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                if (value instanceof SearchResultItem) {
-                    setText(((SearchResultItem) value).getName());
-                }
-                setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-                return this;
-            }
-        });
+        resultList.setFixedCellHeight(THUMBNAIL_SIZE + 12);
+        resultList.setCellRenderer(new ResultCellRenderer());
 
         JScrollPane scrollPane = new JScrollPane(resultList);
         scrollPane.setPreferredSize(new Dimension(520, 360));
@@ -213,6 +221,97 @@ public class SearchView extends JPanel implements PropertyChangeListener {
     /** What to do when a recipe is clicked (e.g. open the recipe details view). */
     public void setOnRecipeSelected(Consumer<SearchResultItem> onRecipeSelected) {
         this.onRecipeSelected = onRecipeSelected;
+    }
+    // ---------- thumbnails ----------
+
+    private static ImageIcon createPlaceholderIcon() {
+        BufferedImage image = new BufferedImage(THUMBNAIL_SIZE, THUMBNAIL_SIZE,
+                BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = image.createGraphics();
+        g.setColor(Color.LIGHT_GRAY);
+        g.fillRect(0, 0, THUMBNAIL_SIZE, THUMBNAIL_SIZE);
+        g.dispose();
+        return new ImageIcon(image);
+    }
+
+    /**
+     * Returns the cached thumbnail, or the placeholder while it loads in the
+     * background. Called only on the Swing thread, so the maps need no locking.
+     */
+    private ImageIcon thumbnailFor(String imageUrl) {
+        if (imageUrl == null || imageUrl.isEmpty()) {
+            return placeholderIcon;
+        }
+        ImageIcon cached = thumbnails.get(imageUrl);
+        if (cached != null) {
+            return cached;
+        }
+        if (loadingThumbnails.add(imageUrl)) {
+            new SwingWorker<ImageIcon, Void>() {
+                @Override
+                protected ImageIcon doInBackground() throws Exception {
+                    BufferedImage image = ImageIO.read(URI.create(imageUrl + "/preview").toURL());
+                    if (image == null) {
+                        return placeholderIcon;
+                    }
+                    return new ImageIcon(image.getScaledInstance(
+                            THUMBNAIL_SIZE, THUMBNAIL_SIZE, Image.SCALE_SMOOTH));
+                }
+
+                @Override
+                protected void done() {
+                    try {
+                        thumbnails.put(imageUrl, get());
+                    } catch (Exception e) {
+                        thumbnails.put(imageUrl, placeholderIcon); // don't retry a broken URL
+                    }
+                    resultList.repaint();
+                }
+            }.execute();
+        }
+        return placeholderIcon;
+    }
+
+    /** Draws one result row: thumbnail on the left, name and category stacked on the right. */
+    private class ResultCellRenderer extends JPanel implements ListCellRenderer<SearchResultItem> {
+        private final JLabel imageLabel = new JLabel();
+        private final JLabel nameLabel = new JLabel();
+        private final JLabel categoryLabel = new JLabel();
+
+        ResultCellRenderer() {
+            super(new BorderLayout(10, 0));
+            setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
+
+            nameLabel.setFont(nameLabel.getFont().deriveFont(Font.BOLD, 14f));
+            categoryLabel.setFont(categoryLabel.getFont().deriveFont(Font.PLAIN, 12f));
+
+            JPanel text = new JPanel();
+            text.setOpaque(false);
+            text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
+            text.add(Box.createVerticalGlue());
+            text.add(nameLabel);
+            text.add(categoryLabel);
+            text.add(Box.createVerticalGlue());
+
+            add(imageLabel, BorderLayout.WEST);
+            add(text, BorderLayout.CENTER);
+        }
+
+        @Override
+        public Component getListCellRendererComponent(JList<? extends SearchResultItem> list,
+                                                      SearchResultItem item, int index,
+                                                      boolean isSelected, boolean cellHasFocus) {
+            imageLabel.setIcon(thumbnailFor(item.getImageUrl()));
+            nameLabel.setText(item.getName());
+            String category = item.getCategory();
+            categoryLabel.setText(category == null || category.isEmpty() ? " " : category);
+
+            setBackground(isSelected ? list.getSelectionBackground() : list.getBackground());
+            Color foreground = isSelected ? list.getSelectionForeground() : list.getForeground();
+            nameLabel.setForeground(foreground);
+            categoryLabel.setForeground(foreground);
+            return this;
+        }
     }
 
     public String getViewName() {
