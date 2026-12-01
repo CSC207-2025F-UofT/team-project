@@ -3,15 +3,16 @@ package app;
 import data_access.UserDataAccessObject;
 import data_access.FavoriteDataAccessObject;
 import data_access.FavoritePosterDataAccessObject;
-import entities.Movie;
+import interface_adapter.Favorite.FavoritesPageController;
+import interface_adapter.Favorite.FavoritesPagePresenter;
+import use_case.Favorite.RemoveFavoriteInteractor;
+import use_case.Favorite.ViewFavoritesInteractor;
 import interface_adapter.Favorite.FavoriteController;
 import interface_adapter.Favorite.FavoritePresenter;
 import interface_adapter.Favorite.FavoriteViewModel;
 import use_case.Favorite.FavoriteInteractor;
 import views.FavoritesPageView;
 import java.nio.file.Path;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntFunction;
 import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
@@ -64,7 +65,7 @@ public class AppBuilder {
     private final UserDataAccessObject userDataAccess = new UserDataAccessObject();
     private final UserFactory userFactory = new UserFactory();
     private static final String FAVORITES_CARD = "favorites";
-    private final Map<Integer, FavoritesPageView.MovieInfo> favoriteMovies = new ConcurrentHashMap<>();
+    private final FavoritesPagePresenter galleryPresenter = new FavoritesPagePresenter();
     private MovieDetailDataAccessObject movieDetails;
     private FavoritesPageView favoritesPage;
     private IntFunction<String> addFavorite;
@@ -164,7 +165,7 @@ public class AppBuilder {
                         views.remove(resultView);
                     }
                     for (String[] movie : searchedViewModel.getState().getOutputMovieData()) {
-                        favoriteMovies.put(Integer.parseInt(movie[3]), new FavoritesPageView.MovieInfo(movie[0], movie[2]));
+                        galleryPresenter.rememberSearchResult(Integer.parseInt(movie[3]), movie[0], movie[2]);
                     }
                     resultView = new SearchedResultsPageView(searchedViewModel, addFavorite);
                     resultView.onLogout(()->logoutController.execute());
@@ -231,17 +232,9 @@ public class AppBuilder {
         };
         FavoritePosterDataAccessObject favoritePosters = new FavoritePosterDataAccessObject(
                 System.getenv("TMDB_ACCESS_TOKEN"));
-        favoritesPage = new FavoritesPageView(favorites::getFavoriteMovieIds,
-                id -> {
-                    Movie movie = favoritePosters.getMovieById(id);
-                    if (movie == null) {
-                        return favoriteMovies.get(id);
-                    }
-                    FavoritesPageView.MovieInfo fresh = new FavoritesPageView.MovieInfo(
-                            movie.getName(), movie.getPosterPath());
-                    favoriteMovies.put(id, fresh);
-                    return fresh;
-                }, favorites::removeFavorite);
+        favoritesPage = new FavoritesPageView(new FavoritesPageController(
+                new ViewFavoritesInteractor(favorites, favoritePosters::getMovieById),
+                new RemoveFavoriteInteractor(favorites), galleryPresenter));
         views.add(favoritesPage, FAVORITES_CARD);
         return this;
     }

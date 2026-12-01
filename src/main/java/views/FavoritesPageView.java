@@ -10,32 +10,20 @@ import java.net.URL;
 import java.net.URLConnection;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
-import java.util.function.BiPredicate;
-import java.util.function.Function;
-import java.util.function.IntFunction;
+import interface_adapter.Favorite.FavoritesPageController;
+import interface_adapter.Favorite.FavoritesPagePresenter;
 
 /** A card listing the logged-in user's saved movies. */
 public final class FavoritesPageView extends JPanel {
-    public static final class MovieInfo {
-        private final String title;
-        private final String posterUrl;
-
-        public MovieInfo(String title, String posterUrl) {
-            this.title = title;
-            this.posterUrl = posterUrl;
-        }
-    }
-
     private static final class Row {
         final int id;
         final String title;
         final BufferedImage poster;
 
-        Row(int id, MovieInfo movie) {
-            this.id = id;
-            title = movie == null || movie.title == null || movie.title.isBlank()
-                    ? "TMDB movie #" + id : movie.title;
-            poster = movie == null ? null : loadPoster(movie.posterUrl);
+        Row(FavoritesPagePresenter.Item movie) {
+            id = movie.movieId;
+            title = movie.title;
+            poster = loadPoster(movie.posterUrl);
         }
     }
 
@@ -131,18 +119,13 @@ public final class FavoritesPageView extends JPanel {
         }
     };
     private final JLabel status = new JLabel();
-    private final Function<String, List<Integer>> loadIds;
-    private final IntFunction<MovieInfo> loadMovie;
-    private final BiPredicate<String, Integer> removeMovie;
+    private final FavoritesPageController controller;
     private SwingWorker<Void, Row> worker;
     private Runnable goBack;
 
-    public FavoritesPageView(Function<String, List<Integer>> loadIds, IntFunction<MovieInfo> loadMovie,
-                             BiPredicate<String, Integer> removeMovie) {
+    public FavoritesPageView(FavoritesPageController controller) {
         super(new BorderLayout(8, 8));
-        this.loadIds = loadIds;
-        this.loadMovie = loadMovie;
-        this.removeMovie = removeMovie;
+        this.controller = controller;
         setBackground(PAPER);
         setBorder(BorderFactory.createEmptyBorder(20, 22, 16, 22));
         JPanel header = new JPanel(new BorderLayout(12, 0));
@@ -192,12 +175,11 @@ public final class FavoritesPageView extends JPanel {
         worker = new SwingWorker<Void, Row>() {
             @Override
             protected Void doInBackground() {
-                for (int id : loadIds.apply(username)) {
-                    if (isCancelled()) {
-                        break;
+                controller.load(username, movie -> {
+                    if (!isCancelled()) {
+                        publish(new Row(movie));
                     }
-                    publish(new Row(id, loadMovie.apply(id)));
-                }
+                });
                 return null;
             }
 
@@ -252,7 +234,11 @@ public final class FavoritesPageView extends JPanel {
         remove.getAccessibleContext().setAccessibleName("Remove " + movie.title + " from favorites");
         remove.addActionListener(event -> {
             try {
-                removeMovie.test(username, movie.id);
+                boolean removed = controller.remove(username, movie.id);
+                if (!removed) {
+                    open(username, goBack);
+                    return;
+                }
                 rows.remove(row);
                 rows.revalidate();
                 rows.repaint();

@@ -1,49 +1,49 @@
-package use_case.Favorite
+package use_case.Favorite;
 
-/** Implements the application rules for adding a movie to favourites.  */
-class FavoriteInteractor(
-    favoriteDataAccessObject: FavoriteMovieDataAccessInterface,
-    presenter: FavoriteOutputBoundary
-) : FavoriteInputBoundary {
-    private val favoriteDataAccessObject: FavoriteMovieDataAccessInterface
-    private val presenter: FavoriteOutputBoundary
+/** Implements the application rules for adding a movie to favourites. */
+public class FavoriteInteractor implements FavoriteInputBoundary {
+    private final FavoriteMovieDataAccessInterface favoriteDataAccessObject;
+    private final FavoriteOutputBoundary presenter;
 
-    init {
-        require(!(favoriteDataAccessObject == null || presenter == null)) { "DAO and presenter are required" }
-        this.favoriteDataAccessObject = favoriteDataAccessObject
-        this.presenter = presenter
+    public FavoriteInteractor(FavoriteMovieDataAccessInterface favoriteDataAccessObject,
+                              FavoriteOutputBoundary presenter) {
+        if (favoriteDataAccessObject == null || presenter == null) {
+            throw new IllegalArgumentException("DAO and presenter are required");
+        }
+        this.favoriteDataAccessObject = favoriteDataAccessObject;
+        this.presenter = presenter;
     }
 
-    override fun addFavorite(inputData: FavoriteInputData?) {
+    @Override
+    public void addFavorite(FavoriteInputData inputData) {
         if (inputData == null) {
-            presenter.prepareFailView("No movie was selected.")
-            return
+            presenter.prepareFailView("No movie was selected.");
+            return;
         }
 
-        val username = inputData.getUsername()
-        val tmdbMovieId = inputData.getTmdbMovieId()
-        if (username == null || username.trim { it <= ' ' }.isEmpty()) {
-            presenter.prepareFailView("Please sign in before adding a favourite.")
-            return
+        String username = inputData.getUsername();
+        int tmdbMovieId = inputData.getTmdbMovieId();
+        if (username == null || username.trim().isEmpty()) {
+            presenter.prepareFailView("Please sign in before adding a favourite.");
+            return;
         }
         if (tmdbMovieId <= 0) {
-            presenter.prepareFailView("The selected movie has an invalid TMDB id.")
-            return
+            presenter.prepareFailView("The selected movie has an invalid TMDB id.");
+            return;
         }
 
         try {
-            val added = favoriteDataAccessObject.addFavorite(username, tmdbMovieId)
+            boolean added = favoriteDataAccessObject.addFavorite(username, tmdbMovieId);
             if (!added) {
-                presenter.prepareFailView("This movie is already in your favourites.")
-                return
+                presenter.prepareFailView("This movie is already in your favourites.");
+                return;
             }
-        } catch (exception: RuntimeException) {
-            presenter.prepareFailView("Could not save this favourite. Please try again.")
-            return
+        } catch (RuntimeException exception) {
+            presenter.prepareFailView("Could not save this favourite. Please try again.");
+            return;
         }
 
         presenter.prepareSuccessView(
-            FavoriteOutputData(username, tmdbMovieId, "Added to your favourites.")
-        )
+                new FavoriteOutputData(username, tmdbMovieId, "Added to your favourites."));
     }
 }
