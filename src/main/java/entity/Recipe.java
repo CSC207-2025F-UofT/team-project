@@ -136,9 +136,64 @@ public class Recipe {
         this.servings = servings;
     }
 
+    /**
+     * Takes a snapshot of everything the user can edit: servings, notes and
+     * ingredients. Used to undo an edit (Memento pattern: Recipe is the
+     * originator).
+     *
+     * @return a snapshot of this recipe's current editable state
+     */
+    public Memento createMemento() {
+        return new Memento(apiId, servings, userNotes, ingredients);
+    }
+
+    /**
+     * Puts back the servings, notes and ingredients from a snapshot this recipe
+     * made earlier. Only Recipe can read a snapshot, so this is the one place
+     * that restores its private fields.
+     *
+     * @param memento a snapshot from {@link #createMemento()} on this recipe
+     * @throws IllegalArgumentException if memento is null or was made by a
+     *                                  different recipe
+     */
+    public void restore(Memento memento) {
+        if (memento == null) {
+            throw new IllegalArgumentException("Memento must not be null.");
+        }
+        if (!apiId.equals(memento.apiId)) {
+            throw new IllegalArgumentException(
+                    "This snapshot belongs to recipe " + memento.apiId + ", not " + apiId + ".");
+        }
+        this.servings = memento.servings;
+        this.userNotes = memento.userNotes;
+        this.ingredients.clear();
+        this.ingredients.addAll(memento.ingredients);
+    }
+
     private static void checkServings(int servings) {
         if (servings < 1) {
             throw new IllegalArgumentException("Servings must be at least 1.");
+        }
+    }
+
+    /**
+     * A snapshot of a recipe's editable state (the Memento in the Memento
+     * pattern). It has no public methods: whoever stores it (the caretaker) can
+     * keep it and hand it back, but only {@link Recipe} can read what is inside.
+     * Immutable.
+     */
+    public static final class Memento {
+        private final String apiId;
+        private final int servings;
+        private final String userNotes;
+        private final List<Ingredient> ingredients;
+
+        private Memento(String apiId, int servings, String userNotes,
+                        List<Ingredient> ingredients) {
+            this.apiId = apiId;
+            this.servings = servings;
+            this.userNotes = userNotes;
+            this.ingredients = List.copyOf(ingredients);
         }
     }
 }

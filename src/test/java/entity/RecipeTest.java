@@ -221,4 +221,76 @@ class RecipeTest {
     return new Recipe("52772", "Teriyaki Chicken", "Chicken", ingredients,
         "Bake for 30 minutes.", "https://example.com/teriyaki.jpg", 4, "Use less sugar.");
   }
+
+  // Group: Memento (undo an edit)
+
+  @Test
+  void restoreBringsBackServingsNotesAndIngredients() {
+    Recipe recipe = new Recipe("52772", "Teriyaki Chicken", "Chicken",
+            List.of(new Ingredient("Chicken", "500 g"), new Ingredient("Soy Sauce", "3/4 cup")),
+            "Bake for 30 minutes.", "", 2, "Original notes");
+    Recipe.Memento before = recipe.createMemento();
+
+    recipe.setServings(6);
+    recipe.updateNotes("Changed notes");
+    recipe.replaceIngredientAt(1, new Ingredient("Tamari", "1/2 cup"));
+    recipe.restore(before);
+
+    assertEquals(2, recipe.getServings());
+    assertEquals("Original notes", recipe.getUserNotes());
+    assertEquals(
+            List.of(new Ingredient("Chicken", "500 g"), new Ingredient("Soy Sauce", "3/4 cup")),
+            recipe.getIngredients());
+  }
+
+  @Test
+  void mementoIsNotChangedByLaterEdits() {
+    Recipe recipe = new Recipe("52772", "Teriyaki Chicken", "Chicken",
+            List.of(new Ingredient("Chicken", "500 g")), "", "");
+    Recipe.Memento before = recipe.createMemento();
+    recipe.replaceIngredientAt(0, new Ingredient("Tofu", "400 g"));
+    Recipe.Memento after = recipe.createMemento();
+
+    recipe.restore(before);
+    assertEquals(List.of(new Ingredient("Chicken", "500 g")), recipe.getIngredients());
+
+    recipe.restore(after);
+    assertEquals(List.of(new Ingredient("Tofu", "400 g")), recipe.getIngredients());
+  }
+
+  @Test
+  void restoreWorksOnAFreshlyLoadedCopyOfTheSameRecipe() {
+    // The SQLite DAO returns a new Recipe object on every load, so Undo restores
+    // onto a different object than the one that made the snapshot.
+    Recipe loadedBeforeEdit = new Recipe("52772", "Teriyaki Chicken", "Chicken",
+            List.of(new Ingredient("Chicken", "500 g")), "", "", 2, "Original notes");
+    Recipe.Memento before = loadedBeforeEdit.createMemento();
+    Recipe loadedAfterEdit = new Recipe("52772", "Teriyaki Chicken", "Chicken",
+            List.of(new Ingredient("Tofu", "400 g")), "", "", 5, "Edited notes");
+
+    loadedAfterEdit.restore(before);
+
+    assertEquals(2, loadedAfterEdit.getServings());
+    assertEquals("Original notes", loadedAfterEdit.getUserNotes());
+    assertEquals(List.of(new Ingredient("Chicken", "500 g")), loadedAfterEdit.getIngredients());
+  }
+
+  @Test
+  void restoreNullThrows() {
+    Recipe recipe = new Recipe("52772", "Teriyaki Chicken", "Chicken", List.of(), "", "");
+
+    assertThrows(IllegalArgumentException.class, () -> recipe.restore(null));
+  }
+
+  @Test
+  void restoreSnapshotOfAnotherRecipeThrowsAndKeepsState() {
+    Recipe teriyaki = new Recipe("52772", "Teriyaki Chicken", "Chicken", List.of(), "", "",
+            3, "Mine");
+    Recipe pancakes = new Recipe("52854", "Pancakes", "Dessert", List.of(), "", "");
+
+    assertThrows(IllegalArgumentException.class,
+            () -> teriyaki.restore(pancakes.createMemento()));
+    assertEquals(3, teriyaki.getServings());
+    assertEquals("Mine", teriyaki.getUserNotes());
+  }
 }
