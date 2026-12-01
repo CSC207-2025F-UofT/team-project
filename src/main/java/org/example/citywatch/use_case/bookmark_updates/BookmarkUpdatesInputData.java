@@ -5,7 +5,7 @@ import org.example.citywatch.entity.IncidentSource;
 public class BookmarkUpdatesInputData {
     public final IncidentSource source;
     public final String sourceRecordId;
-    public final String reviewUpdateId;
+    public final String reviewedUpdateId;
 
     public BookmarkUpdatesInputData(IncidentSource source, String sourceRecordId) {
         this(source, sourceRecordId, null);
@@ -14,6 +14,6 @@ public class BookmarkUpdatesInputData {
     public BookmarkUpdatesInputData(IncidentSource source, String sourceRecordId, String reviewUpdateId) {
         this.source = source;
         this.sourceRecordId = sourceRecordId;
-        this.reviewUpdateId = reviewUpdateId;
+        this.reviewedUpdateId = reviewUpdateId;
     }
 }

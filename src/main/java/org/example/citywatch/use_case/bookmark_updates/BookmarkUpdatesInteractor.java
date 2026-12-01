@@ -38,7 +38,7 @@ public class BookmarkUpdatesInteractor implements BookmarkUpdatesInputBoundary {
     //INTERFACE METHODS
 
     @Override
-    public void open(BookmarkUpdatesInputBoundary input) {
+    public void open(BookmarkUpdatesInputData input) {
         BookmarkUpdatesOutputData data;
         try {
             IncidentKey key = toKey(input);
@@ -56,7 +56,7 @@ public class BookmarkUpdatesInteractor implements BookmarkUpdatesInputBoundary {
         BookmarkUpdatesOutputData data;
         try {
             IncidentKey key = toKey(input);
-            if (input.reviewUpdateId == null || input.reviewUpdateId.isBlank()) {
+            if (input.reviewedUpdateId == null || input.reviewedUpdateId.isBlank()) {
                 throw new IllegalArgumentException("There is no update to mark as reviewed.");
             }
             UserProfile profile = loadProfile();
@@ -64,14 +64,14 @@ public class BookmarkUpdatesInteractor implements BookmarkUpdatesInputBoundary {
             Optional<CachedIncident> cached = cache.find(key);
             List<IncidentUpdate> history = cached.map(CachedIncident::getUpdates).orElse(List.of());
 
-            int reviewed = indexOf(history, Optional.of(input.reviewUpdateId));
+            int reviewed = indexOf(history, Optional.of(input.reviewedUpdateId));
             if (reviewed < 0) {
                 throw new IllegalArgumentException("That update does not belong to this report.");
             }
 
             //only move the marker forward, so an older screen cannot make newer updates unread again
             if (reviewed > indexOf(history, bookmark.getLastReviewedUpdateId())) {
-                bookmark = bookmark.markAsRead(input.reviewUpdateId);
+                bookmark = bookmark.markAsRead(input.reviewedUpdateId);
                 Map<IncidentKey, Bookmark> bookmarks = new HashMap<>(profile.getBookmarks());
                 bookmarks.put(key, bookmark);
                 profiles.save(profile.withBookmarks(bookmarks));
@@ -100,7 +100,7 @@ public class BookmarkUpdatesInteractor implements BookmarkUpdatesInputBoundary {
     }
 
     private static Bookmark findBookmark(UserProfile profile, IncidentKey key) {
-        Bookmark bookmark = profile.getBookmark().get(key);
+        Bookmark bookmark = profile.getBookmarks().get(key);
         if (bookmark == null) {
             throw new IllegalArgumentException("This report is not bookmarked.");
         }
@@ -134,7 +134,7 @@ public class BookmarkUpdatesInteractor implements BookmarkUpdatesInputBoundary {
 
         Optional<Details> details = cached.map(c -> toDetails(c.getIncident()));
         boolean listed = cached.map(CachedIncident::getListed).orElse(false);
-        return new BookmarkUpdatesOutputData(outcome, key.getSourced(),
+        return new BookmarkUpdatesOutputData(outcome, key.getSource(),
                 key.getSourceRecordId(), details, listed, rows);
     }
 
