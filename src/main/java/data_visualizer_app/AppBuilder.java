@@ -7,6 +7,15 @@ import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVPresenter;
 import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVViewModel;
 import data_visualizer_app.use_case.load_from_csv.LoadFromCSVInputBoundary;
 import data_visualizer_app.use_case.load_from_csv.LoadFromCSVInteractor;
+import data_visualizer_app.data_access.InMemoryWorkingSetDataAccessObject;
+import data_visualizer_app.interface_adapter.data_to_visualisation.DataToVisualisationController;
+import data_visualizer_app.interface_adapter.data_to_visualisation.DataToVisualizationPresenter;
+import data_visualizer_app.interface_adapter.data_to_visualisation.DataToVisualizationViewModel;
+import data_visualizer_app.use_case.data_to_visualization.DataToVisualisationDataInterface;
+import data_visualizer_app.use_case.data_to_visualization.DataToVisualisationInputBoundary;
+import data_visualizer_app.use_case.data_to_visualization.DataToVisualisationInteractor;
+import data_visualizer_app.use_case.data_to_visualization.DataToVisualisationOutputBoundary;
+import data_visualizer_app.view.DataToVisualizationView;
 import data_visualizer_app.view.LoadFromCSVView;
 import data_visualizer_app.view.ViewManager;
 
@@ -15,8 +24,8 @@ import java.awt.*;
 
 public class AppBuilder
 {
-    private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
+    private final JPanel cardPanel = new JPanel(cardLayout);
 
     final ViewManagerModel viewManagerModel = new ViewManagerModel();
     ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
@@ -47,6 +56,36 @@ public class AppBuilder
 
         LoadFromCSVController loadFromCSVController = new LoadFromCSVController(loadFromCSVInteractor);
         this.loadFromCSVView.setLoadFromCSVController(loadFromCSVController);
+        return this;
+    }
+
+    // Shared store for the current data, so import, filter and graph all see the same table.
+    private final InMemoryWorkingSetDataAccessObject workingSetDataAccessObject =
+            new InMemoryWorkingSetDataAccessObject();
+
+    private DataToVisualizationView dataToVisualizationView;
+    private DataToVisualizationViewModel dataToVisualizationViewModel;
+
+    public AppBuilder addDataToVisualizationView()
+    {
+        this.dataToVisualizationViewModel = new DataToVisualizationViewModel();
+        this.dataToVisualizationView = new DataToVisualizationView(this.dataToVisualizationViewModel);
+
+        this.cardPanel.add(dataToVisualizationView, DataToVisualizationViewModel.VIEW_NAME);
+
+        return this;
+    }
+
+    public AppBuilder addDataToVisualizationUseCase()
+    {
+        final DataToVisualisationOutputBoundary dataToVisualizationPresenter =
+                new DataToVisualizationPresenter(this.dataToVisualizationViewModel);
+        final DataToVisualisationDataInterface dataToVisualizationDataAccessObject =
+                this.workingSetDataAccessObject::getWorkingSet;
+        final DataToVisualisationInputBoundary dataToVisualizationInteractor =
+                new DataToVisualisationInteractor(dataToVisualizationDataAccessObject, dataToVisualizationPresenter);
+
+        this.dataToVisualizationView.setController(new DataToVisualisationController(dataToVisualizationInteractor));
         return this;
     }
 

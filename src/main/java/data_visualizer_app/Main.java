@@ -9,6 +9,8 @@ public class Main
         JFrame frame = new AppBuilder()
                 .addLoadFromCSVView()
                 .addLoadFromCSVUseCase()
+                .addDataToVisualizationView()
+                .addDataToVisualizationUseCase()
                 .build();
         frame.pack();
         frame.setLocationRelativeTo(null);
