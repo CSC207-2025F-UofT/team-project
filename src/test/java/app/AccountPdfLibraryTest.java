@@ -41,14 +41,14 @@ class AccountPdfLibraryTest {
         pdfs.savePdfLibrary("Alice", alicePdfs);
 
         SwingUtilities.invokeAndWait(() -> {
-            GeneWorkspace workspace = TeamIntegrationMain.createGeneWorkspace(directory, papers, pdfs);
+            SignedInWorkspace workspace = TeamIntegrationMain.createWorkspace(directory, papers, pdfs);
             assertAttachment(workspace, "Alice", attachment);
             assertAttachment(workspace, "Bob", null);
             assertAttachment(workspace, "Alice", attachment);
         });
     }
 
-    private static void assertAttachment(GeneWorkspace workspace, String user, PdfFile expected) {
+    private static void assertAttachment(SignedInWorkspace workspace, String user, PdfFile expected) {
         workspace.sessionChanged(user);
         UploadPdfView uploads = find(workspace, UploadPdfView.class, view -> true);
         assertNotNull(uploads);

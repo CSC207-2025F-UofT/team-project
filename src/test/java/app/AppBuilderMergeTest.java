@@ -37,22 +37,23 @@ class AppBuilderMergeTest {
     @TempDir Path directory;
 
     @Test
-    void returningToPapersRefreshesTheSelectedOrganizerAfterEditingGenes() throws Exception {
+    void returningToTheOrganizerRefreshesTagsAfterEditingGenes() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            GeneWorkspace workspace = TeamIntegrationMain.createGeneWorkspace(
+            SignedInWorkspace workspace = TeamIntegrationMain.createWorkspace(
                     directory, new InMemoryPaperLibraryDataAccess());
             workspace.addNotify();
             try {
                 workspace.sessionChanged("alice");
                 OrganizePaperView organizer = find(workspace, OrganizePaperView.class, view -> true);
                 JTabbedPane papers = (JTabbedPane) organizer.getParent();
-                workspace.setSelectedComponent(papers);
+                GeneWorkspace genes = find(workspace, GeneWorkspace.class, view -> true);
                 papers.setSelectedComponent(organizer);
                 assertNull(find(organizer, JCheckBox.class, box -> "BRCA1".equals(box.getText())));
 
-                workspace.setSelectedIndex(workspace.indexOfTab("Manage genes"));
-                workspace.getGeneDataAccess().save(new Gene("g", "BRCA1", Set.of()));
-                workspace.setSelectedComponent(papers);
+                papers.setSelectedComponent(genes);
+                genes.setSelectedIndex(genes.indexOfTab("Manage genes"));
+                genes.getGeneDataAccess().save(new Gene("g", "BRCA1", Set.of()));
+                papers.setSelectedComponent(organizer);
                 assertNotNull(find(organizer, JCheckBox.class, box -> "BRCA1".equals(box.getText())));
             } finally {
                 workspace.sessionChanged(null);
@@ -67,7 +68,7 @@ class AppBuilderMergeTest {
         String alicePaper = "https://example.org/alice-paper";
         String bobPaper = "https://example.org/bob-paper";
         SwingUtilities.invokeAndWait(() -> {
-            GeneWorkspace workspace = TeamIntegrationMain.createGeneWorkspace(directory, libraries);
+            SignedInWorkspace workspace = TeamIntegrationMain.createWorkspace(directory, libraries);
             workspace.sessionChanged("alice");
             saveFromSearch(workspace, alicePaper);
             assertLibraryShows(workspace, List.of(alicePaper));
@@ -87,7 +88,7 @@ class AppBuilderMergeTest {
         });
     }
 
-    private static void saveFromSearch(GeneWorkspace workspace, String paper) {
+    private static void saveFromSearch(SignedInWorkspace workspace, String paper) {
         SearchPaperView search = find(workspace, SearchPaperView.class, view -> true);
         assertNotNull(search);
         ((JTabbedPane) search.getParent()).setSelectedComponent(search);
@@ -111,7 +112,7 @@ class AppBuilderMergeTest {
         }
     }
 
-    private static void assertLibraryShows(GeneWorkspace workspace, List<String> expected) {
+    private static void assertLibraryShows(SignedInWorkspace workspace, List<String> expected) {
         ViewSavedPapersView library = find(workspace, ViewSavedPapersView.class, view -> true);
         assertNotNull(library);
         ((JTabbedPane) library.getParent()).setSelectedComponent(library);
