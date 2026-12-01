@@ -37,6 +37,16 @@ public class Organization {
         return true;
     }
 
+    public boolean assignDepartment(User[] members, Department[] departments) {
+        boolean successful = true;
+        for (User member : members) {
+            for (Department department : departments) {
+                successful = assignDepartment(member, department) && successful;
+            }
+        }
+        return successful;
+    }
+
     public boolean unassignDepartment(User member, Department department) {
         String username = member.getUsername();
         if (members.get(username) != member) {
@@ -49,6 +59,16 @@ public class Organization {
         department.removeMember(member);
         member.removeDepartment(department);
         return true;
+    }
+
+    public boolean unassignDepartment(User[] members, Department[] departments) {
+        boolean successful = true;
+        for (User member : members) {
+            for (Department department : departments) {
+                successful = unassignDepartment(member, department) && successful;
+            }
+        }
+        return successful;
     }
 
     public String getName() {
