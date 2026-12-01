@@ -5,6 +5,7 @@ import java.time.LocalDate;
 public class CreateTaskOutputData {
     private final int taskId;
     private final String title;
+    private final String description;
     private final LocalDate deadline;
     private final double estimatedHours;
     private final String difficultyDisplayName;
@@ -13,6 +14,7 @@ public class CreateTaskOutputData {
     public CreateTaskOutputData(
             int taskId,
             String title,
+            String description,
             LocalDate deadline,
             double estimatedHours,
             String difficultyDisplayName,
@@ -20,6 +22,7 @@ public class CreateTaskOutputData {
     ) {
         this.taskId = taskId;
         this.title = title;
+        this.description = description;
         this.deadline = deadline;
         this.estimatedHours = estimatedHours;
         this.difficultyDisplayName = difficultyDisplayName;
@@ -28,6 +31,7 @@ public class CreateTaskOutputData {
 
     public int getTaskId() { return taskId; }
     public String getTitle() { return title; }
+    public String getDescription() { return description; }
     public LocalDate getDeadline() { return deadline; }
     public double getEstimatedHours() { return estimatedHours; }
     public String getDifficultyDisplayName() { return difficultyDisplayName; }

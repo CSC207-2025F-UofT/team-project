@@ -1,0 +1,138 @@
+@startuml
+!pragma layout smetana
+title Story 2B | Delete Task — class diagram
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #FFFFFF
+skinparam packageStyle rectangle
+skinparam defaultFontSize 14
+hide empty members
+top to bottom direction
+legend top left
+  White = current Java implementation (relevant members shown)
+  + public    - private    ~ package-private    {readOnly} final field
+endlegend
+
+package "app" {
+  class AppBuilder {
+    +build(): JFrame
+  }
+}
+
+package "view" {
+  class TaskListView {
+    +TaskListView(currentUserId: int, tasks: List<EditTaskOutputData>,\n    editController: EditTaskController, editViewModel: EditTaskViewModel,\n    createController: CreateTaskController, createViewModel: CreateTaskViewModel,\n    deleteTaskView: DeleteTaskView)
+    {static} -removeDeletedRow(model: DefaultListModel, deleted: DeleteTaskOutputData): void
+  }
+  class DeleteTaskView {
+    -controller: DeleteTaskController {readOnly}
+    -viewModel: DeleteTaskViewModel {readOnly}
+    +DeleteTaskView(controller: DeleteTaskController, viewModel: DeleteTaskViewModel)
+    +confirmAndDelete(parent: Component, currentUserId: int,\n    selectedTaskId: int, title: String, onDeleted: Consumer<DeleteTaskOutputData>): void
+    ~confirmDeletion(parent: Component, title: String): boolean
+    ~showResultMessage(parent: Component, message: String, successful: boolean): void
+  }
+}
+
+package "interface_adapter.delete_task" {
+  class DeleteTaskController {
+    -inputBoundary: DeleteTaskInputBoundary {readOnly}
+    +DeleteTaskController(\n    inputBoundary: DeleteTaskInputBoundary)
+    +delete(uniqueTaskId: int, uniqueUserId: int): void
+  }
+  class DeleteTaskPresenter {
+    -viewModel: DeleteTaskViewModel {readOnly}
+    +DeleteTaskPresenter(\n    viewModel: DeleteTaskViewModel)
+    +prepareSuccessView(outputData: DeleteTaskOutputData): void
+    +prepareFailView(message: String): void
+  }
+  class DeleteTaskViewModel {
+    -changes: PropertyChangeSupport {readOnly}
+    -deletedTask: DeleteTaskOutputData
+    -message: String
+    +getDeletedTask(): DeleteTaskOutputData
+    +getMessage(): String
+    ~publish(task: DeleteTaskOutputData, message: String): void
+    +addListener(listener: PropertyChangeListener): void
+    +removeListener(listener: PropertyChangeListener): void
+  }
+}
+
+package "use_case.delete_task" {
+  interface DeleteTaskInputBoundary {
+    +execute(inputData: DeleteTaskInputData): void
+  }
+  class DeleteTaskInteractor {
+    -deleteTaskDataAccessObject: DeleteTaskUserDataAccessInterface {readOnly}
+    -deleteTaskPresenter: DeleteTaskOutputBoundary {readOnly}
+    +DeleteTaskInteractor(\n    deleteTaskDataAccessObject: DeleteTaskUserDataAccessInterface,\n    deleteTaskPresenter: DeleteTaskOutputBoundary)
+    +execute(inputData: DeleteTaskInputData): void
+  }
+  interface DeleteTaskOutputBoundary {
+    +prepareSuccessView(outputData: DeleteTaskOutputData): void
+    +prepareFailView(message: String): void
+  }
+  interface DeleteTaskUserDataAccessInterface {
+    +delete(uniqueUserId: int, uniqueTaskId: int): boolean
+  }
+  class DeleteTaskInputData {
+    -uniqueTaskId: int {readOnly}
+    -uniqueUserId: int {readOnly}
+    +DeleteTaskInputData(uniqueTaskId: int, uniqueUserId: int)
+    +getUniqueTaskId(): int
+    +getUniqueUserId(): int
+  }
+  class DeleteTaskOutputData {
+    -uniqueTaskId: int {readOnly}
+    -uniqueUserId: int {readOnly}
+    +DeleteTaskOutputData(uniqueTaskId: int, uniqueUserId: int)
+    +getUniqueTaskId(): int
+    +getUniqueUserId(): int
+  }
+}
+
+package "data_access" {
+  class InMemoryTaskDataAccess {
+    -tasksByUser: Map<Integer,\n    Map<Integer, StudentTask>> {readOnly}
+    +InMemoryTaskDataAccess(initialTasks: List<StudentTask>)
+    +delete(uniqueUserId: int, uniqueTaskId: int): boolean
+  }
+}
+
+package "entity" {
+  abstract class Task {
+    -uniqueTaskId: int {readOnly}
+    -uniqueUserId: int {readOnly}
+    +getUniqueTaskId(): int
+    +getUniqueUserId(): int
+  }
+  class StudentTask {
+    +getTitle(): String
+  }
+}
+
+AppBuilder ..> TaskListView : registers
+AppBuilder ..> DeleteTaskView : assembles
+AppBuilder ..> InMemoryTaskDataAccess : shares with Edit Task
+TaskListView -down-> DeleteTaskView : reuses
+DeleteTaskView -down-> DeleteTaskController
+DeleteTaskView -down-> DeleteTaskViewModel
+DeleteTaskController -down-> DeleteTaskInputBoundary
+DeleteTaskController ..> DeleteTaskInputData : creates
+DeleteTaskInteractor .up.|> DeleteTaskInputBoundary
+DeleteTaskInputBoundary ..> DeleteTaskInputData
+DeleteTaskInteractor -down-> DeleteTaskUserDataAccessInterface
+DeleteTaskInteractor -up-> DeleteTaskOutputBoundary
+DeleteTaskInteractor ..> DeleteTaskOutputData : creates
+DeleteTaskPresenter .down.|> DeleteTaskOutputBoundary
+DeleteTaskOutputBoundary ..> DeleteTaskOutputData
+DeleteTaskPresenter -right-> DeleteTaskViewModel
+DeleteTaskViewModel --> DeleteTaskOutputData
+InMemoryTaskDataAccess .up.|> DeleteTaskUserDataAccessInterface
+InMemoryTaskDataAccess -down-> "*" StudentTask : stores
+StudentTask --|> Task
+
+note right of InMemoryTaskDataAccess
+  Temporary store. Replace with the shared persistent task DAO.
+end note
+@enduml
