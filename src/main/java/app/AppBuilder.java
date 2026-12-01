@@ -7,11 +7,14 @@ import data_access.external.TheMealDbClient;
 import interface_adapter.add_food.AddFoodController;
 import interface_adapter.add_food.AddFoodPresenter;
 import interface_adapter.add_food.AddFoodViewModel;
+import interface_adapter.edit_food.EditFoodController;
+import interface_adapter.edit_food.EditFoodPresenter;
+import interface_adapter.edit_food.EditFoodViewModel;
+import interface_adapter.edit_planned_meal.ChangePlannedPortionController;
+import interface_adapter.edit_planned_meal.ChangePlannedPortionPresenter;
 import interface_adapter.meal_generator.MealGeneratorController;
 import interface_adapter.meal_generator.MealGeneratorPresenter;
 import interface_adapter.meal_generator.MealGeneratorViewModel;
-import interface_adapter.edit_planned_meal.ChangePlannedPortionController;
-import interface_adapter.edit_planned_meal.ChangePlannedPortionPresenter;
 import interface_adapter.meal_planning.AddPlannedMealController;
 import interface_adapter.meal_planning.AddPlannedMealPresenter;
 import interface_adapter.meal_planning.AddPlannedMealViewModel;
@@ -30,6 +33,9 @@ import interface_adapter.view_food_bank.ViewFoodBankViewModel;
 import use_case.add_food.AddFoodInputBoundary;
 import use_case.add_food.AddFoodInteractor;
 import use_case.add_food.AddFoodOutputBoundary;
+import use_case.edit_food.EditFoodInputBoundary;
+import use_case.edit_food.EditFoodInteractor;
+import use_case.edit_food.EditFoodOutputBoundary;
 import use_case.meal_generator.MealGeneratorInputBoundary;
 import use_case.meal_generator.MealGeneratorInteractor;
 import use_case.meal_generator.MealGeneratorOutputBoundary;
@@ -121,11 +127,11 @@ public class AppBuilder {
     /**
      * Builds the unified Food Bank view.
      *
-     * <p>Connects both View Food Bank and Search Food
+     * <p>Connects View Food Bank, Search Food, and Edit Food
      * to the same screen.
      *
      * <p>Each use case has its own controller, interactor,
-     * presenter, and view model. Both interactors access
+     * presenter, and view model. All three interactors access
      * the same underlying food repository through their
      * respective data access interfaces.
      *
@@ -163,12 +169,29 @@ public class AppBuilder {
         SearchFoodController searchFoodController =
                 new SearchFoodController(searchFoodInteractor);
 
-        // Both use cases share the same Food Bank screen.
+        // Edit Food dependencies.
+        EditFoodViewModel editFoodViewModel =
+                new EditFoodViewModel();
+
+        EditFoodOutputBoundary editFoodPresenter =
+                new EditFoodPresenter(editFoodViewModel);
+
+        EditFoodInputBoundary editFoodInteractor =
+                new EditFoodInteractor(
+                        foodDataAccess,
+                        editFoodPresenter);
+
+        EditFoodController editFoodController =
+                new EditFoodController(editFoodInteractor);
+
+        // All three use cases share the same Food Bank screen.
         return new FoodBankView(
                 viewFoodBankController,
                 viewFoodBankViewModel,
                 searchFoodController,
-                searchFoodViewModel);
+                searchFoodViewModel,
+                editFoodController,
+                editFoodViewModel);
     }
 
     public MealGeneratorView buildMealGeneratorView() {
