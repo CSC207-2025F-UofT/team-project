@@ -1,7 +1,7 @@
 package interface_adapter.AddToWatchlist;
 
-import user_case.AddToWatchlist.AddToWatchlistInputBoundary;
-import user_case.AddToWatchlist.AddToWatchlistInputData;
+import use_case.AddToWatchlist.AddToWatchlistInputBoundary;
+import use_case.AddToWatchlist.AddToWatchlistInputData;
 
 /**
  * Controller for the Add to Watchlist use case.

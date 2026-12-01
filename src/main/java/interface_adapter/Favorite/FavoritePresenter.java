@@ -1,7 +1,7 @@
 package interface_adapter.Favorite;
 
-import user_case.Favorite.FavoriteOutputBoundary;
-import user_case.Favorite.FavoriteOutputData;
+import use_case.Favorite.FavoriteOutputBoundary;
+import use_case.Favorite.FavoriteOutputData;
 
 /** Converts use-case results into state that the view can display. */
 public class FavoritePresenter implements FavoriteOutputBoundary {

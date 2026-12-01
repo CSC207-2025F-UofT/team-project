@@ -1,7 +1,7 @@
 package interface_adapter.MovieDetail;
 
-import user_case.MovieDetail.MovieDetailInputBoundary;
-import user_case.MovieDetail.MovieDetailInputData;
+import use_case.MovieDetail.MovieDetailInputBoundary;
+import use_case.MovieDetail.MovieDetailInputData;
 
 /**
  * The controller for the Movie Detail Use Case.

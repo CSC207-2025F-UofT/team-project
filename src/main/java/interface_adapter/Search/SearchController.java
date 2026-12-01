@@ -1,7 +1,7 @@
 package interface_adapter.Search;
 
-import user_case.Search.SearchInputBoundary;
-import user_case.Search.SearchInputData;
+import use_case.Search.SearchInputBoundary;
+import use_case.Search.SearchInputData;
 
 /**
  * The controller for the Search Use Case.
@@ -19,19 +19,8 @@ public class SearchController {
      * @param title the title of the movie to be searched
      */
     public void execute(String title) {
-//        final SearchInputData searchInputData = new SearchInputData(title);
-//
-//        searchInteractor.execute(searchInputData);
 
-        System.out.println("Controller called");
-        System.out.println("Searching for: " + title);
-
-        final SearchInputData searchInputData =
-                new SearchInputData(title);
-
+        final SearchInputData searchInputData = new SearchInputData(title);
         searchInteractor.execute(searchInputData);
-
-        System.out.println("Interactor finished");
-
     }
 }
