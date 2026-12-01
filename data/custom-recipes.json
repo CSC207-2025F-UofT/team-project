@@ -144,5 +144,48 @@
       }
     ],
     "instructions": "1. Add all ingredients to a cocktail shaker\n2. Add ice and shake hard for 20 seconds\n3. Strain into a chilled rocks glass"
+  },
+  {
+    "id": "580a7054-d369-4ec3-8909-940439ecbbce",
+    "ownerId": "16a2c8d1-92ec-4e8d-8c66-fe0ac40564f3",
+    "originalCocktailId": "gin-tonic",
+    "name": "金汤力",
+    "ingredients": [
+      {
+        "ingredient": "金酒",
+        "amount": "60",
+        "unit": "毫升"
+      },
+      {
+        "ingredient": "汤力水",
+        "amount": "120",
+        "unit": "sad"
+      }
+    ],
+    "instructions": "1. 添加大量的冰到一个大鸡尾酒或葡萄酒玻璃,并喷发冷却玻璃。\n2. 倒入金酒,加入甘草,将通心水倒入酒杯中的酒勺(增加气泡),一次并服。"
+  },
+  {
+    "id": "995a3423-f8a7-4fb7-afaf-718877ca91e9",
+    "ownerId": "16a2c8d1-92ec-4e8d-8c66-fe0ac40564f3",
+    "originalCocktailId": "gin-tonic",
+    "name": "金汤力",
+    "ingredients": [
+      {
+        "ingredient": "金酒",
+        "amount": "60",
+        "unit": "毫升"
+      },
+      {
+        "ingredient": "汤力水",
+        "amount": "120",
+        "unit": "毫升"
+      },
+      {
+        "ingredient": "柠檬汁",
+        "amount": "60",
+        "unit": "fdhfdhf"
+      }
+    ],
+    "instructions": "1. 添加大量的冰到一个大鸡尾酒或葡萄酒玻璃,并喷发冷却玻璃。\n2. 倒入金酒,加入甘草,将通心水倒入酒杯中的酒勺(增加气泡),一次并服。"
   }
 ]

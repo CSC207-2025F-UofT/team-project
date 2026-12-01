@@ -90,9 +90,12 @@ public class CustomizeInteractorTest {
         "Concombre, centilitres, FRENCH, message.solid.ingredient.unit",
         "Gin, slice, ENGLISH, message.liquid.ingredient.unit",
         "青柠汁, 片, CHINESE, message.liquid.ingredient.unit",
-        "Jus d’orange, tranches, FRENCH, message.liquid.ingredient.unit"
+        "Jus d’orange, tranches, FRENCH, message.liquid.ingredient.unit",
+        "柠檬汁, fdhfdhf, CHINESE, message.unit.unknown",
+        "House blend, nonsense, ENGLISH, message.unit.unknown",
+        "Jus de citron, 123, FRENCH, message.unit.unknown"
     })
-    void rejectsMismatchedIngredientUnits(String name, String unit, Language language, String messageKey) {
+    void rejectsInvalidIngredientUnits(String name, String unit, Language language, String messageKey) {
         TestDataAccess dataAccess = new TestDataAccess();
         TestPresenter presenter = new TestPresenter();
         CustomizeInteractor interactor = new CustomizeInteractor(dataAccess, presenter);
@@ -117,6 +120,7 @@ public class CustomizeInteractorTest {
                 new RecipeIngredient("薄荷", "3", "片叶"),
                 new RecipeIngredient("Citron", "1", "quartier"),
                 new RecipeIngredient("Jus de citron", "15", "ml"),
+                new RecipeIngredient("柠檬汁", "50", "克"),
                 new RecipeIngredient("糖浆", "12", "毫升"),
                 new RecipeIngredient("Honey", "5", "g"),
                 new RecipeIngredient("House blend", "1", "splash")

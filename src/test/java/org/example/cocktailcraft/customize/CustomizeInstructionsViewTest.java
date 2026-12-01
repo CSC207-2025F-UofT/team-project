@@ -2,7 +2,9 @@ package org.example.cocktailcraft.customize;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JButton;
@@ -15,12 +17,15 @@ import org.example.cocktailcraft.data_access.CocktailJsonReader;
 import org.example.cocktailcraft.data_access.FileCustomRecipeDataAccessObject;
 import org.example.cocktailcraft.entity.Cocktail;
 import org.example.cocktailcraft.entity.CustomRecipe;
+import org.example.cocktailcraft.entity.RecipeIngredient;
 import org.example.cocktailcraft.interface_adapter.customize.CustomizeController;
 import org.example.cocktailcraft.interface_adapter.customize.CustomizePresenter;
 import org.example.cocktailcraft.interface_adapter.customize.CustomizeState;
 import org.example.cocktailcraft.interface_adapter.customize.CustomizeViewModel;
 import org.example.cocktailcraft.use_case.customize.CustomizeInteractor;
 import org.example.cocktailcraft.view.customize.CustomizeView;
+import org.example.cocktailcraft.view.language.I18n;
+import org.example.cocktailcraft.view.language.Language;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -147,6 +152,49 @@ class CustomizeInstructionsViewTest {
             assertTrue(state.isSaved());
             assertTrue(java.nio.file.Files.exists(file));
             assertEquals("g", state.getIngredients().get(sugarRow).getUnit());
+        });
+    }
+
+    @Test
+    void rejectsUnknownUnitOnSaveWithoutOverwritingExistingRecipe() throws Exception {
+        Path file = directory.resolve("unknown-unit.json");
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                CustomizeViewModel model = new CustomizeViewModel();
+                CustomizeState state = model.getState();
+                state.setOriginalCocktailId("gin-tonic");
+                state.setName("金汤力");
+                state.setIngredients(List.of(
+                        new RecipeIngredient("金酒", "60", "毫升"),
+                        new RecipeIngredient("汤力水", "120", "毫升"),
+                        new RecipeIngredient("柠檬汁", "60", "毫升")));
+                FileCustomRecipeDataAccessObject dao = new FileCustomRecipeDataAccessObject(file);
+                CustomizeInteractor interactor = new CustomizeInteractor(dao, new CustomizePresenter(model));
+                I18n chinese = new I18n(Language.CHINESE);
+                CustomizeView view = new CustomizeView(model, new CustomizeController(interactor),
+                        () -> "test-user", chinese);
+                JTable table = find(view, JTable.class, null);
+                JButton save = find(view, JButton.class, "保存");
+                assertEquals("柠檬汁", table.getValueAt(2, 0));
+                save.doClick(0);
+                assertTrue(state.isSaved());
+                String savedFile = Files.readString(file);
+
+                table.setValueAt("fdhfdhf", 2, 2);
+                save.doClick(0);
+                assertFalse(state.isSaved());
+                assertEquals(savedFile, Files.readString(file));
+                assertEquals(chinese.text("message.unit.unknown"), chinese.message(state.getErrorMessage()));
+
+                table.setValueAt("50", 2, 1);
+                table.setValueAt("克", 2, 2);
+                save.doClick(0);
+                assertTrue(state.isSaved());
+                assertEquals("克", dao.findById(state.getCustomRecipeId()).orElseThrow().getIngredients()
+                        .get(2).getUnit());
+            } catch (Exception exception) {
+                throw new AssertionError(exception);
+            }
         });
     }
 
