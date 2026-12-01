@@ -10,6 +10,8 @@ import interface_adapter.welcomeMenu.WelcomeState;
 import interface_adapter.welcomeMenu.WelcomeViewModel;
 import interface_adapter.welcomeMenu.WelcomeViewModelListener;
 
+import java.awt.*;
+
 
 /**
  * The view shown after a player enters their username.

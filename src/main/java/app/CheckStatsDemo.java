@@ -1,6 +1,6 @@
 package app;
 
-import java.awt.CardLayout;
+import java.awt.*;
 
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
@@ -57,7 +57,8 @@ public class CheckStatsDemo {
 
             new ViewManager(views, cardLayout, viewManagerModel);
 
-            final JFrame frame = new JFrame("CityGuesser");
+            final JFrame frame = new JFrame("Birdle");
+
             frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
             frame.setContentPane(views);
             frame.setMinimumSize(new java.awt.Dimension(300, 200));

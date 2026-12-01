@@ -1,5 +1,7 @@
 package view;
 
+import entity.GuessResult;
+import entity.GuessResultDirection;
 import interface_adapter.submit_guess.SubmitGuessController;
 import interface_adapter.submit_guess.SubmitGuessState;
 import interface_adapter.submit_guess.SubmitGuessViewModel;
@@ -85,8 +87,31 @@ public class SubmitGuessView extends JPanel implements SubmitGuessViewModelListe
     failureLabel.setText(failure == null ? " " : failure);
 
     guessedModel.clear();
-    for (String guess : state.getPreviouslyGuessed()) {
-      guessedModel.addElement(guess);
+    for (GuessResult result : state.getPreviouslyGuessed()) {
+      guessedModel.addElement(formatGuess(result));
+    }
+  }
+
+  private String formatGuess(GuessResult result) {
+    if (result.getDistance() == 0) {
+      return result.getName();
+    }
+    return result.getName() + " - " + result.getDistance() + " km "
+      + arrowFor(result.getDirection());
+  }
+
+  private String arrowFor(GuessResultDirection direction) {
+    switch (direction) {
+      case UP:
+        return "\u2191";
+      case DOWN:
+        return "\u2193";
+      case LEFT:
+        return "\u2190";
+      case RIGHT:
+        return "\u2192";
+      default:
+        return "";
     }
   }
 }

@@ -1,22 +1,52 @@
 package use_case.submit_guess;
 
 import entity.City;
+import entity.GuessResult;
+import entity.GuessResultDirection;
 import entity.Round;
 import use_case.MapImageProvider;
 
-import java.util.LinkedHashSet;
+import java.util.ArrayList;
+import java.util.List;
 
 public class SubmitGuessInteractor implements SubmitGuessInputBoundary {
   private final SubmitGuessDataAccessInterface dataAccess;
   private final SubmitGuessOutputBoundary presenter;
   private final MapImageProvider imageProvider;
+  private static final double EARTH_RADIUS = 6371; // in km
 
   public SubmitGuessInteractor(SubmitGuessDataAccessInterface dataAccess,
-                               SubmitGuessOutputBoundary presenter, MapImageProvider imageProvider) {
+                               SubmitGuessOutputBoundary presenter,
+                               MapImageProvider imageProvider) {
     this.dataAccess = dataAccess;
     this.presenter = presenter;
     this.imageProvider = imageProvider;
   }
+
+  private int getDistanceToTarget(City guess, City target) {
+    double targetLat = Math.toRadians(target.getLat());
+    double guessLat = Math.toRadians(guess.getLat());
+
+    double latDiff = targetLat - guessLat;
+    double lonDiff = Math.toRadians(target.getLon()) - Math.toRadians(guess.getLon());
+
+    // haversine formula
+    double a = Math.pow(Math.sin(latDiff / 2), 2)
+      + Math.cos(targetLat) * Math.cos(guessLat) * Math.pow(Math.sin(lonDiff / 2), 2);
+    return Math.toIntExact(Math.round(2 * EARTH_RADIUS * Math.asin(Math.sqrt(a))));
+  }
+
+  private GuessResultDirection getDirectionToTarget(City guess, City target) {
+    double latDiff = Math.toRadians(target.getLat()) - Math.toRadians(guess.getLat());
+    double lonDiff = Math.toRadians(target.getLon()) - Math.toRadians(guess.getLon());
+
+    lonDiff = ((lonDiff + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+
+    if (Math.abs(latDiff) >= Math.abs(lonDiff)) {
+      return latDiff > 0 ? GuessResultDirection.UP : GuessResultDirection.DOWN;
+    }
+    return lonDiff > 0 ? GuessResultDirection.RIGHT : GuessResultDirection.LEFT;
+    }
 
   @Override
   public void execute(SubmitGuessInputData inputData) {
@@ -64,15 +94,18 @@ public class SubmitGuessInteractor implements SubmitGuessInputBoundary {
     }
     dataAccess.saveRound(round);
 
-    LinkedHashSet<String> guessedCities = new LinkedHashSet<>();
+    List<GuessResult> guessResults = new ArrayList<>();
+    City target = round.getTarget();
     for (City guessedCity : round.getGuesses()) {
-      guessedCities.add(guessedCity.getName());
+      guessResults.add(new GuessResult(
+        guessedCity.getName(),
+        getDistanceToTarget(guessedCity, target),
+        getDirectionToTarget(guessedCity, target)));
     }
-
     String correctCity = round.isOver() ? round.getTarget().getName() : "";
 
-    SubmitGuessOutputData outputData = new SubmitGuessOutputData(win, guessedCities,
-      round.attemptsRemaining(), round.getZoomStep(), imageURL, correctCity);
+    SubmitGuessOutputData outputData = new SubmitGuessOutputData(win, guessResults,
+      round.attemptsRemaining(), round.getZoomStep(), imageURL, correctCity, round.isOver());
     presenter.prepareSuccessView(outputData);
   }
 }
