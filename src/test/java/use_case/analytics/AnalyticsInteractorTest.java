@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Test analytics use case generate the correct outputs and invoke failure view in either scenario.
  */
-public class AnalyticsUseCaseTest {
+public class AnalyticsInteractorTest {
 
     private final CapturingPresenter presenter = new CapturingPresenter();
     private InMemoryDataAccessObject dataAccess;
@@ -89,7 +89,7 @@ public class AnalyticsUseCaseTest {
      */
     @Test
     void mostVisitedCitySuccessAndCorrectOrder() {
-        AnalyticsUseCase useCase = new AnalyticsUseCase(dataAccess, dataAccess, presenter);
+        AnalyticsInteractor useCase = new AnalyticsInteractor(dataAccess, dataAccess, presenter);
         DashboardInputDataCatalog.MostVisitedInputData inputData = new DashboardInputDataCatalog.MostVisitedInputData(
                 Optional.of(LocationInfoType.CITY)
         );
@@ -114,7 +114,7 @@ public class AnalyticsUseCaseTest {
 
     @Test
     void mostVisitedCityFailureAndInvokedFailureView() {
-        AnalyticsUseCase useCase = new AnalyticsUseCase(failureDataAccess, failureDataAccess, presenter);
+        AnalyticsInteractor useCase = new AnalyticsInteractor(failureDataAccess, failureDataAccess, presenter);
         DashboardInputDataCatalog.MostVisitedInputData inputData = new DashboardInputDataCatalog.MostVisitedInputData(
                 Optional.of(LocationInfoType.CITY)
         );

@@ -2,6 +2,8 @@ package use_case.dashboard;
 
 import entity.LocationInfo;
 import entity.LocationInfoType;
+import entity.Location;
+import entity.Photo;
 import entity.Trip;
 import use_case.PhotoAccessException;
 import use_case.PhotoAccessInterface;
@@ -16,13 +18,13 @@ import java.util.stream.Collectors;
 /**
  * Delegate to compute analytics for the specified type, and prepare output data.
  */
-public class AnalyticsUseCase implements DashboardInputBoundary {
+public class AnalyticsInteractor implements DashboardInputBoundary {
     private static final int RANKING_LIMIT = 30;
     private final TripAccessInterface tripAccess;
     private final PhotoAccessInterface photoAccess;
     private final DashboardOutputBoundary presenter;
 
-    public AnalyticsUseCase(TripAccessInterface tripAccess,
+    public AnalyticsInteractor(TripAccessInterface tripAccess,
                             PhotoAccessInterface photoAccess,
                             DashboardOutputBoundary dashboardOutputBoundary) {
         this.presenter = dashboardOutputBoundary;
@@ -96,7 +98,11 @@ public class AnalyticsUseCase implements DashboardInputBoundary {
         List<Trip> trips = tripAccess.getTrips();
         Map<String, Long> numVisitsByPlace = trips.stream()
                 .flatMap(trip -> photoAccess.getPhotosByTripId(trip.getId()).stream()
-                        .map(photo -> locationSelector.apply(photo.getLocation().getInfo()))
+                        .map(Photo::getLocation)
+                        .filter(Objects::nonNull)
+                        .map(Location::getInfo)
+                        .filter(Objects::nonNull)
+                        .map(locationSelector)
                         .filter(Objects::nonNull)
                         .collect(Collectors.toSet())
                         .stream()
@@ -105,9 +111,11 @@ public class AnalyticsUseCase implements DashboardInputBoundary {
 
         Map<String, List<LocationInfo>> locationsByPlace = trips.stream()
                 .flatMap(trip -> photoAccess.getPhotosByTripId(trip.getId()).stream())
-                .map(photo -> photo.getLocation().getInfo())
-                .distinct()
+                .map(Photo::getLocation)
                 .filter(Objects::nonNull)
+                .map(Location::getInfo)
+                .filter(Objects::nonNull)
+                .filter(info -> locationSelector.apply(info) != null)
                 .collect(Collectors.groupingBy(locationSelector));
 
         List<DashboardOutputDataCatalog.Visit> visits = locationsByPlace
