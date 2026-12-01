@@ -255,7 +255,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             PublishProjectDialogView dialog = new PublishProjectDialogView(
                     parentWindow,
                     currentState.getTitle(),
-                    canvasPanel
+                    createCanvasPreview()
             );
             dialog.setVisible(true);
 
@@ -333,6 +333,31 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
 
     public void setViewManagerModel(ViewManagerModel viewManagerModel) {
         this.viewManagerModel = viewManagerModel;
+    }
+
+    private JComponent createCanvasPreview() {
+        int width = canvasPanel.getWidth();
+        int height = canvasPanel.getHeight();
+        if (width <= 0 || height <= 0) {
+            width = canvasPanel.getPreferredSize().width;
+            height = canvasPanel.getPreferredSize().height;
+        }
+
+        // convert to image
+        BufferedImage snapshot = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2d = snapshot.createGraphics();
+        canvasPanel.paint(g2d);
+        g2d.dispose();
+
+        //resize
+        double scale = Math.min(380.0 / width, 230.0 / height);
+        int scaledWidth = Math.max(1, (int) Math.round(width * scale));
+        int scaledHeight = Math.max(1, (int) Math.round(height * scale));
+        java.awt.Image scaledImage = snapshot.getScaledInstance(
+                scaledWidth, scaledHeight, java.awt.Image.SCALE_SMOOTH
+        );
+
+        return new JLabel(new ImageIcon(scaledImage));
     }
 
 private class DrawingPanel extends JPanel {

@@ -2,7 +2,9 @@ package interface_adapter.browse_community;
 
 import use_case.browse_community.*;
 
-
+/**
+ * The Presenter for the Browse Community Use Case.
+ */
 public class BrowseCommunityPresenter implements BrowseCommunityOutputBoundary {
     private final CommunityViewModel viewModel;
 

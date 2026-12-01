@@ -16,6 +16,9 @@ import java.util.List;
 
 /**
  * DAO for project data implemented using a File to convert the data. (read & write)
+ *   0: projectId, 1: name, 2: description, 3: imagePath
+ *   4: likes (seperated by semi column, holds userIds), 5: comments (semicolon-separated)
+ *   6: authorUserId, 7: authorDisplayName
  */
 public class CommunitySaveDataAccess
         implements PublishProjectDataAccessInterface, BrowseCommunityDataAccessInterface {

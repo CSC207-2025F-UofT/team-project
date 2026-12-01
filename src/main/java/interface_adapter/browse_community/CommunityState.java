@@ -5,6 +5,9 @@ import entity.User;
 
 import java.util.List;
 
+/**
+ * The state for the Community View Model.
+ */
 public class CommunityState {
     private User user;
     private String message;

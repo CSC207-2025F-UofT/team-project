@@ -46,7 +46,7 @@ public class AppBuilder {
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private final ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
 
-    // Shared DAOs
+    // DAOs
     private final SavedProjectsDataAccess savedProjectsDataAccess = new SavedProjectsDataAccess();
     private final CommunitySaveDataAccess communityDataAccess = new CommunitySaveDataAccess();
     private final ImageDataAccessObject imageDataAccess =
@@ -63,7 +63,7 @@ public class AppBuilder {
     private CanvasView canvasView;
     private CommunityView communityView;
 
-    // temp until open project is ready
+    // Temp until open project is ready
     private final User demoUser = new User("1351", "Alex", "email", "1234");
     private final Project demoProject = new Project("My Drawing");
 

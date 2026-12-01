@@ -139,7 +139,7 @@ public class CommunityView extends JPanel implements ActionListener, CommunityVi
         ));
         cardPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        ImageIcon thumbnail = loadScaledThumbnail(post.getProjectFilePath(), 160, 120);
+        ImageIcon thumbnail = loadScaledThumbnail(post.getProjectFilePath());
         JLabel imagePlaceholder = (thumbnail != null)
                 ? new JLabel(thumbnail)
                 : new JLabel("Image", SwingConstants.CENTER);
@@ -189,7 +189,7 @@ public class CommunityView extends JPanel implements ActionListener, CommunityVi
         }
     }
 
-    private ImageIcon loadScaledThumbnail(String imagePath, int width, int height) {
+    private ImageIcon loadScaledThumbnail(String imagePath) {
         if (imagePath == null || imagePath.isBlank()) {
             return null;
         }
@@ -202,7 +202,7 @@ public class CommunityView extends JPanel implements ActionListener, CommunityVi
             if (img == null) {
                 return null;
             }
-            java.awt.Image scaled = img.getScaledInstance(width, height, java.awt.Image.SCALE_SMOOTH);
+            java.awt.Image scaled = img.getScaledInstance(160, 120, java.awt.Image.SCALE_SMOOTH);
             return new ImageIcon(scaled);
         } catch (IOException e) {
             return null;

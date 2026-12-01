@@ -18,7 +18,7 @@ import java.awt.image.BufferedImage;
 import java.util.List;
 
 /**
- * Renders Project into a single flattened BufferedImage.
+ * Renders Project into BufferedImage.
  */
 public class ProjectImageRenderer {
 

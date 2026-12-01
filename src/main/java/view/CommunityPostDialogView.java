@@ -154,6 +154,7 @@ public class CommunityPostDialogView extends JDialog implements ActionListener {
         }
     }
 
+    // pop up for description button
     private void handleDescriptionAction() {
         String description = post.getDescription();
         if (description == null || description.isBlank()) {

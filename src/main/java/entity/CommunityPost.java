@@ -2,6 +2,9 @@ package entity;
 
 import java.util.List;
 
+/**
+ * An entity representing a post. COmmunityPost have field that represents the data involving interactions of community.
+ */
 public class CommunityPost {
     private final String projectId;
     private final String title;
@@ -12,6 +15,17 @@ public class CommunityPost {
     private final String authorUserId;
     private final String authorDisplayName;
 
+    /**
+     * Creates a new project with the given variables.
+     * @param projectId id of the project posted
+     * @param title title of the project posted
+     * @param description description of the project posted
+     * @param projectFilePath image file path of the project posted
+     * @param likes list of user ids, represents the which user liked the post
+     * @param comments list of string with display names concatenated
+     * @param authorUserId id of the User who posted the project
+     * @param authorDisplayName name of the User who posted the project
+     */
     public CommunityPost(String projectId, String title, String description, String projectFilePath,
                          List<String> likes, List<String> comments, String authorUserId, String authorDisplayName) {
         this.projectId = projectId;

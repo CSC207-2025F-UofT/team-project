@@ -3,6 +3,9 @@ package interface_adapter.browse_community;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * The View Model for the Community View.
+ */
 public class CommunityViewModel {
     public static final String VIEW_NAME = "community";
 
