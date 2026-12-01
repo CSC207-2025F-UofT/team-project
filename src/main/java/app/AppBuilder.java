@@ -18,7 +18,8 @@ import interface_adapter.edit_planned_meal.ChangePlannedPortionController;
 import interface_adapter.edit_planned_meal.ChangePlannedPortionPresenter;
 import interface_adapter.edit_planned_meal.RemovePlannedPortionController;
 import interface_adapter.edit_planned_meal.RemovePlannedPortionPresenter;
-
+import interface_adapter.edit_planned_meal.SwapPlannedMealsController;
+import interface_adapter.edit_planned_meal.SwapPlannedMealsPresenter;
 import interface_adapter.meal_planning.AddPlannedMealController;
 import interface_adapter.meal_planning.AddPlannedMealPresenter;
 import interface_adapter.meal_planning.AddPlannedMealViewModel;
@@ -62,6 +63,8 @@ import use_case.edit_meal.add.AddPlannedMealOutputBoundary;
 import use_case.edit_meal.remove.RemovePlannedPortionInputBoundary;
 import use_case.edit_meal.remove.RemovePlannedPortionInteractor;
 import use_case.edit_meal.remove.RemovePlannedPortionOutputBoundary;
+import use_case.edit_meal.swap.SwapPlannedMealsInputBoundary;
+import use_case.edit_meal.swap.SwapPlannedMealsInteractor;
 
 import use_case.create_plan.CreatePlanInputBoundary;
 import use_case.create_plan.CreatePlanInteractor;
@@ -70,7 +73,6 @@ import use_case.create_plan.CreatePlanOutputBoundary;
 import use_case.view_food_bank.ViewFoodBankInputBoundary;
 import use_case.view_food_bank.ViewFoodBankInteractor;
 import use_case.view_food_bank.ViewFoodBankOutputBoundary;
-
 import view.AddFoodView;
 import view.AddPlannedMealView;
 import view.CreatePlanView;
@@ -254,9 +256,17 @@ public class AppBuilder {
                         mealPlanDataAccess, removePresenter);
         RemovePlannedPortionController removeController =
                 new RemovePlannedPortionController(removeInteractor);
+        SwapPlannedMealsPresenter swapPresenter =
+                new SwapPlannedMealsPresenter(viewModel);
+        SwapPlannedMealsInputBoundary swapInteractor =
+                new SwapPlannedMealsInteractor(
+                        mealPlanDataAccess, swapPresenter);
+        SwapPlannedMealsController swapController =
+                new SwapPlannedMealsController(swapInteractor);
 
         return new AddPlannedMealView(
-                controller, changeController, removeController, viewModel);
+                controller, changeController, removeController,
+                swapController, viewModel);
     }
     /**
      * Builds the Daily Summary view and its dependencies.
