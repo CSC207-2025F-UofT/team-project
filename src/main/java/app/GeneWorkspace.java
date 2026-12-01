@@ -6,6 +6,7 @@ import data_access.InMemoryGeneGraphCache;
 import data_access.TeamGeneGraphDataAccessObject;
 import interface_adapter.visualize_genes.VisualizeGenesPresenter;
 import org.json.JSONException;
+import use_case.gene.GeneDataAccessInterface;
 import use_case.gene.GenePaperReferenceDataAccessInterface;
 import use_case.visualize_genes.GeneGraphStorageException;
 import use_case.visualize_genes.VisualizeGenesInputData;
@@ -14,32 +15,42 @@ import view.GeneGraphView;
 import view.GeneManagementView;
 
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JTabbedPane;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /** Account login and logout call sessionChanged on the Swing event thread. */
 final class GeneWorkspace extends JTabbedPane {
     private final Function<String, Path> profileDirectory;
     private final Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount;
+    private final BiFunction<String, GeneDataAccessInterface, JComponent> paperTab;
     private final InMemoryGeneGraphCache cache = new InMemoryGeneGraphCache();
     private Runnable detach;
 
     GeneWorkspace(Path dataDirectory, Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount) {
-        this(user -> dataDirectory.resolve("profiles").resolve(profileKey(user)), paperReferencesForAccount);
+        this(dataDirectory, paperReferencesForAccount, null);
+    }
+
+    GeneWorkspace(Path dataDirectory, Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount,
+                  BiFunction<String, GeneDataAccessInterface, JComponent> paperTab) {
+        this(user -> dataDirectory.resolve("profiles").resolve(profileKey(user)), paperReferencesForAccount, paperTab);
     }
 
     private GeneWorkspace(Function<String, Path> profileDirectory,
-                          Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount) {
+                          Function<String, GenePaperReferenceDataAccessInterface> paperReferencesForAccount,
+                          BiFunction<String, GeneDataAccessInterface, JComponent> paperTab) {
         this.profileDirectory = profileDirectory;
         this.paperReferencesForAccount = Objects.requireNonNull(paperReferencesForAccount);
+        this.paperTab = paperTab;
         setName("workspace.tabs");
     }
 
     static GeneWorkspace forDemo(Path directory) {
-        GeneWorkspace workspace = new GeneWorkspace(user -> directory, user -> id -> false);
+        GeneWorkspace workspace = new GeneWorkspace(user -> directory, user -> id -> false, null);
         workspace.sessionChanged("Demo");
         return workspace;
     }
@@ -85,6 +96,9 @@ final class GeneWorkspace extends JTabbedPane {
         GeneGraphTab graph = new GeneGraphTab(builder, source, cache, username);
         addTab("Manage genes", management);
         addTab("Gene graph", graph);
+        if (paperTab != null) {
+            addTab("Papers", paperTab.apply(username, genes));
+        }
         detach = () -> {
             graph.detach();
             management.detachListeners();

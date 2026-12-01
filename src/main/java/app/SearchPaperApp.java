@@ -20,7 +20,10 @@ import java.util.Arrays;
 public class SearchPaperApp {
 
     public static SearchPaperView createSearchPaperUseCaseView() {
-        SearchPaperViewModel viewModel = new SearchPaperViewModel();
+        return createSearchPaperUseCaseView(new SearchPaperViewModel());
+    }
+
+    static SearchPaperView createSearchPaperUseCaseView(SearchPaperViewModel viewModel) {
         SearchPaperPresenter presenter = new SearchPaperPresenter(viewModel);
 
         SearchPaperInteractor interactor = new SearchPaperInteractor(

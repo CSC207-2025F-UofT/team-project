@@ -14,6 +14,9 @@ import interface_adapter.remove_paper.RemovePaperViewModel;
 import interface_adapter.save_paper.SavePaperController;
 import interface_adapter.save_paper.SavePaperPresenter;
 import interface_adapter.save_paper.SavePaperViewModel;
+import interface_adapter.search_paper.SearchPaperState;
+import interface_adapter.search_paper.SearchPaperViewModel;
+import entity.Paper;
 import use_case.remove_paper.RemovePaperInteractor;
 import use_case.save_paper.SavePaperInteractor;
 import view.RemovePaperView;
@@ -21,11 +24,14 @@ import view.SavePaperView;
 
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
+import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Assembles the views and use cases using one personal library. */
 public class AppBuilder {
-    private final InMemoryPaperLibraryDataAccess dataAccess = new InMemoryPaperLibraryDataAccess();
+    private final InMemoryPaperLibraryDataAccess dataAccess;
     private final String userId;
     private final GeneDataAccessInterface geneDataAccess;
     private final OrganizePaperViewModel organizeViewModel = new OrganizePaperViewModel();
@@ -41,8 +47,26 @@ public class AppBuilder {
     }
 
     public AppBuilder(String userId, GeneDataAccessInterface geneDataAccess) {
+        this(userId, geneDataAccess, new InMemoryPaperLibraryDataAccess());
+    }
+
+    AppBuilder(String userId, GeneDataAccessInterface geneDataAccess, InMemoryPaperLibraryDataAccess dataAccess) {
         this.userId = userId;
         this.geneDataAccess = geneDataAccess;
+        this.dataAccess = dataAccess;
+    }
+
+    AppBuilder addSearchPaperView() {
+        SearchPaperViewModel search = new SearchPaperViewModel();
+        search.addPropertyChangeListener(event -> SwingUtilities.invokeLater(() -> {
+            List<Paper> papers = new ArrayList<>();
+            for (SearchPaperState.PaperEntry item : search.getState().getResults()) {
+                papers.add(new Paper(item.getTitle(), List.of(item.getAuthors()), item.getLink(), List.of()));
+            }
+            setSearchResults(papers);
+        }));
+        views.addTab("Search papers", SearchPaperApp.createSearchPaperUseCaseView(search));
+        return this;
     }
 
     public AppBuilder addSavePaperView() {
@@ -105,5 +129,9 @@ public class AppBuilder {
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         application.setContentPane(views);
         return application;
+    }
+
+    JTabbedPane buildPanel() {
+        return views;
     }
 }
