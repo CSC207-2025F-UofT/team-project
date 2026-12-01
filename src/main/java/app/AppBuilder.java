@@ -16,9 +16,15 @@ import use_case.question_input.QuestionInputOutputBoundary;
 import interface_adapter.create_teams.CreateTeamViewModel;
 import interface_adapter.create_teams.StartGameController;
 import interface_adapter.create_teams.StartGamePresenter;
+import interface_adapter.add_question.AddQuestionController;
+import interface_adapter.add_question.AddQuestionPresenter;
+import interface_adapter.add_question.AddQuestionViewModel;
 import interface_adapter.game_running.GameRunningViewModel;
 import interface_adapter.game_running.LoadQuestionController;
 import interface_adapter.game_running.LoadQuestionPresenter;
+import use_case.add_question.AddQuestionInputBoundary;
+import use_case.add_question.AddQuestionInteractor;
+import use_case.add_question.AddQuestionOutputBoundary;
 import interface_adapter.main_menu.MainMenuSwitchController;
 import interface_adapter.main_menu.MainMenuSwitchPresenter;
 import interface_adapter.main_menu.MainMenuViewModel;
@@ -32,6 +38,7 @@ import use_case.start_game.StartGameInputBoundary;
 import use_case.start_game.StartGameInteractor;
 import use_case.start_game.StartGameOutputBoundary;
 import view.CreateTeamView;
+import view.AddQuestionView;
 import view.GameRunningView;
 import view.GameSummaryView;
 import view.ViewManager;
@@ -58,10 +65,14 @@ public class AppBuilder {
     private MainMenuView mainMenuView;
     private MainMenuViewModel mainMenuViewModel;
 
+    private AddQuestionView addQuestionView;
+    private AddQuestionViewModel addQuestionViewModel;
+
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
     }
 
+    // add your view here
     public AppBuilder addGameRunningView() {
         gameRunningViewModel = new GameRunningViewModel();
         gameRunningView = new GameRunningView(gameRunningViewModel);
@@ -83,6 +94,14 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addAddQuestionView() {
+        addQuestionViewModel = new AddQuestionViewModel();
+        addQuestionView = new AddQuestionView(addQuestionViewModel);
+        cardPanel.add(addQuestionView, AddQuestionViewModel.VIEW_NAME);
+        return this;
+    }
+
+    // ad your use case here >:)z
     public AppBuilder addMainMenuView() {
         mainMenuViewModel = new MainMenuViewModel();
         mainMenuView = new MainMenuView(mainMenuViewModel);
@@ -101,30 +120,33 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addAddQuestionUseCase() {
+        final AddQuestionOutputBoundary addQuestionOutputBoundary = new AddQuestionPresenter(addQuestionViewModel, viewManagerModel);
+        final AddQuestionInputBoundary addQuestionInteractor = new AddQuestionInteractor(dataAccessObject, addQuestionOutputBoundary);
+
+        AddQuestionController addQuestionController = new AddQuestionController(addQuestionInteractor);
+        addQuestionView.setAddQuestionController(addQuestionController);
+        return this;
+    }
+
     public AppBuilder addQuestionInputUseCase() {
         final QuestionInputOutputBoundary questionInputOutputBoundary = new QuestionInputPresenter(viewManagerModel, gameRunningViewModel);
         final QuestionInputInputBoundary questionInputInteractor = new QuestionInputInteractor(dataAccessObject, questionInputOutputBoundary);
 
         QuestionInputController questionInputController = new QuestionInputController(questionInputInteractor);
         gameRunningView.setQuestionInputController(questionInputController);
-      
+
         return this;
     }
 
     public AppBuilder addLogInputUseCase() {
         final LogInputOutputBoundary logInputOutputBoundary = new LogInputPresenter();
         final LogInputInputBoundary logInputInteractor = new LogInputInteractor(dataAccessObject, logInputOutputBoundary);
-
-        LogInputController logInputController = new LogInputController(logInputInteractor);
-        gameRunningView.setLogInputController(logInputController);
-
-        return this;
-    }
-
-    public AppBuilder addStartGameUseCase() {
         final StartGameOutputBoundary startGameOutputBoundary = new StartGamePresenter(viewManagerModel, createTeamViewModel, gameRunningViewModel);
         final StartGameInputBoundary startGameInteractor = new StartGameInteractor(dataAccessObject, startGameOutputBoundary);
 
+        LogInputController logInputController = new LogInputController(logInputInteractor);
+        gameRunningView.setLogInputController(logInputController);
         StartGameController startGameController = new StartGameController(startGameInteractor);
         createTeamView.setStartGameController(startGameController);
 
