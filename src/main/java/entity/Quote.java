@@ -8,9 +8,6 @@ import java.util.Objects;
 /**
  * A stock's latest price and today's trading range.
  *
- * <p>Limit orders use the day's high and low as well as the price: a buy limit fills when the
- * price or the day's low reaches the limit, so a dip between two price checks isn't missed.
- *
  * @param ticker the ticker symbol, for example {@code "AAPL"}; never blank
  * @param price the latest price; greater than zero
  * @param open today's opening price; greater than zero

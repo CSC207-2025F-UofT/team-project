@@ -39,7 +39,6 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import usecase.buy.BuyDataAccessInterface;
 import usecase.buy.BuyInteractor;
-import usecase.login.AfterLoginStep;
 import usecase.login.LoginInteractor;
 import usecase.login.LoginUserDataAccessInterface;
 import usecase.logout.LogoutInteractor;
@@ -209,9 +208,8 @@ public class AppBuilder {
   public AppBuilder addLoginUseCase() {
     LoginPresenter presenter =
         new LoginPresenter(loginViewModel, loggedInViewModel, viewManagerModel);
-    // SCRUM-41 replaces NONE with the open-order check.
-    LoginInteractor interactor = new LoginInteractor(
-        loginDataAccess, presenter, passwordHasher, sessionHolder, AfterLoginStep.NONE);
+    LoginInteractor interactor =
+        new LoginInteractor(loginDataAccess, presenter, passwordHasher, sessionHolder);
     requireLoginView().setLoginController(new LoginController(interactor));
     return this;
   }
