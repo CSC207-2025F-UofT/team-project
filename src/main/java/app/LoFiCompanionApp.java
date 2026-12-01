@@ -7,6 +7,7 @@ import data_access.CompanionFileStore;
 import data_access.FocusSessionFileRepository;
 import data_access.PlaylistFileStore;
 import entity.MusicTrack;
+import java.awt.BorderLayout;
 import interface_adapter.companion.CompanionController;
 import interface_adapter.companion.CompanionPresenter;
 import interface_adapter.music.MusicController;
@@ -21,6 +22,7 @@ import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import use_case.companion.CompanionService;
 import use_case.focus.FocusSessionRepository;
@@ -92,22 +94,29 @@ public final class LoFiCompanionApp {
                     new MusicVolumeControl(player));
             scene.setMusicOverlay(musicDock);
 
+            WeatherAssembly weather = new WeatherAssembly(home, scene);
+            JPanel layout = new JPanel(new BorderLayout());
+            layout.add(weather.getPanel(), BorderLayout.NORTH);
+            layout.add(scene, BorderLayout.CENTER);
+
             JFrame frame = new JFrame("Lo-Fi Companion");
             frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
             frame.addWindowListener(new java.awt.event.WindowAdapter() {
                 @Override
                 public void windowClosed(java.awt.event.WindowEvent event) {
+                    weather.close();
                     hud.stopTimer();
                     musicDock.close();
                     companionController.close();
                 }
             });
-            frame.add(scene);
+            frame.setContentPane(layout);
             frame.setSize(1100, 700);
             frame.setMinimumSize(new java.awt.Dimension(900, 640));
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
             companionController.initialize();
+            weather.getPanel().restoreSavedCity();
         } catch (RuntimeException e) {
             player.close();
             companionController.close();
