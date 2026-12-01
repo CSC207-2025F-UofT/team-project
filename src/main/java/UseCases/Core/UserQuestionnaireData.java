@@ -12,6 +12,7 @@ public class UserQuestionnaireData {
 
     public UserQuestionnaireData(String username) {
         this.username = username;
+        this.data = new HashMap<>();
     }
 
     /**
@@ -29,7 +30,7 @@ public class UserQuestionnaireData {
         return data.get(key);
     }
 
-    public void setData(HashMap<String, Object> data) {
+    private void setData(HashMap<String, Object> data) {
         this.data = data;
     }
 
