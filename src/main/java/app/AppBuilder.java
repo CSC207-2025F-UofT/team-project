@@ -9,6 +9,7 @@ import interface_adapter.confirm_email.ConfirmEmailPresenter;
 import interface_adapter.confirm_email.ConfirmEmailViewModel;
 import interface_adapter.data_access.FileAccessInterface;
 import interface_adapter.data_access.UserDataAccessObject;
+import interface_adapter.forgot_password.ForgotPasswordViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.register.RegisterPresenter;
 import interface_adapter.register.RegisterViewModel;
@@ -62,6 +63,9 @@ public class AppBuilder{
     private ConfirmEmailView confirmEmailView;
     private ConfirmEmailViewModel confirmEmailViewModel;
 
+    private ForgotPasswordView forgotPasswordView;
+    private ForgotPasswordViewModel forgotPasswordViewModel;
+
     public AppBuilder(){
         mainPanel.setLayout(cardLayout);
     }
@@ -90,6 +94,13 @@ public class AppBuilder{
         confirmEmailViewModel = new ConfirmEmailViewModel();
         this.confirmEmailView = new ConfirmEmailView(confirmEmailViewModel);
         mainPanel.add(confirmEmailView, confirmEmailViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addForgotPasswordView(){
+        forgotPasswordViewModel = new ForgotPasswordViewModel();
+        this.forgotPasswordView = new ForgotPasswordView(forgotPasswordViewModel);
+        mainPanel.add(forgotPasswordView, forgotPasswordViewModel.VIEW_NAME);
         return this;
     }
 
