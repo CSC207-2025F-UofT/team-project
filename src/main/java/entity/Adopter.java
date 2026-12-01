@@ -17,6 +17,8 @@ public class Adopter {
         return username;
     }
 
+    public String getPassword(){
+        return password;
     public String getPasswordHash() {
         return passwordHash;
     }
