@@ -1,13 +1,17 @@
 package app;
 
-import data_access.InMemoryGroceryListDataAccessObject;
 import data_access.InMemoryMealPlanDataAccessObject;
-import data_access.InMemoryRecipeDataAccessObject;
 import data_access.MealDbApiGateway;
+import data_access.SqliteGroceryListDataAccessObject;
+import data_access.SqliteRecipeDataAccessObject;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.grocery_list.CheckOffGroceryItemController;
+import interface_adapter.grocery_list.CheckOffGroceryItemPresenter;
 import interface_adapter.grocery_list.GenerateGroceryListController;
 import interface_adapter.grocery_list.GenerateGroceryListPresenter;
 import interface_adapter.grocery_list.GroceryListViewModel;
+import interface_adapter.grocery_list.LoadGroceryListController;
+import interface_adapter.grocery_list.LoadGroceryListPresenter;
 import interface_adapter.meal_plan.MealPlanViewModel;
 import interface_adapter.save_recipe.SaveRecipeController;
 import interface_adapter.save_recipe.SaveRecipePresenter;
@@ -18,7 +22,9 @@ import interface_adapter.search.SearchViewModel;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesController;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesPresenter;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesViewModel;
+import use_case.check_off_grocery_item.CheckOffGroceryItemInteractor;
 import use_case.generate_grocery_list.GenerateGroceryListInteractor;
+import use_case.load_grocery_list.LoadGroceryListInteractor;
 import use_case.save_recipe.SaveRecipeInteractor;
 import use_case.search_recipes.SearchRecipesInteractor;
 import use_case.view_saved_recipes.ViewSavedRecipesInteractor;
@@ -51,18 +57,23 @@ import java.awt.Font;
 public class AppBuilder {
     private static final String HOME_VIEW_NAME = "home";
 
+    // One database file for every SQLite DAO in the app. Tests use their own temporary file.
+    private static final String DATABASE_URL = "jdbc:sqlite:solid_meals.db";
+
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel cardPanel = new JPanel(cardLayout);
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private final ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
 
-    // Data access. In-memory for now; swap for the SQLite versions when they exist.
+    // Data access. Saved recipes and the grocery list are stored in SQLite; the meal
+    // plan is still in-memory until its SQLite version lands.
     private final MealDbApiGateway mealDbApiGateway = new MealDbApiGateway();
-    private final InMemoryRecipeDataAccessObject recipeDataAccess = new InMemoryRecipeDataAccessObject();
+    private final SqliteRecipeDataAccessObject recipeDataAccess =
+            new SqliteRecipeDataAccessObject(DATABASE_URL);
     private final InMemoryMealPlanDataAccessObject mealPlanDataAccess = new InMemoryMealPlanDataAccessObject();
     // Reads the plan through mealPlanDataAccess on every call, so meals planned later are included.
-    private final InMemoryGroceryListDataAccessObject groceryListDataAccess =
-            new InMemoryGroceryListDataAccessObject(mealPlanDataAccess::getMealPlan);
+    private final SqliteGroceryListDataAccessObject groceryListDataAccess =
+            new SqliteGroceryListDataAccessObject(DATABASE_URL, mealPlanDataAccess::getMealPlan);
 
     private ViewSavedRecipesController mealPlanRecipeLoader;
     private String searchViewName;
@@ -162,7 +173,8 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the grocery list screen with the Generate Grocery List use case.
+     * Adds the grocery list screen with the Generate Grocery List and Check Off
+     * Grocery Item use cases, and shows the list saved in the last session.
      *
      * @return this builder
      */
@@ -174,7 +186,18 @@ public class AppBuilder {
                 new GenerateGroceryListInteractor(groceryListDataAccess, groceryListPresenter);
         GenerateGroceryListController groceryListController =
                 new GenerateGroceryListController(groceryListInteractor);
-        GroceryListView groceryListView = new GroceryListView(groceryListViewModel, groceryListController);
+        // Check Off Grocery Item: ticks are saved with the list.
+        CheckOffGroceryItemInteractor checkOffInteractor = new CheckOffGroceryItemInteractor(
+                groceryListDataAccess, new CheckOffGroceryItemPresenter(groceryListViewModel));
+        CheckOffGroceryItemController checkOffController =
+                new CheckOffGroceryItemController(checkOffInteractor);
+        GroceryListView groceryListView =
+                new GroceryListView(groceryListViewModel, groceryListController, checkOffController);
+
+        // Load Grocery List: show the list saved last time, so it survives a restart.
+        LoadGroceryListInteractor loadGroceryListInteractor = new LoadGroceryListInteractor(
+                groceryListDataAccess, new LoadGroceryListPresenter(groceryListViewModel));
+        new LoadGroceryListController(loadGroceryListInteractor).execute();
 
         groceryListViewName = groceryListView.getViewName();
         cardPanel.add(groceryListView, groceryListViewName);

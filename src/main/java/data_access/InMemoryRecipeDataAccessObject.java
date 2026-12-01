@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import use_case.add_meal_to_plan.SavedRecipeLookup;
+import use_case.edit_saved_recipe.EditSavedRecipeDataAccessInterface;
 import use_case.save_recipe.SaveRecipeDataAccessInterface;
 import use_case.view_recipe_details.ViewRecipeDetailsDataAccessInterface;
 import use_case.view_saved_recipes.ViewSavedRecipesDataAccessInterface;
@@ -18,7 +19,8 @@ import use_case.view_saved_recipes.ViewSavedRecipesDataAccessInterface;
  */
 public class InMemoryRecipeDataAccessObject
         implements SaveRecipeDataAccessInterface, SavedRecipeLookup,
-        ViewSavedRecipesDataAccessInterface, ViewRecipeDetailsDataAccessInterface {
+        ViewSavedRecipesDataAccessInterface, EditSavedRecipeDataAccessInterface,
+        ViewRecipeDetailsDataAccessInterface {
   private final Map<String, Recipe> recipes = new LinkedHashMap<>();
 
   @Override

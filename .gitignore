@@ -36,3 +36,6 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### SQLite (each person's local saved recipes) ###
+*.db

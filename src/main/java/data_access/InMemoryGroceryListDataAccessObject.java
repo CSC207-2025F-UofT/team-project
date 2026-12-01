@@ -2,20 +2,23 @@ package data_access;
 
 import entity.GroceryItem;
 import entity.MealPlan;
-import use_case.generate_grocery_list.GenerateGroceryListDataAccessInterface;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import use_case.check_off_grocery_item.CheckOffGroceryItemDataAccessInterface;
+import use_case.generate_grocery_list.GenerateGroceryListDataAccessInterface;
+import use_case.load_grocery_list.LoadGroceryListDataAccessInterface;
 
 /**
- * Grocery list storage kept in memory, for tests and for running the app
- * before the SQLite storage exists. Nothing is kept after the app closes.
+ * Grocery list storage kept in memory, for tests. Nothing is kept after the
+ * app closes; the app uses {@link SqliteGroceryListDataAccessObject}.
  *
  * <p>The plan is not stored here. Each {@link #getMealPlan()} asks the given
  * source again, so meals added after this object was made are included.</p>
  */
-public class InMemoryGroceryListDataAccessObject implements GenerateGroceryListDataAccessInterface {
+public class InMemoryGroceryListDataAccessObject
+        implements GenerateGroceryListDataAccessInterface, LoadGroceryListDataAccessInterface,
+        CheckOffGroceryItemDataAccessInterface {
     private final Supplier<MealPlan> mealPlanSource;
     private List<GroceryItem> savedItems = null;
 
@@ -43,6 +46,11 @@ public class InMemoryGroceryListDataAccessObject implements GenerateGroceryListD
     @Override
     public void saveGroceryList(List<GroceryItem> items) {
         savedItems = new ArrayList<>(items);
+    }
+
+    @Override
+    public List<GroceryItem> getGroceryList() {
+        return savedItems == null ? new ArrayList<>() : new ArrayList<>(savedItems);
     }
 
     /**
