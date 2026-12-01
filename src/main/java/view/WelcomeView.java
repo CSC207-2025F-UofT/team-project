@@ -4,6 +4,7 @@ import interface_adapter.ViewNames;
 import interface_adapter.welcome.WelcomeController;
 import interface_adapter.welcome.WelcomeState;
 import interface_adapter.welcome.WelcomeViewModel;
+//import interface_adapter.algorithm.AlgorithmController;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -28,6 +29,7 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
 
     private final WelcomeViewModel viewModel;
     private WelcomeController controller;
+//    private AlgorithmController algorithmController;
 
     private final JLabel helloLabel = new JLabel("Hello!", SwingConstants.CENTER);
     private final JLabel temperatureLabel = new JLabel("--", SwingConstants.CENTER);
@@ -37,6 +39,8 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
     private final JButton profileButton = new JButton("My Profile");
     private final JButton addItemButton = new JButton("Add Item +");
     private final JButton closetButton = new JButton("My Closet");
+    private final JButton personalizeOutfitGeneratorButton = new JButton("Personalized Outfit");
+    private final JButton randomOutfitGenerateButton = new JButton("Random Outfit");
 
     /**
      * Builds the screen.
@@ -66,6 +70,9 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
         profileButton.addActionListener(e -> controller.switchTo(ViewNames.PROFILE));
         addItemButton.addActionListener(e -> controller.switchTo(ViewNames.ADD_CLOTHING));
         closetButton.addActionListener(e -> controller.switchTo(ViewNames.CLOSET));
+        personalizeOutfitGeneratorButton.addActionListener(e->controller.switchTo(ViewNames.QUESTIONNAIRE));
+        randomOutfitGenerateButton.addActionListener(e->controller.switchTo(ViewNames.OUTFIT));
+//        randomOutfitGenerateButton.addActionListener(e -> algorithmController.generateRandom());
 
         refresh(viewModel.getState());
     }
@@ -114,22 +121,32 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
         box.setMaximumSize(new Dimension(320, 80));
         return box;
     }
+//    public void setAlgorithmController(AlgorithmController algorithmController) {
+//    this.algorithmController = algorithmController;
+//}
 
     private JPanel buildButtons() {
         final JPanel panel = new JPanel(new BorderLayout(0, GAP));
         panel.setOpaque(false);
         panel.add(profileButton, BorderLayout.NORTH);
 
-        final JPanel grid = new JPanel(new GridLayout(1, 2, GAP, GAP));
-        grid.setOpaque(false);
-        grid.add(addItemButton);
-        grid.add(closetButton);
-        panel.add(grid, BorderLayout.CENTER);
+        final JPanel grid1 = new JPanel(new GridLayout(1, 2, GAP, GAP));
+        grid1.setOpaque(false);
+        grid1.add(addItemButton);
+        grid1.add(closetButton);
+        panel.add(grid1, BorderLayout.CENTER);
 
-        for (JButton button : new JButton[] {profileButton, addItemButton, closetButton}) {
+        final JPanel grid2 = new JPanel(new GridLayout(1, 2, GAP, GAP));
+        grid2.setOpaque(false);
+        grid2.add(randomOutfitGenerateButton);
+        grid2.add(personalizeOutfitGeneratorButton);
+        panel.add(grid2, BorderLayout.SOUTH);
+
+
+        for (JButton button : new JButton[] {profileButton, addItemButton, closetButton, randomOutfitGenerateButton, personalizeOutfitGeneratorButton}) {
             button.setPreferredSize(new Dimension(150, 44));
         }
-        panel.setMaximumSize(new Dimension(320, 104));
+        panel.setMaximumSize(new Dimension(320, 160));
         return panel;
     }
 
