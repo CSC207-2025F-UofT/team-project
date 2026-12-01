@@ -1,6 +1,6 @@
 # Static Companion — implementation and presentation notes
 
-The artwork, stages, thresholds and dialogue are temporary values for team review. The character is always named Luna. The optional user name is a local single-user preference and is restored from the save. The demo is standalone. The real focus completion notification has not yet been connected.
+The artwork, stages, thresholds and dialogue are temporary values for team review. The character is always named Luna. The optional user name is a local single-user preference and is restored from the save. The standalone demo remains available. The shared window now sends successfully saved focus-session IDs to the same companion controller and has separate weather controls.
 
 ## Classes
 
@@ -64,7 +64,7 @@ Our Static Companion gives the student a simple character in the study window. T
 
 The focus module will notify our controller when a real focus session finishes, passing the session's unique ID. The companion service checks whether it has processed that ID. For a new ID, it creates a new state containing both the additional point and the ID, and saves that state before showing encouragement. If the same notification arrives again, even after a restart, it does not award another point.
 
-The service depends on a storage interface, and the file store implements it. This keeps the business rules independent of the file format. The controller runs storage work off the Swing event thread, and the presenter returns display updates to that thread. We test validation, dialogue unlocks, duplicate notifications, persistence and error handling. The actual focus notification still needs integration with the timer module.
+The service depends on a storage interface, and the file store implements it. This keeps the business rules independent of the file format. The controller runs storage work off the Swing event thread, and the presenter returns display updates to that thread. We test validation, dialogue unlocks, duplicate notifications, persistence and error handling. The shared timer now sends the ID after saving the completed session; a duplicate loaded after restart does not earn a point.
 
 中文说明：依次介绍用户互动、完成事件和去重、保存顺序、依赖方向、界面线程及测试。阈值和台词属于临时方案，真实计时器接线仍待完成。
 
@@ -77,7 +77,7 @@ The service depends on a storage interface, and the file store implements it. Th
 5. **How is randomness tested?** The service receives a selector. Tests select the last available line deterministically.
 6. **Why use a storage interface?** The service uses the interface instead of the concrete file store, allowing a failing test substitute and other storage implementations.
 
-## PR draft
+## Historical standalone-module PR draft (before focus integration)
 
 Title: Implement static companion module
 

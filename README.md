@@ -2,99 +2,176 @@
 
 [English](README.md) | [中文](README.zh-CN.md)
 
-## Project Description
+Lo-Fi Companion is a single-user Java Swing study room built by the CSC207 team: Baoer Yuan, Yizhen He, Junwei Xu, and Zhe Qian. The shared window combines a focus HUD and session history, Luna, a local WAV dock, and city-based weather scenery. The task manager is implemented as a separate demo; task persistence and shared-window integration are still open. See the [engineering review and CA mapping](docs/csc207-review.md).
 
-Lo-Fi Companion is a Java Swing desktop application for studying or working. The first version will bring task management, a focus timer, a static on-screen companion, local WAV music, and weather-based scenery into a single window.
+## User stories and ownership
 
-## Core User Stories
+| Story | User story | Owner | MVP use cases |
+| --- | --- | --- | --- |
+| T | As a student, I want to manage my to-do list, so that I can plan work and see what remains. | Baoer Yuan | T1 |
+| F | As a student, I want to time a study session and review completed sessions, so that I can track my focus time. | Baoer Yuan | F1, F2 |
+| L | As a student, I want to interact with Luna and see progress from completed focus sessions, so that I feel encouraged while studying. | Yizhen He | L1, L2, L3 |
+| M | As a student, I want to choose built-in or local WAV music, so that I can listen while studying. | Junwei Xu | M1, M2 |
+| W | As a student, I want to see current weather for a chosen city and have the room reflect it, so that the study space feels connected to that place. | Zhe Qian | W1, W2 |
 
-### 1. Task Management
+The owners above identify team responsibilities, not PR approval or completed course credit. Shared-window and cross-module changes are reviewed together.
 
-**Owner — Baoer Yuan**
+## MVP use cases
 
-As a student, I want to manage my to-do list so I can plan my work and track what I have finished.
+### T1 — Maintain tasks (Baoer Yuan; standalone demo)
 
-I can add, edit, and delete tasks, mark them complete, and mark them incomplete again. The application will save my tasks and their completion status and restore them when I reopen it. I decide when a task is complete, even if the focus timer has ended.
+- **Primary actor:** Student.
+- **Preconditions:** `app.TaskDemo` is open.
+- **Trigger:** The student adds a title or uses an existing row's Edit, Delete or completion checkbox.
+- **Main success scenario:**
+  1. The student chooses an action and enters a title when needed.
+  2. The service creates, renames, removes, marks or unmarks the task.
+  3. The task list shows the new state.
+- **Extensions:** 1a. Cancel Edit: keep the previous title. 2a. A blank title is rejected with a message; no task is added or renamed.
+- **Success outcome:** The in-memory task is updated. The current demo **does not** retain tasks after closing and does not mark one complete automatically when a timer ends.
 
-### 2. Focus Timer
+### F1 — Complete a focus session (Baoer Yuan)
 
-**Owner — Baoer Yuan**
+- **Primary actor:** Student.
+- **Preconditions:** The focus HUD is available and the timer is ready or reset.
+- **Trigger:** The student selects Start.
+- **Main success scenario:**
+  1. The student uses the default duration or sets one.
+  2. The interface counts down.
+  3. At zero, the service records the session and saves the history.
+  4. The timer displays completion and signals Luna about the saved session (L3).
+- **Extensions:** 1a. A duration outside 1–1440 minutes is rejected; duration changes require a timer that is neither running nor paused. 2a. Pause and resume keep the remaining time; Reset stops the countdown without recording it. 3a. If saving fails, the HUD shows an error and Luna is not notified; the in-memory session may still be visible.
+- **Success outcome:** One completed-session record exists in the saved history. An unfinished countdown is not restored on restart.
 
-As a student, I want to time my focus sessions and review the sessions I have completed so I can track my study time.
+### F2 — Review completed sessions (Baoer Yuan)
 
-I can set a duration and start, pause, resume, or reset the timer. The application will record completed focus sessions and restore those records when I reopen it. Linking the timer to a specific task and restoring an unfinished countdown are outside the first-version scope.
+- **Primary actor:** Student.
+- **Preconditions:** The focus HUD is available and history has been loaded.
+- **Trigger:** The student selects Sessions.
+- **Main success scenario:**
+  1. Open the history panel.
+  2. Read completed timestamps and durations, newest first.
+- **Extensions:** 2a. If history is empty, show that no sessions are completed; opening history does not grant a reward.
+- **Success outcome:** The student sees the current completed-session history, including records reloaded on startup.
 
-### 3. Static Companion
+### L1 — Set a local display name (Yizhen He)
 
-**Owner — Yizhen He**
+- **Primary actor:** Student.
+- **Preconditions:** The Luna panel is open.
+- **Trigger:** The student opens the name control and submits a name.
+- **Main success scenario:**
+  1. Enter a display name.
+  2. The service validates and saves a new companion snapshot.
+  3. The panel shows the name and restores it on a later launch.
+- **Extensions:** 2a. Blank input or a save failure leaves the previous name intact and shows feedback.
+- **Success outcome:** The user's display name is saved; the character's own name remains Luna.
 
-As a student, I want to interact with Luna and see my companion progress as I complete focus sessions.
+### L2 — Interact with Luna (Yizhen He)
 
-- The static study companion has the fixed name Luna, which cannot be changed. I can set and change my own display name as a local single-user preference. The application will reject an empty or whitespace-only user name and restore a saved user name when reopened.
-- The interaction button will show a locally stored, prewritten line, using my name when available and a generic line otherwise. The application will display my companion progress and unlock more prewritten lines when I reach the required thresholds. Thresholds, stage names, and line content are still to be decided.
-- When a new, valid focus session has completed and been saved, its first confirmation adds one point to companion progress and shows an encouraging message. A session can earn credit only once, including after the application reopens. Reloading past sessions, clicking the interaction button, completing a task, or pausing, resuming, cancelling, or resetting a session will never add a point.
-- The application will save and restore my display name, companion progress, and processed session IDs.
+- **Primary actor:** Student.
+- **Preconditions:** Luna and its current progress are visible; a display name is optional.
+- **Trigger:** The student selects Interact.
+- **Main success scenario:**
+  1. Read the current companion stage.
+  2. Select an unlocked line.
+  3. Display it, personalizing applicable lines when a name exists.
+- **Extensions:** 2a. Without a name, use a generic line. 3a. Interaction does not alter progress or the saved session IDs.
+- **Success outcome:** The student sees an eligible line, with the companion state unchanged.
 
-### 4. Local WAV Music Player
+### L3 — Reward a completed focus session (Yizhen He, with F1 integration)
 
-**Owner — Junwei Xu**
+- **Primary actor:** Student; the focus timer sends the trigger.
+- **Preconditions:** The timer has successfully saved a new completed session.
+- **Trigger:** The completion listener delivers its session ID.
+- **Main success scenario:**
+  1. Check whether the ID was already processed.
+  2. Save the new ID and incremented point together.
+  3. Show progress and encouragement.
+- **Extensions:** 1a. A repeated ID adds no point, including after restart. 2a. On save failure, show an error and keep Luna's previous state. Loading history or completing a task does not trigger a reward.
+- **Success outcome:** The new saved ID earns exactly one point when handled successfully. The focus and companion files are not a single transaction and failed events are not replayed.
 
-As a student, I want to play built-in music and add compatible local WAV files to a single playlist so I can choose what to listen to while studying.
+### M1 — Import and select a local track (Junwei Xu)
 
-The first version will let me select a track, play it, pause it, and resume it. It will save and restore imported file paths and the selected track. Imported tracks will stay in their original locations. The application will show an error when a file is missing, unsupported, or cannot be played.
+- **Primary actor:** Student.
+- **Preconditions:** The shared music dock or standalone music demo is available.
+- **Trigger:** The student opens the playlist and selects a track or chooses a WAV file.
+- **Main success scenario:**
+  1. Choose an existing track or a compatible local WAV.
+  2. Add it if it is a new import and update the selected track.
+  3. Save the selection and imported paths and display the playlist.
+- **Extensions:** 1a. Cancel the file picker: change nothing. 2a. An unreadable or unsupported import shows an error and adds no track. 3a. When restoring, missing files are reported; their saved paths are retained. A save error is shown; an in-memory selection may still change.
+- **Success outcome:** The selected track and valid imports can be restored on restart, without moving or copying imported files.
 
-**Current prototype.** The standalone music demo loads one built-in WAV track and accepts compatible local WAV files in the same playlist. It supports selecting tracks, playback, pausing, resuming, and moving to the previous or next track. It saves and restores imported file paths and the selected track, and displays basic errors for failed imports and playback. The shared study-room window now includes a compact music dock using the existing music module.
+### M2 — Control local playback (Junwei Xu)
 
-### 5. Weather-Based Scenery
+- **Primary actor:** Student.
+- **Preconditions:** A playable track and a supported audio device are available.
+- **Trigger:** The student selects Play/Pause, Prev, Next or changes the volume.
+- **Main success scenario:**
+  1. Use a playback control.
+  2. The player starts, pauses, resumes or plays the selected adjacent track; the dock applies volume through its audio control.
+  3. The dock displays the current playback state.
+- **Extensions:** 2a. At a playlist edge, navigation leaves the selection unchanged. 2b. A playback error is shown; a device without volume control disables the slider. Volume is not saved after restart.
+- **Success outcome:** The requested supported playback action is reflected in the dock. There is no automatic advance, shuffle or streaming.
 
-**Owner — [Member D]**
+### W1 — Choose a city and apply its weather (Zhe Qian)
 
-As a student, I want to select a city, see its current weather, and have the room background reflect the conditions.
+- **Primary actor:** Student.
+- **Preconditions:** The shared Swing room is open; a network is needed for a successful lookup.
+- **Trigger:** Enter a city and press Enter or Find City.
+- **Main success scenario:**
+  1. Search for a city.
+  2. Choose a result by its place/region/country label and select Use City.
+  3. Fetch current conditions for that result's coordinates.
+  4. Save the city and update the weather text and room background.
+- **Extensions:** 1a. Blank/too-short input or no match shows a helpful status and uses the default room; the previous saved city is not overwritten. 2a. Leaving the candidates unconfirmed does not change the room or saved city. 3a. A network/service failure shows status and uses the default room without saving. 4a. If saving fails, show status and use the default room. 4b. An unrecognized weather code displays “Unknown conditions” and uses the default background.
+- **Success outcome:** The confirmed city is saved separately, the text identifies the current conditions, and a supported condition changes the scene. Other controls are not blocked while weather work is running.
 
-The application will fetch and display the city's current weather and map it to a background, such as sunny, cloudy, rainy, or snowy. The backgrounds may use static images. The application will save and restore the selected city. If the city is invalid or the query fails, it will show a message and use the default background so I can keep using the application.
+### W2 — Restore the saved city's weather (Zhe Qian)
 
-## Feature Ownership
+- **Primary actor:** Student, opening the shared application.
+- **Preconditions:** The study-room window has been assembled.
+- **Trigger:** The study room starts.
+- **Main success scenario:**
+  1. Load the saved city coordinates.
+  2. Fetch fresh conditions for those coordinates.
+  3. Restore the city text and corresponding background without rewriting the selected city.
+- **Extensions:** 1a. No city saved: keep the default room and prompt for a city. 1b. Unreadable preferences: show a message and use the default; do not overwrite automatically. 2a. Offline or service error: use the default with a message; keep the saved city for a later retry.
+- **Success outcome:** A previously saved city is restored and refreshed rather than presenting a stale observation.
 
-Each member is responsible for their module's user interface, application logic, and tests. The team will design, review, and integrate the shared main window together.
+## Domain entities
 
-| Team Member | Area | Responsibilities |
+| Entity | Instance fields | Relevant methods and rules |
 | --- | --- | --- |
-| Baoer Yuan | Task Management and Focus Timer | Task editing and completion, timer controls, completed-session tracking, and notifying the companion module when a session completes |
-| Yizhen He | Static Companion | Luna’s image, local user display name, interaction, prewritten lines, companion progress, responses to completed focus sessions, and shared-window assembly |
-| Junwei Xu | Local WAV Music Player | Built-in and imported tracks, unified playlist, playback controls, persistence, and error handling |
-| [Member D] | Weather-Based Scenery | City selection, weather retrieval and display, background mapping, persistence, and fallback handling |
+| `Task` | `id: String`, `title: String`, `completed: boolean` | `setTitle(String)` rejects blank input; `setCompleted(boolean)`, `getTitle()`, `isCompleted()`. |
+| `FocusSession` | `id: String`, `durationSeconds: int`, `completedAt: LocalDateTime` | Constructors create or reconstitute a record; `getId()`, `getDurationSeconds()`, `getCompletedAt()`. |
+| `Companion` | `userName: String`, `progress: int`, `processedIds: Set<String>` | `initial()`; `withUserName(String)` and `completed(String)` return snapshots; repeated IDs do not increment progress. |
+| `WeatherCity` | `name, region, country: String`, `latitude, longitude: double` | Constructor validates a nonblank name and finite coordinates in geographic bounds; `getName()`, `getRegion()`, `getCountry()`, `getLatitude()`, `getLongitude()`. |
+| `WeatherReading` | `condition: Condition`, `celsius: double` | Constructor rejects non-finite temperatures; `getCondition()`, `getCelsius()`. |
 
-## Feature Integration
+## External APIs and local data
 
-- The shared study-room window displays Luna, a circular focus timer HUD, and a compact music dock. Member C owns music playback logic, and Member D owns weather background selection.
-- The focus module determines whether a session has completed and notifies the companion module. The companion module awards progress once per valid completed session and displays the encouragement.
-- The weather module owns the room background and updates it based on the selected city's weather.
-- Music can keep playing while the user works with the other features.
+| Documented API | Purpose | Actual-call evidence |
+| --- | --- | --- |
+| [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api) | Get candidate names, regions and coordinates from a city query. | Verified with the production adapter: Toronto, Ontario returned usable coordinates ([evidence](docs/csc207-review.md#d-verification)). |
+| [Open-Meteo Current Weather](https://open-meteo.com/en/docs) | Request `weather_code` and `temperature_2m` for the selected coordinates. | Verified with the production adapter: current fields were returned and refreshed after city restoration ([evidence](docs/csc207-review.md#d-verification)). |
 
-## Data Persistence
+No API key is needed for this project's non-commercial use of the [free endpoints](https://open-meteo.com/en/terms). Weather data: [Open-Meteo](https://open-meteo.com/) ([licence](https://open-meteo.com/en/licence)); place data: [GeoNames](https://www.geonames.org/). Weather codes are grouped for the scene and temperatures rounded for display. Java Sound is local playback, not the project's external API.
 
-Each module will use an appropriate local file format to save and restore its data when the application reopens.
+| Shared-window data | Default location |
+| --- | --- |
+| Completed focus history | `~/.lofi-companion/focus_sessions.txt` |
+| Luna display name, progress and processed session IDs | `~/.lofi-companion/companion.properties` |
+| Playlist import paths and selection | `~/.lofi-playlist.txt` |
+| Last successfully selected city and its coordinates (not forecast data) | `~/.lofi-companion/weather-city.properties` |
 
-- Tasks and their completion status, plus completed focus-session records.
-- The user's display name, companion progress, and processed focus-session IDs. Restoring completed-session records will not award progress again.
-- Imported WAV file paths and the selected track.
-- The selected city.
+## Build and run
 
-Credentials and other secrets will be kept out of the repository.
+- Use a Java 11 JDK (or a newer build JDK targeting Java 11) and Maven. Import `pom.xml` in IntelliJ and run `app.LoFiCompanionApp` with the Maven module classpath. Use `app.TaskDemo` for the separate task list.
+- Run `mvn test` for automated tests that do not require network access or a desktop; the weather gateway tests use an in-process loopback fixture. Run `mvn verify checkstyle:check` for packaging, tests and the project's configured Checkstyle paths.
+- Run `mvn "-Dtest=OpenMeteoWeatherIT" test` for the real service and preferences reload. On a desktop, run `mvn "-Dtest=WeatherStudyRoomIT" "-Djava.awt.headless=false" test` for the shared-window weather/reopen check. These live tests are not part of the default suite.
+- Try the shared room: search for Toronto, choose Toronto, Ontario, select Use City, try an invalid city, then reopen. With no saved city the first startup does not contact the weather service. The current shared app also expects Java Sound to open the bundled WAV; see known limitations in the review.
 
-## Technical Plan
+## Scope and limits
 
-- The team will build the interface in Java Swing and follow Clean Architecture and SOLID principles. Interfaces will keep application logic separate from playback, weather services, and local storage.
-- The weather service will satisfy the project's external API requirement. The provider is still to be decided. Java Sound is a local playback API and does not count as an external service API.
-- Each member will test their module. The team will test interactions between modules and review changes through pull requests.
-
-## Initial Scope
-
-The first version will support a single user in one Swing window with a to-do list, a focus timer and completed-session history, one static companion with companion progress and prewritten lines, a local WAV player, current weather and weather-based backgrounds, and local data persistence.
-
-## Features Outside the Initial Scope
-
-- Companion animation, walking, dragging, desktop overlays, feeding, outfit changes, a shop, complex storylines, and AI-generated dialogue.
-- Linking the timer to a specific task and restoring unfinished countdowns.
-- Spotify and other streaming services, automatic track advance, and shuffle.
-- Animated weather backgrounds, multiplayer, user accounts, cloud sync, and multiple companions.
+The MVP is one user, local WAV, one static companion, focus and history, tasks, and current city weather. The task list's persistence and shared-window placement remain open. Luna artwork, dialogue and stage thresholds can be revisited by the owner. Out of scope: Spotify/streaming, shuffle/automatic advance, task-linked or unfinished focus runs, animated backgrounds, forecasts in the UI, accounts, cloud sync and multi-user play.

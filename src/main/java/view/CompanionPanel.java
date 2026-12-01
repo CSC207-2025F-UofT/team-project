@@ -3,12 +3,10 @@ package view;
 import entity.Companion;
 import interface_adapter.companion.CompanionController;
 import interface_adapter.companion.CompanionViewModel;
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
@@ -241,47 +239,12 @@ public final class CompanionPanel extends JPanel {
         int width = getWidth();
         int height = getHeight();
         if (sceneBackground == null) {
-            paintDefaultRoom(g, width, height);
+            StudyRoomBackdrop.DEFAULT.paint(g, width, height);
         } else {
             g.drawImage(sceneBackground, 0, 0, width, height, this);
         }
         paintCharacter(g, width, height);
         g.dispose();
-    }
-
-    private void paintDefaultRoom(Graphics2D g, int width, int height) {
-        // "default-room": a locally drawn placeholder scene, with no external artwork.
-        g.setPaint(new GradientPaint(0, 0, new Color(231, 213, 199),
-                0, height, new Color(191, 158, 142)));
-        g.fillRect(0, 0, width, height);
-        int windowX = width * 62 / 100;
-        int windowY = height * 11 / 100;
-        int windowWidth = width * 29 / 100;
-        int windowHeight = height * 48 / 100;
-        g.setColor(new Color(245, 231, 213));
-        g.fillRoundRect(windowX - 14, windowY - 14, windowWidth + 28, windowHeight + 28, 12, 12);
-        g.setPaint(new GradientPaint(0, windowY, new Color(153, 169, 176),
-                0, windowY + windowHeight, new Color(232, 190, 160)));
-        g.fillRect(windowX, windowY, windowWidth, windowHeight);
-        g.setColor(new Color(249, 232, 204, 170));
-        g.fillOval(windowX + windowWidth * 65 / 100, windowY + windowHeight / 6, 55, 55);
-        g.setStroke(new BasicStroke(9));
-        g.setColor(new Color(245, 231, 213));
-        g.drawLine(windowX + windowWidth / 2, windowY, windowX + windowWidth / 2, windowY + windowHeight);
-        g.drawLine(windowX, windowY + windowHeight / 2, windowX + windowWidth, windowY + windowHeight / 2);
-        g.setColor(new Color(133, 99, 90));
-        g.fillRect(0, height * 79 / 100, width, height);
-        g.setColor(new Color(173, 127, 107));
-        g.fillRect(0, height * 77 / 100, width, height * 3 / 100);
-        g.setColor(new Color(106, 73, 65));
-        g.fillRoundRect(width * 49 / 100, height * 74 / 100, width * 48 / 100, height / 12, 18, 18);
-        g.setColor(new Color(207, 169, 139));
-        g.fillRoundRect(width * 48 / 100, height * 71 / 100, width * 50 / 100, height / 12, 18, 18);
-        g.setColor(new Color(104, 127, 101));
-        g.fillOval(width * 88 / 100, height * 55 / 100, width / 12, height / 7);
-        g.fillOval(width * 84 / 100, height * 58 / 100, width / 12, height / 8);
-        g.setColor(new Color(164, 111, 89));
-        g.fillRoundRect(width * 88 / 100, height * 67 / 100, width / 16, height / 12, 8, 8);
     }
 
     private void paintCharacter(Graphics2D g, int width, int height) {
