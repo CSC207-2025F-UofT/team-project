@@ -18,7 +18,7 @@ control "customizeMonitoringPresenter" as customizeMonitoringPresenter
 participant "MonitoringViewModel" as monitoringViewModel
 
 humanStudentUser -> monitoringView: Customize the Monitoring window algorithms
-monitoringView -> customizeMonitoringController: execute(RawCustomizeInputData)
+monitoringView -> customizeMonitoringController: execute(SortingStrategy, SortingStrategy)
 customizeMonitoringController -> customizeMonitoringInputBoundary: execute(CustomizedMonitoringInputData)
 customizeMonitoringInputBoundary -> customizeMonitoringInteractor: execute(CustomizedMonitoringInputData)
 customizeMonitoringInteractor -> sessionManagerBoundary: getCurrentUser()

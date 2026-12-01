@@ -19,7 +19,7 @@ participant "ViewModelManager" as viewModelManager
 
 == "Send Log Off Request" ==
 humanStudentUser -> baseView: Request to log off
-baseView -> logOffController: execute(RawRequestLogOffInputData)
+baseView -> logOffController: execute(String)
 logOffController -> logOffInputBoundary: execute(RequestLogOffInputData)
 logOffInputBoundary -> logOffInteractor: execute(RequestLogOffInputData)
 logOffInteractor -> logOffOutputBoundary: prepareConfirmationPopUp(ConfirmationPopUpOutputData)
@@ -31,7 +31,7 @@ baseViewModel -> baseView: stateChanged()
 
 == "Confirm Log Off Request" ==
 humanStudentUser -> baseView: Confirm the log-off on the pop-up
-baseView -> logOffController: execute(RawConfirmLogOffInputData)
+baseView -> logOffController: execute(String)
 logOffController -> logOffInputBoundary: execute(ConfirmLogOffInputData)
 logOffInputBoundary -> logOffInteractor: execute(ConfirmLogOffInputData)
 logOffInteractor -> sessionManagerBoundary: clearUser()
@@ -46,7 +46,7 @@ logOffPresenter -> viewModelManager: setActiveView("Welcome")
 
 == "Cancel Log Off Request" ==
 humanStudentUser -> baseView: Cancel the log-off on the pop-up
-baseView -> logOffController: execute(RawCancelLogOffInputData)
+baseView -> logOffController: execute(String)
 logOffController -> logOffInputBoundary: execute(CancelLogOffInputData)
 logOffInputBoundary -> logOffInteractor: execute(CancelLogOffInputData)
 logOffInteractor -> logOffOutputBoundary: logOff(CancelLogOffOutputData)
