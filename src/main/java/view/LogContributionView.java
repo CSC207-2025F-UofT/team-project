@@ -6,11 +6,13 @@ import interface_adapter.log_contribution.LogContributionState;
 import interface_adapter.log_contribution.LogContributionViewModel;
 import interface_adapter.log_contribution.LogContributionViewModelListener;
 import interface_adapter.logged_in.LoggedInViewModel;
+import java.util.List;
+import use_case.log_contribution.LogContributionTripOption;
 
 import javax.swing.*;
 import java.awt.*;
 
-/** View for Use Case 2: Log a Contribution */
+/** View for Use Case 2: Log a Savings Contribution */
 public class LogContributionView extends JPanel implements LogContributionViewModelListener {
 
     // Setup
@@ -29,7 +31,6 @@ public class LogContributionView extends JPanel implements LogContributionViewMo
     private final JLabel statusLabel = new JLabel(" ");
     final JLabel sectionTitle;
     private final JPanel contributionLoggedPanel = new JPanel();
-
 
     // text fields
     private final JTextField amountField = new JTextField(10);
@@ -51,11 +52,21 @@ public class LogContributionView extends JPanel implements LogContributionViewMo
     private final JLabel onTrackLabel = new JLabel();
     private final JLabel groupProgressLabel = new JLabel(); // displays the total the group has saved towards the goal
 
-    // progress bars
+    // Progress bars
     private final JProgressBar personalProgressBar = new JProgressBar(0, 100);
     private final JProgressBar groupProgressBar = new JProgressBar(0, 100);
 
-    // constructor
+    // Dropdown menu of trips
+    private final JComboBox<LogContributionTripOption> tripDropDown = new JComboBox<>();
+    private List<LogContributionTripOption> displayedTrips = List.of();
+    private boolean updatingPickers;
+
+    /**
+     * Creates the {@link LogContributionView} and registers it as a listener on
+     * {@code logContributionViewModel}
+     *
+     * @param logContributionViewModel the view model observed by this panel
+     */
     public LogContributionView(LogContributionViewModel logContributionViewModel) {
 
         this.logContributionViewModel = logContributionViewModel;
@@ -63,10 +74,12 @@ public class LogContributionView extends JPanel implements LogContributionViewMo
 
         personalProgressBar.setForeground(SUCCESS_COLOUR);
         groupProgressBar.setForeground(BLUE);
-        // layout
+
+        // Layout
         setLayout(new BorderLayout(0, 12));
         setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
 
+        // Header
         final JPanel topBar = new JPanel(new BorderLayout());
         headerLabel.setFont(headerLabel.getFont().deriveFont(Font.BOLD, 15f));
         topBar.add(headerLabel, BorderLayout.WEST);
@@ -76,12 +89,20 @@ public class LogContributionView extends JPanel implements LogContributionViewMo
         final JPanel content = new JPanel();
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
 
+        // Section title
         sectionTitle = new JLabel("Log a savings contribution");
         sectionTitle.setFont(sectionTitle.getFont().deriveFont(Font.BOLD, 16f));
         sectionTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
         content.add(sectionTitle);
         content.add(Box.createVerticalStrut(10));
 
+        // Dropdown trip selection menu
+        final JPanel tripSelection = row(labelFor("Select a trip", tripDropDown), tripDropDown);
+        tripSelection.setAlignmentX(LEFT_ALIGNMENT);
+        content.add(tripSelection);
+        content.add(Box.createVerticalStrut(10));
+
+        // Text fields
         final JPanel formGrid = new JPanel(new GridLayout(1, 3, GRID_GAP, GRID_GAP));
         formGrid.setAlignmentX(Component.LEFT_ALIGNMENT);
         formGrid.setMaximumSize(new Dimension(Integer.MAX_VALUE, 120));
@@ -92,6 +113,7 @@ public class LogContributionView extends JPanel implements LogContributionViewMo
         content.add(formGrid);
         content.add(Box.createVerticalStrut(12));
 
+        // Button
         final JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         actionRow.setAlignmentX(Component.LEFT_ALIGNMENT);
         actionRow.add(logCButton);
@@ -126,20 +148,28 @@ public class LogContributionView extends JPanel implements LogContributionViewMo
         contributionLoggedPanel.add(groupProgressLabel);
         contributionLoggedPanel.add(groupProgressBar);
 
+        contributionLoggedPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
         content.add(contributionLoggedPanel);
 
         add(content, BorderLayout.CENTER);
 
-        // 2 cases; goal has already been logged, goal is being logged for first time
+        // Action listeners
         logCButton.addActionListener(evt -> {
-            if (logContributionController != null) {
-                LogContributionState state2 = logContributionViewModel.getState();
+            final LogContributionTripOption trip = selectedTrip();
+            if (trip != null && logContributionController != null) {
                 logContributionController.execute(
-                        state2.getTripID(),
+                        trip.getID(),
                         amountField.getText(),
                         dateField.getText(),
-                        myGoalField.getText()
-                );
+                        myGoalField.getText());
+            }
+        });
+
+        tripDropDown.addActionListener(evt -> {
+            final LogContributionTripOption chosen = selectedTrip();
+            if (!updatingPickers && (chosen != null) && (logContributionController != null)) {
+                logContributionController.selectTrip(chosen.getID());
             }
         });
 
@@ -168,17 +198,44 @@ public class LogContributionView extends JPanel implements LogContributionViewMo
         this.viewManagerModel = viewManagerModel;
     }
 
-
+    /**
+     * Changes state and calls update view when a user interacts with the log contribution view
+     */
     @Override
     public void stateChanged() {
-        updateView();
+        final LogContributionState state = logContributionViewModel.getState();
+
+        updatingPickers = true;
+
+        // trips displayed is not a trip the user is a member of
+        if (!displayedTrips.equals(state.getTrips())) {
+            displayedTrips = state.getTrips();
+            tripDropDown.setModel(
+                    new DefaultComboBoxModel<>(
+                            state.getTrips().toArray(
+                                    new LogContributionTripOption[0]
+                            )
+                    )
+            );
+        }
+        for (int i = 0; i < tripDropDown.getItemCount(); i++) {
+            if (tripDropDown.getItemAt(i).getID().equals(state.getTripID())) {
+                tripDropDown.setSelectedIndex(i);
+                break;
+            }
+        }
+        updatingPickers = false;
+        selectTrip();
     }
 
-    // after first contribution and goal is logged
+    /**
+     * Creates the updated view before and after a user logs a savings contribution
+     */
     public void updateView() {
-        LogContributionState state = logContributionViewModel.getState();
-        // take this out before merging
-        System.out.println("Status message in view: " + state.getStatusMessage());
+        final LogContributionState state = logContributionViewModel.getState();
+        final String tripName = state.getTripName();
+        headerLabel.setText(
+                tripName == null || tripName.isBlank() ? "Savings" : "Savings - " + tripName);
 
         sectionTitle.setText("Log Savings Contribution (in " + state.getHomeCurrency() + ")");
 
@@ -186,7 +243,6 @@ public class LogContributionView extends JPanel implements LogContributionViewMo
         myGoalDisplayLabel.setVisible(state.isHasSavingsGoal());
         statusLabel.setText(state.getStatusMessage());
         contributionLoggedPanel.setVisible(state.isHasSavingsGoal());
-
 
         myGoalDisplayLabel.setText("My goal: " + state.getSavingsGoal());
 
@@ -210,9 +266,7 @@ public class LogContributionView extends JPanel implements LogContributionViewMo
         }
 
         groupProgressLabel.setText("Group: " + state.getGroupSaved() + " of " + state.getGroupGoal());
-
         personalProgressBar.setValue((int) (Math.min(state.getUserProgress(), 1.0) * 100));
-
         groupProgressBar.setValue((int) (Math.min(state.getGroupProgress(), 1.0) * 100));
 
         // Hide weekly information when the goal is reached
@@ -220,7 +274,7 @@ public class LogContributionView extends JPanel implements LogContributionViewMo
         weeklyPaceLabel.setVisible(!state.isUserGoalReached());
 
         if (!state.isUserGoalReached()) {
-            weeklyRequiredLabel.setText("You need to save " + state.getWeeklyRequired() + " per week from now");
+            weeklyRequiredLabel.setText("You need to save " + state.getWeeklyRequired() + " per week from now on");
             weeklyPaceLabel.setText("You have been saving " + state.getWeeklyPace() + " per week so far");
         }
 
@@ -238,5 +292,41 @@ public class LogContributionView extends JPanel implements LogContributionViewMo
 
         revalidate();
         repaint();
+    }
+
+    /**
+     * View when user selects a trip
+     */
+    private void selectTrip() {
+        final LogContributionTripOption trip = selectedTrip();
+        final boolean hasTrip = trip != null;
+        amountField.setEnabled(hasTrip);
+        dateField.setEnabled(hasTrip);
+        myGoalField.setEnabled(hasTrip);
+        logCButton.setEnabled(hasTrip);
+        tripDropDown.setEnabled(hasTrip);
+
+        if (!hasTrip) {
+            statusLabel.setText("You don't have any trips yet. Create or join a trip first");
+        }
+        updateView();
+    }
+
+    private LogContributionTripOption selectedTrip() {
+        return (LogContributionTripOption) tripDropDown.getSelectedItem();
+    }
+
+    public static JLabel labelFor(String text, Component component) {
+        final JLabel label = new JLabel(text);
+        label.setLabelFor(component);
+        return label;
+    }
+
+    private static JPanel row(Component... components) {
+        final JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEADING));
+        for (Component component : components) {
+            panel.add(component);
+        }
+        return panel;
     }
 }

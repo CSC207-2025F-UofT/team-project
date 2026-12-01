@@ -3,11 +3,6 @@ package app;
 import data_access.FileUserDataAccessObject;
 import data_access.FrankfurterExchangeRateGateway;
 import data_access.JsonFileTripDataAccessObject;
-import entity.Contribution;
-import entity.Trip;
-import entity.UserFactory;
-import interface_adapter.ViewManagerModel;
-import interface_adapter.log_contribution.LogContributionState;
 import entity.Trip;
 import entity.UserFactory;
 import interface_adapter.ViewManagerModel;
@@ -39,10 +34,6 @@ import interface_adapter.vote.ActivitiesViewModel;
 import interface_adapter.vote.VoteController;
 import interface_adapter.vote.VotePresenter;
 import java.awt.*;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.time.LocalDateTime;
 import java.util.List;
 import javax.swing.*;
@@ -89,10 +80,6 @@ import use_case.log_contribution.LogContributionInputBoundary;
 import use_case.log_contribution.LogContributionInteractor;
 import use_case.log_contribution.LogContributionOutputBoundary;
 import view.LogContributionView;
-import use_case.log_contribution.LogContributionUserDataAccessInterface;
-import use_case.log_contribution.LogContributionTripDataAccessInterface;
-
-import static java.lang.Math.max;
 
 public class AppBuilder {
   private final JPanel cardPanel = new JPanel();
@@ -100,11 +87,6 @@ public class AppBuilder {
   final UserFactory userFactory = new UserFactory();
   final ViewManagerModel viewManagerModel = new ViewManagerModel();
   ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
-
-  // for Use Case 2:
-  private LogContributionViewModel logContributionViewModel;
-  private LogContributionView logContributionView;
-  private LogContributionController logContributionController;
 
   // ----- Shared data access objects -----
   // Users are saved to users.csv (course starter code).
@@ -130,6 +112,8 @@ public class AppBuilder {
   private CreateTripView createTripView;
   private TripViewModel tripViewModel;
   private TripView tripView;
+  private LogContributionViewModel logContributionViewModel;
+  private LogContributionView logContributionView;
   private DailyBudgetViewModel dailyBudgetViewModel;
   private DailyBudgetView dailyBudgetView;
   private ActivitiesViewModel activitiesViewModel;
@@ -139,6 +123,11 @@ public class AppBuilder {
     cardPanel.setLayout(cardLayout);
   }
 
+  /**
+   * Adds the view for signing up
+   *
+   * @return this builder
+   */
   public AppBuilder addSignupView() {
     signupViewModel = new SignupViewModel();
     signupView = new SignupView(signupViewModel);
@@ -146,6 +135,11 @@ public class AppBuilder {
     return this;
   }
 
+  /**
+   * Adds the view for logging in
+   *
+   * @return this builder
+   */
   public AppBuilder addLoginView() {
     loginViewModel = new LoginViewModel();
     loginView = new LoginView(loginViewModel);
@@ -153,6 +147,11 @@ public class AppBuilder {
     return this;
   }
 
+  /**
+   * Adds the view for after logging in
+   *
+   * @return this builder
+   */
   public AppBuilder addLoggedInView() {
     loggedInViewModel = new LoggedInViewModel();
     loggedInView = new LoggedInView(loggedInViewModel);
@@ -160,13 +159,6 @@ public class AppBuilder {
     return this;
   }
 
-  public AppBuilder addLogContributionView() {
-    logContributionViewModel = new LogContributionViewModel();
-    logContributionView = new LogContributionView(logContributionViewModel);
-    logContributionView.setViewManagerModel(viewManagerModel);
-    cardPanel.add(logContributionView, logContributionViewModel.VIEW_NAME);
-    return this;
-  }
   /**
    * Adds the form for creating a trip.
    *
@@ -188,6 +180,32 @@ public class AppBuilder {
     tripViewModel = new TripViewModel();
     tripView = new TripView(tripViewModel);
     cardPanel.add(tripView, TripViewModel.VIEW_NAME);
+    return this;
+  }
+
+  /**
+   * Adds the view for logging a contribution
+   *
+   * @return this builder
+   */
+  public AppBuilder addLogContributionView() {
+    logContributionViewModel = new LogContributionViewModel();
+    logContributionView = new LogContributionView(logContributionViewModel);
+    logContributionView.setViewManagerModel(viewManagerModel);
+    cardPanel.add(logContributionView, logContributionViewModel.VIEW_NAME);
+    return this;
+  }
+
+  /**
+   * Creates and registers {@link AddExpenseView} and {@link AddExpenseViewModel} in the card panel.
+   *
+   * @return this builder
+   */
+  public AppBuilder addAddExpenseView() {
+    addExpenseViewModel = new AddExpenseViewModel();
+    addExpenseView = new AddExpenseView(addExpenseViewModel);
+    addExpenseView.setViewManagerModel(viewManagerModel);
+    cardPanel.add(addExpenseView, AddExpenseViewModel.VIEW_NAME);
     return this;
   }
 
@@ -215,6 +233,13 @@ public class AppBuilder {
     return this;
   }
 
+  // Use cases
+
+  /**
+   * Adds the Signup use case to this application
+   *
+   * @return this builder
+   */
   public AppBuilder addSignupUseCase() {
     final SignupOutputBoundary signupOutputBoundary =
         new SignupPresenter(viewManagerModel, signupViewModel, loginViewModel);
@@ -227,6 +252,11 @@ public class AppBuilder {
     return this;
   }
 
+  /**
+   * Adds the Login use case to this application
+   *
+   * @return this builder
+   */
   public AppBuilder addLoginUseCase() {
     final LoginOutputBoundary loginOutputBoundary =
         new LoginPresenter(viewManagerModel, loggedInViewModel, loginViewModel);
@@ -238,6 +268,11 @@ public class AppBuilder {
     return this;
   }
 
+  /**
+   * Adds the Change Password use case to this application
+   *
+   * @return this builder
+   */
   public AppBuilder addChangePasswordUseCase() {
     final ChangePasswordOutputBoundary changePasswordOutputBoundary =
         new ChangePasswordPresenter(loggedInViewModel);
@@ -270,145 +305,6 @@ public class AppBuilder {
   }
 
   /**
-   * Adds Use Case 2: Log Contribution to the application
-   * @return this builder
-   */
-  public AppBuilder addLogContributionUseCase() {
-    final LogContributionOutputBoundary logContributionOutputBoundary =
-            new LogContributionPresenter(logContributionViewModel);
-
-    final LogContributionInputBoundary logContributionInteractor =
-            new LogContributionInteractor(userDataAccessObject, tripDataAccessObject, logContributionOutputBoundary);
-
-    final LogContributionController logContributionController =
-            new LogContributionController(logContributionInteractor);
-
-    logContributionView.setLogContributionController(logContributionController);
-
-    if (loggedInView != null) {
-      loggedInView.setOnOpenLogContribution(this::openLogContributionForCurrentUser);
-    }
-    return this;
-
-  }
-
-  private void openLogContributionForCurrentUser() {
-    final String username = loggedInViewModel.getState().getUsername();
-    Trip trip = null;
-    if (tripDataAccessObject.getCurrentTripId() != null) {
-      trip = tripDataAccessObject.getTrip(tripDataAccessObject.getCurrentTripId());
-    }
-    if (trip == null && username != null && !username.isBlank()) {
-      final List<Trip> memberTrips = tripDataAccessObject.getTripsForMember(username);
-      if (!memberTrips.isEmpty()) {
-        trip = memberTrips.get(0);
-      }
-    }
-    if (trip == null) {
-      trip = tripDataAccessObject.getTrip(SampleDataSeeder.SAMPLE_TRIP_ID);
-    }
-
-    final LogContributionState state = logContributionViewModel.getState();
-    state.setStatusMessage("");
-    state.setError(false);
-    state.setClearForm(false);
-
-    if (trip != null) {
-      tripDataAccessObject.setCurrentTripId(trip.getId());
-      state.setTripID(trip.getId());
-      state.setTripName(trip.getName());
-      state.setHomeCurrency(trip.getHomeCurrency());
-      state.setHasSavingsGoal(trip.hasSavingsGoal(username));
-
-      // Calculations
-      final List<Contribution> groupContributions = tripDataAccessObject.getContributions(trip.getId());
-      final List<Contribution> userContributions = tripDataAccessObject.getContributions(trip.getId(), username);
-      final LocalDate today = LocalDate.now();
-
-      // Weeks Remaining
-      final long daysRemainingLong = ChronoUnit.DAYS.between(today, trip.getStartDate());
-      final int daysRemaining = Math.toIntExact(daysRemainingLong);
-      final int weeksRemaining = max(1, (daysRemaining + 6) / 7);
-      state.setWeeksRemaining(Double.toString(weeksRemaining));
-
-      // User goal
-      if (trip.hasSavingsGoal(username)) {
-        double tSaved = 0;
-        for (Contribution userContribution : userContributions) {
-          tSaved += userContribution.getAmount();
-        }
-        final double totalSaved = tSaved;
-        state.setTotalSaved(Double.toString(totalSaved));
-        state.setSavingsGoal(Double.toString(trip.getSavingsGoal(username)));
-        state.setUserProgress(totalSaved / trip.getSavingsGoal(username));
-        state.setUserGoalReached(totalSaved >= trip.getSavingsGoal(username));
-
-        //Weekly Required
-        final double amountRemaining = trip.getSavingsGoal(username) - totalSaved;
-        final BigDecimal weeklyRequiredBig = BigDecimal.valueOf(amountRemaining / weeksRemaining)
-                .setScale(2, RoundingMode.HALF_UP);
-        final double weeklyRequired = weeklyRequiredBig.doubleValue();
-        state.setWeeklyRequired(Double.toString(weeklyRequired));
-
-        if (userContributions.isEmpty()) {
-          state.setWeeklyPace("");
-          // On Track
-          state.setOnTrack(false);
-
-        } else {
-          final LocalDate firstContributionDate = userContributions.get(0).getDate();
-          final long daysElapsedLong = ChronoUnit.DAYS.between(firstContributionDate, today);
-          final int daysElapsed = Math.toIntExact(daysElapsedLong);
-          final int weeksElapsed = max(1, (daysElapsed + 6) / 7);
-          final BigDecimal weeklyPaceBig = BigDecimal.valueOf(totalSaved / weeksElapsed)
-                  .setScale(2, RoundingMode.HALF_UP);
-          final double weeklyPace = weeklyPaceBig.doubleValue();
-          state.setWeeklyPace(Double.toString(weeklyPace));
-          // On Track
-          state.setOnTrack(weeklyPace >= weeklyRequired);
-        }
-
-      } else {
-        state.setSavingsGoal("");
-        state.setTotalSaved("$0.00");
-        state.setUserProgress(0.0);
-        state.setUserGoalReached(false);
-        state.setWeeklyRequired("");
-        state.setWeeklyPace("");
-        state.setOnTrack(false);
-      }
-
-      // Group
-      if (trip.getSavingsGoals().isEmpty()) {
-        state.setGroupSaved("$0.00");
-        state.setGroupGoal("");
-        state.setGroupProgress(0.0);
-        state.setGroupGoalReached(false);
-
-      } else {
-        double gSaved = 0;
-        for (Contribution groupContribution : groupContributions) {
-          gSaved += groupContribution.getAmount();
-        }
-        final double groupSaved = gSaved;
-        state.setGroupSaved(Double.toString(groupSaved));
-        state.setGroupGoal(Double.toString(trip.getTotalSavingsGoal()));
-        state.setGroupProgress(groupSaved / trip.getTotalSavingsGoal());
-        state.setGroupGoalReached(groupSaved >= trip.getTotalSavingsGoal());
-      }
-
-
-    } else {
-      state.setTripID("");
-      state.setTripName("");
-      state.setStatusMessage("No trip found. Run SampleDataSeeder first");
-      state.setError(true);
-    }
-    logContributionViewModel.notifyStateChanged();
-    viewManagerModel.setState(LogContributionViewModel.VIEW_NAME);
-    viewManagerModel.notifyViewChanged();
-  }
-  /**
    *Adds the Create Trip Use Case to the application.
    *
    * @return this builder
@@ -429,6 +325,31 @@ public class AppBuilder {
     createTripView.setCreateTripController(createTripController);
     tripView.setCreateTripController(createTripController);
     loggedInView.setCreateTripController(createTripController);
+    return this;
+  }
+
+  /**
+   * Adds Use Case 2: Log a Savings Contribution to the application
+   *
+   * @return this builder
+   */
+  public AppBuilder addLogContributionUseCase() {
+    final LogContributionOutputBoundary logContributionOutputBoundary =
+            new LogContributionPresenter(logContributionViewModel);
+
+    final LogContributionInputBoundary logContributionInteractor =
+            new LogContributionInteractor(userDataAccessObject, tripDataAccessObject, logContributionOutputBoundary);
+
+    LogContributionController logContributionController = new LogContributionController(logContributionInteractor);
+
+    logContributionView.setLogContributionController(logContributionController);
+
+    if (loggedInView != null) {
+      loggedInView.setOnOpenLogContribution(() -> {
+        logContributionController.open();
+        showView(LogContributionViewModel.VIEW_NAME);
+      });
+    }
     return this;
   }
 
@@ -467,18 +388,6 @@ public class AppBuilder {
     return this;
   }
 
-  public JFrame build() {
-    final JFrame application = new JFrame("Trip Planner & Budgeter");
-    application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-
-    application.add(cardPanel);
-
-    viewManagerModel.setState(SignupViewModel.VIEW_NAME);
-    viewManagerModel.notifyViewChanged();
-
-    return application;
-  }
-
   /**
    * Wires the daily budget use case to the signed-in screen.
    *
@@ -502,19 +411,6 @@ public class AppBuilder {
   private void showView(String viewName) {
     viewManagerModel.setState(viewName);
     viewManagerModel.notifyViewChanged();
-  }
-
-  /**
-   * Creates and registers {@link AddExpenseView} and {@link AddExpenseViewModel} in the card panel.
-   *
-   * @return this builder
-   */
-  public AppBuilder addAddExpenseView() {
-    addExpenseViewModel = new AddExpenseViewModel();
-    addExpenseView = new AddExpenseView(addExpenseViewModel);
-    addExpenseView.setViewManagerModel(viewManagerModel);
-    cardPanel.add(addExpenseView, AddExpenseViewModel.VIEW_NAME);
-    return this;
   }
 
   /**
@@ -578,5 +474,17 @@ public class AppBuilder {
     addExpenseViewModel.notifyStateChanged();
     viewManagerModel.setState(AddExpenseViewModel.VIEW_NAME);
     viewManagerModel.notifyViewChanged();
+  }
+
+  public JFrame build() {
+    final JFrame application = new JFrame("Trip Planner & Budgeter");
+    application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+
+    application.add(cardPanel);
+
+    viewManagerModel.setState(SignupViewModel.VIEW_NAME);
+    viewManagerModel.notifyViewChanged();
+
+    return application;
   }
 }

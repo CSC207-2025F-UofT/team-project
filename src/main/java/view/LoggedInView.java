@@ -20,25 +20,23 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
   private final JLabel passwordErrorField = new JLabel();
   private ChangePasswordController changePasswordController = null;
   private LogoutController logoutController;
-  private Runnable openActivitiesAction = () -> {};
   private CreateTripController createTripController;
 
   private final JLabel username;
+  private final JTextField passwordInputField = new JTextField(15);
 
   private final JButton logOut;
   private final JButton activities;
   private final JButton newTrip;
-
-  private final JTextField passwordInputField = new JTextField(15);
-  private final JButton changePassword;
-  private final JButton dailyBudget = new JButton("Daily Budget");
-  private Runnable openDailyBudgetAction = () -> {};
-
-  private Runnable onOpenLogExpense;
-  private final JButton logExpenseButton;
-
-  private Runnable onOpenLogContribution;
   private final JButton logContributionButton;
+  private final JButton logExpenseButton;
+  private final JButton dailyBudget = new JButton("Daily Budget");
+  private final JButton changePassword;
+
+  private Runnable openActivitiesAction = () -> {};
+  private Runnable openDailyBudgetAction = () -> {};
+  private Runnable onOpenLogExpense;
+  private Runnable onOpenLogContribution;
 
   public LoggedInView(LoggedInViewModel loggedInViewModel) {
     this.loggedInViewModel = loggedInViewModel;
@@ -68,6 +66,25 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     activities = new JButton("Vote on Activities");
     buttons.add(activities);
     activities.addActionListener(evt -> openActivitiesAction.run());
+
+    logContributionButton = new JButton("Savings");
+    buttons.add(logContributionButton);
+
+    logContributionButton.addActionListener(
+            evt -> {
+              if (onOpenLogContribution != null) {
+                onOpenLogContribution.run();
+              }
+            });
+    logExpenseButton = new JButton("Log Expense");
+    buttons.add(logExpenseButton);
+
+    logExpenseButton.addActionListener(
+            evt -> {
+              if (onOpenLogExpense != null) {
+                onOpenLogExpense.run();
+              }
+            });
 
     logOut.addActionListener(this);
     newTrip.addActionListener(evt -> createTripController.openForm());
@@ -119,25 +136,6 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     this.add(passwordInfo);
     this.add(passwordErrorField);
     this.add(buttons);
-
-    logContributionButton = new JButton("Log Contribution");
-    buttons.add(logContributionButton);
-
-    logContributionButton.addActionListener(
-            evt -> {
-              if (onOpenLogContribution != null) {
-                onOpenLogContribution.run();
-              }
-            });
-    logExpenseButton = new JButton("Log Expense");
-    buttons.add(logExpenseButton);
-
-    logExpenseButton.addActionListener(
-        evt -> {
-          if (onOpenLogExpense != null) {
-            onOpenLogExpense.run();
-          }
-        });
   }
 
   /**
@@ -182,6 +180,24 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     dailyBudget.setVisible(true);
   }
 
+  /**
+   * Sets the callback invoked when the user clicks the Log Contribution button
+   *
+   * @param onOpenLogContribution the navigation callback
+   */
+  public void setOnOpenLogContribution(Runnable onOpenLogContribution) {
+    this.onOpenLogContribution = onOpenLogContribution;
+  }
+
+  /**
+   * Sets the callback invoked when the user clicks the Log Expense button.
+   *
+   * @param onOpenLogExpense the navigation callback
+   */
+  public void setOnOpenLogExpense(Runnable onOpenLogExpense) {
+    this.onOpenLogExpense = onOpenLogExpense;
+  }
+
   /** The logged-in state was updated. */
   @Override
   public void stateChanged() {
@@ -199,17 +215,5 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     } else {
       JOptionPane.showMessageDialog(this, state.getPasswordError());
     }
-  }
-
-  public void setOnOpenLogContribution(Runnable onOpenLogContribution) {
-    this.onOpenLogContribution = onOpenLogContribution;
-  }
-  /**
-   * Sets the callback invoked when the user clicks the Log Expense button.
-   *
-   * @param onOpenLogExpense the navigation callback
-   */
-  public void setOnOpenLogExpense(Runnable onOpenLogExpense) {
-    this.onOpenLogExpense = onOpenLogExpense;
   }
 }
