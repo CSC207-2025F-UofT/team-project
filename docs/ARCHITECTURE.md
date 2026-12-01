@@ -83,7 +83,7 @@ member must lead at least one.
 
 ### UC5 — Calculate equity for a scenario
 
-1. The user enters their hole cards and zero to five community cards.
+1. The user enters their hole cards and 0, 3, 4, or 5 community cards (none before the flop, then 3, 4, and 5 after the flop, turn, and river).
 2. If the input is invalid (duplicate card, wrong number of cards), the system tells the user.
 3. Otherwise the system shows the win, tie, and loss probabilities, based only on the cards the user entered.
 
