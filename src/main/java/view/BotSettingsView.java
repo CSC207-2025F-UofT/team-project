@@ -4,14 +4,18 @@ import java.awt.BorderLayout;
 import java.awt.Font;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.event.HierarchyEvent;
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.Predicate;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JPasswordField;
 import javax.swing.JSlider;
 
 import interface_adapter.configure_bot.ConfigureBotController;
@@ -29,6 +33,12 @@ public class BotSettingsView extends JPanel implements ConfigureBotViewModelList
     private double selectedAggression = 0.5;
 
     public BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles) {
+        this(controller, model, styles, null, null);
+    }
+
+    /** Adds session credential controls when the opponent supports an Anthropic API key. */
+    public BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles,
+                           Predicate<char[]> setKey, Runnable clearKey) {
         super(new GridBagLayout());
         this.model = model;
         style = new JComboBox<>(styles.toArray(new String[0]));
@@ -68,8 +78,52 @@ public class BotSettingsView extends JPanel implements ConfigureBotViewModelList
         form.setBorder(BorderFactory.createEmptyBorder(16, 24, 16, 24));
         form.add(heading, BorderLayout.NORTH);
         form.add(fields, BorderLayout.CENTER);
+        if (setKey != null && clearKey != null) {
+            form.add(sessionKeyPanel(setKey, clearKey), BorderLayout.SOUTH);
+        }
         add(form);
         model.addListener(this);
+    }
+
+    private static JPanel sessionKeyPanel(Predicate<char[]> setKey, Runnable clearKey) {
+        JPasswordField input = new JPasswordField(24);
+        input.setActionCommand("use-session-key");
+        JLabel label = new JLabel("Anthropic API key");
+        label.setLabelFor(input);
+        JLabel keyStatus = new JLabel("Used for this session only.");
+        JButton use = new JButton("Use for this session");
+        JButton clear = new JButton("Clear session key");
+        use.addActionListener(event -> {
+            char[] entered = input.getPassword();
+            try {
+                keyStatus.setText(setKey.test(entered) ? "Session key set." : "Enter an API key.");
+            }
+            finally {
+                Arrays.fill(entered, '\0');
+                input.setText("");
+            }
+        });
+        input.addActionListener(event -> use.doClick(0));
+        clear.addActionListener(event -> {
+            input.setText("");
+            clearKey.run();
+            keyStatus.setText("Session key cleared.");
+        });
+        input.addHierarchyListener(event -> {
+            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && !input.isShowing()) {
+                input.setText("");
+            }
+        });
+
+        JPanel actions = new JPanel(new GridLayout(1, 2, 8, 0));
+        actions.add(use);
+        actions.add(clear);
+        JPanel panel = new JPanel(new GridLayout(0, 1, 0, 4));
+        panel.add(label);
+        panel.add(input);
+        panel.add(actions);
+        panel.add(keyStatus);
+        return panel;
     }
 
     @Override

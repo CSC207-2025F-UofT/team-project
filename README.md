@@ -156,8 +156,11 @@ The computer opponent's chosen playing style and its settings.
 ## API Usage
 
 During a computer turn, the optional [Anthropic Messages API](https://platform.claude.com/docs/en/api/messages/create)
-receives the opponent's visible cards, legal actions, and playing style. Set
-`ANTHROPIC_API_KEY` in the environment to enable it. With no key or no valid
+receives the opponent's visible cards, legal actions, and playing style. Open
+**Opponent Settings**, enter your key in **Anthropic API key**, and choose **Use for this session**.
+The field masks the key. The application keeps it in memory until you clear it or exit.
+Choose **Clear session key** to return to the startup configuration. You can also set
+`ANTHROPIC_API_KEY` before launching the application. With no key or no valid
 reply, the built-in strategy chooses a legal move. The opponent starts with the
 Balanced style and 50% aggression. Each new hand uses the profile saved in **Opponent Settings**.
 
@@ -184,7 +187,7 @@ See the sequence diagram in
 
 Open the project in IntelliJ IDEA as a Maven project with JDK 11 or later.
 Run `app.Main` to open the main menu. Choose **Play** for the table, or **Opponent Settings**
-to choose a style and aggression level. **Save** writes the settings to `data/bot_profile.json`
+to choose a style and aggression level. **Save** writes the playing style and aggression to `data/bot_profile.json`
 for the next hand.
 **Back to Menu** lets you switch pages during a hand and resume it with **Play**.
 Run `mvn test` from the project root to check the build and tests.

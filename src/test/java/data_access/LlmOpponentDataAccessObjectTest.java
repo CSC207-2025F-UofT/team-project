@@ -12,12 +12,17 @@ import java.net.ConnectException;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
@@ -450,6 +455,79 @@ class LlmOpponentDataAccessObjectTest {
     @Test
     void withAKeyTheOpponentIsConfigured() {
         assertTrue(opponent(ScriptedTransport.answering(answer("CALL", 0))).isConfigured());
+    }
+
+    @Test
+    void aSessionKeyOverridesTheStartupHeaderAndClearingRestoresIt() throws OpponentUnavailableException {
+        ScriptedTransport transport = ScriptedTransport.answering(answer("CALL", 0));
+        LlmOpponentDataAccessObject opponent = opponent(transport);
+        char[] entered = " \" session-one \" ".toCharArray();
+        assertTrue(opponent.setSessionApiKey(entered));
+        Arrays.fill(entered, '\0');
+        opponent.decide(facingBet(), PROFILE);
+        assertEquals("session-one", transport.lastHeaders().get("x-api-key"));
+
+        assertTrue(opponent.setSessionApiKey("session-two".toCharArray()));
+        assertFalse(opponent.setSessionApiKey(null));
+        assertFalse(opponent.setSessionApiKey(new char[0]));
+        assertFalse(opponent.setSessionApiKey("bad\r\nheader".toCharArray()));
+        opponent.decide(facingBet(), PROFILE);
+        assertEquals("session-two", transport.lastHeaders().get("x-api-key"));
+        assertFalse(transport.lastBody().contains("session-two"));
+
+        opponent.clearSessionApiKey();
+        assertTrue(opponent.isConfigured());
+        opponent.decide(facingBet(), PROFILE);
+        assertEquals(KEY, transport.lastHeaders().get("x-api-key"));
+    }
+
+    @Test
+    void aSessionKeyEnablesAnUnconfiguredOpponentUntilCleared() throws OpponentUnavailableException {
+        ScriptedTransport transport = ScriptedTransport.answering(answer("CALL", 0));
+        LlmOpponentDataAccessObject opponent =
+                new LlmOpponentDataAccessObject(new LlmSettings(null, null, null, 0), transport);
+        assertFalse(opponent.setSessionApiKey(" ' ' ".toCharArray()));
+        assertFalse(opponent.isConfigured());
+        assertTrue(opponent.setSessionApiKey("session-only".toCharArray()));
+        assertTrue(opponent.isConfigured());
+        opponent.decide(facingBet(), PROFILE);
+        assertEquals("session-only", transport.lastHeaders().get("x-api-key"));
+        opponent.clearSessionApiKey();
+        assertFalse(opponent.isConfigured());
+        assertThrows(OpponentUnavailableException.class, () -> opponent.decide(facingBet(), PROFILE));
+        assertEquals(1, transport.calls());
+    }
+
+    @Test
+    void aKeyCanChangeWhileAnotherRequestUsesItsOriginalHeader() throws Exception {
+        CountDownLatch posted = new CountDownLatch(1);
+        CountDownLatch finishRequest = new CountDownLatch(1);
+        LlmTransport transport = (url, headers, body) -> {
+            posted.countDown();
+            try {
+                assertTrue(finishRequest.await(5, TimeUnit.SECONDS));
+            }
+            catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                throw new IOException(exception);
+            }
+            assertEquals("in-flight", headers.get("x-api-key"));
+            return new LlmHttpReply(OK, messageWith(answer("CALL", 0)));
+        };
+        LlmOpponentDataAccessObject opponent = opponent(transport);
+        assertTrue(opponent.setSessionApiKey("in-flight".toCharArray()));
+        ExecutorService worker = Executors.newSingleThreadExecutor();
+        try {
+            Future<Action> action = worker.submit(() -> opponent.decide(facingBet(), PROFILE));
+            assertTrue(posted.await(5, TimeUnit.SECONDS));
+            assertTrue(opponent.setSessionApiKey("replacement".toCharArray()));
+            finishRequest.countDown();
+            assertEquals(Action.call(), action.get(5, TimeUnit.SECONDS));
+        }
+        finally {
+            finishRequest.countDown();
+            worker.shutdownNow();
+        }
     }
 
     // ---- arguments -------------------------------------------------------

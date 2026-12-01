@@ -1,6 +1,7 @@
 package app;
 
 import java.nio.file.Path;
+import java.util.List;
 
 import data_access.LlmOpponentDataAccessObject;
 import entity.strategy.BotStrategyFactory;
@@ -24,9 +25,19 @@ public class AppBuilder {
                 dataDirectory.resolve(PROFILE_FILE), decisions);
         ViewManager screens = new ViewManager();
         screens.addScreen("Play", createTable(session));
-        screens.addScreen("Opponent Settings", new BotSettingsView(session.configureBot, session.settingsModel,
-                BotStrategyFactory.styleNames()), session.configureBot::load);
+        screens.addScreen("Opponent Settings", createSettingsView(session, decisions), session.configureBot::load);
         return screens;
+    }
+
+    private static BotSettingsView createSettingsView(PokerSession session,
+            OpponentActionDecisionDataAccessInterface decisions) {
+        List<String> styles = BotStrategyFactory.styleNames();
+        if (decisions instanceof LlmOpponentDataAccessObject) {
+            LlmOpponentDataAccessObject llm = (LlmOpponentDataAccessObject) decisions;
+            return new BotSettingsView(session.configureBot, session.settingsModel, styles,
+                    llm::setSessionApiKey, llm::clearSessionApiKey);
+        }
+        return new BotSettingsView(session.configureBot, session.settingsModel, styles);
     }
 
     public static GameTableView createTable() {
