@@ -394,6 +394,22 @@ JAVA_BIN=/path/to/java PLANTUML_JAR=/path/to/plantuml.jar ./docs/diagrams/render
 
 The script renders all eight sources without network requests. PlantUML remains a documentation tool outside the game's Maven dependencies.
 
+### Testing save and load
+
+Run the save/load regression tests from the project root. They use temporary save files. Use `mvn test` to run the full suite.
+
+```sh
+mvn "-Dtest=Package1Test,SaveLoadInteractorTest,GameFactoryRestoreTest,JsonGameSaveDataAccessObjectTest" test
+```
+
+| Scenario | What the tests check |
+| --- | --- |
+| Save, restart, and load | The Swing test saves after collecting the brass key, creates a fresh application, and loads from the menu. The key can be used and the feedback contains no repeated `Obtained:` message. The interactor tests check that the inventory contains exactly one key and one wristband. |
+| Either gate first | Save after unlocking only the lounge door or answering only its question. Loading restores the saved snapshot, including the generated code, question, and completed actions. Movement becomes available after completing the remaining gate. |
+| Invalid room progress | A save claiming the Records Room while either lounge gate is incomplete produces an error and preserves the menu or active session. Restoration also rejects an early escape or escape with an incomplete final gate. |
+| Missing or corrupt save | Loading an empty slot or malformed JSON reports a failure at the menu and during play. An active game keeps its progress. |
+| Failed write | An interrupted write or unsupported atomic replacement leaves the previous slot byte-for-byte intact and removes the temporary file. A save error during play leaves the current game available. |
+
 ---
 
 ## Notes
