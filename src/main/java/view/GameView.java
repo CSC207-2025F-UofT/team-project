@@ -113,7 +113,10 @@ public final class GameView extends JPanel {
         String previousAnswer = sameOutput ? answerField.getText() : "";
         Optional<String> previousChoice = sameOutput && answerChoices != null
                 ? Optional.ofNullable((String) answerChoices.getSelectedItem()) : Optional.empty();
-        if (renderedData == null || !renderedData.roomId().equals(data.roomId())) selectedObject = null;
+        if (renderedData == null || !renderedData.roomId().equals(data.roomId())
+                || selectedObject != null && !data.objectDescriptions().containsKey(selectedObject)) {
+            selectedObject = null;
+        }
         renderedData = data;
         optionsPanel.removeAll();
         textArea.setText(narrative(data, state.busy()));
@@ -133,7 +136,10 @@ public final class GameView extends JPanel {
             answerField.setEnabled(false);
         }
         optionsPanel.add(row(button("Save", "save", !state.busy() && data.roomId().isPresent(),
-                controller::save), button("Load", "load", !state.busy(), controller::load)));
+                controller::save), button("Load", "load", !state.busy(), () -> {
+                    selectedObject = null;
+                    controller.load();
+                })));
         optionsPanel.revalidate();
         optionsPanel.repaint();
     }
@@ -154,7 +160,10 @@ public final class GameView extends JPanel {
         JButton start = button("Start story", "start", !busy && stories.getSelectedItem() != null,
                 () -> {
                     StorySummary selected = (StorySummary) stories.getSelectedItem();
-                    if (selected != null) controller.start(selected.templateId());
+                    if (selected != null) {
+                        selectedObject = null;
+                        controller.start(selected.templateId());
+                    }
                 });
         JTextArea background = wrappedText("");
         background.setName("storyBackground");
