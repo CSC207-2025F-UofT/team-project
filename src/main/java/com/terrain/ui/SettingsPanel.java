@@ -10,6 +10,7 @@ import com.terrain.entity.model.feature.Feature;
 import com.terrain.entity.model.feature.FeatureType;
 import com.terrain.generation.WorldSetting;
 
+import java.io.File;
 import java.util.function.Consumer;
 
 // A panel that displays the settings for the terrain generator, including the world size and the list of features.
@@ -29,6 +30,8 @@ public class SettingsPanel extends VBox {
     };
     private Consumer<Feature> onRemoveFeature = feature -> {
     };
+    private Consumer<File> onSave = file -> {
+    };
 
     // a runnable is a function that takes no arguments and returns nothing
     // these are empty now but will be defined by the controller when the SettingsPanel is created
@@ -36,6 +39,9 @@ public class SettingsPanel extends VBox {
     };
     private Runnable onWorldChanged = () -> {
     };
+    private Runnable onCleanup = () -> {
+    };
+    private final Label cleanupStatus = new Label();
 
     public SettingsPanel() {
 
@@ -70,7 +76,22 @@ public class SettingsPanel extends VBox {
         generateButton.setMaxWidth(Double.MAX_VALUE);
         generateButton.setOnAction(e -> onGenerate.run());
 
-        getChildren().addAll(title, addRow, scroll, generateButton);
+        Button cleanupButton = new Button("Clean up");
+        cleanupButton.setMaxWidth(Double.MAX_VALUE);
+        cleanupButton.setOnAction(e -> onCleanup.run());
+        cleanupStatus.setWrapText(true);
+
+        getChildren().addAll(title, addRow, scroll, generateButton, cleanupButton, cleanupStatus);
+    }
+
+    // call the terrain cleanup controller when "Clean up" is pressed
+    public void setOnCleanup(Runnable onCleanup) {
+        this.onCleanup = onCleanup;
+    }
+
+    // shows a short message about the last cleanup under the button
+    public void setCleanupStatus(String message) {
+        cleanupStatus.setText(message);
     }
 
     // call controller's onAddFeature when "Add feature" is pressed, passing the selected type
@@ -80,6 +101,10 @@ public class SettingsPanel extends VBox {
 
     public void setOnRemoveFeature(Consumer<Feature> onRemoveFeature) {
         this.onRemoveFeature = onRemoveFeature;
+    }
+
+    public void setOnSave(Consumer<File> onSave) {
+        this.onSave = onSave;
     }
 
     // call controller's onGenerate when "Generate" is pressed
