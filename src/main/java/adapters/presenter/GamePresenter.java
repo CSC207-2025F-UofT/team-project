@@ -2,13 +2,15 @@ package adapters.presenter;
 
 import entity.Game;
 import entity.GameResult;
+import usecase.hostgame.HostGameOutputBoundary;
+import usecase.joingame.JoinGameOutputBoundary;
 import usecase.loadgame.LoadGameOutputBoundary;
 import usecase.savegame.SaveGameOutputBoundary;
 import usecase.startgame.StartGameOutputBoundary;
 
 public class GamePresenter implements StartGameOutputBoundary,
         SaveGameOutputBoundary,
-        LoadGameOutputBoundary {
+        LoadGameOutputBoundary, HostGameOutputBoundary, JoinGameOutputBoundary {
 
     private Game currentGame;
     private GameResult lastLoadedResult;
@@ -57,4 +59,36 @@ public class GamePresenter implements StartGameOutputBoundary,
     }
 
     private void refresh() { if (onGameChanged != null) onGameChanged.run(); }
+
+    @Override
+    public void presentRoomCreated(String roomCode, String hostName) {
+        System.out.println("[Host] Room " + roomCode + " created by " + hostName);
+    }
+
+    @Override
+    public void presentOpponentJoined(String opponentName) {
+        System.out.println("[Host] Opponent joined: " + opponentName);
+    }
+
+    @Override
+    public void presentHostFailure(String reason) {
+        System.err.println("[Host] Failed: " + reason);
+    }
+
+    @Override
+    public void presentHostCancelled() {
+        System.out.println("[Host] Cancelled.");
+    }
+
+    @Override
+    public void presentJoinedRoom(String roomCode, String hostName, String guestName) {
+        System.out.println("[Join] " + guestName + " joined room " + roomCode);
+    }
+
+    @Override
+    public void presentJoinFailure(String reason) {
+        System.err.println("[Join] Failed: " + reason);
+    }
+
+
 }
