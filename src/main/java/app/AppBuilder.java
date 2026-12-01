@@ -286,12 +286,11 @@ public class AppBuilder {
                 new NavLink("Sell", ViewNames.TRADE_TICKET))));
   }
 
-  // ---- 05 Trade ticket (US-05, US-06, US-10) ----
+  // ---- 05 Trade ticket (US-05, US-06) ----
 
   /**
-   * Adds the trade ticket. It buys at the market price (US-05); selling (US-06) and limit
-   * orders (US-10) are added to it by their own tickets. Each time the ticket is opened it
-   * gets a new order id.
+   * Adds the trade ticket. It buys at the market price (US-05); selling (US-06) is added to it
+   * by its own ticket. Each time the ticket is opened it gets a new order id.
    */
   public AppBuilder addTradeTicketView() {
     tradeTicketView = new TradeTicketView(buyViewModel, navigation);
