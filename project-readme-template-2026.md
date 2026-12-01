@@ -118,6 +118,9 @@ As a user, I want to log into my account, so that I can access my saved papers, 
 ### User Story 6.3 Log Out
 As a user, I want to log out of my account, so that the next person opening the application cannot access or modify my personal research records.
 
+### User Story 7
+As a researcher with visual preferences or accessibility needs, I want to adjust the font size of the interface, so that I can comfortably read paper titles, abstracts, and gene tags.
+
 ---
 
 ## Use Cases
