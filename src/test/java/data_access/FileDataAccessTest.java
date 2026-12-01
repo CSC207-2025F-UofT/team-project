@@ -8,6 +8,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import frameworks.data_access.FileAdminDataAccessObject;
+import frameworks.data_access.FileAdopterDataAccessObject;
+import frameworks.data_access.Sha256PasswordHasher;
 import org.junit.jupiter.api.Test;
 
 import entity.Adopter;

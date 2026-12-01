@@ -1,7 +1,6 @@
-package view;
+package frameworks.view;
 
 import java.awt.BorderLayout;
-import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 
 import javax.swing.JButton;
@@ -12,11 +11,6 @@ import interface_adapter.add_pet.AddPetViewModel;
 import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.navigation.NavigationController;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-
-import interface_adapter.logged_in.LoggedInState;
-import interface_adapter.logged_in.LoggedInViewModel;
 
 /**
  * Placeholder shown after logging in. Replace with the adopter home page

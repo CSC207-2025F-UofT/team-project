@@ -7,7 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import data_access.InMemoryAdopterDataAccessObject;
-import data_access.Sha256PasswordHasher;
+import frameworks.data_access.Sha256PasswordHasher;
 import entity.Adopter;
 import use_case.PasswordHasher;
 

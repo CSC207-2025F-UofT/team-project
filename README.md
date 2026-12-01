@@ -28,14 +28,14 @@ This is a software designed for pet adoption. Users can browse through pets to b
 14. An admin staff can view each application form and decide whether to approve or reject the application.
 
 ## Functionality visualized
-![FirstView.png](FirstView.png)
-![LoginSignup.png](LoginSignup.png)
-![AdopterPetGallery.png](AdopterPetGallery.png)
-![AdopterPortal.png](AdopterPortal.png)
-![ApplicationForm.png](ApplicationForm.png)
-![AdminPetGallery.png](AdminPetGallery.png)
-![AdminAddPet.png](AdminAddPet.png)
-![AdminPortal.png](AdminPortal.png)
+![FirstView.png](src/READMEIMAGES/FirstView.png)
+![LoginSignup.png](src/READMEIMAGES/LoginSignup.png)
+![AdopterPetGallery.png](src/READMEIMAGES/AdopterPetGallery.png)
+![AdopterPortal.png](src/main/resources/AdopterPortal.png)
+![ApplicationForm.png](src/READMEIMAGES/ApplicationForm.png)
+![AdminPetGallery.png](src/READMEIMAGES/AdminPetGallery.png)
+![AdminAddPet.png](src/READMEIMAGES/AdminAddPet.png)
+![AdminPortal.png](src/READMEIMAGES/AdminPortal.png)
 By keeping this README up-to-date,
 your team will find it easier to prepare for the final presentation
 at the end of the term.

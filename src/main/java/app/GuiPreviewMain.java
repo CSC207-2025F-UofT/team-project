@@ -2,7 +2,7 @@
 
 package app;
 
-import view.PetGalleryView;
+import frameworks.view.PetGalleryView;
 import javax.swing.*;
 import java.awt.*;
 
