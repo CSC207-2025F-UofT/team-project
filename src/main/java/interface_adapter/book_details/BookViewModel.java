@@ -38,14 +38,14 @@ public class BookViewModel {
             String author,
             String isbn,
             String publicationYear,
-            Integer coverID) {
+            Integer coverId) {
 
         state.setOpenLibraryID(openLibraryID);
         state.setTitle(title);
         state.setAuthor(author);
         state.setIsbn(isbn);
         state.setPublicationYear(publicationYear);
-        state.setCoverID(coverID);
+        state.setCoverId(coverId);
 
         notifyStateChanged();
     }
