@@ -7,6 +7,7 @@ import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
 import interface_adapter.publish_project.PublishProjectController;
+import interface_adapter.save_project.SaveProjectController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -21,6 +22,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final CanvasViewModel canvasViewModel;
     private ImportImageController importImageController = null;
     private PublishProjectController publishProjectController = null;
+    private SaveProjectController saveProjectController;
 
     // Main panels
     private final JPanel topPanel = new JPanel();
@@ -229,7 +231,16 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         } else if (source == createPaletteButton) {
             // Open colour palette dialog
         } else if (source == saveButton) {
-            // Save project
+            if (saveProjectController == null) {
+                JOptionPane.showMessageDialog(
+                        this, "Save is not connected yet."
+                );
+                return;
+            }
+
+            saveProjectController.execute(
+                    canvasViewModel.getState().getProjectId()
+            );
         } else if (source == exportButton) {
             // Export project
         } else if (source == publishButton) {
@@ -260,6 +271,11 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         }
     }
 
+    public void setSaveProjectController(
+            SaveProjectController saveProjectController) {
+        this.saveProjectController = saveProjectController;
+    }
+
     public void setImportImageController(ImportImageController importImageController) {
         this.importImageController = importImageController;
     }
@@ -276,6 +292,14 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     public void stateChanged() {
         CanvasState canvasState = canvasViewModel.getState();
         updateErrorMessage(canvasState);
+
+        String message = canvasState.getSaveMessage();
+
+        if (message != null && !message.isEmpty()) {
+            canvasState.setSaveMessage("");
+            JOptionPane.showMessageDialog(this, message);
+        }
+
         canvasPanel.repaint();
         updateLayerPanel(canvasState);
     }
