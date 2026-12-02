@@ -298,9 +298,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
                 publishProjectController.execute(
                         currentState.getProjectId(),
                         dialog.getPublishName(),
-                        dialog.getPublishDescription(),
-                        currentState.getUserId(),
-                        currentState.getDisplayName()
+                        dialog.getPublishDescription()
                 );
             }
         }

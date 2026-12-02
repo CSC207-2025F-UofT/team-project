@@ -1,6 +1,7 @@
 package interface_adapter;
 
 import data_access.CommunitySaveDataAccess;
+import data_access.InMemoryUserSession;
 import data_access.SavedProjectsDataAccess;
 import entity.Drawing;
 import entity.Project;
@@ -13,6 +14,7 @@ import interface_adapter.browse_community.CommunityViewModel;
 import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.publish_project.PublishProjectController;
 import interface_adapter.publish_project.PublishProjectPresenter;
+import use_case.authentication.UserSession;
 import use_case.browse_community.BrowseCommunityInteractor;
 import use_case.publish_project.PublishProjectInteractor;
 import view.CommunityView;
@@ -26,6 +28,13 @@ public class CommunityViewPreview {
             CommunitySaveDataAccess communityDao = new CommunitySaveDataAccess();
             SavedProjectsDataAccess localDao = new SavedProjectsDataAccess();
 
+            UserSession userSession = new InMemoryUserSession();
+            userSession.setCurrentUser(new User("1351", "Alex", "email", "1234"));
+
+            PublishProjectInteractor publishInteractor = new PublishProjectInteractor(
+                    localDao, communityDao, new PublishProjectPresenter(new CanvasViewModel()), userSession);
+            PublishProjectController publishController = new PublishProjectController(publishInteractor);
+
             // make 17 demo projects
             for (int i = 0; i < 17; i++) {
                 Project testProject = new Project(i + " drawing", "test" + i);
@@ -38,21 +47,17 @@ public class CommunityViewPreview {
                 testProject.getCanvas().addLayer(drawing);
                 localDao.saveProject(testProject);
 
-                PublishProjectInteractor publishInteractor = new PublishProjectInteractor(
-                        localDao, communityDao, new PublishProjectPresenter(new CanvasViewModel())
-                );
-                PublishProjectController publishController = new PublishProjectController(publishInteractor);
-                publishController.execute(testProject.getId(), testProject.getName(), "testing prays", "1351", "Alex");
+                publishController.execute(testProject.getId(), testProject.getName(), "testing prays");
             }
 
             CommunityViewModel viewModel = new CommunityViewModel();
             CommunityState state = new CommunityState();
-            state.setUser(new User("1351", "Alex", "email", "1234"));
+            state.setUser(userSession.getCurrentUser());
             viewModel.setState(state);
 
             CommunityView communityView = new CommunityView(viewModel);
             BrowseCommunityPresenter presenter = new BrowseCommunityPresenter(viewModel);
-            BrowseCommunityInteractor interactor = new BrowseCommunityInteractor(communityDao, presenter);
+            BrowseCommunityInteractor interactor = new BrowseCommunityInteractor(communityDao, presenter, userSession);
             BrowseCommunityController controller = new BrowseCommunityController(interactor);
 
             communityView.setBrowseCommunityController(controller);

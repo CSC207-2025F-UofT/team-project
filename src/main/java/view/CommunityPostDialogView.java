@@ -177,7 +177,7 @@ public class CommunityPostDialogView extends JDialog implements ActionListener {
             JOptionPane.showMessageDialog(this, "Not logged in!", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        browseCommunityController.execute(currentUser, post.getProjectId());
+        browseCommunityController.execute(post.getProjectId());
     }
 
     private void handleCommentAction() {
@@ -193,7 +193,7 @@ public class CommunityPostDialogView extends JDialog implements ActionListener {
             JOptionPane.showMessageDialog(this, "Not logged in!", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        browseCommunityController.execute(currentUser, post.getProjectId(), commentText);
+        browseCommunityController.execute(post.getProjectId(), commentText);
         commentField.setText("");
     }
 

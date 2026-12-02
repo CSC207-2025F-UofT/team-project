@@ -1,7 +1,8 @@
 package use_case.browse_community;
 
 import entity.CommunityPost;
-import use_case.publish_project.PublishProjectDataAccessInterface;
+import entity.User;
+import use_case.authentication.UserSession;
 
 import java.util.List;
 
@@ -11,11 +12,13 @@ import java.util.List;
 public class BrowseCommunityInteractor implements BrowseCommunityInputBoundary {
     private final BrowseCommunityDataAccessInterface browseCommunityDataAccess;
     private final BrowseCommunityOutputBoundary browseCommunityPresenter;
+    private final UserSession userSession;
 
     public BrowseCommunityInteractor(BrowseCommunityDataAccessInterface browseCommunityDataAccess,
-                                     BrowseCommunityOutputBoundary browseCommunityPresenter) {
+                                     BrowseCommunityOutputBoundary browseCommunityPresenter, UserSession userSession) {
         this.browseCommunityDataAccess = browseCommunityDataAccess;
         this.browseCommunityPresenter = browseCommunityPresenter;
+        this.userSession = userSession;
     }
 
     @Override
@@ -27,17 +30,18 @@ public class BrowseCommunityInteractor implements BrowseCommunityInputBoundary {
 
     @Override
     public void toggleLike(BrowseCommunityLikeInputData inputData) {
-        if (inputData.getUser() == null) {
+        User user = userSession.getCurrentUser();
+        if (user == null) {
             browseCommunityPresenter.prepareFailView("Not logged in!");
         } else {
             String projectId = inputData.getProjectId();
 
             // add if already liked, remove if not
             List<String> totalLike = getLikes(projectId);
-            if (!totalLike.contains(inputData.getUser().getUserId())) {
-                totalLike.add(inputData.getUser().getUserId());
+            if (!totalLike.contains(user.getUserId())) {
+                totalLike.add(user.getUserId());
             } else {
-                totalLike.remove(inputData.getUser().getUserId());
+                totalLike.remove(user.getUserId());
             }
             updateLike(projectId, totalLike);
             BrowseCommunityLikeOutputData outputData = new BrowseCommunityLikeOutputData(totalLike);
@@ -47,13 +51,14 @@ public class BrowseCommunityInteractor implements BrowseCommunityInputBoundary {
 
     @Override
     public void addComment(BrowseCommunityCommentInputData inputData) {
-        if (inputData.getComment().isBlank()) {
+        User user = userSession.getCurrentUser();
+        if (user == null) {
             browseCommunityPresenter.prepareFailView("Comment cannot be empty.");
         }
         else {
             String projectId = inputData.getProjectId();
             List<String> comments = getComments(projectId);
-            comments.add(inputData.getUser().getDisplayName() + ": " + inputData.getComment());
+            comments.add(user.getDisplayName() + ": " + inputData.getComment());
             updateComment(projectId, comments);
 
             BrowseCommunityCommentOutputData outputData = new BrowseCommunityCommentOutputData(comments);

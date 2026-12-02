@@ -2,6 +2,7 @@ package app;
 
 import data_access.CommunitySaveDataAccess;
 import data_access.ImageDataAccessObject;
+import data_access.InMemoryUserSession;
 import data_access.SavedProjectsDataAccess;
 import entity.Project;
 import entity.User;
@@ -19,6 +20,7 @@ import interface_adapter.import_image.ImportImageController;
 import interface_adapter.import_image.ImportImagePresenter;
 import interface_adapter.publish_project.PublishProjectController;
 import interface_adapter.publish_project.PublishProjectPresenter;
+import use_case.authentication.UserSession;
 import use_case.browse_community.BrowseCommunityInputBoundary;
 import use_case.browse_community.BrowseCommunityInteractor;
 import use_case.browse_community.BrowseCommunityOutputBoundary;
@@ -51,6 +53,7 @@ public class AppBuilder {
     private final CommunitySaveDataAccess communityDataAccess = new CommunitySaveDataAccess();
     private final ImageDataAccessObject imageDataAccess =
             new ImageDataAccessObject(Paths.get("local_data", "projects"));
+    private final UserSession userSession = new InMemoryUserSession();
 
     // ViewModels
     private HomeViewModel homeViewModel;
@@ -70,12 +73,13 @@ public class AppBuilder {
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
         demoUser.addProject(demoProject);
+        userSession.setCurrentUser(demoUser);
         savedProjectsDataAccess.setCurrentProject(demoProject);
     }
 
     public AppBuilder addHomeView() {
         homeViewModel = new HomeViewModel();
-        homeViewModel.getState().setUser(demoUser);
+        homeViewModel.getState().setUser(userSession.getCurrentUser());
         homeView = new HomeView(homeViewModel);
         homeView.setViewManagerModel(viewManagerModel);
         cardPanel.add(homeView, HomeViewModel.VIEW_NAME);
@@ -91,8 +95,6 @@ public class AppBuilder {
         canvasState.setCanvasHeight(600);
         canvasState.setCanvasColour(Color.WHITE);
         canvasState.setCanvas(demoProject.getCanvas());
-        canvasState.setUserId(demoUser.getUserId());
-        canvasState.setDisplayName(demoUser.getDisplayName());
 
         freeDrawViewModel = new FreeDrawViewModel();
         canvasView = new CanvasView(canvasViewModel, freeDrawViewModel);
@@ -103,7 +105,7 @@ public class AppBuilder {
 
     public AppBuilder addCommunityView() {
         communityViewModel = new CommunityViewModel();
-        communityViewModel.getState().setUser(demoUser);
+        communityViewModel.getState().setUser(userSession.getCurrentUser());
         communityView = new CommunityView(communityViewModel);
         communityView.setViewManagerModel(viewManagerModel);
         cardPanel.add(communityView, CommunityViewModel.VIEW_NAME);
@@ -131,7 +133,7 @@ public class AppBuilder {
     public AppBuilder addPublishProjectUseCase() {
         PublishProjectOutputBoundary presenter = new PublishProjectPresenter(canvasViewModel);
         PublishProjectInputBoundary interactor = new PublishProjectInteractor(
-                savedProjectsDataAccess, communityDataAccess, presenter
+                savedProjectsDataAccess, communityDataAccess, presenter, userSession
         );
         PublishProjectController controller = new PublishProjectController(interactor);
         canvasView.setPublishProjectController(controller);
@@ -140,7 +142,7 @@ public class AppBuilder {
 
     public AppBuilder addBrowseCommunityUseCase() {
         BrowseCommunityOutputBoundary presenter = new BrowseCommunityPresenter(communityViewModel);
-        BrowseCommunityInputBoundary interactor = new BrowseCommunityInteractor(communityDataAccess, presenter);
+        BrowseCommunityInputBoundary interactor = new BrowseCommunityInteractor(communityDataAccess, presenter, userSession);
         BrowseCommunityController controller = new BrowseCommunityController(interactor);
         communityView.setBrowseCommunityController(controller);
         homeView.setBrowseCommunityController(controller);

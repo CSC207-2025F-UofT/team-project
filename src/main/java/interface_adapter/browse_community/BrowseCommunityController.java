@@ -1,6 +1,7 @@
 package interface_adapter.browse_community;
 
 import entity.User;
+import use_case.authentication.UserSession;
 import use_case.browse_community.BrowseCommunityCommentInputData;
 import use_case.browse_community.BrowseCommunityInputBoundary;
 import use_case.browse_community.BrowseCommunityInputData;
@@ -18,22 +19,20 @@ public class BrowseCommunityController {
 
     /**
      * Executes user liking a post
-     * @param user data of the User who clicked the like button
      * @param projectId id of the project liked
      */
-    public void execute(User user, String projectId) {
-        BrowseCommunityLikeInputData inputData = new BrowseCommunityLikeInputData(user, projectId);
+    public void execute(String projectId) {
+        BrowseCommunityLikeInputData inputData = new BrowseCommunityLikeInputData(projectId);
         browseCommunityInputBoundary.toggleLike(inputData);
     }
 
     /**
      * Executes user commenting on a post
-     * @param user data of the User who commented on the project
      * @param projectId id of the project commented
      * @param comment the comment User posted
      */
-    public void execute(User user, String projectId, String comment) {
-        BrowseCommunityCommentInputData inputData = new BrowseCommunityCommentInputData(user, projectId, comment);
+    public void execute(String projectId, String comment) {
+        BrowseCommunityCommentInputData inputData = new BrowseCommunityCommentInputData(projectId, comment);
         browseCommunityInputBoundary.addComment(inputData);
     }
 
