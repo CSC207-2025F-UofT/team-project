@@ -209,6 +209,42 @@ class CompareTwoStocksInteractorTest {
   }
 
   @Test
+  void invalidHistoryLengthIsRejected() {
+    compare(1000, 0);
+
+    assertNull(presenter.success);
+    assertEquals("Please select a valid history length.", presenter.error);
+  }
+
+  @Test
+  void invalidPricesAreReported() {
+    // A price of zero cannot be used to work out a growth rate.
+    dataAccess.put("NVDA", YEAR_AGO, 0.0, END, 110.0);
+    dataAccess.put("AAPL", YEAR_AGO, 200.0, END, 180.0);
+    compare(1000, 1);
+
+    assertNull(presenter.success);
+    assertEquals("There is not enough history to compare NVDA and AAPL.", presenter.error);
+  }
+
+  @Test
+  void currentStockWithShorterHistoryLimitsThePeriod() {
+    // Extension 2b, the other way round: the stock being viewed starts later and its latest
+    // price is a day older, so the shared period is set by it on both ends.
+    final LocalDate dayBefore = END.minusDays(1);
+    dataAccess.put("NVDA", SIX_MONTHS_AGO, 100.0, dayBefore, 110.0);
+    dataAccess.put("AAPL", YEAR_AGO, 50.0, SIX_MONTHS_AGO, 80.0, dayBefore, 90.0, END, 100.0);
+    compare(1000, 1);
+
+    assertNull(presenter.error);
+    assertTrue(presenter.success.isHistoryShortened());
+    assertEquals(SIX_MONTHS_AGO, presenter.success.getStartDate());
+    assertEquals(dayBefore, presenter.success.getEndDate());
+    // AAPL is measured over the same days: $80 six months ago to $90 the day before.
+    assertEquals(90.0, presenter.success.getOther().getEstimate().getSharePrice(), DELTA);
+  }
+
+  @Test
   void optionsAreWatchlistWithoutCurrentStock() {
     dataAccess.watchlist = List.of("NVDA", "AAPL", "MSFT");
     interactor.loadCompareOptions("nvda");
