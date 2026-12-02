@@ -35,7 +35,7 @@ As an adopter, I want to see how a pet's needs (for example, daily medication or
 so that I can decide whether to apply with full information instead of guessing.
 
 ### User Story 3 (Xiangyu Zhou)
-As an adopter, I want to submit an application for one specific pet and track its status online,
+As an adopter, I want to submit an application for one specific pet and track its status in the app,
 so that I always know where things stand without depending on someone replying to a message.
 
 ### User Story 4 (Kenny Gu)
