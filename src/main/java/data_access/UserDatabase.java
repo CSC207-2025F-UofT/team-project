@@ -14,7 +14,7 @@ import java.nio.file.Paths;
 
 public class UserDatabase implements SignUpAccessInterface {
 
-    private static final String DEFAULT_FILE ='data/users.json'
+    private static final String DEFAULT_FILE ="data/users.json";
     private static Path jsonFile;
     private final Map<String, User> users = new HashMap<>();
 
@@ -24,7 +24,7 @@ public class UserDatabase implements SignUpAccessInterface {
     }
 
     public UserDatabase(String jsonPath){
-        this.jsonFile = Path.get(jsonPath);
+        this.jsonFile = Paths.get(jsonPath);
         load();
     }
     @Override
@@ -38,12 +38,13 @@ public class UserDatabase implements SignUpAccessInterface {
 
     @Override
     public void save(User user) {
-        users.put(user.getUsername(), user);
+        String username = user.getUsername();
+        User previous = users.put(username, user);
 
         try {
             writeToFile();
         } catch (IllegalStateException e) {
-            if(previous = null){
+            if(previous == null){
                 users.remove(username);
             } else {
                 users.put(username, previous);

@@ -1,5 +1,7 @@
 package app;
 
+import data_access.UserDatabase;
+import data_access.SecurePasswordHasher;
 import data_access.ClosetData;
 import data_access.UserImages;
 import interface_adapter.ViewManagerModel;
@@ -9,12 +11,20 @@ import interface_adapter.add_clothing.AddClothingPresenter;
 import interface_adapter.add_clothing.AddClothingViewModel;
 import interface_adapter.welcome.WelcomeController;
 import interface_adapter.welcome.WelcomeViewModel;
+import interface_adapter.SignUp.SignUpController;
+import interface_adapter.SignUp.SignUpPresenter;
+import interface_adapter.SignUp.SignUpViewModel;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
+import use_case.sign_up.SignUpInputBoundary;
+import use_case.sign_up.SignUpOutputBoundary;
+import use_case.sign_up.SignUpInteractor;
+import use_case.sign_up.PasswordHasher;
 import view.AddClothingView;
 import view.ViewManager;
 import view.WelcomeView;
+import view.SignUpView;
 
 import javax.swing.*;
 import java.awt.*;
@@ -31,6 +41,32 @@ public class AppBuilder {
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
         new ViewManager(cardPanel, cardLayout, viewManagerModel);
+    }
+// sign up view screen
+    private SignUpViewModel signUpViewModel;
+    private SignUpView signUpView;
+
+    private final UserDatabase userDatabase = new UserDatabase();
+    private final PasswordHasher passwordHasher = new SecurePasswordHasher();
+    public AppBuilder addSignUpView() {
+        signUpViewModel = new SignUpViewModel();
+        signUpView = new SignUpView(signUpViewModel);
+
+        cardPanel.add(signUpView, signUpView.getViewName());
+
+        return this;
+    }
+
+    public AppBuilder addSignUpUseCase(){
+        final SignUpOutputBoundary presenter = new SignUpPresenter(signUpViewModel);
+
+        final SignUpInputBoundary interactor = new SignUpInteractor(userDatabase, presenter, passwordHasher);
+
+        final SignUpController controller = new SignUpController(interactor);
+
+        signUpView.setSignUpController(controller);
+
+        return this;
     }
 
 //     welcome screen

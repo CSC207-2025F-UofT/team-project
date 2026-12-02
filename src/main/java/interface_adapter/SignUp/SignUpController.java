@@ -1,4 +1,4 @@
-package interface_adapter.sign_up;
+package interface_adapter.SignUp;
 
 import use_case.sign_up.SignUpInputBoundary;
 import use_case.sign_up.SignUpInputData;
