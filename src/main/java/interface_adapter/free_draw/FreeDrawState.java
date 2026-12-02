@@ -59,6 +59,8 @@ public class FreeDrawState {
         return Collections.unmodifiableList(drawnStrokes);
     }
 
+    public void clearDrawnStrokes() { drawnStrokes.clear(); }
+
     public void addDrawnStroke(String layerId, String colour, double width, List<Point2D.Double> points) {
         drawnStrokes.add(new DrawnStroke(layerId, colour, width, points));
     }

@@ -12,6 +12,9 @@ import java.util.List;
  */
 public class CanvasState {
 
+    private String saveMessage = "";
+    public String getSaveMessage() { return saveMessage; }
+    public void setSaveMessage(String message) { saveMessage = message; }
     private String projectId;
     private String projectTitle;
     private String publishName;

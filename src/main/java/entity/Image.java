@@ -38,6 +38,15 @@ public class Image extends Layer {
     }
 
 
+    public Image(String layerId, String name, int x, int y,
+                 String originalImagePath, BufferedImage originalImage) {
+        super(layerId, name, x, y);
+        this.originalImagePath = originalImagePath;
+        this.editedImagePath = originalImagePath;
+        this.originalImage = copyImage(originalImage);
+        this.editedImage = copyImage(originalImage);
+    }
+
     private BufferedImage copyImage(BufferedImage sourceImage) {
         BufferedImage copy = new BufferedImage(
                 sourceImage.getWidth(),
