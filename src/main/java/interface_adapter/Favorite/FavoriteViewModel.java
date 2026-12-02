@@ -8,10 +8,20 @@ public class FavoriteViewModel {
     private FavoriteState state = new FavoriteState("", 0, "", false);
     private final List<FavoriteViewModelListener> listeners = new ArrayList<>();
 
+    /**
+     * Returns the latest add-to-favorites state.
+     *
+     * @return the most recently published state
+     */
     public FavoriteState getState() {
         return state;
     }
 
+    /**
+     * Publishes the new state to the registered listeners.
+     *
+     * @param state latest result of an add request
+     */
     public void setState(FavoriteState state) {
         if (state == null) {
             throw new IllegalArgumentException("Favorite state cannot be null");
@@ -22,12 +32,22 @@ public class FavoriteViewModel {
         }
     }
 
+    /**
+     * Registers a listener once; ignores null listeners.
+     *
+     * @param listener observer of favorite state changes
+     */
     public void addListener(FavoriteViewModelListener listener) {
         if (listener != null && !listeners.contains(listener)) {
             listeners.add(listener);
         }
     }
 
+    /**
+     * Stops delivering state changes to the specified listener.
+     *
+     * @param listener observer of favorite state changes
+     */
     public void removeListener(FavoriteViewModelListener listener) {
         listeners.remove(listener);
     }

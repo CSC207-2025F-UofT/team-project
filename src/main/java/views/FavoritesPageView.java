@@ -10,32 +10,21 @@ import java.net.URL;
 import java.net.URLConnection;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
-import java.util.function.BiPredicate;
-import java.util.function.Function;
-import java.util.function.IntFunction;
+import interface_adapter.Favorite.FavoritesPageController;
+import interface_adapter.Favorite.FavoritesPagePresenter;
 
 /** A card listing the logged-in user's saved movies. */
 public final class FavoritesPageView extends JPanel {
-    public static final class MovieInfo {
-        private final String title;
-        private final String posterUrl;
-
-        public MovieInfo(String title, String posterUrl) {
-            this.title = title;
-            this.posterUrl = posterUrl;
-        }
-    }
-
+    /** Holds the title and decoded poster for one gallery card. */
     private static final class Row {
         final int id;
         final String title;
         final BufferedImage poster;
 
-        Row(int id, MovieInfo movie) {
-            this.id = id;
-            title = movie == null || movie.title == null || movie.title.isBlank()
-                    ? "TMDB movie #" + id : movie.title;
-            poster = movie == null ? null : loadPoster(movie.posterUrl);
+        Row(FavoritesPagePresenter.Item movie) {
+            id = movie.movieId;
+            title = movie.title;
+            poster = loadPoster(movie.posterUrl);
         }
     }
 
@@ -44,6 +33,7 @@ public final class FavoritesPageView extends JPanel {
     private static final Color LINE = new Color(208, 219, 215);
     private static final int GAP = 16;
 
+    /** Displays one portrait poster and the associated movie title. */
     private static final class MovieCard extends JPanel {
         final JLabel poster;
         final JTextArea title;
@@ -98,6 +88,7 @@ public final class FavoritesPageView extends JPanel {
         }
     }
 
+    /** Lays out visible movie cards in a responsive grid. */
     private final JPanel rows = new JPanel(null) {
         private int arrange(boolean apply) {
             int available = Math.max(1, getWidth());
@@ -130,19 +121,23 @@ public final class FavoritesPageView extends JPanel {
             arrange(true);
         }
     };
+    /** Shows loading progress, errors, or the number of displayed movies. */
     private final JLabel status = new JLabel();
-    private final Function<String, List<Integer>> loadIds;
-    private final IntFunction<MovieInfo> loadMovie;
-    private final BiPredicate<String, Integer> removeMovie;
+    /** Routes requests for the current account. */
+    private final FavoritesPageController controller;
+    /** Active gallery load, cancelled when the page closes or reopens. */
     private SwingWorker<Void, Row> worker;
+    /** Returns to the page from which this gallery was opened. */
     private Runnable goBack;
 
-    public FavoritesPageView(Function<String, List<Integer>> loadIds, IntFunction<MovieInfo> loadMovie,
-                             BiPredicate<String, Integer> removeMovie) {
+    /**
+     * Creates a gallery that loads poster images in the background.
+     *
+     * @param controller controller for the actions available in this view
+     */
+    public FavoritesPageView(FavoritesPageController controller) {
         super(new BorderLayout(8, 8));
-        this.loadIds = loadIds;
-        this.loadMovie = loadMovie;
-        this.removeMovie = removeMovie;
+        this.controller = controller;
         setBackground(PAPER);
         setBorder(BorderFactory.createEmptyBorder(20, 22, 16, 22));
         JPanel header = new JPanel(new BorderLayout(12, 0));
@@ -178,6 +173,12 @@ public final class FavoritesPageView extends JPanel {
         add(status, BorderLayout.SOUTH);
     }
 
+    /**
+     * Cancels any previous load and refreshes the gallery for this account.
+     *
+     * @param username account that owns the favorites
+     * @param goBack action that returns to the previous page
+     */
     public void open(String username, Runnable goBack) {
         cancelLoad();
         this.goBack = goBack;
@@ -192,12 +193,11 @@ public final class FavoritesPageView extends JPanel {
         worker = new SwingWorker<Void, Row>() {
             @Override
             protected Void doInBackground() {
-                for (int id : loadIds.apply(username)) {
-                    if (isCancelled()) {
-                        break;
+                controller.load(username, movie -> {
+                    if (!isCancelled()) {
+                        publish(new Row(movie));
                     }
-                    publish(new Row(id, loadMovie.apply(id)));
-                }
+                });
                 return null;
             }
 
@@ -230,6 +230,7 @@ public final class FavoritesPageView extends JPanel {
         worker.execute();
     }
 
+    /** Downloads the image for a card, returning null when it is unavailable. */
     private static BufferedImage loadPoster(String address) {
         if (address == null || address.isBlank() || address.endsWith("/w500")) {
             return null;
@@ -246,13 +247,18 @@ public final class FavoritesPageView extends JPanel {
         }
     }
 
+    /** Adds a card whose Remove button acts on the supplied account and movie. */
     private void addRow(String username, Row movie) {
         MovieCard row = new MovieCard(movie);
         JButton remove = new JButton("Remove");
         remove.getAccessibleContext().setAccessibleName("Remove " + movie.title + " from favorites");
         remove.addActionListener(event -> {
             try {
-                removeMovie.test(username, movie.id);
+                boolean removed = controller.remove(username, movie.id);
+                if (!removed) {
+                    open(username, goBack);
+                    return;
+                }
                 rows.remove(row);
                 rows.revalidate();
                 rows.repaint();
@@ -268,11 +274,13 @@ public final class FavoritesPageView extends JPanel {
         rows.add(row);
     }
 
+    /** Updates the status label after cards have been added or removed. */
     private void showCount() {
         int count = rows.getComponentCount();
         status.setText(count == 0 ? "You have no favorites yet." : count + (count == 1 ? " movie" : " movies"));
     }
 
+    /** Cancels the current refresh and ignores any remaining results from it. */
     private void cancelLoad() {
         if (worker != null) {
             worker.cancel(true);

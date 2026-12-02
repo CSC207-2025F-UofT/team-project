@@ -1,24 +1,25 @@
 package app;
 
-import data_access.UserDataAccess;
+import data_access.UserDataAccessObject;
 import data_access.FavoriteDataAccessObject;
 import data_access.FavoritePosterDataAccessObject;
-import entities.Movie;
+import interface_adapter.Favorite.FavoritesPageController;
+import interface_adapter.Favorite.FavoritesPagePresenter;
+import use_case.Favorite.RemoveFavoriteInteractor;
+import use_case.Favorite.ViewFavoritesInteractor;
 import interface_adapter.Favorite.FavoriteController;
 import interface_adapter.Favorite.FavoritePresenter;
 import interface_adapter.Favorite.FavoriteViewModel;
 import use_case.Favorite.FavoriteInteractor;
 import views.FavoritesPageView;
 import java.nio.file.Path;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntFunction;
 import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.Login.LoginViewModel;
 import interface_adapter.Signup.*;
-import use_case.SignUp.SignupInteractor;
-import use_case.SignUp.SignupInputBoundary;
+import use_case.Signup.SignupInteractor;
+import use_case.Signup.SignupInputBoundary;
 import views.LoginView;
 import views.SignupView;
 import interface_adapter.Login.*;
@@ -36,41 +37,45 @@ import use_case.MovieDetail.*;
 import views.MovieDetailView;
 import data_access.WatchlistDataAccessObject;
 import entities.WatchlistMovieFactory;
-import interface_adapter.AddToWatchlist.*;
+import interface_adapter.ManageWatchlist.*;
 import interface_adapter.ViewWatchlist.*;
-import use_case.AddToWatchlist.*;
+import use_case.ManageWatchlist.*;
 import use_case.ViewWatchlist.*;
 import views.WatchlistPageView;
 import interface_adapter.Logout.*;
 import use_case.Logout.*;
-import data_access.ReviewDataAccess;
-import interface_adapter.Reviews.*;
-import use_case.Reviews.*;
-import views.ReviewsView;
+import data_access.CommentsAndRatingsDataAccessObject;
+import interface_adapter.CommentsAndRatings.*;
+import use_case.CommentsAndRatings.*;
+import views.CommentsAndRatingsView;
 import java.io.File;
 
 import javax.swing.*;
 import java.awt.*;
+
+/**
+ * Assembles Flicksy views, controllers, interactors, presenters, and data access objects
+ */
 
 public class AppBuilder {
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel views = new JPanel(cardLayout);
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
 
-    private final UserDataAccess userDataAccess = new UserDataAccess();
+    private final UserDataAccessObject userDataAccess = new UserDataAccessObject();
     private final UserFactory userFactory = new UserFactory();
     private static final String FAVORITES_CARD = "favorites";
-    private final Map<Integer, FavoritesPageView.MovieInfo> favoriteMovies = new ConcurrentHashMap<>();
+    private final FavoritesPagePresenter galleryPresenter = new FavoritesPagePresenter();
     private MovieDetailDataAccessObject movieDetails;
     private FavoritesPageView favoritesPage;
     private IntFunction<String> addFavorite;
     private SearchedResultsPageView resultView;
     private MovieDetailController movieDetailController;
-    private AddToWatchlistController addToWatchlistController;
+    private ManageWatchlistController manageWatchlistController;
     private ViewWatchlistController viewWatchlistController;
     private String watchlistReturnView = SearchBarViewModel.VIEW_NAME;
     private LogoutController logoutController;
-    private ReviewsController reviewsController;
+    private CommentsAndRatingsController reviewsController;
 
     //view models
     private final LoginViewModel loginViewModel = new LoginViewModel();
@@ -78,14 +83,20 @@ public class AppBuilder {
     private LoginView loginView;
     private final LoggedInViewModel loggedInViewModel = new LoggedInViewModel();
 
+    /**
+     * Creates an AppBuilder and connects navigation to the card layout
+     */
     public AppBuilder() {
         viewManagerModel.addListener(() -> {
             cardLayout.show(views, viewManagerModel.getCurrentViewName());
         });
     }
 
-    //sign up case
-    public AppBuilder addSignUpCase() {
+    /**
+     * Wires the Signup Use Case and registers its view.
+     * @return this builder for chaining additional configuration methods
+     */
+    public AppBuilder addSignupUseCase() {
         SignupPresenter presenter = new SignupPresenter(viewManagerModel, signupViewModel, loginViewModel);
         SignupInputBoundary interactor = new SignupInteractor(userDataAccess, presenter, userFactory);
         SignupController controller = new SignupController(interactor);
@@ -95,14 +106,20 @@ public class AppBuilder {
         return this;
     }
 
-    //login view
+    /**
+     * Creates and registers the Login view
+     * @return this builder for chaining additional configuration methods
+     */
     public AppBuilder addLoginView(){
         loginView = new LoginView(loginViewModel, viewManagerModel);
         views.add(loginView,LoginViewModel.VIEW_NAME);
         return this;
     }
 
-    //login case
+    /**
+     * wires the Login Use Case to the login view
+     * @return this builder for chaining additional configuration methods
+     */
     public AppBuilder addLoginUseCase(){
         LoginPresenter presenter = new LoginPresenter(viewManagerModel, loggedInViewModel, loginViewModel);
         LoginInputBoundary interactor = new LoginInteractor(userDataAccess, presenter);
@@ -111,7 +128,10 @@ public class AppBuilder {
         return this;
     }
 
-    //search use case
+    /**
+     * wires the Search Use Case and search result views
+     * @return this builder for chaining additional configuration methods
+     */
     public AppBuilder addSearchUseCase() {
         //view models
         SearchBarViewModel searchViewModel = new SearchBarViewModel();
@@ -145,15 +165,15 @@ public class AppBuilder {
                         views.remove(resultView);
                     }
                     for (String[] movie : searchedViewModel.getState().getOutputMovieData()) {
-                        favoriteMovies.put(Integer.parseInt(movie[3]), new FavoritesPageView.MovieInfo(movie[0], movie[2]));
+                        galleryPresenter.rememberSearchResult(Integer.parseInt(movie[3]), movie[0], movie[2]);
                     }
                     resultView = new SearchedResultsPageView(searchedViewModel, addFavorite);
                     resultView.onLogout(()->logoutController.execute());
                     resultView.onOpenFavorites(() -> openFavorites(SearchedViewModel.VIEW_NAME));
                     resultView.setSearchController(controller);
                     resultView.setMovieDetailController(movieDetailController);
-                    resultView.setReviewsController(reviewsController);
-                    resultView.setAddToWatchlistController(addToWatchlistController);
+                    resultView.setCommentsAndRatingsController(reviewsController);
+                    resultView.setManageWatchlistController(manageWatchlistController);
                     resultView.setUsername(loggedInViewModel.getState().getUsername());
                     resultView.onOpenWatchlist(() -> openWatchlist(SearchedViewModel.VIEW_NAME));
 
@@ -167,7 +187,10 @@ public class AppBuilder {
         }); return this;
     }
 
-    //movie details use case
+    /**
+     * Wires Movie Details retrieval and its popup view
+     * @return this builder for chaining additional configuration methods
+     */
     public AppBuilder addMovieDetailUseCase(){
         MovieDetailViewModel viewModel = new MovieDetailViewModel();
         MovieDetailPresenter presenter = new MovieDetailPresenter(viewManagerModel, viewModel);
@@ -196,7 +219,11 @@ public class AppBuilder {
         return this;
     }
 
-    /** Connect adding and displaying favorites to the same store and login session. */
+    /**
+     * Wires add, view and remove actions to the logged-in account and shared favorites store.
+     *
+     * @return this builder
+     */
     public AppBuilder addFavoriteUseCase() {
         Path file = Path.of(System.getProperty("user.home"), ".flicksy", "favorites.json");
         FavoriteDataAccessObject favorites = new FavoriteDataAccessObject(file.toString());
@@ -209,21 +236,18 @@ public class AppBuilder {
         };
         FavoritePosterDataAccessObject favoritePosters = new FavoritePosterDataAccessObject(
                 System.getenv("TMDB_ACCESS_TOKEN"));
-        favoritesPage = new FavoritesPageView(favorites::getFavoriteMovieIds,
-                id -> {
-                    Movie movie = favoritePosters.getMovieById(id);
-                    if (movie == null) {
-                        return favoriteMovies.get(id);
-                    }
-                    FavoritesPageView.MovieInfo fresh = new FavoritesPageView.MovieInfo(
-                            movie.getName(), movie.getPosterPath());
-                    favoriteMovies.put(id, fresh);
-                    return fresh;
-                }, favorites::removeFavorite);
+        favoritesPage = new FavoritesPageView(new FavoritesPageController(
+                new ViewFavoritesInteractor(favorites, favoritePosters::getMovieById),
+                new RemoveFavoriteInteractor(favorites), galleryPresenter));
         views.add(favoritesPage, FAVORITES_CARD);
         return this;
     }
 
+    /**
+     * Refreshes the gallery and remembers where the Back button should return.
+     *
+     * @param previousCard name of the card to show when the user returns
+     */
     private void openFavorites(String previousCard) {
         if (favoritesPage != null) {
             favoritesPage.open(loggedInViewModel.getState().getUsername(),
@@ -232,7 +256,10 @@ public class AppBuilder {
         }
     }
 
-    //watchlist use cases (add to watchlist + view watchlist)
+    /**
+     * Wires the watchlist display and Manage Watchlist Use Cases
+     * @return this builder for chaining additional configuration methods
+     */
     public AppBuilder addWatchlistUseCases() {
         File file = new File(System.getProperty("user.home"), ".flicksy/watchlist.json");
         file.getParentFile().mkdirs();
@@ -255,15 +282,16 @@ public class AppBuilder {
         watchlistPage.add(watchlistView, BorderLayout.CENTER);
         views.add(watchlistPage, WatchlistViewModel.VIEW_NAME);
 
-        //add to watchlist
-        AddToWatchlistViewModel addViewModel = new AddToWatchlistViewModel();
-        AddToWatchlistOutputBoundary addPresenter = new AddToWatchlistPresenter(addViewModel);
-        AddToWatchlistInputBoundary addInteractor =
-                new AddToWatchlistInteractor(dataAccess, addPresenter, new WatchlistMovieFactory());
-        addToWatchlistController = new AddToWatchlistController(addInteractor);
+        //manage watchlist (add + remove)
+        ManageWatchlistViewModel manageViewModel = new ManageWatchlistViewModel();
+        ManageWatchlistOutputBoundary managePresenter = new ManageWatchlistPresenter(manageViewModel);
+        ManageWatchlistInputBoundary manageInteractor =
+                new ManageWatchlistInteractor(dataAccess, managePresenter, new WatchlistMovieFactory());
+        manageWatchlistController = new ManageWatchlistController(manageInteractor);
+        watchlistView.setManageWatchlistController(manageWatchlistController);
 
-        //show confirmation / error after "Add to Watchlist" is clicked
-        addViewModel.addListener(state -> JOptionPane.showMessageDialog(views, state.getMessage(),
+        //show confirmation / error after "Add to Watchlist" or "Remove" is clicked
+        manageViewModel.addListener(state -> JOptionPane.showMessageDialog(views, state.getMessage(),
                 "Watchlist", state.isSuccess()
                         ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE));
         return this;
@@ -279,7 +307,10 @@ public class AppBuilder {
         cardLayout.show(views, WatchlistViewModel.VIEW_NAME);
     }
 
-    //create a logout
+    /**
+     * Wires the Logout Use Case and stores its controller
+     * @return this builder for chaining additional configuration methods
+     */
     public AppBuilder addLogoutUseCase(){
         LogoutPresenter presenter = new LogoutPresenter(viewManagerModel, loggedInViewModel, loginViewModel);
         LogoutInputBoundary interactor = new LogoutInteractor(userDataAccess, presenter);
@@ -287,16 +318,19 @@ public class AppBuilder {
         return this;
     }
 
-    //reviews use case
-    public AppBuilder addReviewsUseCase(){
-        ReviewsViewModel viewModel = new ReviewsViewModel();
-        ReviewPresenter presenter = new ReviewPresenter(viewModel);
+    /**
+     * Wires the Reviews Use Case and its popup view
+     * @return this builder for chaining additional configuration methods
+     */
+    public AppBuilder addCommentsAndRatingsUseCase(){
+        CommentsAndRatingsViewModel viewModel = new CommentsAndRatingsViewModel();
+        CommentsAndRatingsPresenter presenter = new CommentsAndRatingsPresenter(viewModel);
         GetMovieData api = new GetMovieData(System.getenv("TMDB_ACCESS_TOKEN"));
-        ReviewDataAccess dataAccess = new ReviewDataAccess(api);
+        CommentsAndRatingsDataAccessObject dataAccess = new CommentsAndRatingsDataAccessObject(api);
 
-        ReviewsInputBoundary interactor = new ReviewsInteractor(dataAccess, presenter);
-        reviewsController = new ReviewsController(interactor);
-        ReviewsView reviewsView = new ReviewsView(viewModel, reviewsController);
+        CommentsAndRatingsInputBoundary interactor = new CommentsAndRatingsInteractor(dataAccess, presenter);
+        reviewsController = new CommentsAndRatingsController(interactor);
+        CommentsAndRatingsView reviewsView = new CommentsAndRatingsView(viewModel, reviewsController);
 
         //reviews pop up
         JDialog popup = new JDialog();
@@ -311,7 +345,11 @@ public class AppBuilder {
         });
         return this;
     }
-    //build app
+
+    /**
+     * Builds the main Flicksy application window and selects the initial ciew
+     * @return the assembled main application frame
+     */
     public JFrame build(){
         JFrame application = new JFrame("Flicksy Search");
         application.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

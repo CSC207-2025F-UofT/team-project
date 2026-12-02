@@ -3,7 +3,7 @@ package data_access;
 import entities.WatchlistMovie;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import use_case.AddToWatchlist.AddToWatchlistDataAccessInterface;
+import use_case.ManageWatchlist.ManageWatchlistDataAccessInterface;
 import use_case.ViewWatchlist.ViewWatchlistDataAccessInterface;
 
 import java.io.File;
@@ -18,11 +18,11 @@ import java.util.Map;
 
 /**
  * Stores each user's watchlist locally as a JSON file, keyed by username.
- * Backs the Add to Watchlist use case.
+ * Backs the Manage Watchlist use case.
  * TMDB has no concept of this app's own user accounts, so the watchlist is
  * not fetched from the TMDB API -- it is data this app owns and persists itself.
  */
-public class WatchlistDataAccessObject implements AddToWatchlistDataAccessInterface,
+public class WatchlistDataAccessObject implements ManageWatchlistDataAccessInterface,
         ViewWatchlistDataAccessInterface {
 
     private final File file;
@@ -47,6 +47,14 @@ public class WatchlistDataAccessObject implements AddToWatchlistDataAccessInterf
     public void addToWatchlist(String username, WatchlistMovie movie) {
         watchlist.computeIfAbsent(username, key -> new ArrayList<>()).add(movie);
         save();
+    }
+
+    @Override
+    public void removeFromWatchlist(String username, String movieId) {
+        final List<WatchlistMovie> movies = watchlist.get(username);
+        if (movies != null && movies.removeIf(movie -> movie.getId().equals(movieId))) {
+            save();
+        }
     }
 
     @Override

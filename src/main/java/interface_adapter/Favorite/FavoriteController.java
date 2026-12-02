@@ -7,6 +7,11 @@ import use_case.Favorite.FavoriteInputData;
 public class FavoriteController {
     private final FavoriteInputBoundary favoriteUseCase;
 
+    /**
+     * Connects add requests to the input boundary.
+     *
+     * @param favoriteUseCase input boundary for adding a favorite
+     */
     public FavoriteController(FavoriteInputBoundary favoriteUseCase) {
         if (favoriteUseCase == null) {
             throw new IllegalArgumentException("Favorite use case is required");
@@ -14,7 +19,12 @@ public class FavoriteController {
         this.favoriteUseCase = favoriteUseCase;
     }
 
-    /** Call this when the user clicks the Add to Favourites button. */
+    /**
+     * Requests that the selected movie be saved for the account.
+     *
+     * @param username account that owns the favorites
+     * @param tmdbMovieId TMDB identifier of the selected movie
+     */
     public void addFavorite(String username, int tmdbMovieId) {
         favoriteUseCase.addFavorite(new FavoriteInputData(username, tmdbMovieId));
     }

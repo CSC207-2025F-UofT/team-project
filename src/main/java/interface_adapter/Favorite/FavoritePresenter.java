@@ -7,6 +7,11 @@ import use_case.Favorite.FavoriteOutputData;
 public class FavoritePresenter implements FavoriteOutputBoundary {
     private final FavoriteViewModel viewModel;
 
+    /**
+     * Connects add results to the view model.
+     *
+     * @param viewModel model that publishes add-to-favorites feedback
+     */
     public FavoritePresenter(FavoriteViewModel viewModel) {
         if (viewModel == null) {
             throw new IllegalArgumentException("Favorite view model is required");
@@ -14,6 +19,7 @@ public class FavoritePresenter implements FavoriteOutputBoundary {
         this.viewModel = viewModel;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void prepareSuccessView(FavoriteOutputData outputData) {
         viewModel.setState(new FavoriteState(
@@ -23,6 +29,7 @@ public class FavoritePresenter implements FavoriteOutputBoundary {
                 true));
     }
 
+    /** {@inheritDoc} */
     @Override
     public void prepareFailView(String message) {
         viewModel.setState(new FavoriteState("", 0, message, false));

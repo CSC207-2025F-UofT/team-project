@@ -1,6 +1,6 @@
 package views;
 
-import interface_adapter.AddToWatchlist.AddToWatchlistController;
+import interface_adapter.ManageWatchlist.ManageWatchlistController;
 import interface_adapter.Favorite.FavoriteController;
 import interface_adapter.Search.SearchBarViewModel;
 import interface_adapter.Search.SearchState;
@@ -31,7 +31,7 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
     private final JButton logout;
     private SearchController searchController = null;
     private FavoriteController favouriteController = null;
-    private AddToWatchlistController watchlistController = null;
+    private ManageWatchlistController watchlistController = null;
 
     /**
      * The class constructor which takes the search view model, and loads the Java Swing visual user interface
@@ -161,7 +161,9 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
     }
 
     /**
-     * Runs the favourites use case when favourites button gets clicked
+     * Registers the action that opens the favorites gallery.
+     *
+     * @param action navigation action to run when Favorites is clicked
      */
     public void onOpenFavorites(Runnable action) {
         favourites.addActionListener(event -> action.run());
@@ -184,12 +186,14 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
     /**
      * Sets the watchlist controller
      */
-    public void setWatchlistController(AddToWatchlistController watchlistController) {
+    public void setWatchlistController(ManageWatchlistController watchlistController) {
         this.watchlistController = watchlistController;
     }
 
     /**
-     * Sets the favourite controller
+     * Stores the controller for adding a favorite.
+     *
+     * @param favouriteController controller for add-to-favorites requests
      */
     public void setFavouriteController(FavoriteController favouriteController) {
         this.favouriteController = favouriteController;

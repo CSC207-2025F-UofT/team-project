@@ -1,22 +1,42 @@
 package interface_adapter.Signup;
-import use_case.SignUp.SignupInputBoundary;
-import use_case.SignUp.SignupInputData;
+
+import use_case.Signup.SignupInputBoundary;
+import use_case.Signup.SignupInputData;
+
+/**
+ * Converts signup form input into a request for the Signup Use Case.
+ */
 
 public class SignupController {
-    private final SignupInputBoundary userSignupUseCaseInteractor;
+    private final SignupInputBoundary signupInteractor;
 
-    public SignupController(SignupInputBoundary userSignupUseCaseInteractor) {
-        this.userSignupUseCaseInteractor = userSignupUseCaseInteractor;
+    /**
+     * Creates a SignupController with the dependencies required for its operation
+     *
+     * @param signupInteractor the input boundary for the Signup Use Case
+     */
+    public SignupController(SignupInputBoundary signupInteractor) {
+        this.signupInteractor = signupInteractor;
     }
 
-    public void execute(String username, String password1, String password2) {
+    /**
+     * Executes the Signup Use Case
+     *
+     * @param username the username associated with the account
+     * @param password1 the password entered in the signup form
+     * @param repeatedPassword the repeated password used to confirm the signup password
+     */
+    public void execute(String username, String password1, String repeatedPassword) {
         final SignupInputData signupInputData = new SignupInputData(
-                username, password1, password2);
+                username, password1, repeatedPassword);
 
-        userSignupUseCaseInteractor.execute(signupInputData);
+        signupInteractor.execute(signupInputData);
     }
 
+    /**
+     * Requests navigation to the login view
+     */
     public void switchToLoginView() {
-        userSignupUseCaseInteractor.switchToLoginView();
+        signupInteractor.switchToLoginView();
     }
 }
