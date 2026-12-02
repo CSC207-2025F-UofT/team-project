@@ -30,6 +30,7 @@ public final class StoryTemplate {
         this.items = List.copyOf(items);
         this.startingRoomId = TemplateText.require(startingRoomId, "startingRoomId");
         this.randomizationRules = Map.copyOf(randomizationRules);
+        this.randomizationRules.keySet().forEach(key -> TemplateText.require(key, "randomization rule key"));
         if (version < 1) throw new IllegalArgumentException("Template version must be positive");
     }
 }
