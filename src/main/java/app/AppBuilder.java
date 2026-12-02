@@ -28,7 +28,9 @@ import interface_adapter.save_recipe.SaveRecipeViewModel;
 import interface_adapter.search.SearchController;
 import interface_adapter.search.SearchPresenter;
 import interface_adapter.search.SearchViewModel;
+import interface_adapter.view_recipe_details.RecipeDetailsViewModel;
 import interface_adapter.view_recipe_details.ViewRecipeDetailsController;
+import interface_adapter.view_recipe_details.ViewRecipeDetailsPresenter;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesController;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesPresenter;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesViewModel;
@@ -44,6 +46,7 @@ import use_case.view_saved_recipes.ViewSavedRecipesInteractor;
 import view.EditRecipeView;
 import view.GroceryListView;
 import view.MealPlanView;
+import view.RecipeDetailsDialog;
 import view.SaveRecipePanel;
 import view.SearchView;
 import view.ViewManager;
@@ -93,6 +96,16 @@ public class AppBuilder {
     // Undo Edit's caretaker (Memento pattern): one instance shared by Edit Saved Recipe, which
     // records a snapshot before each save, and Undo Edit, which takes the latest one back.
     private final InMemoryRecipeEditHistory recipeEditHistory = new InMemoryRecipeEditHistory();
+
+    // View Recipe Details pop-up: one dialog and one controller, shared by Saved Recipes' View
+    // button and the search screen's Details button. The dialog listens to the view model.
+    private final RecipeDetailsViewModel recipeDetailsViewModel = new RecipeDetailsViewModel();
+    private final RecipeDetailsDialog recipeDetailsDialog =
+            new RecipeDetailsDialog(recipeDetailsViewModel);
+    private final ViewRecipeDetailsController recipeDetailsController =
+            new ViewRecipeDetailsController(new ViewRecipeDetailsInteractor(
+                    recipeDataAccess, mealDbApiGateway::fetchById,
+                    new ViewRecipeDetailsPresenter(recipeDetailsViewModel)));
 
     private ViewSavedRecipesController mealPlanRecipeLoader;
     private ViewMealPlanController mealPlanLoader;
@@ -146,6 +159,7 @@ public class AppBuilder {
         // Clicking a result picks it for saving.
         searchView.setOnRecipeSelected(
                 item -> saveRecipePanel.setSelectedRecipe(item.getApiId(), item.getName()));
+        saveRecipePanel.setOnViewDetails(recipeDetailsController::execute);
 
         JPanel searchCard = new JPanel(new BorderLayout());
         searchCard.add(searchView, BorderLayout.CENTER);
@@ -171,6 +185,7 @@ public class AppBuilder {
                 new ViewSavedRecipesInteractor(recipeDataAccess, presenter);
         ViewSavedRecipesController controller = new ViewSavedRecipesController(interactor);
         SavedRecipesView savedRecipesView = new SavedRecipesView(viewModel, controller);
+        savedRecipesView.setOnViewRecipe(recipeDetailsController::execute);
 
         savedRecipesViewName = savedRecipesView.getViewName();
         cardPanel.add(savedRecipesView, savedRecipesViewName);

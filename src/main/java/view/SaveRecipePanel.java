@@ -5,14 +5,17 @@ import interface_adapter.save_recipe.SaveRecipeState;
 import interface_adapter.save_recipe.SaveRecipeViewModel;
 import interface_adapter.save_recipe.SaveRecipeViewModelListener;
 import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 /**
- * Shows the recipe the user picked, a button to save it and the result of
- * the save.
+ * Shows the recipe the user picked, buttons to see its details or save it,
+ * and the result of the save. Details passes the picked recipe's apiId to the
+ * hook set with {@link #setOnViewDetails(Consumer)}.
  */
 public class SaveRecipePanel extends JPanel implements SaveRecipeViewModelListener {
 
@@ -24,9 +27,11 @@ public class SaveRecipePanel extends JPanel implements SaveRecipeViewModelListen
 
   private final JLabel nameLabel = new JLabel(NO_RECIPE_TEXT);
   private final JButton saveButton = new JButton("Save");
+  private final JButton detailsButton = new JButton("Details");
   private final JLabel messageLabel = new JLabel(EMPTY_MESSAGE);
 
   private String selectedApiId;
+  private Consumer<String> onViewDetails = apiId -> { };
 
   /**
    * Creates the panel with no recipe picked.
@@ -42,11 +47,13 @@ public class SaveRecipePanel extends JPanel implements SaveRecipeViewModelListen
     layOutComponents();
     saveButton.setEnabled(false);
     saveButton.addActionListener(event -> saveSelectedRecipe());
+    detailsButton.setEnabled(false);
+    detailsButton.addActionListener(event -> onViewDetails.accept(selectedApiId));
     saveRecipeViewModel.addListener(this);
   }
 
   /**
-   * Shows the picked recipe, clears the old message and enables Save.
+   * Shows the picked recipe, clears the old message and enables Save and Details.
    *
    * @param apiId the TheMealDB id of the picked recipe
    * @param name the name of the picked recipe
@@ -56,6 +63,16 @@ public class SaveRecipePanel extends JPanel implements SaveRecipeViewModelListen
     nameLabel.setText(name);
     messageLabel.setText(EMPTY_MESSAGE);
     saveButton.setEnabled(true);
+    detailsButton.setEnabled(true);
+  }
+
+  /**
+   * Sets what happens when the user presses Details.
+   *
+   * @param apiIdHandler receives the apiId of the picked recipe
+   */
+  public void setOnViewDetails(Consumer<String> apiIdHandler) {
+    this.onViewDetails = apiIdHandler;
   }
 
   /**
@@ -81,7 +98,10 @@ public class SaveRecipePanel extends JPanel implements SaveRecipeViewModelListen
     setLayout(new BorderLayout(10, 6));
     setBorder(BorderFactory.createEmptyBorder(8, 12, 12, 12));
     add(nameLabel, BorderLayout.CENTER);
-    add(saveButton, BorderLayout.EAST);
+    final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+    buttons.add(detailsButton);
+    buttons.add(saveButton);
+    add(buttons, BorderLayout.EAST);
     add(messageLabel, BorderLayout.SOUTH);
   }
 }
