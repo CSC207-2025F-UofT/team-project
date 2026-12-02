@@ -1,6 +1,6 @@
 package views;
 
-import interface_adapter.AddToWatchlist.AddToWatchlistController;
+import interface_adapter.ManageWatchlist.ManageWatchlistController;
 import interface_adapter.MovieDetail.MovieDetailController;
 import interface_adapter.Reviews.ReviewsController;
 import interface_adapter.Search.*;
@@ -34,7 +34,7 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
     private SearchController searchController = null;
     private ReviewsController reviewsController = null;
     private MovieDetailController movieDetailController = null;
-    private AddToWatchlistController addToWatchlistController = null;
+    private ManageWatchlistController manageWatchlistController = null;
     private String username = "";
 
     public SearchedResultsPageView(SearchedViewModel searchedViewModel) {
@@ -188,7 +188,7 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
                         @Override
                         public void actionPerformed(ActionEvent e) {
                             if(e.getSource().equals(watchlistButton)){
-                                addToWatchlistController.execute(
+                                manageWatchlistController.add(
                                         username,
                                         String.valueOf(movieId),
                                         movieTitleValue, posterURL);
@@ -318,8 +318,8 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
         this.movieDetailController = movieDetailController;
     }
 
-    public void setAddToWatchlistController(AddToWatchlistController addToWatchlistController){
-        this.addToWatchlistController = addToWatchlistController;
+    public void setManageWatchlistController(ManageWatchlistController manageWatchlistController){
+        this.manageWatchlistController = manageWatchlistController;
     }
     public void onLogout(Runnable action) {
         logout.addActionListener(e -> action.run());
