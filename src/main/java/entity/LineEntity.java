@@ -14,6 +14,9 @@ public class LineEntity extends TargetEntity {
     public LineEntity(String name, String solid, String color,
                       ArrayList<CoordinatePair> endPoints, ArrayList<CoordinatePair> midPoints) {
         super(name, solid, color, null);
+        if (endPoints.size() != 2 || midPoints.size() > 2) {
+            throw new IllegalArgumentException("you have too much control points or don't have two endpoints.");
+        }
         this.endPoints = endPoints;
         this.midPoints = midPoints;
     }

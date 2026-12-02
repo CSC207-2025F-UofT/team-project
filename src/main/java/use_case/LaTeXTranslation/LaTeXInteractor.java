@@ -8,28 +8,101 @@ import java.util.List;
 import java.util.Set;
 
 public class LaTeXInteractor implements LaTeXInputBoundary{
-    private LaTeXOutputBoundary presenter;
+    private final LaTeXOutputBoundary presenter;
 
     @Override
-    public void execute(TargetEntity e) {
-        throw new IllegalArgumentException("you initiated a abstract class ?!?");
+    public void execute(LaTeXInputData e) {
+        if (e instanceof FunctionInputData) {
+            execute((FunctionInputData) e);
+        }
+        else if (e instanceof StraightShapeInputData) {
+            execute((StraightShapeInputData) e);
+        }
+        else if (e instanceof CurveShapeInputData) {
+            execute((CurveShapeInputData) e);
+        }
+        else if (e instanceof LineInputData) {
+            execute((LineInputData) e);
+        }
+        else {
+            throw new IllegalArgumentException("unknown entity type");
+        }
     }
 
-    public void execute(FunctionEntity f) {
-        LaTeXOutputData code = new LaTeXOutputData("\\draw[" + styleCode(f.getStyle().getSolid(), f.getStyle().getLineColor(), null) +
-                functionOptions(f) + "]" + functionTranslate(f) + ";");
+    public void execute(FunctionInputData fi) {
+        try {
+            FunctionEntity f = new FunctionEntity(fi.getName(), fi.getSolid(), fi.getColor(), fi.getFunction(),
+                    fi.getXMin(), fi.getXMax());
+            LaTeXOutputData code = new LaTeXOutputData("\\draw[" +
+                    styleCode(f.getStyle().getSolid(), f.getStyle().getLineColor(), null) +
+                    functionOptions(f) + "]" + functionTranslate(f) + ";");
+            presenter.prepareSuccessView(code);
+        }
+        catch (IllegalArgumentException e) {
+            presenter.prepareFailView(e.getMessage());
+        }
     }
 
-    public void execute(StraightShapeEntity s) {
-
+    public void execute(StraightShapeInputData si) {
+        try {
+            ArrayList<CoordinatePair> cps = new ArrayList<>();
+            for (String point : si.getPoints()) {
+                CoordinatePair cp = new CoordinatePair(Double.parseDouble(point.substring(1,point.indexOf(","))),
+                        Double.parseDouble(point.substring(point.indexOf(",") + 1 , point.indexOf(")"))));
+                cps.add(cp);
+            }
+            StraightShapeEntity s = new StraightShapeEntity(si.getName(), si.getSolid(), si.getColor(),
+                    si.getFillColor(), cps);
+            LaTeXOutputData code = new LaTeXOutputData("\\draw[" +
+                    styleCode(s.getStyle().getSolid(), s.getStyle().getLineColor(), s.getStyle().getFillColor()) +
+                    "]" + " " + straightShapeTranslate(s));
+            presenter.prepareSuccessView(code);
+        } catch (IllegalArgumentException e) {
+            presenter.prepareFailView(e.getMessage());
+        }
     }
 
-    public void execute(CurveShapeEntity c) {
-
+    public void execute(CurveShapeInputData ci) {
+        try {
+            String point = ci.getOrigin();
+            CoordinatePair cp = new CoordinatePair(Double.parseDouble(point.substring(1,point.indexOf(","))),
+                    Double.parseDouble(point.substring(point.indexOf(",") + 1 , point.indexOf(")"))));
+            CurveShapeEntity c = new CurveShapeEntity(ci.getName(), ci.getSolid(), ci.getColor(),
+                    ci.getFillColor(), cp, Double.parseDouble(ci.getXRadius()),
+                    Double.parseDouble(ci.getYRadius()), Double.parseDouble(ci.getDegree()));
+            LaTeXOutputData code = new LaTeXOutputData("\\draw[" +
+                    styleCode(c.getStyle().getSolid(), c.getStyle().getLineColor(), c.getStyle().getFillColor()) +
+                    "]" + " " + curveShapeTranslate(c));
+            presenter.prepareSuccessView(code);
+        }
+        catch (IllegalArgumentException e) {
+            presenter.prepareFailView(e.getMessage());
+        }
     }
 
-    public void execute(LineEntity l) {
-
+    public void execute(LineInputData li) {
+        try {
+            ArrayList<CoordinatePair> eps = new ArrayList<>();
+            for (String point : li.getEndPoints()) {
+                CoordinatePair cp = new CoordinatePair(Double.parseDouble(point.substring(1,point.indexOf(","))),
+                        Double.parseDouble(point.substring(point.indexOf(",") + 1 , point.indexOf(")"))));
+                eps.add(cp);
+            }
+            ArrayList<CoordinatePair> mps = new ArrayList<>();
+            for (String point : li.getMidPoints()) {
+                CoordinatePair cp = new CoordinatePair(Double.parseDouble(point.substring(1,point.indexOf(","))),
+                        Double.parseDouble(point.substring(point.indexOf(",") + 1 , point.indexOf(")"))));
+                mps.add(cp);
+            }
+            LineEntity l = new LineEntity(li.getName(), li.getSolid(), li.getColor(), eps, mps);
+            LaTeXOutputData code = new LaTeXOutputData("\\draw[" +
+                    styleCode(l.getStyle().getSolid(), l.getStyle().getLineColor(), l.getStyle().getFillColor()) +
+                    "]" + " " + lineTranslate(l));
+            presenter.prepareSuccessView(code);
+        }
+        catch (IllegalArgumentException e) {
+            presenter.prepareFailView(e.getMessage());
+        }
     }
 
 
@@ -142,5 +215,51 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
             }
         }
         return result;
+    }
+
+    private String straightShapeTranslate(StraightShapeEntity s) {
+        String result = "";
+        int i = 0;
+        while (i < s.getEdges().size()) {
+            CoordinatePair cp = s.getEdges().get(i);
+            result = result + "(" + cp.getXAxis() + "," + cp.getYAxis() + ")" + " -- ";
+            i++;
+        }
+        result = result + "  cycle;";
+        return result;
+    }
+
+    private String curveShapeTranslate(CurveShapeEntity c) {
+        String result = "";
+        CoordinatePair cp = c.getOrigin();
+        result = result + "(" + cp.getXAxis() + "," + cp.getYAxis() + ")" + " ellipse [x radius=" +
+                c.getXRadius() + ", y radius=" + c.getYRadius() + ", rotate=" + c.getDegree() + "];";
+        return result;
+    }
+
+    private String lineTranslate(LineEntity l) {
+        String result = "";
+        ArrayList<CoordinatePair> eps = l.getEndPoints();
+        ArrayList<CoordinatePair> mps = l.getMidPoints();
+        if (mps.size() == 2) {
+            result = result + "(" + eps.get(0).getXAxis() + "," + eps.get(0).getYAxis() + ") .. controls " +
+                    "(" + mps.get(0).getXAxis() + "," + mps.get(0).getYAxis() + ") and " +
+                    "(" + mps.get(1).getXAxis() + "," + mps.get(1).getYAxis() + ") .. " +
+                    "(" + eps.get(1).getXAxis() + "," + eps.get(1).getYAxis() + ");";
+        }
+        else if (mps.size() == 1) {
+            result = result + "(" + eps.get(0).getXAxis() + "," + eps.get(0).getYAxis() + ") .. controls " +
+                    "(" + mps.get(0).getXAxis() + "," + mps.get(0).getYAxis() + ") .. " +
+                    "(" + eps.get(1).getXAxis() + "," + eps.get(1).getYAxis() + ");";
+        }
+        else {
+            result = result + "(" + eps.get(0).getXAxis() + "," + eps.get(0).getYAxis() + ") -- " +
+                    "(" + eps.get(1).getXAxis() + "," + eps.get(1).getYAxis() + ");";
+        }
+        return result;
+    }
+
+    public LaTeXInteractor(LaTeXOutputBoundary presenter) {
+        this.presenter = presenter;
     }
 }

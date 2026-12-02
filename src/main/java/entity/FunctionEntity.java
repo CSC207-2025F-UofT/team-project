@@ -9,7 +9,6 @@ one type of target entity: function. Contains a unique parameter function that s
  */
 public class FunctionEntity extends TargetEntity{
     private String function;
-    private Style style;
     private double xMin;
     private double xMax;
     private static final Set<String> BRACKET = Set.of("(", ")");

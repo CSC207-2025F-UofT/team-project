@@ -4,5 +4,5 @@ import entity.FunctionEntity;
 import entity.TargetEntity;
 
 public interface LaTeXInputBoundary {
-    public void execute(TargetEntity e);
+    public void execute(LaTeXInputData e);
 }
