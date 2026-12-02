@@ -1,6 +1,7 @@
 package org.accessgraph.view;
 
 import org.accessgraph.interface_adapter.BrowserGateway;
+import org.accessgraph.interface_adapter.manage_profile.ManageProfileViewModel;
 import org.accessgraph.interface_adapter.plan_route.PlanRouteController;
 import org.accessgraph.interface_adapter.plan_route.PlanRouteState;
 import org.accessgraph.interface_adapter.plan_route.PlanRouteViewModel;
@@ -28,6 +29,8 @@ import java.util.List;
 public final class PlanRoutePanel extends JPanel {
     private final JComboBox<StationChoice> origin;
     private final JComboBox<StationChoice> destination;
+    private final JLabel activeProfile = Ui.label("", 14, true);
+    private final GlassButton editProfile = new GlassButton("Edit profile", GlassButton.Kind.PLAIN);
     private final JLabel time = Ui.label(" ", 24, true);
     private final JLabel summary = Ui.label(" ", 13, false);
     private final JTextArea error = Ui.prose();
@@ -134,6 +137,10 @@ public final class PlanRoutePanel extends JPanel {
             content.add(modes);
         }
         content.add(places);
+        activeProfile.setVisible(false);
+        editProfile.setVisible(false);
+        content.add(activeProfile);
+        content.add(editProfile);
         content.add(search);
         content.add(error);
         content.add(result);
@@ -151,6 +158,17 @@ public final class PlanRoutePanel extends JPanel {
         } else {
             streets.drive(selectedId(origin), selectedId(destination));
         }
+    public void bindProfile(ManageProfileViewModel model, Runnable openProfile) {
+        Runnable refresh = () -> {
+            activeProfile.setText(model.getState().getSummary());
+            activeProfile.getAccessibleContext().setAccessibleDescription(
+                    String.join(" ", model.getState().getDetails()));
+        };
+        model.addPropertyChangeListener(event -> refresh.run());
+        refresh.run();
+        editProfile.addActionListener(event -> openProfile.run());
+        activeProfile.setVisible(true);
+        editProfile.setVisible(true);
     }
 
     private void show(PlanRouteState state) {

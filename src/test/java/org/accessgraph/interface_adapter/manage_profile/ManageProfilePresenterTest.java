@@ -63,8 +63,8 @@ class ManageProfilePresenterTest {
 
         ManageProfileState state = viewModel.getState();
         assertTrue(state.isNeedsConfirmation());
-        assertEquals("No accessibility profile has been saved yet. Until you save one, searches use the "
-                + "settings below. Check them and select Save profile.", state.getStatus());
+        assertEquals("No accessibility profile has been saved yet. Current settings: Step-free · Up to 2 transfers. "
+                + "Review and save your profile.", state.getStatus());
     }
 
     @Test
