@@ -8,7 +8,7 @@ AccessGraph is a planned Java desktop application that helps TTC passengers find
 
 ## Run the map demo
 
-Build with Java 11 or newer and Maven 3.6.3 or newer. Run the app on a graphical desktop with internet access for OpenStreetMap tiles.
+Build with Java 11 or newer and Maven 3.6.3 or newer. Run the app on a graphical desktop with internet access for the map.
 
 ```sh
 mvn clean package
@@ -16,17 +16,30 @@ java -jar target/accessgraph.jar
 ```
 
 1. Sign in with username `demo` and password `accessgraph`. These public credentials are for the local demo account.
-2. The map opens over downtown Toronto. In the browser, select **Start sharing location** and allow the permission prompt. Return to AccessGraph to see your position at street-level zoom. You can explore the map if you skip or deny permission.
-3. Drag to pan, scroll over the map to zoom around the pointer, or use **+** and **−**. With keyboard focus on the map, use the arrow keys to pan. **My location** recenters on a fresh fix or reopens the permission page.
-4. Choose **Stop sharing** to hide your live position. **Sign out** returns to the login page and ends the location session.
+2. The map opens over downtown Toronto and asks your computer's own location service where you are. If location is turned on for desktop apps in your system settings, your position appears at street-level zoom within a few seconds. If it is turned off, the map says so, and **Location settings** opens the right page of the system settings. You can explore the map either way.
+3. Drag to pan. Scroll over the map to zoom smoothly around the pointer, double-click to zoom in one level, or use **+** and **−**. A scale appears while the zoom changes and shows how far things are. With keyboard focus on the map, use the arrow keys to pan. The arrow button at the right edge (**My location**) recenters on a fresh fix, or asks the system for one.
+4. Drag across the compass, or drag the map with the right mouse button, to turn the map; names and markers stay upright. Click the compass, or press Enter on it, to put north back at the top. The left and right arrow keys turn the map a step at a time while the compass has the keyboard focus.
+5. Choose **Stop sharing** to hide your live position. **Sign out** returns to the login page and ends the location session.
+6. Type in **Search stations** to find a station by name, or click a station's dot on the map. Its card says how the TTC lists its accessibility and when that was checked. **Route from here** and **Route to here** put the station into the route planner.
+7. In **Plan route**, choose **Transit**, **Walk** or **Drive** and select **Find route**. The journey is drawn on the map, and the map moves to show all of it. Transit journeys follow your accessibility profile. Walking and driving routes follow the streets and are not checked for stairs, curbs or slopes.
+8. The button at the top of the journey panel puts the panel away into a narrow strip of symbols, which gives the map the room. The strip has a symbol for bringing the panel back, one for station search, and one for each section.
+9. The map-mode button at the right edge chooses between the standard map and one with the subway lines drawn over it. It also sets the appearance: **Automatic** follows the light or dark appearance chosen in your system settings, at startup and whenever the window comes back to the front, and **Light** and **Dark** hold one whatever the system says.
 
-The demo covers sign-in and the map. Routing, accessibility profiles, disruptions, and saved trips are part of the course specification below.
+The journey panel floating over the map holds route planning, disruptions, saved trips and the accessibility profile, which the course specification below describes.
 
 ### Map and location data
 
-The app requests only tiles for the current view and caches them in `~/.accessgraph/tiles` according to OpenStreetMap's HTTP headers. The tile requests identify the displayed area. Exact device coordinates stay in memory and the app draws the position marker locally. A location fix expires after 60 seconds. [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/)
+The app draws its own map from OpenStreetMap data, which [OpenFreeMap](https://openfreemap.org/) serves as vector tiles in the OpenMapTiles layout. It asks only for the squares of data that cover the current view and keeps them in `~/.accessgraph/map` for up to two weeks, since the data set is rebuilt weekly. While the map is zooming it asks for the view it will stop on, not for the levels it passes through. The requests identify the displayed area.
 
-The permission helper runs on a loopback port. It calls the browser's location service only after you select **Start sharing location**. The browser and operating system control the permission prompt and may use their own location providers. The desktop app needs no API key or billing account.
+The map is drawn quietly on purpose: land, water, green space and roads in soft colours, with names for districts and streets and a short list of landmark kinds such as hospitals, rail stations, parks, museums and campuses. Shops, cafés and other everyday places in the data are left out, so the stations drawn on top are what stands out. Start the app with `-Daccessgraph.map=osm` to show the standard [OpenStreetMap tile pictures](https://operations.osmfoundation.org/policies/tiles/) instead; those are cached in `~/.accessgraph/tiles` and drawn with their colours toned down.
+
+Your position comes from the operating system's own location service: the Windows location service on Windows and Location Services on macOS. No browser is involved. Java has no location interface, so a small helper script that ships inside the app is run by a tool the system already has (Windows PowerShell, or `osascript`) and reports each fix to the app. The system decides whether apps may know the position, and the app cannot override that setting. Exact device coordinates stay in memory, are never written to disk and are never sent anywhere; the app draws the position marker locally. A location fix expires after 60 seconds, and the helper stops when you choose **Stop sharing**, sign out or close the app. The Windows helper is verified on Windows 11. The macOS helper follows the same line-by-line protocol but has not yet been run on a Mac.
+
+Walking and driving routes between two stations come from the [FOSSGIS routing service](https://routing.openstreetmap.de/about.html), which runs the OSRM engine over OpenStreetMap data. A request carries the coordinates of the two stations and nothing about the device. The app sends one only when you ask for a walking or driving route, and never more than one a second, as the service's policy asks.
+
+The window's light or dark appearance is read from the system settings. Start the app with `-Daccessgraph.appearance=light` or `-Daccessgraph.appearance=dark` to choose one yourself.
+
+The desktop app needs no API key or billing account.
 
 ### Station accessibility evidence and coverage
 
@@ -53,12 +66,14 @@ The updater downloads the official GTFS archive (currently about 68 MB), the TTC
 
 | Package | Responsibility |
 | --- | --- |
-| `entity` | TTC station records and timestamped device positions. |
+| `entity` | TTC station records, timestamped device positions, and street routes. |
 | `use_case.sign_in` | Sign-in rules and the authentication boundary. |
 | `use_case.station_map` | Map-session rules, viewport geometry, and the location boundary. |
-| `interface_adapter` | Location controller and browser and map-tile ports. |
-| `data_access` | Demo account, OpenStreetMap tiles and cache, station reader, and browser permission bridge. |
-| `view` | Swing sign-in and map screens. The map view renders fetched imagery and handles gestures. |
+| `use_case.find_station` | Station search by name and the details shown on a station card. |
+| `use_case.street_route` | Walking and driving routes between two stations, and the routing-service boundary. |
+| `interface_adapter` | Controllers, presenters and view models, and the ports for map data, opening links, and the system appearance. |
+| `data_access` | Demo account, map data and its cache, the system location helper, the street-routing service, the system appearance, and the station reader. |
+| `view` | Swing sign-in and map screens. The map view draws the map from raw data, lays names over it, and handles gestures. |
 | `app` | Dependency injection and desktop startup. |
 
 The use cases know neither Swing nor the providers. `AppFactory` injects the concrete adapters, and the Swing map view keeps decoded tiles in memory and loads missing tiles off the event dispatch thread. The local demo authenticator can be replaced behind the same boundary when account management is in scope.
@@ -149,7 +164,9 @@ The following sources support either the station map or planned routing integrat
 | Source | Intended use | Validation needed |
 | --- | --- | --- |
 | [Toronto Open Data: TTC GTFS](https://open.toronto.ca/dataset/merged-gtfs-ttc-routes-and-schedules/) | Station-map coordinates and identifiers; later, travel connections. | Inspected feed `S1000544`; parent accessibility flags are unsuitable on their own. Routing graph still to implement. |
-| [OpenStreetMap raster tiles](https://operations.osmfoundation.org/policies/tiles/) | Keyless basemap with locally rendered station pins. | Live TTC overview verified. Local fixtures cover cache reuse, revalidation, and marker rendering. |
+| [OpenFreeMap vector tiles](https://openfreemap.org/) | Keyless map data, drawn by the app in its own style with locally rendered station pins. Credit shown on the map: OpenFreeMap © OpenMapTiles Data from OpenStreetMap. | Live Toronto map verified November 30, 2026. Local fixtures cover the data format, compression, cache reuse, revalidation, and drawing. |
+| [OpenStreetMap raster tiles](https://operations.osmfoundation.org/policies/tiles/) | Alternative basemap, chosen with `-Daccessgraph.map=osm`. | Live TTC overview verified. Local fixtures cover cache reuse, revalidation, and marker rendering. |
+| [FOSSGIS routing service](https://routing.openstreetmap.de/about.html) | Walking and driving routes between two stations, for comparison with the transit journey. | Validated November 30, 2026: no key is needed, and the policy asks for an identified client, at most one request a second, credit to OpenStreetMap and a link for reporting map errors, all of which the app follows. Routes are not checked for step-free access. |
 | Official TTC station pages | Station-level wheelchair-accessibility evidence and source links. | Dated snapshot checked November 9, 2026; two contradictory records remain unknown. No live elevator assessment. |
 | [Toronto Open Data: TTC GTFS-Realtime](https://open.toronto.ca/dataset/ttc-gtfs-realtime-gtfs-rt) | Live subway no-service alerts for rerouting, read from `https://gtfsrt.ttc.ca/alerts/subway?format=text`. | Validated November 20, 2026: no key is needed, the text format is read from Java, and alert stop ids map to catalogue stations through GTFS `parent_station`. Only `NO_SERVICE` alerts inside their active period close connections. Elevator and escalator alerts are not applied. |
 | [TTC elevators and escalators](https://www.ttc.ca/accessibility/Easier-access-on-the-TTC/Elevators-and-Escalators) | Reference for accessibility information and elevator locations or status. | Determine what information can be reliably incorporated and attributed. |
@@ -189,7 +206,7 @@ Full-network coverage, live elevator outage integration if not feasible for the 
 
 ### Out of scope for the initial version
 
-Web or mobile clients, user accounts, payments, a complex backend, machine learning, and street-level geographic navigation.
+Web or mobile clients, user accounts, payments, a complex backend, machine learning, and turn-by-turn street navigation. Walking and driving routes are shown as an overview only: a line on the map with its distance and time.
 
 ## Collaboration
 
@@ -200,10 +217,9 @@ Work will proceed through issues, feature branches, implementation and tests, pu
 ```sh
 mvn test
 python3 -m unittest discover -s scripts -p 'test_*.py'
-node --test scripts/test_location_bridge.cjs
 ```
 
-The Java tests cover sign-in, the Toronto fallback, map gestures, location updates, and permission denial. Map and browser bridge tests use loopback fixtures. Browser and OS permission prompts depend on the device.
+The Java tests cover sign-in, the Toronto fallback, map gestures, the drawn map and its names, station search, journeys on the map, walking and driving routes, the light and dark appearances, location updates, and location being denied. Network services are replaced by loopback fixtures and the system location helper by a stand-in process. The system's own location prompt and settings depend on the device.
 
 ## Course references
 

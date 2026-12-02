@@ -47,7 +47,7 @@ final class Fields {
                 g.setColor(new Color(0, 113, 227, (int) Math.round(72 * focus)));
                 g.draw(Glass.inset(shape, -2));
             }
-            g.setColor(Glass.white((float) (0.8 + 0.2 * focus)));
+            g.setColor(Glass.raised((float) (0.8 + 0.19 * focus)));
             g.fill(shape);
             g.setStroke(new BasicStroke(1f));
             g.setColor(Ui.mix(Ui.OFF, Ui.ACCENT, focus));

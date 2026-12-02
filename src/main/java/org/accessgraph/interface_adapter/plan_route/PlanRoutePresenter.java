@@ -19,8 +19,22 @@ public final class PlanRoutePresenter implements PlanRouteOutputBoundary {
         String summary = "About " + data.getTotalMinutes() + " min · " + data.getTransfers()
                 + (data.getTransfers() == 1 ? " transfer" : " transfers")
                 + (data.isStepFreeProfile() ? " · step-free profile" : "");
-        viewModel.setState(new PlanRouteState(summary, steps(data), ""));
+        viewModel.setState(new PlanRouteState(summary, steps(data), "", path(data)));
         viewModel.firePropertyChanged();
+    }
+
+    /** The journey as a line from station to station, when the stations' positions came with the result. */
+    private static List<PlanRouteState.Point> path(PlanRouteOutputData data) {
+        List<PlanRouteState.Point> path = new ArrayList<>();
+        List<String> names = data.getStationNames();
+        if (data.getLatitudes().size() != names.size() || data.getLongitudes().size() != names.size()) {
+            return path;
+        }
+        for (int index = 0; index < names.size(); index++) {
+            path.add(new PlanRouteState.Point(data.getLatitudes().get(index), data.getLongitudes().get(index),
+                    names.get(index)));
+        }
+        return path;
     }
 
     @Override

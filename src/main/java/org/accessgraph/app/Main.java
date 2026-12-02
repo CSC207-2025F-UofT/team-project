@@ -1,6 +1,7 @@
 package org.accessgraph.app;
 
 import org.accessgraph.data_access.DemoAccount;
+import org.accessgraph.data_access.SystemAppearance;
 import org.accessgraph.view.AccessGraphFrame;
 
 import javax.swing.SwingUtilities;
@@ -13,7 +14,7 @@ public final class Main {
         if (args.length == 1 && ("--help".equals(args[0]) || "-h".equals(args[0]))) {
             System.out.println("AccessGraph map demo\nRun java -jar target/accessgraph.jar with Java 11 or newer.\n"
                     + "Demo username " + DemoAccount.USERNAME + ", password " + DemoAccount.PASSWORD + ".\n"
-                    + "Allow location in your browser to center the map on your device.");
+                    + "The map centers on your device when location is on for apps in the system settings.");
             return;
         }
         if (GraphicsEnvironment.isHeadless()) {
@@ -21,6 +22,12 @@ public final class Main {
                     + "Run mvn test for headless verification.");
             System.exit(1);
         }
-        SwingUtilities.invokeLater(() -> new AccessGraphFrame(AppFactory.createPanel()).setVisible(true));
+        // The window follows the light or dark appearance chosen in the system's settings.
+        SystemAppearance appearance = new SystemAppearance();
+        boolean dark = appearance.prefersDark();
+        SwingUtilities.invokeLater(() -> {
+            AccessGraphFrame.useAppearance(dark);
+            new AccessGraphFrame(AppFactory.createPanel(), appearance).setVisible(true);
+        });
     }
 }

@@ -5,6 +5,7 @@ import org.accessgraph.interface_adapter.reroute.RerouteViewModel;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -27,6 +28,8 @@ public final class JourneyTabs extends GlassSurface {
     private final CardLayout cards = new CardLayout();
     private final JPanel deck = new JPanel(cards);
     private final Segmented segments = new Segmented(this::show);
+    private final JPanel header = new JPanel(new BorderLayout(0, 2));
+    private GlassButton fold;
     private int selected;
 
     public JourneyTabs(
@@ -46,9 +49,9 @@ public final class JourneyTabs extends GlassSurface {
 
         super(new BorderLayout(), 28, SHADOW, 0.54f, 0.34f);
         followPointer();
+        keepContents();
         setPreferredSize(new Dimension(GLASS_WIDTH + 2 * SHADOW, 0));
 
-        JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
         header.setBorder(BorderFactory.createEmptyBorder(6, 12, 0, 12));
         header.add(segments, BorderLayout.CENTER);
@@ -88,6 +91,37 @@ public final class JourneyTabs extends GlassSurface {
                 setSelectedComponent(profile);
             }
         });
+    }
+
+    /**
+     * Puts a button at the top of the panel that asks for the panel to be put away to the side of the map.
+     * Whoever shows the panel decides what putting it away means, so the panel only reports the request.
+     */
+    void onCollapse(Runnable collapse) {
+        if (fold != null) { return; }
+        fold = new GlassButton("Collapse", GlassButton.Kind.BARE).height(30).symbol(Glyphs.sidebar());
+        fold.addActionListener(event -> collapse.run());
+        JLabel name = Ui.caption("AccessGraph");
+        name.setFont(Ui.semibold(12));
+        Row top = new Row(4);
+        top.add(fold);
+        top.add(name);
+        header.add(top, BorderLayout.NORTH);
+        revalidate();
+    }
+
+    /** Puts the keyboard focus on the button that puts the panel away, for when the panel has just come back. */
+    void focusFold() {
+        if (fold != null) { fold.requestFocusInWindow(); }
+    }
+
+    int getTabCount() { return sections.size(); }
+
+    void setSelectedIndex(int index) {
+        if (index >= 0 && index < sections.size() && index != selected) {
+            segments.select(index);
+            show(index);
+        }
     }
 
     private void addTab(String title, JComponent section) {

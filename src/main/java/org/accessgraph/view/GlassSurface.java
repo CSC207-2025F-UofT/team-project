@@ -4,17 +4,22 @@ import javax.swing.BorderFactory;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.awt.AWTEvent;
+import java.awt.AlphaComposite;
 import java.awt.Component;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GraphicsConfiguration;
 import java.awt.GraphicsEnvironment;
 import java.awt.LayoutManager;
 import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.event.AWTEventListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 
 /**
  * A rounded sheet of glass that floats above a {@link Glass.Backdrop} and holds other controls. Its bounds
@@ -29,6 +34,10 @@ class GlassSurface extends JPanel implements Glass.Padded {
     private final Anim.Value glow = new Anim.Value(this, 0, 320, Anim.SMOOTH);
     private final AWTEventListener pointerWatch = this::pointerMoved;
     private final Skin skin = new Skin();
+    private boolean keepsContents;
+    private boolean holding;
+    private BufferedImage contents;
+    private double contentsScale;
     private boolean followsPointer;
     private Point pointer;
 
@@ -51,6 +60,19 @@ class GlassSurface extends JPanel implements Glass.Padded {
 
     /** Lets a pool of light follow the pointer across this surface. */
     void followPointer() { followsPointer = true; }
+
+    /**
+     * Keeps a picture of everything inside the surface. A surface with a lot in it can then follow a moving
+     * backdrop cheaply: see {@link #holdContents}.
+     */
+    void keepContents() { keepsContents = true; }
+
+    /**
+     * While held, painting reuses the saved picture of the contents and redraws only the glass behind them.
+     * Whoever moves the backdrop holds the contents around each frame it paints itself; every other repaint
+     * still paints the contents afresh, so a change inside the surface is never missed.
+     */
+    void holdContents(boolean hold) { holding = hold; }
 
     /** Plays the arrival: the surface fades in while sliding from {@code dx}, {@code dy} pixels away. */
     void enter(int delay, double dx, double dy) { entrance.play(delay, 760, dx, dy); }
@@ -109,6 +131,41 @@ class GlassSurface extends JPanel implements Glass.Padded {
         } finally {
             moved.dispose();
         }
+    }
+
+    @Override protected void paintChildren(Graphics graphics) {
+        if (!keepsContents || getWidth() < 1 || getHeight() < 1) {
+            super.paintChildren(graphics);
+            return;
+        }
+        GraphicsConfiguration display = getGraphicsConfiguration();
+        double sharp = display == null ? 1 : display.getDefaultTransform().getScaleX();
+        int wide = (int) Math.ceil(getWidth() * sharp);
+        int tall = (int) Math.ceil(getHeight() * sharp);
+        boolean blank = contents == null || contents.getWidth() != wide || contents.getHeight() != tall
+                || contentsScale != sharp;
+        if (blank) {
+            contents = new BufferedImage(wide, tall, BufferedImage.TYPE_INT_ARGB_PRE);
+            contentsScale = sharp;
+        }
+        if (blank || !holding) {
+            // Repaint the part that was asked for, or all of a new picture, onto a cleared patch.
+            Rectangle patch = blank ? null : graphics.getClipBounds();
+            if (patch == null) { patch = new Rectangle(0, 0, getWidth(), getHeight()); }
+            Graphics2D pen = contents.createGraphics();
+            pen.scale(sharp, sharp);
+            pen.setClip(patch);
+            pen.setComposite(AlphaComposite.Clear);
+            pen.fill(patch);
+            pen.setComposite(AlphaComposite.SrcOver);
+            super.paintChildren(pen);
+            pen.dispose();
+        }
+        Graphics2D exact = (Graphics2D) graphics.create();
+        exact.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        exact.scale(1 / sharp, 1 / sharp);
+        exact.drawImage(contents, 0, 0, null);
+        exact.dispose();
     }
 
     @Override protected void paintComponent(Graphics graphics) {

@@ -46,7 +46,7 @@ final class LoginPanel extends JPanel implements Glass.Backdrop {
     LoginPanel(String demoUsername, String demoPassword, BiPredicate<String, char[]> signIn) {
         super(new GridBagLayout());
         this.signIn = signIn;
-        setBackground(new Color(0xF5F5F7));
+        setBackground(Ui.PAPER);
 
         JLabel name = Ui.label("AccessGraph", 28, true);
         name.setFont(Ui.display(28));
@@ -221,6 +221,8 @@ final class LoginPanel extends JPanel implements Glass.Backdrop {
         private static final double SHEET_HEIGHT = 700;
         private static final Color[] COLORS = {new Color(0x2E8BFF), new Color(0x34C759), new Color(0xFF9F0A),
                 new Color(0xBF5AF2)};
+        /** The ring of a stop where lines meet; the stops are white discs in either appearance. */
+        private static final Color INTERCHANGE = new Color(0x1D1D1F);
         private static final double[][][] ROUTES = {
                 {{-20, 500}, {250, 500}, {390, 360}, {1070, 360}},
                 {{180, -20}, {180, 180}, {300, 300}, {300, 420}, {580, 720}},
@@ -260,7 +262,7 @@ final class LoginPanel extends JPanel implements Glass.Backdrop {
                 sheet.setColor(Color.WHITE);
                 sheet.fill(mark);
                 sheet.setStroke(new BasicStroke(5f));
-                sheet.setColor(interchange ? Ui.INK : COLORS[(int) STOPS[stop][2]]);
+                sheet.setColor(interchange ? INTERCHANGE : COLORS[(int) STOPS[stop][2]]);
                 sheet.draw(mark);
             }
             sheet.dispose();

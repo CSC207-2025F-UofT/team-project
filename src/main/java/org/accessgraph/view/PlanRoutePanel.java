@@ -1,9 +1,11 @@
 package org.accessgraph.view;
 
+import org.accessgraph.interface_adapter.BrowserGateway;
 import org.accessgraph.interface_adapter.manage_profile.ManageProfileViewModel;
 import org.accessgraph.interface_adapter.plan_route.PlanRouteController;
 import org.accessgraph.interface_adapter.plan_route.PlanRouteState;
 import org.accessgraph.interface_adapter.plan_route.PlanRouteViewModel;
+import org.accessgraph.interface_adapter.street_route.StreetRouteController;
 
 import javax.accessibility.AccessibleContext;
 import javax.accessibility.AccessibleRole;
@@ -20,6 +22,7 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
+import java.io.IOException;
 import java.util.List;
 
 /** Lets the passenger pick two stations and shows the planned route. */
@@ -34,6 +37,14 @@ public final class PlanRoutePanel extends JPanel {
     private final Steps steps = new Steps();
     private final JTextArea notes = Ui.prose();
     private final Card result = new Card();
+    private final GlassButton link = new GlassButton("", GlassButton.Kind.PLAIN).height(24).padding(2);
+    private final PlanRouteController controller;
+    /** Finds walking and driving routes; null when only transit journeys can be planned. */
+    private final StreetRouteController streets;
+    private static final int TRANSIT = 0;
+    private static final int WALK = 1;
+    /** How to travel: by transit, on foot or by car, in the order of the control that chooses between them. */
+    private int mode = TRANSIT;
 
     /** A station shown in the drop-downs: the id is sent to the controller, the name is displayed. */
     public static final class StationChoice {
@@ -53,12 +64,25 @@ public final class PlanRoutePanel extends JPanel {
 
     public PlanRoutePanel(List<StationChoice> stations, PlanRouteController controller,
                           PlanRouteViewModel viewModel) {
+        this(stations, controller, viewModel, null, null);
+    }
+
+    /**
+     * Same as above, with a choice between travelling by transit, on foot and by car.
+     *
+     * @param streets finds the walking and driving routes
+     * @param browser opens a link offered with a result, such as where to report a mistake in the street map
+     */
+    public PlanRoutePanel(List<StationChoice> stations, PlanRouteController controller,
+                          PlanRouteViewModel viewModel, StreetRouteController streets, BrowserGateway browser) {
         super(new BorderLayout());
+        this.controller = controller;
+        this.streets = streets;
         setOpaque(false);
         origin = GlassCombo.wide(new JComboBox<>(stations.toArray(new StationChoice[0])));
         destination = GlassCombo.wide(new JComboBox<>(stations.toArray(new StationChoice[0])));
         GlassButton search = new GlassButton("Find route", GlassButton.Kind.TINT);
-        search.addActionListener(event -> controller.execute(selectedId(origin), selectedId(destination)));
+        search.addActionListener(event -> find());
 
         Card places = new Card();
         places.add(Ui.row("From", origin, 40));
@@ -79,10 +103,39 @@ public final class PlanRoutePanel extends JPanel {
         result.add(steps);
         result.add(Ui.hairline());
         result.add(notes);
+        link.setFont(Ui.font(12, false));
+        link.setVisible(false);
+        link.addActionListener(event -> {
+            try {
+                if (browser != null && viewModel.getState().getLink() != null) {
+                    browser.open(viewModel.getState().getLink());
+                }
+            } catch (IOException exception) {
+                error.setText("The link could not be opened.");
+                error.setVisible(true);
+            }
+        });
+        Row links = new Row(0);
+        links.add(link);
+        Stack below = new Stack(0, 0, 10, 12, 10);
+        below.add(links);
+        result.add(below);
         result.setVisible(false);
 
         Stack content = new Stack(14, 18, 16, 22, 16);
         content.add(Ui.title("Plan an accessible route"));
+        if (streets != null) {
+            // Changing how to travel finds the new route straight away once a journey is on show.
+            Segmented modes = new Segmented(chosen -> {
+                mode = chosen;
+                if (result.isVisible()) { find(); }
+            });
+            modes.addSegment("Transit");
+            modes.addSegment("Walk");
+            modes.addSegment("Drive");
+            modes.getAccessibleContext().setAccessibleName("How to travel");
+            content.add(modes);
+        }
         content.add(places);
         activeProfile.setVisible(false);
         editProfile.setVisible(false);
@@ -96,6 +149,15 @@ public final class PlanRoutePanel extends JPanel {
         viewModel.addPropertyChangeListener(event -> show(viewModel.getState()));
     }
 
+    /** Looks for a route between the chosen stations, by whichever way of travelling is selected. */
+    private void find() {
+        if (mode == TRANSIT || streets == null) {
+            controller.execute(selectedId(origin), selectedId(destination));
+        } else if (mode == WALK) {
+            streets.walk(selectedId(origin), selectedId(destination));
+        } else {
+            streets.drive(selectedId(origin), selectedId(destination));
+        }
     public void bindProfile(ManageProfileViewModel model, Runnable openProfile) {
         Runnable refresh = () -> {
             activeProfile.setText(model.getState().getSummary());
@@ -111,6 +173,8 @@ public final class PlanRoutePanel extends JPanel {
 
     private void show(PlanRouteState state) {
         boolean found = !state.getSummary().isEmpty();
+        link.setText(state.getLinkText());
+        link.setVisible(state.getLink() != null && !state.getLinkText().isEmpty());
         error.setText(state.getError());
         error.setVisible(!state.getError().isEmpty());
         result.setVisible(found);

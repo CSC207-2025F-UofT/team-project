@@ -91,7 +91,10 @@ package "Data Access" #FCE4EC {
     class DisruptionAwareNetworkDataAccess <<Decorator>>
     class TtcAlertGateway
     class OpenStreetMapGateway
-    class BrowserLocationGateway
+    class OpenFreeMapGateway
+    class OsrmStreetRouteGateway
+    class SystemAppearance
+    class SystemLocationGateway
     class DemoAccount
 }
 
@@ -195,7 +198,8 @@ AccessGraphPanel --> MapSession
 SignIn ..> DemoAccount
 
 AccessGraphPanel ..> OpenStreetMapGateway
-AccessGraphPanel ..> BrowserLocationGateway
+AccessGraphPanel ..> OpenFreeMapGateway
+AccessGraphPanel ..> SystemLocationGateway
 
 JourneyTabs --> PlanRoutePanel
 JourneyTabs --> ProfilePanel
