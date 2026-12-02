@@ -22,6 +22,8 @@ import interface_adapter.logout.LogoutController;
 import interface_adapter.logout.LogoutPresenter;
 import use_case.login.LoginInteractor;
 import use_case.logout.LogoutInteractor;
+import java.nio.file.Path;
+import data_access.FileUserDataAccessObject;
 
 /**
  * Runs a standalone login/logout demonstration.
@@ -33,28 +35,27 @@ public class AuthenticationPreview {
     }
 
     private static void createWindow() {
-        InMemoryUserDataAccessObject users =
-                new InMemoryUserDataAccessObject();
-        InMemoryUserSession session = new InMemoryUserSession();
+        FileUserDataAccessObject users = new FileUserDataAccessObject(
+                Path.of("local_data", "auth-preview", "users.csv"));
         Pbkdf2PasswordHasher hasher = new Pbkdf2PasswordHasher();
 
-        // Demo account only. No real personal credentials.
-        users.save(new User(
-                "demo-user",
-                "Demo User",
-                "demo@example.com",
-                hasher.hash("DemoPassword123")));
+        if (users.findByEmail("demo@example.com") == null) {
+            users.save(new User(
+                    "demo-user",
+                    "Demo User",
+                    "demo@example.com",
+                    hasher.hash("DemoPassword123")));
+        }
 
         LoginViewModel loginViewModel = new LoginViewModel();
         HomeViewModel homeViewModel = new HomeViewModel();
         ViewManagerModel viewManagerModel = new ViewManagerModel();
 
         LoginPresenter loginPresenter = new LoginPresenter(
-                loginViewModel, homeViewModel,
-                viewManagerModel, session);
+                loginViewModel, homeViewModel, viewManagerModel, users);
 
         LoginInteractor loginInteractor = new LoginInteractor(
-                users, hasher, session, loginPresenter);
+                users, hasher, users, loginPresenter);
 
         LoginController loginController =
                 new LoginController(loginInteractor);
@@ -62,9 +63,9 @@ public class AuthenticationPreview {
         LogoutPresenter logoutPresenter = new LogoutPresenter(
                 loginViewModel, homeViewModel, viewManagerModel);
 
-        LogoutInteractor logoutInteractor =
-                new LogoutInteractor(session, logoutPresenter);
 
+        LogoutInteractor logoutInteractor =
+                new LogoutInteractor(users, logoutPresenter);
         LogoutController logoutController =
                 new LogoutController(logoutInteractor);
 
