@@ -13,6 +13,7 @@ import interface_adapter.canvas.CanvasController;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
+import interface_adapter.manage_layers.ManageLayersController;
 import interface_adapter.publish_project.PublishProjectController;
 
 import javax.imageio.ImageIO;
@@ -32,6 +33,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final CanvasViewModel canvasViewModel;
     private ImportImageController importImageController = null;
     private PublishProjectController publishProjectController = null;
+    private ManageLayersController manageLayersController = null;
 
     // Main panels
     private final JPanel topPanel = new JPanel();
@@ -61,6 +63,8 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final JPanel paletteColoursPanel = new JPanel();
     private final List<JButton> paletteButtons = new ArrayList<>();
     private final JButton createPaletteButton = new JButton("Create Colour Palette");
+    private final JButton toggleVisibilityButton = new JButton("Toggle Visibility");
+    private final JButton deleteLayerButton = new JButton("Delete Layer");
 
     // Bottom bar
     private final JButton exportButton = new JButton("Export");
@@ -153,8 +157,16 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         JPanel layersPanel = new JPanel(new BorderLayout());
         JLabel layersLabel = new JLabel("Layers");
         layerList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        layerList.setDragEnabled(true);
+        layerList.setDropMode(DropMode.INSERT);
+
+        JPanel layerButtonsPanel = new JPanel(new GridLayout(1, 2, 5, 0));
+        layerButtonsPanel.add(toggleVisibilityButton);
+        layerButtonsPanel.add(deleteLayerButton);
+
         layersPanel.add(layersLabel, BorderLayout.NORTH);
         layersPanel.add(new JScrollPane(layerList), BorderLayout.CENTER);
+        layersPanel.add(layerButtonsPanel, BorderLayout.SOUTH);
 
 
         JPanel coloursPanel = new JPanel(new BorderLayout(0, 10));
@@ -195,6 +207,8 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         saveButton.addActionListener(this);
         publishButton.addActionListener(this);
         createPaletteButton.addActionListener(this);
+        toggleVisibilityButton.addActionListener(this);
+        deleteLayerButton.addActionListener(this);
 
         for (JButton colourButton : paletteButtons) {
             colourButton.addActionListener(this);
@@ -247,6 +261,18 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             // Save project
         } else if (source == exportButton) {
             // Export project
+        } else if (source == toggleVisibilityButton) {
+            // Toggle visibility of the selected layer
+            final int index = layerList.getSelectedIndex();
+            if (index >= 0 && manageLayersController != null) {
+                manageLayersController.toggleVisibility(canvasViewModel.getState().getProjectId(), index);
+            }
+        } else if (source == deleteLayerButton) {
+            // Delete the selected layer
+            final int index = layerList.getSelectedIndex();
+            if (index >= 0 && manageLayersController != null) {
+                manageLayersController.deleteLayer(canvasViewModel.getState().getProjectId(), index);
+            }
         } else if (source == publishButton) {
             // Publish project
             if (publishProjectController == null) {
@@ -290,6 +316,14 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
 
     public void setFreeDrawController(FreeDrawController freeDrawController) {
         canvasPanel.setFreeDrawController(freeDrawController);
+    }
+
+    public void setManageLayersController(ManageLayersController manageLayersController) {
+        this.manageLayersController = manageLayersController;
+        layerList.setTransferHandler(new LayerTransferHandler(
+                layerList,
+                () -> canvasViewModel.getState().getProjectId(),
+                manageLayersController));
     }
 
     @Override
