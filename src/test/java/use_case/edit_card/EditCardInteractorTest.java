@@ -40,11 +40,13 @@ class EditCardInteractorTest {
         assertNotNull(presenter.success);
         assertEquals(1, dao.updateCalls);
         assertEquals(5, dao.updated.getId());
+        assertEquals("new t", dao.updated.getTitle());
         assertEquals("new q", dao.updated.getQuestion());
         assertEquals("new a", dao.updated.getAnswer());
 
         assertEquals(1, presenter.success.getDeckId());
         assertEquals(5, presenter.success.getCardId());
+        assertEquals("new t", presenter.success.getTitle());
         assertEquals("new q", presenter.success.getQuestion());
         assertEquals("new a", presenter.success.getAnswer());
     }
@@ -57,7 +59,8 @@ class EditCardInteractorTest {
 
     @Test
     void validEdit_trimsWhitespace() {
-        interactor.execute(new EditCardInputData(1, 5, "t", "  q ", " a  "));
+        interactor.execute(new EditCardInputData(1, 5, "  t  ", "  q ", " a  "));
+        assertEquals("t", presenter.success.getTitle());
         assertEquals("q", presenter.success.getQuestion());
         assertEquals("a", presenter.success.getAnswer());
     }

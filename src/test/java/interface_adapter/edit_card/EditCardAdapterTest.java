@@ -19,6 +19,7 @@ class EditCardAdapterTest {
         assertEquals(1, received.size());
         assertEquals(1, received.get(0).getDeckId());
         assertEquals(2, received.get(0).getCardId());
+        assertEquals("T", received.get(0).getTitle());
         assertEquals("Q", received.get(0).getQuestion());
         assertEquals("A", received.get(0).getAnswer());
     }
@@ -33,6 +34,7 @@ class EditCardAdapterTest {
 
         assertEquals(1, vm.getDeckId());
         assertEquals(2, vm.getCardId());
+        assertEquals("T", vm.getTitle());
         assertEquals("Q", vm.getQuestion());
         assertEquals("A", vm.getAnswer());
         assertEquals("Card update success!", vm.getMessage());
