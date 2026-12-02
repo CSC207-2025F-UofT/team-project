@@ -63,7 +63,7 @@ public class PetChatView extends JPanel {
 
     private void refresh() {
         PetChatState state = viewModel.getState();
-        boolean waiting = !state.getPendingMessage().isEmpty();
+        boolean waiting = !state.getPendingMessage().isEmpty() || state.isGreetingPending();
 
         String text = state.getTranscript();
         if (waiting) {

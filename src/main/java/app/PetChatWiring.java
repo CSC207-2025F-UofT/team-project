@@ -3,6 +3,7 @@ package app;
 import data_access.GeminiPetChatDataAccessObject;
 import interface_adapter.chat_with_pet.ChatWithPetController;
 import interface_adapter.chat_with_pet.ChatWithPetPresenter;
+import interface_adapter.chat_with_pet.PetChatState;
 import interface_adapter.chat_with_pet.PetChatViewModel;
 import interface_adapter.interact_with_pet.InteractWithPetState;
 import interface_adapter.interact_with_pet.InteractWithPetViewModel;
@@ -48,6 +49,12 @@ final class PetChatWiring {
             }
 
             @Override
+            public void prepareGreetingView(String id, String petName, String greeting) {
+                SwingUtilities.invokeLater(
+                        () -> presenter.prepareGreetingView(id, petName, greeting));
+            }
+
+            @Override
             public void prepareFailView(String id, String message, String errorMessage) {
                 SwingUtilities.invokeLater(
                         () -> presenter.prepareFailView(id, message, errorMessage));
@@ -62,12 +69,14 @@ final class PetChatWiring {
         ChatWithPetController controller = new ChatWithPetController(
                 new ChatWithPetInteractor(dataAccess, uiOutput));
 
-        // Switch chats whenever the pet screen shows a different user or pet.
+        // Switch chats whenever the pet screen shows a different user or pet,
+        // and let the pet speak first in a chat that has not started yet.
         petViewModel.addListener(() -> {
             String id = conversationId(username.get(), petViewModel.getState());
             if (!id.equals(chatViewModel.getCurrentConversationId())) {
                 chatViewModel.showConversation(id);
             }
+            startConversation(chatViewModel, controller, petViewModel, id);
         });
 
         chatView.setSendAction(message -> {
@@ -93,10 +102,46 @@ final class PetChatWiring {
             }.execute();
         });
 
-        chatView.setClearAction(
-                () -> controller.clear(chatViewModel.getCurrentConversationId()));
+        // Clearing starts a new conversation, so the pet speaks first again.
+        chatView.setClearAction(() -> {
+            String id = chatViewModel.getCurrentConversationId();
+            controller.clear(id);
+            chatViewModel.getState(id).setGreeted(false);
+            startConversation(chatViewModel, controller, petViewModel, id);
+        });
 
         petView.addChatPanel(chatView);
+    }
+
+    /** Asks the pet to greet, once per conversation. Call on Swing's thread. */
+    private static void startConversation(PetChatViewModel chatViewModel,
+                                          ChatWithPetController controller,
+                                          InteractWithPetViewModel petViewModel,
+                                          String id) {
+        InteractWithPetState pet = petViewModel.getState();
+        PetChatState chat = chatViewModel.getState(id);
+
+        // The pet screen can report a state before it has a pet to show.
+        if (pet.getPetName() == null || pet.getPetName().isBlank() || chat.isGreeted()) {
+            return;
+        }
+        chat.setGreeted(true);
+        chat.setGreetingPending(true);
+        chatViewModel.notifyStateChanged();
+
+        String petName = pet.getPetName();
+        String species = pet.getSpecies();
+        int hunger = pet.getHunger();
+        int happiness = pet.getHappiness();
+        int health = pet.getHealth();
+
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                controller.greet(id, petName, species, hunger, happiness, health);
+                return null;
+            }
+        }.execute();
     }
 
     private static String conversationId(String username, InteractWithPetState pet) {

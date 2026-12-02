@@ -23,6 +23,14 @@ public class ChatWithPetPresenter implements ChatWithPetOutputBoundary {
     }
 
     @Override
+    public void prepareGreetingView(String conversationId, String petName, String greeting) {
+        PetChatState state = viewModel.getState(conversationId);
+        state.appendLine(petName + ": " + greeting);
+        state.setGreetingPending(false);
+        viewModel.notifyStateChanged();
+    }
+
+    @Override
     public void prepareFailView(String conversationId, String message, String errorMessage) {
         PetChatState state = viewModel.getState(conversationId);
         state.setPendingMessage("");

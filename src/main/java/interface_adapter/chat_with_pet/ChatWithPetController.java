@@ -17,6 +17,12 @@ public class ChatWithPetController {
                 conversationId, petName, species, hunger, happiness, health, message));
     }
 
+    public void greet(String conversationId, String petName, String species,
+                      int hunger, int happiness, int health) {
+        interactor.greet(new ChatWithPetInputData(
+                conversationId, petName, species, hunger, happiness, health, ""));
+    }
+
     public void clear(String conversationId) {
         interactor.clear(conversationId);
     }

@@ -7,6 +7,25 @@ public class PetChatState {
     private String pendingMessage = "";
     private String failedMessage = "";
     private String errorMessage = "";
+    private boolean greeted;
+    private boolean greetingPending;
+
+    /** True once the pet has started, or is starting, this conversation. */
+    public boolean isGreeted() {
+        return greeted;
+    }
+
+    public void setGreeted(boolean greeted) {
+        this.greeted = greeted;
+    }
+
+    public boolean isGreetingPending() {
+        return greetingPending;
+    }
+
+    public void setGreetingPending(boolean greetingPending) {
+        this.greetingPending = greetingPending;
+    }
 
     public String getTranscript() {
         return transcript.toString();

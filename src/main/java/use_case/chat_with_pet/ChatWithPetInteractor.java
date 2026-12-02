@@ -4,6 +4,15 @@ import java.io.IOException;
 
 public class ChatWithPetInteractor implements ChatWithPetInputBoundary {
 
+    /** Sent to the AI, never shown to the user. It makes the pet speak first. */
+    static final String GREETING_PROMPT = "(Your owner has just opened the chat with you. "
+            + "Start the conversation: greet them in one or two short sentences, in "
+            + "character, and let your current condition show in your mood.)";
+
+    /** Shown when the AI cannot be reached, so the pet never opens with an error. */
+    static final String FALLBACK_GREETING = "Hi, owner! I'm so happy you came to see me! "
+            + "(nuzzles you)";
+
     private final PetChatDataAccessInterface chatDataAccess;
     private final ChatWithPetOutputBoundary presenter;
 
@@ -30,6 +39,23 @@ public class ChatWithPetInteractor implements ChatWithPetInputBoundary {
             // Without this, the screen would stay on "thinking" forever.
             presenter.prepareFailView(id, message, "The chat failed: " + e.getMessage());
         }
+    }
+
+    @Override
+    public void greet(ChatWithPetInputData input) {
+        final String id = input.getConversationId();
+        String greeting;
+
+        try {
+            greeting = chatDataAccess.reply(id, persona(input), GREETING_PROMPT);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            greeting = FALLBACK_GREETING;
+        } catch (IOException | RuntimeException e) {
+            // A failed greeting is not worth an error message.
+            greeting = FALLBACK_GREETING;
+        }
+        presenter.prepareGreetingView(id, input.getPetName(), greeting);
     }
 
     @Override
