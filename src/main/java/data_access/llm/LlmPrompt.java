@@ -1,7 +1,8 @@
-package data_access;
+package data_access.llm;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.OptionalDouble;
 import java.util.StringJoiner;
 
 import entity.ActionType;
@@ -200,10 +201,9 @@ final class LlmPrompt {
     private static String describeCall(DecisionContext context) {
         int toCall = context.getAmountToCall();
         String description = String.valueOf(toCall);
-        long potAfterCall = (long) context.getPot() + toCall;
-        if (toCall > 0 && potAfterCall > 0) {
-            double breakEven = (double) toCall / potAfterCall;
-            description += " (a call breaks even at a " + percent(breakEven) + " chance of winning)";
+        OptionalDouble breakEven = context.breakEvenCallEquity();
+        if (breakEven.isPresent()) {
+            description += " (a call breaks even at a " + percent(breakEven.getAsDouble()) + " chance of winning)";
         }
         return description;
     }

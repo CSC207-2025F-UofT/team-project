@@ -2,11 +2,14 @@ package app;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
@@ -21,8 +24,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import data_access.FileBotProfileDataAccessObject;
+import data_access.llm.LlmOpponentDataAccessObject;
+import data_access.llm.LlmOpponentProviders;
+import data_access.llm.LlmProvider;
+import data_access.llm.LlmProviders;
 import entity.Action;
 import entity.BotProfile;
+import entity.DecisionContext;
 import view.ViewManager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,6 +40,87 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MainMenuIntegrationTest {
     @TempDir
     Path data;
+
+    @Test
+    void providerSelectedDuringAHandPlaysTheNextTurnAndIsLoadedOnRestart() throws Exception {
+        RecordingOpponent anthropic = new RecordingOpponent(LlmProviders.anthropic());
+        RecordingOpponent gemini = new RecordingOpponent(LlmProviders.gemini());
+        Path preference = data.resolve("llm-provider");
+        List<LlmOpponentDataAccessObject> available = List.of(anthropic, gemini);
+        LlmOpponentProviders opponents = new LlmOpponentProviders(preference, available);
+        String originalProvider = opponents.selectedProvider();
+        ViewManager app = onEdt(() -> {
+            ViewManager application = AppBuilder.createApplication(data, opponents);
+            click(application, "Play");
+            click(application, "New Hand");
+            return application;
+        });
+        await(() -> enabled(app, "Call 5"), "human turn after the deal");
+        onEdt(() -> {
+            click(app, "Back to Menu");
+            click(app, "Opponent Settings");
+            providerSelector(app).setSelectedItem(LlmProviders.gemini().displayName());
+            return null;
+        });
+        await(() -> providerSelector(app).isEnabled() && shows(app, "Provider selected."), "stored provider choice");
+        onEdt(() -> {
+            click(app, "Back to Menu");
+            click(app, "Play");
+            click(app, "Call 5");
+            return null;
+        });
+        await(() -> enabled(app, "New Hand"), "opponent's fold");
+        assertEquals(1, gemini.turns.get());
+        assertEquals(0, anthropic.turns.get());
+        // A credential command captured before switching still targets the original provider.
+        opponents.forgetApiKey(originalProvider);
+        assertEquals(1, anthropic.forgotten);
+        assertEquals(0, gemini.forgotten);
+        assertEquals(LlmProviders.gemini().id(), Files.readString(preference));
+        assertEquals(LlmProviders.gemini().displayName(), new LlmOpponentProviders(data).selectedProvider());
+    }
+
+    @Test
+    void unrecognizedPreferenceUsesDefaultAndUnwritablePreferenceStillAllowsSwitching() throws Exception {
+        Path preference = data.resolve("llm-provider");
+        Files.writeString(preference, "retired-provider");
+        LlmOpponentProviders opponents = new LlmOpponentProviders(data);
+        assertEquals(LlmProviders.anthropic().displayName(), opponents.selectedProvider());
+        Files.delete(preference);
+        Files.createDirectory(preference);
+        Files.createFile(preference.resolve("occupied"));
+        ViewManager app = onEdt(() -> {
+            ViewManager application = AppBuilder.createApplication(data, opponents);
+            click(application, "Opponent Settings");
+            providerSelector(application).setSelectedItem(LlmProviders.gemini().displayName());
+            return application;
+        });
+        await(() -> providerSelector(app).isEnabled() && shows(app, "Provider selected for this session only."),
+                "selection failure reported without losing the active provider");
+        assertEquals(LlmProviders.gemini().displayName(), opponents.selectedProvider());
+        assertEquals(LlmProviders.gemini().displayName(), onEdt(() -> providerSelector(app).getSelectedItem()));
+        assertEquals(LlmProviders.anthropic().displayName(), new LlmOpponentProviders(data).selectedProvider());
+    }
+
+    private final class RecordingOpponent extends LlmOpponentDataAccessObject {
+        private final AtomicInteger turns = new AtomicInteger();
+        private int forgotten;
+
+        private RecordingOpponent(LlmProvider provider) {
+            super(provider, data.resolve("llm.properties"));
+        }
+
+        @Override
+        public Action decide(DecisionContext context, BotProfile profile) {
+            turns.incrementAndGet();
+            return Action.fold();
+        }
+
+        @Override
+        public void forgetApiKey() {
+            forgotten++;
+        }
+    }
 
     @Test
     void savedSettingsAreShownAfterReturningToTheMenuAndAfterRestart() throws Exception {
@@ -125,6 +214,15 @@ class MainMenuIntegrationTest {
 
     private static JComboBox<?> visibleStyle(ViewManager app) {
         return visible(app, JComboBox.class).findFirst().orElseThrow();
+    }
+
+    private static JComboBox<?> providerSelector(ViewManager app) {
+        return (JComboBox<?>) visible(app, JLabel.class).filter(label -> "LLM provider".equals(label.getText()))
+                .findFirst().orElseThrow().getLabelFor();
+    }
+
+    private static boolean shows(ViewManager app, String message) {
+        return visible(app, JLabel.class).anyMatch(label -> message.equals(label.getText()));
     }
 
     private static JSlider visibleSlider(ViewManager app) {

@@ -1,9 +1,5 @@
 /**
- * Data access: the classes that read and write files and call external
- * services. Each one implements a data access interface declared by a use
- * case.
- *
- * <p>This is the only package that may use JSON and HTTP libraries. Classes
- * here must not refer to interface adapters or views.
+ * Implements use-case data access for the game session, hand history, and opponent profile.
+ * The {@code data_access.llm} subpackage connects the game to external opponent services.
  */
 package data_access;

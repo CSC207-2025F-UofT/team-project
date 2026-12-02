@@ -6,8 +6,6 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -20,6 +18,8 @@ import interface_adapter.configure_bot.ConfigureBotController;
 import interface_adapter.configure_bot.ConfigureBotViewModel;
 import interface_adapter.configure_bot.ConfigureBotViewModelListener;
 import interface_adapter.configure_bot.ConfigureState;
+import interface_adapter.configure_bot.ProviderSettingsController;
+import interface_adapter.configure_bot.ProviderSettingsViewModel;
 
 /** Edits the opponent profile provided by the configure-bot use case. */
 public class BotSettingsView extends JPanel implements ConfigureBotViewModelListener {
@@ -31,19 +31,17 @@ public class BotSettingsView extends JPanel implements ConfigureBotViewModelList
     private double selectedAggression = 0.5;
 
     public BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles) {
-        this(controller, model, styles, null, null);
+        this(controller, model, styles, null);
     }
 
-    /** Adds session credential controls when the opponent supports an Anthropic API key. */
+    /** Lets the player choose the opponent provider and manage its credentials. */
     public BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles,
-                           Predicate<char[]> setKey, Runnable clearKey) {
-        this(controller, model, styles, setKey, clearKey, null, null);
+                           ProviderSettingsController providers, ProviderSettingsViewModel providerModel) {
+        this(controller, model, styles, new OpponentKeyPanel(providers, providerModel));
     }
 
-    /** Adds opt-in device storage when the opponent provides save and forget operations. */
-    public BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles,
-                           Predicate<char[]> setKey, Runnable clearKey, Consumer<char[]> rememberKey,
-                           Runnable forgetKey) {
+    private BotSettingsView(ConfigureBotController controller, ConfigureBotViewModel model, List<String> styles,
+                            OpponentKeyPanel keyPanel) {
         super(new GridBagLayout());
         this.model = model;
         style = new JComboBox<>(styles.toArray(new String[0]));
@@ -83,8 +81,8 @@ public class BotSettingsView extends JPanel implements ConfigureBotViewModelList
         form.setBorder(BorderFactory.createEmptyBorder(16, 24, 16, 24));
         form.add(heading, BorderLayout.NORTH);
         form.add(fields, BorderLayout.CENTER);
-        if (setKey != null && clearKey != null) {
-            form.add(new OpponentKeyPanel(setKey, clearKey, rememberKey, forgetKey), BorderLayout.SOUTH);
+        if (keyPanel != null) {
+            form.add(keyPanel, BorderLayout.SOUTH);
         }
         add(form);
         model.addListener(this);

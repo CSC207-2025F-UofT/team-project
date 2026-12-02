@@ -1,4 +1,4 @@
-package data_access;
+package data_access.llm;
 
 import java.math.BigDecimal;
 
@@ -53,8 +53,7 @@ final class LlmDecisionParser {
         }
         int amount = 0;
         if (type == ActionType.BET || type == ActionType.RAISE) {
-            int asked = readAmount(decision);
-            amount = Math.min(Math.max(asked, context.getMinWager()), context.getMaxWager());
+            amount = context.clampWager(readAmount(decision));
             if (amount <= 0) {
                 throw new OpponentUnavailableException("There is no legal amount to bet or raise to.");
             }
