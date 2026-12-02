@@ -8,7 +8,7 @@ public class Deck {
   private final int deckId;
   private String deckName;
   private String owner;
-  private ArrayList<User> editors;
+  private ArrayList<String> editors;
   private ArrayList<Card> cards;
 
 
@@ -30,7 +30,9 @@ public class Deck {
     return this.owner;
   }
 
-  public ArrayList<User> getEditors() { return this.editors; }
+  public ArrayList<String> getEditors() { return this.editors; }
+
+  public void addEditors(String editor) { this.editors.add(editor); }
 
   public ArrayList<Card> getCards() { return this.cards; }
 
