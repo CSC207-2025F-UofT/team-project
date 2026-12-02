@@ -2,12 +2,13 @@ package data_access;
 
 import entity.Cuber;
 import use_case.login.LoginUserDataAccessInterface;
+import use_case.signup.SignupUserDataAccessInterface;
 
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-public class InMemoryUserDataAccessObject implements LoginUserDataAccessInterface {
+public class InMemoryUserDataAccessObject implements LoginUserDataAccessInterface, SignupUserDataAccessInterface {
     private final Map<String, Cuber> cubers = new HashMap<>();
     private String currentUsername;
 
@@ -35,7 +36,7 @@ public class InMemoryUserDataAccessObject implements LoginUserDataAccessInterfac
         return currentUsername;
     }
 
-    // Not part of any interface yet; the Sign Up use case will add one.
+    @Override
     public void save(Cuber cuber) {
         cubers.put(normalize(cuber.getName()), cuber);
     }

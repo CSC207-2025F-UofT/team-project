@@ -18,6 +18,7 @@ public class LoginView extends JPanel implements LoginViewModelListener {
     private final JPasswordField passwordField = new JPasswordField(20);
     private final JLabel errorLabel = new JLabel(" ");
     private final JButton loginButton = new JButton("Log in");
+    private final JButton signupButton = new JButton("Create account");
 
     public LoginView(LoginViewModel loginViewModel, LoginController loginController) {
         this.loginViewModel = loginViewModel;
@@ -60,6 +61,9 @@ public class LoginView extends JPanel implements LoginViewModelListener {
         c.gridy = 4;
         c.anchor = GridBagConstraints.CENTER;
         add(loginButton, c);
+
+        c.gridy = 5;
+        add(signupButton, c);
     }
 
     private void wireEvents() {
@@ -74,6 +78,7 @@ public class LoginView extends JPanel implements LoginViewModelListener {
 
         loginButton.addActionListener(e -> submit());
         passwordField.addActionListener(e -> submit()); // Enter key in password field
+        signupButton.addActionListener(e -> loginController.switchToSignupView());
     }
 
     private void submit() {

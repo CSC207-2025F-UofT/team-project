@@ -32,4 +32,9 @@ public class LoginInteractor implements LoginInputBoundary{
         userDataAccess.setCurrentUsername(username);
         presenter.prepareSuccessView(new LoginOutputData(username));
     }
+
+    @Override
+    public void switchToSignupView() {
+        presenter.switchToSignupView();
+    }
 }

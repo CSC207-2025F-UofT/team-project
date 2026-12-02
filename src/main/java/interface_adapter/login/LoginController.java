@@ -13,4 +13,8 @@ public class LoginController {
     public void execute(String username, String password) {
         loginInteractor.execute(new LoginInputData(username, password));
     }
+
+    public void switchToSignupView() {
+        loginInteractor.switchToSignupView();
+    }
 }

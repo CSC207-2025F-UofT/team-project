@@ -3,6 +3,7 @@ package interface_adapter.login;
 import interface_adapter.ViewManagerModel;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginOutputData;
+import interface_adapter.signup.SignupViewModel;
 
 public class LoginPresenter implements LoginOutputBoundary {
     // Move this into a LoggedInViewModel once we build the logout side.
@@ -36,5 +37,10 @@ public class LoginPresenter implements LoginOutputBoundary {
         state.setLoginError(errorMessage);
         loginViewModel.setState(state);
         loginViewModel.fireStateChanged();
+    }
+
+    @Override
+    public void switchToSignupView() {
+        viewManagerModel.setActiveView(SignupViewModel.VIEW_NAME);
     }
 }
