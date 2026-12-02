@@ -17,6 +17,7 @@ public interface SignupUserDataAccessInterface {
     /**
      * Saves the user.
      * @param user the user to save
+     * @throws DuplicateUsernameException if the name has already been registered
      */
     void save(User user);
 }

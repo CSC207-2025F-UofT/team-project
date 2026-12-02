@@ -43,6 +43,7 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
     private final JButton openButton = new JButton("Open Paper");
     private final JButton refreshButton = new JButton("Refresh");
     private final JButton openPdfButton = new JButton("Open PDF");
+    private ViewPapersByGeneView geneSearchView;
     private ViewSavedPapersController controller;
     private RemovePaperController removeController;
     private OpenPdfController openPdfController;
@@ -69,19 +70,30 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         footer.add(buttons, BorderLayout.SOUTH);
         add(footer, BorderLayout.SOUTH);
         refreshButton.setEnabled(false);
-        paperList.addListSelectionListener(event -> updateButtons());
+        paperList.addListSelectionListener(event -> {
+            if (paperList.getSelectedValue() != null && geneSearchView != null) {
+                geneSearchView.clearSelection();
+            }
+            updateButtons();
+        });
         refreshButton.addActionListener(event -> controller.execute());
         openButton.addActionListener(event -> openSelectedPaper());
         openPdfButton.addActionListener(event -> openSelectedPdf());
         paperList.addMouseListener(new MouseAdapter() {
+            private boolean handledOnPress;
+
             @Override
             public void mousePressed(MouseEvent event) {
+                handledOnPress = isContextClick(event);
                 showRemoveMenu(event);
             }
 
             @Override
             public void mouseReleased(MouseEvent event) {
-                showRemoveMenu(event);
+                if (!handledOnPress) {
+                    showRemoveMenu(event);
+                }
+                handledOnPress = false;
             }
         });
         stateChanged();
@@ -104,8 +116,13 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         });
     }
 
+    private static boolean isContextClick(MouseEvent event) {
+        return event.isPopupTrigger() || javax.swing.SwingUtilities.isRightMouseButton(event)
+                || (event.isControlDown() && javax.swing.SwingUtilities.isLeftMouseButton(event));
+    }
+
     private void showRemoveMenu(MouseEvent event) {
-        if (!event.isPopupTrigger() || removeController == null || controller == null) {
+        if (!isContextClick(event) || removeController == null || controller == null) {
             return;
         }
         final int row = paperList.locationToIndex(event.getPoint());
@@ -147,12 +164,13 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         }
         countLabel.setText("Saved papers: " + papers.size());
         messageLabel.setText(state.getMessage());
+        if (geneSearchView != null) { geneSearchView.refreshResults(); }
         updateButtons();
     }
 
     /** Open Paper needs a selected paper; Open PDF also needs that paper to have a PDF. */
     private void updateButtons() {
-        final String url = paperList.getSelectedValue();
+        final String url = selectedPaperUrl();
         openButton.setEnabled(url != null);
         openPdfButton.setEnabled(url != null && openPdfController != null
                 && pdfIdForPaper.apply(url) != null);
@@ -182,7 +200,7 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
     }
 
     private void openSelectedPdf() {
-        final String url = paperList.getSelectedValue();
+        final String url = selectedPaperUrl();
         final String pdfId = url == null ? null : pdfIdForPaper.apply(url);
         if (pdfId != null) {
             openPdfController.execute(pdfId);
@@ -235,8 +253,34 @@ public class ViewSavedPapersView extends JPanel implements ViewSavedPapersViewMo
         }
     }
 
+    /** Splits only the content above the existing full-width footer. */
+    public void connectGeneSearch(ViewPapersByGeneView searchView) {
+        this.geneSearchView = searchView;
+        final java.awt.BorderLayout layout = (java.awt.BorderLayout) getLayout();
+        final Component list = layout.getLayoutComponent(BorderLayout.CENTER);
+        remove(list);
+        remove(countLabel);
+        final JPanel allPapers = new JPanel(new BorderLayout(8, 8));
+        allPapers.add(countLabel, BorderLayout.NORTH);
+        allPapers.add(list, BorderLayout.CENTER);
+        final JPanel columns = new JPanel(new java.awt.GridLayout(1, 2, 12, 0));
+        columns.add(allPapers);
+        columns.add(searchView);
+        add(columns, BorderLayout.CENTER);
+        searchView.setSelectionListener(url -> {
+            if (url != null) { paperList.clearSelection(); }
+            updateButtons();
+        });
+        revalidate();
+    }
+
+    private String selectedPaperUrl() {
+        final String left = paperList.getSelectedValue();
+        return left != null || geneSearchView == null ? left : geneSearchView.getSelectedUrl();
+    }
+
     private void openSelectedPaper() {
-        final String url = paperList.getSelectedValue();
+        final String url = selectedPaperUrl();
         if (url == null) {
             return;
         }

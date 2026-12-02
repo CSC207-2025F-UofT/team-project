@@ -6,6 +6,7 @@ import use_case.PasswordService;
 
 /** Account creation, adapted from the course signup example. */
 public class SignupInteractor implements SignupInputBoundary {
+    private static final String NAME_TAKEN = "That username is already taken.";
     private final SignupUserDataAccessInterface users;
     private final SignupOutputBoundary presenter;
     private final UserFactory factory;
@@ -35,11 +36,14 @@ public class SignupInteractor implements SignupInputBoundary {
         else {
             try {
                 if (users.existsByName(username)) {
-                    presenter.prepareFailView("That username is already taken.");
+                    presenter.prepareFailView(NAME_TAKEN);
                     return;
                 }
                 users.save(factory.create(username, passwords.hash(password)));
                 presenter.prepareSuccessView(new SignupOutputData(username));
+            }
+            catch (DuplicateUsernameException exception) {
+                presenter.prepareFailView(NAME_TAKEN);
             }
             catch (AccountStorageException exception) {
                 presenter.prepareFailView("The account could not be saved. Check the account storage and try again.");

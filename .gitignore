@@ -5,6 +5,7 @@ target/
 
 # Local data created by the signed-in application
 /data/accounts.properties
+/data/accounts.properties.lock
 /data/accounts-*.tmp
 /data/profiles/
 
