@@ -14,12 +14,14 @@ public final class ManageProfileState {
     private final int maxTransfers;
     private final String status;
     private final List<String> details;
+    private final String summary;
     private final String error;
     private final boolean needsConfirmation;
 
     public ManageProfileState(boolean wheelchairRequired, boolean stairsAllowed, boolean escalatorsAllowed,
                               int maxTransfers, String status, List<String> details, String error,
-                              boolean needsConfirmation) {
+                              boolean needsConfirmation, String summary) {
+        this.summary = summary;
         this.wheelchairRequired = wheelchairRequired;
         this.stairsAllowed = stairsAllowed;
         this.escalatorsAllowed = escalatorsAllowed;
@@ -32,13 +34,13 @@ public final class ManageProfileState {
 
     /** The form before anything has been loaded: the strictest settings and no messages. */
     public static ManageProfileState empty() {
-        return new ManageProfileState(true, false, false, 2, "", List.of(), "", false);
+        return new ManageProfileState(true, false, false, 2, "", List.of(), "", false, "");
     }
 
     /** The same settings and messages with a different error. */
     public ManageProfileState withError(String newError) {
         return new ManageProfileState(wheelchairRequired, stairsAllowed, escalatorsAllowed, maxTransfers, status,
-                details, newError, needsConfirmation);
+                details, newError, needsConfirmation, summary);
     }
 
     public boolean isWheelchairRequired() {
@@ -56,6 +58,8 @@ public final class ManageProfileState {
     public int getMaxTransfers() {
         return maxTransfers;
     }
+
+    public String getSummary() { return summary; }
 
     public String getStatus() {
         return status;

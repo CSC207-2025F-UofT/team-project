@@ -22,12 +22,12 @@ public final class ManageProfilePresenter implements ManageProfileOutputBoundary
     @Override
     public void prepareSavedView(ManageProfileOutputData data) {
         show(data, "Profile saved. New searches use it.", false);
+        viewModel.fireSaved();
     }
 
     @Override
     public void prepareConfirmView(ManageProfileOutputData data, String reason) {
-        show(data, reason + " Until you save one, searches use the settings below. "
-                + "Check them and select Save profile.", true);
+        show(data, reason + " Current settings: " + summary(data) + ". Review and save your profile.", true);
     }
 
     /** Keeps the settings and messages already shown, so the passenger can correct their choice. */
@@ -39,8 +39,15 @@ public final class ManageProfilePresenter implements ManageProfileOutputBoundary
 
     private void show(ManageProfileOutputData data, String status, boolean needsConfirmation) {
         viewModel.setState(new ManageProfileState(data.isWheelchairRequired(), data.isStairsAllowed(),
-                data.isEscalatorsAllowed(), data.getMaxTransfers(), status, details(data), "", needsConfirmation));
+                data.isEscalatorsAllowed(), data.getMaxTransfers(), status, details(data), "", needsConfirmation, summary(data)));
         viewModel.firePropertyChanged();
+    }
+
+    private String summary(ManageProfileOutputData data) {
+        String access = data.isStepFreeRouting() ? "Step-free" : "Stairs allowed";
+        int limit = data.getMaxTransfers();
+        String transfers = limit == 0 ? "Direct only" : "Up to " + limit + (limit == 1 ? " transfer" : " transfers");
+        return access + " · " + transfers;
     }
 
     private List<String> details(ManageProfileOutputData data) {

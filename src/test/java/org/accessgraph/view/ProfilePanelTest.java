@@ -13,6 +13,7 @@ import org.accessgraph.interface_adapter.reroute.JourneyRecorder;
 import org.accessgraph.interface_adapter.reroute.RerouteViewModel;
 import org.accessgraph.use_case.manage_profile.ManageProfileDataAccessInterface;
 import org.accessgraph.use_case.manage_profile.ManageProfileInteractor;
+import org.accessgraph.use_case.manage_profile.ProfileDataException;
 import org.accessgraph.use_case.plan_route.DijkstraRouteFinder;
 import org.accessgraph.use_case.plan_route.PlanRouteInputData;
 import org.accessgraph.use_case.plan_route.PlanRouteInteractor;
@@ -45,6 +46,7 @@ class ProfilePanelTest {
     private static final class MemoryProfileAccess implements ManageProfileDataAccessInterface {
         private AccessibilityProfile current = AccessibilityProfile.strictest();
         private AccessibilityProfile saved;
+        private boolean failWrite;
 
         @Override
         public AccessibilityProfile getProfile() {
@@ -62,13 +64,15 @@ class ProfilePanelTest {
         }
 
         @Override
-        public void writeSaved(AccessibilityProfile profile) {
+        public void writeSaved(AccessibilityProfile profile) throws ProfileDataException {
+            if (failWrite) { throw new ProfileDataException("disk full"); }
             saved = profile;
         }
     }
 
     private final MemoryProfileAccess access = new MemoryProfileAccess();
     private final PlanRouteViewModel plannerViewModel = new PlanRouteViewModel();
+    private final ManageProfileViewModel profileModel = new ManageProfileViewModel();
     private JourneyRecorder journeys;
     private ManageProfileController controller;
     private ProfilePanel panel;
@@ -84,9 +88,10 @@ class ProfilePanelTest {
         journeys = new JourneyRecorder(new PlanRouteInteractor(() -> network, access, new DijkstraRouteFinder(),
                 new PlanRoutePresenter(plannerViewModel)));
 
-        ManageProfileViewModel viewModel = new ManageProfileViewModel();
+        ManageProfileViewModel viewModel = profileModel;
         controller = new ManageProfileController(
-                new ManageProfileInteractor(access, new ManageProfilePresenter(viewModel)), journeys);
+                new ManageProfileInteractor(access, new ManageProfilePresenter(viewModel)));
+        viewModel.addSavedListener(journeys::searchAgain);
         panel = new ProfilePanel(controller, viewModel, AccessibilityProfile.MAX_TRANSFERS);
         tabs = new JourneyTabs(new JLabel("planner"), new JLabel("disruptions"), new RerouteViewModel());
         tabs.addProfileTab(panel, viewModel);
@@ -103,22 +108,22 @@ class ProfilePanelTest {
             assertEquals(2, tabs.getSelectedIndex(), "With nothing saved, the passenger is asked to confirm.");
             assertTrue(message().getText().startsWith("No accessibility profile has been saved yet."),
                     message().getText());
-            assertTrue(box("I use a wheelchair (elevators and ramps only)").isSelected());
-            assertFalse(box("Stairs are OK").isEnabled());
+            assertTrue(box("Require wheelchair-accessible stations").isSelected());
+            assertFalse(box("Allow stairs").isEnabled());
             assertEquals(2, transfers().getSelectedItem());
             assertEquals(List.of(0, 1, 2, 3), items(transfers()));
 
             journeys.execute(new PlanRouteInputData("2", "1"));
             assertTrue(plannerViewModel.getState().getError().startsWith("King is not confirmed as accessible"));
 
-            box("I use a wheelchair (elevators and ramps only)").doClick();
-            assertTrue(box("Stairs are OK").isEnabled());
-            box("Stairs are OK").doClick();
+            box("Require wheelchair-accessible stations").doClick();
+            assertTrue(box("Allow stairs").isEnabled());
+            box("Allow stairs").doClick();
             transfers().setSelectedItem(1);
             button("Save profile").doClick();
 
             assertTrue(message().getText().startsWith("Profile saved. New searches use it."), message().getText());
-            assertTrue(message().getText().contains("Routes have at most 1 transfer."));
+            assertEquals("Stairs allowed · Up to 1 transfer", profileModel.getState().getSummary());
             assertEquals(Ui.INK, message().getForeground());
             assertTrue(access.saved.isStairsAllowed());
             assertEquals(1, access.saved.getMaxTransfers());
@@ -134,12 +139,12 @@ class ProfilePanelTest {
             build();
             controller.load();
             assertEquals(0, tabs.getSelectedIndex());
-            assertFalse(box("I use a wheelchair (elevators and ramps only)").isSelected());
-            assertFalse(box("Stairs are OK").isSelected());
-            assertTrue(box("Escalators are OK").isSelected());
+            assertFalse(box("Require wheelchair-accessible stations").isSelected());
+            assertFalse(box("Allow stairs").isSelected());
+            assertTrue(box("Allow escalators").isSelected());
             assertEquals(0, transfers().getSelectedItem());
             assertTrue(message().getText().startsWith("Loaded your saved profile."));
-            assertTrue(message().getText().contains("does not include escalators yet"));
+            assertTrue(box("Allow escalators").getAccessibleContext().getAccessibleDescription().contains("cannot verify"));
         });
     }
 
@@ -149,21 +154,46 @@ class ProfilePanelTest {
         SwingUtilities.invokeAndWait(() -> {
             build();
             controller.load();
-            assertTrue(box("Stairs are OK").isSelected());
+            assertTrue(box("Allow stairs").isSelected());
 
-            box("I use a wheelchair (elevators and ramps only)").doClick();
-            assertFalse(box("Stairs are OK").isSelected());
-            assertFalse(box("Stairs are OK").isEnabled());
-            assertFalse(box("Escalators are OK").isSelected());
-            assertFalse(box("Escalators are OK").isEnabled());
+            box("Require wheelchair-accessible stations").doClick();
+            assertFalse(box("Allow stairs").isSelected());
+            assertFalse(box("Allow stairs").isEnabled());
+            assertFalse(box("Allow escalators").isSelected());
+            assertFalse(box("Allow escalators").isEnabled());
 
             button("Save profile").doClick();
             assertTrue(access.saved.isWheelchairRequired());
         });
     }
 
+    @Test
+    void failedWriteKeepsDraftAndOnlyRetryNotifiesSubscribers() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            build();
+            int[] saves = {0};
+            profileModel.addSavedListener(() -> saves[0]++);
+            controller.load();
+            transfers().setSelectedItem(1);
+            assertEquals("Unsaved changes", message().getText());
+            transfers().setSelectedItem(2);
+            assertTrue(message().getText().contains("No accessibility profile"));
+            transfers().setSelectedItem(1);
+            access.failWrite = true;
+            button("Save profile").doClick();
+            assertTrue(message().getText().contains("disk full"));
+            assertEquals(1, transfers().getSelectedItem());
+            assertEquals(2, access.current.getMaxTransfers());
+            assertEquals(0, saves[0]);
+            access.failWrite = false;
+            button("Save profile").doClick();
+            assertEquals(1, access.current.getMaxTransfers());
+            assertEquals(1, saves[0]);
+        });
+    }
+
     private JCheckBox box(String label) {
-        return find(panel, JCheckBox.class).stream().filter(item -> label.equals(item.getText())).findFirst()
+        return find(panel, JCheckBox.class).stream().filter(item -> label.equals(item.getAccessibleContext().getAccessibleName())).findFirst()
                 .orElseThrow();
     }
 
@@ -177,7 +207,8 @@ class ProfilePanelTest {
     }
 
     private JTextArea message() {
-        return find(panel, JTextArea.class).get(0);
+        return find(panel, JTextArea.class).stream().filter(area -> "Profile status".equals(
+                area.getAccessibleContext().getAccessibleName())).findFirst().orElseThrow();
     }
 
     private static List<Object> items(JComboBox<?> combo) {
