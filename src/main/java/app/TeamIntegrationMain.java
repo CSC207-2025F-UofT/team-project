@@ -1,5 +1,6 @@
 package app;
 
+import data_access.FileCommentDataAccessObject;
 import data_access.FileUserDataAccessObject;
 import data_access.InMemoryPaperLibraryDataAccess;
 import data_access.InMemoryPdfLibraryDataAccess;
@@ -15,6 +16,8 @@ public final class TeamIntegrationMain {
     static AccountAppBuilder createWorkspace(Path directory) {
         FileUserDataAccessObject users = new FileUserDataAccessObject(directory.resolve("accounts.properties"));
         SignedInWorkspace workspace = createWorkspace(directory, new InMemoryPaperLibraryDataAccess());
+        Path commentsFile = Path.of(System.getProperty("csc207.comments.file", directory.resolve("comments.json").toString()));
+        workspace.connectComments(new FileCommentDataAccessObject(commentsFile), users::getCurrentUsername);
         return new AccountAppBuilder(users, new Pbkdf2PasswordService(), workspace, workspace::sessionChanged);
     }
 
