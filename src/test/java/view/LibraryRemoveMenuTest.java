@@ -21,12 +21,14 @@ class LibraryRemoveMenuTest {
         @Override protected void showPaperMenu(JPopupMenu menu, int x, int y) { this.menu = menu; }
         @Override protected void showRemoveMessage(String message) { this.message = message; }
         void click(int y, boolean popup) {
+            click(y, popup, popup ? MouseEvent.BUTTON3 : MouseEvent.BUTTON1, 0);
+        }
+        void click(int y, boolean popup, int button, int modifiers) {
             JList<?> list = find(this, JList.class, null);
             list.setSize(500, 300);
             list.setFixedCellHeight(24);
             MouseEvent e = new MouseEvent(list, MouseEvent.MOUSE_PRESSED,
-                    System.currentTimeMillis(), 0, 5, y, 1, popup,
-                    popup ? MouseEvent.BUTTON3 : MouseEvent.BUTTON1);
+                    System.currentTimeMillis(), modifiers, 5, y, 1, popup, button);
             for (MouseListener listener : list.getMouseListeners()) {
                 if (listener.getClass().getName().startsWith("view.ViewSavedPapersView$")) {
                     listener.mousePressed(e);
@@ -84,6 +86,19 @@ class LibraryRemoveMenuTest {
             assertEquals(2, f.library.getSavedUrls().size());
         });
     }
+    @Test void rightClickAndControlClickOpenMenuWithoutNativePopupFlag() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Fixture f = new Fixture();
+            f.view.click(5, false, MouseEvent.BUTTON3, 0);
+            assertNotNull(f.view.menu);
+            f.view.menu = null;
+            f.view.click(29, false, MouseEvent.BUTTON1, InputEvent.CTRL_DOWN_MASK);
+            assertNotNull(f.view.menu);
+            f.view.remove();
+            assertEquals(List.of("https://example.org/a"), f.library.getSavedUrls());
+        });
+    }
+
     @Test void failureLeavesListIntactAndShowsMessage() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             Fixture f = new Fixture();

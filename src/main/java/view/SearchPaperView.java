@@ -126,7 +126,10 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
     }
 
     private void showSaveMenu(MouseEvent event) {
-        if (!event.isPopupTrigger() || viewModel.getState().isLoading()) {
+        final boolean contextClick = event.isPopupTrigger()
+                || SwingUtilities.isRightMouseButton(event)
+                || (event.isControlDown() && SwingUtilities.isLeftMouseButton(event));
+        if (!contextClick || viewModel.getState().isLoading()) {
             return;
         }
         int row = resultsTable.rowAtPoint(event.getPoint());
@@ -178,14 +181,22 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         });
 
         resultsTable.addMouseListener(new MouseAdapter() {
+            private boolean handledOnPress;
+
             @Override
             public void mousePressed(MouseEvent event) {
+                handledOnPress = event.isPopupTrigger()
+                        || SwingUtilities.isRightMouseButton(event)
+                        || (event.isControlDown() && SwingUtilities.isLeftMouseButton(event));
                 showSaveMenu(event);
             }
 
             @Override
             public void mouseReleased(MouseEvent event) {
-                showSaveMenu(event);
+                if (!handledOnPress) {
+                    showSaveMenu(event);
+                }
+                handledOnPress = false;
             }
         });
 
