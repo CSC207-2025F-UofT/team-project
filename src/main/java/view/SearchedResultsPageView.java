@@ -1,4 +1,4 @@
-package views;
+package view;
 
 import interface_adapter.ManageWatchlist.ManageWatchlistController;
 import interface_adapter.MovieDetail.MovieDetailController;

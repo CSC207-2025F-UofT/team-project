@@ -1,6 +1,5 @@
 package data_access;
 
-import entities.Movie;
 import org.jetbrains.annotations.NotNull;
 import org.json.JSONArray;
 import org.json.JSONObject;

@@ -1,4 +1,4 @@
-package views;
+package view;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;

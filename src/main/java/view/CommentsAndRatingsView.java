@@ -1,4 +1,4 @@
-package views;
+package view;
 import interface_adapter.CommentsAndRatings.CommentsAndRatingsViewModel;
 import interface_adapter.CommentsAndRatings.CommentsAndRatingsState;
 import interface_adapter.CommentsAndRatings.CommentsAndRatingsController;

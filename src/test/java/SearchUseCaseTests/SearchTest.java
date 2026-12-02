@@ -1,7 +1,6 @@
 package SearchUseCaseTests;
 
 import data_access.MovieDataAccessObject;
-import entities.Movie;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import use_case.Search.*;

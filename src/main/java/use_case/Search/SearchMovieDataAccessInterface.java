@@ -1,6 +1,5 @@
 package use_case.Search;
 
-import entities.Movie;
 import java.util.List;
 
 /**

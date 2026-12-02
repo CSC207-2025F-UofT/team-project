@@ -1,10 +1,6 @@
 package use_case.Search;
 
 
-import entities.Movie;
-
-import java.util.List;
-
 /**
  * Output Data for the Search Use Case.
  */
