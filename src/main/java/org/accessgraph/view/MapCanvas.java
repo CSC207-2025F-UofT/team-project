@@ -46,6 +46,8 @@ final class MapCanvas extends JPanel {
         void zoom(double steps, double xFraction, double yFraction);
         void zoomStep(int direction);
         void pan(double xFraction, double yFraction);
+        /** Turns the map clockwise by this many degrees; turning is optional, so the default does nothing. */
+        default void turn(double degrees) { }
     }
 
     private static final Color DEVICE = new Color(0x246BD5);
@@ -56,6 +58,8 @@ final class MapCanvas extends JPanel {
     private static final Color TRAIL_EDGE = new Color(0x0C5FC4);
     private static final Color TRAIL_SURROUND = new Color(255, 255, 255, 215);
     private static final double PULSE_SECONDS = 2.4;
+    /** How far the map turns for each pixel the pointer is dragged with the secondary button held down. */
+    private static final double TURN_PER_PIXEL = 0.4;
     /** How far one notch of the wheel moves the zoom. Trackpads report small fractions of a notch. */
     private static final double ZOOM_PER_NOTCH = 0.3;
     private static final int ANCESTOR_LEVELS = 6;
@@ -88,6 +92,8 @@ final class MapCanvas extends JPanel {
     private Color chosenTone = Ui.STATION;
     private Consumer<Station> picked = station -> { };
     private Point last;
+    /** Where the pointer was last seen during a drag that turns the map. */
+    private Point turning;
     private final Timer pulse = Anim.loop(40, this::beat);
     private BufferedImage frosted;
     private boolean frostedStale = true;
@@ -107,10 +113,19 @@ final class MapCanvas extends JPanel {
                 if (viewport != null && SwingUtilities.isLeftMouseButton(event)) {
                     requestFocusInWindow(FocusEvent.Cause.MOUSE_EVENT);
                     last = event.getPoint();
+                } else if (viewport != null && SwingUtilities.isRightMouseButton(event)) {
+                    turning = event.getPoint();
                 }
             }
 
             @Override public void mouseDragged(MouseEvent event) {
+                if (turning != null) {
+                    // Dragging sideways with the secondary button turns the map about its middle.
+                    int across = event.getX() - turning.x;
+                    turning = event.getPoint();
+                    if (across != 0) { gestures.turn(across * TURN_PER_PIXEL); }
+                    return;
+                }
                 if (last == null) { return; }
                 int dx = event.getX() - last.x;
                 int dy = event.getY() - last.y;
@@ -118,7 +133,10 @@ final class MapCanvas extends JPanel {
                 if (dx != 0 || dy != 0) { gestures.pan(dx / (double) getWidth(), dy / (double) getHeight()); }
             }
 
-            @Override public void mouseReleased(MouseEvent event) { last = null; }
+            @Override public void mouseReleased(MouseEvent event) {
+                last = null;
+                turning = null;
+            }
 
             /** A click on a station picks it; a double-click zooms in one level on the place clicked. */
             @Override public void mouseClicked(MouseEvent event) {
@@ -328,18 +346,25 @@ final class MapCanvas extends JPanel {
         if (viewport == null) { return; }
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        // The ground is laid out north up and then turned about the middle of the view. Everything drawn
+        // over it afterwards is placed where the turned map puts it, and stays upright.
+        Graphics2D ground = (Graphics2D) g.create();
+        if (viewport.getBearing() != 0) {
+            ground.rotate(-Math.toRadians(viewport.getBearing()), getWidth() / 2.0, getHeight() / 2.0);
+        }
         for (Tile tile : visibleTiles(viewport)) {
             BufferedImage image = tiles.get(tile.zoom, tile.x, tile.y);
             if (image != null) {
-                g.drawImage(image, tile.left, tile.top, tile.right - tile.left, tile.bottom - tile.top, null);
+                ground.drawImage(image, tile.left, tile.top, tile.right - tile.left, tile.bottom - tile.top, null);
             } else {
                 // Until the exact tile arrives, show what is already in memory: a coarser parent tile,
                 // then any sharper child tiles on top (these are what the map just showed when zooming out).
-                drawAncestor(g, tile);
-                drawDescendants(g, tile.zoom, tile.x, tile.y, tile.left, tile.top, tile.right, tile.bottom,
+                drawAncestor(ground, tile);
+                drawDescendants(ground, tile.zoom, tile.x, tile.y, tile.left, tile.top, tile.right, tile.bottom,
                         DESCENDANT_LEVELS);
             }
         }
+        ground.dispose();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         drawTrail(g);
         // Seen from far away the stations crowd together, so their dots shrink to keep them apart.
@@ -592,17 +617,21 @@ final class MapCanvas extends JPanel {
         g.fill(new Ellipse2D.Double(x - radius, y - radius, 2 * radius, 2 * radius));
     }
 
-    /** Tiles covering the viewport, at the zoom level nearest the current (possibly fractional) zoom. */
+    /**
+     * Tiles covering the viewport, at the zoom level nearest the current (possibly fractional) zoom. A turned
+     * view reaches further over the map than an upright one, so it needs the tiles under its corners too.
+     * Each tile is placed where it lies before the map is turned.
+     */
     private static List<Tile> visibleTiles(MapViewport view) {
         int zoom = (int) Math.round(view.getZoom());
         int count = 1 << zoom;
         double size = TILE_SIZE * Math.pow(2, view.getZoom() - zoom);
         double left = view.getLeft();
         double top = view.getTop();
-        int firstX = (int) Math.floor(left / size);
-        int lastX = (int) Math.ceil((left + view.getWidth()) / size) - 1;
-        int firstY = Math.max(0, (int) Math.floor(top / size));
-        int lastY = Math.min(count - 1, (int) Math.ceil((top + view.getHeight()) / size) - 1);
+        int firstX = (int) Math.floor(view.getReachLeft() / size);
+        int lastX = (int) Math.ceil((view.getReachLeft() + view.getReachWidth()) / size) - 1;
+        int firstY = Math.max(0, (int) Math.floor(view.getReachTop() / size));
+        int lastY = Math.min(count - 1, (int) Math.ceil((view.getReachTop() + view.getReachHeight()) / size) - 1);
         List<Tile> result = new ArrayList<>();
         for (int y = firstY; y <= lastY; y++) {
             for (int x = firstX; x <= lastX; x++) {

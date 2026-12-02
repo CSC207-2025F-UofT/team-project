@@ -44,7 +44,7 @@ public final class MapSession {
     public boolean recenter(Instant now) {
         if (position == null || !position.isRecent(now)) { return false; }
         viewport = MapViewport.centered(position.getLatitude(), position.getLongitude(), DEVICE_ZOOM,
-                viewport.getWidth(), viewport.getHeight());
+                viewport.getWidth(), viewport.getHeight()).turned(viewport.getBearing());
         return true;
     }
 
@@ -63,6 +63,9 @@ public final class MapSession {
     public boolean zoom(double steps, double x, double y) { return update(viewport.zoomAt(steps, x, y)); }
     public boolean zoomTo(double level, double x, double y) { return update(viewport.zoomTo(level, x, y)); }
     public void pan(double dx, double dy) { viewport = viewport.pan(dx, dy); }
+
+    /** Turns the map about the middle of the view so that {@code bearing}, in degrees from north, is at the top. */
+    public void turn(double bearing) { viewport = viewport.turned(bearing); }
 
     /** Moves the map to another view of the same size, such as one that frames a journey. */
     public void show(MapViewport view) {

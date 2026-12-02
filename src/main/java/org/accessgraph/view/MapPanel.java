@@ -143,6 +143,8 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
                 session.pan(xFraction * viewport.getWidth(), yFraction * viewport.getHeight());
                 present(true);
             }
+
+            @Override public void turn(double degrees) { turnBy(degrees); }
         });
         canvas.setStations(session.getStations());
         if (drawn != null) {
@@ -255,6 +257,19 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
         // The journey is framed in the open part of the map, clear of the panel and the controls.
         flyTo(session.getViewport().framing(south, west, north, east, clearLeft + 56, 104, 96, 112,
                 CLOSEST_FRAMING));
+    }
+
+    /** Turns the map about the middle of the view, clockwise by this many degrees. */
+    private void turnBy(double degrees) {
+        if (!active) { return; }
+        stopGlide();
+        session.turn(session.getViewport().getBearing() + degrees);
+        present(true);
+    }
+
+    /** Glides the map round until north is at the top again. */
+    private void faceNorth() {
+        if (active && session.getViewport().getBearing() != 0) { flyTo(session.getViewport().turned(0)); }
     }
 
     /** Carries the map to another view. Any zoom in progress gives way, and a gesture ends the flight. */

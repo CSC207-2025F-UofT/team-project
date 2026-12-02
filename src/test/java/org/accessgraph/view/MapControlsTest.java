@@ -14,8 +14,11 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Graphics2D;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -143,6 +146,52 @@ class MapControlsTest {
 
             assertTrue(find(panel, SideRail.class).isEmpty());
         });
+    }
+
+    @Test
+    void draggingWithTheSecondaryButtonTurnsTheMapAndTheTurnedMapStillFillsTheView() throws Exception {
+        SwingUtilities.invokeAndWait(() -> open(null));
+        // The stand-in map is one flat colour, so anywhere the map is drawn shows that colour.
+        Color ground = awaitGround(500, 320);
+        SwingUtilities.invokeAndWait(() -> {
+            MapCanvas canvas = find(panel, MapCanvas.class).get(0);
+            assertEquals(0, session.getViewport().getBearing());
+            drag(canvas, MouseEvent.MOUSE_PRESSED, 500, 320);
+            drag(canvas, MouseEvent.MOUSE_DRAGGED, 550, 320);
+            drag(canvas, MouseEvent.MOUSE_DRAGGED, 612, 300);
+            drag(canvas, MouseEvent.MOUSE_RELEASED, 612, 300);
+            // 112 pixels sideways, at four tenths of a degree to the pixel; the drag upwards does not count.
+            assertEquals(44.8, session.getViewport().getBearing(), 1e-9);
+            assertEquals(14, session.getViewport().getZoom(), "turning leaves the zoom alone");
+        });
+        // A view turned on the slant has corners that an upright view of the same map would not reach.
+        for (int[] corner : new int[][]{{4, 120}, {4, 520}, {990, 300}, {500, 636}}) {
+            assertEquals(ground, awaitGround(corner[0], corner[1]), "at " + corner[0] + ", " + corner[1]);
+        }
+    }
+
+    private static void drag(Component target, int kind, int x, int y) {
+        target.dispatchEvent(new MouseEvent(target, kind, System.currentTimeMillis(), MouseEvent.BUTTON3_DOWN_MASK, x, y,
+                0, false, kind == MouseEvent.MOUSE_DRAGGED ? MouseEvent.NOBUTTON : MouseEvent.BUTTON3));
+    }
+
+    /** Waits for the map to be drawn at a point, and says what colour it is there. */
+    private Color awaitGround(int x, int y) throws Exception {
+        Color[] seen = new Color[1];
+        Color empty = new Color(0xECEAE5);
+        for (int attempt = 0; attempt < 150; attempt++) {
+            SwingUtilities.invokeAndWait(() -> {
+                BufferedImage shot = new BufferedImage(1000, 640, BufferedImage.TYPE_INT_RGB);
+                Graphics2D g = shot.createGraphics();
+                panel.paint(g);
+                g.dispose();
+                seen[0] = new Color(shot.getRGB(x, y));
+            });
+            if (!empty.equals(seen[0])) { return seen[0]; }
+            Thread.sleep(40);
+        }
+        fail("No map was drawn at " + x + ", " + y);
+        return null;
     }
 
     private void awaitZoom(double wanted) throws Exception {
