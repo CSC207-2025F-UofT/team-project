@@ -77,6 +77,8 @@ import interface_adapter.track_applications.TrackApplicationsViewModel;
 import interface_adapter.update_application_status.UpdateApplicationController;
 import interface_adapter.update_application_status.UpdateApplicationPresenter;
 import interface_adapter.update_application_status.UpdateApplicationViewModel;
+import interface_adapter.withdraw_application.WithdrawApplicationController;
+import interface_adapter.withdraw_application.WithdrawApplicationPresenter;
 import use_case.admin_signup.AdminSignupInteractor;
 import use_case.list_marked_pets.ListMarkedPetsInteractor;
 import use_case.list_marked_pets.ListMarkedPetsPetDataAccessInterface;
@@ -101,6 +103,7 @@ import use_case.signup.SignupInteractor;
 import use_case.submit_application.SubmitApplicationInteractor;
 import use_case.track_applications.TrackApplicationsInteractor;
 import use_case.update_application_status.UpdateApplicationInteractor;
+import use_case.withdraw_application.WithdrawApplicationInteractor;
 import view.AccountBar;
 import view.AdminSignupView;
 import view.CompatibilityPanel;
@@ -450,6 +453,8 @@ public final class AppBuilder {
         myApplicationsView.setTrackApplicationsController(new TrackApplicationsController(
                 new TrackApplicationsInteractor(applicationData, petData,
                         new TrackApplicationsPresenter(trackViewModel))));
+        myApplicationsView.setWithdrawApplicationController(new WithdrawApplicationController(
+                new WithdrawApplicationInteractor(applicationData, new WithdrawApplicationPresenter(trackViewModel))));
         views.add(myApplicationsView, TrackApplicationsViewModel.VIEW_NAME);
 
         applicationNavigator = new ApplicationNavigator(viewManagerModel, submitViewModel, trackViewModel);
