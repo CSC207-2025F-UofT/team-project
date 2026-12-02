@@ -10,11 +10,21 @@ import java.io.IOException;
 public final class FavoritePosterDataAccessObject {
     private final GetMovieData client;
 
+    /**
+     * Configures metadata lookups for the favorites gallery.
+     *
+     * @param token TMDB read access token, or null to disable remote lookups
+     */
     public FavoritePosterDataAccessObject(String token) {
         client = token == null || token.isBlank() ? null : new GetMovieData(token);
     }
 
-    /** Returns null when TMDB is unavailable, allowing the caller to use its search cache. */
+    /**
+     * Looks up the movie by its individual TMDB ID.
+     *
+     * @param id TMDB movie identifier
+     * @return the matching movie, or null if details are unavailable
+     */
     public Movie getMovieById(int id) {
         if (client == null || id <= 0) {
             return null;

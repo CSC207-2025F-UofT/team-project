@@ -21,20 +21,33 @@ public final class FavoriteDataAccessObject implements FavoriteMovieDataAccessIn
     private static final Object WRITE_LOCK = new Object();
     private final Path file;
 
+    /**
+     * Creates a store backed by the specified JSON file.
+     *
+     * @param filePath path to the per-user favorites JSON file
+     */
     public FavoriteDataAccessObject(String filePath) {
         file = Path.of(filePath).toAbsolutePath().normalize();
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean addFavorite(String username, int tmdbMovieId) {
         return update(username, tmdbMovieId, true);
     }
 
-    /** Removes just this user's entry. A repeated removal leaves the file unchanged. */
+    /**
+     * Removes a saved movie from one account.
+     *
+     * @param username account that owns the favorites
+     * @param tmdbMovieId TMDB identifier of the selected movie
+     * @return true if an existing entry was removed
+     */
     public boolean removeFavorite(String username, int tmdbMovieId) {
         return update(username, tmdbMovieId, false);
     }
 
+    /** Serializes changes to one account and writes a replacement only if the list changed. */
     private boolean update(String username, int tmdbMovieId, boolean adding) {
         if (username == null || username.isBlank() || tmdbMovieId <= 0) {
             throw new IllegalArgumentException("A username and a positive movie ID are required.");
@@ -67,11 +80,13 @@ public final class FavoriteDataAccessObject implements FavoriteMovieDataAccessIn
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean isFavorite(String username, int tmdbMovieId) {
         return getFavoriteMovieIds(username).contains(tmdbMovieId);
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<Integer> getFavoriteMovieIds(String username) {
         try {
@@ -81,6 +96,7 @@ public final class FavoriteDataAccessObject implements FavoriteMovieDataAccessIn
         }
     }
 
+    /** Reads the JSON store, treating a missing or empty file as an empty store. */
     private JSONObject load() throws IOException {
         try {
             String content = Files.readString(file);
@@ -90,6 +106,7 @@ public final class FavoriteDataAccessObject implements FavoriteMovieDataAccessIn
         }
     }
 
+    /** Reads one account’s IDs in their saved order. */
     private static List<Integer> movieIds(JSONObject favorites, String username) {
         List<Integer> ids = new ArrayList<>();
         if (favorites.has(username)) {
@@ -101,6 +118,7 @@ public final class FavoriteDataAccessObject implements FavoriteMovieDataAccessIn
         return ids;
     }
 
+    /** Replaces the JSON store atomically using a temporary file in the same directory. */
     private void save(JSONObject favorites) throws IOException {
         Path temp = Files.createTempFile(file.getParent(), "favorites-", ".tmp");
         try {
