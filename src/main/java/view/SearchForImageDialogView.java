@@ -208,7 +208,12 @@ public class SearchForImageDialogView extends JDialog implements ActionListener,
         } else if (source == importButton) {
             SearchImageResult selectedResult = viewModel.getState().getSelectedResult();
             if (selectedResult != null) {
-                importController.execute(selectedResult.getPhotoId(), canvasViewModel.getState().getProjectId());
+                try {
+                    importController.execute(selectedResult.getPhotoId(), canvasViewModel.getState().getProjectId());
+                    dispose();
+                } catch (RuntimeException ex) {
+                    JOptionPane.showMessageDialog(this, "Unable to import image.");
+                }
             }
 
         } else { // Image thumbnail selected

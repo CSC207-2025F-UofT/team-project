@@ -3,6 +3,7 @@ package interface_adapter;
 import data_access.ImageDataAccessObject;
 import data_access.InMemoryProjectDataAccessObject;
 import data_access.SavedProjectsDataAccess;
+import data_access.SearchForImageDataAccessObject;
 import entity.Project;
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
@@ -11,12 +12,20 @@ import interface_adapter.free_draw.FreeDrawPresenter;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
 import interface_adapter.import_image.ImportImagePresenter;
+import interface_adapter.search_for_image.SearchForImageController;
+import interface_adapter.search_for_image.SearchForImagePresenter;
+import interface_adapter.search_for_image.SearchForImageViewModel;
+import interface_adapter.undo_redo.UndoRedoController;
+import interface_adapter.undo_redo.UndoRedoPresenter;
 import use_case.free_draw.FreeDrawInputBoundary;
 import use_case.free_draw.FreeDrawInteractor;
 import use_case.free_draw.FreeDrawOutputBoundary;
 import use_case.import_image.ImportImageInputBoundary;
 import use_case.import_image.ImportImageInteractor;
 import use_case.import_image.ImportImageOutputBoundary;
+import use_case.search_for_image.SearchForImageInteractor;
+import use_case.undo_redo.EditHistory;
+import use_case.undo_redo.UndoRedoInteractor;
 import view.CanvasView;
 
 import javax.swing.*;
@@ -44,6 +53,12 @@ public class CanvasViewPreview {
             canvasState.setCanvasHeight(600);
             canvasState.setCanvasColour(Color.WHITE);
 
+            // Initialize Edit History and undo redo
+            EditHistory editHistory = new EditHistory();
+            UndoRedoPresenter undoRedoPresenter = new UndoRedoPresenter(viewModel);
+            UndoRedoInteractor undoRedoInteractor = new UndoRedoInteractor(editHistory, undoRedoPresenter);
+            UndoRedoController undoRedoController = new UndoRedoController(undoRedoInteractor);
+
             // Free Draw
             InMemoryProjectDataAccessObject projectDataAccessObject = new InMemoryProjectDataAccessObject();
             projectDataAccessObject.setCurrentProject(project);
@@ -54,19 +69,30 @@ public class CanvasViewPreview {
                     new FreeDrawInteractor(projectDataAccessObject, freeDrawPresenter);
             FreeDrawController freeDrawController = new FreeDrawController(freeDrawInteractor);
 
+            // Search for image
+            SearchForImageDataAccessObject searchDAO = new SearchForImageDataAccessObject();
+            SearchForImageViewModel searchViewModel = new SearchForImageViewModel();
+            SearchForImagePresenter presenter = new SearchForImagePresenter(searchViewModel);
+            SearchForImageInteractor interactor = new SearchForImageInteractor(searchDAO, presenter);
+            SearchForImageController searchController = new SearchForImageController(interactor);
+
+
             // Import Image
             SavedProjectsDataAccess loadedProjects = new SavedProjectsDataAccess();
             loadedProjects.saveProject(project);
             ImportImageOutputBoundary importImagePresenter = new ImportImagePresenter(viewModel);
-            ImportImageInputBoundary importImageInteractor = new ImportImageInteractor(
-                    new ImageDataAccessObject(Paths.get("local_data", "projects")), loadedProjects,
-                    importImagePresenter);
+            ImageDataAccessObject imageDAO = new ImageDataAccessObject(Paths.get("local_data", "projects"));
+            ImportImageInputBoundary importImageInteractor = new ImportImageInteractor(imageDAO, loadedProjects,
+                    searchDAO, editHistory, importImagePresenter);
             ImportImageController importImageController = new ImportImageController(importImageInteractor);
 
+
             // Create the view
-            CanvasView canvasView = new CanvasView(viewModel, freeDrawViewModel);
+            CanvasView canvasView = new CanvasView(viewModel, freeDrawViewModel, searchViewModel);
             canvasView.setFreeDrawController(freeDrawController);
             canvasView.setImportImageController(importImageController);
+            canvasView.setSearchForImageController(searchController);
+            canvasView.setUndoRedoController(undoRedoController);
 
             JFrame frame = new JFrame("Canvas Preview");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

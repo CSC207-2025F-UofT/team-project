@@ -7,6 +7,9 @@ import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
 import interface_adapter.publish_project.PublishProjectController;
+import interface_adapter.search_for_image.SearchForImageController;
+import interface_adapter.search_for_image.SearchForImageViewModel;
+import interface_adapter.undo_redo.UndoRedoController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -19,8 +22,11 @@ import java.util.List;
 public class CanvasView extends JPanel implements ActionListener, CanvasViewModelListener {
 
     private final CanvasViewModel canvasViewModel;
+    private final SearchForImageViewModel searchViewModel;
     private ImportImageController importImageController = null;
+    private SearchForImageController searchForImageController = null;
     private PublishProjectController publishProjectController = null;
+    private UndoRedoController undoRedoController = null;
 
     // Main panels
     private final JPanel topPanel = new JPanel();
@@ -57,12 +63,15 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final JButton publishButton = new JButton("Publish");
 
 
-    public CanvasView(CanvasViewModel canvasViewModel, FreeDrawViewModel freeDrawViewModel) {
+    public CanvasView(CanvasViewModel canvasViewModel, FreeDrawViewModel freeDrawViewModel,
+                      SearchForImageViewModel searchViewModel) {
         this.canvasViewModel = canvasViewModel;
         canvasViewModel.addListener(this);
+        this.searchViewModel = searchViewModel;
         this.canvasPanel = new DrawingPanel(canvasViewModel, freeDrawViewModel);
         // Show new drawing layers in the Layers list as soon as they're created
         freeDrawViewModel.addListener(() -> updateLayerList(freeDrawViewModel.getState().getLayerNames()));
+
 
         setLayout(new BorderLayout());
 
@@ -197,9 +206,10 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         if (source == homeButton) {
             // Exit canvas, return to Home view
         } else if (source == undoButton) {
-            // Undo last action
+            undoRedoController.undo();
+
         } else if (source == redoButton) {
-            // Redo last action
+            undoRedoController.redo();
 
         } else if (source == importButton) {
             // Import image
@@ -212,7 +222,18 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             }
 
         } else if (source == searchButton) {
-            // Open image search
+            SearchForImageDialogView dialog =
+                    new SearchForImageDialogView(
+                            SwingUtilities.getWindowAncestor(this),
+                            searchViewModel,
+                            canvasViewModel
+                    );
+            dialog.setImportController(importImageController);
+            dialog.setSearchController(searchForImageController);
+
+            dialog.setVisible(true);
+
+
         } else if (source == selectButton) {
             // Switch to select tool
             canvasPanel.setDrawingEnabled(false);
@@ -264,12 +285,20 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         this.importImageController = importImageController;
     }
 
+    public void setSearchForImageController(SearchForImageController searchForImageController) {
+        this.searchForImageController = searchForImageController;
+    }
+
     public void setPublishProjectController(PublishProjectController publishProjectController) {
         this.publishProjectController = publishProjectController;
     }
 
     public void setFreeDrawController(FreeDrawController freeDrawController) {
         canvasPanel.setFreeDrawController(freeDrawController);
+    }
+
+    public void setUndoRedoController(UndoRedoController undoRedoController) {
+        this.undoRedoController = undoRedoController;
     }
 
     @Override
