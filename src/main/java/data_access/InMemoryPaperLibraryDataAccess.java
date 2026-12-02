@@ -10,7 +10,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class InMemoryPaperLibraryDataAccess implements SavePaperDataAccessInterface, RemovePaperDataAccessInterface,
-        OrganizePaperDataAccessInterface, ViewSavedPapersDataAccessInterface {
+        OrganizePaperDataAccessInterface, ViewSavedPapersDataAccessInterface,
+        use_case.view_papers_by_gene.ViewPapersByGeneDataAccessInterface {
     private final Map<String, PaperLibrary> libraries = new HashMap<>();
 
     @Override
