@@ -18,7 +18,6 @@ public final class CommentsView extends JPanel {
   private final PaperDetails paper;
   private final JComboBox<CommentVisibility> visibility =
       new JComboBox<>(CommentVisibility.values());
-  private final JTextArea abstractText = new JTextArea();
   private final JLabel privacy = new JLabel();
   private final DefaultListModel<CommentsState.Entry> rows = new DefaultListModel<>();
   private final JList<CommentsState.Entry> list = new JList<>(rows);
@@ -73,34 +72,26 @@ public final class CommentsView extends JPanel {
     title.setAlignmentX(LEFT_ALIGNMENT);
     header.add(title);
     header.add(Box.createVerticalStrut(10));
-    JLabel paperTitle = new JLabel(paper.getTitle());
+    JTextArea paperTitle = new JTextArea(paper.getTitle());
     paperTitle.setName("comments.paper");
-    paperTitle.setAlignmentX(LEFT_ALIGNMENT);
-    header.add(paperTitle);
+    paperTitle.getAccessibleContext().setAccessibleName("Paper title");
+    JScrollPane titleScroll = wrapPaperText(paperTitle);
+    // Measure at the header width so short titles take one line and long titles wrap before packing.
+    int headerWidth = 720;
+    paperTitle.setSize(headerWidth, Short.MAX_VALUE);
+    int titleHeight = Math.min(paperTitle.getPreferredSize().height,
+        3 * paperTitle.getFontMetrics(paperTitle.getFont()).getHeight() + paperTitle.getInsets().top
+            + paperTitle.getInsets().bottom);
+    titleScroll.setPreferredSize(new Dimension(headerWidth, titleHeight));
+    header.add(titleScroll);
     header.add(Box.createVerticalStrut(8));
+    JTextArea abstractText = new JTextArea(paper.getAbstractText(), 3, 0);
     abstractText.setName("comments.abstract");
-    abstractText.setText(paper.getAbstractText());
-    abstractText.setCaretPosition(0);
-    abstractText.setEditable(false);
-    abstractText.setLineWrap(true);
-    abstractText.setWrapStyleWord(true);
-    abstractText.setOpaque(false);
-    abstractText.setFont(getFont());
-    abstractText.setRows(3);
-    abstractText.setAlignmentX(LEFT_ALIGNMENT);
-    JScrollPane abstractScroll =
-        new JScrollPane(
-            abstractText,
-            ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
-            ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+    JScrollPane abstractScroll = wrapPaperText(abstractText);
     abstractScroll.setName("comments.abstractScroll");
-    abstractScroll.setAlignmentX(LEFT_ALIGNMENT);
-    abstractScroll.setPreferredSize(new Dimension(720, 64));
+    abstractScroll.setPreferredSize(new Dimension(headerWidth, 64));
     abstractScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 64));
     abstractScroll.setMinimumSize(new Dimension(0, 64));
-    abstractScroll.setBorder(BorderFactory.createEmptyBorder());
-    abstractScroll.getViewport().setOpaque(false);
-    abstractScroll.setOpaque(false);
     header.add(abstractScroll);
     JPanel mode = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     mode.setAlignmentX(LEFT_ALIGNMENT);
@@ -125,6 +116,22 @@ public final class CommentsView extends JPanel {
     privacy.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
     header.add(privacy);
     add(header, BorderLayout.NORTH);
+  }
+
+  private JScrollPane wrapPaperText(JTextArea text) {
+    text.setEditable(false);
+    text.setLineWrap(true);
+    text.setWrapStyleWord(true);
+    text.setOpaque(false);
+    text.setFont(getFont());
+    text.setCaretPosition(0);
+    JScrollPane scroll = new JScrollPane(text, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+        ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+    scroll.setAlignmentX(LEFT_ALIGNMENT);
+    scroll.setBorder(BorderFactory.createEmptyBorder());
+    scroll.getViewport().setOpaque(false);
+    scroll.setOpaque(false);
+    return scroll;
   }
 
   private void buildList() {

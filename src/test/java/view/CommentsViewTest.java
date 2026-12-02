@@ -33,6 +33,35 @@ class CommentsViewTest {
     }
 
     @Test
+    void longPaperTitleWrapsWithinTheUsualDialogWidth() throws Exception {
+        setup();
+        String longTitle = "A longitudinal comparison of research methods across institutions, cohorts, "
+                + "and publication years: a systematic review of regional differences in data collection, "
+                + "replication, and interpretation of results";
+        ui(() -> {
+            int usualWidth = new JOptionPane(view, JOptionPane.PLAIN_MESSAGE).getPreferredSize().width;
+            view = CommentsModule.create(comments, user::get,
+                    new PaperDetails(FIRST.getId(), longTitle, FIRST.getAbstractText()), message -> true);
+            JOptionPane dialog = new JOptionPane(view, JOptionPane.PLAIN_MESSAGE);
+            assertEquals(usualWidth, dialog.getPreferredSize().width);
+            dialog.addNotify();
+            try {
+                dialog.setSize(dialog.getPreferredSize());
+                dialog.validate();
+                JTextArea title = (JTextArea) find("comments.paper");
+                assertEquals(longTitle, title.getText());
+                assertFalse(title.isEditable());
+                var first = assertDoesNotThrow(() -> title.modelToView2D(0));
+                var last = assertDoesNotThrow(() -> title.modelToView2D(longTitle.length() - 1));
+                assertTrue(last.getY() > first.getY(), "The title should occupy more than one line");
+                assertTrue(last.getMaxY() <= title.getHeight(), "The last line should be reachable");
+            } finally {
+                dialog.removeNotify();
+            }
+        });
+    }
+
+    @Test
     void addEditDeleteAndPaperIsolationWorkThroughTheButtons() throws Exception {
         setup();
         write("My first finding.");

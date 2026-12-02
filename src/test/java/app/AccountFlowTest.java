@@ -48,7 +48,7 @@ class AccountFlowTest {
             JButton button = selectSearchResult(link);
             firstButton.set(button);
             CommentsView comments = openComments(button);
-            assertEquals("Test publication", ((JLabel) find(comments, "comments.paper")).getText());
+            assertEquals("Test publication", ((JTextArea) find(comments, "comments.paper")).getText());
             ((JTextArea) find(comments, "comments.text")).setText("Alice's private note");
             ((JButton) find(comments, "comments.add")).doClick(0);
             ((JComboBox<?>) find(comments, "comments.visibility")).setSelectedItem(CommentVisibility.SHARED);
