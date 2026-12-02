@@ -34,6 +34,8 @@ public class TutorLoggedInPresenter implements TutorLoggedInOutputBoundary {
         form.setDescription(tutorLoggedInViewModelState.getDescription());
         form.setContact(tutorLoggedInViewModelState.getContact());
         form.setError("");
+        form.setEditing(true);
+        form.setPrefill(true);
         profileCreationViewModel.notifyStateChanged();
 
         viewManagerModel.setState(profileCreationViewModel.getViewName());

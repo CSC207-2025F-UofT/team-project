@@ -92,7 +92,7 @@ public class AppBuilder {
     public JFrame build() {
         final JFrame frame = new JFrame("Tutor Advertising Platform");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(600, 800);
+        frame.setSize(400, 700);
         frame.setLocationRelativeTo(null);
         frame.add(cardPanel);
 

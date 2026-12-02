@@ -46,4 +46,6 @@ public class ProfileCreationController {
             return 0;
         }
     }
+
+    public void switchToTutorLoggedInView() { profileInputBoundary.switchToTutorLoggedInView(); }
 }

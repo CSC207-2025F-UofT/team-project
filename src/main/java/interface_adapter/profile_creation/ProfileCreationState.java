@@ -12,6 +12,8 @@ public class ProfileCreationState {
     private String contact = "";
     private List<String> courses = new ArrayList<>();
     private String error = "";
+    private boolean editing = false;
+    private boolean prefill = false;
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
@@ -36,4 +38,10 @@ public class ProfileCreationState {
 
     public String getError() { return error; }
     public void setError(String error) { this.error = error; }
+
+    public void setEditing(boolean b) { this.editing = b;}
+    public void setPrefill(boolean b) { this.prefill = b;}
+
+    public boolean isPrefill() {return this.prefill;}
+    public boolean isEditing() {return this.editing;}
 }

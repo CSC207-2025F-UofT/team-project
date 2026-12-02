@@ -13,15 +13,15 @@ public class ProfileOutputData {
     private String contact;
 
     public ProfileOutputData(String username, ArrayList<String> program, int yr, float price,
-                             ArrayList<String> crses, String description, String contact) {
+                             ArrayList<String> crses, String describe, String mail) {
         name = username;
         programs = program;
         year = yr;
         rate = price;
         rating = 0;
         courses = crses;
-        description = description;
-        contact = contact;
+        description = describe;
+        contact = mail;
         // assign all seven
     }
 

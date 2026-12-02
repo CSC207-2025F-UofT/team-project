@@ -15,4 +15,6 @@ public interface ProfileInputBoundary {
      * Executes the switch to student logged in view use case.
      */
     void switchToStudentLoggedInView();
+
+    void switchToTutorLoggedInView();
 }

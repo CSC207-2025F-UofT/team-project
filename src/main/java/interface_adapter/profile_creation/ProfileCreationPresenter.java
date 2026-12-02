@@ -26,6 +26,12 @@ public class ProfileCreationPresenter implements ProfileOutputBoundary {
     public void prepareSuccessView(ProfileOutputData outputData) {
         final TutorLoggedInState state = tutorLoggedInViewModel.getState();
         state.setName(outputData.getName());
+        state.setProgram(outputData.getProgram());
+        state.setYear(outputData.getYear());
+        state.setRate(outputData.getRate());
+        state.setCourses(outputData.getCourses());
+        state.setDescription(outputData.getDescription());
+        state.setContact(outputData.getContact());
         tutorLoggedInViewModel.notifyStateChanged();
 
         viewManagerModel.setState(tutorLoggedInViewModel.getViewName());
@@ -42,6 +48,12 @@ public class ProfileCreationPresenter implements ProfileOutputBoundary {
     @Override
     public void switchToStudentLoggedInView() {
         viewManagerModel.setState(studentLoggedInViewModel.getViewName());
+        viewManagerModel.notifyViewChanged();
+    }
+
+    @Override
+    public void switchToTutorLoggedInView() {
+        viewManagerModel.setState(tutorLoggedInViewModel.getViewName());
         viewManagerModel.notifyViewChanged();
     }
 }

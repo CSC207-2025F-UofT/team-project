@@ -22,10 +22,7 @@ public class ProfileCreationInteractor implements ProfileInputBoundary {
 
     @Override
     public void execute(ProfileInputData profileInputData) {
-        if (profileDataAccessObject.existsByName(profileInputData.getTutorName())) {
-            userPresenter.prepareFailView("Name is taken. Choose another!");
-        }
-        else if ("".equals(profileInputData.getTutorName())) {
+        if ("".equals(profileInputData.getTutorName())) {
             userPresenter.prepareFailView("New password cannot be empty");
         }
         else if (profileInputData.getRate()==0) {
@@ -53,4 +50,7 @@ public class ProfileCreationInteractor implements ProfileInputBoundary {
     public void switchToStudentLoggedInView() {
         userPresenter.switchToStudentLoggedInView();
     }
+
+    @Override
+    public void switchToTutorLoggedInView() { userPresenter.switchToTutorLoggedInView();}
 }

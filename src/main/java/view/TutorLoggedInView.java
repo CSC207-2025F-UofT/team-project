@@ -4,6 +4,7 @@ import interface_adapter.logged_in.TutorLoggedInController;
 import interface_adapter.logged_in.TutorLoggedInState;
 import interface_adapter.logged_in.TutorLoggedInViewModel;
 import interface_adapter.logged_in.TutorLoggedInViewModelListener;
+import interface_adapter.profile_creation.ProfileCreationViewModel;
 
 import javax.swing.*;
 import java.awt.*;
@@ -26,12 +27,6 @@ public class TutorLoggedInView extends JPanel implements TutorLoggedInViewModelL
         panel.add(welcome);
         panel.add(Box.createRigidArea(new Dimension(0, 20)));
 
-        JButton save = new JButton("Saved Tutors");
-        save.setSize(30, 20);
-        save.setAlignmentX(JComponent.CENTER_ALIGNMENT);
-        panel.add(save);
-        panel.add(Box.createRigidArea(new Dimension(0, 10)));
-
         JButton search = new JButton("Browse Tutors");
         search.setSize(30, 20);
         search.setAlignmentX(JComponent.CENTER_ALIGNMENT);
@@ -47,6 +42,7 @@ public class TutorLoggedInView extends JPanel implements TutorLoggedInViewModelL
         JButton edit = new JButton("Edit Profile");
         edit.setAlignmentX(JComponent.CENTER_ALIGNMENT);
         edit.setSize(30, 20);
+        edit.addActionListener(e -> tutorLoggedInController.switchToEditProfileView());
         panel.add(edit);
         panel.add(Box.createRigidArea(new Dimension(0, 10)));
 

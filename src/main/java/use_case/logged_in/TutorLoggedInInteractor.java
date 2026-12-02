@@ -23,7 +23,5 @@ public class TutorLoggedInInteractor implements TutorLoggedInInputBoundary {
     }
 
     @Override
-    public void switchToEditProfileView() {
-
-    }
+    public void switchToEditProfileView() {presenter.switchToEditProfileView();}
 }

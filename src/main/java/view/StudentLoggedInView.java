@@ -50,9 +50,6 @@ public class StudentLoggedInView extends JPanel implements StudentLoggedInViewMo
         panel.add(logout);
         panel.add(Box.createRigidArea(new Dimension(0, 10)));
 
-        // TODO: listeners for Saved Tutors, Browse Tutors and Log Out
-        // come when those use cases exist.
-
         panel.add(Box.createVerticalGlue());
 
         setLayout(new BorderLayout());

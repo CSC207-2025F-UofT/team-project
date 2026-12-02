@@ -9,4 +9,6 @@ public class TutorLoggedInController {
     public TutorLoggedInController(TutorLoggedInInputBoundary interactor) {
         this.interactor = interactor;
     }
+
+    public void switchToEditProfileView() {interactor.switchToEditProfileView();}
 }

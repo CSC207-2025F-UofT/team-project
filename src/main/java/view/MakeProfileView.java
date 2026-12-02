@@ -1,6 +1,7 @@
 package view;
 
 import interface_adapter.profile_creation.ProfileCreationController;
+import interface_adapter.profile_creation.ProfileCreationState;
 import interface_adapter.profile_creation.ProfileCreationViewModel;
 import interface_adapter.profile_creation.ProfileCreationViewModelListener;
 
@@ -14,6 +15,16 @@ public class MakeProfileView extends JPanel implements ProfileCreationViewModelL
     private final ProfileCreationViewModel profileCreationViewModel;
     private ProfileCreationController profileCreationController;
     private final JLabel errorLabel = new JLabel(" ");
+
+    private final JLabel title = new JLabel("Profile Information");
+    private final JTextField nameField = new JTextField(10);
+    private final JTextField yearField = new JTextField(3);
+    private final JTextField priceField = new JTextField(3);
+    JTextField courseField = new JTextField(6);
+    private final JTextArea description = new JTextArea(9, 6);
+    private final JTextField contactField = new JTextField(30);
+    private ArrayList<String> programList = new ArrayList<String>();
+    private final ArrayList<String> courseList = new ArrayList<>();
 
     public MakeProfileView(ProfileCreationViewModel profileCreationViewModel) {
         this.profileCreationViewModel = profileCreationViewModel;
@@ -37,7 +48,6 @@ public class MakeProfileView extends JPanel implements ProfileCreationViewModelL
         panel.add(name);
         panel.add(Box.createRigidArea(new Dimension(0, 3)));
 
-        JTextField nameField = new JTextField(10);
         nameField.setMaximumSize(nameField.getPreferredSize());
         nameField.setAlignmentX(Component.LEFT_ALIGNMENT);
         panel.add(nameField);
@@ -59,6 +69,7 @@ public class MakeProfileView extends JPanel implements ProfileCreationViewModelL
                 enterPro.setText("");
             }
         });
+
         programs.add(enterPro);
         programs.add(adderButton);
         programs.setMaximumSize(new Dimension(Integer.MAX_VALUE, programs.getPreferredSize().height));
@@ -95,7 +106,6 @@ public class MakeProfileView extends JPanel implements ProfileCreationViewModelL
 
         JPanel coursediff = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 5));
         coursediff.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JTextField courseField = new JTextField(6);
         JButton addButton = new JButton("+ADD");
         addButton.addActionListener(e -> {
             String course = courseField.getText().trim();
@@ -133,7 +143,6 @@ public class MakeProfileView extends JPanel implements ProfileCreationViewModelL
         panel.add(contact);
         panel.add(Box.createRigidArea(new Dimension(0, 3)));
 
-        JTextField contactField = new JTextField(30);
         contactField.setMaximumSize(contactField.getPreferredSize());
         contactField.setAlignmentX(Component.LEFT_ALIGNMENT);
         panel.add(contactField);
@@ -152,10 +161,13 @@ public class MakeProfileView extends JPanel implements ProfileCreationViewModelL
         back.addActionListener(
                 new ActionListener() {
                     public void actionPerformed(ActionEvent evt) {
-                        profileCreationController.switchToStudentLoggedInView();
+                        if (profileCreationViewModel.getState().isEditing()) {
+                            profileCreationController.switchToTutorLoggedInView();
+                        } else {
+                            profileCreationController.switchToStudentLoggedInView();
+                        }
                     }
-                }
-        );
+                });
         panel.add(back);
 
         // hand the data entered to the controller
@@ -184,7 +196,22 @@ public class MakeProfileView extends JPanel implements ProfileCreationViewModelL
 
     @Override
     public void stateChanged() {
-        String error = profileCreationViewModel.getState().getError();
-        errorLabel.setText(error.isEmpty() ? " " : error);
+            final ProfileCreationState s = profileCreationViewModel.getState();
+            if (s.isPrefill()) {
+                nameField.setText(s.getName());
+                yearField.setText(s.getYear());
+                priceField.setText(String.valueOf(s.getRate()));
+                description.setText(s.getDescription());
+                contactField.setText(s.getContact());
+                programList.clear();
+                programList.addAll(s.getProgram());
+                courseList.clear();
+                courseList.addAll(s.getCourses());
+                title.setText(s.isEditing() ? "Edit Profile" : "Profile Information");
+                s.setPrefill(false);
+            }
+            errorLabel.setText(s.getError().isEmpty() ? " " : s.getError());
+            String error = profileCreationViewModel.getState().getError();
+            errorLabel.setText(error.isEmpty() ? " " : error);
+        }
     }
-}
