@@ -24,7 +24,7 @@ public class MovieDataAccessObject implements SearchMovieDataAccessInterface {
      * @return List<Movie>
      */
     @Override
-    public List<Movie> getMovie(String movieTitle){
+    public List<String[]> getMovie(String movieTitle){
         GetMovieData data = new GetMovieData(System.getenv("token"));
 
         try {
@@ -33,7 +33,7 @@ public class MovieDataAccessObject implements SearchMovieDataAccessInterface {
             JSONObject responseJSONobject = new JSONObject(jsonResponse);
             JSONArray results = responseJSONobject.getJSONArray("results");
 
-            List<Movie> movies = new ArrayList<>();
+            List<String[]> movies = new ArrayList<>();
 
             for(int i =0; i < results.length(); i++){
                 if(results.getJSONObject(i).isNull("poster_path")) {
@@ -61,12 +61,12 @@ public class MovieDataAccessObject implements SearchMovieDataAccessInterface {
      * @return a new Movie object
      */
     @NotNull
-    private static Movie createMovie(JSONArray results, int i, String posterPath) {
-        return new Movie(
+    private static String[] createMovie(JSONArray results, int i, String posterPath) {
+        return new String[]{
                 results.getJSONObject(i).getString("title"),
                 results.getJSONObject(i).getString("overview"),
                 results.getJSONObject(i).getString("release_date"),
-                results.getJSONObject(i).getInt("id"),
-                posterPath);
+                String.valueOf(results.getJSONObject(i).getInt("id")),
+                posterPath};
     }
 }

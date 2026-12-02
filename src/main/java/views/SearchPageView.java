@@ -135,6 +135,8 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
         this.add(buttons);
         this.add(Box.createVerticalGlue());
 
+        stateChanged();
+
     }
 
     /**

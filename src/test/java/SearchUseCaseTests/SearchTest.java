@@ -2,6 +2,7 @@ package SearchUseCaseTests;
 
 import data_access.MovieDataAccessObject;
 import entities.Movie;
+import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import use_case.Search.*;
 
@@ -17,16 +18,28 @@ class SearchTest{
         SearchMovieDataAccessInterface searchMovieDataAccessInterface = new MovieDataAccessObject();
 
         MovieDataAccessObject testResults = new MovieDataAccessObject();
-        final List<Movie> movies = testResults.getMovie("Now you see me");
+        final List<String[]> moviesOutputList = testResults.getMovie("Now you see me");
 
-        String[][] outputList = new String[movies.size()][];
+        String[][] outputList = new String[moviesOutputList.size()][];
         int index = 0;
-        for(Movie movie: movies){
-            outputList[index] = new String[] {movie.getName(), movie.getReleaseDate(), movie.getPosterPath(), String.valueOf(movie.getMovieID())};
+        //{name, release date, poster path, movie id}
+        for(String[] movie: moviesOutputList){
+            outputList[index] = new String[]{
+                    movie[0],
+                    movie[2],
+                    "https://image.tmdb.org/t/p/w500" + movie[4],
+                    movie[3]};
             index++;
         }
 
         // This creates a successPresenter that tests whether the test case is as we expect.
+        SearchInputBoundary interactor = getSearchInputBoundary(outputList, searchMovieDataAccessInterface);
+        interactor.execute(inputData);
+    }
+
+    @NotNull
+    private static SearchInputBoundary getSearchInputBoundary(
+            String[][] outputList, SearchMovieDataAccessInterface searchMovieDataAccessInterface) {
         SearchOutputBoundary successPresenter = new SearchOutputBoundary() {
             @Override
             public void prepareSuccessView(SearchOutputData searchResults) {
@@ -39,8 +52,7 @@ class SearchTest{
             }
         };
 
-        SearchInputBoundary interactor = new SearchInteractor(searchMovieDataAccessInterface, successPresenter);
-        interactor.execute(inputData);
+        return new SearchInteractor(searchMovieDataAccessInterface, successPresenter);
     }
 
 

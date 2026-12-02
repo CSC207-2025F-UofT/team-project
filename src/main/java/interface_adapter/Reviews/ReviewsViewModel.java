@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ReviewsViewModel {
-    private List<ReviewsViewModelListener> listeners = new ArrayList<>();
-    public static final String VIEW_MODEL = "reviews";
+    private final List<ReviewsViewModelListener> listeners = new ArrayList<>();
+
     private ReviewsState state = new ReviewsState();
 
     public ReviewsState getState(){

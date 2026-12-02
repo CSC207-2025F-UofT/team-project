@@ -236,6 +236,7 @@ The system displays "No poster" in place of the image and still shows the title.
 ### Entity 1: Movie
 ### Entity 2: User 
 ### Entity 3: Watchlist Movie
+
 ---
 ## API Usage
 **API Name: TMDB API
@@ -246,6 +247,7 @@ a movie title, any information about the movie (title, release year, description
 ---
 ## Design Diagrams
 ### UML Class Diagram
+
 ### Sequence Diagrams
 ---
 ## How to Run
