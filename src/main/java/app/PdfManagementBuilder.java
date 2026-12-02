@@ -1,6 +1,6 @@
 package app;
 
-import data_access.InMemoryPdfLibraryDataAccess;
+import data_access.PdfLibraryDataAccess;
 import interface_adapter.associate_pdf_to_paper.AssociatePdfToPaperController;
 import interface_adapter.associate_pdf_to_paper.AssociatePdfToPaperPresenter;
 import interface_adapter.associate_pdf_to_paper.AssociatePdfToPaperViewModel;
@@ -31,7 +31,7 @@ import java.util.function.Function;
  */
 public class PdfManagementBuilder {
 
-    private final InMemoryPdfLibraryDataAccess pdfDataAccess;
+    private final PdfLibraryDataAccess pdfDataAccess;
 
     private final String userId;
 
@@ -45,7 +45,7 @@ public class PdfManagementBuilder {
 
     private PdfMenuView view;
 
-    public PdfManagementBuilder(InMemoryPdfLibraryDataAccess pdfDataAccess, String userId) {
+    public PdfManagementBuilder(PdfLibraryDataAccess pdfDataAccess, String userId) {
         this.pdfDataAccess = pdfDataAccess;
         this.userId = userId;
     }

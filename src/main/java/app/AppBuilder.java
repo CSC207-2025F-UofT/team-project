@@ -17,6 +17,7 @@ import interface_adapter.organize_paper.OrganizePaperViewModel;
 import view.OrganizePaperView;
 
 import data_access.InMemoryPaperLibraryDataAccess;
+import data_access.PdfLibraryDataAccess;
 import interface_adapter.remove_paper.RemovePaperController;
 import interface_adapter.remove_paper.RemovePaperPresenter;
 import interface_adapter.remove_paper.RemovePaperViewModel;
@@ -45,7 +46,7 @@ import javax.swing.WindowConstants;
 /** Assembles the views and use cases using one personal library. */
 public class AppBuilder {
     private final InMemoryPaperLibraryDataAccess dataAccess;
-    private final InMemoryPdfLibraryDataAccess pdfDataAccess;
+    private final PdfLibraryDataAccess pdfDataAccess;
     private final Supplier<GeneDataAccessInterface> currentGenes;
     private final String userId;
     private final JTabbedPane views = new JTabbedPane();
@@ -71,7 +72,7 @@ public class AppBuilder {
         this(userId, papers, new InMemoryPdfLibraryDataAccess(papers), genes == null ? null : () -> genes);
     }
 
-    AppBuilder(String userId, InMemoryPaperLibraryDataAccess papers, InMemoryPdfLibraryDataAccess pdfs,
+    AppBuilder(String userId, InMemoryPaperLibraryDataAccess papers, PdfLibraryDataAccess pdfs,
                Supplier<GeneDataAccessInterface> currentGenes) {
         this.userId = userId;
         this.dataAccess = papers;
