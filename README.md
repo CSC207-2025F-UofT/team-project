@@ -272,8 +272,9 @@ The Flashcards application turns course materials into practice quizzes and flas
 **Extensions:**
 - 4a. The user chooses to delete the study set: the system asks the user to confirm the deletion.
 - 4b. The user chooses to edit the name: the system will reject the new name if the name is invalid.
+  
+**Success outcome:** The study set is deleted, renamed or moved, and the updated list is shown.
 
-**Success outcome:** The study set is deleted, renamed or moved, and the updated list is shown
 ---
 ### Use Case 9: Undo and Redo Local Text Edits and Flashcard Changes
 
@@ -334,6 +335,13 @@ Ordered flashcards with `addCard`, `removeCard`, `replaceCard`, `getCards`, and 
 ### User
 
 Authenticated UUID `id` and `email`. The `getId` and `getEmail` methods expose the account identity.
+
+### StudySetFactory
+
+### MementoHistory
+
+### PracticeSession
+
 
 ---
 
