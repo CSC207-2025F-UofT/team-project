@@ -66,10 +66,14 @@ public final class PlanRouteInteractor implements PlanRouteInputBoundary {
 
     private PlanRouteOutputData toOutput(Route route, AccessibilityProfile profile) {
         List<String> names = new ArrayList<>();
+        List<Double> latitudes = new ArrayList<>();
+        List<Double> longitudes = new ArrayList<>();
         for (Station station : route.getStations()) {
             names.add(station.getName());
+            latitudes.add(station.getLatitude());
+            longitudes.add(station.getLongitude());
         }
         return new PlanRouteOutputData(names, route.getLegLines(), route.getTotalMinutes(),
-                route.getTransfers(), profile.isStepFreeRequired());
+                route.getTransfers(), profile.isStepFreeRequired(), latitudes, longitudes);
     }
 }

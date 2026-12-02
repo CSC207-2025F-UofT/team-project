@@ -96,7 +96,7 @@ final class Segmented extends JPanel {
             g.setColor(Ui.TRACK);
             g.fill(track);
             g.setStroke(new BasicStroke(1f));
-            g.setColor(new Color(0, 0, 0, 14));
+            g.setColor(Ui.dark() ? new Color(255, 255, 255, 22) : new Color(0, 0, 0, 14));
             g.draw(Glass.inset(track, 0.5));
 
             double each = (getWidth() - 2 * INSET) / (double) segments.size();
@@ -104,9 +104,9 @@ final class Segmented extends JPanel {
             RoundRectangle2D shape = new RoundRectangle2D.Double(INSET + thumb.get() * each, HEADROOM + INSET, each,
                     tall, tall, tall);
             Glass.shadow(g, shape, 5, 0.2f, 2);
-            g.setColor(Glass.white(0.95f));
+            g.setColor(Ui.dark() ? Glass.white(0.24f) : Glass.white(0.95f));
             g.fill(shape);
-            g.setColor(Glass.white(1f));
+            g.setColor(Ui.dark() ? Glass.white(0.1f) : Glass.white(1f));
             g.draw(Glass.inset(shape, 0.5));
         } finally {
             g.dispose();

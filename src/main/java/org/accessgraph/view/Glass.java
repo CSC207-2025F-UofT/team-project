@@ -46,11 +46,31 @@ final class Glass {
     static final int BLUR_SCALE = 8;
     private static final Color SHADOW = new Color(20, 30, 60);
     private static final float[] RIM_STOPS = {0f, 0.3f, 0.62f, 1f};
+    /** Light catches the rim of a sheet of glass, brightly on light glass and only faintly on dark. */
     private static final Color[] RIM_COLORS = {white(1f), white(0.25f), white(0.12f), white(0.8f)};
+    private static final Color[] DARK_RIM_COLORS = {white(0.34f), white(0.1f), white(0.05f), white(0.2f)};
 
     private Glass() { }
 
     static Color white(float alpha) { return new Color(1f, 1f, 1f, Math.max(0f, Math.min(1f, alpha))); }
+
+    /**
+     * The tint that turns a blurred scene into glass: milky white in the light appearance and smoky grey in
+     * the dark one. {@code alpha} is how much of the tint covers the scene.
+     */
+    static Color milk(float alpha) {
+        if (!Ui.dark()) { return white(alpha); }
+        return new Color(34 / 255f, 36 / 255f, 41 / 255f, Math.max(0f, Math.min(1f, alpha * 0.9f + 0.06f)));
+    }
+
+    /**
+     * The fill of something resting on glass, such as a card or a field. On light glass it is a brighter
+     * white; on dark glass it is a faint lightening, which is how a raised surface reads in the dark.
+     */
+    static Color raised(float alpha) {
+        if (!Ui.dark()) { return white(alpha); }
+        return alpha >= 1f ? new Color(0x3A3C42) : white(alpha * 0.16f);
+    }
 
     static int bleed(Component component) {
         return component instanceof Padded ? ((Padded) component).pad() : 0;
@@ -82,8 +102,8 @@ final class Glass {
             inside.clip(inset(shape, 0.75));
             boolean shown = scene != null && scene.paintBehind(inside, over);
             if (shown) {
-                inside.setPaint(new GradientPaint((float) box.getMinX(), (float) box.getMinY(), white(top),
-                        (float) box.getMaxX(), (float) box.getMaxY(), white(bottom)));
+                inside.setPaint(new GradientPaint((float) box.getMinX(), (float) box.getMinY(), milk(top),
+                        (float) box.getMaxX(), (float) box.getMaxY(), milk(bottom)));
             } else {
                 inside.setColor(Ui.PAPER);
             }
@@ -101,7 +121,7 @@ final class Glass {
         inside.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         inside.clip(inset(shape, 0.75));
         inside.setPaint(new RadialGradientPaint(at, 240f, new float[]{0f, 1f},
-                new Color[]{white(0.5f * strength), white(0f)}));
+                new Color[]{white((Ui.dark() ? 0.14f : 0.5f) * strength), white(0f)}));
         inside.fill(new Rectangle2D.Double(at.getX() - 240, at.getY() - 240, 480, 480));
         inside.dispose();
     }
@@ -114,15 +134,15 @@ final class Glass {
     static void edge(Graphics2D g, RoundRectangle2D shape, float milk, boolean scene) {
         Rectangle2D box = shape.getBounds2D();
         g.setStroke(new BasicStroke(2f));
-        g.setColor(scene ? white(milk) : Ui.PAPER);
+        g.setColor(scene ? milk(milk) : Ui.PAPER);
         g.draw(inset(shape, 1));
         g.setStroke(new BasicStroke(1f));
-        g.setColor(new Color(0, 0, 0, 22));
+        g.setColor(new Color(0, 0, 0, Ui.dark() ? 110 : 22));
         g.draw(shape);
         if (box.getWidth() < 4 || box.getHeight() < 4) { return; }
         g.setStroke(new BasicStroke(1.5f));
         g.setPaint(new LinearGradientPaint((float) box.getMinX(), (float) box.getMinY(), (float) box.getMaxX(),
-                (float) box.getMaxY(), RIM_STOPS, RIM_COLORS));
+                (float) box.getMaxY(), RIM_STOPS, Ui.dark() ? DARK_RIM_COLORS : RIM_COLORS));
         g.draw(inset(shape, 1.25));
     }
 

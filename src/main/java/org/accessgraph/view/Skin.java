@@ -17,6 +17,7 @@ final class Skin {
     private int height;
     private double scale;
     private int variant;
+    private int look;
 
     /**
      * Draws the skin of {@code owner}, calling {@code painter} first only if the size, the display scale or
@@ -27,7 +28,8 @@ final class Skin {
         double sharp = display == null ? 1 : display.getDefaultTransform().getScaleX();
         if (owner.getWidth() < 1 || owner.getHeight() < 1) { return; }
         if (picture == null || width != owner.getWidth() || height != owner.getHeight() || scale != sharp
-                || this.variant != variant) {
+                || this.variant != variant || look != Ui.look()) {
+            look = Ui.look();
             width = owner.getWidth();
             height = owner.getHeight();
             scale = sharp;

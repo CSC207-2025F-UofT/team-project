@@ -22,8 +22,20 @@ final class MapTileCache {
     private static final long DEFAULT_TTL = TimeUnit.DAYS.toSeconds(7);
     private static final Pattern MAX_AGE = Pattern.compile("(?:^|,)\\s*max-age=\"?(\\d+)");
     private final Path directory;
+    private final int maxBytes;
+    private final long longestLife;
 
-    MapTileCache(Path directory) { this.directory = directory; }
+    MapTileCache(Path directory) { this(directory, MAX_TILE_BYTES, Long.MAX_VALUE); }
+
+    /**
+     * @param maxBytes the largest tile this cache keeps
+     * @param longestLife the most seconds a tile counts as fresh, however long the provider allows
+     */
+    MapTileCache(Path directory, int maxBytes, long longestLife) {
+        this.directory = directory;
+        this.maxBytes = maxBytes;
+        this.longestLife = longestLife;
+    }
 
     Entry read(String tile) {
         try (DataInputStream input = new DataInputStream(Files.newInputStream(directory.resolve(tile)))) {
@@ -31,8 +43,8 @@ final class MapTileCache {
             String cacheControl = input.readUTF();
             String etag = input.readUTF();
             String lastModified = input.readUTF();
-            byte[] image = input.readNBytes(MAX_TILE_BYTES + 1);
-            if (image.length == 0 || image.length > MAX_TILE_BYTES) { return null; }
+            byte[] image = input.readNBytes(maxBytes + 1);
+            if (image.length == 0 || image.length > maxBytes) { return null; }
             return new Entry(expiresAt, cacheControl, etag, lastModified, image);
         } catch (IOException ignored) {
             return null;
@@ -55,7 +67,9 @@ final class MapTileCache {
             Path temporary = Files.createTempFile(directory, "tile-", ".tmp");
             try {
                 try (DataOutputStream output = new DataOutputStream(Files.newOutputStream(temporary))) {
-                    output.writeLong(expiration(headers, directives));
+                    long limit = longestLife == Long.MAX_VALUE ? Long.MAX_VALUE
+                            : Instant.now().getEpochSecond() + longestLife;
+                    output.writeLong(Math.min(expiration(headers, directives), limit));
                     output.writeUTF(cacheControl);
                     output.writeUTF(etag);
                     output.writeUTF(modified);

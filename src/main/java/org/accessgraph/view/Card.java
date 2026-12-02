@@ -47,10 +47,10 @@ final class Card extends Stack {
             boolean solid = Ui.reduceTransparency();
             skin.paint(g, this, solid ? 1 : 0, pen -> {
                 Glass.shadow(pen, shape, 6, 0.07f, 2);
-                pen.setColor(Glass.white(solid ? 1f : 0.68f));
+                pen.setColor(Glass.raised(solid ? 1f : 0.68f));
                 pen.fill(shape);
                 pen.setStroke(new BasicStroke(1f));
-                pen.setColor(Glass.white(0.6f));
+                pen.setColor(Glass.raised(0.6f));
                 pen.draw(Glass.inset(shape, 0.5));
             });
         } finally {

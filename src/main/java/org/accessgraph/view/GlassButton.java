@@ -211,16 +211,16 @@ final class GlassButton extends JButton implements Glass.Padded {
 
     private void paintPlain(Graphics2D g, RoundRectangle2D shape, float over) {
         Glass.shadow(g, shape, 3, 0.1f + 0.06f * over, 1);
-        g.setColor(Glass.white(0.74f + 0.22f * over));
+        g.setColor(Glass.raised(0.74f + 0.22f * over));
         g.fill(shape);
         g.setStroke(new BasicStroke(1f));
-        g.setColor(Glass.white(0.7f));
+        g.setColor(Glass.raised(0.7f));
         g.draw(Glass.inset(shape, 0.5));
     }
 
     private void paintBare(Graphics2D g, RoundRectangle2D shape, float over, float down) {
         if (over <= 0 || !isEnabled()) { return; }
-        g.setColor(Glass.white(0.7f * over + 0.2f * down));
+        g.setColor(Glass.raised(0.7f * over + 0.2f * down));
         g.fill(Glass.inset(shape, 4));
     }
 

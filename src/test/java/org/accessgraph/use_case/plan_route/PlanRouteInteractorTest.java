@@ -62,6 +62,9 @@ class PlanRouteInteractorTest {
         assertEquals(List.of("Union", "King", "Queen"), presenter.success.getStationNames());
         assertEquals(4, presenter.success.getTotalMinutes());
         assertEquals(0, presenter.success.getTransfers());
+        // Each station's position comes with the result, in order, so the journey can be drawn on the map.
+        assertEquals(List.of(43.6, 43.6, 43.6), presenter.success.getLatitudes());
+        assertEquals(List.of(-79.4, -79.4, -79.4), presenter.success.getLongitudes());
     }
 
     @Test

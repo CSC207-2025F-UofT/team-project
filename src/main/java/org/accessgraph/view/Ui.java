@@ -25,25 +25,89 @@ import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Container;
 import java.awt.Toolkit;
 import java.awt.event.FocusEvent;
 import java.awt.font.TextAttribute;
 import java.util.Map;
+import javax.swing.text.JTextComponent;
 
 /** The shared look: colours, type, and the small pieces every screen is assembled from. */
 final class Ui {
-    static final Color INK = new Color(0x1D1D1F);
-    static final Color MUTED = new Color(0x5C5C61);
-    static final Color ACCENT = new Color(0x0071E3);
-    static final Color ERROR = new Color(0xC9111E);
+    /**
+     * The colours of the light and of the dark appearance, in the order of the fields below. Each appearance
+     * has its own colour objects, so a colour already given to a component can be told apart and replaced
+     * when the appearance changes.
+     */
+    private static final Color[] LIGHT = {new Color(0x1D1D1F), new Color(0x5C5C61), new Color(0x0071E3),
+            new Color(0xC9111E), new Color(0x008932), new Color(0xF2F2F5), new Color(60, 60, 67, 36),
+            new Color(118, 118, 128, 36), new Color(0x8E8E93)};
+    private static final Color[] DARK = {new Color(0xF5F5F7), new Color(0xA7A7AD), new Color(0x0A84FF),
+            new Color(0xFF6961), new Color(0x2FB457), new Color(0x1E1F22), new Color(120, 120, 128, 90),
+            new Color(120, 120, 128, 70), new Color(0x8E8E93)};
+    static Color INK = LIGHT[0];
+    static Color MUTED = LIGHT[1];
+    static Color ACCENT = LIGHT[2];
+    static Color ERROR = LIGHT[3];
     /** Marks stations the TTC confirms as accessible. */
-    static final Color STATION = new Color(0x008932);
+    static Color STATION = LIGHT[4];
     /** Stands in for glass where there is no scene to blur, or when transparency is reduced. */
-    static final Color PAPER = new Color(0xF2F2F5);
-    static final Color HAIRLINE = new Color(60, 60, 67, 36);
-    static final Color TRACK = new Color(118, 118, 128, 36);
+    static Color PAPER = LIGHT[5];
+    static Color HAIRLINE = LIGHT[6];
+    static Color TRACK = LIGHT[7];
     /** Switches that are off, field outlines and other quiet marks that still need to be seen. */
-    static final Color OFF = new Color(0x8E8E93);
+    static Color OFF = LIGHT[8];
+    private static boolean dark;
+    /** Goes up each time the appearance changes, so that saved pictures of the old one can be told stale. */
+    private static int look;
+
+    static boolean dark() { return dark; }
+
+    static int look() { return look; }
+
+    /**
+     * Switches between the light and the dark appearance. Components built afterwards take the new colours;
+     * those that exist already are brought over with {@link #retheme}.
+     *
+     * @return whether the appearance changed
+     */
+    static boolean setDark(boolean on) {
+        if (on == dark) { return false; }
+        dark = on;
+        look++;
+        Color[] now = on ? DARK : LIGHT;
+        INK = now[0];
+        MUTED = now[1];
+        ACCENT = now[2];
+        ERROR = now[3];
+        STATION = now[4];
+        PAPER = now[5];
+        HAIRLINE = now[6];
+        TRACK = now[7];
+        OFF = now[8];
+        install();
+        return true;
+    }
+
+    /**
+     * Gives every component under {@code root} that was coloured for the other appearance its colour in the
+     * current one. Components that paint themselves read the colours afresh and need only be repainted.
+     */
+    static void retheme(Component root) {
+        Color[] from = dark ? LIGHT : DARK;
+        Color[] to = dark ? DARK : LIGHT;
+        for (int index = 0; index < from.length; index++) {
+            if (root.isForegroundSet() && root.getForeground() == from[index]) { root.setForeground(to[index]); }
+            if (root.isBackgroundSet() && root.getBackground() == from[index]) { root.setBackground(to[index]); }
+            if (root instanceof JTextComponent && ((JTextComponent) root).getCaretColor() == from[index]) {
+                ((JTextComponent) root).setCaretColor(to[index]);
+            }
+        }
+        if (root instanceof Container) {
+            for (Component child : ((Container) root).getComponents()) { retheme(child); }
+        }
+        root.repaint();
+    }
 
     private static final String FAMILY = installed(".AppleSystemUIFont", "Helvetica Neue", "Segoe UI");
     private static final String SEMIBOLD_FAMILY = installed("Segoe UI Semibold");
@@ -204,11 +268,12 @@ final class Ui {
 
     /** Styles the pieces Swing draws itself, such as tool tips. Call once before the window opens. */
     static void install() {
-        UIManager.put("ToolTip.background", new ColorUIResource(Color.WHITE));
+        UIManager.put("ToolTip.background", new ColorUIResource(dark ? new Color(0x2C2D31) : Color.WHITE));
         UIManager.put("ToolTip.foreground", new ColorUIResource(INK));
         UIManager.put("ToolTip.font", new FontUIResource(font(12, false)));
         UIManager.put("ToolTip.border", BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(0, 0, 0, 40)), BorderFactory.createEmptyBorder(5, 9, 5, 9)));
+                BorderFactory.createLineBorder(dark ? new Color(255, 255, 255, 40) : new Color(0, 0, 0, 40)),
+                BorderFactory.createEmptyBorder(5, 9, 5, 9)));
     }
 
     private static final class SlimScrollBar extends BasicScrollBarUI {
@@ -229,7 +294,8 @@ final class Ui {
         @Override protected void paintThumb(Graphics graphics, JComponent c, Rectangle bounds) {
             if (bounds.isEmpty() || !scrollbar.isEnabled()) { return; }
             Graphics2D g = smooth(graphics);
-            g.setColor(new Color(60, 60, 67, isThumbRollover() ? 150 : 90));
+            int strength = isThumbRollover() ? 150 : 90;
+            g.setColor(dark ? new Color(235, 235, 245, strength) : new Color(60, 60, 67, strength));
             g.fillRoundRect(bounds.x + 2, bounds.y + 2, bounds.width - 4, bounds.height - 4, 5, 5);
             g.dispose();
         }

@@ -46,6 +46,7 @@ public final class JourneyTabs extends GlassSurface {
 
         super(new BorderLayout(), 28, SHADOW, 0.54f, 0.34f);
         followPointer();
+        keepContents();
         setPreferredSize(new Dimension(GLASS_WIDTH + 2 * SHADOW, 0));
 
         JPanel header = new JPanel(new BorderLayout());

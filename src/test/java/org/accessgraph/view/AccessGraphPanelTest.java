@@ -38,6 +38,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class AccessGraphPanelTest {
     private static final Instant NOW = Instant.parse("2026-11-19T16:00:00Z");
     private static final Color TILE = new Color(0xA9B6A7);
+    /** Tiles are drawn with their colours calmed, so this is what a tile of that colour looks like on the map. */
+    private static final Color SHOWN = new Color(TileLoader.calm(TILE.getRGB()));
     private static final GeoPosition UNION = new GeoPosition(43.6455, -79.3797, 17, NOW);
 
     @Test
@@ -58,10 +60,13 @@ class AccessGraphPanelTest {
                 assertFalse(demo.login().isVisible());
                 assertTrue(demo.map().isVisible());
                 assertEquals(1, demo.locations.started);
-                assertEquals(FakeLocations.PAGE, demo.opened.get());
+                // The position comes from the system itself; nothing is opened in a browser to get it.
+                assertNull(demo.opened.get());
+                assertTrue(find(demo.map(), JLabel.class).stream()
+                        .anyMatch(label -> "Finding your location…".equals(label.getText())));
             });
             demo.awaitZoom(14);
-            demo.awaitPaint(TILE, 20, 20);
+            demo.awaitPaint(SHOWN, 20, 20);
 
             demo.locations.listener.onPosition(new GeoPosition(50, -79, 12, NOW.minusSeconds(90)));
             SwingUtilities.invokeAndWait(() -> assertNull(demo.session.getPosition(NOW)));
@@ -71,30 +76,40 @@ class AccessGraphPanelTest {
             assertEquals(centered.getWidth() / 2.0, pin.x, 0.5);
             assertEquals(centered.getHeight() / 2.0, pin.y, 0.5);
             demo.awaitPaint(Color.decode("#246BD5"), -1, -1);
-            demo.awaitPaint(TILE, 20, 20);
+            demo.awaitPaint(SHOWN, 20, 20);
 
             // Zooming out while the next level downloads keeps drawing the tiles already in memory.
             demo.gate = new CountDownLatch(1);
             SwingUtilities.invokeAndWait(() -> button(demo.map(), "−").doClick());
             demo.awaitZoom(15);
-            demo.awaitPaint(TILE, 20, 20);
+            demo.awaitPaint(SHOWN, 20, 20);
             demo.gate.countDown();
             demo.awaitRequest(15);
 
-            // Scrolling responds immediately, then settles on the nearest whole (sharp) zoom level.
+            // Scrolling glides toward the pointer. A burst of the wheel may lead the map by at most a level and
+            // a half, so nine notches at once ask for one and a half levels, not for two and a bit.
             AtomicReference<MapViewport> scrolled = new AtomicReference<>();
+            MapViewport before = demo.session.getViewport();
             SwingUtilities.invokeAndWait(() -> {
-                MapViewport before = demo.session.getViewport();
                 scroll(demo.canvas(), 1000, 1);
                 scroll(demo.canvas(), 1000, 8);
-                MapViewport after = demo.session.getViewport();
-                assertEquals(14.875, after.getZoom());
-                MapViewport.Pixel previousPin = before.screenPoint(UNION.getLatitude(), UNION.getLongitude());
-                MapViewport.Pixel nextPin = after.screenPoint(UNION.getLatitude(), UNION.getLongitude());
-                double scale = Math.pow(2, -0.125);
-                assertEquals(200 + (previousPin.x - 200) * scale, nextPin.x, 0.001);
-                assertEquals(200 + (previousPin.y - 200) * scale, nextPin.y, 0.001);
             });
+            MapViewport rested = demo.awaitZoom(13.5);
+            MapViewport.Pixel previousPin = before.screenPoint(UNION.getLatitude(), UNION.getLongitude());
+            MapViewport.Pixel nextPin = rested.screenPoint(UNION.getLatitude(), UNION.getLongitude());
+            double scale = Math.pow(2, -1.5);
+            assertEquals(200 + (previousPin.x - 200) * scale, nextPin.x, 0.001, "The place under the pointer stays put.");
+            assertEquals(200 + (previousPin.y - 200) * scale, nextPin.y, 0.001);
+
+            // The map stays where the glide ended: it is not pulled back to a whole zoom level.
+            Thread.sleep(400);
+            assertEquals(13.5, demo.session.getViewport().getZoom());
+
+            // The buttons, and a double-click on the map, land on whole levels again.
+            SwingUtilities.invokeAndWait(() -> button(demo.map(), "+").doClick());
+            demo.awaitZoom(14);
+            SwingUtilities.invokeAndWait(() -> demo.canvas().dispatchEvent(new MouseEvent(demo.canvas(),
+                    MouseEvent.MOUSE_CLICKED, 0, 0, 200, 200, 2, false, MouseEvent.BUTTON1)));
             MapViewport snapped = demo.awaitZoom(15);
             SwingUtilities.invokeAndWait(() -> {
                 MapCanvas canvas = demo.canvas();
@@ -136,16 +151,24 @@ class AccessGraphPanelTest {
         try {
             SwingUtilities.invokeAndWait(() -> demo.signIn(DemoAccount.PASSWORD));
             demo.awaitZoom(14);
-            demo.awaitPaint(TILE, -1, -1);
+            demo.awaitPaint(SHOWN, -1, -1);
             demo.locations.listener.onFailure(LocationGateway.Failure.PERMISSION_DENIED);
             SwingUtilities.invokeAndWait(() -> {
                 assertTrue(demo.map().isVisible());
                 assertEquals(14, demo.session.getViewport().getZoom());
                 assertTrue(find(demo.map(), JLabel.class).stream()
-                        .anyMatch(label -> "Location permission denied.".equals(label.getText())));
+                        .anyMatch(label -> "Location is turned off for apps in system settings.".equals(label.getText())));
+                // The way back is one click: the system's own location settings, not a web page.
+                assertTrue(button(demo.map(), "Location settings").isVisible());
+                button(demo.map(), "Location settings").doClick();
+                assertEquals(FakeLocations.SETTINGS, demo.opened.get());
                 button(demo.map(), "My location").doClick();
                 assertEquals(2, demo.locations.started);
+                assertFalse(button(demo.map(), "Location settings").isVisible());
             });
+            demo.locations.listener.onFailure(LocationGateway.Failure.STOPPED);
+            SwingUtilities.invokeAndWait(() -> assertTrue(find(demo.map(), JLabel.class).stream()
+                    .anyMatch(label -> "Location is not available on this computer.".equals(label.getText()))));
         } finally {
             demo.close();
         }
@@ -264,17 +287,17 @@ class AccessGraphPanelTest {
     }
 
     private static final class FakeLocations implements LocationGateway {
-        private static final URI PAGE = URI.create("http://127.0.0.1:8080/#demo");
-        private Listener listener;
+        private static final URI SETTINGS = URI.create("settings:location");
+        private volatile Listener listener;
         private int started;
         private int stopped;
 
-        @Override public URI start(Listener listener) {
+        @Override public void start(Listener listener) {
             this.listener = listener;
             started++;
-            return PAGE;
         }
 
         @Override public void stop() { stopped++; }
+        @Override public URI settings() { return SETTINGS; }
     }
 }

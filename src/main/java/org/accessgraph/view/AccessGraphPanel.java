@@ -2,6 +2,7 @@ package org.accessgraph.view;
 
 import org.accessgraph.interface_adapter.BrowserGateway;
 import org.accessgraph.interface_adapter.TileGateway;
+import org.accessgraph.interface_adapter.plan_route.PlanRouteViewModel;
 import org.accessgraph.use_case.sign_in.SignIn;
 import org.accessgraph.use_case.station_map.LocationGateway;
 import org.accessgraph.use_case.station_map.MapSession;
@@ -29,6 +30,14 @@ public final class AccessGraphPanel extends JPanel implements AutoCloseable {
     public AccessGraphPanel(SignIn signIn, String demoUsername, String demoPassword, MapSession session,
                             TileGateway tiles, LocationGateway locations, BrowserGateway browser, Clock clock,
                             JComponent routePlanner) {
+        this(signIn, demoUsername, demoPassword, session, MapTiles.images(tiles), locations, browser, clock,
+                routePlanner);
+    }
+
+    /** Same as above, with the map coming from whichever source {@code tiles} names. */
+    public AccessGraphPanel(SignIn signIn, String demoUsername, String demoPassword, MapSession session,
+                            MapTiles tiles, LocationGateway locations, BrowserGateway browser, Clock clock,
+                            JComponent routePlanner) {
         setLayout(cards);
         map = new MapPanel(session, tiles, locations, browser, clock, this::signOut);
         login = new LoginPanel(demoUsername, demoPassword, (name, password) -> {
@@ -40,6 +49,18 @@ public final class AccessGraphPanel extends JPanel implements AutoCloseable {
         add(login, LOGIN);
         if (routePlanner != null) { map.setSidebar(routePlanner); }
         add(map, MAP);
+    }
+
+    /** Has the map draw each journey this view model comes to hold, and move to show it whole. */
+    public void followRoutes(PlanRouteViewModel routes) { map.followRoutes(routes); }
+
+    /** Floats a station search over the map. Stations picked in it, or clicked on the map, open as cards. */
+    public void setStationSearch(StationSearch search) { map.setSearch(search); }
+
+    /** Brings every part of the panel over to the light or dark appearance now in force. */
+    void appearanceChanged() {
+        Ui.retheme(this);
+        map.appearanceChanged();
     }
 
     private void signOut() {

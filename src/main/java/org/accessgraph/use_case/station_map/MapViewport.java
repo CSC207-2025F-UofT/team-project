@@ -20,11 +20,58 @@ public final class MapViewport {
     }
 
     public static MapViewport centered(double latitude, double longitude, int zoom, int width, int height) {
-        if (zoom < 0 || zoom > MAX_ZOOM || width < 1 || height < 1) {
+        return centered(latitude, longitude, (double) zoom, width, height);
+    }
+
+    /** As above, at a zoom level that need not be a whole number. */
+    public static MapViewport centered(double latitude, double longitude, double zoom, int width, int height) {
+        if (!(zoom >= 0 && zoom <= MAX_ZOOM) || width < 1 || height < 1) {
             throw new IllegalArgumentException("Invalid map dimensions or zoom.");
         }
         Pixel center = project(latitude, longitude, zoom);
         return new MapViewport(zoom, width, height, center.x - width / 2.0, center.y - height / 2.0);
+    }
+
+    /**
+     * A view of the same size that shows everything between two corners, as large as it will go without
+     * passing {@code closest}. The box is centered in the part of the view left clear by the margins, which
+     * is where it can be seen when panels cover the edges of the map.
+     */
+    public MapViewport framing(double south, double west, double north, double east, int leftMargin,
+                               int topMargin, int rightMargin, int bottomMargin, double closest) {
+        int clearWidth = Math.max(40, width - leftMargin - rightMargin);
+        int clearHeight = Math.max(40, height - topMargin - bottomMargin);
+        // Measured at zoom 0, where the whole world is one tile across.
+        Pixel first = project(north, west, 0);
+        Pixel second = project(south, east, 0);
+        double spanX = Math.max(1e-9, Math.abs(second.x - first.x));
+        double spanY = Math.max(1e-9, Math.abs(second.y - first.y));
+        // The view rests on a quarter of a zoom level, a little further out than the tightest fit.
+        double fitting = Math.floor(Math.log(Math.min(clearWidth / spanX, clearHeight / spanY)) / Math.log(2) * 4) / 4;
+        double level = Math.max(0, Math.min(Math.min(MAX_ZOOM, closest), fitting));
+        double scale = Math.pow(2, level);
+        double middleX = (first.x + second.x) / 2 * scale;
+        double middleY = (first.y + second.y) / 2 * scale;
+        return new MapViewport(level, width, height, middleX - leftMargin - clearWidth / 2.0,
+                middleY - topMargin - clearHeight / 2.0);
+    }
+
+    /**
+     * The view part of the way from this one to {@code target}: 0 is this view and 1 is the target. The place
+     * at the center of the view and the zoom level both move steadily, which is what a glide between two
+     * views looks like.
+     */
+    public MapViewport toward(MapViewport target, double progress) {
+        if (progress <= 0) { return this; }
+        if (progress >= 1) { return target; }
+        double level = zoom + (target.zoom - zoom) * progress;
+        double fromX = (left + width / 2.0) / worldSize(zoom);
+        double fromY = (top + height / 2.0) / worldSize(zoom);
+        double toX = (target.left + target.width / 2.0) / worldSize(target.zoom);
+        double toY = (target.top + target.height / 2.0) / worldSize(target.zoom);
+        double world = worldSize(level);
+        return new MapViewport(level, width, height, (fromX + (toX - fromX) * progress) * world - width / 2.0,
+                (fromY + (toY - fromY) * progress) * world - height / 2.0);
     }
 
     public double getZoom() { return zoom; }

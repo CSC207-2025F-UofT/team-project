@@ -63,6 +63,11 @@ public final class MapSession {
     public boolean zoom(double steps, double x, double y) { return update(viewport.zoomAt(steps, x, y)); }
     public boolean zoomTo(double level, double x, double y) { return update(viewport.zoomTo(level, x, y)); }
     public void pan(double dx, double dy) { viewport = viewport.pan(dx, dy); }
+
+    /** Moves the map to another view of the same size, such as one that frames a journey. */
+    public void show(MapViewport view) {
+        viewport = view.resize(viewport.getWidth(), viewport.getHeight());
+    }
     public boolean resize(int width, int height) { return update(viewport.resize(width, height)); }
 
     public MapViewport getViewport() { return viewport; }
