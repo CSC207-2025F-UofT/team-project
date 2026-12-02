@@ -148,6 +148,9 @@ public final class StationSearch extends Stack {
     /** Opens the card of a station picked some other way, such as by clicking it on the map. */
     void choose(String stationId) { controller.choose(stationId); }
 
+    /** Puts the keyboard focus in the search field, ready for typing. */
+    void focusField() { field.requestFocusInWindow(); }
+
     /** Empties the search and closes any open station. */
     void reset() { close(); }
 

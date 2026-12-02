@@ -94,8 +94,12 @@ final class MapLabels {
 
     private final DrawnTiles tiles;
     private final Map<Mark, Sprite> discs = new EnumMap<>(Mark.class);
+    private boolean landmarks = true;
 
     MapLabels(DrawnTiles tiles) { this.tiles = tiles; }
+
+    /** Shows or leaves out the landmarks, for a map that is about something else, such as the subway lines. */
+    void setLandmarks(boolean shown) { landmarks = shown; }
 
     /** The names in one square of map data. */
     static final class Sheet {
@@ -158,6 +162,15 @@ final class MapLabels {
                 width += 10;
                 height = 15;
             }
+        }
+
+        /** The picture made most lately for this look, sharpness and alignment, at whatever slant; or null. */
+        private Sprite nearest(MapStyle style, double scale, int align) {
+            for (int index = sprites.size() - 1; index >= 0; index--) {
+                Sprite made = sprites.get(index);
+                if (made.style == style && made.scale == scale && made.align == align) { return made; }
+            }
+            return null;
         }
 
         private Color ink(MapStyle style) {
@@ -524,15 +537,15 @@ final class MapLabels {
             for (Label label : sheet.labels) {
                 float alpha = (float) Math.max(0, Math.min(1, Math.min((zoom - label.from) / FADE,
                         (label.to - zoom) / FADE)));
-                if (alpha <= 0) { continue; }
+                if (alpha <= 0 || (!landmarks && label.kind == LANDMARK)) { continue; }
                 if (label.line != null) {
                     along(label, view, world, alpha, spots);
                     continue;
                 }
-                double x = label.x * world - view.getLeft();
-                double y = label.y * world - view.getTop();
-                if (x > -MARGIN && y > -MARGIN && x < view.getWidth() + MARGIN && y < view.getHeight() + MARGIN) {
-                    spots.add(new Spot(label, x, y, 0, alpha));
+                MapViewport.Pixel at = view.place(label.x * world - view.getLeft(), label.y * world - view.getTop());
+                if (at.x > -MARGIN && at.y > -MARGIN && at.x < view.getWidth() + MARGIN
+                        && at.y < view.getHeight() + MARGIN) {
+                    spots.add(new Spot(label, at.x, at.y, 0, alpha));
                 }
             }
         }
@@ -557,12 +570,21 @@ final class MapLabels {
                     if (belongs != layer) { continue; }
                     Sprite name = spot.label.sprite(style, scale, spot.align, spot.angle,
                             System.nanoTime() < deadline);
+                    double turn = 0;
                     if (name == null) {
                         waiting = true;
-                        continue;
+                        // While the map is turning, a street's name is needed at a new slant on every frame.
+                        // Until its sharp picture is made, the picture for another slant is turned to fit.
+                        name = spot.label.nearest(style, scale, spot.align);
+                        if (name == null) { continue; }
+                        turn = spot.angle - name.angle;
                     }
                     if (kind == LANDMARK) { stamp(g, disc(spot.label.mark, style, scale), spot.x, spot.y, spot.alpha); }
-                    stamp(g, name, spot.textX, spot.textY, spot.alpha);
+                    if (turn == 0) {
+                        stamp(g, name, spot.textX, spot.textY, spot.alpha);
+                    } else {
+                        stampTurned(g, name, spot.textX, spot.textY, spot.alpha, turn);
+                    }
                 }
             }
         } finally {
@@ -581,10 +603,15 @@ final class MapLabels {
         int zoom = drawnFrom == VectorTile.MAX_ZOOM - 1 ? VectorTile.MAX_ZOOM : drawnFrom;
         int count = 1 << zoom;
         double size = world / count;
-        int firstX = Math.max(0, (int) Math.floor((view.getLeft() - MARGIN) / size));
-        int lastX = Math.min(count - 1, (int) Math.floor((view.getLeft() + view.getWidth() + MARGIN) / size));
-        int firstY = Math.max(0, (int) Math.floor((view.getTop() - MARGIN) / size));
-        int lastY = Math.min(count - 1, (int) Math.floor((view.getTop() + view.getHeight() + MARGIN) / size));
+        // A turned view reaches further over the map than an upright one.
+        double reachLeft = view.getReachLeft();
+        double reachTop = view.getReachTop();
+        double reachRight = reachLeft + view.getReachWidth();
+        double reachBottom = reachTop + view.getReachHeight();
+        int firstX = Math.max(0, (int) Math.floor((reachLeft - MARGIN) / size));
+        int lastX = Math.min(count - 1, (int) Math.floor((reachRight + MARGIN) / size));
+        int firstY = Math.max(0, (int) Math.floor((reachTop - MARGIN) / size));
+        int lastY = Math.min(count - 1, (int) Math.floor((reachBottom + MARGIN) / size));
         Map<Long, Boolean> seen = new HashMap<>();
         List<Sheet> found = new ArrayList<>();
         for (int y = firstY; y <= lastY; y++) {
@@ -597,9 +624,8 @@ final class MapLabels {
                         known = sheet != null;
                         seen.put(key, known);
                         if (sheet != null) { found.add(sheet); }
-                        if (sheet == null && up == 0 && zoom != drawnFrom && (x + 1) * size > view.getLeft()
-                                && x * size < view.getLeft() + view.getWidth() && (y + 1) * size > view.getTop()
-                                && y * size < view.getTop() + view.getHeight()) {
+                        if (sheet == null && up == 0 && zoom != drawnFrom && (x + 1) * size > reachLeft
+                                && x * size < reachRight && (y + 1) * size > reachTop && y * size < reachBottom) {
                             tiles.fetchNames(zoom, x, y);
                         }
                     }
@@ -622,8 +648,10 @@ final class MapLabels {
         double[] reach = new double[points];
         boolean visible = false;
         for (int index = 0; index < points; index++) {
-            xs[index] = line[2 * index] * world - view.getLeft();
-            ys[index] = line[2 * index + 1] * world - view.getTop();
+            MapViewport.Pixel at = view.place(line[2 * index] * world - view.getLeft(),
+                    line[2 * index + 1] * world - view.getTop());
+            xs[index] = at.x;
+            ys[index] = at.y;
             if (index > 0) { reach[index] = reach[index - 1] + Math.hypot(xs[index] - xs[index - 1], ys[index] - ys[index - 1]); }
             visible |= xs[index] > -MARGIN && ys[index] > -MARGIN && xs[index] < view.getWidth() + MARGIN
                     && ys[index] < view.getHeight() + MARGIN;
@@ -751,6 +779,21 @@ final class MapLabels {
             direct.setTransform(AffineTransform.getTranslateInstance(Math.round(corner.getX()), Math.round(corner.getY())));
             if (alpha < 1) { direct.setComposite(AlphaComposite.SrcOver.derive(alpha)); }
             direct.drawImage(sprite.image, 0, 0, null);
+        } finally {
+            direct.dispose();
+        }
+    }
+
+    /** Draws a picture centred on a point and turned about it, for a slant no picture has been made for yet. */
+    private static void stampTurned(Graphics2D g, Sprite sprite, double x, double y, float alpha, double turn) {
+        Point2D middle = g.getTransform().transform(new Point2D.Double(x, y), null);
+        Graphics2D direct = (Graphics2D) g.create();
+        try {
+            direct.setTransform(AffineTransform.getTranslateInstance(middle.getX(), middle.getY()));
+            direct.rotate(turn);
+            direct.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            if (alpha < 1) { direct.setComposite(AlphaComposite.SrcOver.derive(alpha)); }
+            direct.drawImage(sprite.image, -sprite.image.getWidth() / 2, -sprite.image.getHeight() / 2, null);
         } finally {
             direct.dispose();
         }
