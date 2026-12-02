@@ -57,15 +57,46 @@ Use cases get all stock data through
 `search`, `getQuote`, `getProfile` and `getDailyHistory`. Each one throws the checked
 `StockDataUnavailableException` when data can't be fetched, so every interactor has to handle it.
 
-**Search results need an exchange, which Finnhub's `/search` doesn't return.** The Finnhub gateway
-gets it from Finnhub's US symbol list, `/stock/symbol?exchange=US`: one free call that returned all
-31,112 US symbols with their exchange code (`XNAS` = NASDAQ, `XNYS` = NYSE) on 2026-10-31. It's
-about 7 MB, so fetch it at most once a day and cache it. Results not in the list are foreign
-listings (such as `603020.SS`) and should be dropped. Never call `/stock/profile2` once per search
-result: one search for "apple" returned 11 results, which would use up the quote budget.
+## The real gateway
 
-The Finnhub and Twelve Data gateways are being built in SCRUM-31. Until they are merged, the app
-uses `FakeStockDataGateway` in both data modes.
+[`dataaccess.RealStockDataGateway`](../src/main/java/dataaccess/RealStockDataGateway.java) is the
+gateway in real data mode, built by `AppBuilder` when both API keys are set. It uses two clients in
+`dataaccess`, which share one HTTP client
+([`ApiClient`](../src/main/java/dataaccess/ApiClient.java)) with a 30-second limit per request:
+
+| Method | Comes from | When that fails |
+|---|---|---|
+| `search` | Finnhub `/search`, plus the US symbol list for each result's exchange | Throws |
+| `getQuote` | Finnhub `/quote` | Twelve Data `/quote`; throws if that fails too |
+| `getProfile` | Finnhub `/stock/profile2` | Throws |
+| `getDailyHistory` | Twelve Data `/time_series` | The last history fetched, however old; throws if there is none |
+
+- **API keys go in request headers, never in URLs** (`X-Finnhub-Token` and
+  `Authorization: apikey ...`), so they can't end up in an error message or a log.
+- **Daily history is fetched at most once a day per ticker, a year at a time.** The 1M, 6M and 1Y
+  charts all come from that one fetch, so viewing a stock costs one Twelve Data credit a day. "Today"
+  is the date in New York. The history is kept in memory only, so restarting the app fetches it
+  again.
+- **Search needs an exchange, which Finnhub's `/search` doesn't return.** It comes from Finnhub's US
+  symbol list, `/stock/symbol?exchange=US`: one free call that returned 31,159 symbols with their
+  exchange code (`XNAS` = NASDAQ, `XNYS` = NYSE) on 2026-12-01. It's about 7 MB, so it is fetched at
+  most once a day and saved to `data/finnhub-us-symbols.tsv` (about 330 KB) for the next run. If it
+  is more than a day old and Finnhub fails, the old copy is used. Results not in the list are foreign
+  listings (such as `603020.SS`) and are dropped. Never call `/stock/profile2` once per search
+  result: one search for "apple" returned 11 results, which would use up the quote budget.
+
+### What the services send
+
+Checked live on 2026-12-01:
+
+- **Finnhub** answers an unknown ticker's quote with HTTP 200 and all zeros (`"t": 0`), and its
+  profile with `{}`. Both become `StockDataUnavailableException`.
+- **Twelve Data** answers problems with a matching HTTP status and a JSON error in the body: 400
+  `No data is available on the specified dates` (a weekend, for example), 401 for a missing or bad
+  key, 404 for an unknown ticker and 429 when out of credits. The gateway treats 400 "no data" as an
+  empty history.
+- **Twelve Data's `end_date` leaves that day out** for daily data: asking for 2026-11-23 to
+  2026-11-25 returned only the 23rd and 24th. The client asks for one day more.
 
 ## The fake gateway
 

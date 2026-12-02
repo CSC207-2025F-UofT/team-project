@@ -9,6 +9,11 @@ import view.Theme;
 /** Starts the Paper Trading App. */
 public class Main {
 
+  private static final String NO_KEYS_MESSAGE =
+      "Real data mode needs both a Finnhub and a Twelve Data API key, so prices come from the "
+          + "recorded data instead.\nAdd the keys to config.properties (see "
+          + "config.example.properties) and restart.";
+
   /**
    * Builds the window and shows it.
    *
@@ -39,6 +44,10 @@ public class Main {
               .addLogoutUseCase()
               .build();
       app.setVisible(true);
+      if (config.dataMode() == AppConfig.DataMode.REAL && !config.hasApiKeys()) {
+        JOptionPane.showMessageDialog(app, NO_KEYS_MESSAGE, "Using recorded stock data",
+            JOptionPane.WARNING_MESSAGE);
+      }
     } catch (DatabaseException e) {
       e.printStackTrace();
       JOptionPane.showMessageDialog(

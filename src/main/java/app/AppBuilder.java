@@ -4,6 +4,7 @@ import dataaccess.FakeStockDataGateway;
 import dataaccess.InMemorySessionHolder;
 import dataaccess.InMemoryUserDataAccessObject;
 import dataaccess.Pbkdf2PasswordHasher;
+import dataaccess.RealStockDataGateway;
 import dataaccess.SqliteDatabase;
 import dataaccess.SqliteTradingDataAccessObject;
 import dataaccess.SqliteUserDataAccessObject;
@@ -33,6 +34,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.ZoneId;
 import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
@@ -73,8 +75,9 @@ import view.ViewManager;
  * </ul>
  *
  * <p>The constructor picks every data store from {@link AppConfig#dataMode()}, so one setting
- * switches the whole app between in-memory data and SQLite. If your feature has a new data access
- * interface, add a field for it and set it in both branches there.
+ * switches the whole app between fake data (in-memory accounts, recorded stock data) and real
+ * data (SQLite, live stock data from Finnhub and Twelve Data). If your feature has a new data
+ * access interface, add a field for it and set it in both branches there.
  *
  * <p>Until a feature is built, its {@code addXView()} adds a {@link PlaceholderView} with links
  * that follow {@code docs/wireframes/00-navigation-map.svg}.
@@ -84,6 +87,9 @@ public class AppBuilder {
   private static final String TITLE = "Paper Trading App";
   private static final Path DATABASE_FILE = Path.of("data", "papertrade.db");
   private static final Dimension WINDOW_SIZE = new Dimension(1280, 800);
+
+  /** The US market's time zone, which decides which day "today" is for stock data. */
+  private static final ZoneId MARKET_ZONE = ZoneId.of("America/New_York");
 
   private final JPanel cardPanel = new JPanel();
   private final CardLayout cardLayout = new CardLayout();
@@ -97,6 +103,12 @@ public class AppBuilder {
   private final LoginUserDataAccessInterface loginDataAccess;
   private final BuyDataAccessInterface buyDataAccess;
   private final TradeHistoryDataAccessInterface tradeHistoryDataAccess;
+
+  /**
+   * Where every feature gets stock data: the live services in real mode with both API keys, else
+   * the recorded data.
+   */
+  private final StockDataGateway stockData;
 
   /** Closes the data stores. */
   private final Runnable closeData;
@@ -118,9 +130,6 @@ public class AppBuilder {
   // ---- Buy (US-05) ----
 
   private final BuyViewModel buyViewModel = new BuyViewModel();
-
-  /** The only stock data source so far; the real API gateway replaces it in its own ticket. */
-  private final StockDataGateway stockData = new FakeStockDataGateway();
 
   private TradeTicketView tradeTicketView;
 
@@ -145,7 +154,8 @@ public class AppBuilder {
    * Starts an empty app with its database in a given file, so tests don't touch the real one.
    *
    * @param config start-up settings, including which data sources to use
-   * @param databaseFile where the database is kept; only used in {@code real} mode
+   * @param databaseFile where the database is kept; only used in {@code real} mode, where the
+   *     stock data caches go in the same folder
    * @throws dataaccess.DatabaseException if the database is needed and can't be opened
    */
   AppBuilder(AppConfig config, Path databaseFile) {
@@ -158,6 +168,10 @@ public class AppBuilder {
       loginDataAccess = users;
       buyDataAccess = trading;
       tradeHistoryDataAccess = trading;
+      stockData = config.hasApiKeys()
+          ? RealStockDataGateway.create(config.finnhubKey(), config.twelveDataKey(),
+              Clock.system(MARKET_ZONE), databaseFile.toAbsolutePath().getParent())
+          : new FakeStockDataGateway();
       closeData = database::close;
     } else {
       InMemoryUserDataAccessObject memory = new InMemoryUserDataAccessObject();
@@ -165,6 +179,7 @@ public class AppBuilder {
       loginDataAccess = memory;
       buyDataAccess = memory;
       tradeHistoryDataAccess = memory;
+      stockData = new FakeStockDataGateway();
       closeData = () -> { };
     }
     cardPanel.setLayout(cardLayout);
@@ -425,6 +440,10 @@ public class AppBuilder {
 
   ViewManagerModel getViewManagerModel() {
     return viewManagerModel;
+  }
+
+  StockDataGateway getStockData() {
+    return stockData;
   }
 
   // ---- Helpers ----
