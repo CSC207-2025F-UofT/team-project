@@ -5,6 +5,7 @@ import interface_adapter.view_saved_recipes.ViewSavedRecipesState;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesViewModel;
 import interface_adapter.view_saved_recipes.ViewSavedRecipesViewModelListener;
 import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
@@ -21,8 +22,9 @@ import javax.swing.SwingConstants;
 
 /**
  * Lists the names of the saved recipes, or a message when there are none.
- * Reloads each time it is shown. Edit passes the selected recipe's apiId to
- * the hook set with {@link #setOnEditRecipe(Consumer)}.
+ * Reloads each time it is shown. Edit and View pass the selected recipe's
+ * apiId to the hooks set with {@link #setOnEditRecipe(Consumer)} and
+ * {@link #setOnViewRecipe(Consumer)}.
  */
 public class SavedRecipesView extends JPanel implements ViewSavedRecipesViewModelListener {
 
@@ -35,9 +37,11 @@ public class SavedRecipesView extends JPanel implements ViewSavedRecipesViewMode
   private final DefaultListModel<String> nameListModel = new DefaultListModel<>();
   private final JList<String> nameList = new JList<>(nameListModel);
   private final JButton editButton = new JButton("Edit");
+  private final JButton viewButton = new JButton("View");
   private final JLabel messageLabel = new JLabel(NO_MESSAGE, SwingConstants.CENTER);
 
   private Consumer<String> onEditRecipe = apiId -> { };
+  private Consumer<String> onViewRecipe = apiId -> { };
 
   /**
    * Creates the view. It stays empty until it is shown.
@@ -51,7 +55,7 @@ public class SavedRecipesView extends JPanel implements ViewSavedRecipesViewMode
     this.viewSavedRecipesController = viewSavedRecipesController;
 
     layOutComponents();
-    enableEditOnlyWithSelection();
+    enableButtonsOnlyWithSelection();
     reloadWhenShown();
     viewSavedRecipesViewModel.addListener(this);
   }
@@ -79,6 +83,15 @@ public class SavedRecipesView extends JPanel implements ViewSavedRecipesViewMode
   }
 
   /**
+   * Sets what happens when the user presses View.
+   *
+   * @param apiIdHandler receives the apiId of the selected recipe
+   */
+  public void setOnViewRecipe(Consumer<String> apiIdHandler) {
+    this.onViewRecipe = apiIdHandler;
+  }
+
+  /**
    * Returns the name of this view in the card layout.
    *
    * @return the view name
@@ -88,23 +101,32 @@ public class SavedRecipesView extends JPanel implements ViewSavedRecipesViewMode
   }
 
   /**
-   * Passes the selected row's apiId to the edit hook. Row i of the list is
-   * index i of the state's apiIds, because both come from the same state.
+   * Passes the selected row's apiId to a hook. Does nothing if no row is
+   * selected. Row i of the list is index i of the state's apiIds, because both
+   * come from the same state.
+   *
+   * @param apiIdHandler the hook that receives the apiId
    */
-  private void editSelectedRecipe() {
+  private void passSelectedApiIdTo(Consumer<String> apiIdHandler) {
     final int selectedRow = nameList.getSelectedIndex();
     if (selectedRow < 0) {
       return;
     }
     final String apiId = viewSavedRecipesViewModel.getState().getRecipeApiIds().get(selectedRow);
-    onEditRecipe.accept(apiId);
+    apiIdHandler.accept(apiId);
   }
 
-  private void enableEditOnlyWithSelection() {
+  private void enableButtonsOnlyWithSelection() {
     editButton.setEnabled(false);
-    nameList.addListSelectionListener(
-        event -> editButton.setEnabled(nameList.getSelectedIndex() >= 0));
-    editButton.addActionListener(event -> editSelectedRecipe());
+    viewButton.setEnabled(false);
+    nameList.addListSelectionListener(event -> {
+      final boolean rowSelected = nameList.getSelectedIndex() >= 0;
+      editButton.setEnabled(rowSelected);
+      viewButton.setEnabled(rowSelected);
+    });
+    // Read the hook field at click time, so a hook set after construction is used.
+    editButton.addActionListener(event -> passSelectedApiIdTo(onEditRecipe));
+    viewButton.addActionListener(event -> passSelectedApiIdTo(onViewRecipe));
   }
 
   private void reloadWhenShown() {
@@ -124,9 +146,13 @@ public class SavedRecipesView extends JPanel implements ViewSavedRecipesViewMode
     setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
     nameList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
+    final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+    buttons.add(viewButton);
+    buttons.add(editButton);
+
     final JPanel bottom = new JPanel(new BorderLayout());
     bottom.add(messageLabel, BorderLayout.CENTER);
-    bottom.add(editButton, BorderLayout.EAST);
+    bottom.add(buttons, BorderLayout.EAST);
 
     add(titleLabel, BorderLayout.NORTH);
     add(new JScrollPane(nameList), BorderLayout.CENTER);
