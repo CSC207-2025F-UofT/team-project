@@ -195,6 +195,12 @@ class EstimateRoiInteractorTest {
   }
 
   @Test
+  void resultIncludesTheAmountInvested() {
+    // The comparison panel reads the amount from here, so it matches the estimate on screen.
+    assertEquals(1000, run(List.of(100.0, 110.0), 1000, 1).success.getAmount(), DELTA);
+  }
+
+  @Test
   void resultsNameTheRequestedStock() {
     assertEquals("AAPL", run(List.of(100.0, 110.0), 1000, 1).success.getTicker());
     assertEquals("AAPL", run(null, 1000, 1).errorTicker);

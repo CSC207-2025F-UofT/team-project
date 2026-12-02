@@ -227,12 +227,13 @@ public class AppBuilder {
             new CompareTwoStocksController(compareInteractor));
 
     // Comparing is possible once there is an estimate, using the same amount and history length.
+    // They are taken from the estimate itself, so they always match the numbers on screen.
     roiViewModel.addPropertyChangeListener(evt -> SwingUtilities.invokeLater(() -> {
       EstimateRoiOutputData estimate = roiViewModel.getState().getResult();
       if (estimate == null) {
-        compareView.setParameters(roiView.getTicker(), null, null);
+        compareView.setParameters(roiViewModel.getCurrentTicker(), null, null);
       } else {
-        compareView.setParameters(roiView.getTicker(), roiView.getLastAmount(),
+        compareView.setParameters(estimate.getTicker(), estimate.getAmount(),
                 estimate.getHistoryLength());
       }
     }));

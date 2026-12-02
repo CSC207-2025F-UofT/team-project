@@ -70,7 +70,7 @@ public class EstimateRoiInteractor implements EstimateRoiInputBoundary {
       return;
     }
 
-    presenter.prepareSuccessView(new EstimateRoiOutputData(ticker, estimate.getShares(),
+    presenter.prepareSuccessView(new EstimateRoiOutputData(ticker, amount, estimate.getShares(),
             estimate.getSharePrice(), estimate.getEstimatedValue(), estimate.getProfit(),
             estimate.getPercentageReturn(), historyLength));
   }

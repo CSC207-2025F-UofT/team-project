@@ -15,7 +15,7 @@ class EstimateRoiPresenterTest {
   private final EstimateRoiViewModel viewModel = new EstimateRoiViewModel();
   private final EstimateRoiPresenter presenter = new EstimateRoiPresenter(viewModel);
   private final EstimateRoiOutputData result =
-          new EstimateRoiOutputData("AAPL", 10, 110.0, 1210.0, 110.0, 10.0, 1);
+          new EstimateRoiOutputData("AAPL", 1200.0, 10, 110.0, 1210.0, 110.0, 10.0, 1);
 
   @BeforeEach
   void viewAapl() {
