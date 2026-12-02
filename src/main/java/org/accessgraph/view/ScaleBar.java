@@ -20,6 +20,10 @@ import java.util.Locale;
  * A scale bar for the map. It fades in whenever the zoom changes, to show how far things are at the new
  * zoom, and fades out again a moment after the zooming stops. It draws straight onto the map with no
  * background, and lets clicks through to the map beneath.
+ *
+ * <p>How visible it is follows from the time of the last zoom, worked out afresh at each paint. While the
+ * map is zooming it is painted with every frame of the map anyway, so it asks for no painting of its own
+ * then; a slow timer keeps the fade moving only when nothing else is painting.
  */
 final class ScaleBar extends Painted {
     /** The longest the bar itself gets; the distance shown is the largest round one that fits in this. */
@@ -27,16 +31,20 @@ final class ScaleBar extends Painted {
     private static final int LEFT = 10;
     private static final int BAR_TOP = 21;
     private static final int BAR_HEIGHT = 5;
-    private static final int LINGER_MILLIS = 1800;
-    private final Anim.Value shown = new Anim.Value(this, 0, 260, Anim.SMOOTH);
-    private final Timer linger = new Timer(LINGER_MILLIS, event -> shown.to(0));
+    private static final long FADE_IN_NANOS = 200_000_000L;
+    private static final long LINGER_NANOS = 1_800_000_000L;
+    private static final long FADE_OUT_NANOS = 450_000_000L;
+    /** How long after another paint the fade still counts as being kept moving by it. */
+    private static final long RECENT_NANOS = 60_000_000L;
+    private final Timer fade = new Timer(33, event -> keepFading());
     private MapScale scale;
     private double zoom = Double.NaN;
+    /** When the scale began to appear and when the zoom last changed; zero for never. */
+    private long appearedAt;
+    private long zoomedAt;
+    private long paintedAt;
 
-    ScaleBar() {
-        super(AccessibleRole.LABEL);
-        linger.setRepeats(false);
-    }
+    ScaleBar() { super(AccessibleRole.LABEL); }
 
     @Override String described() { return scale == null ? "Map scale" : "Map scale: " + scale.getLabel(); }
 
@@ -50,25 +58,50 @@ final class ScaleBar extends Painted {
         zoom = view.getZoom();
         scale = MapScale.fitting(view.metresPerPixel(), LONGEST, MapScale.usesMiles(Locale.getDefault()));
         if (zoomed) {
-            shown.to(1);
-            linger.restart();
+            long now = System.nanoTime();
+            // Coming back while it is still fading out, it carries on from how visible it is.
+            appearedAt = now - (long) (visible(now) * FADE_IN_NANOS);
+            zoomedAt = now;
+            if (!fade.isRunning()) { fade.start(); }
         }
-        if (!painting && (zoomed || shown.get() > 0)) { repaint(); }
+        if (!painting && (zoomed || showing())) { repaint(); }
     }
 
     /** Puts the scale away at once, for when the map is closed. */
     void clear() {
-        linger.stop();
-        shown.jump(0);
+        fade.stop();
+        zoomedAt = 0;
         zoom = Double.NaN;
         repaint();
     }
 
-    /** Whether the scale is on show, or on its way to being. */
-    boolean showing() { return shown.target() > 0; }
+    /** Whether the scale is on show or on its way out, as opposed to put away. */
+    boolean showing() { return zoomedAt != 0 && System.nanoTime() - zoomedAt < LINGER_NANOS + FADE_OUT_NANOS; }
 
     /** The distance the bar stands for, in words; empty before the map has been shown. */
     String label() { return scale == null ? "" : scale.getLabel(); }
+
+    /** How visible the scale is at a moment in time, from 0 for hidden to 1 for fully shown. */
+    private double visible(long now) {
+        if (zoomedAt == 0) { return 0; }
+        // Without animation it is simply there until its time is up.
+        if (!Anim.enabled()) { return now - zoomedAt < LINGER_NANOS ? 1 : 0; }
+        double in = (now - appearedAt) / (double) FADE_IN_NANOS;
+        double out = 1 - (now - zoomedAt - LINGER_NANOS) / (double) FADE_OUT_NANOS;
+        return Math.max(0, Math.min(1, Math.min(in, out)));
+    }
+
+    /** Repaints while the scale is fading, unless the map's own frames are already doing so. */
+    private void keepFading() {
+        long now = System.nanoTime();
+        if (!showing()) {
+            fade.stop();
+            repaint();
+        } else if (now - paintedAt > RECENT_NANOS && (now - appearedAt < FADE_IN_NANOS + RECENT_NANOS
+                || now - zoomedAt > LINGER_NANOS - RECENT_NANOS)) {
+            repaint();
+        }
+    }
 
     @Override public Dimension getPreferredSize() { return new Dimension(LEFT + LONGEST + 56, BAR_TOP + BAR_HEIGHT + 6); }
 
@@ -76,11 +109,13 @@ final class ScaleBar extends Painted {
     @Override public boolean contains(int x, int y) { return false; }
 
     @Override protected void paintComponent(Graphics graphics) {
-        double alpha = shown.get();
+        long now = System.nanoTime();
+        paintedAt = now;
+        double alpha = visible(now);
         if (scale == null || alpha <= 0) { return; }
         Graphics2D g = Ui.smooth(graphics);
         try {
-            g.setComposite(AlphaComposite.SrcOver.derive((float) Math.min(1, alpha)));
+            g.setComposite(AlphaComposite.SrcOver.derive((float) alpha));
             g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
             Color ink = Ui.INK;
             // A pale surround in the light appearance and a dark one in the dark keeps it readable on any map.
