@@ -13,7 +13,9 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class FilePetDataAccessObject
@@ -119,5 +121,15 @@ public class FilePetDataAccessObject
 
     private Pet copyPet(Pet pet) {
         return PetJsonMapper.fromJson(PetJsonMapper.toJson(pet));
+    }
+
+    public synchronized List<Pet> getAllPets() {
+        List<Pet> pets = new ArrayList<>();
+
+        for (Pet pet : petsByOwner.values()) {
+            pets.add(copyPet(pet));
+        }
+
+        return pets;
     }
 }

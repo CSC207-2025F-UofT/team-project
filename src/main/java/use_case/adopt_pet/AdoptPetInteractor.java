@@ -1,6 +1,7 @@
 package use_case.adopt_pet;
 
 import entity.Pet;
+import java.io.UncheckedIOException;
 
 public class AdoptPetInteractor implements AdoptPetInputBoundary {
 
@@ -26,7 +27,18 @@ public class AdoptPetInteractor implements AdoptPetInputBoundary {
             return;
         }
 
-        if (petDataAccess.findByOwnerUsername(username) != null) {
+        Pet existingPet;
+
+        try {
+            existingPet = petDataAccess.findByOwnerUsername(username);
+        }
+        catch (UncheckedIOException | IllegalStateException exception) {
+            presenter.prepareFailView(
+                    "Could not check your saved pet. Please try again.");
+            return;
+        }
+
+        if (existingPet != null) {
             presenter.prepareFailView("You already have a pet.");
             return;
         }
@@ -58,7 +70,7 @@ public class AdoptPetInteractor implements AdoptPetInputBoundary {
         try {
             petDataAccess.save(pet);
         }
-        catch (IllegalStateException exception) {
+        catch (IllegalStateException | UncheckedIOException exception) {
             presenter.prepareFailView(
                     "Could not save your pet. Please try again.");
             return;

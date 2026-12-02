@@ -28,6 +28,8 @@ public class InteractWithPetView extends JPanel
     private final JLabel happinessLabel = new JLabel();
     private final JLabel healthLabel = new JLabel();
     private final JButton playButton = new JButton("Play");
+    private final JButton feedButton = new JButton("Feed");
+    private final JButton medicineButton = new JButton("Give Medicine");
     private final JLabel errorLabel = new JLabel();
     private final JButton backButton = new JButton("Back to Main Menu");
 
@@ -62,8 +64,9 @@ public class InteractWithPetView extends JPanel
 
         JPanel actionPanel = new JPanel();
         actionPanel.add(playButton);
+        actionPanel.add(feedButton);
+        actionPanel.add(medicineButton);
         actionPanel.add(backButton);
-
         add(actionPanel);
         add(errorLabel);
 
@@ -73,6 +76,10 @@ public class InteractWithPetView extends JPanel
     public void setPlayAction(Runnable action) {
         playButton.addActionListener(evt -> action.run());
     }
+
+    public void setFeedAction(Runnable action) { feedButton.addActionListener(event -> action.run()); }
+
+    public void setMedicineAction(Runnable action) { medicineButton.addActionListener(event -> action.run()); }
 
     public void setBackAction(Runnable action) {
         backButton.addActionListener(evt -> action.run());

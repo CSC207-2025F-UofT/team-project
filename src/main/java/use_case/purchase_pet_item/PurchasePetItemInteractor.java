@@ -1,21 +1,21 @@
 package use_case.purchase_pet_item;
 
-import entity.Inventory;
 import entity.Item;
+import java.io.UncheckedIOException;
 
 public class PurchasePetItemInteractor
         implements PurchasePetItemInputBoundary {
 
     private final PurchasePetItemDataAccessInterface itemDataAccess;
-    private final PurchasePetItemCoinDataAccessInterface coinDataAccess;
+    private final PurchasePetItemTransactionDataAccessInterface transactionDataAccess;
     private final PurchasePetItemOutputBoundary presenter;
 
     public PurchasePetItemInteractor(
             PurchasePetItemDataAccessInterface itemDataAccess,
-            PurchasePetItemCoinDataAccessInterface coinDataAccess,
+            PurchasePetItemTransactionDataAccessInterface transactionDataAccess,
             PurchasePetItemOutputBoundary presenter) {
         this.itemDataAccess = itemDataAccess;
-        this.coinDataAccess = coinDataAccess;
+        this.transactionDataAccess = transactionDataAccess;
         this.presenter = presenter;
     }
 
@@ -41,35 +41,32 @@ public class PurchasePetItemInteractor
             return;
         }
 
-        Inventory inventory =
-                itemDataAccess.getOrCreateInventory(username);
-
-        if (inventory.getQuantity(itemId) == Integer.MAX_VALUE) {
-            presenter.prepareFailView(
-                    "You cannot carry any more of this item.");
-            return;
-        }
-
         int remainingCoins;
+        int quantityOwned;
 
         try {
-            remainingCoins = coinDataAccess.spendCoins(
-                    username, item.getPrice());
+            remainingCoins = transactionDataAccess.purchasePetItem(
+                    username, itemId, item.getPrice());
+
+            quantityOwned = transactionDataAccess.getPetItemQuantity(
+                    username, itemId);
         }
         catch (IllegalArgumentException | IllegalStateException exception) {
             presenter.prepareFailView(exception.getMessage());
             return;
         }
-
-        inventory.addItem(itemId);
-        itemDataAccess.saveInventory(inventory);
+        catch (UncheckedIOException exception) {
+            presenter.prepareFailView(
+                    "Could not save your purchase. Please try again.");
+            return;
+        }
 
         PurchasePetItemOutputData outputData =
                 new PurchasePetItemOutputData(
                         item.getId(),
                         item.getName(),
                         remainingCoins,
-                        inventory.getQuantity(itemId));
+                        quantityOwned);
 
         presenter.prepareSuccessView(outputData);
     }

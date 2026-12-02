@@ -1,10 +1,13 @@
 package use_case.interact_with_pet;
-import entity.Pet;
 
-public class InteractWithPetInteractor implements InteractWithPetInputBoundary {
+import entity.Pet;
+import java.io.UncheckedIOException;
+
+public class InteractWithPetInteractor
+        implements InteractWithPetInputBoundary {
 
     private final PetDataAccessInterface petDataAccess;
-    private InteractWithPetOutputBoundary presenter;
+    private final InteractWithPetOutputBoundary presenter;
 
     public InteractWithPetInteractor(
             PetDataAccessInterface petDataAccess,
@@ -16,12 +19,28 @@ public class InteractWithPetInteractor implements InteractWithPetInputBoundary {
     @Override
     public void execute(InteractWithPetInputData inputData) {
         String username = inputData.getUsername();
-        Pet pet = petDataAccess.findByOwnerUsername(username);
 
-    if (pet == null){
-        presenter.prepareAdoptionView(username);
-    }
-    else {
+        if (username == null || username.isBlank()) {
+            presenter.prepareFailView("Please log in first.");
+            return;
+        }
+
+        Pet pet;
+
+        try {
+            pet = petDataAccess.findByOwnerUsername(username);
+        }
+        catch (UncheckedIOException | IllegalStateException exception) {
+            presenter.prepareFailView(
+                    "Could not load or update your pet. Please try again.");
+            return;
+        }
+
+        if (pet == null) {
+            presenter.prepareAdoptionView(username);
+            return;
+        }
+
         InteractWithPetOutputData outputData =
                 new InteractWithPetOutputData(
                         pet.getName(),
@@ -29,10 +48,8 @@ public class InteractWithPetInteractor implements InteractWithPetInputBoundary {
                         pet.getImageUrl(),
                         pet.getHunger(),
                         pet.getHappiness(),
-                        pet.getHealth()
-                );
-        presenter.prepareInteractionView(outputData);
-    }
+                        pet.getHealth());
 
+        presenter.prepareInteractionView(outputData);
     }
 }

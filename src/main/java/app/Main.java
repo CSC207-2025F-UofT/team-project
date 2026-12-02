@@ -37,6 +37,7 @@ public class Main {
                 .addPetShopView()
                 .addPurchasePetItemUseCase()
                 .addOpenPetShopUseCase()
+                .addUsePetItemUseCase()
                 .build();
 
         application.pack();
