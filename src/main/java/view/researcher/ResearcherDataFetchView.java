@@ -1,20 +1,19 @@
 package view.researcher;
 
 import interface_adapter.researcher_data_fetch.*;
+import use_case.researcher_graph_stats.ResearcherGraphInputData;
 
 import javax.swing.*;
 import javax.swing.plaf.basic.BasicComboBoxRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 
-public class ResearcherDataFetchView extends JPanel implements ResearcherDataFetchViewModelListener, ActionListener {
+public class ResearcherDataFetchView extends JPanel implements ResearcherDataFetchViewModelListener {
     private final ResearcherDataFetchViewModel dataFetchViewModel;
     private ResearcherDataFetchController controller;
 
@@ -27,6 +26,11 @@ public class ResearcherDataFetchView extends JPanel implements ResearcherDataFet
 
     private final JTextField txtFin = new JTextField(20);
     private final JLabel lfin = new JLabel("End date:");
+    private final JButton nextMem = new JButton("Next");
+
+    Date startDate;
+    Date endDate;
+    String testType;
 
     private final DefaultTableModel model =new DefaultTableModel(new String[]{"Date", "Mood", "Test Type",
             "Score","Productivity"}, 0);
@@ -35,14 +39,10 @@ public class ResearcherDataFetchView extends JPanel implements ResearcherDataFet
 
     JComboBox<String> dropMenu = new JComboBox<>(new String[]{"Test type", "Attention", "Memory", "All"});
 
-
-
     public ResearcherDataFetchView(ResearcherDataFetchViewModel dataFetchViewModel, ResearcherDataFetchController controller) throws ParseException {
-        final JPanel main = new JPanel();
         this.dataFetchViewModel = dataFetchViewModel;
         this.dataFetchViewModel.addListener(this);
         this.controller = controller;
-
 
         setLayout(new BorderLayout());
         JPanel rsr = new JPanel();
@@ -67,8 +67,12 @@ public class ResearcherDataFetchView extends JPanel implements ResearcherDataFet
         dropMenu.setRenderer(renderer);
         add(dateF, BorderLayout.NORTH);
         add(btn, BorderLayout.CENTER);
-        add(pane, BorderLayout.SOUTH);
 
+        JPanel n = new JPanel(new BorderLayout());
+        nextMem.setSize(70,50);
+        n.add(pane,BorderLayout.NORTH);
+        n.add(nextMem, BorderLayout.SOUTH);
+        add(n, BorderLayout.SOUTH);
 
         pane.setVisible(false);
 
@@ -80,8 +84,8 @@ public class ResearcherDataFetchView extends JPanel implements ResearcherDataFet
             format.setLenient(false);
 
             try {
-                Date startDate = format.parse(txtStr.getText().trim());
-                Date endDate = format.parse(txtFin.getText().trim());
+                startDate = format.parse(txtStr.getText().trim());
+                endDate = format.parse(txtFin.getText().trim());
 
                 if (startDate.after(endDate)) {
                     JOptionPane.showMessageDialog(
@@ -89,7 +93,7 @@ public class ResearcherDataFetchView extends JPanel implements ResearcherDataFet
                     return;
                 }
 
-                String testType = Objects.requireNonNull(dropMenu.getSelectedItem()).toString();
+                testType = Objects.requireNonNull(dropMenu.getSelectedItem()).toString();
 
                 controller.fetchAll(startDate, endDate,testType);
 
@@ -101,16 +105,9 @@ public class ResearcherDataFetchView extends JPanel implements ResearcherDataFet
 
     }
 
-
-
-
-
-    @Override
-    public void actionPerformed(ActionEvent e) {
-
-    }
-
-
+    /**
+     * @param records
+     */
     public void updateTable(List<CognitiveDataTable> records){
         model.setRowCount(0);
         SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd");
@@ -134,7 +131,25 @@ public class ResearcherDataFetchView extends JPanel implements ResearcherDataFet
         pane.setVisible(true);
         revalidate();
         repaint();
+        state.setStart(startDate);
+        state.setFinish(endDate);
+        state.setTestType(testType);
+        if(testType.equals("Memory")){
+            state.setType(ResearcherGraphInputData.GraphType.MEMORY);
+        }
+        else if(testType.equals("Attention")){
+            state.setType(ResearcherGraphInputData.GraphType.ATTENTION);
+        }
+        else if(testType.equals("All")){
+            state.setType(ResearcherGraphInputData.GraphType.MOOD);
+        }
 
+    }
+    public void setGraphNavigation(Runnable navigation) {
+        nextMem.addActionListener(e -> navigation.run());
+    }
 
+    public void setController(ResearcherDataFetchController controller) {
+        this.controller = controller;
     }
 }

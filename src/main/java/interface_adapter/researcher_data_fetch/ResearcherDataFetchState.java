@@ -1,5 +1,7 @@
 package interface_adapter.researcher_data_fetch;
 
+import use_case.researcher_graph_stats.ResearcherGraphInputData;
+
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -11,6 +13,7 @@ public class ResearcherDataFetchState {
     private String error;
     private String testType;
 
+    private ResearcherGraphInputData.GraphType type;
     public List<CognitiveDataTable> getTable() {
         return table;
     }
@@ -49,5 +52,13 @@ public class ResearcherDataFetchState {
 
     public void setTestType(String testType) {
         this.testType = testType;
+    }
+
+    public ResearcherGraphInputData.GraphType getType() {
+        return type;
+    }
+
+    public void setType(ResearcherGraphInputData.GraphType type) {
+        this.type = type;
     }
 }
