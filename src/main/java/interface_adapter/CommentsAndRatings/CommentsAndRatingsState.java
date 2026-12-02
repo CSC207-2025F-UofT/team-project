@@ -1,4 +1,4 @@
-package interface_adapter.Reviews;
+package interface_adapter.CommentsAndRatings;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * Stores formatted movie reviews and an optional error message
  */
-public class ReviewsState {
+public class CommentsAndRatingsState {
     private List<String> reviews = new ArrayList<>();
     private String errorMessage = "";
 
@@ -15,7 +15,7 @@ public class ReviewsState {
      *
      * @return the formatted review texts currently stored in the state
      */
-    public List<String> getReviews() {
+    public List<String> getCommentsAndRatings() {
         return reviews;
     }
 
@@ -24,12 +24,12 @@ public class ReviewsState {
      *
      * @param reviews the formatted reviews text to display
      */
-    public void setReviews(List<String> reviews) {
+    public void setCommentsAndRatings(List<String> reviews) {
         this.reviews = new ArrayList<>(reviews);
     }
 
     /**
-     * Returns the current Reviews error message
+     * Returns the current CommentsAndRatings error message
      *
      * @return the error message, or an empty string when there is no error
      */

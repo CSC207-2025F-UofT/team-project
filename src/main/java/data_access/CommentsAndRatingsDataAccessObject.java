@@ -1,8 +1,8 @@
 
 package data_access;
 
-import entities.MovieReview;
-import use_case.Reviews.ReviewsDataAccessInterface;
+import entities.FilmFeedback;
+import use_case.CommentsAndRatings.CommentsAndRatingsDataAccessInterface;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.json.JSONException;
@@ -15,14 +15,14 @@ import java.util.ArrayList;
  * Retrieves and parses movie reviews from the TMDB API
  *
  */
-public class ReviewsDataAccessObject implements ReviewsDataAccessInterface {
+public class CommentsAndRatingsDataAccessObject implements CommentsAndRatingsDataAccessInterface {
     private final GetMovieData movieData;
 
     /**
-     * Creates a ReviewsDataAccessObject with the dependencies required for its operation
+     * Creates a CommentsAndRatingsDataAccessObject with the dependencies required for its operation
      * @param movieData the TMDB API client used to request views
      */
-    public ReviewsDataAccessObject(GetMovieData movieData) {
+    public CommentsAndRatingsDataAccessObject(GetMovieData movieData) {
         this.movieData = movieData;
     }
 
@@ -33,12 +33,12 @@ public class ReviewsDataAccessObject implements ReviewsDataAccessInterface {
      * @throws IOException if the API request fails or its response can't be parsed
      */
     @Override
-    public List<MovieReview> getReviews(int movieId) throws IOException {
+    public List<FilmFeedback> getCommentsAndRatings(int movieId) throws IOException {
 
         // Get JSON from TMDB
         String json = movieData.get("movie/" + movieId + "/reviews");
 
-        List<MovieReview> reviews = new ArrayList<>();
+        List<FilmFeedback> reviews = new ArrayList<>();
 
         try {
             JSONObject response = new JSONObject(json);
@@ -61,9 +61,9 @@ public class ReviewsDataAccessObject implements ReviewsDataAccessInterface {
                     rating = authorDetails.getDouble("rating");
                 }
 
-                // Create MovieReview object
-                MovieReview movieReview =
-                        new MovieReview(author, content, rating);
+                // Create FilmFeedback object
+                FilmFeedback movieReview =
+                        new FilmFeedback(author, content, rating);
 
                 reviews.add(movieReview);
             }

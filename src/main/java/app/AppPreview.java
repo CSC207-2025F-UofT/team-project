@@ -23,7 +23,7 @@ public class AppPreview {
             builder.addLoginView();
             builder.addLoginUseCase();
             builder.addLogoutUseCase();
-            builder.addReviewsUseCase();
+            builder.addCommentsAndRatingsUseCase();
             builder.addSearchUseCase();
             builder.addMovieDetailUseCase();
             builder.addWatchlistUseCases();
