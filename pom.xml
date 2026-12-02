@@ -15,39 +15,46 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <kotlin.version>2.3.20</kotlin.version>
     </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
             <artifactId>okhttp</artifactId>
             <version>4.12.0</version>
         </dependency>
+
         <dependency>
             <groupId>org.json</groupId>
             <artifactId>json</artifactId>
             <version>20240303</version>
         </dependency>
+
         <dependency>
             <groupId>org.mindrot</groupId>
             <artifactId>jbcrypt</artifactId>
             <version>0.4</version>
         </dependency>
+
         <dependency>
             <groupId>junit</groupId>
             <artifactId>junit</artifactId>
             <version>4.13.1</version>
             <scope>test</scope>
         </dependency>
+
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <version>5.14.0</version>
             <scope>test</scope>
         </dependency>
+
         <dependency>
             <groupId>org.jetbrains.kotlin</groupId>
             <artifactId>kotlin-stdlib</artifactId>
             <version>${kotlin.version}</version>
         </dependency>
+
         <dependency>
             <groupId>org.jetbrains.kotlin</groupId>
             <artifactId>kotlin-test</artifactId>
@@ -89,6 +96,7 @@
                     <jvmTarget>${maven.compiler.target}</jvmTarget>
                 </configuration>
             </plugin>
+
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -119,22 +127,5 @@
             </plugin>
         </plugins>
     </build>
-
-
-    <!--    <dependencies>-->
-    <!--        &lt;!&ndash; OkHttp for TMDB API requests &ndash;&gt;-->
-    <!--        <dependency>-->
-    <!--            <groupId>com.squareup.okhttp3</groupId>-->
-    <!--            <artifactId>okhttp</artifactId>-->
-    <!--            <version>4.12.0</version>-->
-    <!--        </dependency>-->
-
-    <!--        &lt;!&ndash; JSON for reading TMDB responses &ndash;&gt;-->
-    <!--        <dependency>-->
-    <!--            <groupId>org.json</groupId>-->
-    <!--            <artifactId>json</artifactId>-->
-    <!--            <version>20260814</version>-->
-    <!--        </dependency>-->
-    <!--    </dependencies>-->
 
 </project>
