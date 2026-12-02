@@ -249,6 +249,15 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             // Export project
         } else if (source == publishButton) {
             // Publish project
+            if (publishProjectController == null) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Cannot publish in this preview.",
+                        "Error",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+                return;
+            }
             Window parentWindow = SwingUtilities.getWindowAncestor(this);
             final CanvasState currentState = canvasViewModel.getState();
 
