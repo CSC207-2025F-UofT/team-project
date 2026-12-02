@@ -1,4 +1,5 @@
 package frameworks_and_drivers.currency;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.change_currency.ViewCurrencyDataAccessInterface;
@@ -7,58 +8,48 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+/** Reads an account's currency once; getters return the values already loaded. */
 public class ViewCurrencyDataAccess implements ViewCurrencyDataAccessInterface {
-
-  private String source = "data/Profiles.json";
-  private int profileID;
-  private int accountID;
-  private String defaultCurrency;
+  private final int profileID;
+  private final int accountID;
+  private final String defaultCurrency;
 
   public ViewCurrencyDataAccess(int profileID, int accountID) throws IOException {
-    String contents = Files.readString(Path.of(this.source));
-    JSONObject savedData = new JSONObject(contents);
-
     this.profileID = profileID;
     this.accountID = accountID;
-    this.defaultCurrency = "NaN";
-
+    String foundCurrency = "NaN";
+    String contents = Files.readString(Path.of("data/Profiles.json"));
+    JSONObject savedData = new JSONObject(contents);
     JSONArray profiles = savedData.getJSONArray("profiles");
 
     for (int i = 0; i < profiles.length(); i++) {
-      if (profiles.getJSONObject(i).getInt("id") == this.profileID) {
-        JSONObject selectedProfile = profiles.getJSONObject(i);
-        JSONArray selectedAccounts = selectedProfile.getJSONArray("accounts");
-        for (int j = 0; j < selectedAccounts.length(); j++) {
-          if (selectedAccounts.getJSONObject(j).getInt("id") == this.accountID) {
-            JSONObject selectedAccount = selectedAccounts.getJSONObject(j);
-            this.defaultCurrency = selectedAccount.getString("currency");
-          } else {
-            j = j + 0;
-            this.defaultCurrency = defaultCurrency;
-          }
+      JSONObject profile = profiles.getJSONObject(i);
+      if (profile.getInt("id") != profileID) continue;
+      JSONArray accounts = profile.getJSONArray("accounts");
+      for (int j = 0; j < accounts.length(); j++) {
+        JSONObject account = accounts.getJSONObject(j);
+        if (account.getInt("id") == accountID) {
+          foundCurrency = account.getString("currency");
+          break;
         }
-      } else {
-        i = i + 0;
-        this.defaultCurrency = defaultCurrency;
       }
+      break;
     }
+    this.defaultCurrency = foundCurrency;
   }
 
   @Override
-  public int getProfileID(int profileID, int accountID) throws IOException {
-    ViewCurrencyDataAccess thisData = new ViewCurrencyDataAccess(profileID, accountID);
-    return thisData.profileID;
+  public int getProfileID(int profileID, int accountID) {
+    return this.profileID;
   }
 
   @Override
-  public int getAccountID(int profileID, int accountID) throws IOException {
-    ViewCurrencyDataAccess thisData = new ViewCurrencyDataAccess(profileID, accountID);
-    return thisData.accountID;
+  public int getAccountID(int profileID, int accountID) {
+    return this.accountID;
   }
 
   @Override
-  public String getDefaultCurrency(int profileID, int accountID) throws IOException {
-    ViewCurrencyDataAccess thisData = new ViewCurrencyDataAccess(profileID, accountID);
-    return thisData.defaultCurrency;
+  public String getDefaultCurrency(int profileID, int accountID) {
+    return defaultCurrency;
   }
 }
