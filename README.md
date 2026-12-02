@@ -236,7 +236,7 @@ status: AVAILABLE, PENDING, or ADOPTED
 ### Application
 id, adopterId, petId
 housingType, petExperience, householdMembers, contactInfo, note
-status: PENDING, INTERVIEW, APPROVED, or REJECTED
+status: PENDING, INTERVIEW, APPROVED, REJECTED, or WITHDRAWN
 adminNote, submittedAt
 ### AdopterPreferences
 hasChildren,
