@@ -1,4 +1,4 @@
-package data_access;
+package data_access.llm;
 
 import java.io.IOException;
 import java.net.http.HttpTimeoutException;
@@ -16,15 +16,12 @@ import use_case.opponent_action.OpponentActionDecisionDataAccessInterface;
 import use_case.opponent_action.OpponentUnavailableException;
 
 /**
- * Asks an LLM for the computer opponent's next action. The service is the
- * Anthropic Messages API, called over HTTP.
+ * Asks one LLM provider for the computer opponent's next action.
  *
  * <p>A key entered for this session takes precedence over a key remembered
  * in the system credential store, followed by the startup key.
- * The startup key comes from the environment variable {@code ANTHROPIC_API_KEY}
- * or, if that is not set, from the entry {@code api_key} of the file
- * {@code data/llm.properties}. The same file may also set {@code model}
- * and {@code timeout_seconds}. Without a key this object
+ * {@link LlmSettings} reads the selected provider's startup key from the
+ * environment or {@code data/llm.properties}. Without a key this object
  * {@linkplain #isConfigured() is not configured} and never uses the network.
  * The key is sent to the service and nowhere else: it is not logged, not
  * written to a file, and not part of any exception.
@@ -56,6 +53,7 @@ public class LlmOpponentDataAccessObject implements OpponentActionDecisionDataAc
     private static final String PAUSED = "The LLM service did not answer in time and is left alone for a minute.";
 
     private final LlmSettings settings;
+    private final LlmApi api;
     private final LlmTransport transport;
     private final LongSupplier nanoClock;
     private final SavedApiKeyStore savedKeys;
@@ -85,11 +83,17 @@ public class LlmOpponentDataAccessObject implements OpponentActionDecisionDataAc
      * @param settingsFile the properties file; it does not have to exist
      */
     public LlmOpponentDataAccessObject(Path settingsFile) {
-        this(LlmSettings.load(System.getenv(), settingsFile));
+        this(LlmProviders.anthropic(), settingsFile);
+    }
+
+    /** Creates an opponent with the given provider's settings, credentials and wire protocol. */
+    public LlmOpponentDataAccessObject(LlmProvider provider, Path settingsFile) {
+        this(LlmSettings.load(provider, System.getenv(), settingsFile));
     }
 
     private LlmOpponentDataAccessObject(LlmSettings settings) {
-        this(settings, new LlmHttpTransport(settings.getTimeout()), System::nanoTime, new SystemApiKeyStore());
+        this(settings, new LlmHttpTransport(settings.getTimeout()), System::nanoTime,
+                new SystemApiKeyStore(settings.getProvider()));
     }
 
     /**
@@ -126,9 +130,15 @@ public class LlmOpponentDataAccessObject implements OpponentActionDecisionDataAc
             throw new IllegalArgumentException("settings, transport, and clock must not be null");
         }
         this.settings = settings;
+        this.api = settings.getProvider();
         this.transport = transport;
         this.nanoClock = nanoClock;
         this.savedKeys = savedKeys;
+    }
+
+    /** Returns the provider this opponent sends its decisions to. */
+    public LlmProvider provider() {
+        return settings.getProvider();
     }
 
     /**
@@ -279,9 +289,9 @@ public class LlmOpponentDataAccessObject implements OpponentActionDecisionDataAc
             throw new OpponentUnavailableException("There is no legal action to choose from.");
         }
         try {
-            String body = LlmMessagesApi.requestBody(this.settings.getModel(), LlmPrompt.systemPrompt(profile),
+            String body = api.requestBody(this.settings.getModel(), LlmPrompt.systemPrompt(profile),
                     LlmPrompt.userMessage(context), context.getLegalActionTypes());
-            String answer = LlmMessagesApi.answerText(send(body, apiKey));
+            String answer = api.answerText(send(body, apiKey));
             return LlmDecisionParser.parse(answer, context);
         }
         catch (RuntimeException exception) {
@@ -292,8 +302,8 @@ public class LlmOpponentDataAccessObject implements OpponentActionDecisionDataAc
     private LlmHttpReply send(String body, String apiKey) throws OpponentUnavailableException {
         LlmHttpReply reply;
         try {
-            reply = this.transport.post(LlmMessagesApi.endpoint(this.settings.getBaseUrl()),
-                    LlmMessagesApi.headers(apiKey), body);
+            reply = this.transport.post(api.endpoint(settings.getBaseUrl(), settings.getModel()),
+                    api.headers(apiKey), body);
         }
         catch (HttpTimeoutException exception) {
             // A connection that could not be made in time ends here too. Either way the next turns do not wait.

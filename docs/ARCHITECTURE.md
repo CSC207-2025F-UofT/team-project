@@ -18,7 +18,7 @@ week 7 lecture) and meets the project rubric and timeline.
 | UI | Java Swing desktop application |
 | Build | Maven, Java 11 (as in the current `pom.xml`) |
 | Persistence | Local JSON files |
-| External API | A large language model (LLM) API that plays the computer opponent; provider not chosen **(decision needed — see §8)** |
+| External API | The player chooses Anthropic or Gemini for the computer opponent (§8) |
 | Team | 4 members |
 
 ## 2. How the design maps to course requirements
@@ -173,7 +173,10 @@ src/main/java/
 │   ├── FileHandHistoryDataAccessObject.java
 │   ├── InMemoryHandHistoryDataAccessObject.java   for tests
 │   ├── FileBotProfileDataAccessObject.java
-│   └── LlmOpponentDataAccessObject.java           calls the LLM API
+│   └── llm/                                      LLM opponents and provider settings
+│       ├── LlmOpponentDataAccessObject.java       requests one opponent decision
+│       ├── LlmOpponentProviders.java             routes decisions to the selected provider
+│       └── LlmProviders.java                     registers the available providers
 └── view/
     ├── ViewManager.java
     ├── MainMenuView.java
@@ -398,7 +401,8 @@ class may implement several of them.
 | `InMemoryGameSessionDataAccessObject` | `start_hand`, `player_action` | Holds the current `Game` while the program runs |
 | `FileHandHistoryDataAccessObject` | `player_action` (save), `view_history` (load) | `data/hand_history.json` |
 | `FileBotProfileDataAccessObject` | `configure_bot` (save, load), `player_action` (load) | `data/bot_profile.json` |
-| `LlmOpponentDataAccessObject` | `player_action` (the computer's decision) | HTTP request to the LLM API |
+| `LlmOpponentDataAccessObject` | `opponent_action` (the computer's decision) | HTTP request to one LLM service |
+| `LlmOpponentProviders` | `opponent_action` and `configure_bot` | Routes requests to the selected service and delegates preference storage to `FileProviderSelectionStore` |
 | `InMemoryHandHistoryDataAccessObject` | same as the file version | Used in unit tests |
 
 Saving and loading are both visible to the user: hand history survives a
@@ -407,43 +411,58 @@ restart (UC4) and so does the opponent configuration (UC3).
 **API.** The external API is an LLM that plays the computer opponent. The
 chance of winning is computed locally (§6) and does not use it.
 
-- Only `LlmOpponentDataAccessObject` knows the provider, the URL, the prompt,
-  and the response format. It turns the `DecisionContext` and `BotProfile` into
-  a request and the reply into an `Action`.
+- The `data_access.llm` package contains the provider protocols, HTTP transport,
+  and provider-specific configuration and credential storage.
+  `LlmOpponentDataAccessObject` builds the poker prompt from `DecisionContext`
+  and `BotProfile`, sends it through its provider's `LlmApi`, and validates the
+  resulting action. To add a provider, subclass the abstract `LlmProvider`
+  with the provider's defaults and implement the `LlmApi` methods for its
+  endpoint, authentication headers, request body, and response format.
+  Register an instance in `LlmProviders` to make it available in the settings screen.
 - The request contains only what is in `DecisionContext`, so the model never
   sees the human's hole cards or undealt cards.
 - The playing style in `BotProfile` (UC3) becomes part of the prompt.
 - The interactor checks the returned action with the same legality check it
   uses for the human's action. On a failed call, a timeout, or an illegal
   action, the built-in `BotStrategy` decides instead.
-- The API key is read from an environment variable or a local file that is
-  listed in `.gitignore`; it is never committed. Without a key the program
-  still runs, using the built-in opponent.
+- The settings panel sends provider and credential commands through
+  `ProviderSettingsController` to `ProviderSettingsInteractor`. The interactor
+  activates a session key before attempting an optional device save. It reports
+  the outcome through its output boundary. The presenter updates the view model
+  with the selected provider and a status message. Credentials stay out of the
+  view model and the poker profile.
+- `FileProviderSelectionStore` writes the selected provider's stable ID to
+  `data/llm-provider`. Each provider has a separate system credential store
+  entry. Startup configuration supplies the key when neither a session nor a
+  saved key is set. Without a key the built-in opponent plays.
+- `DecisionContext` calculates break-even call equity and bounds wager sizes.
+  The LLM adapter formats these values for the model. The opponent action
+  interactor checks the final action against the current hand before applying it.
 - The request takes noticeable time, so the view must not wait for it on the
   Swing event thread.
 
-Still to decide: which provider, and whether the course permits LLM APIs
-(to be confirmed with the TA).
+The team planned to confirm with the TA whether the course permits LLM APIs.
 
-**Libraries (decision needed).** `pom.xml` currently has no dependencies.
-Needed: JUnit 5 for tests, a JSON library, and an HTTP client. These may only
-be imported inside `data_access` (and JUnit inside `src/test`).
+The LLM adapters use the JDK HTTP client, `org.json` for wire formats and
+`java-keyring` for device credentials. JUnit is used in the test sources.
 
 ## 9. Dependency rules
 
 | Code in | May import | Must not import |
 |---|---|---|
 | `entity` | `entity`, `java.util` | everything else, including Swing, JSON, HTTP |
-| `use_case.<x>` | `entity`, its own package | `interface_adapter`, `view`, `data_access`, `app`, Swing, JSON, HTTP |
+| `use_case.<x>` | `entity`, its own package, shared table output in `use_case.table` | `interface_adapter`, `view`, `data_access`, `app`, Swing, JSON, HTTP |
 | `interface_adapter.<x>` | `use_case.<x>`, `interface_adapter` | `entity` where avoidable, `view`, `data_access`, `app` |
 | `view` | `interface_adapter`, Swing | `use_case` interactors, `entity`, `data_access` |
-| `data_access` | `use_case.<x>` interfaces, `entity`, JSON and HTTP libraries | `interface_adapter`, `view` |
+| `data_access` and `data_access.llm` | `use_case.<x>` interfaces, `entity`, JSON and HTTP libraries | `interface_adapter`, `view` |
 | `app` | everything | n/a |
 
 Further rules:
 
-- Input and output data carry only strings, numbers, booleans, and lists of
-  those. Entities do not cross the boundary to presenters or views.
+- Views receive display data such as names, numbers, flags, lists and status
+  messages. A settings command accepts a caller-owned character array for a key.
+  The presenter receives the operation outcome, and the view model carries
+  neither credentials nor poker entities.
 - Input boundary methods return `void`.
 - One use case does not call another use case's interactor.
 - To check: read the `import` lines at the top of each file, or generate a
@@ -502,7 +521,7 @@ patterns count needs to be checked against the lecture list.
 ## 13. Open decisions
 
 1. Which poker variant, and is the match heads-up only?
-2. Which LLM provider to use, and confirmation from the TA that an LLM API is allowed.
+2. Confirmation from the TA that an LLM API is allowed.
 3. Who leads which use case.
 4. JSON and HTTP libraries.
 5. Unit tests and Checkstyle for the entity layer.

@@ -1,4 +1,4 @@
-package data_access;
+package data_access.llm;
 
 import java.io.IOException;
 import java.nio.channels.FileChannel;
@@ -17,15 +17,25 @@ import com.github.javakeyring.PasswordAccessException;
 /** Stores the key in the current OS user's credential manager. Only an empty opt-in marker goes on disk. */
 final class SystemApiKeyStore implements SavedApiKeyStore {
     private static final String SERVICE = "io.github.leiz123321.team-project.poker";
-    private static final String ACCOUNT = "anthropic-api-key";
     private static final Object LOCK = new Object();
+    private final String account;
     private final Path marker;
 
     SystemApiKeyStore() {
-        this(Path.of(System.getProperty("user.home"), ".team-project-poker", "api-key.saved"));
+        this(LlmProviders.anthropic());
+    }
+
+    SystemApiKeyStore(LlmProvider provider) {
+        this(provider, Path.of(System.getProperty("user.home"), ".team-project-poker"));
+    }
+
+    SystemApiKeyStore(LlmProvider provider, Path directory) {
+        this.account = provider.id() + "-api-key";
+        this.marker = directory.resolve(provider.keyMarkerName()).toAbsolutePath();
     }
 
     SystemApiKeyStore(Path marker) {
+        this.account = LlmProviders.anthropic().id() + "-api-key";
         this.marker = marker.toAbsolutePath();
     }
 
@@ -33,7 +43,7 @@ final class SystemApiKeyStore implements SavedApiKeyStore {
     public char[] load() {
         return access(false, new char[0], (ring, remembered) -> {
             try {
-                return ring.getPassword(SERVICE, ACCOUNT).toCharArray();
+                return ring.getPassword(SERVICE, account).toCharArray();
             }
             catch (PasswordAccessException failure) {
                 if (!missingItem(failure)) {
@@ -56,7 +66,7 @@ final class SystemApiKeyStore implements SavedApiKeyStore {
                 Files.createFile(marker);
             }
             try {
-                ring.setPassword(SERVICE, ACCOUNT, new String(key));
+                ring.setPassword(SERVICE, account, new String(key));
             }
             catch (Exception | LinkageError failure) {
                 if (!remembered) {
@@ -72,7 +82,7 @@ final class SystemApiKeyStore implements SavedApiKeyStore {
     public void delete() {
         access(false, null, (ring, remembered) -> {
             try {
-                ring.deletePassword(SERVICE, ACCOUNT);
+                ring.deletePassword(SERVICE, account);
             }
             catch (PasswordAccessException failure) {
                 if (!missingItem(failure)) {
@@ -86,8 +96,8 @@ final class SystemApiKeyStore implements SavedApiKeyStore {
 
     // java-keyring 1.0.4 propagates missing-item status as text. In particular, a denied macOS
     // read during deletion has a similar prefix and must not clear the opt-in marker.
-    private static boolean missingItem(PasswordAccessException failure) {
-        String missing = "No stored credentials match " + SERVICE + " account: " + ACCOUNT;
+    private boolean missingItem(PasswordAccessException failure) {
+        String missing = "No stored credentials match " + SERVICE + " account: " + account;
         return missing.equals(failure.getMessage()) || ("No password to delete. " + missing).equals(failure.getMessage())
                 || "Error code 1168".equals(failure.getMessage());
     }

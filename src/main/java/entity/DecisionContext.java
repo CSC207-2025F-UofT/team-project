@@ -1,6 +1,7 @@
 package entity;
 
 import java.util.List;
+import java.util.OptionalDouble;
 
 /**
  * What the computer opponent may look at when deciding: only the cards and
@@ -65,6 +66,15 @@ public final class DecisionContext {
         return this.amountToCall;
     }
 
+    /** The share of the pot after a call needed to recover its cost. Empty when no priced call exists. */
+    public OptionalDouble breakEvenCallEquity() {
+        long potAfterCall = (long) this.pot + this.amountToCall;
+        if (this.amountToCall <= 0 || potAfterCall <= 0) {
+            return OptionalDouble.empty();
+        }
+        return OptionalDouble.of((double) this.amountToCall / potAfterCall);
+    }
+
     public List<ActionType> getLegalActionTypes() {
         return this.legalActionTypes;
     }
@@ -110,6 +120,11 @@ public final class DecisionContext {
 
     public int getMaxWager() {
         return this.maxWager;
+    }
+
+    /** Bounds a proposed bet or raise total by this turn's minimum and the player's available chips. */
+    public int clampWager(long requestedTotal) {
+        return (int) Math.min(Math.max(requestedTotal, this.minWager), this.maxWager);
     }
 
     public double getWinChance() {

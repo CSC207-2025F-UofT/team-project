@@ -4,13 +4,19 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Random;
 
-import data_access.LlmOpponentDataAccessObject;
+import data_access.llm.LlmOpponentDataAccessObject;
+import data_access.llm.LlmOpponentProviders;
 import entity.strategy.BotStrategyFactory;
 import interface_adapter.calculate_equity.CalculateEquityController;
 import interface_adapter.calculate_equity.CalculateEquityPresenter;
 import interface_adapter.calculate_equity.CalculateEquityViewModel;
 import interface_adapter.calculate_equity.RandomCards;
 import use_case.calculate_equity.CalculateEquityInteractor;
+import interface_adapter.configure_bot.ProviderSettingsController;
+import interface_adapter.configure_bot.ProviderSettingsPresenter;
+import interface_adapter.configure_bot.ProviderSettingsViewModel;
+import use_case.configure_bot.ProviderSettingsDataAccessInterface;
+import use_case.configure_bot.ProviderSettingsInteractor;
 import use_case.opponent_action.OpponentActionDecisionDataAccessInterface;
 import view.BotSettingsView;
 import view.EquityView;
@@ -24,7 +30,7 @@ public class AppBuilder {
     private static final String PROFILE_FILE = "bot_profile.json";
 
     public static ViewManager createApplication() {
-        return createApplication(DATA_DIRECTORY, new LlmOpponentDataAccessObject());
+        return createApplication(DATA_DIRECTORY, new LlmOpponentProviders(DATA_DIRECTORY));
     }
 
     public static ViewManager createApplication(Path dataDirectory, OpponentActionDecisionDataAccessInterface decisions) {
@@ -40,16 +46,25 @@ public class AppBuilder {
     private static BotSettingsView createSettingsView(PokerSession session,
             OpponentActionDecisionDataAccessInterface decisions) {
         List<String> styles = BotStrategyFactory.styleNames();
-        if (decisions instanceof LlmOpponentDataAccessObject) {
-            LlmOpponentDataAccessObject llm = (LlmOpponentDataAccessObject) decisions;
-            return new BotSettingsView(session.configureBot, session.settingsModel, styles,
-                    llm::setSessionApiKey, llm::clearSessionApiKey, llm::rememberApiKey, llm::forgetApiKey);
+        ProviderSettingsDataAccessInterface settings;
+        if (decisions instanceof ProviderSettingsDataAccessInterface) {
+            settings = (ProviderSettingsDataAccessInterface) decisions;
         }
-        return new BotSettingsView(session.configureBot, session.settingsModel, styles);
+        else if (decisions instanceof LlmOpponentDataAccessObject) {
+            settings = new LlmOpponentProviders(null, List.of((LlmOpponentDataAccessObject) decisions));
+        }
+        else {
+            return new BotSettingsView(session.configureBot, session.settingsModel, styles);
+        }
+        ProviderSettingsViewModel providerModel = new ProviderSettingsViewModel();
+        ProviderSettingsInteractor configureProvider = new ProviderSettingsInteractor(settings,
+                new ProviderSettingsPresenter(providerModel));
+        return new BotSettingsView(session.configureBot, session.settingsModel, styles,
+                new ProviderSettingsController(configureProvider), providerModel);
     }
 
     public static GameTableView createTable() {
-        return createTable(DATA_DIRECTORY.resolve(HISTORY_FILE), new LlmOpponentDataAccessObject());
+        return createTable(DATA_DIRECTORY.resolve(HISTORY_FILE), new LlmOpponentProviders(DATA_DIRECTORY));
     }
 
     /** Creates a standalone table using the supplied history file and opponent. */
