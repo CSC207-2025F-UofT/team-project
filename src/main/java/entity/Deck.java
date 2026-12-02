@@ -11,6 +11,9 @@ public class Deck {
   private ArrayList<String> editors;
   private ArrayList<Card> cards;
 
+  private boolean isPublic;
+  private String permission = "";
+
 
   public Deck(int deckId, String deckName, String owner) {
     this.deckId = deckId;
@@ -28,6 +31,15 @@ public class Deck {
 
   public String getOwner() {
     return this.owner;
+  }
+
+  public boolean isPublic() { return isPublic; }
+
+  public String getPermission() { return permission; }
+
+  public void setAccess(boolean isPublic, String permission) {
+    this.isPublic = isPublic;
+    this.permission = permission == null ? "" : permission;
   }
 
   public ArrayList<String> getEditors() { return this.editors; }

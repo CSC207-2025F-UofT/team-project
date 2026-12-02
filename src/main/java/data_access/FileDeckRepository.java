@@ -42,7 +42,7 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
             save();
         }
         else {
-            try (Reader reader = new FileReader(jsonFile)) {
+            try (Reader reader = new InputStreamReader(new FileInputStream(jsonFile), java.nio.charset.StandardCharsets.UTF_8)) {
                 DeckStoreDto root = gson.fromJson(reader, DeckStoreDto.class);
                 if(root != null && root.decks != null) {
                     for (DeckDto deckDto : root.decks) {
@@ -71,6 +71,7 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         String owner = deckDto.owner;
 
         Deck deck = new Deck(deckId, deckName, owner);
+        deck.setAccess(deckDto.isPublic, deckDto.permission);
 
         for (String username : deckDto.editors) {
             deck.addEditors(username);
@@ -88,7 +89,8 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
     }
 
     private void save() {
-        try (Writer writer = new FileWriter(jsonFile)) {
+        try (Writer writer =
+                     new OutputStreamWriter(new FileOutputStream(jsonFile), java.nio.charset.StandardCharsets.UTF_8)) {
 
             ArrayList<DeckDto> deckStore = new ArrayList<>();
 
@@ -124,11 +126,11 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
             cardDtos.add(cardDto);
         }
 
-        DeckDto deckDto = new DeckDto(deckId, deckName, owner, editors, cardDtos);
-        return deckDto;
+        return new DeckDto(deckId, deckName, owner, editors, cardDtos,
+                deck.isPublic(), deck.getPermission());
     }
 
-    // Gson helper class, representing the entire deck repo.
+    // Json helper class, representing the entire deck repo.
     private static class DeckStoreDto {
         ArrayList<DeckDto> decks;
 
@@ -137,25 +139,30 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         }
     }
 
-    // Gson helper class, representing one deck in the entire deck repo.
+    // Json helper class, representing one deck in the entire deck repo.
     private static class DeckDto {
         int deckId;
         String deckName;
         String owner;
         ArrayList<String> editors;
         ArrayList<CardDto> cards;
+        boolean isPublic;
+        String permission;
 
         DeckDto(int deckId, String deckName, String owner,
-                ArrayList<String> editors, ArrayList<CardDto> cards) {
+                ArrayList<String> editors, ArrayList<CardDto> cards,
+                boolean isPublic, String permission) {
             this.deckId = deckId;
             this.deckName = deckName;
             this.owner = owner;
             this.editors = editors;
             this.cards = cards;
+            this.isPublic = isPublic;
+            this.permission = permission;
         }
     }
 
-    // Gson helper class, representing one card in a deck.
+    // Json helper class, representing one card in a deck.
     private static class CardDto {
         int id;
         String title;
@@ -349,6 +356,21 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         }
 
         return Optional.empty();
+    }
+
+    public List<Deck> findAllDecks() {
+        List<Deck> all = new ArrayList<>(inmemoryDecks.values());
+        all.sort(Comparator.comparingInt(Deck::getId));
+        return all;
+    }
+
+    public void setAccess(int deckId, boolean isPublic, String permission) {
+        Deck stored = inmemoryDecks.get(deckId);
+        if (stored == null) {
+            throw new IllegalArgumentException("Deck with id " + deckId + " does not exist");
+        }
+        stored.setAccess(isPublic, permission);
+        save();
     }
 
 
