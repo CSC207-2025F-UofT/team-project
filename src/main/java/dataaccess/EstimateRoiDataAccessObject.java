@@ -18,7 +18,8 @@ import usecase.estimateroi.EstimateRoiDataAccessInterface;
  *
  * <p>Results are remembered for the rest of the day, so asking for the same stock and history
  * length again does not use another API request. This matters because the free API plan only
- * allows a few requests per minute.
+ * allows a few requests per minute. Estimates run on background threads, so the cache is only
+ * used by one thread at a time.
  */
 public class EstimateRoiDataAccessObject implements EstimateRoiDataAccessInterface {
   /** How long after the requested start date the first data point may be (weekends, holidays). */
@@ -43,7 +44,7 @@ public class EstimateRoiDataAccessObject implements EstimateRoiDataAccessInterfa
    *     request fails (for example, when the API's rate limit is reached)
    */
   @Override
-  public List<Double> getHistoricalPrices(String ticker, int historyLength) {
+  public synchronized List<Double> getHistoricalPrices(String ticker, int historyLength) {
     final LocalDate to = LocalDate.now().minusDays(1);
     final String key = ticker.toUpperCase(Locale.ROOT) + ":" + historyLength + ":" + to;
     final List<Double> cached = cache.get(key);

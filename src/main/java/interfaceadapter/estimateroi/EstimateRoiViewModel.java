@@ -23,7 +23,7 @@ public class EstimateRoiViewModel extends ViewModel<EstimateRoiState> {
    *
    * @param ticker The ticker of the stock being viewed, or null if none is selected
    */
-  public void setCurrentTicker(String ticker) {
+  public synchronized void setCurrentTicker(String ticker) {
     currentTicker = ticker;
     setState(new EstimateRoiState(null, null));
     firePropertyChange(STATE_PROPERTY);

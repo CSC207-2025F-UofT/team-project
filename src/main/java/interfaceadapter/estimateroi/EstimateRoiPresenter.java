@@ -21,21 +21,25 @@ public class EstimateRoiPresenter implements EstimateRoiOutputBoundary {
 
   @Override
   public void prepareSuccessView(EstimateRoiOutputData outputData) {
-    if (!isCurrentStock(outputData.getTicker())) {
-      return;
+    // Checking and updating together means the user cannot switch stocks in between.
+    synchronized (viewModel) {
+      if (isCurrentStock(outputData.getTicker())) {
+        viewModel.setState(new EstimateRoiState(outputData, null));
+        viewModel.firePropertyChange(EstimateRoiViewModel.STATE_PROPERTY);
+      }
     }
-    viewModel.setState(new EstimateRoiState(outputData, null));
-    viewModel.firePropertyChange(EstimateRoiViewModel.STATE_PROPERTY);
   }
 
   @Override
   public void prepareFailView(String ticker, String errorMessage) {
-    if (!isCurrentStock(ticker)) {
-      return;
+    synchronized (viewModel) {
+      if (isCurrentStock(ticker)) {
+        // Keep the previous estimate so that it stays unchanged on screen.
+        viewModel.setState(new EstimateRoiState(viewModel.getState().getResult(),
+                errorMessage));
+        viewModel.firePropertyChange(EstimateRoiViewModel.STATE_PROPERTY);
+      }
     }
-    // Keep the previous estimate so that it stays unchanged on screen.
-    viewModel.setState(new EstimateRoiState(viewModel.getState().getResult(), errorMessage));
-    viewModel.firePropertyChange(EstimateRoiViewModel.STATE_PROPERTY);
   }
 
   /**
