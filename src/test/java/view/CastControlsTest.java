@@ -58,6 +58,22 @@ class CastControlsTest {
             assertEquals(1, requests.getFirst().getSpellIndex());
             assertEquals(Direction.LEFT, requests.getFirst().getDirection());
             assertFalse(submit.isEnabled());
+
+            // Resolution clears pending state, but the server still reports the action as spent.
+            game.getBoard().getTile(2, 3).getCharacterCard().recordCast();
+            controller.receiveMatch(new GameSnapshotReader(game).snapshot(game.getPlayers().getFirst(), 8, true));
+            assertEquals(0, ((JComboBox<?>) find(view, "cast-character")).getItemCount());
+            ((JButton) find(view, "tile-C4")).doClick();
+            assertFalse(submit.isEnabled());
+            submit.doClick();
+            assertEquals(1, requests.size());
+
+            game.beginNextTurn();
+            game.beginNextTurn();
+            controller.receiveMatch(new GameSnapshotReader(game).snapshot(game.getPlayers().getFirst(), 9, true));
+            ((JButton) find(view, "tile-C4")).doClick();
+            spells.setSelectedIndex(0);
+            assertTrue(submit.isEnabled());
             controller.disconnected("Disconnected");
             assertFalse(((JComboBox<?>) find(view, "cast-character")).isEnabled());
         });

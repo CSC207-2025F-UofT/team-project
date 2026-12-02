@@ -150,6 +150,7 @@ public class CastController {
                 && tile.occupant().kind() == MatchSnapshot.Kind.CHARACTER
                 && tile.occupant().hp() > 0
                 && tile.occupant().owner().equals(match.localPlayer())
+                && !tile.occupant().cast()
                 && !tile.spells().isEmpty()).toList();
     }
 
