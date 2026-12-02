@@ -71,6 +71,8 @@ As a doctor, I want to be able to make an account so that I can track my appoint
 
 * **2a.** The username does not exist.
     1. The app displays a warning that the username does not exist and the use case ends.
+* **2b.** The username is empty.
+    1. The app displays a warning that the username cannot be empty and the use case ends.
 * **3a.** The password is wrong
     1. The app displays that the password is incorrect and the use case ends.
 
@@ -100,6 +102,8 @@ As a doctor, I want to be able to make an account so that I can track my appoint
 
 * **2a.** The username exists.
     1. The app displays a warning that the username exists and the use case ends.
+* **2b.** The username is empty.
+    1. The app displays a warning that the username cannot be empty and the use case ends.
 
 ---
 

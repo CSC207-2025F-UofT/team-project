@@ -8,4 +8,6 @@ public interface SignupDataAccessInterface {
     void save(User user);
 
     User get(String username);
+
+    void remove(String username);
 }

@@ -18,14 +18,21 @@ public class SignupInteractor implements SignupInputBoundary {
         String username = signupInputData.getUsername();
         String password = signupInputData.getPassword();
 
-        if (userDataAccessObject.existsByName(username)) {
-            signupPresenter.prepareFailView("Account with that username already exists.");
+        if (username.isEmpty()) {
+            signupPresenter.prepareFailView("Username cannot be empty.");
         } else {
-            final User user = new User(username, password);
-            userDataAccessObject.save(user);
-            signupPresenter.prepareSuccessView();
+            if (password.isEmpty()) {
+                signupPresenter.prepareFailView("Password cannot be empty.");
+            } else {
+                if (userDataAccessObject.existsByName(username)) {
+                    signupPresenter.prepareFailView("Account with that username already exists.");
+                } else {
+                    final User user = new User(username, password);
+                    userDataAccessObject.save(user);
+                    signupPresenter.prepareSuccessView();
+                }
+            }
         }
-
     }
 
 }

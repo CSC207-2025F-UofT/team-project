@@ -6,6 +6,8 @@ import use_case.login.LoginDataAccessInterface;
 import entity.User;
 import use_case.signup.SignupDataAccessInterface;
 
+import javax.xml.transform.Result;
+
 public class SQLiteDataAccessObject implements LoginDataAccessInterface, SignupDataAccessInterface {
 
     public SQLiteDataAccessObject() {
@@ -58,6 +60,18 @@ public class SQLiteDataAccessObject implements LoginDataAccessInterface, SignupD
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    public void remove(String username) {
+        String sql = "DELETE FROM users WHERE username = ?";
+        try (Connection conn = DriverManager.getConnection("jdbc:sqlite:database.db");
+            PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, username);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+
     }
 
 }

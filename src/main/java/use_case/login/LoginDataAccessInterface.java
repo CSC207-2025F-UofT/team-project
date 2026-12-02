@@ -9,4 +9,6 @@ public interface LoginDataAccessInterface {
 
     User get(String username);
 
+    void remove(String username);
+
 }

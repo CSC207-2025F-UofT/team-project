@@ -7,9 +7,9 @@ public class LoginInteractor implements LoginInputBoundary {
     private final LoginDataAccessInterface userDataAccessObject;
 
     public LoginInteractor(LoginOutputBoundary loginPresenter,
-                           LoginDataAccessInterface userDataAcessObject) {
+                           LoginDataAccessInterface userDataAccessObject) {
         this.loginPresenter = loginPresenter;
-        this.userDataAccessObject = userDataAcessObject;
+        this.userDataAccessObject = userDataAccessObject;
     }
 
     @Override
@@ -18,7 +18,7 @@ public class LoginInteractor implements LoginInputBoundary {
         String password = loginInputData.getPassword();
 
         if (!userDataAccessObject.existsByName(username)) {
-            loginPresenter.prepareFailView("Account with that username does not exist.");
+                    loginPresenter.prepareFailView("Account with that username does not exist.");
         } else {
             final String user_password = userDataAccessObject.get(username).getPassword();
             if (!password.equals(user_password)) {
@@ -31,4 +31,6 @@ public class LoginInteractor implements LoginInputBoundary {
             }
         }
     }
+
+
 }
