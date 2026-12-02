@@ -73,18 +73,23 @@ The Stock detail screen, shown on its own because it isn't in the app window yet
 | Mode | Users and trades | Stock prices |
 |---|---|---|
 | `fake` (default) | In memory, gone when the app closes | Recorded data for AAPL, MSFT, GOOGL, AMZN and NVDA |
-| `real` | SQLite, in `data/papertrade.db` | Recorded data for now; live prices come with SCRUM-31 |
+| `real` | SQLite, in `data/papertrade.db` | Live, from Finnhub and Twelve Data |
 
 The window title says "(fake data)" in fake mode.
 
-To use real mode, create `config.properties` in the project root. It is git-ignored, so your keys
-are never committed.
+To use real mode, copy [`config.example.properties`](config.example.properties) to
+`config.properties` in the project root and fill it in. `config.properties` is git-ignored, so your
+keys are never committed. Free keys come from [finnhub.io](https://finnhub.io/register) and
+[twelvedata.com](https://twelvedata.com/pricing).
 
 ```properties
 data.mode=real
 finnhub.api.key=YOUR_KEY
 twelvedata.api.key=YOUR_KEY
 ```
+
+The `FINNHUB_API_KEY` and `TWELVEDATA_API_KEY` environment variables override the keys in the file.
+Real mode needs both keys; without them it uses the recorded stock data and says so when it starts.
 
 To switch for one run without editing the file, pass `-Ddata.mode=real` or `-Ddata.mode=fake`. The
 command line wins over the file:
@@ -108,7 +113,8 @@ changed since it was created: delete the file. After changing an existing table 
 
 Both work on their free plans. Finnhub allows 60 requests a minute and Twelve Data 8 a minute, so
 daily history is cached and fetched at most once a day. Use cases reach both through
-`usecase.shared.StockDataGateway`, and tests use `FakeStockDataGateway` instead.
+`usecase.shared.StockDataGateway`: `RealStockDataGateway` in real mode, and `FakeStockDataGateway`
+in fake mode and in tests.
 [`docs/stock-data.md`](docs/stock-data.md) has the test results, rate limits, fallbacks, and how to
 re-record the fake's data.
 

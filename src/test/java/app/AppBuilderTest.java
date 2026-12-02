@@ -2,9 +2,12 @@ package app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import dataaccess.FakeStockDataGateway;
+import dataaccess.RealStockDataGateway;
 import interfaceadapter.ViewNames;
 import java.awt.Component;
 import java.awt.Container;
@@ -239,6 +242,35 @@ class AppBuilderTest {
     new AppBuilder(new AppConfig(AppConfig.DataMode.FAKE), file).close();
 
     assertFalse(Files.exists(file));
+  }
+
+  // ---- Stock data source ----
+
+  @Test
+  void realModeWithKeys_usesTheLiveServices(@TempDir Path folder) {
+    AppBuilder app = new AppBuilder(
+        new AppConfig(AppConfig.DataMode.REAL, "fh", "td"), folder.resolve("papertrade.db"));
+
+    assertInstanceOf(RealStockDataGateway.class, app.getStockData());
+    app.close();
+  }
+
+  @Test
+  void realModeWithoutKeys_usesTheRecordedData(@TempDir Path folder) {
+    AppBuilder app = new AppBuilder(
+        new AppConfig(AppConfig.DataMode.REAL, "fh", ""), folder.resolve("papertrade.db"));
+
+    assertInstanceOf(FakeStockDataGateway.class, app.getStockData());
+    app.close();
+  }
+
+  @Test
+  void fakeModeWithKeys_usesTheRecordedData(@TempDir Path folder) {
+    AppBuilder app = new AppBuilder(
+        new AppConfig(AppConfig.DataMode.FAKE, "fh", "td"), folder.resolve("papertrade.db"));
+
+    assertInstanceOf(FakeStockDataGateway.class, app.getStockData());
+    app.close();
   }
 
   // ---- Helpers ----
