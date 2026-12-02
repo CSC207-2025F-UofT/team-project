@@ -12,6 +12,8 @@ public class Main {
         AppBuilder appBuilder = new AppBuilder();
         JFrame application = appBuilder
                 .addWelcomeView()
+                .addSignUpView()
+                .addSignUpUseCase()
                 .addAddClothingView()
                 .addAddClothingUseCase()
                 .addGenerateOutfitView()
