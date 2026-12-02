@@ -124,18 +124,26 @@ public class ClosetView extends JPanel {
 
         if (imagePath != null && !imagePath.isBlank()) {
             final ImageIcon photo = new ImageIcon(imagePath);
+            final int originalWidth = photo.getIconWidth();
+            final int originalHeight = photo.getIconHeight();
 
-            if (photo.getIconWidth() > 0 && photo.getIconHeight() > 0) {
-                photoLabel.setIcon(photo);
+            if (originalWidth > 0 && originalHeight > 0) {
+                final double scale = Math.min(1.0,
+                        Math.min(140.0 / originalWidth, 130.0 / originalHeight));
+                final int width = Math.max(1, (int) Math.round(originalWidth * scale));
+                final int height = Math.max(1, (int) Math.round(originalHeight * scale));
+
+                final Image itemThumbnail = photo.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH);
+                photoLabel.setIcon(new ImageIcon(itemThumbnail));
                 photoLabel.setText(null);
             }
         }
 
         card.add(photoLabel, BorderLayout.CENTER);
 
-        card.setPreferredSize(new Dimension(170, 200));
         return card;
     }
+
 
     public void setViewClosetController(ViewClosetController controller) {
         this.viewClosetController = controller;
