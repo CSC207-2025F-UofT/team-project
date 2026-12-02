@@ -140,6 +140,8 @@ public class ClosetView extends JPanel {
         }
 
         card.add(photoLabel, BorderLayout.CENTER);
+        card.add(new JLabel(name, SwingConstants.CENTER), BorderLayout.SOUTH);
+        card.setPreferredSize(new Dimension(170, 200));
 
         return card;
     }
