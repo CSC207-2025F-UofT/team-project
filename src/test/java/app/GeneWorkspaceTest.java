@@ -27,9 +27,9 @@ class GeneWorkspaceTest {
     private GeneWorkspace workspace;
 
     @Test
-    void switchingAccountsIsolatesLiveAndCachedRelationships() throws Exception {
+    void switchingAccountsAndRestartingIsolatesLiveAndCachedRelationships() throws Exception {
         Path a = root.resolve("profiles/41");
-        Path b = root.resolve("profiles/42");
+        Path b = root.resolve("profiles/61");
         seed(a, "A link");
         seed(b, "B link");
         SwingUtilities.invokeAndWait(() -> {
@@ -44,23 +44,28 @@ class GeneWorkspaceTest {
             assertEquals(0, oldRows.getModel().getSize());
             assertNull(find(workspace, "graph.relationships"));
 
-            workspace.sessionChanged("B");
+            workspace.sessionChanged("a");
             assertOnlyRow("B link");
             workspace.sessionChanged("A");
             assertOnlyRow("A link");
             workspace.sessionChanged(null);
         });
 
-        // Neither A nor a new account C can read live records now. Only A has a snapshot.
+        // After restarting, both existing accounts have snapshots and the new account has none.
         Files.writeString(a.resolve("genes.json"), "invalid");
+        Files.writeString(b.resolve("genes.json"), "invalid");
         Path c = Files.createDirectories(root.resolve("profiles/43"));
         Files.writeString(c.resolve("genes.json"), "invalid");
         SwingUtilities.invokeAndWait(() -> {
+            workspace = new GeneWorkspace(root, user -> id -> false);
             workspace.sessionChanged("C");
             assertEquals(0, relationships().getModel().getSize());
             assertTrue(status().contains("no saved snapshot"), status());
             workspace.sessionChanged("A");
             assertOnlyRow("A link");
+            assertTrue(status().contains("out of date"), status());
+            workspace.sessionChanged("a");
+            assertOnlyRow("B link");
             assertTrue(status().contains("out of date"), status());
         });
     }

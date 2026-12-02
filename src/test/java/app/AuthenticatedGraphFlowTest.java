@@ -14,6 +14,7 @@ import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -47,12 +48,17 @@ class AuthenticatedGraphFlowTest {
                 frame = app.build();
                 frame.setVisible(true);
             }
-            workspace = (JTabbedPane) named("workspace.tabs");
-            assertEquals(0, workspace.getTabCount());
+            assertNull(named("workspace.tabs"));
         });
         try {
             login("A");
             SwingUtilities.invokeAndWait(() -> {
+                JTabbedPane tabs = (JTabbedPane) workspace.getParent();
+                List<String> titles = new ArrayList<>();
+                for (int index = 0; index < tabs.getTabCount(); index++) {
+                    titles.add(tabs.getTitleAt(index));
+                }
+                assertEquals(List.of("search paper", "PDF Tools", "genes", "Organize papers", "My Library"), titles);
                 if (!headless) {
                     assertGraph(null, false);
                     addRelationship();
@@ -119,8 +125,12 @@ class AuthenticatedGraphFlowTest {
             button.doClick(0);
         });
         assertTrue(complete.await(10, TimeUnit.SECONDS));
-        SwingUtilities.invokeAndWait(() -> assertEquals("Signed in as " + owner.trim(),
-                ((JLabel) named("session.username")).getText()));
+        SwingUtilities.invokeAndWait(() -> {
+            assertEquals("Signed in as " + owner.trim(), ((JLabel) named("session.username")).getText());
+            workspace = (JTabbedPane) named("workspace.tabs");
+            assertNotNull(workspace);
+            ((JTabbedPane) workspace.getParent()).setSelectedComponent(workspace);
+        });
     }
 
     private void visitAndLogout(String owner, String expected, boolean cached) throws Exception {
@@ -143,6 +153,7 @@ class AuthenticatedGraphFlowTest {
         ((JButton) named("session.logout")).doClick(0);
         assertTrue(named("screen.login").isVisible());
         assertEquals(0, workspace.getTabCount());
+        assertNull(named("workspace.tabs"));
         assertNull(named("graph.relationships"));
     }
 

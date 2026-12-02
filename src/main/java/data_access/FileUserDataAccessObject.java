@@ -5,66 +5,96 @@ import use_case.AccountStorageException;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
+import use_case.signup.DuplicateUsernameException;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.Properties;
 
-/** Local account storage for one running application. Login state is not persisted. */
+/** Shares the account file between application instances; each instance owns its login session. */
 public final class FileUserDataAccessObject implements LoginUserDataAccessInterface,
         SignupUserDataAccessInterface, LogoutUserDataAccessInterface {
+    // Serializes file lock acquisition in this JVM. The file lock also coordinates separate JVMs.
+    private static final Object WRITE_LOCK = new Object();
     private final Path file;
-    private final Properties accounts = new Properties();
     private String currentUsername;
 
     public FileUserDataAccessObject(Path file) {
-        this.file = file.toAbsolutePath();
+        this.file = file.toAbsolutePath().normalize();
         if (Files.exists(this.file)) {
-            try (Reader reader = Files.newBufferedReader(this.file, StandardCharsets.UTF_8)) {
-                accounts.load(reader);
-                for (String name : accounts.stringPropertyNames()) {
-                    new User(name, accounts.getProperty(name));
-                }
+            readAccounts();
+        }
+    }
+
+    private Properties readAccounts() {
+        Properties accounts = new Properties();
+        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            accounts.load(reader);
+            for (String name : accounts.stringPropertyNames()) {
+                new User(name, accounts.getProperty(name));
             }
-            catch (IOException | IllegalArgumentException exception) {
-                throw new AccountStorageException("Could not read the account file.", exception);
-            }
+            return accounts;
+        }
+        catch (NoSuchFileException exception) {
+            return accounts;
+        }
+        catch (IOException | IllegalArgumentException exception) {
+            throw new AccountStorageException("Could not read the account file.", exception);
         }
     }
 
     @Override
-    public synchronized boolean existsByName(String username) {
-        return username != null && accounts.containsKey(username);
+    public boolean existsByName(String username) {
+        return username != null && readAccounts().containsKey(username);
     }
 
     @Override
-    public synchronized User get(String username) {
+    public User get(String username) {
         if (username == null) {
             return null;
         }
-        String hash = accounts.getProperty(username);
+        String hash = readAccounts().getProperty(username);
         return hash == null ? null : new User(username, hash);
     }
 
     @Override
-    public synchronized void save(User user) {
-        if (accounts.containsKey(user.getName())) {
-            throw new AccountStorageException("This username already exists.", null);
+    public void save(User user) {
+        synchronized (WRITE_LOCK) {
+            try {
+                Files.createDirectories(file.getParent());
+                Path lockFile = file.resolveSibling(file.getFileName() + ".lock");
+                // Hold a separate lock file because writing replaces the account file itself.
+                try (FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+                     FileLock ignored = channel.lock()) {
+                    Properties accounts = readAccounts();
+                    if (accounts.containsKey(user.getName())) {
+                        throw new DuplicateUsernameException();
+                    }
+                    accounts.setProperty(user.getName(), user.getPasswordHash());
+                    writeAccounts(accounts);
+                }
+            }
+            catch (IOException exception) {
+                throw new AccountStorageException("Could not save the account.", exception);
+            }
         }
-        Properties updated = new Properties();
-        updated.putAll(accounts);
-        updated.setProperty(user.getName(), user.getPasswordHash());
+    }
+
+    private void writeAccounts(Properties accounts) throws IOException {
         Path temporary = null;
         try {
-            Files.createDirectories(file.getParent());
             temporary = Files.createTempFile(file.getParent(), "accounts-", ".tmp");
             try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
-                updated.store(writer, "CSC207 accounts: salted password hashes");
+                accounts.store(writer, "CSC207 accounts: salted password hashes");
             }
             try {
                 Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
@@ -72,11 +102,6 @@ public final class FileUserDataAccessObject implements LoginUserDataAccessInterf
             catch (AtomicMoveNotSupportedException exception) {
                 Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
             }
-            accounts.clear();
-            accounts.putAll(updated);
-        }
-        catch (IOException exception) {
-            throw new AccountStorageException("Could not save the account.", exception);
         }
         finally {
             if (temporary != null) {

@@ -1,7 +1,11 @@
 package use_case.signup;
 
+import data_access.FileUserDataAccessObject;
+import entity.User;
 import entity.UserFactory;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Path;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -38,6 +42,26 @@ class SignupInteractorTest {
         assertNotNull(error);
         assertNull(created);
         assertEquals("test:original-pass", users.get("William").getPasswordHash());
+    }
+
+    @Test
+    void anotherApplicationTakingTheNameDuringSignupShowsTheUsualDuplicateMessage(@TempDir Path directory) {
+        Path file = directory.resolve("accounts.properties");
+        FileUserDataAccessObject first = new FileUserDataAccessObject(file);
+        FileUserDataAccessObject second = new FileUserDataAccessObject(file);
+        // A second application finishes signup after the first checked availability.
+        UserFactory registerInSecondApp = new UserFactory() {
+            @Override
+            public User create(String name, String passwordHash) {
+                second.save(new User(name, "original-hash"));
+                return super.create(name, passwordHash);
+            }
+        };
+        SignupInteractor firstSignup = new SignupInteractor(first, output, registerInSecondApp, AccountTestData.PASSWORDS);
+        firstSignup.execute(new SignupInputData("Alice", "new-password", "new-password"));
+        assertEquals("That username is already taken.", error);
+        assertNull(created);
+        assertEquals("original-hash", first.get("Alice").getPasswordHash());
     }
 
     @ParameterizedTest

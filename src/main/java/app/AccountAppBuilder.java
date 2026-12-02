@@ -102,10 +102,15 @@ public final class AccountAppBuilder {
     return screens;
   }
 
+  /** Attaches the accessibility Settings menu bar to the application frame. */
+  public void attachMenuBar(JFrame frame) {
+    frame.setJMenuBar(fontScaleManager.createMenuBar(frame));
+  }
+
   public JFrame build() {
     JFrame frame = new JFrame("Research Paper Manager");
     frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-    frame.setJMenuBar(fontScaleManager.createMenuBar(frame));
+    attachMenuBar(frame);
     frame.setContentPane(screens);
     frame.pack();
     frame.setMinimumSize(frame.getSize());
