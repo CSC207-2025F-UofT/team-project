@@ -25,14 +25,15 @@ public class Main {
       }
 
       try {
+        // Tabs appear left to right in the order they are added.
         JFrame application = new AppBuilder(apiKey)
+                .addAddToWatchlistUseCase()
+                .addViewStockInfoUseCase()
+                .addRemoveFromWatchlistUseCase()
                 .addSetRiskProfileView()
                 .addPriceChangeView()
                 .addSetRiskProfileUseCase()
                 .addPriceChangeUseCase()
-                .addAddToWatchlistUseCase()
-                .addViewStockInfoUseCase()
-                .addRemoveFromWatchlistUseCase()
                 .build();
         application.setVisible(true);
       } catch (IOException e) {
