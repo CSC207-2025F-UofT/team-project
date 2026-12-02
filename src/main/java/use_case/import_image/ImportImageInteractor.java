@@ -4,6 +4,8 @@ import entity.Image;
 import entity.Project;
 import use_case.LoadedProjectDataAccessInterface;
 import use_case.search_for_image.SearchForImageDataAccessInterface;
+import use_case.undo_redo.CreateLayerCommand;
+import use_case.undo_redo.EditHistory;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -14,18 +16,18 @@ public class ImportImageInteractor implements ImportImageInputBoundary {
     private final ImportImageDataAccessInterface imageDataAccessObject;
     private final LoadedProjectDataAccessInterface savedProjectsDataAccessObject;
     private final SearchForImageDataAccessInterface unsplashDataAccessObject;
-    //private final EditHistory editHistory;
+    private final EditHistory editHistory;
     private final ImportImageOutputBoundary importImagePresenter;
 
     public ImportImageInteractor(ImportImageDataAccessInterface imageDataAccessObject,
                                  LoadedProjectDataAccessInterface savedProjectsDataAccessObject,
                                  SearchForImageDataAccessInterface unsplashDataAccessObject,
-                                 //EditHistory editHistory,
+                                 EditHistory editHistory,
                                  ImportImageOutputBoundary presenter) {
         this.imageDataAccessObject = imageDataAccessObject;
         this.savedProjectsDataAccessObject = savedProjectsDataAccessObject;
         this.unsplashDataAccessObject = unsplashDataAccessObject;
-        //this.editHistory = editHistory;
+        this.editHistory = editHistory;
         this.importImagePresenter = presenter;
     }
 
@@ -40,15 +42,14 @@ public class ImportImageInteractor implements ImportImageInputBoundary {
 
         else {
             try {
+                Project currentProject = savedProjectsDataAccessObject.getProject(projectId);
+
                 BufferedImage loadedImage = imageDataAccessObject.readImage(selectedFile);
 
-                Path imagePath = imageDataAccessObject.saveImage(loadedImage, projectId);
-                Project currentProject = savedProjectsDataAccessObject.getProject(projectId);
-                String imageName = "Layer " + (currentProject.getCanvas().getLayers().size() + 1);
-                Image image = new Image(imageName, imagePath.toString(), loadedImage);
+                Image image = createImage(loadedImage, projectId, currentProject);
 
-                //CreateLayerCommand command = new CreateLayerCommand(currentProject.getCanvas(), image);
-                //editHistory.executeCommand(command);
+                CreateLayerCommand command = new CreateLayerCommand(currentProject.getCanvas(), image);
+                editHistory.execute(command);
 
                 ImportImageOutputData outputData = new ImportImageOutputData(currentProject.getCanvas());
                 importImagePresenter.prepareSuccessView(outputData);
@@ -68,18 +69,16 @@ public class ImportImageInteractor implements ImportImageInputBoundary {
             String[] photoDetails = unsplashDataAccessObject.getPhotoDetails(photoId);
             String imageUrl = photoDetails[0];
             String downloadLocation = photoDetails[1];
-
             unsplashDataAccessObject.trackDownload(downloadLocation);
+
+            Project currentProject = savedProjectsDataAccessObject.getProject(projectId);
 
             BufferedImage loadedImage = unsplashDataAccessObject.downloadImage(imageUrl);
 
-            Path imagePath = imageDataAccessObject.saveImage(loadedImage, projectId);
-            Project currentProject = savedProjectsDataAccessObject.getProject(projectId);
-            String imageName = "Layer " + (currentProject.getCanvas().getLayers().size() + 1);
-            Image image = new Image(imageName, imagePath.toString(), loadedImage);
+            Image image = createImage(loadedImage, projectId, currentProject);
 
-            //CreateLayerCommand command = new CreateLayerCommand(currentProject.getCanvas(), image);
-            //editHistory.executeCommand(command);
+            CreateLayerCommand command = new CreateLayerCommand(currentProject.getCanvas(), image);
+            editHistory.execute(command);
 
             ImportImageOutputData outputData = new ImportImageOutputData(currentProject.getCanvas());
             importImagePresenter.prepareSuccessView(outputData);
@@ -89,5 +88,14 @@ public class ImportImageInteractor implements ImportImageInputBoundary {
         } catch (RuntimeException e) {
             importImagePresenter.prepareFailView("Unable to retrieve or import the image.");
         }
+    }
+
+
+    private Image createImage(BufferedImage loadedImage, String projectId, Project currentProject) throws IOException {
+        BufferedImage scaledImage = imageDataAccessObject.scaleImage(loadedImage, 400, 300);
+
+        Path imagePath = imageDataAccessObject.saveImage(scaledImage, projectId);
+        String imageName = "Layer " + (currentProject.getCanvas().getLayers().size() + 1);
+        return new Image(imageName, imagePath.toString(), scaledImage);
     }
 }
