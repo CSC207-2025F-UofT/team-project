@@ -3,12 +3,18 @@ package view;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JMenuBar;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.LookAndFeel;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import java.awt.Font;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -67,6 +73,89 @@ class FontScaleManagerTest {
             assertEquals(20.0f, header.getFont().getSize2D(), 0.01f);
             assertEquals(12.0f, button.getFont().getSize2D(), 0.01f);
             assertEquals(24, table.getRowHeight());
+        } finally {
+            manager.resetDefaultFontSize(root);
+        }
+    }
+
+    @Test
+    void controlsCreatedAfterScalingInheritScaleAndResetToDefault() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            LookAndFeel originalLaf = UIManager.getLookAndFeel();
+            Set<String> lafClasses = new LinkedHashSet<>();
+            if (originalLaf != null) {
+                lafClasses.add(originalLaf.getClass().getName());
+            }
+            lafClasses.add(UIManager.getCrossPlatformLookAndFeelClassName());
+            lafClasses.add(UIManager.getSystemLookAndFeelClassName());
+
+            try {
+                for (String lafClass : lafClasses) {
+                    try {
+                        UIManager.setLookAndFeel(lafClass);
+                    } catch (Exception ignored) {
+                        continue;
+                    }
+                    assertCheckboxScalingAndReset();
+                }
+            } finally {
+                if (originalLaf != null) {
+                    try {
+                        UIManager.setLookAndFeel(originalLaf);
+                    } catch (Exception ignored) {
+                        // Best-effort restore of the test JVM's original Look and Feel.
+                    }
+                }
+            }
+        });
+    }
+
+    private void assertCheckboxScalingAndReset() {
+        JPanel root = new JPanel();
+        JCheckBox existing = new JCheckBox("Existing Gene");
+        root.add(existing);
+
+        float baseSize = existing.getFont().getSize2D();
+        float expectedScaled = Math.max(8f, (float) (baseSize * 1.5));
+
+        FontScaleManager manager = new FontScaleManager();
+        try {
+            manager.setScale(1.5, root);
+            assertEquals(expectedScaled, existing.getFont().getSize2D(), 0.01f);
+
+            // A checkbox created on demand (e.g., Organize Papers gene list) should inherit 150%.
+            JCheckBox createdAfter = new JCheckBox("BRCA1");
+            assertEquals(expectedScaled, createdAfter.getFont().getSize2D(), 0.01f);
+            root.add(createdAfter);
+
+            // Re-applying current scale (e.g., on tab/session switch) must not double-scale it.
+            manager.applyCurrentScale(root);
+            assertEquals(expectedScaled, createdAfter.getFont().getSize2D(), 0.01f);
+
+            // Another checkbox created after scaling and never explicitly re-scaled before reset.
+            JCheckBox createdJustBeforeReset = new JCheckBox("TP53");
+            assertEquals(expectedScaled, createdJustBeforeReset.getFont().getSize2D(), 0.01f);
+            root.add(createdJustBeforeReset);
+
+            // A style-only derived label created after scaling must not double-scale and must reset.
+            JLabel boldLabel = new JLabel("Authors:");
+            float labelBase = UIManager.getFont("Label.font") != null
+                    ? (float) (boldLabel.getFont().getSize2D() / 1.5)
+                    : boldLabel.getFont().getSize2D();
+            boldLabel.setFont(boldLabel.getFont().deriveFont(Font.BOLD));
+            root.add(boldLabel);
+            manager.applyCurrentScale(root);
+            assertEquals(Math.max(8f, (float) (labelBase * 1.5)), boldLabel.getFont().getSize2D(), 0.05f);
+
+            // Resetting to 100% restores existing, dynamically created, and future controls.
+            manager.resetDefaultFontSize(root);
+            assertEquals(baseSize, existing.getFont().getSize2D(), 0.01f);
+            assertEquals(baseSize, createdAfter.getFont().getSize2D(), 0.01f);
+            assertEquals(baseSize, createdJustBeforeReset.getFont().getSize2D(), 0.01f);
+            assertEquals(labelBase, boldLabel.getFont().getSize2D(), 0.05f);
+
+            JCheckBox createdAfterReset = new JCheckBox("EGFR");
+            assertEquals(baseSize, createdAfterReset.getFont().getSize2D(), 0.01f);
         } finally {
             manager.resetDefaultFontSize(root);
         }

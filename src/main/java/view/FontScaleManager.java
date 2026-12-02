@@ -9,6 +9,7 @@ import javax.swing.KeyStroke;
 import javax.swing.UIDefaults;
 import javax.swing.UIManager;
 import javax.swing.plaf.FontUIResource;
+import javax.swing.plaf.UIResource;
 import javax.swing.table.JTableHeader;
 import java.awt.Component;
 import java.awt.Container;
@@ -17,8 +18,13 @@ import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
+import java.util.Enumeration;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
@@ -34,7 +40,7 @@ public class FontScaleManager {
     private double currentScale = DEFAULT_SCALE;
     private final Map<Component, Float> baseFontSizes = new WeakHashMap<>();
     private final Map<JTable, Integer> baseTableRowHeights = new WeakHashMap<>();
-    private final Map<Object, Float> baseUiDefaultFontSizes = new WeakHashMap<>();
+    private final Map<Object, UiDefaultFontEntry> baseUiDefaultFonts = new LinkedHashMap<>();
     private final List<Runnable> scaleListeners = new ArrayList<>();
 
     /**
@@ -172,9 +178,12 @@ public class FontScaleManager {
     private void applyToComponentTree(Component component, double scale) {
         Font font = component.getFont();
         if (font != null) {
-            Float baseSize = baseFontSizes.computeIfAbsent(component, c -> font.getSize2D());
+            Float baseSize = baseFontSizes.computeIfAbsent(
+                    component,
+                    c -> font instanceof ScaledFont ? ((ScaledFont) font).getBaseSize() : font.getSize2D());
             float targetSize = Math.max(8f, (float) (baseSize * scale));
-            component.setFont(font.deriveFont(targetSize));
+            Font derived = font.deriveFont(targetSize);
+            component.setFont(font instanceof UIResource ? new ScaledFontUIResource(derived, baseSize) : derived);
         }
 
         if (component instanceof JTable) {
@@ -217,16 +226,130 @@ public class FontScaleManager {
 
     private void applyToUiDefaults(double scale) {
         UIDefaults defaults = UIManager.getDefaults();
-        List<Object> keys = new ArrayList<>(defaults.keySet());
-        for (Object key : keys) {
-            Object value = defaults.get(key);
-            if (value instanceof Font) {
-                Font font = (Font) value;
-                Float baseSize = baseUiDefaultFontSizes.computeIfAbsent(key, k -> font.getSize2D());
-                float targetSize = Math.max(8f, (float) (baseSize * scale));
-                Font scaled = font.deriveFont(targetSize);
-                UIManager.put(key, value instanceof FontUIResource ? new FontUIResource(scaled) : scaled);
+        UIDefaults lafDefaults = UIManager.getLookAndFeelDefaults();
+
+        if (Math.abs(scale - DEFAULT_SCALE) < 1e-6) {
+            for (Map.Entry<Object, UiDefaultFontEntry> entry : baseUiDefaultFonts.entrySet()) {
+                UiDefaultFontEntry info = entry.getValue();
+                UIManager.put(entry.getKey(), info.originallyUserOverride ? info.originalFont : null);
             }
+            baseUiDefaultFonts.clear();
+            return;
+        }
+
+        Set<Object> keys = collectUiDefaultFontKeys(defaults, lafDefaults);
+        for (Object key : keys) {
+            UiDefaultFontEntry info = baseUiDefaultFonts.get(key);
+            if (info == null) {
+                Font currentFont = UIManager.getFont(key);
+                if (currentFont == null) {
+                    continue;
+                }
+                Font lafFont = lafDefaults != null ? lafDefaults.getFont(key) : null;
+                boolean fromScaledManager = currentFont instanceof ScaledFont;
+                Font originalFont = (fromScaledManager && lafFont != null) ? lafFont : currentFont;
+                float baseSize = fromScaledManager
+                        ? ((ScaledFont) currentFont).getBaseSize()
+                        : currentFont.getSize2D();
+                boolean originallyUserOverride = !fromScaledManager
+                        && (lafFont == null || !lafFont.equals(currentFont));
+                boolean uiResource = originalFont instanceof UIResource;
+                info = new UiDefaultFontEntry(originalFont, baseSize, originallyUserOverride, uiResource);
+                baseUiDefaultFonts.put(key, info);
+            }
+
+            float targetSize = Math.max(8f, (float) (info.baseSize * scale));
+            Font scaled = info.originalFont.deriveFont(targetSize);
+            UIManager.put(key, info.uiResource
+                    ? new ScaledFontUIResource(scaled, info.baseSize)
+                    : new ScaledDerivedFont(scaled, info.baseSize));
+        }
+    }
+
+    private Set<Object> collectUiDefaultFontKeys(UIDefaults defaults, UIDefaults lafDefaults) {
+        Set<Object> keys = new LinkedHashSet<>(baseUiDefaultFonts.keySet());
+        if (lafDefaults != null) {
+            for (Map.Entry<Object, Object> entry : new ArrayList<>(lafDefaults.entrySet())) {
+                Object key = entry.getKey();
+                if (entry.getValue() instanceof Font || isFontKey(key)) {
+                    keys.add(key);
+                }
+            }
+        }
+        Enumeration<Object> defaultKeys = defaults.keys();
+        while (defaultKeys.hasMoreElements()) {
+            Object key = defaultKeys.nextElement();
+            if (isFontKey(key)) {
+                keys.add(key);
+            }
+        }
+        for (Map.Entry<Object, Object> entry : new ArrayList<>(defaults.entrySet())) {
+            Object key = entry.getKey();
+            if (entry.getValue() instanceof Font || isFontKey(key)) {
+                keys.add(key);
+            }
+        }
+        return keys;
+    }
+
+    private static boolean isFontKey(Object key) {
+        return key instanceof String && ((String) key).toLowerCase(Locale.ROOT).contains("font");
+    }
+
+    private interface ScaledFont {
+        float getBaseSize();
+    }
+
+    private static final class ScaledFontUIResource extends FontUIResource implements ScaledFont {
+        private final float baseSize;
+
+        ScaledFontUIResource(Font font, float baseSize) {
+            super(font);
+            this.baseSize = baseSize;
+        }
+
+        @Override
+        public float getBaseSize() {
+            return baseSize;
+        }
+
+        @Override
+        public Font deriveFont(int style) {
+            return new ScaledDerivedFont(super.deriveFont(style), baseSize);
+        }
+    }
+
+    private static final class ScaledDerivedFont extends Font implements ScaledFont {
+        private final float baseSize;
+
+        ScaledDerivedFont(Font font, float baseSize) {
+            super(font);
+            this.baseSize = baseSize;
+        }
+
+        @Override
+        public float getBaseSize() {
+            return baseSize;
+        }
+
+        @Override
+        public Font deriveFont(int style) {
+            return new ScaledDerivedFont(super.deriveFont(style), baseSize);
+        }
+    }
+
+    private static final class UiDefaultFontEntry {
+        final Font originalFont;
+        final float baseSize;
+        final boolean originallyUserOverride;
+        final boolean uiResource;
+
+        UiDefaultFontEntry(Font originalFont, float baseSize,
+                           boolean originallyUserOverride, boolean uiResource) {
+            this.originalFont = originalFont;
+            this.baseSize = baseSize;
+            this.originallyUserOverride = originallyUserOverride;
+            this.uiResource = uiResource;
         }
     }
 
