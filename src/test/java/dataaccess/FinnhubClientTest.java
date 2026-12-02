@@ -10,10 +10,8 @@ import entity.Stock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -33,7 +31,7 @@ class FinnhubClientTest {
       .answer("search", recorded("finnhub-search-AAPL.json"))
       .answer("stock/symbol", recorded("finnhub-us-symbols-sample.json"));
 
-  private final MovableClock clock = new MovableClock(NOW);
+  private final MovableClock clock = new MovableClock(NOW, ZoneOffset.UTC);
 
   // ---- quote and profile ----
 
@@ -191,33 +189,5 @@ class FinnhubClientTest {
 
   private Path cache() {
     return dir.resolve("finnhub-us-symbols.tsv");
-  }
-
-  /** A clock the test can move forward. */
-  private static final class MovableClock extends Clock {
-    private Instant now;
-
-    MovableClock(Instant now) {
-      this.now = now;
-    }
-
-    void advance(Duration duration) {
-      now = now.plus(duration);
-    }
-
-    @Override
-    public Instant instant() {
-      return now;
-    }
-
-    @Override
-    public ZoneId getZone() {
-      return ZoneOffset.UTC;
-    }
-
-    @Override
-    public Clock withZone(ZoneId zone) {
-      throw new UnsupportedOperationException();
-    }
   }
 }
