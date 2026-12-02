@@ -23,6 +23,7 @@ import use_case.review_applications.ReviewApplicationsDataAccessInterface;
 import use_case.submit_application.SubmitApplicationDataAccessInterface;
 import use_case.track_applications.TrackApplicationsDataAccessInterface;
 import use_case.update_application_status.UpdateApplicationDataAccessInterface;
+import use_case.withdraw_application.WithdrawApplicationDataAccessInterface;
 
 /**
  * DAO for applications, stored in a JSON file so they are kept between runs of the program.
@@ -31,7 +32,7 @@ import use_case.update_application_status.UpdateApplicationDataAccessInterface;
  */
 public class FileApplicationDataAccessObject implements SubmitApplicationDataAccessInterface,
         TrackApplicationsDataAccessInterface, ReviewApplicationsDataAccessInterface,
-        UpdateApplicationDataAccessInterface {
+        UpdateApplicationDataAccessInterface, WithdrawApplicationDataAccessInterface {
 
     private final Path jsonPath;
     private final Map<String, Application> applications = new LinkedHashMap<>();
