@@ -2,7 +2,8 @@ package app;
 
 import data_access.FileUserDataAccessObject;
 import data_access.InMemoryUserDataAccessObject;
-import data_access.InMemoryDeckRepository;
+import data_access.FileDeckRepository;
+import interface_adapter.logged_in.LoggedInViewModelListener;
 
 import entity.Card;
 import entity.Deck;
@@ -139,7 +140,7 @@ public class AppBuilder {
     private TemporaryWiring temporaryWiring;
     private DeckDialogs.NewDeck pendingNewDeck;      // the Create dialog's answers, until the deck is saved
 
-    private final InMemoryDeckRepository deckRepository = new InMemoryDeckRepository(List.of());
+    private final FileDeckRepository deckRepository = new FileDeckRepository("decks.json");
 
     public AppBuilder() {
         container.setPreferredSize(new Dimension(W, H));
@@ -279,7 +280,30 @@ public class AppBuilder {
         temporaryWiring.setCardLookup(deckId -> deckRepository.findDeck(deckId)
                 .map(this::summariesOf)
                 .orElse(List.of()));
+
+        loggedInViewModel.addListener(new LoggedInViewModelListener() {
+            @Override public void stateChanged() { reloadDecksForCurrentUser(); }
+            @Override public void passwordChanged() { }
+        });
+
         return this;
+    }
+
+    private void reloadDecksForCurrentUser() {
+        mainPanel.clearTiles();
+        String username = userDataAccessObject.getCurrentUsername();
+
+        for (Deck deck : deckRepository.findAllDecks()) {
+            if (deck.isPublic()) {
+                freeAccessPanel.addDeck(deck.getName());       // public decks are visible to everyone
+            }
+            boolean mine = username != null
+                    && (username.equals(deck.getOwner()) || deck.getEditors().contains(username));
+            if (mine) {
+                mainPanel.addSavedDeck(deck.getId(), deck.getName(),
+                        deck.isPublic(), deck.getPermission());
+            }
+        }
     }
 
     // ----- existing use cases -----
@@ -441,6 +465,7 @@ public class AppBuilder {
                 if (pendingNewDeck != null && temporaryWiring != null) {
                     DeckDialogs.NewDeck info = pendingNewDeck;
                     pendingNewDeck = null;
+                    deckRepository.setAccess(addDeckViewModel.getDeckId(), info.isPublic, info.permission);
                     temporaryWiring.deckCreated(addDeckViewModel.getDeckId(), info);   // tile + back to origin
                 } else {
                     deckRepository.findDeck(addDeckViewModel.getDeckId()).ifPresent(deck -> {

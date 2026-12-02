@@ -12,6 +12,9 @@ target/
 *.iml
 *.ipr
 
+decks.json
+users.csv
+
 ### Eclipse ###
 .apt_generated
 .classpath
