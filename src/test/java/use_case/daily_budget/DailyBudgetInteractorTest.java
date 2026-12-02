@@ -168,6 +168,15 @@ class DailyBudgetInteractorTest {
     assertEquals(0.0, storage.getTrip(TRIP_ID).getDailyBudget());
   }
 
+
+  @Test
+  void roundsBudgetToTheNearestCent() {
+    interactor.changeBudget(new ChangeBudgetInputData(day(0), "123.456"));
+
+    assertEquals(123.46, storage.getTrip(TRIP_ID).getDailyBudget());
+    assertAmount("864.22", result().getTotalBudget());
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"", "abc", "-1", "NaN", "Infinity", "1e999"})
   void invalidAmountKeepsTheCurrentBudgetAndSummary(String amount) {

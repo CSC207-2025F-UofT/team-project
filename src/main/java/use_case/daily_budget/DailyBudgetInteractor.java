@@ -5,6 +5,7 @@ import entity.ExpenseCategory;
 import entity.Trip;
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -86,7 +87,7 @@ public final class DailyBudgetInteractor implements DailyBudgetInputBoundary {
     try {
       final String rawAmount = input.getAmount();
       final BigDecimal amount = new BigDecimal(rawAmount == null ? "" : rawAmount.strip());
-      budget = amount.doubleValue();
+      budget = amount.setScale(2, RoundingMode.HALF_UP).doubleValue();
       if (amount.signum() < 0 || !Double.isFinite(budget)) {
         throw new NumberFormatException();
       }
