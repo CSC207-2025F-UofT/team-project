@@ -125,7 +125,9 @@ public class AppBuilder {
 
     priceChangeViewModel.addPropertyChangeListener(event -> {
       if (PriceChangeViewModel.SCENARIO_PROPERTY.equals(event.getPropertyName())) {
-        SwingUtilities.invokeLater(() -> tabs.setEnabledAt(tabIndex, true));
+        // Look the index up when enabling, in case other tabs were added after this one.
+        SwingUtilities.invokeLater(() ->
+                tabs.setEnabledAt(tabs.indexOfComponent(priceChangeView), true));
       }
     });
     setRiskProfileView.setPriceChangeNavigation(() -> tabs.setSelectedComponent(priceChangeView));
