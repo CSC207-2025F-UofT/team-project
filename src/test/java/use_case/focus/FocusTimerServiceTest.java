@@ -1,15 +1,40 @@
 package use_case.focus;
 import entity.FocusSession;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class FocusTimerServiceTest {
     private FocusTimerService service;
+    private final AtomicLong clock = new AtomicLong();
 
     @BeforeEach
     void setUp() {
-        service = new FocusTimerService();
+        service = new FocusTimerService(clock::get);
+    }
+
+    private void advanceOneSecond() {
+        clock.addAndGet(TimeUnit.SECONDS.toNanos(1));
+        service.tick();
+    }
+
+    @Test
+    void delayedRefreshUsesElapsedTimeAndCompletesOnce() {
+        service.setDuration(1);
+        service.start();
+        clock.addAndGet(TimeUnit.SECONDS.toNanos(12));
+        service.tick();
+        assertEquals(48, service.getRemainingSeconds());
+        clock.addAndGet(TimeUnit.SECONDS.toNanos(55));
+        service.tick();
+        service.tick();
+        assertEquals(TimerState.COMPLETED, service.getState());
+        assertEquals(1, service.getSessions().size());
     }
 
     @Test
@@ -40,7 +65,7 @@ public class FocusTimerServiceTest {
     @Test
     void testTick() {
         service.start();
-        service.tick();
+        advanceOneSecond();
 
         assertEquals(1499, service.getRemainingSeconds());
     }
@@ -48,7 +73,7 @@ public class FocusTimerServiceTest {
     @Test
     void testPause() {
         service.start();
-        service.tick();
+        advanceOneSecond();
         service.pause();
 
         assertEquals(TimerState.PAUSED, service.getState());
@@ -58,14 +83,14 @@ public class FocusTimerServiceTest {
     @Test
     void testResume() {
         service.start();
-        service.tick();
+        advanceOneSecond();
         service.pause();
         service.resume();
 
         assertEquals(TimerState.RUNNING, service.getState());
         assertEquals(1499, service.getRemainingSeconds());
 
-        service.tick();
+        advanceOneSecond();
 
         assertEquals(1498, service.getRemainingSeconds());
     }
@@ -74,7 +99,7 @@ public class FocusTimerServiceTest {
     void testReset() {
         service.setDuration(10);
         service.start();
-        service.tick();
+        advanceOneSecond();
         service.reset();
 
         assertEquals(TimerState.READY, service.getState());
@@ -83,7 +108,7 @@ public class FocusTimerServiceTest {
 
     @Test
     void testTickWhenReady() {
-        service.tick();
+        advanceOneSecond();
 
         assertEquals(1500, service.getRemainingSeconds());
         assertEquals(TimerState.READY, service.getState());
@@ -92,9 +117,9 @@ public class FocusTimerServiceTest {
     @Test
     void testTickWhenPaused() {
         service.start();
-        service.tick();
+        advanceOneSecond();
         service.pause();
-        service.tick();
+        advanceOneSecond();
 
         assertEquals(1499, service.getRemainingSeconds());
         assertEquals(TimerState.PAUSED, service.getState());
@@ -106,7 +131,7 @@ public class FocusTimerServiceTest {
         service.start();
 
         for (int i = 0; i < 60; i++) {
-            service.tick();
+            advanceOneSecond();
         }
 
         assertEquals(0, service.getRemainingSeconds());
@@ -126,7 +151,7 @@ public class FocusTimerServiceTest {
         service.start();
 
         for (int i = 0; i < 60; i++) {
-            service.tick();
+            advanceOneSecond();
         }
 
         service.start();
@@ -171,10 +196,10 @@ public class FocusTimerServiceTest {
         service.start();
 
         for (int i = 0; i < 60; i++) {
-            service.tick();
+            advanceOneSecond();
         }
 
-        service.tick();
+        advanceOneSecond();
 
         assertEquals(0, service.getRemainingSeconds());
         assertEquals(TimerState.COMPLETED, service.getState());
@@ -184,7 +209,7 @@ public class FocusTimerServiceTest {
     @Test
     void testResetDoesNotSaveSession() {
         service.start();
-        service.tick();
+        advanceOneSecond();
         service.reset();
 
         assertTrue(service.getSessions().isEmpty());

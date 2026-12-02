@@ -25,7 +25,7 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import use_case.music.MusicInputData;
 
 /** Compact Swing view over the existing music controller and view model. */
-public final class MusicDock extends JPanel {
+public final class MusicDock extends JPanel implements AutoCloseable {
     private static final long serialVersionUID = 1L;
     private final MusicController controller;
     private final MusicViewModel model;
@@ -75,8 +75,8 @@ public final class MusicDock extends JPanel {
         volume.setMaximumSize(new Dimension(110, 28));
         volume.setToolTipText("Volume");
         volume.addChangeListener(event -> {
-            if (!volume.getValueIsAdjusting() && !volumeControl.setVolume(volume.getValue())) {
-                status.setText("Volume control is unavailable for this audio device.");
+            if (!volume.getValueIsAdjusting()) {
+                volumeControl.requestVolume(volume.getValue(), this::volumeAvailability);
             }
         });
         controls.add(volume);
@@ -85,10 +85,12 @@ public final class MusicDock extends JPanel {
         send(MusicInputData.Action.LOAD, -1, null);
         refreshTimer = new Timer(250, event -> send(MusicInputData.Action.REFRESH, -1, null));
         refreshTimer.start();
-        if (!volumeControl.setVolume(100)) {
-            volume.setEnabled(false);
-            volume.setToolTipText("Volume is unavailable for this audio device");
-        }
+        volumeControl.requestVolume(100, this::volumeAvailability);
+    }
+
+    private void volumeAvailability(boolean available) {
+        volume.setEnabled(available);
+        volume.setToolTipText(available ? "Volume" : "Volume is unavailable for this audio device");
     }
 
     private void showPlaylist() {
@@ -125,14 +127,15 @@ public final class MusicDock extends JPanel {
         track.setText(current >= 0 && current < model.getTracks().size()
                 ? model.getTracks().get(current) : "No track selected");
         play.setText(model.isPlaying() ? "Pause" : "Play");
-        status.setText(model.getMessage());
+        status.setText(model.displayMessage());
         track.setToolTipText(track.getText());
         status.setToolTipText(status.getText());
     }
 
+    @Override
     public void close() {
         refreshTimer.stop();
-        volumeControl.close();
+        model.setListener(null);
     }
 
     @Override

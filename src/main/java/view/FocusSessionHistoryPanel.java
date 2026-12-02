@@ -2,16 +2,21 @@
 package view;
 
 import entity.FocusSession;
-import use_case.focus.FocusTimerService;
+import use_case.focus.FocusTimerInputBoundary;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListModel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class FocusSessionHistoryPanel extends JPanel {
 
-    private final FocusTimerService service;
+    private final FocusTimerInputBoundary service;
 
     private final DefaultListModel<String> listModel =
             new DefaultListModel<>();
@@ -24,7 +29,7 @@ public class FocusSessionHistoryPanel extends JPanel {
                     "yyyy-MM-dd HH:mm:ss");
 
     public FocusSessionHistoryPanel(
-            FocusTimerService service) {
+            FocusTimerInputBoundary service) {
 
         this.service = service;
 

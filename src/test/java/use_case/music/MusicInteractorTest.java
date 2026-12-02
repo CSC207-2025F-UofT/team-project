@@ -6,7 +6,10 @@ import java.io.IOException;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MusicInteractorTest {
   private static class Storage implements PlaylistStorage {
@@ -21,7 +24,9 @@ class MusicInteractorTest {
       lines.addAll(paths);
     }
     public List<String> loadPlaylist() throws IOException {
-      if (failLoad) throw new IOException("unavailable");
+      if (failLoad) {
+        throw new IOException("unavailable");
+      }
       return new ArrayList<>(lines);
     }
   }
@@ -29,7 +34,10 @@ class MusicInteractorTest {
   private static class Player implements MusicPlayer {
     boolean playing;
     int newTracks;
-    public void play(URL source) { newTracks++; playing = true; }
+    public void play(URL source) {
+      newTracks++;
+      playing = true;
+    }
     public void restart() { playing = true; }
     public void pause() { playing = false; }
     public void resume() { playing = true; }
@@ -44,7 +52,9 @@ class MusicInteractorTest {
 
   private static class Files implements MusicFileAccess {
     public MusicTrack read(String path) throws IOException {
-      if (path.equals("missing")) throw new IOException("missing");
+      if (path.equals("missing")) {
+        throw new IOException("missing");
+      }
       return new MusicTrack(path, new URL("file:/" + path), path);
     }
   }
@@ -124,7 +134,7 @@ class MusicInteractorTest {
   void realFilesAndStorageRestoreImportedTrack() throws Exception {
     java.nio.file.Path playlist = java.nio.file.Files.createTempFile("music-integration-", ".txt");
     try {
-      java.net.URL resource = getClass().getResource("/music/demo2.wav");
+      java.net.URL resource = getClass().getResource("/music/test-tone.wav");
       assertNotNull(resource);
       String path = new java.io.File(resource.toURI()).getAbsolutePath();
       MusicTrack builtIn = new MusicTrack("demo.wav", new URL("file:/demo.wav"), null);

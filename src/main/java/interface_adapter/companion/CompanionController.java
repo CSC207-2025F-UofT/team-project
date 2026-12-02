@@ -2,6 +2,7 @@ package interface_adapter.companion;
 
 import use_case.companion.CompanionService;
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -41,6 +42,22 @@ public final class CompanionController implements AutoCloseable {
                         : "This session was already counted.");
             } catch (IllegalArgumentException | IOException e) {
                 presenter.present(service, "Could not save progress: " + e.getMessage());
+            }
+        });
+    }
+
+    public void recoverRewards(List<String> sessionIds, boolean reportEmpty) {
+        List<String> eligible = List.copyOf(sessionIds);
+        worker.execute(() -> {
+            try {
+                int recovered = service.recoverRewards(eligible);
+                if (recovered > 0) {
+                    presenter.present(service, "Recovered " + recovered + " focus reward(s).");
+                } else if (reportEmpty) {
+                    presenter.present(service, "No pending focus rewards.");
+                }
+            } catch (IllegalArgumentException | IOException failure) {
+                presenter.present(service, "Could not recover focus rewards. Use Retry rewards after fixing storage.");
             }
         });
     }

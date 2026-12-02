@@ -16,6 +16,8 @@ public class MusicInteractor implements MusicInputBoundary {
   private int selected = 0;
   private MusicTrack loaded;
   private boolean canSave = true;
+  private boolean playlistLoaded;
+  private String storageWarning = "";
   private String message = "Select a track and press Play.";
 
   public MusicInteractor(MusicTrack builtIn, PlaylistStorage storage,
@@ -32,16 +34,34 @@ public class MusicInteractor implements MusicInputBoundary {
   @Override
   public void execute(MusicInputData input) {
     switch (input.getAction()) {
-      case LOAD: load(); break;
-      case ADD: add(input.getPath()); break;
-      case SELECT: select(input.getIndex()); break;
-      case PLAY_PAUSE: playPause(); break;
-      case PREVIOUS: move(-1); break;
-      case NEXT: move(1); break;
-      case REFRESH: break;
-      default: throw new IllegalArgumentException("Unknown action");
+      case LOAD:
+        if (!playlistLoaded) {
+          playlistLoaded = true;
+          load();
+        }
+        break;
+      case ADD:
+        add(input.getPath());
+        break;
+      case SELECT:
+        select(input.getIndex());
+        break;
+      case PLAY_PAUSE:
+        playPause();
+        break;
+      case PREVIOUS:
+        move(-1);
+        break;
+      case NEXT:
+        move(1);
+        break;
+      case REFRESH:
+        break;
+      default:
+        throw new IllegalArgumentException("Unknown action");
     }
-    presenter.present(new MusicOutputData(tracks, selected, tracks.indexOf(loaded), player.isPlaying(), message));
+    presenter.present(new MusicOutputData(tracks, selected, tracks.indexOf(loaded),
+        player.isPlaying(), message, storageWarning));
   }
 
   private void load() {
@@ -69,7 +89,7 @@ public class MusicInteractor implements MusicInputBoundary {
       }
     } catch (IOException e) {
       canSave = false;
-      message = "Could not load saved playlist; saving is disabled.";
+      storageWarning = "Could not load saved playlist; saving is disabled.";
     }
   }
 
@@ -98,14 +118,14 @@ public class MusicInteractor implements MusicInputBoundary {
 
   private void save() {
     if (!canSave) {
-      message = "Could not load saved playlist; saving is disabled.";
       return;
     }
     try {
       MusicTrack track = tracks.get(selected);
       storage.savePlaylist(track.isBuiltIn() ? "BUILT_IN" : track.getPath(), importedPaths);
+      storageWarning = "";
     } catch (IOException e) {
-      message = "Could not save playlist.";
+      storageWarning = "Playlist was not saved; changes are temporary.";
     }
   }
 

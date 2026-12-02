@@ -10,6 +10,7 @@ public class MusicViewModel {
   private int loadedIndex;
   private boolean playing;
   private String message = "";
+  private String storageWarning = "";
   private Runnable listener;
 
   public void setListener(Runnable listener) {
@@ -22,11 +23,17 @@ public class MusicViewModel {
 
   public void update(List<String> tracks, int selectedIndex, int loadedIndex,
                      boolean playing, String message) {
+    update(tracks, selectedIndex, loadedIndex, playing, message, "");
+  }
+
+  public void update(List<String> tracks, int selectedIndex, int loadedIndex,
+                     boolean playing, String message, String warning) {
     this.tracks = new ArrayList<>(tracks);
     this.selectedIndex = selectedIndex;
     this.loadedIndex = loadedIndex;
     this.playing = playing;
     this.message = message;
+    this.storageWarning = warning;
     if (listener != null) {
       listener.run();
     }
@@ -37,4 +44,11 @@ public class MusicViewModel {
   public int getLoadedIndex() { return loadedIndex; }
   public boolean isPlaying() { return playing; }
   public String getMessage() { return message; }
+
+  public String displayMessage() {
+    if (storageWarning.isEmpty()) {
+      return message;
+    }
+    return message.isEmpty() ? storageWarning : message + " · " + storageWarning;
+  }
 }

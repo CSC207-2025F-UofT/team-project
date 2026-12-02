@@ -1,17 +1,37 @@
 package interface_adapter.music;
 
+import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
 import use_case.music.MusicInputBoundary;
 import use_case.music.MusicInputData;
 
-/** Converts user actions into requests for the use case. */
+/** Queues music work; a slow audio load cannot build up timer refresh requests. */
 public class MusicController {
-  private final MusicInputBoundary interactor;
+    private final MusicInputBoundary interactor;
+    private final Executor worker;
+    private final AtomicBoolean refreshPending = new AtomicBoolean();
 
-  public MusicController(MusicInputBoundary interactor) {
-    this.interactor = interactor;
-  }
+    public MusicController(MusicInputBoundary interactor) {
+        this(interactor, Runnable::run);
+    }
 
-  public void execute(MusicInputData.Action action, int index, String path) {
-    interactor.execute(new MusicInputData(action, index, path));
-  }
+    public MusicController(MusicInputBoundary interactor, Executor worker) {
+        this.interactor = interactor;
+        this.worker = worker;
+    }
+
+    public void execute(MusicInputData.Action action, int index, String path) {
+        MusicInputData input = new MusicInputData(action, index, path);
+        if (action != MusicInputData.Action.REFRESH) {
+            worker.execute(() -> interactor.execute(input));
+        } else if (refreshPending.compareAndSet(false, true)) {
+            worker.execute(() -> {
+                try {
+                    interactor.execute(input);
+                } finally {
+                    refreshPending.set(false);
+                }
+            });
+        }
+    }
 }

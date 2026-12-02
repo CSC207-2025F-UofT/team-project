@@ -44,9 +44,12 @@ public final class FocusLunaDemo {
                 new CompanionPresenter(companionPanel::display));
         companionPanel.setController(controller);
         try {
+            long clockStart = System.nanoTime();
             FocusTimerService timer = new FocusTimerService(repository,
-                    session -> controller.completedSession(session.getId()));
+                    session -> controller.completedSession(session.getId()),
+                    () -> (System.nanoTime() - clockStart) * 20);
             timer.setDuration(1);
+            companionPanel.setRewardRetryAction(() -> FocusRewards.recover(timer, controller, true));
             FocusHudPanel timerPanel = new FocusHudPanel(timer, 50);
             companionPanel.setFocusOverlay(timerPanel, timerPanel.getSessionsButton());
             JFrame frame = new JFrame("Focus and Luna — accelerated demo");
@@ -64,6 +67,7 @@ public final class FocusLunaDemo {
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
             controller.initialize();
+            FocusRewards.recover(timer, controller, false);
         } catch (RuntimeException e) {
             controller.close();
             JOptionPane.showMessageDialog(null, "Could not load focus history: " + e.getMessage(),

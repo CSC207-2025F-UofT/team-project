@@ -2,7 +2,10 @@ package use_case.task;
 import entity.Task;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class TaskServiceTest {
     private TaskService service;
@@ -29,7 +32,7 @@ public class TaskServiceTest {
 
         service.editTask(task.getId(), "New title");
 
-        assertEquals("New title", task.getTitle());
+        assertEquals("New title", service.getTasks().get(0).getTitle());
     }
 
     @Test
@@ -49,7 +52,7 @@ public class TaskServiceTest {
 
         service.setCompleted(task.getId(), true);
 
-        assertTrue(task.isCompleted());
+        assertTrue(service.getTasks().get(0).isCompleted());
     }
 
     @Test

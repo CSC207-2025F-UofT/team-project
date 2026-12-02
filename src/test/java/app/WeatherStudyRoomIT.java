@@ -43,6 +43,7 @@ class WeatherStudyRoomIT {
         try {
             LoFiCompanionApp.main(new String[0]);
             JFrame first = waitFor(WeatherStudyRoomIT::findFrame);
+            waitFor(() -> find(first, MusicDock.class, null));
             waitFor(() -> status(first).startsWith("Search for a city") ? Boolean.TRUE : null);
             int defaultBackdrop = onEdt(() -> outdoorPixel(first));
             onEdt(() -> {

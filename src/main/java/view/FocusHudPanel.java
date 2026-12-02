@@ -10,8 +10,8 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
-import java.awt.event.ActionEvent;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -21,13 +21,14 @@ import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingConstants;
 import javax.swing.Timer;
-import use_case.focus.FocusTimerService;
+import use_case.focus.FocusCompletionNotificationException;
+import use_case.focus.FocusTimerInputBoundary;
 import use_case.focus.TimerState;
 
 /** Compact timer controls for a scene; the service remains responsible for focus rules. */
 public final class FocusHudPanel extends JPanel {
     private static final long serialVersionUID = 1L;
-    private final FocusTimerService service;
+    private final FocusTimerInputBoundary service;
     private final Timer timer;
     private final Dial dial = new Dial();
     private final JButton start = new JButton("Start");
@@ -38,7 +39,7 @@ public final class FocusHudPanel extends JPanel {
     private final JButton sessions = new JButton();
     private final JLabel status = new JLabel(" ", SwingConstants.CENTER);
 
-    public FocusHudPanel(FocusTimerService service, int tickMillis) {
+    public FocusHudPanel(FocusTimerInputBoundary service, int tickMillis) {
         if (tickMillis < 1) {
             throw new IllegalArgumentException("Tick interval must be positive");
         }
@@ -68,45 +69,39 @@ public final class FocusHudPanel extends JPanel {
         footer.add(settings, BorderLayout.SOUTH);
         add(footer, BorderLayout.SOUTH);
 
-        timer = new Timer(tickMillis, this::tick);
+        timer = new Timer(tickMillis, event -> perform(service::tick));
         start.addActionListener(event -> {
-            service.start();
-            timer.start();
-            refresh();
+            if (service.hasPendingSave()) {
+                perform(service::retrySave);
+            } else {
+                perform(service::start);
+            }
         });
-        pause.addActionListener(event -> {
-            service.pause();
-            timer.stop();
-            refresh();
-        });
-        resume.addActionListener(event -> {
-            service.resume();
-            timer.start();
-            refresh();
-        });
-        reset.addActionListener(event -> {
-            timer.stop();
-            service.reset();
-            refresh();
-        });
+        pause.addActionListener(event -> perform(service::pause));
+        resume.addActionListener(event -> perform(service::resume));
+        reset.addActionListener(event -> perform(service::reset));
         settings.addActionListener(event -> changeDuration());
         sessions.addActionListener(event -> showHistory());
         refresh();
     }
 
-    private void tick(ActionEvent event) {
+    private void perform(Runnable action) {
+        String message = " ";
         try {
-            service.tick();
+            action.run();
             if (service.getState() == TimerState.COMPLETED) {
-                timer.stop();
-                status.setText("Session complete");
+                message = "Session complete";
             }
-        } catch (FocusTimerService.CompletionNotificationException exception) {
+        } catch (FocusCompletionNotificationException failure) {
+            message = "Saved; retry Luna reward";
+        } catch (IllegalStateException failure) {
+            message = "Not saved. Select Retry save.";
+        }
+        status.setText(message);
+        if (service.getState() == TimerState.RUNNING) {
+            timer.start();
+        } else {
             timer.stop();
-            status.setText("Saved; Luna notification failed");
-        } catch (IllegalStateException exception) {
-            timer.stop();
-            status.setText("Session history could not be saved");
         }
         refresh();
     }
@@ -116,16 +111,16 @@ public final class FocusHudPanel extends JPanel {
                 service.getDurationSeconds() / 60, 1, 1440, 1));
         if (JOptionPane.showConfirmDialog(this, minutes, "Focus duration in minutes",
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
-            service.setDuration((Integer) minutes.getValue());
-            status.setText(" ");
-            refresh();
+            perform(() -> service.setDuration((Integer) minutes.getValue()));
         }
     }
 
     private void showHistory() {
         DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
         StringBuilder text = new StringBuilder();
-        for (FocusSession session : service.getSessions()) {
+        List<FocusSession> history = service.getSessions();
+        for (int index = history.size() - 1; index >= 0; index--) {
+            FocusSession session = history.get(index);
             text.append(session.getDurationSeconds() / 60).append(" min  ·  ")
                     .append(session.getCompletedAt().format(format)).append('\n');
         }
@@ -146,11 +141,13 @@ public final class FocusHudPanel extends JPanel {
 
     private void refresh() {
         int state = service.getState();
+        boolean pending = service.hasPendingSave();
+        start.setText(pending ? "Retry save" : "Start");
         start.setEnabled(state == TimerState.READY || state == TimerState.COMPLETED);
         pause.setEnabled(state == TimerState.RUNNING);
         resume.setEnabled(state == TimerState.PAUSED);
-        reset.setEnabled(state != TimerState.READY);
-        settings.setEnabled(state == TimerState.READY || state == TimerState.COMPLETED);
+        reset.setEnabled(!pending && state != TimerState.READY);
+        settings.setEnabled(!pending && (state == TimerState.READY || state == TimerState.COMPLETED));
         sessions.setText("Sessions: " + service.getSessions().size());
         dial.repaint();
     }

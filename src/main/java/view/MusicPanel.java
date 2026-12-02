@@ -16,13 +16,15 @@ import javax.swing.Timer;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /** Displays music state and forwards user actions to the controller. */
-public class MusicPanel extends JPanel {
+public class MusicPanel extends JPanel implements AutoCloseable {
+  private static final long serialVersionUID = 1L;
   private final MusicController controller;
   private final MusicViewModel viewModel;
   private final DefaultListModel<String> tracks = new DefaultListModel<>();
   private final JList<String> playlist = new JList<>(tracks);
   private final JButton playButton = new JButton("Play");
   private final JLabel status = new JLabel();
+  private final Timer refreshTimer;
   private boolean updating;
 
   public MusicPanel(MusicController controller, MusicViewModel viewModel) {
@@ -65,7 +67,14 @@ public class MusicPanel extends JPanel {
 
     viewModel.setListener(this::refresh);
     send(MusicInputData.Action.LOAD, -1, null);
-    new Timer(250, event -> send(MusicInputData.Action.REFRESH, -1, null)).start();
+    refreshTimer = new Timer(250, event -> send(MusicInputData.Action.REFRESH, -1, null));
+    refreshTimer.start();
+  }
+
+  @Override
+  public void close() {
+    refreshTimer.stop();
+    viewModel.setListener(null);
   }
 
   private void send(MusicInputData.Action action, int index, String path) {
@@ -96,7 +105,7 @@ public class MusicPanel extends JPanel {
         playlist.ensureIndexIsVisible(viewModel.getSelectedIndex());
       }
       playButton.setText(viewModel.isPlaying() ? "Pause" : "Play");
-      status.setText(viewModel.getMessage());
+      status.setText(viewModel.displayMessage());
     } finally {
       updating = false;
     }
