@@ -191,6 +191,20 @@ public class AppBuilder {
         final ViewSavedPapersInteractor interactor = new ViewSavedPapersInteractor(dataAccess, presenter, userId);
         final ViewSavedPapersController controller = new ViewSavedPapersController(interactor);
         viewSavedPapersView.setViewSavedPapersController(controller);
+        final interface_adapter.view_papers_by_gene.ViewPapersByGeneViewModel geneModel =
+                new interface_adapter.view_papers_by_gene.ViewPapersByGeneViewModel();
+        final interface_adapter.view_papers_by_gene.ViewPapersByGenePresenter genePresenter =
+                new interface_adapter.view_papers_by_gene.ViewPapersByGenePresenter(geneModel);
+        final view.ViewPapersByGeneView geneView = new view.ViewPapersByGeneView(geneModel);
+        geneView.setController(new interface_adapter.view_papers_by_gene.ViewPapersByGeneController(input -> {
+            try {
+                new use_case.view_papers_by_gene.ViewPapersByGeneInteractor(
+                        dataAccess, currentGenes.get(), genePresenter, userId).execute(input);
+            } catch (IllegalStateException error) {
+                genePresenter.prepareFailView("Could not load genes. Please try again.");
+            }
+        }));
+        viewSavedPapersView.connectGeneSearch(geneView);
         views.addChangeListener(event -> {
             if (views.getSelectedComponent() == viewSavedPapersView) {
                 controller.execute();

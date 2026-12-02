@@ -26,10 +26,13 @@ class SearchPaperSaveTest {
         @Override protected void showPaperMenu(JPopupMenu value, int x, int y) { menu = value; }
         @Override protected void showSaveMessage(String value) { message = value; }
         void click(int row, boolean popup) {
+            click(row, popup, popup ? MouseEvent.BUTTON3 : MouseEvent.BUTTON1, 0);
+        }
+        void click(int row, boolean popup, int button, int modifiers) {
             JTable table = getResultsTable();
             MouseEvent event = new MouseEvent(table, MouseEvent.MOUSE_PRESSED,
-                    System.currentTimeMillis(), 0, 5, row * table.getRowHeight() + 5,
-                    1, popup, popup ? MouseEvent.BUTTON3 : MouseEvent.BUTTON1);
+                    System.currentTimeMillis(), modifiers, 5, row * table.getRowHeight() + 5,
+                    1, popup, button);
             for (MouseListener listener : table.getMouseListeners()) {
                 // Invoke our popup listener without native JTable mouse handling in headless tests.
                 if (listener.getClass().getName().startsWith("view.SearchPaperView$")) {
@@ -138,6 +141,19 @@ class SearchPaperSaveTest {
             search.getState().setLoading(false);
             search.firePropertyChanged();
             assertTrue(button.isEnabled());
+        });
+    }
+
+    @Test void rightClickAndControlClickWorkWithoutNativePopupFlag() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            SearchPaperViewModel search = new SearchPaperViewModel();
+            search.getState().setResults(List.of(paper("https://example.org/a")));
+            TestView view = new TestView(search);
+            view.click(0, false, MouseEvent.BUTTON3, 0);
+            assertNotNull(view.menu);
+            view.menu = null;
+            view.click(0, false, MouseEvent.BUTTON1, java.awt.event.InputEvent.CTRL_DOWN_MASK);
+            assertNotNull(view.menu);
         });
     }
 
