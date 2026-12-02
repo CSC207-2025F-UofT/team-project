@@ -51,6 +51,8 @@ final class GlassButton extends JButton implements Glass.Padded {
     private int height;
     private int pad;
     private Shape glyph;
+    /** True when the button shows its symbol alone and keeps its words for tool tips and assistive technology. */
+    private boolean symbolOnly;
     private boolean ring;
 
     GlassButton(String text, Kind kind) {
@@ -101,6 +103,17 @@ final class GlassButton extends JButton implements Glass.Padded {
         return this;
     }
 
+    /**
+     * Shows a symbol alone, in an 18-pixel box at the middle of a button as wide as it is tall. The button's
+     * words are not drawn; they stay as its name for assistive technology and become its tool tip.
+     */
+    GlassButton symbol(Shape symbol) {
+        glyph = symbol;
+        symbolOnly = true;
+        setToolTipText(getText());
+        return this;
+    }
+
     /** An arrowhead pointing up and to the right, the usual sign for "my location". */
     static Shape locationArrow() {
         Path2D arrow = new Path2D.Double();
@@ -126,7 +139,7 @@ final class GlassButton extends JButton implements Glass.Padded {
         if (isPreferredSizeSet()) { return super.getPreferredSize(); }
         FontMetrics metrics = getFontMetrics(getFont());
         int content = metrics.stringWidth(getText()) + (glyph == null ? 0 : 20);
-        int width = kind == Kind.BARE ? height : content + 2 * kind.inset;
+        int width = kind == Kind.BARE || symbolOnly ? height : content + 2 * kind.inset;
         return new Dimension(width + 2 * pad, height + 2 * pad);
     }
 
@@ -227,6 +240,13 @@ final class GlassButton extends JButton implements Glass.Padded {
     private void paintLabel(Graphics2D g, RoundRectangle2D shape) {
         g.setFont(getFont());
         g.setColor(getForeground());
+        if (symbolOnly) {
+            Graphics2D symbol = (Graphics2D) g.create();
+            symbol.translate(shape.getCenterX() - 9, shape.getCenterY() - 9);
+            symbol.fill(glyph);
+            symbol.dispose();
+            return;
+        }
         if (kind == Kind.BARE && ("+".equals(getText()) || "−".equals(getText()))) {
             // Plus and minus are drawn as strokes, so they stay centred and equally heavy at any size.
             double x = shape.getCenterX();

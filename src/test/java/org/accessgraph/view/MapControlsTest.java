@@ -1,6 +1,7 @@
 package org.accessgraph.view;
 
 import org.accessgraph.data_access.DemoAccount;
+import org.accessgraph.interface_adapter.reroute.RerouteViewModel;
 import org.accessgraph.use_case.sign_in.SignIn;
 import org.accessgraph.use_case.station_map.LocationGateway;
 import org.accessgraph.use_case.station_map.MapSession;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import javax.swing.AbstractButton;
 import javax.swing.JComponent;
+import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
@@ -22,7 +24,7 @@ import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The controls floating over the map: the scale shown while zooming. */
+/** The controls floating over the map: the scale shown while zooming, and the journey panel being put away. */
 class MapControlsTest {
     private final Locale before = Locale.getDefault();
     private final MapSession session = new MapSession(List.of());
@@ -91,6 +93,58 @@ class MapControlsTest {
         SwingUtilities.invokeAndWait(() -> assertEquals("0.25 mi", find(panel, ScaleBar.class).get(0).label()));
     }
 
+    @Test
+    void theJourneyPanelCollapsesToAStripOfSymbolsAndComesBack() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            JourneyTabs tabs = new JourneyTabs(new JPanel(), new JPanel(), new JPanel(), new RerouteViewModel());
+            open(tabs);
+            ScaleBar scale = find(panel, ScaleBar.class).get(0);
+            SideRail rail = find(panel, SideRail.class).get(0);
+            assertTrue(tabs.isVisible());
+            assertFalse(rail.isVisible());
+            // The open map, where the scale sits, begins to the right of the panel.
+            assertEquals(12 + JourneyTabs.GLASS_WIDTH + 12, scale.getX());
+
+            button(tabs, "Collapse").doClick();
+            layout(panel);
+            assertFalse(tabs.isVisible());
+            assertTrue(rail.isVisible());
+            assertTrue(scale.getX() < 100, "the map gains the room the panel gave up: " + scale.getX());
+            assertTrue(rail.getWidth() < 90 && rail.getHeight() < 400, rail.getSize().toString());
+            // The strip has a symbol for bringing the panel back and one for each of its sections, each
+            // with its name as a tool tip. Search is offered only when there is a station search to go to.
+            List<String> names = new ArrayList<>();
+            for (AbstractButton symbol : find(rail, AbstractButton.class)) {
+                assertEquals(symbol.getText(), symbol.getToolTipText());
+                if (symbol.isVisible()) { names.add(symbol.getText()); }
+            }
+            assertEquals(List.of("Expand", "Plan route", "Disruptions", "Saved trips"), names);
+
+            // A section's symbol brings the panel back open at that section.
+            button(rail, "Saved trips").doClick();
+            layout(panel);
+            assertTrue(tabs.isVisible());
+            assertFalse(rail.isVisible());
+            assertEquals(2, tabs.getSelectedIndex());
+            assertEquals(12 + JourneyTabs.GLASS_WIDTH + 12, scale.getX());
+
+            button(tabs, "Collapse").doClick();
+            button(rail, "Expand").doClick();
+            layout(panel);
+            assertTrue(tabs.isVisible());
+            assertEquals(2, tabs.getSelectedIndex(), "bringing the panel back keeps the section it was on");
+        });
+    }
+
+    @Test
+    void aPanelThatIsNotTheJourneyPanelHasNothingToCollapseInto() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            open(new JPanel());
+
+            assertTrue(find(panel, SideRail.class).isEmpty());
+        });
+    }
+
     private void awaitZoom(double wanted) throws Exception {
         for (int attempt = 0; attempt < 200; attempt++) {
             double[] zoom = new double[1];
@@ -101,8 +155,10 @@ class MapControlsTest {
         fail("The map did not reach zoom " + wanted + "; it is at " + session.getViewport().getZoom());
     }
 
-    private AbstractButton button(String text) {
-        return find(panel, AbstractButton.class).stream().filter(button -> text.equals(button.getText())).findFirst()
+    private AbstractButton button(String text) { return button(panel, text); }
+
+    private static AbstractButton button(Container root, String text) {
+        return find(root, AbstractButton.class).stream().filter(button -> text.equals(button.getText())).findFirst()
                 .orElseThrow(() -> new AssertionError("No button " + text));
     }
 

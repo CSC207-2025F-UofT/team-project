@@ -85,6 +85,10 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
     /** The map says it is loading only once loading has gone on this long; most tiles arrive sooner. */
     private final Timer slowLoad = new Timer(600, event -> showSlowLoad());
     private JComponent sidebar;
+    /** What the journey panel shrinks to when it is put away; null if there is no panel that can be. */
+    private SideRail rail;
+    private GlassButton railSearch;
+    private boolean collapsed;
     private StationSearch search;
     /** The zoom level the map is gliding toward. Scrolling moves this target and the map follows it. */
     private double zoomTarget;
@@ -291,6 +295,7 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
      */
     void setSearch(StationSearch stationSearch) {
         search = stationSearch;
+        if (railSearch != null) { railSearch.setVisible(true); }
         add(stationSearch, 0);
         canvas.onPick(station -> stationSearch.choose(station.getId()));
         stationSearch.viewModel().addPropertyChangeListener(
@@ -326,7 +331,49 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
     void setSidebar(JComponent panel) {
         sidebar = panel;
         add(panel, 0);
+        if (!(panel instanceof JourneyTabs)) { return; }
+        // The panel can be put away into a strip of symbols, one for each of its sections, and brought back.
+        JourneyTabs tabs = (JourneyTabs) panel;
+        rail = new SideRail();
+        rail.add("Expand", Glyphs.sidebar(), () -> setCollapsed(false));
+        rail.addSeparator();
+        railSearch = rail.add("Search stations", Glyphs.magnifier(), () -> {
+            if (search != null) { search.focusField(); }
+        });
+        railSearch.setVisible(search != null);
+        for (int index = 0; index < tabs.getTabCount(); index++) {
+            int section = index;
+            String title = tabs.getTitleAt(index);
+            rail.add(title, Glyphs.forSection(title), () -> {
+                tabs.setSelectedIndex(section);
+                setCollapsed(false);
+            });
+        }
+        rail.setVisible(false);
+        add(rail, 0);
+        tabs.onCollapse(() -> setCollapsed(true));
     }
+
+    /** Puts the journey panel away into its strip of symbols, or brings it back. The map gains the room. */
+    void setCollapsed(boolean collapse) {
+        if (rail == null || collapse == collapsed) { return; }
+        collapsed = collapse;
+        sidebar.setVisible(!collapse);
+        rail.setVisible(collapse);
+        if (collapse) {
+            rail.enter(0, -24, 0);
+            rail.getComponent(0).requestFocusInWindow();
+        } else {
+            ((JourneyTabs) sidebar).enter(0, -36, 0);
+            ((JourneyTabs) sidebar).focusFold();
+        }
+        revalidate();
+        doLayout();
+        repaint();
+        refresh();
+    }
+
+    boolean isCollapsed() { return collapsed; }
 
     /** The map as seen through glass: a blurred copy, lined up behind whichever control asks for it. */
     @Override public boolean paintBehind(Graphics2D g, JComponent over) {
@@ -345,7 +392,11 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
         int height = getHeight();
         canvas.setBounds(0, 0, width, height);
         int left = EDGE;
-        if (sidebar != null) {
+        if (collapsed) {
+            Dimension strip = box(rail);
+            place(rail, EDGE, EDGE, strip.width, Math.min(strip.height, Math.max(0, height - 2 * EDGE)));
+            left += strip.width + EDGE;
+        } else if (sidebar != null) {
             int wide = Math.max(0, Math.min(JourneyTabs.GLASS_WIDTH, width - 2 * EDGE));
             place(sidebar, EDGE, EDGE, wide, height - 2 * EDGE);
             left += wide + EDGE;
@@ -391,8 +442,8 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
 
         // Names on the map keep out from under whatever floats above it.
         List<Rectangle> covered = new ArrayList<>();
-        for (JComponent control : new JComponent[]{sidebar, locate, stopSharing, locationSettings, exit, zoomGroup,
-                statusPill, attribution}) {
+        for (JComponent control : new JComponent[]{sidebar, rail, locate, stopSharing, locationSettings, exit,
+                zoomGroup, statusPill, attribution}) {
             if (control == null || !control.isVisible()) { continue; }
             int pad = Glass.bleed(control);
             covered.add(new Rectangle(control.getX() + pad, control.getY() + pad, control.getWidth() - 2 * pad,
@@ -427,7 +478,11 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
 
     /** The panel springs in from the side, then the controls drop into place one after another. */
     private void arrive() {
-        if (sidebar instanceof GlassSurface) { ((GlassSurface) sidebar).enter(120, -36, 0); }
+        if (collapsed) {
+            rail.enter(120, -24, 0);
+        } else if (sidebar instanceof GlassSurface) {
+            ((GlassSurface) sidebar).enter(120, -36, 0);
+        }
         locate.enter(350, 0, -18);
         stopSharing.enter(430, 0, -18);
         exit.enter(510, 0, -18);
