@@ -32,8 +32,13 @@ class GambleViewTest {
             GambleView view = new GambleView(model, output -> {
                 imageAttempted.countDown();
                 throw new IOException("missing image");
+            }, (parent, confirmation) -> {
+                assertEquals("Coins: 10 -> 11\nYou earned 1 coin. Are you sure you're going back?",
+                        confirmation.getMessage());
+                confirmation.setValue("Go Back");
             });
             viewRef.set(view);
+            model.setState(new GambleState(10, "", false, null));
             view.setBackAction(backCalls::incrementAndGet);
             view.setRulesAction(rulesCalls::incrementAndGet);
             view.setController(new GambleController(new GambleInputBoundary() {
@@ -98,7 +103,10 @@ class GambleViewTest {
             assertNotNull(submitted.get());
             assertEquals(mode, submitted.get().getGame());
             assertEquals("7", submitted.get().getStake());
-            if (mode == GambleGame.DICE_TWO_FACES) { assertEquals(1, submitted.get().getSecondGuess()); }
+            if (mode == GambleGame.DICE_TWO_FACES) {
+                assertEquals(0, submitted.get().getFirstGuess());
+                assertEquals(0, submitted.get().getSecondGuess());
+            }
             if (mode == GambleGame.CARD_EXACT) { assertEquals(22, submitted.get().getFirstGuess()); }
         }
         SwingUtilities.invokeAndWait(() -> {

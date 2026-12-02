@@ -64,7 +64,7 @@ class GambleRulesTest {
             assertThrows(IllegalArgumentException.class, () -> new GambleBet(GambleGame.COIN_FLIP, stake, 0, -1));
         }
         assertThrows(IllegalArgumentException.class, () -> new GambleBet(null, 1, 0, -1));
-        assertThrows(IllegalArgumentException.class, () -> new GambleBet(GambleGame.DICE_TWO_FACES, 1, 2, 2));
+        assertThrows(IllegalArgumentException.class, () -> new GambleBet(GambleGame.DICE_TWO_FACES, 1, 2, -1));
         assertThrows(IllegalArgumentException.class, () -> new GambleBet(GambleGame.DICE_TWO_FACES, 1, 0, 6));
         assertThrows(IllegalArgumentException.class, () -> new GambleBet(GambleGame.CARD_EXACT, 1, 52, -1));
         assertThrows(IllegalArgumentException.class, () -> new GambleBet(GambleGame.CARD_RANK, 1, 13, -1));
@@ -73,6 +73,25 @@ class GambleRulesTest {
         assertThrows(IllegalArgumentException.class, () -> bet.validateBalance(6));
         assertThrows(IllegalArgumentException.class, () -> bet.validateBalance(Integer.MAX_VALUE));
         assertThrows(IllegalArgumentException.class, () -> bet.resolve(new GambleOutcome(GambleGame.DICE_ONE_FACE, 0), 10));
+    }
+
+    @ParameterizedTest @ValueSource(ints = {0, 1, 2, 3, 4, 5})
+    void repeatedDieFaceWinsOnOnlyThatFaceAndPaysOnce(int face) {
+        for (int stake = 1; stake <= 7; stake++) {
+            GambleBet bet = new GambleBet(GambleGame.DICE_TWO_FACES, stake, face, face);
+            int wins = 0;
+            int totalNet = 0;
+            for (int roll = 0; roll < 6; roll++) {
+                GambleResult result = bet.resolve(new GambleOutcome(GambleGame.DICE_TWO_FACES, roll), 100);
+                int payout = roll == face ? 3 * stake : 0;
+                assertEquals(payout, result.getPayout());
+                assertEquals(100 - stake + payout, result.getAfter());
+                if (payout > 0) { wins++; }
+                totalNet += result.getAfter() - 100;
+            }
+            assertEquals(1, wins);
+            assertEquals(-3 * stake, totalNet);
+        }
     }
 
     @Test void cardCodesIncludeTenAndBothJokers() {

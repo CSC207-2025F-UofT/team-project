@@ -28,16 +28,28 @@ class GambleInteractorTest {
         assertEquals(20, store.balance);
     }
 
-    @Test void insufficientFundsDuplicateFacesAndOverflowDoNotDraw() {
+    @Test void insufficientFundsInvalidFacesAndOverflowDoNotDraw() {
         store.balance = 6;
         interactor.execute(new GambleInputData(GambleGame.COIN_FLIP, "7", 0, -1));
         assertNotNull(presenter.error);
         store.balance = 20;
-        interactor.execute(new GambleInputData(GambleGame.DICE_TWO_FACES, "1", 0, 0));
+        interactor.execute(new GambleInputData(GambleGame.DICE_TWO_FACES, "1", 0, 6));
         store.balance = Integer.MAX_VALUE;
         interactor.execute(new GambleInputData(GambleGame.COIN_FLIP, "1", 0, -1));
         assertEquals(0, draws);
         assertEquals(0, store.saves);
+    }
+
+    @Test void duplicateFacesCanWinOrLoseAndSaveOnePayout() {
+        interactor.execute(new GambleInputData(GambleGame.DICE_TWO_FACES, "2", 0, 0));
+        assertNull(presenter.error);
+        assertEquals(24, store.balance);
+        assertEquals(6, presenter.output.getPayout());
+        interactor.execute(new GambleInputData(GambleGame.DICE_TWO_FACES, "2", 1, 1));
+        assertEquals(22, store.balance);
+        assertEquals(0, presenter.output.getPayout());
+        assertEquals(2, draws);
+        assertEquals(2, store.saves);
     }
 
     @Test void missingAccountCannotLoadOrPlay() {

@@ -21,7 +21,9 @@ public final class GambleRulesetView extends JPanel {
                 + "WINNING PAYOUTS (total returned, including the stake)\n"
                 + "Coin flip: guess Heads or Tails. Correct guess pays 2 times your bet.\n"
                 + "Dice, one face: guess 1 to 6. Correct guess pays 6 times your bet.\n"
-                + "Dice, two faces: choose two different faces. Either face pays 3 times your bet.\n"
+                + "Dice, two faces: choose two faces. Either face pays 3 times your bet, paid only once. "
+                + "You may choose the same face twice: the win chance is then 1/6 instead of 1/3, "
+                + "and the payout is still 3 times your bet.\n"
                 + "Cards, exact card: choose a rank and suit. Correct guess pays 52 times your bet.\n"
                 + "Cards, rank: choose Ace through King. Correct guess pays 13 times your bet.\n"
                 + "Cards, suit: choose Spades, Hearts, Diamonds, or Clubs. Correct guess pays 4 times your bet.\n\n"
@@ -33,13 +35,20 @@ public final class GambleRulesetView extends JPanel {
                 + "but the coin balance never goes below zero.\n"
                 + "Example: with 10 coins, a bet of 7 followed by a joker leaves 0 coins: "
                 + "7 for the stake and the remaining 3 as the extra deduction.\n\n"
-                + "Coin flips and dice have zero expected net gain with these payouts. "
+                + "Coin flips, one-face dice, and two-face dice with different guesses have zero expected net gain. "
+                + "Choosing the same face twice has negative expected net gain. "
                 + "Cards intentionally have a negative expected net gain: the deck contains jokers, "
                 + "but ordinary-card payouts remain 52, 13, and 4 times the bet, with an extra joker penalty.\n\n"
                 + "RESULTS AND SAVING\n"
                 + "The final coin balance is saved in one update after each completed round. "
                 + "If a card draw or saving fails, that round does not change your coins. "
-                + "If only the picture fails to load, the card name and result still count; no card is redrawn.");
+                + "If only the picture fails to load, the card name and result still count; no card is redrawn.\n\n"
+                + "LEAVING\n"
+                + "Back shows how many coins you earned or lost compared with when you entered this page. "
+                + "Your entry and current balances appear above the message. "
+                + "If your current balance is zero, Back returns immediately without a confirmation. "
+                + "Choose Stay Here to keep playing or Go Back to leave. Returning from Ruleset does not "
+                + "restart this comparison, and staying or leaving does not undo any completed round.");
         rules.setEditable(false);
         rules.setLineWrap(true);
         rules.setWrapStyleWord(true);

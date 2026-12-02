@@ -12,14 +12,16 @@ import java.awt.*;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
+import java.util.function.BiConsumer;
 
 public final class GambleView extends JPanel {
     private final GambleViewModel model;
     private final GambleImageLoader images;
+    private final BiConsumer<Component, JOptionPane> exitDialog;
     private final JLabel coins = new JLabel("Reward coins: not loaded");
     private final JComboBox<GambleGame> game = new JComboBox<>(GambleGame.values());
     private final JTextField stake = new JTextField("1", 4);
-    private final JComboBox<String> coinGuess = new JComboBox<>(new String[]{"Heads", "Tails"});
+    private final JComboBox<String> coinGuess = new JComboBox<>(new String[]{"Head", "Tail"});
     private final JComboBox<String> dieOne = dieFaces();
     private final JComboBox<String> dieTwoFirst = dieFaces();
     private final JComboBox<String> dieTwoSecond = dieFaces();
@@ -41,12 +43,20 @@ public final class GambleView extends JPanel {
     private GambleOutputData displayedResult;
     private SwingWorker<Icon, Void> imageWorker;
     private int imageVersion;
+    private Integer entryCoins;
+    private Integer latestCoins;
 
     public GambleView(GambleViewModel model) { this(model, GambleImages::load); }
 
     public GambleView(GambleViewModel model, GambleImageLoader images) {
+        this(model, images, GambleView::showExitDialog);
+    }
+
+    GambleView(GambleViewModel model, GambleImageLoader images,
+            BiConsumer<Component, JOptionPane> exitDialog) {
         this.model = model;
         this.images = images;
+        this.exitDialog = exitDialog;
         setLayout(new BorderLayout(12, 12));
         setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
         JPanel header = new JPanel(new GridLayout(0, 1, 0, 6));
@@ -105,7 +115,7 @@ public final class GambleView extends JPanel {
         game.addActionListener(event -> guessLayout.show(guesses, selectedGame().name()));
         play.addActionListener(event -> playRound());
         ruleset.addActionListener(event -> { if (!working && rulesAction != null) { rulesAction.run(); } });
-        back.addActionListener(event -> { if (!working && backAction != null) { backAction.run(); } });
+        back.addActionListener(event -> requestBack());
         model.addListener(this::stateChanged);
         resetForm();
         stateChanged();
@@ -119,10 +129,38 @@ public final class GambleView extends JPanel {
 
     public void resetForm() {
         if (working) { return; }
+        // AppBuilder calls this only on entry from the main menu, not on return from Ruleset.
+        entryCoins = null;
+        latestCoins = null;
         game.setSelectedItem(GambleGame.COIN_FLIP);
         stake.setText("1");
         for (JComboBox<?> choice : guessControls()) { choice.setSelectedIndex(0); }
-        dieTwoSecond.setSelectedIndex(0);
+    }
+
+    private void requestBack() {
+        if (working || backAction == null) { return; }
+        if (latestCoins != null && latestCoins == 0) {
+            backAction.run();
+            return;
+        }
+        long net = entryCoins == null || latestCoins == null ? 0 : (long) latestCoins - entryCoins;
+        String change = net == 0 ? "earned no coins" : (net > 0 ? "earned " : "lost ")
+                + Math.abs(net) + (Math.abs(net) == 1 ? " coin" : " coins");
+        String balances = "Coins: " + (entryCoins == null ? "not loaded" : entryCoins)
+                + " -> " + (latestCoins == null ? "not loaded" : latestCoins);
+        JOptionPane confirmation = new JOptionPane(
+                balances + "\nYou " + change + ". Are you sure you're going back?",
+                JOptionPane.QUESTION_MESSAGE, JOptionPane.DEFAULT_OPTION, null,
+                new String[]{"Stay Here", "Go Back"}, "Stay Here");
+        exitDialog.accept(this, confirmation);
+        // Closing the dialog (including Escape) has the same effect as Stay Here.
+        if ("Go Back".equals(confirmation.getValue())) { backAction.run(); }
+    }
+
+    private static void showExitDialog(Component parent, JOptionPane confirmation) {
+        JDialog dialog = confirmation.createDialog(parent, "Gamble with Coins");
+        try { dialog.setVisible(true); }
+        finally { dialog.dispose(); }
     }
 
     private void playRound() {
@@ -176,6 +214,14 @@ public final class GambleView extends JPanel {
 
     private void stateChanged() {
         GambleState state = model.getState();
+        // A failed round may publish no balance; keep the last confirmed balance in that case.
+        if (state.getCoins() != null) {
+            if (entryCoins == null) {
+                entryCoins = state.getResult() == null ? state.getCoins()
+                        : state.getCoins() - state.getResult().getNet();
+            }
+            latestCoins = state.getCoins();
+        }
         coins.setText(state.getCoins() == null ? "Reward coins: not loaded" : "Reward coins: " + state.getCoins());
         message.setText(state.getMessage());
         message.setCaretPosition(0);
