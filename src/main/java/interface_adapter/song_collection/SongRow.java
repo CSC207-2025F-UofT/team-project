@@ -1,9 +1,9 @@
-package interface_adapter.search_tracks;
+package interface_adapter.song_collection;
 
 /**
- * One display-ready row in the Search Results View.
+ * One display-ready row in the Song Collection View.
  */
-public class SearchResultRow {
+public class SongRow {
 
   private final String title;
   private final String artists;
@@ -18,7 +18,7 @@ public class SearchResultRow {
    * @param album the album name
    * @param releaseYear the release year, or "" if unknown
    */
-  public SearchResultRow(String title, String artists, String album, String releaseYear) {
+  public SongRow(String title, String artists, String album, String releaseYear) {
     this.title = title;
     this.artists = artists;
     this.album = album;

@@ -33,7 +33,7 @@ public class LoggedInView extends JPanel
     private final JButton disconnectSpotify;
 
     private final JPanel content;
-    private SearchResultsView searchResultsView;
+    private SongCollectionView songCollectionView;
 
     private String displayedUsername;
 
@@ -111,8 +111,8 @@ public class LoggedInView extends JPanel
 
         if (source == search || source == searchField) {
             if (searchTracksController != null) {
-                if (searchResultsView != null) {
-                    searchResultsView.showSearching();
+                if (songCollectionView != null) {
+                    songCollectionView.showPending("Searching...");
                 }
                 searchTracksController.execute(searchField.getText());
             }
@@ -154,16 +154,16 @@ public class LoggedInView extends JPanel
     }
 
     /**
-     * Places the search results panel below the search bar.
+     * Places the song collection panel below the search bar.
      *
-     * @param view the view that displays search results
+     * @param view the view that displays the current collection of songs
      */
-    public void setSearchResultsView(SearchResultsView view) {
+    public void setSongCollectionView(SongCollectionView view) {
 
-        if (searchResultsView != null) {
-            content.remove(searchResultsView);
+        if (songCollectionView != null) {
+            content.remove(songCollectionView);
         }
-        searchResultsView = view;
+        songCollectionView = view;
         content.add(view, BorderLayout.CENTER);
         content.revalidate();
         content.repaint();

@@ -17,12 +17,12 @@ import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.logout.LogoutPresenter;
-import interface_adapter.search_tracks.SearchResultsViewModel;
 import interface_adapter.search_tracks.SearchTracksController;
 import interface_adapter.search_tracks.SearchTracksPresenter;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
+import interface_adapter.song_collection.SongCollectionViewModel;
 import use_case.common.CurrentUserDataAccessInterface;
 import use_case.connect_spotify.ConnectSpotifyInputBoundary;
 import use_case.connect_spotify.ConnectSpotifyInteractor;
@@ -44,8 +44,8 @@ import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
 import view.LoggedInView;
 import view.LoginView;
-import view.SearchResultsView;
 import view.SignupView;
+import view.SongCollectionView;
 import view.ViewManager;
 
 import javax.swing.*;
@@ -81,8 +81,8 @@ public class AppBuilder {
     private LoggedInViewModel loggedInViewModel;
     private LoggedInView loggedInView;
     private LoginView loginView;
-    private SearchResultsViewModel searchResultsViewModel;
-    private SearchResultsView searchResultsView;
+    private SongCollectionViewModel songCollectionViewModel;
+    private SongCollectionView songCollectionView;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -110,15 +110,16 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Search Results View inside the Logged In View.
-     * Must be called after {@link #addLoggedInView()}.
+     * Adds the Song Collection View inside the Logged In View. Any use case that shows
+     * a list of songs (search, playlists, ...) does so through its view model.
+     * Must be called after {@link #addLoggedInView()} and before the use cases that use it.
      *
      * @return this builder
      */
-    public AppBuilder addSearchResultsView() {
-        searchResultsViewModel = new SearchResultsViewModel();
-        searchResultsView = new SearchResultsView(searchResultsViewModel);
-        loggedInView.setSearchResultsView(searchResultsView);
+    public AppBuilder addSongCollectionView() {
+        songCollectionViewModel = new SongCollectionViewModel();
+        songCollectionView = new SongCollectionView(songCollectionViewModel);
+        loggedInView.setSongCollectionView(songCollectionView);
         return this;
     }
 
@@ -165,7 +166,7 @@ public class AppBuilder {
         final LogoutOutputBoundary logoutOutputBoundary =
                 new LogoutPresenter(
                         viewManagerModel, loggedInViewModel, loginViewModel,
-                        searchResultsViewModel);
+                        songCollectionViewModel);
 
         final LogoutInputBoundary logoutInteractor =
                 new LogoutInteractor(
@@ -222,7 +223,7 @@ public class AppBuilder {
      */
     public AppBuilder addSearchTracksUseCase() {
         final SearchTracksOutputBoundary searchTracksPresenter =
-                new SearchTracksPresenter(searchResultsViewModel);
+                new SearchTracksPresenter(songCollectionViewModel);
 
         final SearchTracksInputBoundary searchTracksInteractor =
                 new SearchTracksInteractor(

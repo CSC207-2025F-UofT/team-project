@@ -9,7 +9,7 @@ public class Main {
                 .addLoginView()
                 .addSignupView()
                 .addLoggedInView()
-                .addSearchResultsView()
+                .addSongCollectionView()
                 .addSignupUseCase()
                 .addLoginUseCase()
                 .addLogoutUseCase()

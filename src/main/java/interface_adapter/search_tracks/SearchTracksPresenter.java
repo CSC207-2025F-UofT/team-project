@@ -1,5 +1,8 @@
 package interface_adapter.search_tracks;
 
+import interface_adapter.song_collection.SongCollectionState;
+import interface_adapter.song_collection.SongCollectionViewModel;
+import interface_adapter.song_collection.SongRow;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -15,20 +18,20 @@ public class SearchTracksPresenter implements SearchTracksOutputBoundary {
 
   private static final String UNKNOWN_ARTIST = "Unknown artist";
 
-  private final SearchResultsViewModel searchResultsViewModel;
+  private final SongCollectionViewModel songCollectionViewModel;
 
   /**
    * Creates the presenter.
    *
-   * @param searchResultsViewModel the view model the results are shown through
+   * @param songCollectionViewModel the view model the matching songs are shown through
    */
-  public SearchTracksPresenter(SearchResultsViewModel searchResultsViewModel) {
-    this.searchResultsViewModel = searchResultsViewModel;
+  public SearchTracksPresenter(SongCollectionViewModel songCollectionViewModel) {
+    this.songCollectionViewModel = songCollectionViewModel;
   }
 
   @Override
   public void prepareSuccessView(SearchTracksOutputData outputData) {
-    final List<SearchResultRow> rows = new ArrayList<>();
+    final List<SongRow> rows = new ArrayList<>();
     for (TrackOutputData track : outputData.getTracks()) {
       rows.add(toRow(track));
     }
@@ -43,24 +46,24 @@ public class SearchTracksPresenter implements SearchTracksOutputBoundary {
 
   @Override
   public void prepareFailView(String error) {
-    showOnEventThread(Collections.<SearchResultRow>emptyList(), error);
+    showOnEventThread(Collections.<SongRow>emptyList(), error);
   }
 
-  private void showOnEventThread(List<SearchResultRow> rows, String message) {
+  private void showOnEventThread(List<SongRow> rows, String message) {
     SwingUtilities.invokeLater(() -> {
-      final SearchResultsState state = searchResultsViewModel.getState();
-      state.setResults(rows);
+      final SongCollectionState state = songCollectionViewModel.getState();
+      state.setSongs(rows);
       state.setMessage(message);
-      searchResultsViewModel.notifyStateChanged();
+      songCollectionViewModel.notifyStateChanged();
     });
   }
 
-  private static SearchResultRow toRow(TrackOutputData track) {
+  private static SongRow toRow(TrackOutputData track) {
     final String artists = track.getArtistNames().isEmpty()
         ? UNKNOWN_ARTIST
         : String.join(", ", track.getArtistNames());
 
-    return new SearchResultRow(
+    return new SongRow(
         track.getTitle(),
         artists,
         track.getAlbumName(),
