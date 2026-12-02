@@ -4,12 +4,12 @@ import entity.User;
 
 public class LoginInteractor implements LoginInputBoundary {
     private final LoginOutputBoundary loginPresenter;
-    private final LoginDataAccessInterface userDataAcessObject;
+    private final LoginDataAccessInterface userDataAccessObject;
 
     public LoginInteractor(LoginOutputBoundary loginPresenter,
-                           LoginDataAccessInterface userDataAcessObject) {
+                           LoginDataAccessInterface userDataAccessObject) {
         this.loginPresenter = loginPresenter;
-        this.userDataAcessObject = userDataAcessObject;
+        this.userDataAccessObject = userDataAccessObject;
     }
 
     @Override
@@ -17,18 +17,20 @@ public class LoginInteractor implements LoginInputBoundary {
         String username = loginInputData.getUsername();
         String password = loginInputData.getPassword();
 
-        if (!userDataAcessObject.existsByName(username)) {
-            loginPresenter.prepareFailView("Account with that username does not exist.");
+        if (!userDataAccessObject.existsByName(username)) {
+                    loginPresenter.prepareFailView("Account with that username does not exist.");
         } else {
-            final String user_password = userDataAcessObject.get(username).getPassword();
+            final String user_password = userDataAccessObject.get(username).getPassword();
             if (!password.equals(user_password)) {
                 loginPresenter.prepareFailView("Incorrect password.");
             } else {
-                final User user = userDataAcessObject.get(loginInputData.getUsername());
+                final User user = userDataAccessObject.get(loginInputData.getUsername());
 
                 final LoginOutputData loginOutputData = new LoginOutputData(user.getUsername(), user.getPassword());
                 loginPresenter.prepareSuccessView(loginOutputData);
             }
         }
     }
+
+
 }

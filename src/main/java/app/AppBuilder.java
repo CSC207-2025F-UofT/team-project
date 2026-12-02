@@ -1,15 +1,24 @@
 package app;
 
+import interface_adapter.signup.SignupPresenter;
+import use_case.signup.SignupInputBoundary;
+import use_case.signup.SignupInteractor;
+import use_case.signup.SignupOutputBoundary;
+import views.*;
+
 import data_access.SQLiteDataAccessObject;
 import interface_adapter.ViewManagerModel;
-import views.ViewManager;
-import views.LoginView;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginInteractor;
+
+import interface_adapter.signup.SignupViewModel;
+import interface_adapter.signup.SignupController;
+
+import interface_adapter.doctor_calendar.CalendarViewModel;
 
 import javax.swing.*;
 import java.awt.*;
@@ -24,8 +33,16 @@ public class AppBuilder {
 
     final SQLiteDataAccessObject userDataAccessObject = new SQLiteDataAccessObject();
 
+    private StartView startView;
+
     private LoginView loginView;
     private LoginViewModel loginViewModel;
+
+    private SignupView signupView;
+    private SignupViewModel signupViewModel;
+
+    private DoctorCalendarView doctorCalendarView;
+    private CalendarViewModel calendarViewModel;
 
     public AppBuilder() {
         mainPanel.setLayout(cardLayout);
@@ -33,18 +50,47 @@ public class AppBuilder {
 
     public AppBuilder addLoginView() {
         loginViewModel = new LoginViewModel();
-        loginView = new LoginView(loginViewModel);
+        loginView = new LoginView(loginViewModel, viewManagerModel);
         mainPanel.add(loginView, LoginViewModel.VIEW_NAME);
         return this;
     }
 
+    public AppBuilder addSignupView() {
+        signupViewModel = new SignupViewModel();
+        signupView = new SignupView(signupViewModel, viewManagerModel);
+        mainPanel.add(signupView, SignupViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addStartView() {
+        startView = new StartView(viewManagerModel);
+        mainPanel.add(startView, "Start View");
+        return this;
+    }
+
+    public AppBuilder addDoctorCalendarView() {
+        calendarViewModel = new CalendarViewModel();
+        doctorCalendarView = new DoctorCalendarView(calendarViewModel);
+        mainPanel.add(doctorCalendarView, CalendarViewModel.VIEW_NAME);
+        return this;
+    }
+
     public AppBuilder addLoginUseCase() {
-        final LoginOutputBoundary loginOutputBoundary = new LoginPresenter(loginViewModel, viewManagerModel);
+        final LoginOutputBoundary loginOutputBoundary = new LoginPresenter(loginViewModel, calendarViewModel, viewManagerModel);
         final LoginInputBoundary loginInteractor = new LoginInteractor(loginOutputBoundary, userDataAccessObject);
 
         LoginController loginController = new LoginController(loginInteractor);
         loginView.setLoginController(loginController);
 
+        return this;
+    }
+
+    public AppBuilder addSignupUseCase() {
+        final SignupOutputBoundary signupOutputBoundary = new SignupPresenter(signupViewModel, viewManagerModel);
+        final SignupInputBoundary signupInteractor = new SignupInteractor(signupOutputBoundary, userDataAccessObject);
+
+        SignupController signupController = new SignupController(signupInteractor);
+        signupView.setSignupController(signupController);
         return this;
     }
 
@@ -56,7 +102,7 @@ public class AppBuilder {
 
         application.add(mainPanel);
 
-        viewManagerModel.setCurrentViewName(LoginViewModel.VIEW_NAME);
+        viewManagerModel.setCurrentViewName("Start View");
         viewManagerModel.notifyViewChanged();
 
         return application;
