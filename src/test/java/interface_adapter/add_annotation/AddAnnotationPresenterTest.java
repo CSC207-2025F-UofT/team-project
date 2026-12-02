@@ -1,4 +1,4 @@
-package interface_adapter.Annotation;
+package interface_adapter.add_annotation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -10,11 +10,11 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 import interface_adapter.add_annotation.AddAnnotationPresenter;
-import interface_adapter.add_annotation.AddAnnotationState;
+import interface_adapter.add_annotation.AddAnnotationViewModelState;
 import interface_adapter.add_annotation.AddAnnotationViewModel;
 import use_case.add_annotation.AddAnnotationOutputData;
 
-class AnnotationPresenterTest {
+class AddAnnotationPresenterTest {
   @Test
   void successUpdatesViewModelAndPublishesStateChange() {
     AddAnnotationViewModel viewModel = new AddAnnotationViewModel();
@@ -27,7 +27,7 @@ class AnnotationPresenterTest {
     assertTrue(viewModel.isSuccess());
     assertNotNull(event.get());
     assertEquals(AddAnnotationViewModel.STATE_PROPERTY, event.get().getPropertyName());
-    AddAnnotationState state = (AddAnnotationState) event.get().getNewValue();
+    AddAnnotationViewModelState state = (AddAnnotationViewModelState) event.get().getNewValue();
     assertEquals(viewModel.getMessage(), state.getMessage());
     assertTrue(state.isSuccess());
   }

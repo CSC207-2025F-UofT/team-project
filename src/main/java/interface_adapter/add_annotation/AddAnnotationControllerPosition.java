@@ -4,7 +4,7 @@ package interface_adapter.add_annotation;
  * The purpose of this class is to act as a container to bring AnnotationPosition
  * data from the view layer to the controller layer without breaking DIP.
  */
-public final class AddAnnotationPositionRequest {
+public final class AddAnnotationControllerPosition {
     // These values are null when unset.
     private final Double x;
     private final Double y;
@@ -21,7 +21,7 @@ public final class AddAnnotationPositionRequest {
      * @param inputWidth the width, or null if unset
      * @param inputHeight the height, or null if unset
      */
-    public AddAnnotationPositionRequest(
+    public AddAnnotationControllerPosition(
         final Double inputX, 
         final Double inputY, 
         final Double inputWidth, 
@@ -33,22 +33,22 @@ public final class AddAnnotationPositionRequest {
     }
 
     /** Returns the x-coordinate of the annotation position. */
-    public double getX() {
+    public Double getX() {
         return x;
     }
 
     /** Returns the y-coordinate of the annotation position. */
-    public double getY() {
+    public Double getY() {
         return y;
     }
 
     /** Returns the width of the annotation position. */
-    public double getWidth() {
+    public Double getWidth() {
         return width;
     }
     
     /** Returns the height of the annotation position. */
-    public double getHeight() {
+    public Double getHeight() {
         return height;
     }
 }

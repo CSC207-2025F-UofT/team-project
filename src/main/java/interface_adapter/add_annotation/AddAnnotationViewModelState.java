@@ -5,7 +5,7 @@ import java.util.Objects;
 /**
  * State representing the result of an annotation operation.
  */
-public final class AddAnnotationState {
+public final class AddAnnotationViewModelState {
   /** Status message presented to the user. */
   private final String message;
   /** Whether the annotation operation succeeded. */
@@ -17,7 +17,7 @@ public final class AddAnnotationState {
   * @param statusMessage the result message
   * @param operationSucceeded whether the operation succeeded
    */
-  public AddAnnotationState(
+  public AddAnnotationViewModelState(
       final String statusMessage, final boolean operationSucceeded) {
     this.message = statusMessage;
     this.success = operationSucceeded;
@@ -35,10 +35,10 @@ public final class AddAnnotationState {
 
   @Override
   public boolean equals(final Object other) {
-    if (!(other instanceof AddAnnotationState)) {
+    if (!(other instanceof AddAnnotationViewModelState)) {
       return false;
     }
-    AddAnnotationState that = (AddAnnotationState) other;
+    AddAnnotationViewModelState that = (AddAnnotationViewModelState) other;
     return success == that.success && Objects.equals(message, that.message);
   }
 

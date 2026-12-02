@@ -29,8 +29,8 @@ public final class AddAnnotationViewModel {
   }
 
   /** @return an immutable snapshot of the current state */
-  public AddAnnotationState getState() {
-    return new AddAnnotationState(message, success);
+  public AddAnnotationViewModelState getState() {
+    return new AddAnnotationViewModelState(message, success);
   }
 
   /**
@@ -70,10 +70,10 @@ public final class AddAnnotationViewModel {
 
   private void updateState(
       final String statusMessage, final boolean operationSucceeded) {
-    AddAnnotationState previousState = getState();
+    AddAnnotationViewModelState previousState = getState();
     message = statusMessage;
     success = operationSucceeded;
     propertyChangeSupport.firePropertyChange(
-        STATE_PROPERTY, previousState, getState());
+        STATE_PROPERTY, null, getState());
   }
 }

@@ -31,7 +31,7 @@ public final class AddAnnotationController {
   public void addAnnotation(
       final String documentId,
       final int page,
-      final AddAnnotationPositionRequest position,
+      final AddAnnotationControllerPosition position,
       final String latex,
       final String kind,
       final String refersTo) {

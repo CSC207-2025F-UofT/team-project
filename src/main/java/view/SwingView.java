@@ -12,8 +12,8 @@ import javax.swing.JTextArea;
 import javax.swing.WindowConstants;
 
 import interface_adapter.add_annotation.AddAnnotationController;
-import interface_adapter.add_annotation.AddAnnotationPositionRequest;
-import interface_adapter.add_annotation.AddAnnotationState;
+import interface_adapter.add_annotation.AddAnnotationControllerPosition;
+import interface_adapter.add_annotation.AddAnnotationViewModelState;
 import interface_adapter.add_annotation.AddAnnotationViewModel;
 
 /**
@@ -73,7 +73,7 @@ public final class SwingView extends JFrame implements PropertyChangeListener {
           controller.addAnnotation(
               "unsaved-document",
               pdfPanel.getPage(),
-              new AddAnnotationPositionRequest(null, null, null, null),
+              new AddAnnotationControllerPosition(null, null, null, null),
               annotationText.getText(),
               "manual",
               null);
@@ -87,7 +87,7 @@ public final class SwingView extends JFrame implements PropertyChangeListener {
 
   @Override
   public void propertyChange(final PropertyChangeEvent event) {
-    AddAnnotationState state = (AddAnnotationState) event.getNewValue();
+    AddAnnotationViewModelState state = (AddAnnotationViewModelState) event.getNewValue();
     status.setText(state.getMessage());
     if (state.isSuccess()) {
       annotationText.setText("");
