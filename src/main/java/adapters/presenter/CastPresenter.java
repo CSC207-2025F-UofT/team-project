@@ -81,15 +81,6 @@ public class CastPresenter {
         ));
     }
 
-    public void presentCastWaiting(CastOutputData output, String responder, boolean localCaster) {
-        if (localCaster) {
-            presentCastSent(output);
-        } else {
-            viewState.setState(new CastViewModel(
-                    "Waiting for " + responder + " to respond to " + output.getSpellName() + ".", true, false));
-        }
-    }
-
     public void presentCastReceived(CastOutputData outputData) {
         String message =
                 outputData.getPlayerName()
