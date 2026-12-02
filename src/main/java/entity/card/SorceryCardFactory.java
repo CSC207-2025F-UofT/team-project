@@ -6,7 +6,7 @@ public class SorceryCardFactory implements CardFactory {
     @Override
     public SorceryCard create(Player owner, String cardName) {
         return switch (cardName) {
-            case "Mirror", "Portal" -> new SorceryCard(owner, cardName, true);
+            case "Mirror", "Redirect", "Deflect" -> new SorceryCard(owner, cardName, true);
 
             //TODO: Add Remaining Sorcery Cards
 
