@@ -1,0 +1,107 @@
+@startuml uc6-withdraw-application
+title UC6 Track My Applications, extension 4a Withdraw: Clean Architecture classes
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 50
+hide empty members
+
+package "Interface Adapters" as IA #DDEBFF {
+  class WithdrawApplicationController {
+    + execute(applicationId, adopterId) : void
+  }
+  class WithdrawApplicationPresenter {
+    + prepareSuccessView(outputData) : void
+    + prepareFailView(errorMessage) : void
+  }
+  class TrackApplicationsViewModel {
+    + getState() : TrackApplicationsState
+    + notifyStateChanged() : void
+  }
+  class ApplicationRow {
+    applicationId, petName,
+    submittedAt, status, adminNote
+    + withStatus(newStatus) : ApplicationRow
+  }
+}
+
+package "Application Business Rules" as ABR #FDE2E2 {
+  class WithdrawApplicationInputData {
+    applicationId, adopterId
+  }
+  interface WithdrawApplicationInputBoundary {
+    + execute(inputData) : void
+  }
+  interface WithdrawApplicationOutputBoundary {
+    + prepareSuccessView(outputData) : void
+    + prepareFailView(errorMessage) : void
+  }
+  class WithdrawApplicationOutputData {
+    applicationId, status
+  }
+  class WithdrawApplicationInteractor {
+    + execute(inputData) : void
+  }
+  interface WithdrawApplicationDataAccessInterface {
+    + getApplicationById(applicationId) : Application
+    + save(application) : void
+  }
+}
+
+package "Enterprise Business Rules" as EBR #FFF4D6 {
+  class Application {
+    + withdraw() : void
+  }
+}
+
+package "Frameworks & Drivers: View" as FDV #E2F4E2 {
+  class MyApplicationsView {
+    Withdraw button
+    (on only for a PENDING row)
+  }
+}
+
+package "Frameworks & Drivers: Data Access" as FDD #E2F4E2 {
+  class FileApplicationDataAccessObject
+}
+
+IA -[hidden]right- ABR
+ABR -[hidden]right- EBR
+IA -[hidden]down- FDV
+ABR -[hidden]down- FDD
+
+WithdrawApplicationController -[hidden]down- WithdrawApplicationPresenter
+WithdrawApplicationPresenter -down-> TrackApplicationsViewModel : updates the row
+TrackApplicationsViewModel -down-> "0..*" ApplicationRow
+
+WithdrawApplicationInputData -[hidden]down- WithdrawApplicationInputBoundary
+WithdrawApplicationInputBoundary -[hidden]down- WithdrawApplicationOutputBoundary
+WithdrawApplicationOutputBoundary -[hidden]down- WithdrawApplicationOutputData
+
+WithdrawApplicationController -right-> WithdrawApplicationInputData : creates
+WithdrawApplicationController -right-> WithdrawApplicationInputBoundary
+WithdrawApplicationPresenter -right-|> WithdrawApplicationOutputBoundary
+WithdrawApplicationPresenter .right.> WithdrawApplicationOutputData : reads
+
+WithdrawApplicationInteractor -left-|> WithdrawApplicationInputBoundary
+WithdrawApplicationInteractor .left.> WithdrawApplicationInputData : reads
+WithdrawApplicationInteractor -left-> WithdrawApplicationOutputBoundary
+WithdrawApplicationInteractor .left.> WithdrawApplicationOutputData : creates
+WithdrawApplicationInteractor -down-> WithdrawApplicationDataAccessInterface
+WithdrawApplicationInteractor .right.> Application : withdraw()
+
+MyApplicationsView -up-> WithdrawApplicationController : calls
+MyApplicationsView -up-> TrackApplicationsViewModel : listens
+
+FileApplicationDataAccessObject -up-|> WithdrawApplicationDataAccessInterface
+FileApplicationDataAccessObject .up.> Application : saves / loads
+
+note bottom of Application
+  The entity keeps the rule:
+  only a PENDING application
+  can be withdrawn.
+end note
+
+@enduml
