@@ -48,7 +48,7 @@ class GeneGraphTabTest {
                     id -> false, new GeneFactory(), new GenePresenter(builder.getGeneViewModel())));
             JList<?> rows = find(graph, JList.class, list -> "graph.relationships".equals(list.getName()));
             assertNotNull(rows);
-            assertEquals("Beta → Alpha (inhibits)", rows.getModel().getElementAt(0));
+            assertEquals("Beta ⊣ Alpha (inhibits)", rows.getModel().getElementAt(0));
 
             relationships.deleteInteraction("initial");
             assertEquals(0, rows.getModel().getSize());
