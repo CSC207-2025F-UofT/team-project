@@ -51,6 +51,21 @@ public class ApiClient {
         return send(request);
     }
 
+    public String delete(
+            String path,
+            String headerName,
+            String headerValue
+    ) throws IOException, InterruptedException {
+
+        HttpRequest request = newRequest(path)
+                .header(headerName, headerValue)
+                .DELETE()
+                .build();
+
+        return send(request);
+    }
+
+
     private HttpRequest.Builder newRequest(String path) {
         return HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + path))
