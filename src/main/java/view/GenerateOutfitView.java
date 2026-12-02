@@ -44,15 +44,7 @@ public class GenerateOutfitView {
         JLabel colorLabel = new JLabel("Which color are you feeling today?");
         JPanel colorRow = new JPanel();
         JComboBox<String> topDropdown = new JComboBox<>();
-        topDropdown.addItem("Choose Top!");
-        for (String color : controller.availableTops) {
-            topDropdown.addItem(color);
-        }
         JComboBox<String> bottomDropdown = new JComboBox<>();
-        bottomDropdown.addItem("Choose Bottom!");
-        for (String color : controller.availableBottoms) {
-            bottomDropdown.addItem(color);
-        }
         colorRow.add(topDropdown);
         colorRow.add(bottomDropdown);
         colorRow.setBackground(lightGreen);
@@ -67,10 +59,6 @@ public class GenerateOutfitView {
         stylePanel.setLayout(new BoxLayout(stylePanel, BoxLayout.Y_AXIS));
         JLabel styleLabel = new JLabel("Which style do you prefer to wear today?");
         JComboBox<String> styleDropdown = new JComboBox<>();
-        styleDropdown.addItem("Choose!");
-        for (String color : controller.availableStyles) {
-            styleDropdown.addItem(color);
-        }
         styleLabel.setAlignmentX(JComponent.CENTER_ALIGNMENT);
         styleDropdown.setAlignmentX(JComponent.CENTER_ALIGNMENT);
         java.awt.Dimension dropdownSize = new java.awt.Dimension(294, 30);
@@ -222,6 +210,31 @@ public class GenerateOutfitView {
         mainPanel.add(submitPanel);
         mainPanel.add(directoryPanel);
         mainPanel.setBackground(lightPink);
+
+        mainPanel.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentShown(java.awt.event.ComponentEvent e) {
+                controller.reloadOptions();
+
+                topDropdown.removeAllItems();
+                topDropdown.addItem("Choose Top!");
+                for (String top : controller.getAvailableTops()) {
+                    topDropdown.addItem(top);
+                }
+
+                bottomDropdown.removeAllItems();
+                bottomDropdown.addItem("Choose Bottom!");
+                for (String bottom : controller.getAvailableBottoms()) {
+                    bottomDropdown.addItem(bottom);
+                }
+
+                styleDropdown.removeAllItems();
+                styleDropdown.addItem("Choose!");
+                for (String style : controller.getAvailableStyles()) {
+                    styleDropdown.addItem(style);
+                }
+            }
+        });
 
         return mainPanel;
     }

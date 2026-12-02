@@ -2,6 +2,8 @@ package app;
 
 import data_access.ClosetData;
 import data_access.UserImages;
+import entity.Category;
+import entity.ClothingItem;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewNames;
 import interface_adapter.add_clothing.AddClothingController;
@@ -27,6 +29,7 @@ import view.GenerateOutfitView;
 import javax.swing.*;
 import java.awt.*;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.awt.event.HierarchyEvent;
 
@@ -76,22 +79,10 @@ public class AppBuilder {
     }
     public AppBuilder addGenerateOutfitView() {
         GenerateOutfitController controller =
-                new GenerateOutfitController(viewManagerModel);
+                new GenerateOutfitController(viewManagerModel, closetData);
 
         GenerateOutfitView generateOutfitView = new GenerateOutfitView();
         generateOutfitView.setController(controller);
-        addClothingView.setOutfitController(controller);
-
-        //this section is just for mini testing, should be deleted later
-        controller.addTopColor("blue");
-        controller.addTopColor("pink");
-        controller.addTopColor("yellow");
-        controller.addBottomColor("denim");
-        controller.addBottomColor("white");
-        controller.addBottomColor("black");
-        controller.addStyle("coquette");
-        controller.addStyle("grunge");
-
         cardPanel.add(generateOutfitView.GeneratePage(), ViewNames.QUESTIONNAIRE);
         windowSizes.put(ViewNames.QUESTIONNAIRE, new Dimension(465, 610));
         return this;
