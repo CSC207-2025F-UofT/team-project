@@ -88,10 +88,17 @@ public class BookmarkUpdatesInteractor implements BookmarkUpdatesInputBoundary {
 
     //HELPERS
 
+    /**
+     * Loads the saved profile, or an empty profile if none has been saved yet.
+     */
     private UserProfile loadProfile() throws DataAccessException {
         return profiles.load().orElseGet(() -> UserProfile.empty("local"));
     }
 
+    /**
+     * COnverts input data to a report key.
+     * @throws IllegalArgumentException if the source or record ID is null or blank.
+     */
     private static IncidentKey toKey(BookmarkUpdatesInputData input) {
         if (input == null || input.source == null) {
             throw new IllegalArgumentException("Select a bookmark to open.");
@@ -99,6 +106,10 @@ public class BookmarkUpdatesInteractor implements BookmarkUpdatesInputBoundary {
         return new IncidentKey(input.source, input.sourceRecordId);
     }
 
+    /**
+     * Returns the bookmark for this report.
+     * @throws IllegalArgumentException if the report is not bookmarked.
+     */
     private static Bookmark findBookmark(UserProfile profile, IncidentKey key) {
         Bookmark bookmark = profile.getBookmarks().get(key);
         if (bookmark == null) {
@@ -107,6 +118,10 @@ public class BookmarkUpdatesInteractor implements BookmarkUpdatesInputBoundary {
         return bookmark;
     }
 
+    /**
+     * Returns the position of the update with this ID in the history (oldest first),
+     * or -1 if the ID is empty or not in history.
+     */
     private static int indexOf(List<IncidentUpdate> history, Optional<String> updateId) {
         if (updateId.isEmpty()) {
             return -1;
@@ -119,6 +134,10 @@ public class BookmarkUpdatesInteractor implements BookmarkUpdatesInputBoundary {
         return -1;
     }
 
+    /**
+     * Builds the output: latest details, listing state, updates(newest first),
+     * with every update after the bookmark's last reviewed update marked as unread.
+     */
     private static BookmarkUpdatesOutputData buildOutput(Outcome outcome, Bookmark bookmark,
                                                          Optional<CachedIncident> cached) {
         IncidentKey key = bookmark.getIncidentKey();
@@ -126,7 +145,7 @@ public class BookmarkUpdatesInteractor implements BookmarkUpdatesInputBoundary {
         int lastReviewed = indexOf(history, bookmark.getLastReviewedUpdateId());
 
         List<UpdateRow> rows = new ArrayList<>();
-        for (int i = history.size(); i >= 0; i--) {
+        for (int i = history.size() - 1; i >= 0; i--) {
             IncidentUpdate update = history.get(i);
             rows.add(new UpdateRow(update.getId(), update.getKind(),
                     update.getObservedAt(), i > lastReviewed, changeRows(update)));
@@ -138,6 +157,9 @@ public class BookmarkUpdatesInteractor implements BookmarkUpdatesInputBoundary {
                 key.getSourceRecordId(), details, listed, rows);
     }
 
+    /**
+     * Lists an update's changed fields, sorted by field name so the order is always same.
+     */
     private static List<ChangeRow> changeRows(IncidentUpdate update) {
         List <String> fields = new ArrayList<>(update.getChangedFields().keySet());
         fields.sort(null);
@@ -149,6 +171,9 @@ public class BookmarkUpdatesInteractor implements BookmarkUpdatesInputBoundary {
         return rows;
     }
 
+    /**
+     * Copies the rport fields the bookmarks screen shows into a Details object.
+     */
     private static Details toDetails(Incident incident) {
         return new Details(incident.getTitle(), incident.getDescription(),
                 incident.getStreet(), incident.getCategory(),
