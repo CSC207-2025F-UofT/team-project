@@ -23,6 +23,11 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
     }
 
     @Override
+    public List<String> getAvailableAreas(){
+        return recipeDAO.getAreas();
+    }
+
+    @Override
     public void execute(FilterRecipeInputData inputData) {
         if (inputData == null) {
             outputBoundary.prepareFailView("No filter information provided");
@@ -34,11 +39,25 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
         }
         category = category.trim();
 
-        DietaryPreference preference =
-                inputData.getDietaryPreference();
+        String area = inputData.getArea();
+        if (area == null){
+            area = "";
+        }
+        area = area.trim();
 
-        if (category.isEmpty() && preference == DietaryPreference.ANY) {
-            outputBoundary.prepareFailView("Please select a category or dietary preference");
+        DietaryPreference preference = inputData.getDietaryPreference();
+        if (preference == null){
+            preference = DietaryPreference.ANY;
+        }
+
+        if (category.isEmpty() && area.isEmpty() && preference == DietaryPreference.ANY) {
+            outputBoundary.prepareFailView("Please select at least one filter");
+            return;
+        }
+
+        String categoryName = category.toLowerCase(Locale.ROOT);
+        if (preference != DietaryPreference.ANY && Arrays.asList("beef", "chicken", "pork", "lamb", "goat", "seafood").contains(categoryName)) {
+            outputBoundary.prepareFailView("No recipes match the selected filters");
             return;
         }
 
@@ -56,11 +75,17 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
                     continue;
                 }
                 Recipe recipe = candidate;
-                if (preference != DietaryPreference.ANY) {
+                if (preference != DietaryPreference.ANY || (category.isEmpty() && !area.isEmpty())) {
                     recipe = recipeDAO.getRecipeByID(id);
-                    if (recipe == null || !matchesDiet(recipe, preference)) {
-                        continue;
-                    }
+                }
+                if (recipe == null) {
+                    continue;
+                }
+                if (!area.isEmpty() && (recipe.getArea() != null) && !recipe.getArea().isEmpty() && !area.equalsIgnoreCase(recipe.getArea())) {
+                    continue;
+                }
+                if (preference != DietaryPreference.ANY && !matchesDiet(recipe, preference)) {
+                    continue;
                 }
                 matches.add(new FilterRecipeOutputData.Match(recipe.getID(), recipe.getName(), recipe.getImageUrl(), recipe.getCategory()));
             }
