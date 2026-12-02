@@ -7,4 +7,6 @@ public interface RecipeDataAccessInterface {
     List<Recipe> filterByCategory(String category);
     List<String> getCategories();
     Recipe getRecipeByID(String is);
+    List<Recipe> filterByArea(String area);
+    List<String> getAreas();
 }
