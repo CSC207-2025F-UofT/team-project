@@ -3,6 +3,8 @@ package view;
 import data_access.GeminiQuestions;
 import entity.Flashcard;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.nio.file.Path;
@@ -43,6 +45,42 @@ public final class UploadNotesPanel extends JPanel {
         });
     }
 
+    private List<Flashcard> reviewQuestions(List<Flashcard> cards) {
+        JPanel questions = new JPanel();
+        questions.setLayout(new BoxLayout(questions, BoxLayout.Y_AXIS));
+        List<JCheckBox> choices = new ArrayList<>();
+        JButton create = new JButton("Create study set");
+        create.setEnabled(false);
+        for (Flashcard card : cards) {
+            String question = card.getQuestion().replace("&", "&amp;")
+                    .replace("<", "&lt;").replace(">", "&gt;");
+            JCheckBox choice = new JCheckBox("<html><body width='320'>" + question + "</body></html>");
+            choice.getAccessibleContext().setAccessibleName(card.getQuestion());
+            choices.add(choice);
+            questions.add(choice);
+            choice.addItemListener(event -> create.setEnabled(choices.stream().anyMatch(JCheckBox::isSelected)));
+        }
+
+        JScrollPane scroll = new JScrollPane(questions);
+        scroll.setPreferredSize(new Dimension(500, Math.min(360, questions.getPreferredSize().height + 8)));
+        JOptionPane pane = new JOptionPane(new Object[]{"Select questions to include in your study set.", scroll},
+                JOptionPane.PLAIN_MESSAGE, JOptionPane.DEFAULT_OPTION, null, new Object[]{create, "Cancel"});
+        create.addActionListener(event -> pane.setValue(create));
+        JDialog dialog = pane.createDialog(this, "Review generated questions");
+        dialog.setVisible(true);
+        dialog.dispose();
+
+        List<Flashcard> selected = new ArrayList<>();
+        if (pane.getValue() == create) {
+            for (int i = 0; i < choices.size(); i++) {
+                if (choices.get(i).isSelected()) {
+                    selected.add(cards.get(i));
+                }
+            }
+        }
+        return selected;
+    }
+
     private void read(UploadNotesInteractor uploadNotes, Path file) {
         choose.setEnabled(false);
         preview.setText("");
@@ -62,11 +100,20 @@ public final class UploadNotesPanel extends JPanel {
                         display.append(i + 1).append(". ").append(cards.get(i).getQuestion()).append("\n\n");
                     }
                     preview.setText(display.toString());
+                    preview.setCaretPosition(0);
+                    if (cards.isEmpty() || !isDisplayable()) {
+                        status.setText("No questions available to review.");
+                        return;
+                    }
+                    List<Flashcard> selected = reviewQuestions(cards);
+                    if (selected.isEmpty()) {
+                        status.setText("Import cancelled. No study set was created.");
+                        return;
+                    }
                     String filename = file.getFileName().toString();
                     String title = filename.substring(0, filename.length() - 4).strip();
-                    onGenerated.accept(title.isEmpty() ? "Uploaded notes" : title, cards);
-                    preview.setCaretPosition(0);
-                    status.setText("Questions from " + file.getFileName());
+                    onGenerated.accept(title.isEmpty() ? "Uploaded notes" : title, selected);
+                    status.setText("Selected " + selected.size() + " questions from " + filename);
                 } catch (ExecutionException e) {
                     status.setText(e.getCause().getMessage());
                 } catch (InterruptedException e) {
