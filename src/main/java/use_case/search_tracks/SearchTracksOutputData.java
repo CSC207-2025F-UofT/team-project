@@ -9,24 +9,30 @@ import java.util.List;
  */
 public class SearchTracksOutputData {
 
-    private final String query;
-    private final List<TrackOutputData> tracks;
+  private final String query;
+  private final List<TrackOutputData> tracks;
 
-    public SearchTracksOutputData(String query, List<TrackOutputData> tracks) {
-        this.query = query;
-        this.tracks = Collections.unmodifiableList(new ArrayList<>(tracks));
-    }
+  /**
+   * Creates the output data.
+   *
+   * @param query the text that was searched for
+   * @param tracks the matching tracks, most relevant first
+   */
+  public SearchTracksOutputData(String query, List<TrackOutputData> tracks) {
+    this.query = query;
+    this.tracks = Collections.unmodifiableList(new ArrayList<>(tracks));
+  }
 
-    public String getQuery() {
-        return query;
-    }
+  public String getQuery() {
+    return query;
+  }
 
-    /**
-     * Returns the matching tracks, most relevant first.
-     *
-     * @return an unmodifiable list of tracks
-     */
-    public List<TrackOutputData> getTracks() {
-        return tracks;
-    }
+  /**
+   * Returns the matching tracks, most relevant first.
+   *
+   * @return an unmodifiable list of tracks
+   */
+  public List<TrackOutputData> getTracks() {
+    return tracks;
+  }
 }
