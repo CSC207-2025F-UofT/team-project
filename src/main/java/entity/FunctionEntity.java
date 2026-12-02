@@ -106,7 +106,7 @@ public class FunctionEntity extends TargetEntity{
             else if (Character.isAlphabetic(function.charAt(i))) {
                 int originalValue = i;
                 i = i + 1;
-                while (i < function.length() && Character.isLetter(function.charAt(i))) {
+                while (i < function.length() && (Character.isLetter(function.charAt(i)) || function.charAt(i) == '_')) {
                     i = i + 1;
                 }
                 if (i == function.length()) {
