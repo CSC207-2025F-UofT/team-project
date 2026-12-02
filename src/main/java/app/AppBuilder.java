@@ -3,8 +3,6 @@ package app;
 import data_access.FileUserDataAccessObject;
 import data_access.FilePetDataAccessObject;
 import data_access.GoogleDesktopIdentityGateway;
-import data_access.InMemoryTransactionDataAccessObject;
-import data_access.InMemoryBudgetDataAccessObject;
 import data_access.FileBudgetDataAccessObject;
 import data_access.StoredPetDataAccessObject;
 import data_access.ApiPetImageDataAccessObject;
@@ -125,7 +123,6 @@ import view.EarnRewardCoinsView;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 
 import data_access.FileTransactionDataAccessObject;
 import data_access.FileGambleCoinDataAccessObject;
@@ -737,6 +734,13 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addChatWithPetUseCase() {
+        PetChatWiring.install(
+                interactWithPetView,
+                interactWithPetViewModel,
+                () -> loggedInViewModel.getState().getUsername());
+        return this;
+    }
 
     public AppBuilder addGambleView() {
         gambleViewModel = new GambleViewModel();

@@ -38,6 +38,8 @@ public class Main {
                 .addPurchasePetItemUseCase()
                 .addOpenPetShopUseCase()
                 .addUsePetItemUseCase()
+                .addPlayWithPetUseCase()
+                .addChatWithPetUseCase()
                 .build();
 
         application.pack();
