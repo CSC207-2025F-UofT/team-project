@@ -56,12 +56,12 @@ class LoFiCompanionAppTest {
         CompanionController controller = new CompanionController(companion,
                 new CompanionPresenter(model -> displayed.countDown()));
         try {
-            FocusTimerService timer = LoFiCompanionApp.connectFocus(repository, controller);
+            java.util.concurrent.atomic.AtomicLong clock = new java.util.concurrent.atomic.AtomicLong();
+            FocusTimerService timer = LoFiCompanionApp.connectFocus(repository, controller, clock::get);
             timer.setDuration(1);
             timer.start();
-            for (int i = 0; i < 60; i++) {
-                timer.tick();
-            }
+            clock.set(TimeUnit.MINUTES.toNanos(1));
+            timer.tick();
             assertTrue(displayed.await(5, TimeUnit.SECONDS));
             assertEquals(1, companion.getState().getProgress());
             assertTrue(companion.getState().getProcessedIds().contains(saved.get(0).getId()));
@@ -147,13 +147,14 @@ class LoFiCompanionAppTest {
                     }
                     return null;
                 });
-        MusicVolumeControl volume = new MusicVolumeControl(new WavPlayer(clip));
+        WavPlayer player = new WavPlayer(clip);
+        MusicVolumeControl volume = new MusicVolumeControl(player);
         assertTrue(volume.setVolume(50));
         assertEquals(-6.02f, gain.getValue(), 0.1f);
         assertTrue(volume.setVolume(0));
         assertEquals(-80.0f, gain.getValue());
         assertThrows(IllegalArgumentException.class, () -> volume.setVolume(101));
-        volume.close();
+        player.close();
     }
 
     private static JButton button(Container root, String text) {

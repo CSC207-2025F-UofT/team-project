@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import use_case.companion.CompanionService;
@@ -21,14 +22,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FocusLunaIntegrationTest {
     @TempDir Path directory;
+    private final AtomicLong clock = new AtomicLong();
 
     private static final class Repository implements FocusSessionRepository {
         private List<FocusSession> saved = new ArrayList<>();
         private boolean failSave;
+        private String firstAttemptId;
 
         @Override
         public void saveSessions(List<FocusSession> sessions) {
             if (failSave) {
+                firstAttemptId = sessions.get(sessions.size() - 1).getId();
                 throw new IllegalStateException("save failed");
             }
             saved = new ArrayList<>(sessions);
@@ -40,12 +44,11 @@ class FocusLunaIntegrationTest {
         }
     }
 
-    private static void finish(FocusTimerService timer) {
+    private void finish(FocusTimerService timer) {
         timer.setDuration(1);
         timer.start();
-        for (int i = 0; i < 60; i++) {
-            timer.tick();
-        }
+        clock.addAndGet(TimeUnit.SECONDS.toNanos(60));
+        timer.tick();
     }
 
     @Test
@@ -56,7 +59,7 @@ class FocusLunaIntegrationTest {
         FocusTimerService timer = new FocusTimerService(repo, session -> {
             assertEquals(session.getId(), repo.saved.get(repo.saved.size() - 1).getId());
             notices.add(session.getId());
-        });
+        }, clock::get);
         assertTrue(notices.isEmpty());
         timer.setDuration(1);
         timer.start();
@@ -84,7 +87,7 @@ class FocusLunaIntegrationTest {
         FocusTimerService timer = new FocusTimerService(repo, session -> {
             assertEquals(session.getId(), repo.loadSessions().get(0).getId());
             notices.add(session.getId());
-        });
+        }, clock::get);
         finish(timer);
         assertEquals(1, notices.size());
         FocusTimerService reopened = new FocusTimerService(repo, session -> notices.add(session.getId()));
@@ -97,14 +100,21 @@ class FocusLunaIntegrationTest {
         Repository repo = new Repository();
         repo.failSave = true;
         List<String> notices = new ArrayList<>();
-        FocusTimerService timer = new FocusTimerService(repo, s -> notices.add(s.getId()));
+        FocusTimerService timer = new FocusTimerService(repo, s -> notices.add(s.getId()), clock::get);
         assertThrows(IllegalStateException.class, () -> finish(timer));
         assertTrue(notices.isEmpty());
         assertTrue(repo.saved.isEmpty());
-        assertEquals(1, timer.getSessions().size());
+        assertTrue(timer.getSessions().isEmpty());
+        assertTrue(timer.hasPendingSave());
         assertEquals(TimerState.COMPLETED, timer.getState());
-        timer.tick();
-        assertTrue(notices.isEmpty());
+        assertThrows(IllegalStateException.class, timer::start);
+        repo.failSave = false;
+        timer.retrySave();
+        assertFalse(timer.hasPendingSave());
+        assertEquals(repo.firstAttemptId, repo.saved.get(0).getId());
+        assertEquals(List.of(repo.firstAttemptId), notices);
+        timer.retrySave();
+        assertEquals(1, timer.getSessions().size());
     }
 
     @Test
@@ -114,8 +124,8 @@ class FocusLunaIntegrationTest {
         FocusTimerService timer = new FocusTimerService(repo, session -> {
             notices.add(session.getId());
             throw new IllegalStateException("listener failed");
-        });
-        assertThrows(FocusTimerService.CompletionNotificationException.class, () -> finish(timer));
+        }, clock::get);
+        assertThrows(FocusCompletionNotificationException.class, () -> finish(timer));
         assertEquals(1, repo.saved.size());
         assertEquals(repo.saved.get(0).getId(), notices.get(0));
         timer.tick();
@@ -132,7 +142,7 @@ class FocusLunaIntegrationTest {
                 new CompanionPresenter(model -> updates.countDown()));
         try {
             FocusTimerService timer = new FocusTimerService(repo,
-                    session -> controller.completedSession(session.getId()));
+                    session -> controller.completedSession(session.getId()), clock::get);
             finish(timer);
             String id = repo.saved.get(0).getId();
             controller.completedSession(id);

@@ -46,6 +46,7 @@ public final class CompanionPanel extends JPanel {
     private final JProgressBar progressBar = new JProgressBar(0, 6);
     private final JPanel editPanel = new JPanel(new BorderLayout(8, 0));
     private final JButton editButton = new JButton("Set your name");
+    private final JButton retryRewards = new JButton("Retry rewards");
     private final Image character;
     private Image sceneBackground;
     private CompanionController controller;
@@ -119,6 +120,9 @@ public final class CompanionPanel extends JPanel {
         interact.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
         interact.addActionListener(event -> controller.interact());
         card.add(interact);
+        retryRewards.setVisible(false);
+        retryRewards.setAlignmentX(LEFT_ALIGNMENT);
+        card.add(retryRewards);
         card.add(Box.createVerticalStrut(14));
 
         editButton.setAlignmentX(LEFT_ALIGNMENT);
@@ -213,6 +217,11 @@ public final class CompanionPanel extends JPanel {
     public void setSceneBackground(Image background) {
         sceneBackground = background;
         repaint();
+    }
+
+    public void setRewardRetryAction(Runnable retry) {
+        retryRewards.addActionListener(event -> retry.run());
+        retryRewards.setVisible(true);
     }
 
     public void setController(CompanionController controller) {

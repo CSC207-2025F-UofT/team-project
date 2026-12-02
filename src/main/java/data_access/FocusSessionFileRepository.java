@@ -1,19 +1,20 @@
 package data_access;
 
 import entity.FocusSession;
-import use_case.focus.FocusSessionRepository;
-
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import use_case.focus.FocusSessionRepository;
 
-public class FocusSessionFileRepository
-        implements FocusSessionRepository {
-
+/** Reads legacy three-column records; new reward-eligible records add a fourth column. */
+public class FocusSessionFileRepository implements FocusSessionRepository {
+    private static final String REWARD_MARKER = "reward";
     private final Path filePath;
 
     public FocusSessionFileRepository(Path filePath) {
@@ -22,79 +23,41 @@ public class FocusSessionFileRepository
 
     @Override
     public void saveSessions(List<FocusSession> sessions) {
-
-        List<String> lines = new ArrayList<>();
-
+        StringBuilder text = new StringBuilder();
         for (FocusSession session : sessions) {
-
-            String line = session.getId() + ","
-                    + session.getDurationSeconds() + ","
-                    + session.getCompletedAt();
-
-            lines.add(line);
-        }
-
-        try {
-            Files.createDirectories(filePath.getParent());
-
-            Path tempFile = Files.createTempFile(
-                    filePath.getParent(),
-                    "focus_sessions", ".tmp");
-
-            try {
-                Files.write(tempFile, lines);
-
-                Files.move(tempFile, filePath,
-                        StandardCopyOption.REPLACE_EXISTING);
-            } finally {
-                Files.deleteIfExists(tempFile);
+            text.append(session.getId()).append(',').append(session.getDurationSeconds())
+                    .append(',').append(session.getCompletedAt());
+            if (session.isRewardEligible()) {
+                text.append(',').append(REWARD_MARKER);
             }
-
-        } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Unable to save focus sessions.", e);
+            text.append('\n');
+        }
+        try {
+            AtomicFiles.replace(filePath, text.toString());
+        } catch (IOException failure) {
+            throw new IllegalStateException("Unable to save focus sessions.", failure);
         }
     }
 
     @Override
     public List<FocusSession> loadSessions() {
-
-        List<FocusSession> sessions = new ArrayList<>();
-
-        if (Files.notExists(filePath)) {
-            return sessions;
-        }
-
         try {
-            List<String> lines =
-                    Files.readAllLines(filePath);
-
-            for (String line : lines) {
-
-                String[] parts = line.split(",");
-
-                if (parts.length != 3) {
-                    throw new IllegalArgumentException(
-                            "Invalid session record.");
+            List<FocusSession> sessions = new ArrayList<>();
+            Set<String> ids = new HashSet<>();
+            for (String line : Files.readAllLines(filePath)) {
+                String[] parts = line.split(",", -1);
+                boolean eligible = parts.length == 4 && REWARD_MARKER.equals(parts[3]);
+                if ((parts.length != 3 && !eligible) || !ids.add(parts[0])) {
+                    throw new IllegalArgumentException("Invalid or duplicate session record.");
                 }
-
-                String id = parts[0];
-
-                int durationSeconds =
-                        Integer.parseInt(parts[1]);
-
-                LocalDateTime completedAt =
-                        LocalDateTime.parse(parts[2]);
-
-                sessions.add(new FocusSession(
-                        id, durationSeconds, completedAt));
+                sessions.add(new FocusSession(parts[0], Integer.parseInt(parts[1]),
+                        LocalDateTime.parse(parts[2]), eligible));
             }
-
-        } catch (IOException | RuntimeException e) {
-            throw new IllegalStateException(
-                    "Unable to load focus sessions.", e);
+            return sessions;
+        } catch (NoSuchFileException missing) {
+            return List.of();
+        } catch (IOException | RuntimeException failure) {
+            throw new IllegalStateException("Unable to load focus sessions.", failure);
         }
-
-        return sessions;
     }
 }

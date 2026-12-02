@@ -1,5 +1,7 @@
 # CSC207 engineering review — Lo-Fi Companion
 
+> Historical audit of weather PR #35 (merged at `2ef54d0`). See the [current README](../README.md) for task persistence, playback isolation and focus reward recovery added after this review.
+
 ## Scope and authority
 
 Course categories are from the supplied CSC207 review brief: explicit requirements, classroom conventions, and engineering recommendations are kept separate. The repository has no tracked newer instructor rubric or lecture PDF. Code and Git evidence use base `ec66f86` (also the GitHub `main` when checked). The older Spotify and shared-JSON examples in the brief are not the current product scope: the READMEs specify local WAV music and independent local files. Four member areas cover five stories. Weather is owned by Zhe Qian, as identified in the current Chinese ownership edit. Review all four areas; implement the weather feature and minimum shared wiring only. Original working-tree changes and teammate business code are not replaced.

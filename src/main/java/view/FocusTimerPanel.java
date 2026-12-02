@@ -1,231 +1,114 @@
 package view;
-import use_case.focus.FocusTimerService;
+
+import java.awt.BorderLayout;
+import java.awt.Font;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerNumberModel;
+import javax.swing.SwingConstants;
+import javax.swing.Timer;
+import use_case.focus.FocusCompletionNotificationException;
+import use_case.focus.FocusTimerInputBoundary;
 import use_case.focus.TimerState;
-import javax.swing.*;
-import java.awt.*;
 
-public class FocusTimerPanel extends JPanel{
-    private final FocusTimerService service;
-
-    private final JLabel timerLabel =
-            new JLabel("25:00", SwingConstants.CENTER);
-
-    private final JLabel statusLabel =
-            new JLabel("READY", SwingConstants.CENTER);
-
-    private final JSpinner durationInput =
-            new JSpinner(
-                    new SpinnerNumberModel(25, 1, 1440, 1));
-
-    private final JButton startButton =
-            new JButton("Start");
-
-    private final JButton pauseButton =
-            new JButton("Pause");
-
-    private final JButton resumeButton =
-            new JButton("Resume");
-
-    private final JButton resetButton =
-            new JButton("Reset");
-
+/** Standalone demonstration of the same countdown and history used in the study room. */
+public class FocusTimerPanel extends JPanel {
+    private static final long serialVersionUID = 1L;
+    private final FocusTimerInputBoundary service;
+    private final JLabel remaining = new JLabel("", SwingConstants.CENTER);
+    private final JLabel status = new JLabel(" ", SwingConstants.CENTER);
+    private final JButton start = new JButton("Start");
+    private final JButton pause = new JButton("Pause");
+    private final JButton resume = new JButton("Resume");
+    private final JButton reset = new JButton("Reset");
+    private final JSpinner duration;
     private final Timer timer;
+    private final FocusSessionHistoryPanel history;
 
-    private final FocusSessionHistoryPanel historyPanel;
-
-    public FocusTimerPanel(FocusTimerService service) {
+    public FocusTimerPanel(FocusTimerInputBoundary service) {
         this(service, 1000);
     }
 
-    /** A shorter tick interval is intended only for a clearly labelled demonstration. */
-    public FocusTimerPanel(FocusTimerService service, int tickMillis) {
+    public FocusTimerPanel(FocusTimerInputBoundary service, int tickMillis) {
+        super(new BorderLayout(8, 8));
         if (tickMillis < 1) {
-            throw new IllegalArgumentException("Tick interval must be positive");
+            throw new IllegalArgumentException("Refresh interval must be positive.");
         }
         this.service = service;
+        history = new FocusSessionHistoryPanel(service);
+        duration = new JSpinner(new SpinnerNumberModel(service.getDurationSeconds() / 60, 1, 1440, 1));
+        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        remaining.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 54));
+        add(remaining, BorderLayout.CENTER);
+        JPanel commands = new JPanel();
+        commands.add(new JLabel("Minutes:"));
+        commands.add(duration);
+        commands.add(start);
+        commands.add(pause);
+        commands.add(resume);
+        commands.add(reset);
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.add(commands, BorderLayout.NORTH);
+        footer.add(history, BorderLayout.CENTER);
+        footer.add(status, BorderLayout.SOUTH);
+        add(footer, BorderLayout.SOUTH);
 
-        historyPanel = new FocusSessionHistoryPanel(service);
-
-        setLayout(new BorderLayout(10, 10));
-
-        setBorder(BorderFactory.createEmptyBorder(
-                20, 20, 20, 20));
-
-        timerLabel.setFont(
-                new Font("SansSerif", Font.BOLD, 60));
-
-        // Title and status
-        JPanel topPanel = new JPanel(new BorderLayout());
-
-        topPanel.add(
-                new JLabel("Focus Timer",
-                        SwingConstants.CENTER),
-                BorderLayout.NORTH);
-
-        topPanel.add(statusLabel, BorderLayout.SOUTH);
-
-        // Duration input
-        JPanel durationPanel = new JPanel();
-
-        durationPanel.add(new JLabel("Minutes:"));
-        durationPanel.add(durationInput);
-
-        // Timer control buttons
-        JPanel buttonPanel = new JPanel();
-
-        buttonPanel.add(startButton);
-        buttonPanel.add(pauseButton);
-        buttonPanel.add(resumeButton);
-        buttonPanel.add(resetButton);
-
-        // Bottom section
-        JPanel bottomPanel = new JPanel();
-
-        bottomPanel.setLayout(
-                new BoxLayout(bottomPanel,
-                        BoxLayout.Y_AXIS));
-
-        bottomPanel.add(durationPanel);
-        bottomPanel.add(buttonPanel);
-
-        // Add the completed session history
-        bottomPanel.add(historyPanel);
-
-        add(topPanel, BorderLayout.NORTH);
-        add(timerLabel, BorderLayout.CENTER);
-        add(bottomPanel, BorderLayout.SOUTH);
-
-        // Update the countdown every second
-        timer = new Timer(tickMillis, e -> {
-
-            try {service.tick(); refreshDisplay();
-
-                if (service.getState() == TimerState.COMPLETED) {stopCompletedTimer();}
-
-            } catch (FocusTimerService.CompletionNotificationException exception) {
-                ((Timer) e.getSource()).stop();
-                refreshDisplay();
-                historyPanel.refreshHistory();
-                JOptionPane.showMessageDialog(this,
-                        "Your session was saved, but Luna could not be notified.",
-                        "Notification Error", JOptionPane.ERROR_MESSAGE);
-            } catch (IllegalStateException exception) {
-
-                ((Timer) e.getSource()).stop(); refreshDisplay();
-                historyPanel.refreshHistory();
-
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Your session is completed, but "
-                                + "the history could not be saved.",
-                        "Storage Error",
-                        JOptionPane.ERROR_MESSAGE);
+        timer = new Timer(tickMillis, event -> perform(service::tick));
+        duration.addChangeListener(event -> perform(() -> service.setDuration((Integer) duration.getValue())));
+        start.addActionListener(event -> {
+            if (service.hasPendingSave()) {
+                perform(service::retrySave);
+            } else {
+                perform(service::start);
             }
         });
-
-        // Change the focus duration
-        durationInput.addChangeListener(e -> {
-
-            service.setDuration(
-                    (Integer) durationInput.getValue());
-
-            refreshDisplay();
-        });
-
-        // Start button
-        startButton.addActionListener(e -> {
-
-            service.start();
-            timer.start();
-            refreshDisplay();
-        });
-
-        // Pause button
-        pauseButton.addActionListener(e -> {
-
-            service.pause();
-            timer.stop();
-            refreshDisplay();
-        });
-
-        // Resume button
-        resumeButton.addActionListener(e -> {
-
-            service.resume();
-            timer.start();
-            refreshDisplay();
-        });
-
-        // Reset button
-        resetButton.addActionListener(e -> {
-
-            timer.stop();
-            service.reset();
-            refreshDisplay();
-        });
-
-        durationInput.setValue(
-                service.getDurationSeconds() / 60);
-
-        refreshDisplay();
+        pause.addActionListener(event -> perform(service::pause));
+        resume.addActionListener(event -> perform(service::resume));
+        reset.addActionListener(event -> perform(service::reset));
+        refresh();
     }
 
-    /** Stop the Swing timer when its owning window closes. */
     public void stopTimer() {
         timer.stop();
     }
 
-    private void stopCompletedTimer() {
-
-        timer.stop();
-
-        historyPanel.refreshHistory();
-
-        JOptionPane.showMessageDialog(
-                this,
-                "Great work! Focus session completed.");
+    private void perform(Runnable action) {
+        String message = " ";
+        try {
+            action.run();
+            if (service.getState() == TimerState.COMPLETED) {
+                message = "Session complete.";
+                history.refreshHistory();
+            }
+        } catch (FocusCompletionNotificationException failure) {
+            history.refreshHistory();
+            message = "Session saved; Luna reward will need a retry.";
+        } catch (IllegalStateException failure) {
+            message = "Not saved. Select Retry save.";
+        }
+        status.setText(message);
+        if (service.getState() == TimerState.RUNNING) {
+            timer.start();
+        } else {
+            timer.stop();
+        }
+        refresh();
     }
 
-    private void refreshDisplay() {
-
+    private void refresh() {
         int seconds = service.getRemainingSeconds();
-
-        timerLabel.setText(String.format(
-                "%02d:%02d",
-                seconds / 60,
-                seconds % 60));
-
+        remaining.setText(String.format("%02d:%02d", seconds / 60, seconds % 60));
         int state = service.getState();
-
-        if (state == TimerState.READY) {
-
-            statusLabel.setText("READY");
-
-        } else if (state == TimerState.RUNNING) {
-
-            statusLabel.setText("RUNNING");
-
-        } else if (state == TimerState.PAUSED) {
-
-            statusLabel.setText("PAUSED");
-
-        } else {
-
-            statusLabel.setText("COMPLETED");
-        }
-
-        startButton.setEnabled(
-                state == TimerState.READY
-                        || state == TimerState.COMPLETED);
-
-        pauseButton.setEnabled(
-                state == TimerState.RUNNING);
-
-        resumeButton.setEnabled(
-                state == TimerState.PAUSED);
-
-        durationInput.setEnabled(
-                state == TimerState.READY
-                        || state == TimerState.COMPLETED);
+        boolean pending = service.hasPendingSave();
+        boolean ready = state == TimerState.READY || state == TimerState.COMPLETED;
+        start.setText(pending ? "Retry save" : "Start");
+        start.setEnabled(ready);
+        pause.setEnabled(state == TimerState.RUNNING);
+        resume.setEnabled(state == TimerState.PAUSED);
+        reset.setEnabled(!pending && state != TimerState.READY);
+        duration.setEnabled(!pending && ready);
     }
 }

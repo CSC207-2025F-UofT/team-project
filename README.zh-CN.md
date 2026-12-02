@@ -2,16 +2,16 @@
 
 [English（含完整用例规格）](README.md) | [中文](README.zh-CN.md)
 
-CSC207 小组：Baoer Yuan、Yizhen He、Junwei Xu、Zhe Qian。Lo-Fi Companion 是单用户 Java Swing 学习房间：共享窗口已有专注计时、专注历史、Luna、本地 WAV 音乐和天气场景。待办列表目前是独立演示，没有跨重启保存或接入共享窗口。
+CSC207 小组：Baoer Yuan、Yizhen He、Junwei Xu、Zhe Qian。Lo-Fi Companion 是单用户 Java Swing 学习房间：共享窗口已有专注计时、专注历史、Luna、本地 WAV 音乐和天气场景。待办已接入主窗口的 Tasks 标签页，可本地保存和跨重启恢复。
 
 ## 用户故事与分工
 
 | 领域 / 负责人 | 用户故事 | 当前状态 |
 | --- | --- | --- |
-| 任务管理 / Baoer Yuan | 作为一名学生，我希望管理待办列表，以便规划工作并看到完成情况。 | 可新增、修改、删除、标记/取消完成；独立入口为 `app.TaskDemo`。 |
-| 专注计时 / Baoer Yuan | 作为一名学生，我希望计时并查看完成的专注记录，以便追踪学习时间。 | 可设时长、开始、暂停、继续、重置；完成记录会保存及恢复，计时与任务不绑定。 |
-| 静态陪伴 / Yizhen He | 作为一名学生，我希望与 Luna 互动并看到专注带来的陪伴进度，以便在学习中获得鼓励。 | 可保存本地显示名、互动、解锁台词；成功保存的专注会通知 Luna，同一 ID 不重复奖励。两份存档不是同一事务。 |
-| 本地 WAV / Junwei Xu | 作为一名学生，我希望在一个歌单里选内置或本地曲目，以便学习时播放音乐。 | 可选曲、导入、播放、暂停、继续、切歌、调音量；保存导入路径和选中曲目。 |
+| 任务管理 / Baoer Yuan | 作为一名学生，我希望管理待办列表，以便规划工作并看到完成情况。 | 可新增、修改、删除、标记/取消完成；可在共享窗口使用；独立入口 `app.TaskDemo` 使用另一个存档。 |
+| 专注计时 / Baoer Yuan | 作为一名学生，我希望计时并查看完成的专注记录，以便追踪学习时间。 | 可设时长、开始、暂停、继续、重置；按实际经过的时间计时；完成记录会保存及恢复，保存失败可重试，计时与任务不绑定。 |
+| 静态陪伴 / Yizhen He | 作为一名学生，我希望与 Luna 互动并看到专注带来的陪伴进度，以便在学习中获得鼓励。 | 可保存本地显示名、互动、解锁台词；成功保存的专注会通知 Luna；未发放的有效奖励支持重试与重启恢复，旧记录不会补发，已处理 ID 不重复加分。 |
+| 本地 WAV / Junwei Xu | 作为一名学生，我希望在一个歌单里选内置或本地曲目，以便学习时播放音乐。 | 可选曲、导入、播放、暂停、继续、切歌、调音量；原子保存导入路径和选中曲目。保存警告与播放状态分别显示；没有音频设备时其它功能仍能打开。 |
 | 天气场景 / Zhe Qian | 作为一名学生，我希望查看所选城市的当前天气并看到对应房间背景，以便让学习场景和当地天气呼应。 | 可搜索并确认城市，显示天气和温度，切换背景；重开会重新查询已保存的城市。 |
 
 [MVP 用例：T1、F1–F2、L1–L3、M1–M2、W1–W2](README.md#mvp-use-cases)按课堂模板列出角色、前置条件、触发、正常流程、扩展路径、结果和负责人。[逐用例 CA 映射与项目审查](docs/csc207-review.md)。
@@ -34,6 +34,7 @@ API：真实调用 [Open-Meteo 城市搜索](https://open-meteo.com/en/docs/geoc
 
 | 内容 | 共享窗口默认保存位置 |
 | --- | --- |
+| 待办（标题、ID、完成状态） | `~/.lofi-companion/tasks.json` |
 | 专注历史 | `~/.lofi-companion/focus_sessions.txt` |
 | Luna 显示名、进度、已奖励 ID | `~/.lofi-companion/companion.properties` |
 | WAV 导入路径和当前选择 | `~/.lofi-playlist.txt` |
@@ -41,5 +42,5 @@ API：真实调用 [Open-Meteo 城市搜索](https://open-meteo.com/en/docs/geoc
 
 ## 运行与范围
 
-- Java 11 + Maven。在 IntelliJ 导入 `pom.xml` 后运行 `app.LoFiCompanionApp`；单独打开待办用 `app.TaskDemo`。运行 `mvn test` 和 `mvn verify checkstyle:check`；联网和桌面测试单独运行，命令见[工程审查](docs/csc207-review.md#d-verification)。
-- 待办持久化和共享入口尚未完成；课件或旧方案中提到的 Spotify、共用 JSON 不是当前实现。首版不含流媒体、未结束计时恢复、动态背景、天气预报、账号、云同步或多用户。
+- 工程代码和测试使用 Java 11。Windows 运行 `.\mvnw.cmd -B -ntp -Djava.awt.headless=true verify checkstyle:check`，macOS/Linux 运行 `sh ./mvnw -B -ntp -Djava.awt.headless=true verify checkstyle:check`。IntelliJ 导入 `pom.xml`，运行 `app.LoFiCompanionApp`。桌面与联网测试另行运行，见[英文运行说明](README.md#build-and-run)。
+- 读不到待办、专注历史或 Luna 的存档时，会提示并保留原文件；天气和其他可用功能不受影响。课件或旧方案中提到的 Spotify、共用 JSON 不是当前实现。首版不含流媒体、未结束计时恢复、动态背景、天气预报、账号、云同步或多用户。

@@ -1,110 +1,144 @@
 package view;
+
 import entity.Task;
-import use_case.task.TaskService;
-import javax.swing.*;
-import java.awt.*;
+import interface_adapter.task.TaskController;
+import interface_adapter.task.TaskViewModel;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.AbstractButton;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
 
-public class TaskPanel extends JPanel{
-    private final TaskService taskService;
-    private final JTextField taskInput;
-    private final JPanel taskListPanel;
+/** Displays study tasks; all actions go through the task controller. */
+public final class TaskPanel extends JPanel implements AutoCloseable {
+    private static final long serialVersionUID = 1L;
 
-    public TaskPanel(TaskService taskService) {
-        this.taskService = taskService;
+    private final TaskController controller;
+    private final TaskViewModel model;
+    private final JTextField input = new JTextField(22);
+    private final JButton add = new JButton("Add task");
+    private final JLabel status = new JLabel(" ");
+    private final JPanel rows = new JPanel();
+    private final List<AbstractButton> rowControls = new ArrayList<>();
+    private boolean busy;
 
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(
-                15, 15, 15, 15));
+    public TaskPanel(TaskController controller, TaskViewModel model) {
+        super(new BorderLayout(8, 8));
+        this.controller = controller;
+        this.model = model;
+        setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
 
-        JLabel title = new JLabel("My Study Tasks");
-        title.setFont(new Font("SansSerif", Font.BOLD, 22));
+        JPanel heading = new JPanel(new BorderLayout(6, 4));
+        JPanel entry = new JPanel(new BorderLayout(8, 0));
+        JLabel title = new JLabel("Task:");
+        title.setLabelFor(input);
+        input.setName("task-input");
+        add.setName("task-add");
+        status.setName("task-status");
+        entry.add(title, BorderLayout.WEST);
+        entry.add(input, BorderLayout.CENTER);
+        entry.add(add, BorderLayout.EAST);
+        heading.add(entry, BorderLayout.NORTH);
+        heading.add(status, BorderLayout.SOUTH);
+        add(heading, BorderLayout.NORTH);
 
-        taskInput = new JTextField(20);
-        JButton addButton = new JButton("Add Task");
+        rows.setLayout(new BoxLayout(rows, BoxLayout.Y_AXIS));
+        add(new JScrollPane(rows), BorderLayout.CENTER);
+        input.addActionListener(event -> addTask());
+        add.addActionListener(event -> addTask());
+        model.setListener(this::render);
+        render();
+    }
 
-        JPanel inputPanel = new JPanel(new BorderLayout(5, 5));
-        inputPanel.add(taskInput, BorderLayout.CENTER);
-        inputPanel.add(addButton, BorderLayout.EAST);
-
-        JPanel topPanel = new JPanel(new BorderLayout(5, 10));
-        topPanel.add(title, BorderLayout.NORTH);
-        topPanel.add(inputPanel, BorderLayout.CENTER);
-
-        taskListPanel = new JPanel();
-        taskListPanel.setLayout(
-                new BoxLayout(taskListPanel, BoxLayout.Y_AXIS));
-
-        add(topPanel, BorderLayout.NORTH);
-        add(new JScrollPane(taskListPanel), BorderLayout.CENTER);
-
-        addButton.addActionListener(e -> addTask());
-        taskInput.addActionListener(e -> addTask());
-
-        refreshTasks();
+    public void load() {
+        setBusy(true);
+        status.setText("Loading tasks…");
+        controller.load();
     }
 
     private void addTask() {
-        try {
-            taskService.addTask(taskInput.getText());
-            taskInput.setText("");
-            refreshTasks();
-        } catch (IllegalArgumentException e) {
-            JOptionPane.showMessageDialog(this, e.getMessage());
+        String title = input.getText();
+        save(() -> controller.add(title));
+    }
+
+    private void save(Runnable action) {
+        if (!busy) {
+            setBusy(true);
+            status.setText("Saving tasks…");
+            action.run();
         }
     }
 
-    private void refreshTasks() {
-        taskListPanel.removeAll();
-
-        for (Task task : taskService.getTasks()) {
-            JPanel row = new JPanel(new BorderLayout(5, 5));
-
-            JCheckBox checkBox = new JCheckBox(
-                    task.getTitle(), task.isCompleted());
-
-            JButton editButton = new JButton("Edit");
-            JButton deleteButton = new JButton("Delete");
-
-            checkBox.addActionListener(e ->
-                    taskService.setCompleted(
-                            task.getId(), checkBox.isSelected()));
-
-            editButton.addActionListener(e -> editTask(task));
-
-            deleteButton.addActionListener(e -> {
-                taskService.deleteTask(task.getId());
-                refreshTasks();
-            });
-
-            JPanel buttons = new JPanel();
-            buttons.add(editButton);
-            buttons.add(deleteButton);
-
-            row.add(checkBox, BorderLayout.CENTER);
-            row.add(buttons, BorderLayout.EAST);
-
-            row.setMaximumSize(new Dimension(
-                    Integer.MAX_VALUE, 45));
-
-            taskListPanel.add(row);
+    private void render() {
+        rows.removeAll();
+        rowControls.clear();
+        for (Task task : model.getTasks()) {
+            rows.add(row(task));
         }
-
-        taskListPanel.revalidate();
-        taskListPanel.repaint();
+        if (model.getTasks().isEmpty()) {
+            rows.add(new JLabel("No study tasks yet."));
+        }
+        if (model.shouldClearTitle()) {
+            input.setText("");
+        }
+        status.setText(model.getMessage().isEmpty() ? " " : model.getMessage());
+        setBusy(false);
+        rows.revalidate();
+        rows.repaint();
     }
 
-    private void editTask(Task task) {
-        String newTitle = JOptionPane.showInputDialog(
-                this, "Edit task:", task.getTitle());
-
-        if (newTitle != null) {
-            try {
-                taskService.editTask(task.getId(), newTitle);
-                refreshTasks();
-            } catch (IllegalArgumentException e) {
-                JOptionPane.showMessageDialog(
-                        this, e.getMessage());
+    private JPanel row(Task task) {
+        JPanel row = new JPanel(new BorderLayout(6, 3));
+        JCheckBox complete = new JCheckBox(task.getTitle(), task.isCompleted());
+        complete.setName("task-completed");
+        JButton edit = new JButton("Edit");
+        JButton remove = new JButton("Delete");
+        complete.addActionListener(event -> {
+            boolean selected = complete.isSelected();
+            save(() -> controller.setCompleted(task.getId(), selected));
+        });
+        edit.addActionListener(event -> {
+            String title = JOptionPane.showInputDialog(this, "Task title:", task.getTitle());
+            if (title != null) {
+                save(() -> controller.edit(task.getId(), title));
             }
+        });
+        remove.addActionListener(event -> save(() -> controller.remove(task.getId())));
+
+        rowControls.add(complete);
+        rowControls.add(edit);
+        rowControls.add(remove);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.TRAILING, 4, 2));
+        actions.add(edit);
+        actions.add(remove);
+        row.add(complete, BorderLayout.CENTER);
+        row.add(actions, BorderLayout.EAST);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        return row;
+    }
+
+    private void setBusy(boolean busy) {
+        this.busy = busy;
+        add.setEnabled(!busy);
+        input.setEnabled(!busy);
+        for (AbstractButton button : rowControls) {
+            button.setEnabled(!busy);
         }
+    }
+
+    @Override
+    public void close() {
+        model.setListener(null);
+        setBusy(true);
     }
 }

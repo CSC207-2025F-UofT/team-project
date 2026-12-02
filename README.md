@@ -2,7 +2,7 @@
 
 [English](README.md) | [中文](README.zh-CN.md)
 
-Lo-Fi Companion is a single-user Java Swing study room built by the CSC207 team: Baoer Yuan, Yizhen He, Junwei Xu, and Zhe Qian. The shared window combines a focus HUD and session history, Luna, a local WAV dock, and city-based weather scenery. The task manager is implemented as a separate demo; task persistence and shared-window integration are still open. See the [engineering review and CA mapping](docs/csc207-review.md).
+Lo-Fi Companion is a single-user Java Swing study room built by the CSC207 team: Baoer Yuan, Yizhen He, Junwei Xu, and Zhe Qian. The shared window combines a focus HUD and session history, Luna, a local WAV dock, and city-based weather scenery. Tasks are available in a shared-window tab, with local persistence; a separate task demo still works with its own file. See the [weather PR's engineering review and CA mapping](docs/csc207-review.md) for the historical project review.
 
 ## User stories and ownership
 
@@ -18,17 +18,17 @@ The owners above identify team responsibilities, not PR approval or completed co
 
 ## MVP use cases
 
-### T1 — Maintain tasks (Baoer Yuan; standalone demo)
+### T1 — Maintain tasks (Baoer Yuan)
 
 - **Primary actor:** Student.
-- **Preconditions:** `app.TaskDemo` is open.
+- **Preconditions:** Open the Tasks tab in `app.LoFiCompanionApp` or the standalone `app.TaskDemo`.
 - **Trigger:** The student adds a title or uses an existing row's Edit, Delete or completion checkbox.
 - **Main success scenario:**
   1. The student chooses an action and enters a title when needed.
-  2. The service creates, renames, removes, marks or unmarks the task.
+  2. The service creates, renames, removes, marks or unmarks the task and saves the new list.
   3. The task list shows the new state.
-- **Extensions:** 1a. Cancel Edit: keep the previous title. 2a. A blank title is rejected with a message; no task is added or renamed.
-- **Success outcome:** The in-memory task is updated. The current demo **does not** retain tasks after closing and does not mark one complete automatically when a timer ends.
+- **Extensions:** 1a. Cancel Edit: keep the previous title. 2a. A blank title or a failed write is reported; the previous task list is kept. If the saved file cannot be read at startup, the shared app shows a warning and allows a temporary list without replacing the file.
+- **Success outcome:** The updated task list (IDs, titles and completion states) is restored after reopening in normal storage mode. A timer completion does not complete a task.
 
 ### F1 — Complete a focus session (Baoer Yuan)
 
@@ -37,10 +37,10 @@ The owners above identify team responsibilities, not PR approval or completed co
 - **Trigger:** The student selects Start.
 - **Main success scenario:**
   1. The student uses the default duration or sets one.
-  2. The interface counts down.
+  2. The interface displays remaining time using elapsed monotonic time, not the number of callbacks.
   3. At zero, the service records the session and saves the history.
   4. The timer displays completion and signals Luna about the saved session (L3).
-- **Extensions:** 1a. A duration outside 1–1440 minutes is rejected; duration changes require a timer that is neither running nor paused. 2a. Pause and resume keep the remaining time; Reset stops the countdown without recording it. 3a. If saving fails, the HUD shows an error and Luna is not notified; the in-memory session may still be visible.
+- **Extensions:** 1a. A duration outside 1–1440 minutes is rejected; duration changes require a timer that is neither running nor paused. 2a. Pause and resume keep the remaining time; Reset stops the countdown without recording it. 3a. If saving fails, the completed session stays pending and is not in history or sent to Luna. Select Retry save to persist that same session.
 - **Success outcome:** One completed-session record exists in the saved history. An unfinished countdown is not restored on restart.
 
 ### F2 — Review completed sessions (Baoer Yuan)
@@ -87,8 +87,8 @@ The owners above identify team responsibilities, not PR approval or completed co
   1. Check whether the ID was already processed.
   2. Save the new ID and incremented point together.
   3. Show progress and encouragement.
-- **Extensions:** 1a. A repeated ID adds no point, including after restart. 2a. On save failure, show an error and keep Luna's previous state. Loading history or completing a task does not trigger a reward.
-- **Success outcome:** The new saved ID earns exactly one point when handled successfully. The focus and companion files are not a single transaction and failed events are not replayed.
+- **Extensions:** 1a. A repeated ID adds no point, including after restart. 2a. On Luna save failure, keep the previous companion state. Use Retry rewards or reopen to recover an uncredited eligible session. Viewing history or completing a task never triggers a reward.
+- **Success outcome:** The new saved ID earns one point. Saved eligible IDs can be recovered after a failure; previously processed IDs and legacy history are not rewarded again. The two files are not a single transaction.
 
 ### M1 — Import and select a local track (Junwei Xu)
 
@@ -99,7 +99,7 @@ The owners above identify team responsibilities, not PR approval or completed co
   1. Choose an existing track or a compatible local WAV.
   2. Add it if it is a new import and update the selected track.
   3. Save the selection and imported paths and display the playlist.
-- **Extensions:** 1a. Cancel the file picker: change nothing. 2a. An unreadable or unsupported import shows an error and adds no track. 3a. When restoring, missing files are reported; their saved paths are retained. A save error is shown; an in-memory selection may still change.
+- **Extensions:** 1a. Cancel the file picker: change nothing. 2a. An unreadable or unsupported import shows an error and adds no track. 3a. When restoring, missing files are reported; their saved paths are retained. A save warning remains visible separately from playback status; temporary in-memory selections can still change.
 - **Success outcome:** The selected track and valid imports can be restored on restart, without moving or copying imported files.
 
 ### M2 — Control local playback (Junwei Xu)
@@ -112,7 +112,7 @@ The owners above identify team responsibilities, not PR approval or completed co
   2. The player starts, pauses, resumes or plays the selected adjacent track; the dock applies volume through its audio control.
   3. The dock displays the current playback state.
 - **Extensions:** 2a. At a playlist edge, navigation leaves the selection unchanged. 2b. A playback error is shown; a device without volume control disables the slider. Volume is not saved after restart.
-- **Success outcome:** The requested supported playback action is reflected in the dock. There is no automatic advance, shuffle or streaming.
+- **Success outcome:** The requested supported playback action is reflected in the dock. There is no automatic advance, shuffle or streaming. Audio is loaded on a worker; an unavailable audio device disables only music.
 
 ### W1 — Choose a city and apply its weather (Zhe Qian)
 
@@ -160,6 +160,7 @@ No API key is needed for this project's non-commercial use of the [free endpoint
 
 | Shared-window data | Default location |
 | --- | --- |
+| Tasks (ID, title and completion) | `~/.lofi-companion/tasks.json` |
 | Completed focus history | `~/.lofi-companion/focus_sessions.txt` |
 | Luna display name, progress and processed session IDs | `~/.lofi-companion/companion.properties` |
 | Playlist import paths and selection | `~/.lofi-playlist.txt` |
@@ -167,11 +168,14 @@ No API key is needed for this project's non-commercial use of the [free endpoint
 
 ## Build and run
 
-- Use a Java 11 JDK (or a newer build JDK targeting Java 11) and Maven. Import `pom.xml` in IntelliJ and run `app.LoFiCompanionApp` with the Maven module classpath. Use `app.TaskDemo` for the separate task list.
-- Run `mvn test` for automated tests that do not require network access or a desktop; the weather gateway tests use an in-process loopback fixture. Run `mvn verify checkstyle:check` for packaging, tests and the project's configured Checkstyle paths.
-- Run `mvn "-Dtest=OpenMeteoWeatherIT" test` for the real service and preferences reload. On a desktop, run `mvn "-Dtest=WeatherStudyRoomIT" "-Djava.awt.headless=false" test` for the shared-window weather/reopen check. These live tests are not part of the default suite.
-- Try the shared room: search for Toronto, choose Toronto, Ontario, select Use City, try an invalid city, then reopen. With no saved city the first startup does not contact the weather service. The current shared app also expects Java Sound to open the bundled WAV; see known limitations in the review.
+- Production code and tests use **Java 11**. The official Maven Wrapper pins Maven 3.9.16 and verifies its distribution. In IntelliJ, import `pom.xml` and run `app.LoFiCompanionApp`; the `Tasks` tab uses the shared save, while `app.TaskDemo` uses `~/.lofi-companion/tasks-demo.json`.
+- On Windows run `.\mvnw.cmd -B -ntp -Djava.awt.headless=true verify checkstyle:check`. On macOS/Linux run `sh ./mvnw -B -ntp -Djava.awt.headless=true verify checkstyle:check`. This packages the project, runs the regular tests, and checks all Java source and test files. The PR workflow runs this headless command using Java 11.
+- For the opt-in desktop and live checks, run `.\mvnw.cmd -B -ntp "-Djava.awt.headless=false" "-Dtest=StudyRoomHardeningIT,WeatherStudyRoomIT,OpenMeteoWeatherIT" test` on Windows, or use `sh ./mvnw` in place of `.\mvnw.cmd` on macOS/Linux. The weather tests contact the live API; the hardening test uses a simulated audio-device failure and disposable files.
+- In the shared room, add, edit and complete a task, then reopen. A store that cannot be read is reported and left untouched; tasks and focus run temporarily in memory, while Luna remains available for dialogue without writing to its saved file. A failed audio device disables only the music dock.
+- Focus history accepts the legacy three-column format. Newly saved eligible records include a fourth `reward` marker; the current app reads both. An older binary may not recognize marked rows. Before using an older binary, make a copy of this history file.
+- The bundled WAV keeps the original track length but uses a smaller mono WAV. The small decoding fixture is under test resources, not packaged for users.
+
 
 ## Scope and limits
 
-The MVP is one user, local WAV, one static companion, focus and history, tasks, and current city weather. The task list's persistence and shared-window placement remain open. Luna artwork, dialogue and stage thresholds can be revisited by the owner. Out of scope: Spotify/streaming, shuffle/automatic advance, task-linked or unfinished focus runs, animated backgrounds, forecasts in the UI, accounts, cloud sync and multi-user play.
+The MVP is one user, local WAV, one static companion, focus and history, tasks, and current city weather. Luna artwork, dialogue and stage thresholds can be revisited by the owner. Out of scope: Spotify/streaming, shuffle/automatic advance, task-linked or unfinished focus runs, animated backgrounds, forecasts in the UI, accounts, cloud sync and multi-user play.

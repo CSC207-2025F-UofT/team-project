@@ -26,7 +26,8 @@
                 <configuration>
                     <configLocation>config/companion-checkstyle.xml</configLocation>
                     <includeTestSourceDirectory>true</includeTestSourceDirectory>
-                    <includes>**/Companion*.java,**/CompletedSessionInput.java,**/FocusSessionCompletedListener.java,**/FocusLuna*.java,**/FocusHud*.java,**/LoFiCompanionApp*.java,**/MusicDock*.java,**/MusicVolumeControl.java,**/weather/*.java,**/Weather*.java,**/StudyRoomBackdrop.java</includes>
+
+                    <includes>**/*.java</includes>
                     <consoleOutput>true</consoleOutput>
                     <failOnViolation>true</failOnViolation>
                 </configuration>

@@ -4,7 +4,9 @@ import use_case.focus.FocusSessionRepository;
 import use_case.focus.FocusTimerService;
 import view.FocusTimerPanel;
 
-import javax.swing.*;
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 

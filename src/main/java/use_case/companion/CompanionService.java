@@ -15,17 +15,25 @@ public final class CompanionService implements CompletedSessionInput {
     private Companion state;
 
     public CompanionService(CompanionStorage storage, IntUnaryOperator choose) throws IOException {
+        this(storage, choose, storage.load());
+    }
+
+    private CompanionService(CompanionStorage storage, IntUnaryOperator choose, Companion initial) {
         this.storage = storage;
         this.choose = choose;
-        this.state = storage.load();
+        this.state = initial;
+    }
+
+    /** Keeps dialogue available but prevents overwriting inaccessible companion data. */
+    public static CompanionService readOnly(IntUnaryOperator choose) {
+        return new CompanionService(null, choose, Companion.initial());
     }
 
     public synchronized Companion getState() { return state; }
 
     public synchronized void setUserName(String name) throws IOException {
         Companion next = state.withUserName(name);
-        storage.save(next);
-        state = next;
+        commit(next);
     }
 
     public synchronized String interact() {
@@ -52,9 +60,33 @@ public final class CompanionService implements CompletedSessionInput {
         if (next == state) {
             return false;
         }
+        commit(next);
+        return true;
+    }
+
+    /** Replays only eligible IDs supplied by focus history; already processed IDs do not add points. */
+    public synchronized int recoverRewards(List<String> sessionIds) throws IOException {
+        Companion next = state;
+        int recovered = 0;
+        for (String id : sessionIds) {
+            Companion updated = next.completed(id);
+            if (updated != next) {
+                next = updated;
+                recovered++;
+            }
+        }
+        if (recovered > 0) {
+            commit(next);
+        }
+        return recovered;
+    }
+
+    private void commit(Companion next) throws IOException {
+        if (storage == null) {
+            throw new IOException("Luna's storage is read-only for this session.");
+        }
         storage.save(next);
         state = next;
-        return true;
     }
 
     public synchronized String stage() {
