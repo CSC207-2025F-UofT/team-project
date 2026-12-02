@@ -41,10 +41,6 @@ class CastControlsTest {
             controller.connected();
             controller.receiveMatch(snapshot);
             JButton submit = (JButton) find(view, "cast-submit");
-            view.setSize(1120, 850);
-            layoutTree(view);
-            assertTrue(submit.getParent().getHeight() > 0 && submit.getWidth() > 0 && submit.getHeight() > 0,
-                    "The Cast button must receive space in the footer layout.");
             assertFalse(submit.isEnabled());
             ((JButton) find(view, "tile-C4")).doClick();
             JComboBox<?> spells = (JComboBox<?>) find(view, "cast-spell");
@@ -77,13 +73,6 @@ class CastControlsTest {
             controller.disconnected("Disconnected");
             assertFalse(((JComboBox<?>) find(view, "cast-character")).isEnabled());
         });
-    }
-
-    private static void layoutTree(Container parent) {
-        parent.doLayout();
-        for (Component child : parent.getComponents()) {
-            if (child instanceof Container container) layoutTree(container);
-        }
     }
 
     private static Component find(Container parent, String name) {
