@@ -1,8 +1,8 @@
 package view;
 
-import entity.ExpenseCategory;
 import interface_adapter.daily_budget.DailyBudgetController;
 import interface_adapter.daily_budget.DailyBudgetState;
+import interface_adapter.daily_budget.DailyBudgetState.BudgetSummary;
 import interface_adapter.daily_budget.DailyBudgetViewModel;
 import interface_adapter.daily_budget.DailyBudgetViewModelListener;
 import java.awt.BorderLayout;
@@ -11,11 +11,8 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultComboBoxModel;
@@ -25,7 +22,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
-import use_case.daily_budget.DailyBudgetOutputData;
 import use_case.daily_budget.DailyBudgetTripOption;
 
 /** Lets a signed-in member view a day and change the trip's daily budget. */
@@ -36,7 +32,7 @@ public final class DailyBudgetView extends JPanel implements DailyBudgetViewMode
   private DailyBudgetController controller;
   private Runnable backAction = () -> {};
   private List<DailyBudgetTripOption> displayedTrips = List.of();
-  private DailyBudgetOutputData displayedSummary;
+  private BudgetSummary displayedSummary;
   private boolean updatingPickers;
 
   private final JComboBox<DailyBudgetTripOption> trips = new JComboBox<>();
@@ -180,39 +176,48 @@ public final class DailyBudgetView extends JPanel implements DailyBudgetViewMode
   }
 
   /** Displays the selected day's spending and the full trip projection. */
-  private void renderSummary(DailyBudgetOutputData data) {
-    final String currency = data.getCurrency();
-    budget.setText(data.getDailyBudget().stripTrailingZeros().toPlainString());
+  private void renderSummary(BudgetSummary data) {
+    budget.setText(data.getDailyBudget());
     summary.removeAll();
     summary.add(emphasized("Budget for " + data.getDate()));
-    summary.add(new JLabel("Allowed: " + money(data.getAllowance(), currency)));
-    summary.add(new JLabel("Daily budget: " + money(data.getDailyBudget(), currency)
-        + "   Carry-over: " + money(data.getCarryOver(), currency)));
-    summary.add(new JLabel("Spent: " + money(data.getSpent(), currency)));
-    if (data.getDayOverage().signum() > 0) {
-      addWarning("Over the day's allowance by " + money(data.getDayOverage(), currency));
-    } else {
-      summary.add(new JLabel("Left: " + money(data.getRemaining(), currency)));
-    }
-
+    addSectionSpace();
+    summary.add(new JLabel("Allowed: " + data.getAllowance()));
+    summary.add(new JLabel("Daily budget: " + data.getDailyBudget()
+        + "   Carry-over: " + data.getCarryOver()));
+    summary.add(progressBar(data.getDailyProgress(), data.isDayOverBudget()));
+    addSectionSpace();
+    summary.add(new JLabel("Spent: " + data.getSpent()));
+    if (data.isDayOverBudget()) addWarning("Over the day's allowance by " + data.getDayOverage());
+    else summary.add(new JLabel("Left: " + data.getRemaining()));
+    addSectionSpace();
     summary.add(emphasized("Spending by category"));
-    if (data.getCategoryTotals().isEmpty()) {
-      summary.add(new JLabel("No expenses for this day."));
+    if (data.getCategoryLines().isEmpty()) summary.add(new JLabel("No expenses for this day."));
+    for (String line : data.getCategoryLines()) {
+      final JLabel category = new JLabel(line);
+      category.setBorder(BorderFactory.createEmptyBorder(3, 12, 3, 0));
+      summary.add(category);
     }
-    for (Map.Entry<ExpenseCategory, BigDecimal> entry : data.getCategoryTotals().entrySet()) {
-      summary.add(new JLabel(entry.getKey().getDisplayName() + ": "
-          + money(entry.getValue(), currency)));
-    }
-
-    summary.add(emphasized("Projected trip cost: " + money(data.getProjectedCost(), currency)
-        + " of " + money(data.getTotalBudget(), currency)));
-    if (data.getProjectedOverage().signum() > 0) {
-      addWarning("Projected to go over the trip budget by "
-          + money(data.getProjectedOverage(), currency));
-    } else {
-      summary.add(new JLabel("Within the trip budget at this pace."));
-    }
+    addSectionSpace();
+    summary.add(emphasized("Projected trip cost: " + data.getProjectedCost()
+        + " of " + data.getTotalBudget()));
+    summary.add(progressBar(data.getTripProgress(), data.isTripOverBudget()));
+    if (data.isTripOverBudget()) addWarning("Projected to go over the trip budget by " + data.getProjectedOverage());
+    else summary.add(new JLabel("Within the trip budget at this pace."));
     refreshSummary();
+  }
+
+  private void addSectionSpace() {
+    summary.add(javax.swing.Box.createVerticalStrut(12));
+  }
+
+  private static javax.swing.JProgressBar progressBar(int value, boolean overBudget) {
+    final javax.swing.JProgressBar bar = new javax.swing.JProgressBar(0, 100);
+    bar.setValue(value);
+    bar.setStringPainted(true);
+    bar.setString(value + "%");
+    bar.setForeground(overBudget ? ERROR_COLOR : new Color(44, 142, 105));
+    bar.setAlignmentX(Component.LEFT_ALIGNMENT);
+    return bar;
   }
 
   /** Displays feedback using the error color when the request failed. */
@@ -257,8 +262,4 @@ public final class DailyBudgetView extends JPanel implements DailyBudgetViewMode
     return panel;
   }
 
-  /** Formats an amount to cents with its currency code. */
-  private static String money(BigDecimal amount, String currency) {
-    return amount.setScale(2, RoundingMode.HALF_UP).toPlainString() + " " + currency;
-  }
 }
