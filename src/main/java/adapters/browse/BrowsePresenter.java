@@ -19,12 +19,15 @@ public final class BrowsePresenter implements BrowseOutputBoundary {
     @Override
     public void prepareSuccessView(BrowseOutputData data) {
         BrowseState current = viewModel.getState();
-        List<ProductCard> cards = new ArrayList<>(current.getCards());
+        List<ProductCard> cards = data.isFirstBlock()
+                ? new ArrayList<>()
+                : new ArrayList<>(current.getCards());
+        int searchId = data.isFirstBlock() ? current.getSearchId() + 1 : current.getSearchId();
         for (ProductSummary item : data.getItems()) {
             cards.add(new ProductCard(
                     item.getId(), item.getTitle(), item.getImageUrl(), item.getImageUrls()));
         }
-        viewModel.setState(new BrowseState(cards, data.hasMore(), "", true));
+        viewModel.setState(new BrowseState(cards, data.hasMore(), "", true, searchId));
         viewModel.firePropertyChanged();
     }
 
@@ -32,7 +35,8 @@ public final class BrowsePresenter implements BrowseOutputBoundary {
     public void prepareFailView(String errorMessage) {
         BrowseState current = viewModel.getState();
         viewModel.setState(new BrowseState(
-                current.getCards(), current.hasMore(), errorMessage, current.isLoadedOnce()));
+                current.getCards(), current.hasMore(), errorMessage, current.isLoadedOnce(),
+                current.getSearchId()));
         viewModel.firePropertyChanged();
     }
 }

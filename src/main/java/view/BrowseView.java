@@ -3,6 +3,7 @@ package view;
 import adapters.browse.BrowseController;
 import adapters.browse.BrowseState;
 import adapters.browse.BrowseViewModel;
+import adapters.browse.FilterForm;
 import adapters.browse.ProductCard;
 
 import javax.imageio.ImageIO;
@@ -46,10 +47,14 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
     private final JPanel statusPanel;
     private final JLabel statusLabel;
     private final JButton retryButton;
+    private final FilterPanel filterPanel = new FilterPanel(this::applyFilters);
 
     private BrowseController controller;
     private Consumer<String> onProductSelected = productId -> { };
     private int renderedCount;
+    private int renderedSearchId;
+    // Kept so that Retry ignores edits that have not been applied.
+    private FilterForm appliedFilters = FilterForm.empty();
     private boolean requestInFlight;
     private boolean lastRequestWasFirst = true;
     private int lastBlockSize = BLOCK_SIZE;
@@ -84,9 +89,21 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
         statusPanel.add(statusLabel);
         statusPanel.add(Box.createHorizontalStrut(8));
         statusPanel.add(retryButton);
-        add(statusPanel, BorderLayout.NORTH);
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.add(filterPanel, BorderLayout.NORTH);
+        header.add(statusPanel, BorderLayout.SOUTH);
+        add(header, BorderLayout.NORTH);
         updateStatus(viewModel.getState());
         viewModel.addPropertyChangeListener(this);
+    }
+
+    private void applyFilters() {
+        if (controller == null || requestInFlight) {
+            return;
+        }
+        appliedFilters = filterPanel.getForm();
+        loadInitialBlock();
     }
 
     public void setController(BrowseController controller) {
@@ -103,16 +120,16 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
         if (controller == null) {
             throw new IllegalStateException("Browse controller has not been set");
         }
-        requestInFlight = true;
+        setRequestInFlight(true);
         lastRequestWasFirst = true;
         lastBlockSize = BLOCK_SIZE;
-        controller.loadFirstBlock(BLOCK_SIZE);
+        controller.loadFirstBlock(BLOCK_SIZE, appliedFilters);
     }
 
     @Override
     public void propertyChange(PropertyChangeEvent event) {
         SwingUtilities.invokeLater(() -> {
-            requestInFlight = false;
+            setRequestInFlight(false);
             BrowseState state = viewModel.getState();
             appendNewCards(state);
             updateStatus(state);
@@ -124,6 +141,14 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
 
     private void appendNewCards(BrowseState state) {
         List<ProductCard> cards = state.getCards();
+        if (state.getSearchId() != renderedSearchId) {
+            for (JPanel column : columns) {
+                column.removeAll();
+            }
+            renderedCount = 0;
+            renderedSearchId = state.getSearchId();
+            scrollPane.getVerticalScrollBar().setValue(0);
+        }
         if (cards.size() < renderedCount) {
             throw new IllegalStateException("Browse cards must accumulate across responses");
         }
@@ -300,9 +325,9 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
         if (controller == null || requestInFlight) {
             return;
         }
-        requestInFlight = true;
+        setRequestInFlight(true);
         if (lastRequestWasFirst) {
-            controller.loadFirstBlock(lastBlockSize);
+            controller.loadFirstBlock(lastBlockSize, appliedFilters);
         } else {
             controller.loadNextBlock(lastBlockSize);
         }
@@ -312,10 +337,15 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
         if (controller == null || requestInFlight) {
             return;
         }
-        requestInFlight = true;
+        setRequestInFlight(true);
         lastRequestWasFirst = false;
         lastBlockSize = BLOCK_SIZE;
         controller.loadNextBlock(BLOCK_SIZE);
+    }
+
+    private void setRequestInFlight(boolean inFlight) {
+        requestInFlight = inFlight;
+        filterPanel.setApplyEnabled(!inFlight);
     }
 
     private void checkScrollPosition() {

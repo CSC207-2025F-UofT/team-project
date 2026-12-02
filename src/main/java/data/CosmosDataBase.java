@@ -8,6 +8,7 @@ import com.azure.cosmos.models.SqlQuerySpec;
 import com.fasterxml.jackson.databind.JsonNode;
 import entity.Product;
 import entity.ProductFactory;
+import uses.browse.BrowseFilters;
 import uses.browse.BrowseDataAccessInterface;
 import uses.browse.ProductBlock;
 
@@ -71,12 +72,12 @@ public class CosmosDataBase implements BrowseDataAccessInterface {
     }
 
     @Override
-    public synchronized ProductBlock loadFirstBlock(int blockSize) {
+    public synchronized ProductBlock loadFirstBlock(int blockSize, BrowseFilters filters) {
         if (blockSize <= 0) {
             throw new IllegalArgumentException("Block size must be positive");
         }
         activePageSize = blockSize;
-        lastQuery = new ProductQueryBuilder().first().build();
+        lastQuery = buildQuery(filters);
         nextPageToken = null;
         Product[] products = fetchPage(null);
         return toProductBlock(products);
@@ -92,6 +93,21 @@ public class CosmosDataBase implements BrowseDataAccessInterface {
         }
         Product[] products = fetchPage(nextPageToken);
         return toProductBlock(products);
+    }
+
+    static SqlQuerySpec buildQuery(BrowseFilters filters) {
+        ProductQueryBuilder builder = new ProductQueryBuilder().first();
+        if (!filters.getCategory().isEmpty()) {
+            builder.whereContainsText("category.title", filters.getCategory());
+        }
+        if (!filters.getGender().isEmpty()) {
+            builder.whereEquals("gender", filters.getGender());
+        }
+        if (filters.getMinPrice() != null || filters.getMaxPrice() != null) {
+            builder.whereArrayElementRange(
+                    "offers", "price.price", filters.getMinPrice(), filters.getMaxPrice());
+        }
+        return builder.build();
     }
 
     private Product[] fetchPage(String continuationToken) {

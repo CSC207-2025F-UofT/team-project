@@ -19,8 +19,10 @@ public final class BrowseController {
         });
     }
 
-    public void loadFirstBlock(int blockSize) {
-        executor.execute(() -> interactor.execute(new BrowseInputData(blockSize, true)));
+    /** Starts a new search with the given filters. */
+    public void loadFirstBlock(int blockSize, FilterForm form) {
+        executor.execute(() -> interactor.execute(new BrowseInputData(blockSize, true,
+                form.getCategory(), form.getGender(), form.getMinPrice(), form.getMaxPrice())));
     }
 
     public void loadNextBlock(int blockSize) {

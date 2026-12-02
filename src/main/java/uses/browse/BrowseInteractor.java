@@ -11,6 +11,9 @@ import java.util.Set;
 
 public final class BrowseInteractor implements BrowseInputBoundary {
     private static final String LOAD_ERROR = "Unable to load products. Please try again.";
+    private static final String INVALID_PRICE = "Prices must be numbers of 0 or more.";
+    private static final String INVALID_PRICE_RANGE =
+            "Minimum price cannot be greater than maximum price.";
 
     private final BrowseDataAccessInterface dataAccess;
     private final BrowseOutputBoundary presenter;
@@ -22,9 +25,18 @@ public final class BrowseInteractor implements BrowseInputBoundary {
 
     @Override
     public void execute(BrowseInputData inputData) {
+        BrowseFilters filters = null;
+        if (inputData.isFirstBlock()) {
+            try {
+                filters = toFilters(inputData);
+            } catch (IllegalArgumentException exception) {
+                presenter.prepareFailView(exception.getMessage());
+                return;
+            }
+        }
         try {
             ProductBlock block = inputData.isFirstBlock()
-                    ? dataAccess.loadFirstBlock(inputData.getBlockSize())
+                    ? dataAccess.loadFirstBlock(inputData.getBlockSize(), filters)
                     : dataAccess.loadNextBlock();
 
             List<ProductSummary> items = new ArrayList<>();
@@ -33,10 +45,36 @@ public final class BrowseInteractor implements BrowseInputBoundary {
                     items.add(toSummary(product));
                 }
             }
-            presenter.prepareSuccessView(new BrowseOutputData(items, block.hasMore()));
+            presenter.prepareSuccessView(new BrowseOutputData(
+                    items, block.hasMore(), inputData.isFirstBlock()));
         } catch (RuntimeException exception) {
             presenter.prepareFailView(LOAD_ERROR);
         }
+    }
+
+    private BrowseFilters toFilters(BrowseInputData inputData) {
+        Double min = parsePrice(inputData.getMinPrice());
+        Double max = parsePrice(inputData.getMaxPrice());
+        if (min != null && max != null && min > max) {
+            throw new IllegalArgumentException(INVALID_PRICE_RANGE);
+        }
+        return new BrowseFilters(inputData.getCategory(), inputData.getGender(), min, max);
+    }
+
+    private Double parsePrice(String text) {
+        if (text == null || text.trim().isEmpty()) {
+            return null;
+        }
+        double price;
+        try {
+            price = Double.parseDouble(text.trim());
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException(INVALID_PRICE);
+        }
+        if (!Double.isFinite(price) || price < 0) {
+            throw new IllegalArgumentException(INVALID_PRICE);
+        }
+        return price;
     }
 
     private ProductSummary toSummary(Product product) {

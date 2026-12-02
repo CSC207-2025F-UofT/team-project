@@ -136,15 +136,45 @@ class BrowseInteractorTest {
                 output.data.getItems().get(0).getImageUrl());
     }
 
+    @Test
+    void firstRequestPassesParsedFiltersToDataAccess() {
+        RecordingDataAccess dataAccess = new RecordingDataAccess();
+
+        new BrowseInteractor(dataAccess, new RecordingOutput()).execute(
+                new BrowseInputData(20, true, "Hoodies", "female", " 10 ", ""));
+
+        assertEquals("Hoodies", dataAccess.filters.getCategory());
+        assertEquals("female", dataAccess.filters.getGender());
+        assertEquals(10.0, dataAccess.filters.getMinPrice());
+        assertNull(dataAccess.filters.getMaxPrice());
+    }
+
+    @Test
+    void invalidPricesFailWithoutQuerying() {
+        RecordingDataAccess dataAccess = new RecordingDataAccess();
+        RecordingOutput output = new RecordingOutput();
+        BrowseInteractor interactor = new BrowseInteractor(dataAccess, output);
+
+        interactor.execute(new BrowseInputData(20, true, "", "", "50", "10"));
+        interactor.execute(new BrowseInputData(20, true, "", "", "-1", ""));
+        interactor.execute(new BrowseInputData(20, true, "", "", "", "abc"));
+        interactor.execute(new BrowseInputData(20, true, "", "", "NaN", ""));
+
+        assertEquals(0, dataAccess.firstCalls);
+        assertEquals(4, output.failureCalls);
+    }
+
     private static final class RecordingDataAccess implements BrowseDataAccessInterface {
         private int firstCalls;
         private int nextCalls;
         private int requestedBlockSize;
+        private BrowseFilters filters;
         private ProductBlock block = new ProductBlock(Collections.emptyList(), false);
         private RuntimeException failure;
 
         @Override
-        public ProductBlock loadFirstBlock(int blockSize) {
+        public ProductBlock loadFirstBlock(int blockSize, BrowseFilters filters) {
+            this.filters = filters;
             firstCalls++;
             requestedBlockSize = blockSize;
             if (failure != null) {

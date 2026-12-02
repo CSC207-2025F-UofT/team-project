@@ -31,6 +31,23 @@ class BrowsePresenterTest {
     }
 
     @Test
+    void newSearchReplacesCards() {
+        BrowseViewModel viewModel = new BrowseViewModel();
+        BrowsePresenter presenter = new BrowsePresenter(viewModel);
+        presenter.prepareSuccessView(new BrowseOutputData(
+                Collections.singletonList(new ProductSummary("one", "One", "one.jpg")), true, true));
+        int firstSearchId = viewModel.getState().getSearchId();
+
+        presenter.prepareSuccessView(new BrowseOutputData(
+                Collections.singletonList(new ProductSummary("two", "Two", "two.jpg")), false, true));
+
+        BrowseState state = viewModel.getState();
+        assertEquals(1, state.getCards().size());
+        assertEquals("two", state.getCards().get(0).getId());
+        assertTrue(state.getSearchId() != firstSearchId);
+    }
+
+    @Test
     void failureKeepsExistingCards() {
         BrowseViewModel viewModel = new BrowseViewModel();
         BrowsePresenter presenter = new BrowsePresenter(viewModel);
