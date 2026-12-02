@@ -13,6 +13,8 @@ import org.example.cocktailcraft.entity.CustomRecipe;
 import org.example.cocktailcraft.entity.Tags;
 import org.example.cocktailcraft.entity.User;
 import org.example.cocktailcraft.use_case.profile.ProfileCatalogDataAccessInterface;
+import org.example.cocktailcraft.use_case.profile.ProfileDataAccessInterface;
+import org.example.cocktailcraft.use_case.profile.ProfileInputData;
 import org.example.cocktailcraft.use_case.profile.ProfileInteractor;
 import org.example.cocktailcraft.use_case.profile.ProfileOutputBoundary;
 import org.example.cocktailcraft.use_case.profile.ProfileOutputData;
@@ -20,9 +22,9 @@ import org.example.cocktailcraft.use_case.profile.ProfileRecipeDataAccessInterfa
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class ProfileInteractorTest {
 
@@ -39,7 +41,8 @@ public class ProfileInteractorTest {
 
     @Test
     void unauthenticatedUserTest() {
-        createInteractor().execute();
+        createInteractor().execute(
+                new ProfileInputData("user-1"));
 
         assertFailure("Please log in to view your profile.");
     }
@@ -48,7 +51,8 @@ public class ProfileInteractorTest {
     void unknownUserTest() {
         sessionDAO.setCurrentUserId("unknown-user");
 
-        createInteractor().execute();
+        createInteractor().execute(
+                new ProfileInputData("unknown-user"));
 
         assertFailure("User account not found.");
     }
@@ -58,7 +62,8 @@ public class ProfileInteractorTest {
         createUser("user-1", "alice");
         sessionDAO.setCurrentUserId("user-1");
 
-        createInteractor().execute();
+        createInteractor().execute(
+                new ProfileInputData("user-1"));
 
         assertSuccess("alice", List.of(), List.of());
     }
@@ -75,7 +80,8 @@ public class ProfileInteractorTest {
 
         sessionDAO.setCurrentUserId("user-1");
 
-        createInteractor().execute();
+        createInteractor().execute(
+                new ProfileInputData("user-1"));
 
         assertSuccess(
                 "alice",
@@ -96,7 +102,8 @@ public class ProfileInteractorTest {
 
         sessionDAO.setCurrentUserId("user-1");
 
-        createInteractor().execute();
+        createInteractor().execute(
+                new ProfileInputData("user-1"));
 
         assertSuccess(
                 "alice",
@@ -124,7 +131,9 @@ public class ProfileInteractorTest {
         final ProfileInteractor interactor = createInteractor();
 
         sessionDAO.setCurrentUserId("user-1");
-        interactor.execute();
+
+        interactor.execute(
+                new ProfileInputData("user-1"));
 
         assertSuccess(
                 "alice",
@@ -134,7 +143,9 @@ public class ProfileInteractorTest {
 
         sessionDAO.clearSession();
         sessionDAO.setCurrentUserId("user-2");
-        interactor.execute();
+
+        interactor.execute(
+                new ProfileInputData("user-2"));
 
         assertSuccess(
                 "bob",
@@ -154,7 +165,8 @@ public class ProfileInteractorTest {
 
         sessionDAO.setCurrentUserId("user-1");
 
-        createInteractor().execute();
+        createInteractor().execute(
+                new ProfileInputData("user-1"));
 
         assertSuccess(
                 "alice",
@@ -181,7 +193,8 @@ public class ProfileInteractorTest {
                 presenter
         );
 
-        interactor.execute();
+        interactor.execute(
+                new ProfileInputData("user-1"));
 
         assertFailure("Unable to load profile information.");
     }
@@ -206,7 +219,8 @@ public class ProfileInteractorTest {
                 presenter
         );
 
-        interactor.execute();
+        interactor.execute(
+                new ProfileInputData("user-1"));
 
         assertFailure("Unable to load profile information.");
     }
@@ -218,16 +232,95 @@ public class ProfileInteractorTest {
 
         final ProfileInteractor interactor = createInteractor();
 
-        interactor.execute();
+        final ProfileInputData inputData =
+                new ProfileInputData("user-1");
+
+        interactor.execute(inputData);
 
         assertSuccess("alice", List.of(), List.of());
 
         sessionDAO.clearSession();
 
-        interactor.execute();
+        interactor.execute(inputData);
 
         assertFailure("Please log in to view your profile.");
-        assertTrue(!sessionDAO.isLoggedIn());
+        assertFalse(sessionDAO.isLoggedIn());
+    }
+
+    @Test
+    void mismatchedUserIdTest() {
+        createUser("user-1", "alice");
+        createUser("user-2", "bob");
+
+        sessionDAO.setCurrentUserId("user-1");
+
+        final ProfileInteractor interactor = createInteractor();
+
+        interactor.execute(
+                new ProfileInputData("user-1"));
+
+        assertSuccess("alice", List.of(), List.of());
+
+        interactor.execute(
+                new ProfileInputData("user-2"));
+
+        assertFailure("Unable to load profile information.");
+        assertEquals("user-1", sessionDAO.getCurrentUserId());
+    }
+
+    @Test
+    void nullInputDataTest() {
+        createUser("user-1", "alice");
+        sessionDAO.setCurrentUserId("user-1");
+
+        createInteractor().execute(null);
+
+        assertFailure("Unable to load profile information.");
+    }
+
+    @Test
+    void nullUserIdTest() {
+        createUser("user-1", "alice");
+        sessionDAO.setCurrentUserId("user-1");
+
+        createInteractor().execute(
+                new ProfileInputData(null));
+
+        assertFailure("Unable to load profile information.");
+    }
+
+    @Test
+    void emptyUserIdTest() {
+        createUser("user-1", "alice");
+        sessionDAO.setCurrentUserId("user-1");
+
+        createInteractor().execute(
+                new ProfileInputData(""));
+
+        assertFailure("Unable to load profile information.");
+    }
+
+    @Test
+    void userDataAccessFailureTest() {
+        sessionDAO.setCurrentUserId("user-1");
+
+        final ProfileDataAccessInterface failingUserDAO =
+                userId -> {
+                    throw new RuntimeException("User storage unavailable.");
+                };
+
+        final ProfileInteractor interactor = new ProfileInteractor(
+                failingUserDAO,
+                catalog::get,
+                this::findRecipesByOwnerId,
+                sessionDAO,
+                presenter
+        );
+
+        interactor.execute(
+                new ProfileInputData("user-1"));
+
+        assertFailure("Unable to load profile information.");
     }
 
     private ProfileInteractor createInteractor() {

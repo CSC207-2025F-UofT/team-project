@@ -399,7 +399,11 @@ public class AppBuilder {
         if (profileView != null) {
             mainPageView.setProfileAction(() -> {
                 if (sessionDataAccessObject.isLoggedIn()) {
-                    profileController.execute();
+                    final String currentUserId =
+                            sessionDataAccessObject.getCurrentUserId();
+
+                    profileController.execute(currentUserId);
+
                     cardLayout.show(pages, "profile");
                 }
             });
