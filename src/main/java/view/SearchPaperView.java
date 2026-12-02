@@ -48,6 +48,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Java Swing View for searching academic papers across multiple biomedical/preprint sources.
@@ -62,6 +63,7 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
     private SearchPaperController controller;
     private boolean asyncExecution = true;
     private SavePaperController saveController;
+    private Consumer<PaperEntry> commentsNavigator;
 
     private final JTextField queryField = new JTextField(26);
     private final JSpinner maxCountSpinner = new JSpinner(new SpinnerNumberModel(10, 1, 100, 1));
@@ -83,6 +85,7 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
     private final JButton openLinkButton = new JButton(SearchPaperViewModel.OPEN_LINK_BUTTON_LABEL);
     private final JButton copyLinkButton = new JButton("Copy Link");
     private final JButton savePaperButton = new JButton(SearchPaperViewModel.SAVE_PAPER_BUTTON_LABEL);
+    private final JButton commentsButton = new JButton("Comments");
 
     private List<PaperEntry> allCurrentResults = new ArrayList<>();
     private boolean updatingGeneCombo = false;
@@ -106,6 +109,12 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
 
     public void setSearchPaperController(SearchPaperController controller) {
         this.controller = controller;
+    }
+
+    public void setCommentsNavigator(Consumer<PaperEntry> navigator) {
+        commentsNavigator = navigator;
+        commentsButton.setVisible(navigator != null);
+        updateCommentsButton();
     }
 
     public void connectSavePaper(SavePaperController controller, SavePaperViewModel saveModel) {
@@ -187,6 +196,9 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         setBorder(new EmptyBorder(14, 16, 14, 16));
         setPreferredSize(new Dimension(1020, 660));
 
+        commentsButton.setName("search.comments");
+        geneFilterCombo.setName("search.genes");
+        commentsButton.setVisible(false);
         add(buildTopPanel(), BorderLayout.NORTH);
         add(buildCenterSplitPane(), BorderLayout.CENTER);
 
@@ -228,6 +240,13 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         openLinkButton.addActionListener(e -> openSelectedPaperLink());
         copyLinkButton.addActionListener(e -> copySelectedPaperLink());
         savePaperButton.addActionListener(e -> saveSelectedPaper());
+        commentsButton.addActionListener(e -> {
+            PaperEntry paper = selectedPaper();
+            if (commentsNavigator != null && paper != null && !paper.getLink().isBlank()
+                    && !viewModel.getState().isLoading()) {
+                commentsNavigator.accept(paper);
+            }
+        });
     }
 
     private JPanel buildTopPanel() {
@@ -321,6 +340,7 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         actionRow.add(openLinkButton);
         actionRow.add(copyLinkButton);
         actionRow.add(savePaperButton);
+        actionRow.add(commentsButton);
 
         detailPanel.add(metadataBox, BorderLayout.NORTH);
         detailPanel.add(abstractScroll, BorderLayout.CENTER);
@@ -401,6 +421,7 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
 
         boolean loading = state.isLoading();
         searchButton.setEnabled(!loading);
+        updateCommentsButton();
         queryField.setEnabled(!loading);
         maxCountSpinner.setEnabled(!loading);
         loadingBar.setVisible(loading);
@@ -479,9 +500,19 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         }
     }
 
+    private PaperEntry selectedPaper() {
+        int row = resultsTable.getSelectedRow();
+        return row < 0 ? null : tableModel.getEntryAt(resultsTable.convertRowIndexToModel(row));
+    }
+
+    private void updateCommentsButton() {
+        PaperEntry paper = selectedPaper();
+        commentsButton.setEnabled(commentsNavigator != null && paper != null
+                && !paper.getLink().isBlank() && !viewModel.getState().isLoading());
+    }
+
     private void updateDetailPaneFromSelection() {
-        int selectedRow = resultsTable.getSelectedRow();
-        PaperEntry entry = tableModel.getEntryAt(selectedRow);
+        PaperEntry entry = selectedPaper();
         if (entry == null) {
             clearDetailPane();
             return;
@@ -506,9 +537,11 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         openLinkButton.setEnabled(hasLink);
         copyLinkButton.setEnabled(hasLink);
         updateSavePaperButton();
+        updateCommentsButton();
     }
 
     private void clearDetailPane() {
+        commentsButton.setEnabled(false);
         detailTitleArea.setText("Select a paper to view its details");
         detailSourceValue.setText("-");
         detailAuthorsValue.setText("-");

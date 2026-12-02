@@ -3,6 +3,9 @@ package app;
 import data_access.ArxivPaperDataAccessObject;
 import data_access.InMemoryPaperLibraryDataAccess;
 import data_access.PubMedDataAccessObject;
+import interface_adapter.comments.PaperDetails;
+import use_case.comments.CommentDataAccessInterface;
+import use_case.comments.CurrentUserProvider;
 import interface_adapter.save_paper.SavePaperController;
 import interface_adapter.save_paper.SavePaperPresenter;
 import interface_adapter.save_paper.SavePaperViewModel;
@@ -16,6 +19,7 @@ import view.FontScaleManager;
 import view.SearchPaperView;
 
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import java.util.Arrays;
@@ -44,6 +48,18 @@ public class SearchPaperApp {
         view.connectSavePaper(new SavePaperController(new SavePaperInteractor(
                 libraries, new SavePaperPresenter(saveModel), userId)), saveModel);
         return view;
+    }
+
+    static void connectComments(SearchPaperView view, String workspaceUser,
+                                CommentDataAccessInterface comments, CurrentUserProvider session) {
+        view.setCommentsNavigator(result -> {
+            if (workspaceUser == null || !workspaceUser.equals(session.getCurrentUsername())) {
+                return;
+            }
+            PaperDetails paper = new PaperDetails(result.getLink(), result.getTitle(), result.getPaperAbstract());
+            JOptionPane.showMessageDialog(view, CommentsModule.create(comments, session, paper, null),
+                    "Comments", JOptionPane.PLAIN_MESSAGE);
+        });
     }
 
     public static void main(String[] args) {

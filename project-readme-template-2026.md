@@ -150,7 +150,7 @@ create account, login account, logout account
 
 | Team Member | MVP Use Case |
 |-------------|--------------|
-| Name | Use Case |
+| William Chen | Account signup, login, and logout (6.1–6.3), paper comments (5.1–5.4), and gene relationship visualization (3.7) |
 | Name | Use Case |
 | Name | Use Case |
 
