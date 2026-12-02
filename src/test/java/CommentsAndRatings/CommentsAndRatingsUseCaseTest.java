@@ -1,4 +1,4 @@
-package CommentsAndRatings;
+package CommentsAndRatingsUseCaseTest;
 
 import entities.FilmFeedback;
 import interface_adapter.CommentsAndRatings.CommentsAndRatingsPresenter;
