@@ -2,6 +2,8 @@ package app;
 
 import data_access.ClosetData;
 import data_access.UserImages;
+import entity.Category;
+import entity.ClothingItem;
 import data_access.UserDatabase;
 import data_access.SecurePasswordHasher;
 import interface_adapter.ViewManagerModel;
@@ -14,6 +16,7 @@ import interface_adapter.view_closet.ViewClosetPresenter;
 import interface_adapter.view_closet.ViewClosetViewModel;
 import interface_adapter.welcome.WelcomeController;
 import interface_adapter.welcome.WelcomeViewModel;
+import interface_adapter.generate_outfit.GenerateOutfitController;
 import interface_adapter.SignUp.SignUpController;
 import interface_adapter.SignUp.SignUpPresenter;
 import interface_adapter.SignUp.SignUpViewModel;
@@ -31,10 +34,14 @@ import view.AddClothingView;
 import view.ClosetView;
 import view.ViewManager;
 import view.WelcomeView;
+import view.GenerateOutfitView;
 import view.SignUpView;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.awt.event.HierarchyEvent;
 
 /**
@@ -44,11 +51,12 @@ import java.awt.event.HierarchyEvent;
 public class AppBuilder {
     private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
+    private final Map<String, Dimension> windowSizes = new HashMap<>();
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
 //    setting the layout?
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
-        new ViewManager(cardPanel, cardLayout, viewManagerModel);
+        new ViewManager(cardPanel, cardLayout, viewManagerModel, windowSizes);
     }
 
     // signup screen
@@ -107,7 +115,17 @@ public class AppBuilder {
         addClothingView.setAddClothingController(new AddClothingController(interactor));
         return this;
     }
-    public AppBuilder addGenerateOutfitView() {return this;}
+    public AppBuilder addGenerateOutfitView() {
+        GenerateOutfitController controller =
+                new GenerateOutfitController(viewManagerModel, closetData);
+
+        GenerateOutfitView generateOutfitView = new GenerateOutfitView();
+        generateOutfitView.setController(controller);
+        cardPanel.add(generateOutfitView.GeneratePage(), ViewNames.QUESTIONNAIRE);
+        windowSizes.put(ViewNames.QUESTIONNAIRE, new Dimension(465, 610));
+        return this;
+    }
+
     public AppBuilder addSetStyleView() {return this;}
     public AppBuilder addSaveOutfitView() {return this;}
     public AppBuilder addViewClosetView() {
@@ -139,6 +157,7 @@ public class AppBuilder {
         final JFrame frame = new JFrame("Sweater Weather");
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         frame.add(cardPanel);
+        frame.pack();
 
         viewManagerModel.setState(ViewNames.SIGN_UP);
         viewManagerModel.firePropertyChanged();

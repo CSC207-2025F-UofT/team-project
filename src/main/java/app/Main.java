@@ -21,8 +21,8 @@ public class Main {
                 .addSetStyleView()
                 .addViewClosetView()
                 .build();
-        application.pack();
-        application.setMinimumSize(new Dimension(760, 800));
+//        application.pack();
+//        application.setMinimumSize(new Dimension(760, 800));
         application.setLocationRelativeTo(null);
         application.setVisible(true);
 
