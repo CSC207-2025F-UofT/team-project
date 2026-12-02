@@ -39,6 +39,8 @@ import entities.WatchlistMovieFactory;
 import interface_adapter.ManageWatchlist.*;
 import interface_adapter.DisplayWatchlist.*;
 import use_case.ManageWatchlist.*;
+import use_case.ViewWatchlist.*;
+import view.WatchlistPageView;
 import use_case.DisplayWatchlist.*;
 import view.WatchlistPageView;
 import interface_adapter.Logout.*;
