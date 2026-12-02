@@ -122,7 +122,7 @@ public final class GambleView extends JPanel {
         game.setSelectedItem(GambleGame.COIN_FLIP);
         stake.setText("1");
         for (JComboBox<?> choice : guessControls()) { choice.setSelectedIndex(0); }
-        dieTwoSecond.setSelectedIndex(1);
+        dieTwoSecond.setSelectedIndex(0);
     }
 
     private void playRound() {

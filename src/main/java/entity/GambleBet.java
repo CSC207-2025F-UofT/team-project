@@ -20,8 +20,8 @@ public final class GambleBet {
             throw new IllegalArgumentException("Please select a valid guess.");
         }
         if (game == GambleGame.DICE_TWO_FACES) {
-            if (secondGuess < 0 || secondGuess >= 6 || secondGuess == firstGuess) {
-                throw new IllegalArgumentException("Choose two different die faces.");
+            if (secondGuess < 0 || secondGuess >= 6) {
+                throw new IllegalArgumentException("Please select a valid second die face.");
             }
         } else if (secondGuess != -1) {
             throw new IllegalArgumentException("This game takes one guess.");
