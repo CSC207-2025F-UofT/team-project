@@ -3,7 +3,6 @@ package org.accessgraph.view;
 import org.accessgraph.interface_adapter.AppearanceGateway;
 
 import javax.swing.JFrame;
-import javax.swing.SwingUtilities;
 import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -27,18 +26,9 @@ public final class AccessGraphFrame extends JFrame {
         super("AccessGraph");
         Ui.install();
         if (appearance != null) {
+            content.followSystemAppearance(appearance);
             addWindowListener(new WindowAdapter() {
-                @Override public void windowActivated(WindowEvent event) {
-                    // Asking the system can take a moment, so it is not done on the thread that paints.
-                    Thread asking = new Thread(() -> {
-                        boolean dark = appearance.prefersDark();
-                        SwingUtilities.invokeLater(() -> {
-                            if (Ui.setDark(dark)) { content.appearanceChanged(); }
-                        });
-                    }, "accessgraph-appearance");
-                    asking.setDaemon(true);
-                    asking.start();
-                }
+                @Override public void windowActivated(WindowEvent event) { content.systemAppearanceMayHaveChanged(); }
             });
         }
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

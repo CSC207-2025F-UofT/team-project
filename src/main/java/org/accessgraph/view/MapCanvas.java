@@ -87,6 +87,9 @@ final class MapCanvas extends JPanel {
     private List<PlanRouteState.Point> trail = List.of();
     /** The parts of the map hidden under floating controls, which names are kept out of. */
     private List<Rectangle> covered = List.of();
+    /** The transit lines, station to station, and whether they are being shown. */
+    private List<TransitLine> tracks = List.of();
+    private boolean transit;
     /** The station singled out by a search or a click, marked and named whatever the zoom; null for none. */
     private PlanRouteState.Point chosen;
     private Color chosenTone = Ui.STATION;
@@ -235,6 +238,27 @@ final class MapCanvas extends JPanel {
         return nearest;
     }
 
+    void setTracks(List<TransitLine> tracks) { this.tracks = List.copyOf(tracks); }
+
+    /** Draws the transit lines over the map and leaves the landmarks out, or goes back to the ordinary map. */
+    void setTransit(boolean shown) {
+        transit = shown;
+        if (labels != null) { labels.setLandmarks(!shown); }
+        repaint();
+    }
+
+    boolean showsTransit() { return transit; }
+
+    /** The colour a line is known by, from the TTC's own map. */
+    static Color lineColour(String line) {
+        switch (line) {
+            case "Line 1": return new Color(0xF2B600);
+            case "Line 2": return new Color(0x00A650);
+            case "Line 4": return new Color(0xB5367E);
+            default: return new Color(0x7A7F87);
+        }
+    }
+
     void setCovered(List<Rectangle> covered) {
         if (covered.equals(this.covered)) { return; }
         this.covered = List.copyOf(covered);
@@ -366,6 +390,7 @@ final class MapCanvas extends JPanel {
         }
         ground.dispose();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        drawTracks(g);
         drawTrail(g);
         // Seen from far away the stations crowd together, so their dots shrink to keep them apart.
         double dot = Math.max(2.5, Math.min(5, 5 - (13 - viewport.getZoom()) * 0.8));
@@ -412,6 +437,34 @@ final class MapCanvas extends JPanel {
         g.fillOval(x - 11, y - 11, 22, 22);
         g.setColor(DEVICE);
         g.fillOval(x - 8, y - 8, 16, 16);
+    }
+
+    /** The transit lines, each in its own colour with a surround that lifts it off the streets. */
+    private void drawTracks(Graphics2D g) {
+        if (!transit || tracks.isEmpty()) { return; }
+        java.util.Map<String, Path2D.Double> lines = new java.util.LinkedHashMap<>();
+        for (TransitLine track : tracks) {
+            MapViewport.Pixel from = viewport.screenPoint(track.fromLatitude, track.fromLongitude);
+            MapViewport.Pixel to = viewport.screenPoint(track.toLatitude, track.toLongitude);
+            Path2D.Double path = lines.computeIfAbsent(track.line, name -> new Path2D.Double());
+            path.moveTo(from.x, from.y);
+            path.lineTo(to.x, to.y);
+        }
+        Graphics2D pen = (Graphics2D) g.create();
+        try {
+            pen.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            float wide = (float) Math.max(2.5, Math.min(5, viewport.getZoom() - 9));
+            pen.setColor(Ui.dark() ? new Color(20, 22, 26, 200) : new Color(255, 255, 255, 220));
+            pen.setStroke(new BasicStroke(wide + 3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            for (Path2D.Double path : lines.values()) { pen.draw(path); }
+            pen.setStroke(new BasicStroke(wide, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            for (java.util.Map.Entry<String, Path2D.Double> line : lines.entrySet()) {
+                pen.setColor(lineColour(line.getKey()));
+                pen.draw(line.getValue());
+            }
+        } finally {
+            pen.dispose();
+        }
     }
 
     /** The line of the journey. It goes under the station dots, so the stations along it stay visible. */

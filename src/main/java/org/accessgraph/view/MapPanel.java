@@ -26,12 +26,15 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
 
 /**
  * The map fills the whole window. Its controls are separate pieces of glass floating above it, and the
@@ -66,8 +69,14 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
     private final MapCanvas canvas;
     private final GlassButton zoomIn = new GlassButton("+", GlassButton.Kind.BARE);
     private final GlassButton zoomOut = new GlassButton("−", GlassButton.Kind.BARE);
-    private final GlassButton locate = new GlassButton("My location", GlassButton.Kind.TINT).height(38)
-            .glyph(GlassButton.locationArrow());
+    private final GlassButton locate = new GlassButton("My location", GlassButton.Kind.BARE).symbol(Glyphs.arrow());
+    private final GlassButton modes = new GlassButton("Map mode", GlassButton.Kind.BARE).symbol(Glyphs.map());
+    /** The map-mode and location buttons share one capsule of glass at the edge of the map. */
+    private final GlassSurface tools = new GlassSurface(null, 21, 10, 0.74f, 0.52f);
+    private final Compass compass = new Compass(this::turnBy, this::faceNorth);
+    private final MapModeMenu modeMenu = new MapModeMenu(this::showMapMode, this::chooseAppearance);
+    /** Told when the passenger chooses an appearance in the map-mode menu. */
+    private IntConsumer appearanceChoice = choice -> { };
     private final GlassButton stopSharing = new GlassButton("Stop sharing", GlassButton.Kind.GLASS);
     /** Offered when the system's settings keep the position from applications; opens those settings. */
     private final GlassButton locationSettings = new GlassButton("Location settings", GlassButton.Kind.GLASS);
@@ -182,9 +191,21 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
         locationSettings.setVisible(false);
         add(locationSettings);
         exit.addActionListener(event -> signOut.run());
-        add(locate);
         add(stopSharing);
         add(exit);
+
+        modeMenu.setVisible(false);
+        add(modeMenu);
+        modes.addActionListener(event -> showModeMenu(!modeMenu.isVisible()));
+        tools.setLayout(new BoxLayout(tools, BoxLayout.Y_AXIS));
+        tools.add(modes);
+        tools.add(locate);
+        add(tools);
+        add(compass);
+        // A press on the map puts the menu away, as a press outside a menu does.
+        canvas.addMouseListener(new MouseAdapter() {
+            @Override public void mousePressed(MouseEvent event) { showModeMenu(false); }
+        });
 
         zoomIn.getAccessibleContext().setAccessibleName("Zoom in");
         zoomIn.setToolTipText("Zoom in");
@@ -258,6 +279,30 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
         flyTo(session.getViewport().framing(south, west, north, east, clearLeft + 56, 104, 96, 112,
                 CLOSEST_FRAMING));
     }
+
+    /** Opens or closes the sheet beside the map-mode button. */
+    private void showModeMenu(boolean open) {
+        if (open == modeMenu.isVisible()) { return; }
+        modeMenu.setVisible(open);
+        if (open) { modeMenu.enter(0, 14, 0); }
+        revalidate();
+        doLayout();
+        repaint();
+    }
+
+    /** Shows the ordinary map, or the transit lines drawn over it. */
+    private void showMapMode(int mode) {
+        canvas.setTransit(mode == MapModeMenu.TRANSIT);
+        refresh();
+    }
+
+    private void chooseAppearance(int choice) { appearanceChoice.accept(choice); }
+
+    /** Has {@code choice} told which appearance is picked in the map-mode menu: automatic, light or dark. */
+    void onAppearanceChoice(IntConsumer choice) { appearanceChoice = choice; }
+
+    /** The transit lines, station to station, which the transit map mode draws. */
+    void setTransitLines(List<TransitLine> lines) { canvas.setTracks(lines); }
 
     /** Turns the map about the middle of the view, clockwise by this many degrees. */
     private void turnBy(double degrees) {
@@ -419,7 +464,7 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
         clearLeft = left;
 
         int x = width - EDGE;
-        for (GlassButton button : new GlassButton[]{exit, stopSharing, locationSettings, locate}) {
+        for (GlassButton button : new GlassButton[]{exit, stopSharing, locationSettings}) {
             if (!button.isVisible()) { continue; }
             Dimension size = box(button);
             x -= size.width;
@@ -436,6 +481,19 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
             int tall = Math.min(search.getPreferredSize().height - 2 * pad, Math.max(0, height - top - EDGE));
             place(search, left, top, wide, tall);
             search.doLayout();
+        }
+
+        // Down the edge under those buttons: map mode and location in one capsule, then the compass.
+        Dimension capsule = box(tools);
+        int toolsTop = EDGE + box(exit).height + GAP;
+        place(tools, width - EDGE - capsule.width, toolsTop, capsule.width, capsule.height);
+        Dimension dial = box(compass);
+        place(compass, width - EDGE - (capsule.width + dial.width) / 2, toolsTop + capsule.height + GAP, dial.width,
+                dial.height);
+        if (modeMenu.isVisible()) {
+            Dimension menu = box(modeMenu);
+            place(modeMenu, Math.max(EDGE, width - EDGE - capsule.width - GAP - menu.width), toolsTop, menu.width,
+                    menu.height);
         }
 
         Dimension credit = box(attribution);
@@ -457,8 +515,8 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
 
         // Names on the map keep out from under whatever floats above it.
         List<Rectangle> covered = new ArrayList<>();
-        for (JComponent control : new JComponent[]{sidebar, rail, locate, stopSharing, locationSettings, exit,
-                zoomGroup, statusPill, attribution}) {
+        for (JComponent control : new JComponent[]{sidebar, rail, tools, compass, modeMenu, stopSharing,
+                locationSettings, exit, zoomGroup, statusPill, attribution}) {
             if (control == null || !control.isVisible()) { continue; }
             int pad = Glass.bleed(control);
             covered.add(new Rectangle(control.getX() + pad, control.getY() + pad, control.getWidth() - 2 * pad,
@@ -498,7 +556,7 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
         } else if (sidebar instanceof GlassSurface) {
             ((GlassSurface) sidebar).enter(120, -36, 0);
         }
-        locate.enter(350, 0, -18);
+        tools.enter(350, 0, -18);
         stopSharing.enter(430, 0, -18);
         exit.enter(510, 0, -18);
         statusPill.enter(600, 0, 18);
@@ -617,6 +675,8 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
         }
         locationSettings.setVisible(locationStatus == LocationController.Status.DENIED
                 && locationSettingsPage != null);
+        // The arrow turns the accent colour while the map is showing where the device is.
+        locate.setForeground(locationStatus == LocationController.Status.SHARING ? Ui.ACCENT : Ui.INK);
         // The light turns blue only while a position is being shared; the words always say the same thing.
         status.setIcon(Ui.dot(locationStatus == LocationController.Status.SHARING ? Ui.ACCENT : Ui.OFF));
         stopSharing.setVisible(locationStatus == LocationController.Status.WAITING
@@ -635,6 +695,7 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
     private void present(boolean now) {
         if (!active) { return; }
         MapViewport viewport = session.getViewport();
+        compass.setBearing(viewport.getBearing());
         canvas.setPosition(session.getPosition(clock.instant()));
         // Tiles are fetched for where a glide is heading, not for each level it passes through.
         MapViewport heading = gliding ? viewport.zoomTo(zoomTarget, anchorX * viewport.getWidth(),

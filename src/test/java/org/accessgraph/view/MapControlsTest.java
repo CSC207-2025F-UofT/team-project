@@ -27,7 +27,10 @@ import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The controls floating over the map: the scale shown while zooming, and the journey panel being put away. */
+/**
+ * The controls floating over the map: the scale shown while zooming, the journey panel being put away, the
+ * compass, and the map-mode menu.
+ */
 class MapControlsTest {
     private final Locale before = Locale.getDefault();
     private final MapSession session = new MapSession(List.of());
@@ -36,6 +39,7 @@ class MapControlsTest {
     @AfterEach
     void restore() throws Exception {
         Locale.setDefault(before);
+        SwingUtilities.invokeAndWait(() -> Ui.setDark(false));
         if (panel != null) { SwingUtilities.invokeAndWait(panel::close); }
     }
 
@@ -168,6 +172,141 @@ class MapControlsTest {
         for (int[] corner : new int[][]{{4, 120}, {4, 520}, {990, 300}, {500, 636}}) {
             assertEquals(ground, awaitGround(corner[0], corner[1]), "at " + corner[0] + ", " + corner[1]);
         }
+    }
+
+    @Test
+    void theCompassFollowsTheMapAndTurnsItBackToNorth() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            open(null);
+            Compass compass = find(panel, Compass.class).get(0);
+            MapCanvas canvas = find(panel, MapCanvas.class).get(0);
+            assertEquals("Compass. North is at the top of the map.", compass.getAccessibleContext().getAccessibleName());
+
+            // Turning the map turns the compass with it.
+            drag(canvas, MouseEvent.MOUSE_PRESSED, 500, 320);
+            drag(canvas, MouseEvent.MOUSE_DRAGGED, 725, 320);
+            drag(canvas, MouseEvent.MOUSE_RELEASED, 725, 320);
+            assertEquals(90, session.getViewport().getBearing(), 1e-9);
+            assertEquals(90, compass.bearing(), 1e-9);
+            assertEquals("Compass. East is at the top of the map. Press Enter to put north at the top.",
+                    compass.getAccessibleContext().getAccessibleName());
+
+            // A click on the compass puts north back at the top.
+            press(compass, MouseEvent.MOUSE_PRESSED, 30, 30);
+            press(compass, MouseEvent.MOUSE_RELEASED, 31, 30);
+            assertEquals(0, session.getViewport().getBearing());
+            assertEquals(0, compass.bearing());
+
+            // Dragging across the compass turns the map, and that is not taken for a click.
+            press(compass, MouseEvent.MOUSE_PRESSED, 20, 30);
+            press(compass, MouseEvent.MOUSE_DRAGGED, 40, 30);
+            press(compass, MouseEvent.MOUSE_RELEASED, 40, 30);
+            assertEquals(30, session.getViewport().getBearing(), 1e-9);
+
+            // From the keyboard: the arrow keys turn a step at a time, and Enter goes back to north.
+            act(compass, "right");
+            assertEquals(45, session.getViewport().getBearing(), 1e-9);
+            act(compass, "left");
+            act(compass, "left");
+            assertEquals(15, session.getViewport().getBearing(), 1e-9);
+            act(compass, "north");
+            assertEquals(0, session.getViewport().getBearing());
+            assertTrue(compass.isFocusable());
+            // Only the disc takes clicks; the room around it for its shadow does not.
+            assertTrue(compass.contains(32, 32));
+            assertFalse(compass.contains(2, 2));
+        });
+    }
+
+    @Test
+    void theMapModeMenuShowsTheTransitLinesAndPutsItselfAway() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            open(null);
+            // One stretch of Line 1 running across the middle of the view.
+            panel.setTransitLines(List.of(new TransitLine("Line 1", 43.650, -79.392, 43.654, -79.374)));
+            MapModeMenu menu = find(panel, MapModeMenu.class).get(0);
+            MapCanvas canvas = find(panel, MapCanvas.class).get(0);
+            assertFalse(menu.isVisible());
+            // The location button shares a capsule with the map-mode button and keeps its name.
+            assertSame(button("Map mode").getParent(), button("My location").getParent());
+            assertEquals("My location", button("My location").getToolTipText());
+
+            button("Map mode").doClick();
+            layout(panel);
+            assertTrue(menu.isVisible());
+            assertTrue(menu.getX() + menu.getWidth() <= button("Map mode").getParent().getX() + 30, "beside the button");
+            assertFalse(canvas.showsTransit());
+            assertNotEquals(MapCanvas.lineColour("Line 1"), middleOfTheLine());
+
+            button(menu, "Transit").doClick();
+            assertTrue(canvas.showsTransit());
+            assertEquals(MapCanvas.lineColour("Line 1"), middleOfTheLine());
+
+            button(menu, "Standard").doClick();
+            assertFalse(canvas.showsTransit());
+            assertNotEquals(MapCanvas.lineColour("Line 1"), middleOfTheLine());
+
+            // A press on the map puts the menu away; so does the button that opened it.
+            press(canvas, MouseEvent.MOUSE_PRESSED, 300, 400);
+            assertFalse(menu.isVisible());
+            button("Map mode").doClick();
+            button("Map mode").doClick();
+            assertFalse(menu.isVisible());
+        });
+    }
+
+    @Test
+    void theAppearanceCanBeChosenOrLeftToTheSystem() throws Exception {
+        boolean[] systemIsDark = {true};
+        SwingUtilities.invokeAndWait(() -> {
+            open(null);
+            panel.followSystemAppearance(() -> systemIsDark[0]);
+            MapModeMenu menu = find(panel, MapModeMenu.class).get(0);
+            assertFalse(Ui.dark());
+
+            button(menu, "Dark").doClick();
+            assertTrue(Ui.dark());
+            // A choice made by hand holds whatever the system says.
+            panel.systemAppearanceMayHaveChanged();
+            button(menu, "Light").doClick();
+            assertFalse(Ui.dark());
+
+            button(menu, "Automatic").doClick();
+        });
+        awaitDark(true);
+        systemIsDark[0] = false;
+        SwingUtilities.invokeAndWait(panel::systemAppearanceMayHaveChanged);
+        awaitDark(false);
+    }
+
+    private void awaitDark(boolean wanted) throws Exception {
+        for (int attempt = 0; attempt < 150; attempt++) {
+            boolean[] dark = new boolean[1];
+            SwingUtilities.invokeAndWait(() -> dark[0] = Ui.dark());
+            if (dark[0] == wanted) { return; }
+            Thread.sleep(20);
+        }
+        fail("The appearance did not become " + (wanted ? "dark" : "light"));
+    }
+
+    /** The colour drawn halfway along the stretch of line set up in the test above. */
+    private Color middleOfTheLine() {
+        BufferedImage shot = new BufferedImage(1000, 640, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = shot.createGraphics();
+        panel.paint(g);
+        g.dispose();
+        org.accessgraph.use_case.station_map.MapViewport.Pixel from = session.getViewport().screenPoint(43.650, -79.392);
+        org.accessgraph.use_case.station_map.MapViewport.Pixel to = session.getViewport().screenPoint(43.654, -79.374);
+        return new Color(shot.getRGB((int) Math.round((from.x + to.x) / 2), (int) Math.round((from.y + to.y) / 2)));
+    }
+
+    private static void press(Component target, int kind, int x, int y) {
+        target.dispatchEvent(new MouseEvent(target, kind, System.currentTimeMillis(), MouseEvent.BUTTON1_DOWN_MASK, x, y,
+                1, false, kind == MouseEvent.MOUSE_DRAGGED ? MouseEvent.NOBUTTON : MouseEvent.BUTTON1));
+    }
+
+    private static void act(JComponent target, String action) {
+        target.getActionMap().get(action).actionPerformed(new java.awt.event.ActionEvent(target, 0, action));
     }
 
     private static void drag(Component target, int kind, int x, int y) {

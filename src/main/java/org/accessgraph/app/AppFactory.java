@@ -51,6 +51,7 @@ import org.accessgraph.view.MapTiles;
 import org.accessgraph.view.PlanRoutePanel;
 import org.accessgraph.view.ProfilePanel;
 import org.accessgraph.view.StationSearch;
+import org.accessgraph.view.TransitLine;
 
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
@@ -98,6 +99,7 @@ public final class AppFactory {
                 new SystemLocationGateway(), browser, Clock.systemUTC(), journeys.tabs);
         // The map and the planner share one view model, so a journey found in the panel is drawn on the map.
         panel.followRoutes(routes);
+        panel.setTransitLines(journeys.lines);
 
         // Station search: view -> controller -> interactor -> presenter -> view model, over every station.
         FindStationViewModel found = new FindStationViewModel();
@@ -111,10 +113,13 @@ public final class AppFactory {
     private static final class Journeys {
         private final JComponent tabs;
         private final StationSearch.Ends ends;
+        /** The transit lines, station to station, for the map's transit mode. */
+        private final List<TransitLine> lines;
 
-        Journeys(JComponent tabs, StationSearch.Ends ends) {
+        Journeys(JComponent tabs, List<TransitLine> lines, StationSearch.Ends ends) {
             this.tabs = tabs;
             this.ends = ends;
+            this.lines = lines;
         }
     }
 
@@ -242,7 +247,7 @@ public final class AppFactory {
             });
 
             TransitNetwork network = networkAccess.getNetwork();
-            return new Journeys(tabs, new StationSearch.Ends() {
+            return new Journeys(tabs, transitLines(network), new StationSearch.Ends() {
                 @Override public boolean reaches(String stationId) { return network.hasStation(stationId); }
 
                 @Override public void startAt(String stationId) {
@@ -258,8 +263,26 @@ public final class AppFactory {
 
         } catch (IOException exception) {
             System.err.println("The route planner could not load its network: " + exception.getMessage());
-            return new Journeys(null, null);
+            return new Journeys(null, List.of(), null);
         }
+    }
+
+    /** Every stretch of line between two neighbouring stations, once, for drawing the lines on the map. */
+    private static List<TransitLine> transitLines(TransitNetwork network) {
+        List<TransitLine> lines = new ArrayList<>();
+        Set<String> drawn = new HashSet<>();
+        for (Station station : network.getConnectedStations()) {
+            for (Connection connection : network.connectionsFrom(station.getId())) {
+                String line = connection.getLine();
+                if (drawn.add(line + "|" + connection.getFromId() + "|" + connection.getToId())) {
+                    drawn.add(line + "|" + connection.getToId() + "|" + connection.getFromId());
+                    Station next = network.getStation(connection.getToId());
+                    lines.add(new TransitLine(line, station.getLatitude(), station.getLongitude(),
+                            next.getLatitude(), next.getLongitude()));
+                }
+            }
+        }
+        return lines;
     }
 
     /** Lists every connection once, whichever direction it is travelled in, sorted by line and then name. */

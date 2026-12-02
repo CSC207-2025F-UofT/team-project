@@ -94,8 +94,12 @@ final class MapLabels {
 
     private final DrawnTiles tiles;
     private final Map<Mark, Sprite> discs = new EnumMap<>(Mark.class);
+    private boolean landmarks = true;
 
     MapLabels(DrawnTiles tiles) { this.tiles = tiles; }
+
+    /** Shows or leaves out the landmarks, for a map that is about something else, such as the subway lines. */
+    void setLandmarks(boolean shown) { landmarks = shown; }
 
     /** The names in one square of map data. */
     static final class Sheet {
@@ -533,7 +537,7 @@ final class MapLabels {
             for (Label label : sheet.labels) {
                 float alpha = (float) Math.max(0, Math.min(1, Math.min((zoom - label.from) / FADE,
                         (label.to - zoom) / FADE)));
-                if (alpha <= 0) { continue; }
+                if (alpha <= 0 || (!landmarks && label.kind == LANDMARK)) { continue; }
                 if (label.line != null) {
                     along(label, view, world, alpha, spots);
                     continue;

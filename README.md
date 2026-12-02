@@ -17,11 +17,13 @@ java -jar target/accessgraph.jar
 
 1. Sign in with username `demo` and password `accessgraph`. These public credentials are for the local demo account.
 2. The map opens over downtown Toronto and asks your computer's own location service where you are. If location is turned on for desktop apps in your system settings, your position appears at street-level zoom within a few seconds. If it is turned off, the map says so, and **Location settings** opens the right page of the system settings. You can explore the map either way.
-3. Drag to pan. Scroll over the map to zoom smoothly around the pointer, double-click to zoom in one level, or use **+** and **−**. With keyboard focus on the map, use the arrow keys to pan. **My location** recenters on a fresh fix, or asks the system for one.
-4. Choose **Stop sharing** to hide your live position. **Sign out** returns to the login page and ends the location session.
-5. Type in **Search stations** to find a station by name, or click a station's dot on the map. Its card says how the TTC lists its accessibility and when that was checked. **Route from here** and **Route to here** put the station into the route planner.
-6. In **Plan route**, choose **Transit**, **Walk** or **Drive** and select **Find route**. The journey is drawn on the map, and the map moves to show all of it. Transit journeys follow your accessibility profile. Walking and driving routes follow the streets and are not checked for stairs, curbs or slopes.
-7. The window follows the light or dark appearance chosen in your system settings, at startup and whenever it comes back to the front.
+3. Drag to pan. Scroll over the map to zoom smoothly around the pointer, double-click to zoom in one level, or use **+** and **−**. A scale appears while the zoom changes and shows how far things are. With keyboard focus on the map, use the arrow keys to pan. The arrow button at the right edge (**My location**) recenters on a fresh fix, or asks the system for one.
+4. Drag across the compass, or drag the map with the right mouse button, to turn the map; names and markers stay upright. Click the compass, or press Enter on it, to put north back at the top. The left and right arrow keys turn the map a step at a time while the compass has the keyboard focus.
+5. Choose **Stop sharing** to hide your live position. **Sign out** returns to the login page and ends the location session.
+6. Type in **Search stations** to find a station by name, or click a station's dot on the map. Its card says how the TTC lists its accessibility and when that was checked. **Route from here** and **Route to here** put the station into the route planner.
+7. In **Plan route**, choose **Transit**, **Walk** or **Drive** and select **Find route**. The journey is drawn on the map, and the map moves to show all of it. Transit journeys follow your accessibility profile. Walking and driving routes follow the streets and are not checked for stairs, curbs or slopes.
+8. The button at the top of the journey panel puts the panel away into a narrow strip of symbols, which gives the map the room. The strip has a symbol for bringing the panel back, one for station search, and one for each section.
+9. The map-mode button at the right edge chooses between the standard map and one with the subway lines drawn over it. It also sets the appearance: **Automatic** follows the light or dark appearance chosen in your system settings, at startup and whenever the window comes back to the front, and **Light** and **Dark** hold one whatever the system says.
 
 The journey panel floating over the map holds route planning, disruptions, saved trips and the accessibility profile, which the course specification below describes.
 
