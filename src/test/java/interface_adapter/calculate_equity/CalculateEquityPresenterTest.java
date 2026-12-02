@@ -87,6 +87,22 @@ class CalculateEquityPresenterTest {
     }
 
     @Test
+    void showsWhichHandTheChancesAreAgainst() {
+        this.presenter.prepareSuccessView(new CalculateEquityOutputData.Builder()
+                .setCards(List.of("A♠", "A♥"), List.of())
+                .setOpponentCards(List.of("K♠", "K♥"))
+                .setStreet("PREFLOP")
+                .setChances(0.82, 0.005, 0.175)
+                .setExact(true)
+                .build());
+
+        CalculateEquityState state = this.viewModel.getState();
+        assertEquals("A♠ A♥  vs  K♠ K♥  |  no community cards", state.getCards());
+        assertEquals("Exact: every way the remaining community cards can fall was counted, "
+                + "against the opponent's two cards.", state.getMethod());
+    }
+
+    @Test
     void describesTheStartingHandBeforeTheFlopOnly() {
         CalculateEquityOutputData.Builder aceKing = new CalculateEquityOutputData.Builder()
                 .setCards(List.of("A♠", "K♠"), List.of())
@@ -95,7 +111,7 @@ class CalculateEquityPresenterTest {
 
         this.presenter.prepareSuccessView(aceKing.build());
         CalculateEquityState before = this.viewModel.getState();
-        assertEquals("Starting hand: ranked 8th of 169, stronger than 97.9% of all starting hands.",
+        assertEquals("Starting hand: ranked 8th of 169, in the top 2.1% of all starting hands.",
                 before.getStartingHand());
         assertEquals("", before.getHandName());
 

@@ -19,7 +19,8 @@ import entity.Suit;
  * Runs the use case "Calculate the chance of winning": turns the cards the
  * user entered into cards, checks that they describe a situation that can
  * happen in a hand, and works out the chances of winning, tying, and losing
- * against one opponent holding any two of the other cards. It also reports how
+ * against one opponent: either an opponent holding any two of the other
+ * cards, or one holding two cards the user chose. It also reports how
  * strong the hole cards are as a starting hand and, once there are community
  * cards, the name of the hand they make.
  *
@@ -41,6 +42,8 @@ public class CalculateEquityInteractor implements CalculateEquityInputBoundary {
     private static final String WRONG_BOARD_COUNT =
             "Enter 0, 3, 4, or 5 community cards: none before the flop, then 3, 4, and 5 "
                     + "after the flop, turn, and river (you entered %d).";
+    private static final String WRONG_OPPONENT_COUNT = "Enter both of the opponent's cards, or leave them empty "
+            + "to play against any two cards (you entered %d).";
     private static final String DUPLICATE = "%s was entered more than once. Each card can be used only once.";
 
     private final CalculateEquityOutputBoundary outputBoundary;
@@ -77,22 +80,26 @@ public class CalculateEquityInteractor implements CalculateEquityInputBoundary {
     public void execute(CalculateEquityInputData inputData) {
         List<Card> holeCards = new ArrayList<>();
         List<Card> boardCards = new ArrayList<>();
+        List<Card> opponentCards = new ArrayList<>();
         String problem = parseAll(inputData.getHoleCards(), holeCards);
         if (problem == null) {
             problem = parseAll(inputData.getBoardCards(), boardCards);
         }
         if (problem == null) {
-            problem = checkCounts(holeCards.size(), boardCards.size());
+            problem = parseAll(inputData.getOpponentCards(), opponentCards);
         }
         if (problem == null) {
-            problem = findRepeatedCard(holeCards, boardCards);
+            problem = checkCounts(holeCards.size(), boardCards.size(), opponentCards.size());
+        }
+        if (problem == null) {
+            problem = findRepeatedCard(holeCards, boardCards, opponentCards);
         }
 
         if (problem != null) {
             this.outputBoundary.prepareFailView(problem);
         }
         else {
-            this.outputBoundary.prepareSuccessView(describe(holeCards, boardCards));
+            this.outputBoundary.prepareSuccessView(describe(holeCards, boardCards, opponentCards));
         }
     }
 
@@ -100,9 +107,18 @@ public class CalculateEquityInteractor implements CalculateEquityInputBoundary {
      * Works out everything the user is shown about cards that have passed
      * every check: the chances, how strong the hole cards are as a starting
      * hand, and the hand the cards make once there are community cards.
+     * With the opponent's cards known, every outcome can be counted even
+     * before the flop, so the chances are always exact.
      */
-    private CalculateEquityOutputData describe(List<Card> holeCards, List<Card> boardCards) {
-        EquityResult chances = this.calculator.calculate(holeCards, boardCards);
+    private CalculateEquityOutputData describe(List<Card> holeCards, List<Card> boardCards,
+                                               List<Card> opponentCards) {
+        EquityResult chances;
+        if (opponentCards.isEmpty()) {
+            chances = this.calculator.calculate(holeCards, boardCards);
+        }
+        else {
+            chances = this.calculator.calculateAgainst(holeCards, opponentCards, boardCards);
+        }
         Card first = holeCards.get(0);
         Card second = holeCards.get(1);
         String handName = "";
@@ -113,9 +129,10 @@ public class CalculateEquityInteractor implements CalculateEquityInputBoundary {
         }
         return new CalculateEquityOutputData.Builder()
                 .setCards(textsOf(holeCards), textsOf(boardCards))
+                .setOpponentCards(textsOf(opponentCards))
                 .setStreet(streetOf(boardCards.size()).name())
                 .setChances(chances.getWin(), chances.getTie(), chances.getLose())
-                .setExact(!boardCards.isEmpty())
+                .setExact(!boardCards.isEmpty() || !opponentCards.isEmpty())
                 .setStartingHand(this.preflopTable.rank(first, second), PreflopEquityTable.KINDS,
                         this.preflopTable.shareOfWeakerHands(first, second))
                 .setHandName(handName)
@@ -193,12 +210,12 @@ public class CalculateEquityInteractor implements CalculateEquityInputBoundary {
     }
 
     /**
-     * Checks that there are two hole cards and as many community cards as a
-     * hand can show.
+     * Checks that there are two hole cards, as many community cards as a hand
+     * can show, and either both of the opponent's cards or none.
      *
      * @return null if the numbers are right, otherwise why not
      */
-    private static String checkCounts(int holeCount, int boardCount) {
+    private static String checkCounts(int holeCount, int boardCount, int opponentCount) {
         if (holeCount != HOLE_SIZE) {
             return String.format(WRONG_HOLE_COUNT, holeCount);
         }
@@ -206,6 +223,9 @@ public class CalculateEquityInteractor implements CalculateEquityInputBoundary {
                 || boardCount == TURN_SIZE || boardCount == RIVER_SIZE;
         if (!possible) {
             return String.format(WRONG_BOARD_COUNT, boardCount);
+        }
+        if (opponentCount != 0 && opponentCount != HOLE_SIZE) {
+            return String.format(WRONG_OPPONENT_COUNT, opponentCount);
         }
         return null;
     }
@@ -215,9 +235,10 @@ public class CalculateEquityInteractor implements CalculateEquityInputBoundary {
      *
      * @return null if every card is different, otherwise which card is repeated
      */
-    private static String findRepeatedCard(List<Card> holeCards, List<Card> boardCards) {
+    private static String findRepeatedCard(List<Card> holeCards, List<Card> boardCards, List<Card> opponentCards) {
         List<Card> all = new ArrayList<>(holeCards);
         all.addAll(boardCards);
+        all.addAll(opponentCards);
         Set<Card> seen = new HashSet<>();
         for (Card card : all) {
             if (!seen.add(card)) {

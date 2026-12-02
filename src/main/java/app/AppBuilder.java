@@ -2,12 +2,14 @@ package app;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Random;
 
 import data_access.LlmOpponentDataAccessObject;
 import entity.strategy.BotStrategyFactory;
 import interface_adapter.calculate_equity.CalculateEquityController;
 import interface_adapter.calculate_equity.CalculateEquityPresenter;
 import interface_adapter.calculate_equity.CalculateEquityViewModel;
+import interface_adapter.calculate_equity.RandomCards;
 import use_case.calculate_equity.CalculateEquityInteractor;
 import use_case.opponent_action.OpponentActionDecisionDataAccessInterface;
 import view.BotSettingsView;
@@ -66,6 +68,6 @@ public class AppBuilder {
     public static EquityView createEquityView() {
         CalculateEquityViewModel model = new CalculateEquityViewModel();
         CalculateEquityInteractor interactor = new CalculateEquityInteractor(new CalculateEquityPresenter(model));
-        return new EquityView(model, new CalculateEquityController(interactor));
+        return new EquityView(model, new CalculateEquityController(interactor), new RandomCards(new Random()));
     }
 }

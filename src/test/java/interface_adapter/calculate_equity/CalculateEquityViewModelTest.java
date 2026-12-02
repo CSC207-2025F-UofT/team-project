@@ -66,7 +66,7 @@ class CalculateEquityViewModelTest {
         for (int i = 0; i < choices.size(); i++) {
             String card = choices.get(i);
             String other = choices.get((i + 1) % choices.size());
-            controller.execute(List.of(card, other), List.of());
+            controller.execute(List.of(card, other), List.of(), List.of());
 
             CalculateEquityState state = viewModel.getState();
             assertEquals("", state.getErrorMessage(), card);

@@ -28,15 +28,19 @@ import javax.swing.SwingWorker;
 import interface_adapter.calculate_equity.CalculateEquityController;
 import interface_adapter.calculate_equity.CalculateEquityState;
 import interface_adapter.calculate_equity.CalculateEquityViewModel;
+import interface_adapter.calculate_equity.RandomCards;
 
 /**
  * The screen for entering cards and seeing the chance of winning. The user
- * picks two hole cards and up to five community cards from lists; the
+ * picks two hole cards, up to five community cards, and optionally the
+ * opponent's two cards from lists, or fills any group with random cards; the
  * presenter supplies the chances or the reason the cards cannot be used.
  */
 public class EquityView extends JPanel {
     private static final int HOLE_SLOTS = 2;
     private static final int BOARD_SLOTS = 5;
+    private static final int FLOP_END = 3;
+    private static final int TURN_END = 4;
     private static final int BAR_SCALE = 1000;
     private static final int TEXT_WIDTH = 440;
     private static final String EMPTY_SLOT = "";
@@ -48,7 +52,9 @@ public class EquityView extends JPanel {
     private static final Color LOSE = new Color(0xC6, 0x28, 0x28);
 
     private final CalculateEquityController controller;
+    private final RandomCards randomCards;
     private final List<JComboBox<String>> holeSlots = new ArrayList<>();
+    private final List<JComboBox<String>> opponentSlots = new ArrayList<>();
     private final List<JComboBox<String>> boardSlots = new ArrayList<>();
     private final JButton calculate = new JButton("Calculate");
     private final JButton clear = new JButton("Clear");
@@ -72,10 +78,13 @@ public class EquityView extends JPanel {
      *
      * @param model the view model the presenter publishes to
      * @param controller passes the chosen cards to the use case
+     * @param randomCards picks the cards for the "Random" buttons
      */
-    public EquityView(CalculateEquityViewModel model, CalculateEquityController controller) {
+    public EquityView(CalculateEquityViewModel model, CalculateEquityController controller,
+                      RandomCards randomCards) {
         super(new BorderLayout(10, 10));
         this.controller = controller;
+        this.randomCards = randomCards;
         setBorder(BorderFactory.createEmptyBorder(16, 18, 14, 18));
 
         JPanel top = new JPanel();
@@ -84,21 +93,28 @@ public class EquityView extends JPanel {
         heading.setFont(heading.getFont().deriveFont(Font.BOLD, 20f));
         top.add(heading);
         top.add(new JLabel(wrapped("Choose your two hole cards and, if you like, the community cards: "
-                + "three for the flop, then the turn and the river. The chances are against one opponent "
-                + "holding any two of the cards you cannot see.")));
+                + "three for the flop, then the turn and the river. Leave the opponent's cards empty to play "
+                + "against any two cards you cannot see, or choose them to play against that hand.")));
         add(top, BorderLayout.NORTH);
 
-        JPanel center = new JPanel();
-        center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
         for (int i = 1; i <= HOLE_SLOTS; i++) {
             this.holeSlots.add(slot("hole-" + i));
+            this.opponentSlots.add(slot("opponent-" + i));
         }
         for (int i = 1; i <= BOARD_SLOTS; i++) {
             this.boardSlots.add(slot("board-" + i));
         }
-        center.add(row(new JLabel("Your cards:"), this.holeSlots.get(0), this.holeSlots.get(1)));
-        center.add(row(new JLabel("Flop:"), this.boardSlots.get(0), this.boardSlots.get(1), this.boardSlots.get(2),
-                new JLabel("   Turn:"), this.boardSlots.get(3), new JLabel("   River:"), this.boardSlots.get(4)));
+        JPanel entry = new JPanel(new GridBagLayout());
+        entry.setAlignmentX(LEFT_ALIGNMENT);
+        addEntryRow(entry, "Your cards:", "hole", this.holeSlots);
+        addEntryRow(entry, "Opponent's cards:", "opponent", this.opponentSlots, new JLabel("optional"));
+        addEntryRow(entry, "Flop:", "flop", this.boardSlots.subList(0, FLOP_END));
+        addEntryRow(entry, "Turn:", "turn", this.boardSlots.subList(FLOP_END, TURN_END));
+        addEntryRow(entry, "River:", "river", this.boardSlots.subList(TURN_END, BOARD_SLOTS));
+
+        JPanel center = new JPanel();
+        center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
+        center.add(entry);
         center.add(row(this.calculate, this.clear));
         center.add(row(this.feedback));
         center.add(results());
@@ -117,6 +133,51 @@ public class EquityView extends JPanel {
             }
         });
         show(model.getState());
+    }
+
+    /**
+     * Adds one row of card slots: a label, the slots, a "Random" button that
+     * fills them, and anything else given.
+     */
+    private void addEntryRow(JPanel entry, String label, String group, List<JComboBox<String>> slots,
+                             Component... extras) {
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridy = entry.getComponentCount() / 2;
+        constraints.anchor = GridBagConstraints.WEST;
+        constraints.insets = new Insets(0, 5, 0, 6);
+        entry.add(new JLabel(label), constraints);
+
+        JButton random = new JButton("Random");
+        random.setName("random-" + group);
+        random.setMargin(new Insets(2, 8, 2, 8));
+        random.addActionListener(event -> fillAtRandom(slots));
+        List<Component> parts = new ArrayList<>(slots);
+        parts.add(random);
+        parts.addAll(List.of(extras));
+        // The slots take up the spare width, so the rows line up on the left with the buttons below.
+        constraints.gridx = 1;
+        constraints.weightx = 1;
+        constraints.insets = new Insets(0, 0, 0, 0);
+        entry.add(row(parts.toArray(new Component[0])), constraints);
+    }
+
+    /**
+     * Fills the given slots with random cards that are not chosen in any
+     * other slot. Cards already in these slots may be picked again.
+     */
+    private void fillAtRandom(List<JComboBox<String>> slots) {
+        List<String> taken = new ArrayList<>();
+        for (List<JComboBox<String>> group : List.of(this.holeSlots, this.opponentSlots, this.boardSlots)) {
+            for (JComboBox<String> slot : group) {
+                if (!slots.contains(slot)) {
+                    taken.add((String) slot.getSelectedItem());
+                }
+            }
+        }
+        List<String> picked = this.randomCards.pick(slots.size(), taken);
+        for (int i = 0; i < slots.size(); i++) {
+            slots.get(i).setSelectedItem(picked.get(i));
+        }
     }
 
     private JPanel results() {
@@ -202,6 +263,7 @@ public class EquityView extends JPanel {
         }
         List<String> hole = selected(this.holeSlots);
         List<String> board = selected(this.boardSlots);
+        List<String> opponent = selected(this.opponentSlots);
         this.busy = true;
         this.calculate.setEnabled(false);
         this.feedback.setForeground(this.normalText);
@@ -209,7 +271,7 @@ public class EquityView extends JPanel {
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() {
-                controller.execute(hole, board);
+                controller.execute(hole, board, opponent);
                 return null;
             }
 
@@ -232,11 +294,10 @@ public class EquityView extends JPanel {
     }
 
     private void clear() {
-        for (JComboBox<String> slot : this.holeSlots) {
-            slot.setSelectedIndex(0);
-        }
-        for (JComboBox<String> slot : this.boardSlots) {
-            slot.setSelectedIndex(0);
+        for (List<JComboBox<String>> group : List.of(this.holeSlots, this.opponentSlots, this.boardSlots)) {
+            for (JComboBox<String> slot : group) {
+                slot.setSelectedIndex(0);
+            }
         }
         show(CalculateEquityState.empty());
     }

@@ -17,6 +17,7 @@ class CalculateEquityOutputDataTest {
     void holdsEverythingItWasGiven() {
         CalculateEquityOutputData output = new CalculateEquityOutputData.Builder()
                 .setCards(List.of("A♠", "A♥"), List.of("K♦", "7♣", "2♥"))
+                .setOpponentCards(List.of("Q♣", "Q♦"))
                 .setStreet("FLOP")
                 .setChances(0.8, 0.05, 0.15)
                 .setExact(true)
@@ -26,6 +27,7 @@ class CalculateEquityOutputDataTest {
 
         assertEquals(List.of("A♠", "A♥"), output.getHoleCards());
         assertEquals(List.of("K♦", "7♣", "2♥"), output.getBoardCards());
+        assertEquals(List.of("Q♣", "Q♦"), output.getOpponentCards());
         assertEquals("FLOP", output.getStreet());
         assertEquals(0.8, output.getWin(), EXACT);
         assertEquals(0.05, output.getTie(), EXACT);
@@ -43,6 +45,7 @@ class CalculateEquityOutputDataTest {
 
         assertEquals(List.of(), output.getHoleCards());
         assertEquals(List.of(), output.getBoardCards());
+        assertEquals(List.of(), output.getOpponentCards());
         assertEquals("", output.getStreet());
         assertEquals(0.0, output.getWin(), EXACT);
         assertFalse(output.isExact());

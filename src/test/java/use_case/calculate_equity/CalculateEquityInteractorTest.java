@@ -192,6 +192,65 @@ class CalculateEquityInteractorTest {
         assertFailure(input("A♠ A♠ A♠", ""), "Enter exactly two hole cards (you entered 3).");
     }
 
+    @Test
+    void worksOutTheChancesAgainstTheOpponentsCardsWhenTheyAreGiven() {
+        this.interactor.execute(input("Q♣ J♣", "10♣ 9♦ 2♠", "as Kd"));
+
+        assertEquals(Cards.cards("A♠ K♦"), this.calculator.opponentCards);
+        assertEquals(Cards.cards("Q♣ J♣"), this.calculator.holeCards);
+        assertEquals(Cards.cards("10♣ 9♦ 2♠"), this.calculator.boardCards);
+        CalculateEquityOutputData output = this.presenter.output;
+        assertEquals(List.of("A♠", "K♦"), output.getOpponentCards());
+        assertEquals(0.3, output.getWin(), EXACT);
+        assertEquals(0.2, output.getTie(), EXACT);
+        assertEquals(0.5, output.getLose(), EXACT);
+    }
+
+    @Test
+    void againstKnownCardsEvenTheChancesBeforeTheFlopAreExact() {
+        this.interactor.execute(input("A♠ A♥", "", "K♠ K♥"));
+
+        assertEquals("PREFLOP", this.presenter.output.getStreet());
+        assertTrue(this.presenter.output.isExact());
+    }
+
+    @Test
+    void withoutOpponentCardsTheOpponentMayHoldAnyTwo() {
+        this.interactor.execute(input("A♠ A♥", "K♦ 7♣ 2♥"));
+
+        assertNull(this.calculator.opponentCards, "the any-two-cards calculation is used");
+        assertEquals(List.of(), this.presenter.output.getOpponentCards());
+    }
+
+    @Test
+    void countsEveryRiverCardAgainstTheOpponentsCards() {
+        CalculateEquityInteractor withRealCalculator = new CalculateEquityInteractor(this.presenter);
+
+        withRealCalculator.execute(input("A♠ A♥", "2♣ 7♦ 9♣ J♦", "K♠ K♥"));
+
+        CalculateEquityOutputData output = this.presenter.output;
+        assertEquals(42 / 44.0, output.getWin(), EXACT);
+        assertEquals(2 / 44.0, output.getLose(), EXACT);
+        assertEquals("Pair", output.getHandName());
+    }
+
+    @Test
+    void needsBothOfTheOpponentsCardsOrNone() {
+        String message = "Enter both of the opponent's cards, or leave them empty "
+                + "to play against any two cards (you entered %d).";
+        assertFailure(input("A♠ K♠", "", "Q♥"), String.format(message, 1));
+        assertFailure(input("A♠ K♠", "", "Q♥ Q♦ Q♣"), String.format(message, 3));
+    }
+
+    @Test
+    void checksTheOpponentsCardsLikeAnyOthers() {
+        assertFailure(input("A♠ K♠", "", "Q♥ Zz"), "\"Zz\" " + NOT_A_CARD_ENDING);
+        assertFailure(input("A♠ K♠", "", "Q♥ as"),
+                "A♠ was entered more than once. Each card can be used only once.");
+        assertFailure(input("A♠ K♠", "Q♥ J♦ 2♣", "Q♥ 3♦"),
+                "Q♥ was entered more than once. Each card can be used only once.");
+    }
+
     private void assertFailure(CalculateEquityInputData inputData, String expectedMessage) {
         this.presenter = new RecordingPresenter();
         this.calculator = new RecordingCalculator();
@@ -206,6 +265,11 @@ class CalculateEquityInteractorTest {
     /** Makes input from card texts separated by spaces. */
     private static CalculateEquityInputData input(String holeCards, String boardCards) {
         return new CalculateEquityInputData(texts(holeCards), texts(boardCards));
+    }
+
+    /** Makes input that includes the opponent's cards. */
+    private static CalculateEquityInputData input(String holeCards, String boardCards, String opponentCards) {
+        return new CalculateEquityInputData(texts(holeCards), texts(boardCards), texts(opponentCards));
     }
 
     private static List<String> texts(String cards) {
@@ -241,12 +305,21 @@ class CalculateEquityInteractorTest {
     private static final class RecordingCalculator extends EquityCalculator {
         private List<Card> holeCards;
         private List<Card> boardCards;
+        private List<Card> opponentCards;
 
         @Override
         public EquityResult calculate(List<Card> hole, List<Card> board) {
             this.holeCards = List.copyOf(hole);
             this.boardCards = List.copyOf(board);
             return new EquityResult(0.5, 0.1, 0.4);
+        }
+
+        @Override
+        public EquityResult calculateAgainst(List<Card> hole, List<Card> opponent, List<Card> board) {
+            this.holeCards = List.copyOf(hole);
+            this.opponentCards = List.copyOf(opponent);
+            this.boardCards = List.copyOf(board);
+            return new EquityResult(0.3, 0.2, 0.5);
         }
     }
 }

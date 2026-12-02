@@ -13,6 +13,7 @@ import java.util.List;
 public final class CalculateEquityOutputData {
     private final List<String> holeCards;
     private final List<String> boardCards;
+    private final List<String> opponentCards;
     private final String street;
     private final double win;
     private final double tie;
@@ -26,6 +27,7 @@ public final class CalculateEquityOutputData {
     private CalculateEquityOutputData(Builder builder) {
         this.holeCards = builder.holeCards;
         this.boardCards = builder.boardCards;
+        this.opponentCards = builder.opponentCards;
         this.street = builder.street;
         this.win = builder.win;
         this.tie = builder.tie;
@@ -50,6 +52,15 @@ public final class CalculateEquityOutputData {
      */
     public List<String> getBoardCards() {
         return this.boardCards;
+    }
+
+    /**
+     * Returns the opponent's two cards the chances were worked out against,
+     * written the same way as the hole cards, or an empty list when the
+     * opponent may hold any two unseen cards.
+     */
+    public List<String> getOpponentCards() {
+        return this.opponentCards;
     }
 
     /**
@@ -126,6 +137,7 @@ public final class CalculateEquityOutputData {
     public static final class Builder {
         private List<String> holeCards = List.of();
         private List<String> boardCards = List.of();
+        private List<String> opponentCards = List.of();
         private String street = "";
         private double win;
         private double tie;
@@ -146,6 +158,17 @@ public final class CalculateEquityOutputData {
         public Builder setCards(List<String> hole, List<String> board) {
             this.holeCards = List.copyOf(hole);
             this.boardCards = List.copyOf(board);
+            return this;
+        }
+
+        /**
+         * Sets the opponent's cards the chances were worked out against.
+         *
+         * @param opponent the opponent's two cards as text, or an empty list
+         * @return this builder
+         */
+        public Builder setOpponentCards(List<String> opponent) {
+            this.opponentCards = List.copyOf(opponent);
             return this;
         }
 
