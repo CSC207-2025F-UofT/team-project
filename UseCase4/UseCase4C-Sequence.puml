@@ -13,8 +13,10 @@ participant "SessionManager" as sessionManager
 participant "LogOffOutputBoundary <<Interface>>" as logOffOutputBoundary
 control "LogOffPresenter" as logOffPresenter
 participant "BaseViewModel" as baseViewModel
+participant "BaseViewListener" as baseViewListener
 participant "IStateResetter <<Interface>>" as iStateResetter
 control "StateResetter" as stateResetter
+participant "ViewModelManagerListener" as viewModelManagerListener
 participant "ViewModelManager" as viewModelManager
 
 == "Send Log Off Request" ==
@@ -27,7 +29,8 @@ logOffOutputBoundary -> logOffPresenter: prepareConfirmationPopUp(ConfirmationPo
 logOffPresenter -> baseViewModel: setState(confirmationPopUpState)
 logOffPresenter <-- baseViewModel
 logOffPresenter -> baseViewModel: notifyStateChange()
-baseViewModel -> baseView: stateChanged()
+baseViewModel -> baseViewListener: stateChanged()
+baseViewListener -> baseViewModel: stateChanged()
 
 == "Confirm Log Off Request" ==
 humanStudentUser -> baseView: Confirm the log-off on the pop-up
@@ -42,7 +45,8 @@ logOffOutputBoundary -> logOffPresenter: logOff(LogOffOutputData)
 logOffPresenter -> iStateResetter: clearAllState()
 iStateResetter -> stateResetter: clearAllState()
 logOffPresenter <-- stateResetter
-logOffPresenter -> viewModelManager: setActiveView("Welcome")
+logOffPresenter -> viewModelManagerListener: setActiveView("Welcome")
+viewModelManagerListener -> viewModelManager: setActiveView("Welcome")
 
 == "Cancel Log Off Request" ==
 humanStudentUser -> baseView: Cancel the log-off on the pop-up
@@ -54,6 +58,7 @@ logOffOutputBoundary -> logOffPresenter: logOff(CancelLogOffOutputData)
 logOffPresenter -> baseViewModel: setState(CancelLogOffState)
 logOffPresenter <-- baseViewModel
 logOffPresenter -> baseViewModel: notifyStateChange()
-baseViewModel -> baseView: stateChanged()
+baseViewModel -> baseViewListener: stateChanged()
+baseView <- baseViewListener: stateChanged()
 
 @enduml

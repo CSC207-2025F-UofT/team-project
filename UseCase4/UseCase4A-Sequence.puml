@@ -13,6 +13,7 @@ participant "TurnOnMonitoringOutputBoundary <<Interface>>" as turnOnMonitoringOu
 control "TurnOnMonitoringPresenter" as turnOnMonitoringPresenter
 participant "MonitoringViewModel" as monitoringViewModel
 participant "ViewModelManager" as viewModelManager
+participant "MonitoringViewListener" as monitoringViewListener
 boundary "MonitoringView" as monitoringView
 
 humanStudentUser -> baseView: Turn on the Monitoring window
@@ -27,7 +28,8 @@ turnOnMonitoringOutputBoundary -> turnOnMonitoringPresenter: prepareMonitoringVi
 turnOnMonitoringPresenter -> monitoringViewModel: setState(TurnOnMonitoringState)
 turnOnMonitoringPresenter <-- monitoringViewModel
 turnOnMonitoringPresenter -> monitoringViewModel: notifyStateChanged()
-monitoringViewModel -> monitoringView: stateChanged()
+monitoringViewModel -> monitoringViewListener: stateChanged()
+monitoringViewListener -> monitoringView: stateChanged()
 turnOnMonitoringPresenter <-- monitoringView
 turnOnMonitoringPresenter -> viewModelManager: setActiveView("Monitoring")
 
