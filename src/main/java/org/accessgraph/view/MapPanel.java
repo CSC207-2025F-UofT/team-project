@@ -75,6 +75,8 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
     private final GlassButton retry = new GlassButton("Retry map", GlassButton.Kind.PLAIN).height(22).padding(2);
     private final GlassButton attribution = new GlassButton("", GlassButton.Kind.GLASS).height(24);
     private final GlassSurface zoomGroup = new GlassSurface(null, 21, 10, 0.74f, 0.52f);
+    /** Shows how far things are on the map, while the zoom is changing and for a moment after. */
+    private final ScaleBar scale = new ScaleBar();
     private final GlassSurface statusPill = new GlassSurface(new StatusLine(), 17, 10, 0.78f, 0.58f);
     private final JLabel status = Ui.label("Location off", 12, false);
     private final JLabel mapStatus = Ui.label("", 12, false);
@@ -213,6 +215,7 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
         }
         mapStatus.setVisible(false);
         add(statusPill);
+        add(scale);
 
         attribution.setText(source.credit);
         attribution.setFont(Ui.font(11, false));
@@ -382,6 +385,10 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
         place(statusPill, left, height - EDGE - pill.height - (beside ? 0 : credit.height + GAP),
                 Math.max(0, Math.min(pill.width, room)), pill.height);
 
+        // The scale sits just above the status, at the edge of the open map.
+        Dimension bar = scale.getPreferredSize();
+        scale.setBounds(left, statusPill.getY() + Glass.bleed(statusPill) - GAP - bar.height, bar.width, bar.height);
+
         // Names on the map keep out from under whatever floats above it.
         List<Rectangle> covered = new ArrayList<>();
         for (JComponent control : new JComponent[]{sidebar, locate, stopSharing, locationSettings, exit, zoomGroup,
@@ -433,6 +440,7 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
         active = false;
         stopGlide();
         if (search != null) { search.reset(); }
+        scale.clear();
         slowLoad.stop();
         expiry.stop();
         canvas.clear();
@@ -561,6 +569,7 @@ final class MapPanel extends JPanel implements Glass.Backdrop {
         // Tiles are fetched for where a glide is heading, not for each level it passes through.
         MapViewport heading = gliding ? viewport.zoomTo(zoomTarget, anchorX * viewport.getWidth(),
                 anchorY * viewport.getHeight()) : flying ? flightTo : viewport;
+        scale.show(viewport, now);
         if (now) {
             canvas.prepare(viewport, heading);
             // Only the map has changed, so the journey panel reuses the picture it keeps of its contents.

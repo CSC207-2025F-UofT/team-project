@@ -4,6 +4,8 @@ package org.accessgraph.use_case.station_map;
 public final class MapViewport {
     public static final int TILE_SIZE = 256;
     public static final int MAX_ZOOM = 19;
+    /** The length of the equator, which is what the whole map is wide at any zoom. */
+    private static final double EQUATOR_METRES = 40_075_016.686;
     private final double zoom;
     private final int width;
     private final int height;
@@ -79,6 +81,14 @@ public final class MapViewport {
     public int getHeight() { return height; }
     public double getLeft() { return left; }
     public double getTop() { return top; }
+    /** How many metres of ground one pixel covers at the middle of the view, which shrinks away from the equator. */
+    public double metresPerPixel() {
+        double world = worldSize(zoom);
+        double middle = (top + height / 2.0) / world;
+        double latitude = Math.atan(Math.sinh(Math.PI * (1 - 2 * middle)));
+        return EQUATOR_METRES * Math.cos(latitude) / world;
+    }
+
     public boolean canZoomIn() { return zoom < MAX_ZOOM; }
     public boolean canZoomOut() { return zoom > 0; }
 
