@@ -9,7 +9,7 @@ public interface MenuActions {
     // TODO: Wire host and join requests to lobby services and publish the code, roster and any errors.
     void hostGame(String nickname);
     void joinGame(String nickname, String code);
-
+    void endTurn();
     // TODO: Open save-slot selection and restore the selected match before showing the game screen.
     void loadSave(String nickname);
 

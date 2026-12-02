@@ -13,6 +13,7 @@ import adapters.viewmodel.GameViewModel.TileViewData;
 import adapters.viewmodel.ViewState;
 import usecase.confirmmove.ConfirmMoveOutputBoundary;
 import usecase.confirmmove.ConfirmMoveOutputData;
+import usecase.endgame.EndGameOutputBoundary;
 import usecase.playcard.PlayCardOutputBoundary;
 import usecase.playcard.PlayCardOutputData;
 import usecase.hostgame.HostGameOutputBoundary;
@@ -20,6 +21,7 @@ import usecase.joingame.JoinGameOutputBoundary;
 import usecase.loadgame.LoadGameOutputBoundary;
 import usecase.savegame.SaveGameOutputBoundary;
 import usecase.startgame.StartGameOutputBoundary;
+import usecase.endturn.EndTurnOutputBoundary;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,8 +29,8 @@ import java.util.IdentityHashMap;
 import java.util.Objects;
 
 public class GamePresenter implements StartGameOutputBoundary, SaveGameOutputBoundary, LoadGameOutputBoundary,
-ConfirmMoveOutputBoundary, PlayCardOutputBoundary, 
-HostGameOutputBoundary, JoinGameOutputBoundary {
+ConfirmMoveOutputBoundary, PlayCardOutputBoundary, EndGameOutputBoundary,
+HostGameOutputBoundary, JoinGameOutputBoundary, EndTurnOutputBoundary {
 
     private Game currentGame;
     private GameResult lastLoadedResult;
@@ -196,5 +198,33 @@ HostGameOutputBoundary, JoinGameOutputBoundary {
         System.err.println("[Join] Failed: " + reason);
     }
 
+    @Override
+    public void presentGameEnded(GameResult result) {
+        System.out.println("[EndGame] Result: " + result.getPlayer1Name()
+                + " " + result.getPlayer1Score() + " vs "
+                + result.getPlayer2Name() + " " + result.getPlayer2Score()
+                + " | winner = "
+                + (result.isDraw() ? "DRAW" : result.getWinnerName()));
+    }
+
+    @Override
+    public void presentEndFailure(String reason) {
+        System.err.println("[EndGame] Failed: " + reason);
+    }
+
+    @Override
+    public void presentTurnEnded(entity.Player nextPlayer, entity.GameResult standing) {
+        System.out.println("[EndTurn] Now: " + nextPlayer.getName()
+                + " | Standing: "
+                + standing.getPlayer1Name() + " " + standing.getPlayer1Score()
+                + " vs "
+                + standing.getPlayer2Name() + " " + standing.getPlayer2Score());
+        refresh();
+    }
+
+    @Override
+    public void presentEndTurnFailure(String reason) {
+        System.err.println("[EndTurn] Failed: " + reason);
+    }
 
 }

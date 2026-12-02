@@ -89,9 +89,21 @@ public class Game {
         );
     }
     /// Ends the current turn
-    /// TODO: Part of 'End Turn' Use Case
-    public void endTurn() {}
-
+    /// Ends the current turn: the current player draws one card, then
+    /// beginNextTurn() resets the new player's character actions and advances turn.
+    /// Win-condition checking is delegated to the EndTurnInteractor, which calls finish().
+    public synchronized void endTurn() {
+        Player current = getCurrentPlayer();
+        if (current == null) {
+            throw new IllegalStateException("There are no players in this game.");
+        }
+        Deck draw = drawPiles.get(current);
+        Deck hand = handPiles.get(current);
+        if (!draw.isEmpty()) {
+            hand.addCard(draw.drawCard());
+        }
+        beginNextTurn();
+    }
     public Board getBoard() { return board; }
 
     public synchronized List<Player> getPlayers() { return List.copyOf(players); }
