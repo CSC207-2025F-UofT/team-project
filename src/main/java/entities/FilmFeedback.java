@@ -3,7 +3,7 @@ package entities;
 /**
  * Represents a movie review with an author, content, and optional rating
  */
-public class MovieReview {
+public class FilmFeedback {
     private final String author;
     private final String content;
     private final Double rating;
@@ -15,7 +15,7 @@ public class MovieReview {
      * @param content the review comment
      * @param rating the individual reviewer rating, or null if no rating exists.
      */
-    public MovieReview(String author, String content, Double rating){
+    public FilmFeedback(String author, String content, Double rating){
         this.author = author;
         this.content = content;
         this.rating = rating;

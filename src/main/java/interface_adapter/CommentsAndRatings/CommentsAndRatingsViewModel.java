@@ -1,22 +1,22 @@
-package interface_adapter.Reviews;
+package interface_adapter.CommentsAndRatings;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Holds the current Reviews state and notifies the registered listeners
+ * Holds the current CommentsAndRatings state and notifies the registered listeners
  */
-public class ReviewsViewModel {
-    private List<ReviewsViewModelListener> listeners = new ArrayList<>();
+public class CommentsAndRatingsViewModel {
+    private List<CommentsAndRatingsViewModelListener> listeners = new ArrayList<>();
     public static final String VIEW_NAME = "reviews";
-    private ReviewsState state = new ReviewsState();
+    private CommentsAndRatingsState state = new CommentsAndRatingsState();
 
     /**
      * Returns the current view model state
      *
      * @return the current state object
      */
-    public ReviewsState getState(){
+    public CommentsAndRatingsState getState(){
         return this.state;
     }
 
@@ -25,7 +25,7 @@ public class ReviewsViewModel {
      *
      * @param state the new view model state
      */
-    public void setState(ReviewsState state){
+    public void setState(CommentsAndRatingsState state){
         this.state = state;
     }
 
@@ -34,7 +34,7 @@ public class ReviewsViewModel {
      *
      * @param listener the listener to notify on state changes
      */
-    public void addListener(ReviewsViewModelListener listener){
+    public void addListener(CommentsAndRatingsViewModelListener listener){
         listeners.add(listener);
     }
 
@@ -42,7 +42,7 @@ public class ReviewsViewModel {
      * Notifies all registered listeners that the view model state changed
      */
     public void notifyStateChanged(){
-        for(ReviewsViewModelListener listener: listeners){
+        for(CommentsAndRatingsViewModelListener listener: listeners){
             listener.stateChanged();
         }
     }

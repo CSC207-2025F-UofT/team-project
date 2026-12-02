@@ -1,13 +1,13 @@
-package use_case.Reviews;
+package use_case.CommentsAndRatings;
 
-import entities.MovieReview;
+import entities.FilmFeedback;
 import java.util.List;
 import java.io.IOException;
 
 /**
- * Defines access to movie reviews for the Reviews Use Case
+ * Defines access to movie reviews for the CommentsAndRatings Use Case
  */
-public interface ReviewsDataAccessInterface {
+public interface CommentsAndRatingsDataAccessInterface {
 
     /**
      * Retrieves reviews for the specified movie
@@ -16,6 +16,6 @@ public interface ReviewsDataAccessInterface {
      * @return the reviews for the selected movie
      * @throws IOException if the reviews can't be retrieved
      */
-    List<MovieReview> getReviews(int movieId)
+    List<FilmFeedback> getCommentsAndRatings(int movieId)
         throws IOException;
 }

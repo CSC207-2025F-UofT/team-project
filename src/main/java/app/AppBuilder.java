@@ -44,10 +44,10 @@ import use_case.ViewWatchlist.*;
 import views.WatchlistPageView;
 import interface_adapter.Logout.*;
 import use_case.Logout.*;
-import data_access.ReviewsDataAccessObject;
-import interface_adapter.Reviews.*;
-import use_case.Reviews.*;
-import views.ReviewsView;
+import data_access.CommentsAndRatingsDataAccessObject;
+import interface_adapter.CommentsAndRatings.*;
+import use_case.CommentsAndRatings.*;
+import views.CommentsAndRatingsView;
 import java.io.File;
 
 import javax.swing.*;
@@ -75,7 +75,7 @@ public class AppBuilder {
     private ViewWatchlistController viewWatchlistController;
     private String watchlistReturnView = SearchBarViewModel.VIEW_NAME;
     private LogoutController logoutController;
-    private ReviewsController reviewsController;
+    private CommentsAndRatingsController reviewsController;
 
     //view models
     private final LoginViewModel loginViewModel = new LoginViewModel();
@@ -172,7 +172,7 @@ public class AppBuilder {
                     resultView.onOpenFavorites(() -> openFavorites(SearchedViewModel.VIEW_NAME));
                     resultView.setSearchController(controller);
                     resultView.setMovieDetailController(movieDetailController);
-                    resultView.setReviewsController(reviewsController);
+                    resultView.setCommentsAndRatingsController(reviewsController);
                     resultView.setManageWatchlistController(manageWatchlistController);
                     resultView.setUsername(loggedInViewModel.getState().getUsername());
                     resultView.onOpenWatchlist(() -> openWatchlist(SearchedViewModel.VIEW_NAME));
@@ -322,15 +322,15 @@ public class AppBuilder {
      * Wires the Reviews Use Case and its popup view
      * @return this builder for chaining additional configuration methods
      */
-    public AppBuilder addReviewsUseCase(){
-        ReviewsViewModel viewModel = new ReviewsViewModel();
-        ReviewsPresenter presenter = new ReviewsPresenter(viewModel);
+    public AppBuilder addCommentsAndRatingsUseCase(){
+        CommentsAndRatingsViewModel viewModel = new CommentsAndRatingsViewModel();
+        CommentsAndRatingsPresenter presenter = new CommentsAndRatingsPresenter(viewModel);
         GetMovieData api = new GetMovieData(System.getenv("TMDB_ACCESS_TOKEN"));
-        ReviewsDataAccessObject dataAccess = new ReviewsDataAccessObject(api);
+        CommentsAndRatingsDataAccessObject dataAccess = new CommentsAndRatingsDataAccessObject(api);
 
-        ReviewsInputBoundary interactor = new ReviewsInteractor(dataAccess, presenter);
-        reviewsController = new ReviewsController(interactor);
-        ReviewsView reviewsView = new ReviewsView(viewModel, reviewsController);
+        CommentsAndRatingsInputBoundary interactor = new CommentsAndRatingsInteractor(dataAccess, presenter);
+        reviewsController = new CommentsAndRatingsController(interactor);
+        CommentsAndRatingsView reviewsView = new CommentsAndRatingsView(viewModel, reviewsController);
 
         //reviews pop up
         JDialog popup = new JDialog();
