@@ -1,14 +1,17 @@
 package app;
 
-import data_access.UserDatabase;
-import data_access.SecurePasswordHasher;
 import data_access.ClosetData;
 import data_access.UserImages;
+import data_access.UserDatabase;
+import data_access.SecurePasswordHasher;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewNames;
 import interface_adapter.add_clothing.AddClothingController;
 import interface_adapter.add_clothing.AddClothingPresenter;
 import interface_adapter.add_clothing.AddClothingViewModel;
+import interface_adapter.view_closet.ViewClosetController;
+import interface_adapter.view_closet.ViewClosetPresenter;
+import interface_adapter.view_closet.ViewClosetViewModel;
 import interface_adapter.welcome.WelcomeController;
 import interface_adapter.welcome.WelcomeViewModel;
 import interface_adapter.SignUp.SignUpController;
@@ -17,17 +20,22 @@ import interface_adapter.SignUp.SignUpViewModel;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
+import use_case.view_closet.ViewClosetFilter;
+import use_case.view_closet.ViewClosetInteractor;
 import use_case.sign_up.SignUpInputBoundary;
 import use_case.sign_up.SignUpOutputBoundary;
 import use_case.sign_up.SignUpInteractor;
 import use_case.sign_up.PasswordHasher;
+
 import view.AddClothingView;
+import view.ClosetView;
 import view.ViewManager;
 import view.WelcomeView;
 import view.SignUpView;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.HierarchyEvent;
 
 /**
  * Builds the whole app: creates each screen and connects its
@@ -42,13 +50,16 @@ public class AppBuilder {
         cardPanel.setLayout(cardLayout);
         new ViewManager(cardPanel, cardLayout, viewManagerModel);
     }
-// sign up view screen
+
+    // signup screen
+
     private SignUpViewModel signUpViewModel;
     private SignUpView signUpView;
 
     private final UserDatabase userDatabase = new UserDatabase();
     private final PasswordHasher passwordHasher = new SecurePasswordHasher();
-    public AppBuilder addSignUpView() {
+
+    public AppBuilder addSignUpView(){
         signUpViewModel = new SignUpViewModel();
         signUpView = new SignUpView(signUpViewModel);
 
@@ -59,9 +70,7 @@ public class AppBuilder {
 
     public AppBuilder addSignUpUseCase(){
         final SignUpOutputBoundary presenter = new SignUpPresenter(signUpViewModel, viewManagerModel);
-
         final SignUpInputBoundary interactor = new SignUpInteractor(userDatabase, presenter, passwordHasher);
-
         final SignUpController controller = new SignUpController(interactor);
 
         signUpView.setSignUpController(controller);
@@ -101,7 +110,28 @@ public class AppBuilder {
     public AppBuilder addGenerateOutfitView() {return this;}
     public AppBuilder addSetStyleView() {return this;}
     public AppBuilder addSaveOutfitView() {return this;}
-    public AppBuilder addViewClosetView() {return this;}
+    public AppBuilder addViewClosetView() {
+        final ViewClosetViewModel viewModel = new ViewClosetViewModel();
+        final ClosetView view = new ClosetView(viewModel);
+        final ViewClosetPresenter presenter = new ViewClosetPresenter(viewModel);
+        final ViewClosetInteractor interactor = new ViewClosetInteractor(
+                () -> closetData.getAllItems(closetData.getCurrentUsername()),
+                presenter);
+        final ViewClosetController controller = new ViewClosetController(interactor);
+
+        view.setViewClosetController(controller);
+        view.setNavigationController(new WelcomeController(viewManagerModel));
+
+        view.addHierarchyListener(event -> {
+            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
+                    && view.isShowing()) {
+                controller.execute(ViewClosetFilter.ALL);
+            }
+        });
+
+        cardPanel.add(view, viewModel.getViewName());
+        return this;
+    }
 
 
     // for evryone so dont change it!
