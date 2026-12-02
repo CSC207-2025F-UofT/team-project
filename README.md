@@ -219,7 +219,7 @@ A new filter is added by writing a `FilterSpec` and a `PetFilter` and listing th
 |-------------|--------------|
 | Audrey Luo | Use Case 3: Browse and Filter Pets, Use Case 4: Check Pet Compatibility |
 | Kenny Gu | Use Case 2: Add / Edit / Remove a Pet |
-| Xiangyu Zhou | Use Case 5: Submit an Application, Use Case 6: Track My Applications |
+| Xiangyu Zhou | Use Case 5: Submit an Application, Use Case 6: Track My Applications, Use Case 9: Log Out |
 | Xinmeng Zhang | Use Case 1: Sign up / Log in, Use Case 7: Review Applications, Use Case 8: Update Application Status|
 ---
 ## Entities
