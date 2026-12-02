@@ -2,6 +2,7 @@ package interface_adapter.save_result;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
+import entity.QuizResult;
 
 /**
  * Holds what the save result screen should show. The view listens to it and redraws on change.
@@ -13,6 +14,7 @@ public class SaveResultViewModel {
 
     private String message = "";
     private String error;
+    private QuizResult savedResult;
 
     public String getMessage() {
         return message;
@@ -38,5 +40,12 @@ public class SaveResultViewModel {
     // View listens to viewModel
     public void addPropertyChangeListener(PropertyChangeListener listener) {
         support.addPropertyChangeListener(listener);
+    }
+    public QuizResult getSavedResult() {
+        return savedResult;
+    }
+
+    public void setSavedResult(QuizResult savedResult) {
+        this.savedResult = savedResult;
     }
 }

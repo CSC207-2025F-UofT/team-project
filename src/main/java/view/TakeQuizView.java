@@ -74,6 +74,8 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
     private final JLabel descriptionLabel = new JLabel(" ");
     private final JButton continueButton = new JButton("Save my result");
     private final JButton retakeButton = new JButton("Retake quiz");
+    private final JButton mapButton =
+            new JButton("View library on map");
 
     // When the user presses Back, re-select the answer they had picked
     private int optionToReselect = NO_OPTION;
@@ -114,6 +116,9 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
     public void addContinueListener(ActionListener listener) {
         continueButton.addActionListener(listener);
     }
+    public void addMapListener(ActionListener listener) {
+        mapButton.addActionListener(listener);
+    }
 
     // presenter -> firePropertyChanged() -> callback -> this
     @Override
@@ -147,6 +152,7 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
         JPanel buttonPanel = new JPanel();
         buttonPanel.add(backButton);
         buttonPanel.add(seeResultButton);
+        buttonPanel.add(mapButton);
 
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));

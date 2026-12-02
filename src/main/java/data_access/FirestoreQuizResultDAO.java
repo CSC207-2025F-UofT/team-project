@@ -20,12 +20,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
+import use_case.find_matches.FindMatchesDataAccessInterface;
 
 /**
  * Saves and loads quiz results in Firebase Firestore (collection "quizResults").
  */
 public class FirestoreQuizResultDAO implements SaveResultDataAccessInterface,
-        ViewHistoryDataAccessInterface {
+        ViewHistoryDataAccessInterface, FindMatchesDataAccessInterface {
     private static final String COLLECTION = "quizResults";
     private final Firestore db;
 
@@ -75,6 +76,28 @@ public class FirestoreQuizResultDAO implements SaveResultDataAccessInterface,
         }
     }
 
+    @Override
+    public List<QuizResult> findByLibrary(Library library) {
+        try {
+            List<QueryDocumentSnapshot> docs = db.collection(COLLECTION)
+                    .whereEqualTo("matchedLibrary", library.name())
+                    .get().get().getDocuments();
+
+            List<QuizResult> results = new ArrayList<>();
+
+            for (QueryDocumentSnapshot doc : docs) {
+                results.add(toEntity(doc));
+            }
+
+            return results;
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("Could not load matching results", e);
+        } catch (ExecutionException e) {
+            throw new RuntimeException("Could not load matching results", e);
+        }
+    }
     // Make compiler shut up about unsafe down-casting (Object -> List)
     @SuppressWarnings("unchecked")
     // Convert QueryDocumentSnapshot -> QuizResult

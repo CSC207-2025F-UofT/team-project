@@ -16,6 +16,7 @@ public class SaveResultPresenter implements SaveResultOutputBoundary {
         viewModel.setError(null);
         viewModel.setMessage("Thanks, " + outputData.getUserName() + "! Your "
                 + outputData.getMatchedLibrary().getDisplayName() + " result was saved.");
+        viewModel.setSavedResult(outputData.getQuizResult());
         viewModel.firePropertyChanged();
     }
 
@@ -24,5 +25,6 @@ public class SaveResultPresenter implements SaveResultOutputBoundary {
     public void prepareFailView(String errorMessage) {
         viewModel.setError(errorMessage);
         viewModel.firePropertyChanged();
+        viewModel.setSavedResult(null);
     }
 }

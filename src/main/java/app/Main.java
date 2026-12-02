@@ -17,6 +17,17 @@ import use_case.take_quiz.TakeQuizInteractor;
 import use_case.view_history.ViewHistoryInteractor;
 import view.SaveResultView;
 import view.TakeQuizView;
+import interface_adapter.find_matches.FindMatchesController;
+import interface_adapter.find_matches.FindMatchesPresenter;
+import interface_adapter.find_matches.FindMatchesViewModel;
+import use_case.find_matches.FindMatchesInteractor;
+import view.FindMatchesView;
+import data_access.LibraryLocationDataAccessObject;
+import interface_adapter.view_library_map.ViewLibraryMapController;
+import interface_adapter.view_library_map.ViewLibraryMapPresenter;
+import interface_adapter.view_library_map.ViewLibraryMapViewModel;
+import use_case.view_library_map.ViewLibraryMapInteractor;
+import view.LibraryMapView;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -54,6 +65,42 @@ public class Main {
             ViewHistoryInteractor viewHistoryInteractor = new ViewHistoryInteractor(viewHistoryPresenter, resultDAO);
             ViewHistoryController viewHistoryController = new ViewHistoryController(viewHistoryInteractor);
 
+            // Find matches use case
+            FindMatchesViewModel findMatchesViewModel =
+                    new FindMatchesViewModel();
+
+            FindMatchesPresenter findMatchesPresenter =
+                    new FindMatchesPresenter(findMatchesViewModel);
+
+            FindMatchesInteractor findMatchesInteractor =
+                    new FindMatchesInteractor(findMatchesPresenter, resultDAO);
+
+            FindMatchesController findMatchesController =
+                    new FindMatchesController(findMatchesInteractor);
+
+            FindMatchesView findMatchesView =
+                    new FindMatchesView(findMatchesViewModel);
+
+            // View library map use case
+            LibraryLocationDataAccessObject locationDAO =
+                    new LibraryLocationDataAccessObject();
+
+            ViewLibraryMapViewModel libraryMapViewModel =
+                    new ViewLibraryMapViewModel();
+
+            ViewLibraryMapPresenter libraryMapPresenter =
+                    new ViewLibraryMapPresenter(libraryMapViewModel);
+
+            ViewLibraryMapInteractor libraryMapInteractor =
+                    new ViewLibraryMapInteractor(
+                            libraryMapPresenter, locationDAO);
+
+            ViewLibraryMapController libraryMapController =
+                    new ViewLibraryMapController(libraryMapInteractor);
+
+            LibraryMapView libraryMapView =
+                    new LibraryMapView(libraryMapViewModel);
+
             // One shared view for both use cases
             SaveResultView saveResultView = new SaveResultView(saveResultViewModel, saveResultController,
                     viewHistoryViewModel, viewHistoryController);
@@ -63,6 +110,8 @@ public class Main {
             JPanel views = new JPanel(cardLayout);
             views.add(takeQuizView, TakeQuizViewModel.VIEW_NAME);
             views.add(saveResultView, SaveResultViewModel.VIEW_NAME);
+            views.add(findMatchesView, FindMatchesViewModel.VIEW_NAME);
+            views.add(libraryMapView, ViewLibraryMapViewModel.VIEW_NAME);
 
             // Take quiz -> Save result: pass on the answers and matched library, then switch screens
             takeQuizView.addContinueListener(e -> {
@@ -70,6 +119,42 @@ public class Main {
                         Library.valueOf(takeQuizViewModel.getMatchedLibraryId()));
                 cardLayout.show(views, SaveResultViewModel.VIEW_NAME);
             });
+
+            // Save result -> Find matches
+            saveResultView.addFindMatchesListener(e -> {
+                if (saveResultView.getSavedResult() != null) {
+                    findMatchesController.execute(
+                            saveResultView.getSavedResult());
+
+                    cardLayout.show(views,
+                            FindMatchesViewModel.VIEW_NAME);
+                }
+            });
+
+// Find matches -> Save result
+            findMatchesView.addBackListener(e ->
+                    cardLayout.show(views,
+                            SaveResultViewModel.VIEW_NAME));
+
+            // Quiz result -> Library map
+            takeQuizView.addMapListener(e -> {
+
+                String libraryId =
+                        takeQuizViewModel.getMatchedLibraryId();
+
+                if (libraryId != null) {
+                    libraryMapController.execute(
+                            Library.valueOf(libraryId));
+
+                    cardLayout.show(
+                            views, ViewLibraryMapViewModel.VIEW_NAME);
+                }
+            });
+
+// Library map -> Quiz result
+            libraryMapView.addBackListener(e ->
+                    cardLayout.show(
+                            views, TakeQuizViewModel.VIEW_NAME));
 
             // Load the first question
             takeQuizController.execute(List.of());

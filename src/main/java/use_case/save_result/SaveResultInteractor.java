@@ -35,7 +35,8 @@ public class SaveResultInteractor implements SaveResultInputBoundary {
         dao.save(result);
 
         // Thank you page
-        presenter.prepareSuccessView(new SaveResultOutputData(username.trim(), input.getMatchedLibrary()));
+        presenter.prepareSuccessView(
+                new SaveResultOutputData(result));
     }
 }
 

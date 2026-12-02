@@ -20,6 +20,10 @@ import java.awt.Dimension;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
+import entity.QuizResult;
+import java.awt.event.ActionListener;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
 /**
  * Shown after the quiz: name box, Save and View history buttons, a message, and past results.
@@ -32,6 +36,8 @@ public class SaveResultView extends JPanel implements PropertyChangeListener {
     private final JTextField nameField = new JTextField(15);
     private final JButton saveButton = new JButton("Save");
     private final JButton historyButton = new JButton("View history");
+    private final JButton findMatchesButton =
+            new JButton("Find my matches");
     private final JLabel messageLabel = new JLabel(" ");
     private final DefaultListModel<String> historyRows = new DefaultListModel<>();
     private final JList<String> historyList = new JList<>(historyRows);
@@ -54,6 +60,8 @@ public class SaveResultView extends JPanel implements PropertyChangeListener {
         JPanel buttonPanel = new JPanel();
         buttonPanel.add(saveButton);
         buttonPanel.add(historyButton);
+        buttonPanel.add(findMatchesButton);
+        findMatchesButton.setEnabled(false);
 
         // Save button -> save result controller
         saveButton.addActionListener(e ->
@@ -61,6 +69,24 @@ public class SaveResultView extends JPanel implements PropertyChangeListener {
 
         // View history button -> view history controller (reuses the typed name)
         historyButton.addActionListener(e -> historyController.execute(nameField.getText()));
+
+        nameField.getDocument().addDocumentListener(
+                new DocumentListener() {
+                    @Override
+                    public void insertUpdate(DocumentEvent e) {
+                        invalidateSavedResult();
+                    }
+
+                    @Override
+                    public void removeUpdate(DocumentEvent e) {
+                        invalidateSavedResult();
+                    }
+
+                    @Override
+                    public void changedUpdate(DocumentEvent e) {
+                        invalidateSavedResult();
+                    }
+                });
 
         JScrollPane historyScroll = new JScrollPane(historyList);
         historyScroll.setBorder(BorderFactory.createTitledBorder("Past results"));
@@ -73,15 +99,36 @@ public class SaveResultView extends JPanel implements PropertyChangeListener {
         }
     }
 
-    public void setResult(List<Integer> chosenIndices, Library matchedLibrary) {
+    public void setResult(List<Integer> chosenIndices,
+                          Library matchedLibrary) {
         this.chosenIndices = chosenIndices;
         this.matchedLibrary = matchedLibrary;
+
+        invalidateSavedResult();
+    }
+
+    public void addFindMatchesListener(ActionListener listener) {
+        findMatchesButton.addActionListener(listener);
+    }
+
+    private void invalidateSavedResult() {
+        saveViewModel.setSavedResult(null);
+        saveViewModel.setMessage("");
+        messageLabel.setText(" ");
+        findMatchesButton.setEnabled(false);
+    }
+
+    public QuizResult getSavedResult() {
+        return saveViewModel.getSavedResult();
     }
 
     // presenter -> firePropertyChanged() -> callback -> this
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
         if (evt.getSource() == saveViewModel) {
+            findMatchesButton.setEnabled(
+                    saveViewModel.getSavedResult() != null
+                            && saveViewModel.getError() == null);
             if (saveViewModel.getError() != null) {
                 messageLabel.setText(saveViewModel.getError());   // Throw warning
             } else {
