@@ -14,8 +14,8 @@ public final class TransactionDashboardController {
     public void loadUsers() { inputBoundary.execute(TransactionDashboardInputData.loadUsers()); }
     public void loadUser(String name) { inputBoundary.execute(TransactionDashboardInputData.loadUser(name)); }
     public void addTransaction(String name, TransactionType type, BigDecimal amount,
-                               String description, LocalDate date) {
-        inputBoundary.execute(TransactionDashboardInputData.add(name, type, amount, description, date));
+                               String description, LocalDate date, String currency) {
+        inputBoundary.execute(TransactionDashboardInputData.add(name, type, amount, description, date, currency));
     }
     public void deleteTransaction(String name, TransactionType type, int id) {
         inputBoundary.execute(TransactionDashboardInputData.delete(name, type, id));

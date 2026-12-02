@@ -30,7 +30,7 @@ public final class TransactionDashboardInteractor implements TransactionDashboar
                     break;
                 case ADD_TRANSACTION:
                     Transaction transaction = new Transaction(0, input.getType(), input.getAmount(),
-                        input.getDescription(), input.getDate());
+                        input.getDescription(), input.getDate(), input.getCurrency());
                     dataAccess.addTransaction(input.getUserName(), transaction);
                     presentUser(input.getUserName(), "Transaction added successfully.");
                     break;

@@ -19,8 +19,8 @@ public class Transaction {
 
     /** Constructor used by the existing income/expense dashboard data. */
     public Transaction(int id, TransactionType type, BigDecimal amount,
-                       String description, LocalDate date) {
-        this(id, type, amount, description, date, null, null, null);
+                       String description, LocalDate date, String transactionCurrency) {
+        this(id, type, amount, description, date, null, transactionCurrency, null);
     }
 
     /** Constructor for transactions associated with a financial account. */
