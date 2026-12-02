@@ -149,6 +149,82 @@ class GeneGraphViewTest {
     }
 
     @Test
+    void inhibitionHasAPerpendicularCapOnlyAtTheTarget() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            // A is at (150, 60) and B at (150, 240), so the cap must be horizontal.
+            BufferedImage plain = draw(new GeneGraph.Edge("1", "a", "b", "binds", false));
+            BufferedImage activation = draw(new GeneGraph.Edge("1", "a", "b", "activates", true));
+            BufferedImage forward = draw(new GeneGraph.Edge("1", "a", "b", "inhibits", true));
+            BufferedImage reverse = draw(new GeneGraph.Edge("1", "b", "a", "INHIBITION", true));
+
+            assertTrue(hasHorizontalCap(forward, plain, 150, 210, 240));
+            assertFalse(differentRows(forward, activation, 0, 150), "No decoration at A");
+            assertTrue(hasHorizontalCap(reverse, plain, 150, 60, 90));
+            assertFalse(differentRows(reverse, plain, 150, 300), "No decoration at B");
+            assertFalse(hasHorizontalCap(activation, plain, 150, 210, 240), "Activation keeps an arrowhead");
+        });
+    }
+
+    @Test
+    void curvedInhibitionAndSelfInhibitionAlsoReplaceTheArrowhead() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            GeneGraph.Edge parallel = new GeneGraph.Edge("other", "a", "b", "binds", false);
+            BufferedImage curvedArrow = draw(parallel, new GeneGraph.Edge("1", "b", "a", "activates", true));
+            BufferedImage curvedInhibition = draw(parallel, new GeneGraph.Edge("1", "b", "a", "inhibits", true));
+            assertTrue(differentRows(curvedArrow, curvedInhibition, 40, 100), "Curved edge changes at target A");
+            assertEquals(2, crossings(curvedInhibition, false), "Both curved paths remain visible");
+
+            BufferedImage loopArrow = draw(new GeneGraph.Edge("1", "a", "a", "activates", true));
+            BufferedImage loopInhibition = draw(new GeneGraph.Edge("1", "a", "a", "inhibits", true));
+            assertTrue(differentRows(loopArrow, loopInhibition, 28, 60), "Inhibition changes the loop terminal");
+        });
+    }
+
+    @Test
+    void relationshipListAndDetailsIdentifyOnlyDirectedInhibition() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            GeneGraphView view = new GeneGraphView();
+            List<GeneGraph.Node> nodes = List.of(new GeneGraph.Node("a", "A", ""),
+                    new GeneGraph.Node("b", "B", ""));
+            GeneGraph.Edge inhibitory = new GeneGraph.Edge("1", "a", "b", "inhibits", true);
+            GeneGraph.Edge undirected = new GeneGraph.Edge("2", "a", "b", "inhibits", false);
+            GeneGraph.Edge custom = new GeneGraph.Edge("3", "a", "b", "inhibition assay", true);
+            view.showGraph(new GeneGraph("Test", "", false, nodes, List.of(inhibitory, undirected, custom)), "");
+
+            JList<?> rows = (JList<?>) named(view, "graph.relationships");
+            assertEquals("A ⊣ B (inhibits)", rows.getModel().getElementAt(0));
+            assertEquals("A — B (inhibits)", rows.getModel().getElementAt(1));
+            assertEquals("A → B (inhibition assay)", rows.getModel().getElementAt(2));
+            ((JComboBox<?>) named(view, "graph.genes")).setSelectedIndex(2);
+            assertTrue(((JTextArea) named(view, "graph.geneDetails")).getText().contains("A ⊣ B (inhibits)"));
+
+            BufferedImage plain = draw(new GeneGraph.Edge("2", "a", "b", "binds", false));
+            assertFalse(differentRows(plain, draw(undirected), 0, 300));
+        });
+    }
+
+    // A flat cap adds a wide band across a single scanline; the two sloping
+    // wings of an arrow add only a few pixels per row. Compare against the
+    // same unmarked path to exclude the shaft, labels, and filled nodes.
+    private boolean hasHorizontalCap(BufferedImage marked, BufferedImage plain,
+                                     int centerX, int firstY, int lastY) {
+        for (int y = firstY; y <= lastY; y++) {
+            int added = 0;
+            for (int x = centerX - 12; x <= centerX + 12; x++) {
+                int original = plain.getRGB(x, y) & 255;
+                int current = marked.getRGB(x, y) & 255;
+                if (original - current > 60) {
+                    added++;
+                }
+            }
+            if (added >= 8) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Test
     void selfInteractionsHaveSeparateOutlines() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             GeneGraph.Edge first = new GeneGraph.Edge("1", "a", "a", "activates", true);

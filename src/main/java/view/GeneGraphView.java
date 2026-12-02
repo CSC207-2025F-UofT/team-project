@@ -23,6 +23,7 @@ import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.geom.Line2D;
 import java.awt.geom.QuadCurve2D;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -115,7 +116,7 @@ public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.Vie
             List<GeneGraph.Edge> group = edgeGroups.computeIfAbsent(pair, ignored -> new ArrayList<>());
             group.add(edge);
             extraSpace = Math.max(extraSpace, 24 * (group.size() - 1));
-            String connector = edge.isDirected() ? " → " : " — ";
+            String connector = EndMarker.forEdge(edge).connector;
             rows.addElement(names.get(edge.getSourceId()) + connector + names.get(edge.getTargetId())
                     + " (" + edge.getLabel() + ")");
         }
@@ -182,8 +183,30 @@ public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.Vie
         diagram.repaint();
     }
 
+    private enum EndMarker {
+        NONE(" — "), ARROW(" → "), INHIBITION(" ⊣ ");
+
+        private final String connector;
+
+        EndMarker(String connector) {
+            this.connector = connector;
+        }
+
+        static EndMarker forEdge(GeneGraph.Edge edge) {
+            if (!edge.isDirected()) {
+                return NONE;
+            }
+            String label = edge.getLabel().strip();
+            if ("inhibits".equalsIgnoreCase(label) || "inhibition".equalsIgnoreCase(label)) {
+                return INHIBITION;
+            }
+            return ARROW;
+        }
+    }
+
     private final class Diagram extends JPanel {
         private static final int NODE_RADIUS = 7;
+        private static final int BAR_HALF_WIDTH = 6;
 
         private Diagram() {
             addMouseListener(new MouseAdapter() {
@@ -244,7 +267,7 @@ public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.Vie
                         bend = -bend;
                     }
                     drawEdge(pen, positions.get(edge.getSourceId()), positions.get(edge.getTargetId()),
-                            edge.isDirected(), bend, i);
+                            EndMarker.forEdge(edge), bend, i);
                 }
             }
             for (GeneGraph.Node node : graph.getNodes()) {
@@ -258,29 +281,45 @@ public class GeneGraphView extends JPanel implements VisualizeGenesPresenter.Vie
             pen.dispose();
         }
 
-        private void drawEdge(Graphics2D pen, Point from, Point to, boolean directed, double bend, int index) {
+        private void drawEdge(Graphics2D pen, Point from, Point to, EndMarker marker, double bend, int index) {
             double angle = Math.atan2(to.y - from.y, to.x - from.x);
             int x;
             int y;
             if (from.equals(to)) {
                 int radius = 10 + 6 * index;
-                pen.drawOval(to.x - radius, to.y - NODE_RADIUS - 2 * radius, 2 * radius, 2 * radius);
-                x = to.x - radius;
-                y = to.y - NODE_RADIUS - radius;
-                angle = Math.PI / 2;
+                int centerY = to.y - NODE_RADIUS - radius;
+                if (marker == EndMarker.INHIBITION) {
+                    // Leave the return end open so the bar terminates the loop.
+                    pen.drawArc(to.x - radius, centerY - radius, 2 * radius, 2 * radius, 270, -315);
+                    int diagonal = (int) Math.round(radius / Math.sqrt(2));
+                    x = to.x + diagonal;
+                    y = centerY + diagonal;
+                    angle = 3 * Math.PI / 4;
+                } else {
+                    pen.drawOval(to.x - radius, centerY - radius, 2 * radius, 2 * radius);
+                    x = to.x - radius;
+                    y = centerY;
+                    angle = Math.PI / 2;
+                }
             } else {
                 double cx = (from.x + to.x) / 2.0 - bend * Math.sin(angle);
                 double cy = (from.y + to.y) / 2.0 + bend * Math.cos(angle);
                 angle = Math.atan2(to.y - cy, to.x - cx);
-                x = to.x - (int) (NODE_RADIUS * Math.cos(angle));
-                y = to.y - (int) (NODE_RADIUS * Math.sin(angle));
+                int clearance = marker == EndMarker.INHIBITION ? NODE_RADIUS + 3 : NODE_RADIUS;
+                x = to.x - (int) (clearance * Math.cos(angle));
+                y = to.y - (int) (clearance * Math.sin(angle));
                 if (bend == 0) {
                     pen.drawLine(from.x, from.y, x, y);
                 } else {
                     pen.draw(new QuadCurve2D.Double(from.x, from.y, cx, cy, x, y));
                 }
             }
-            if (directed) {
+            if (marker == EndMarker.INHIBITION) {
+                // The normal to the incoming tangent keeps the bar perpendicular on curves too.
+                double dx = -BAR_HALF_WIDTH * Math.sin(angle);
+                double dy = BAR_HALF_WIDTH * Math.cos(angle);
+                pen.draw(new Line2D.Double(x - dx, y - dy, x + dx, y + dy));
+            } else if (marker == EndMarker.ARROW) {
                 for (double offset : new double[]{-Math.PI / 6, Math.PI / 6}) {
                     pen.drawLine(x, y, x - (int) (9 * Math.cos(angle + offset)),
                             y - (int) (9 * Math.sin(angle + offset)));
