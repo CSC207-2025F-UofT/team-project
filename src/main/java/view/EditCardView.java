@@ -41,7 +41,7 @@ public class EditCardView extends JPanel {
 
     private static final double BASE_W = 651.0;
     private static final double BASE_H = 394.0;
-    private static final String DEFAULT_TITLE = "Card";
+    private static final String DEFAULT_TITLE = "Add title here...";
 
     private final double s;
     private final ViewManagerModel viewManagerModel;
@@ -174,6 +174,7 @@ public class EditCardView extends JPanel {
         });
         textScroll = new JScrollPane(textPane,
                 JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        textScroll.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
         textScroll.setBorder(null);
         textScroll.setOpaque(false);
         textScroll.getViewport().setOpaque(false);
@@ -307,7 +308,7 @@ public class EditCardView extends JPanel {
         showingBack = false;
         creatingNew = true;
         editing = true;
-        messageLabel.setText("New card: write the question, then Flip to write the answer.");
+        messageLabel.setText("Write the question (front), then Flip to write the answer (back).");
         showFace();
         textPane.requestFocusInWindow();
     }

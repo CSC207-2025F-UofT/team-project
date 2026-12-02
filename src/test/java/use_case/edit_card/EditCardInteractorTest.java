@@ -93,7 +93,7 @@ class EditCardInteractorTest {
     @Test
     void userWithoutEditPermission_isRejected() {
         editors.clear();
-        interactor.execute(new EditCardInputData(1, 5, "t","q", "a"));
+        interactor.execute(new EditCardInputData(1, 5, "t", "q", "a"));
         assertEquals("You do not have permission to edit this deck.", presenter.error);
         assertNull(presenter.success);
         assertEquals(0, dao.updateCalls);
@@ -101,7 +101,7 @@ class EditCardInteractorTest {
 
     @Test
     void unknownCard_fails() {
-        interactor.execute(new EditCardInputData(1, 999, "t","q", "a"));
+        interactor.execute(new EditCardInputData(1, 999, "t", "q", "a"));
         assertEquals("Card does not exist in this deck", presenter.error);
         assertNull(presenter.success);
         assertEquals(0, dao.updateCalls);
@@ -109,7 +109,7 @@ class EditCardInteractorTest {
 
     @Test
     void blankQuestion_failsAndDoesNotUpdate() {
-        interactor.execute(new EditCardInputData(1, 5, "t"," ", "a"));
+        interactor.execute(new EditCardInputData(1, 5, "T", " ", "a"));
         assertEquals("Question cannot be blank.", presenter.error);
         assertNull(presenter.success);
         assertEquals(0, dao.updateCalls);
@@ -117,7 +117,7 @@ class EditCardInteractorTest {
 
     @Test
     void blankAnswer_failsAndDoesNotUpdate() {
-        interactor.execute(new EditCardInputData(1, 5, "t","q", null));
+        interactor.execute(new EditCardInputData(1, 5, "t", "q", null));
         assertEquals("Answer cannot be blank.", presenter.error);
         assertNull(presenter.success);
         assertEquals(0, dao.updateCalls);
@@ -126,7 +126,7 @@ class EditCardInteractorTest {
     @Test
     void dataAccessFailure_reportsUnableToUpdate() {
         dao.failOnUpdate = true;
-        interactor.execute(new EditCardInputData(1, 5, "t","q", "a"));
+        interactor.execute(new EditCardInputData(1, 5, "t", "q", "a"));
         assertEquals("Unable to update card", presenter.error);
         assertNull(presenter.success);
     }
@@ -134,7 +134,7 @@ class EditCardInteractorTest {
     @Test
     void permissionExceptionFromDataAccess_isReportedWithItsMessage() {
         dao.failWithPermission = true;
-        interactor.execute(new EditCardInputData(1, 5,"t", "q", "a"));
+        interactor.execute(new EditCardInputData(1, 5, "t", "q", "a"));
         assertEquals("You do not have permission to edit this deck.", presenter.error);
         assertNull(presenter.success);
     }

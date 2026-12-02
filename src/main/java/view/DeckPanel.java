@@ -134,6 +134,7 @@ public class DeckPanel extends JPanel {
 
         previewScroll = new JScrollPane(previewBox,
                 JScrollPane.VERTICAL_SCROLLBAR_NEVER, JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        previewScroll.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
         previewScroll.setBorder(null);
         previewScroll.setOpaque(false);
         previewScroll.getViewport().setOpaque(false);
@@ -209,7 +210,7 @@ public class DeckPanel extends JPanel {
 
         boolean empty = cards.isEmpty();
         emptyLabel.setVisible(empty);
-        countLabel.setText(empty ? "Press Edit cards to add your first card"
+        countLabel.setText(empty ? "Press Add card to add your first card"
                 : cards.size() + (cards.size() == 1 ? " card" : " cards"));
         editButton.setText(empty ? "Add card" : "Edit cards");
     }

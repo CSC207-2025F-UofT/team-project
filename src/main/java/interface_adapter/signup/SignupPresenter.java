@@ -31,7 +31,7 @@ public class SignupPresenter implements SignupOutputBoundary {
         loginState.setUsername(response.getUsername());
         loginViewModel.notifyStateChanged();
 
-        viewManagerModel.navigate(HomeViewModel.VIEW_NAME, true);
+        viewManagerModel.navigate(LoginViewModel.VIEW_NAME, true);
     }
 
     @Override

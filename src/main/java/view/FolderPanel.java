@@ -107,6 +107,7 @@ public class FolderPanel extends JPanel {
 
         JScrollPane tileScroll = new JScrollPane(tileBox,
                 JScrollPane.VERTICAL_SCROLLBAR_NEVER, JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        tileScroll.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
         tileScroll.setBorder(null);
         tileScroll.setOpaque(false);
         tileScroll.getViewport().setOpaque(false);
@@ -237,7 +238,7 @@ public class FolderPanel extends JPanel {
         });
         menu.add(delete);
 
-        menu.show(tile, (int) (tile.getWidth() * 0.1), (int) (tile.getHeight() * 0.3));
+        ScaledView.showPopup(menu, tile, (int) (tile.getWidth() * 0.1), (int) (tile.getHeight() * 0.3));
     }
 
     private void applyTheme() {

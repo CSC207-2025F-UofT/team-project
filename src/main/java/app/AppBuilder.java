@@ -506,11 +506,43 @@ public class AppBuilder {
         return this;
     }
 
+    private Rectangle windowedBounds;
+
+    /** toggle = true flips the current state; false only leaves full screen. */
+    private void setFullScreen(JFrame frame, boolean toggle) {
+        final GraphicsDevice device = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
+        final boolean isFull = device.getFullScreenWindow() == frame;
+        final boolean enter = toggle && !isFull;
+        if (!enter && !isFull) return;
+
+        if (enter) windowedBounds = frame.getBounds();
+        frame.dispose();                                   // decoration can only change while the frame is not showing
+        frame.setUndecorated(enter);
+        device.setFullScreenWindow(enter ? frame : null);
+        if (!enter && windowedBounds != null) frame.setBounds(windowedBounds);
+        frame.setVisible(true);
+    }
+
     public JFrame build() {
         final JFrame application = new JFrame("FlashShare");
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        application.setResizable(false);
-        application.add(container);
+
+        // the app is laid out for W x H; ScaledView scales it to the window, keeping the proportions
+        final view.ScaledView scaledView = new view.ScaledView(container, W, H);
+        application.add(scaledView);
+        application.setGlassPane(scaledView.glassPane());
+        scaledView.glassPane().setVisible(true);
+
+        // F11 toggles full screen, Esc leaves it
+        final JRootPane root = application.getRootPane();
+        root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("F11"), "toggleFullScreen");
+        root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ESCAPE"), "exitFullScreen");
+        root.getActionMap().put("toggleFullScreen", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { setFullScreen(application, true); }
+        });
+        root.getActionMap().put("exitFullScreen", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { setFullScreen(application, false); }
+        });
 
         // first screen: the loading animation, then the Accounts screen (sign up / log in)
         viewManagerModel.navigate(LoadingViewModel.VIEW_NAME, true);

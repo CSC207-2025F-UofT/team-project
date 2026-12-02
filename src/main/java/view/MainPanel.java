@@ -145,6 +145,7 @@ public class MainPanel extends JPanel {
         JScrollPane tileScroll = new JScrollPane(tileBox,
                 JScrollPane.VERTICAL_SCROLLBAR_NEVER,
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        tileScroll.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
         tileScroll.setBorder(null);
         tileScroll.setOpaque(false);
         tileScroll.getViewport().setOpaque(false);
@@ -273,7 +274,7 @@ public class MainPanel extends JPanel {
         });
         menu.add(delete);
 
-        menu.show(tile, (int) (tile.getWidth() * 0.1), (int) (tile.getHeight() * 0.3));
+        ScaledView.showPopup(menu, tile, (int) (tile.getWidth() * 0.1), (int) (tile.getHeight() * 0.3));
     }
 
     private void showAddMenu(Component invoker) {
@@ -292,7 +293,7 @@ public class MainPanel extends JPanel {
         });
         menu.add(newFolder);
 
-        menu.show(invoker, 0, -menu.getPreferredSize().height);   // opens upward, since the plus sits at the bottom
+        ScaledView.showPopupAbove(menu, invoker);   // opens upward, since the plus sits at the bottom
     }
 
     private TileButton addTile(String name, boolean isDeck) {

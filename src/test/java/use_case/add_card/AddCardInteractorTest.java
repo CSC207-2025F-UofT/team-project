@@ -34,7 +34,7 @@ class AddCardInteractorTest {
 
     @Test
     void validInput_savesCardAndReportsSuccess() {
-        interactor.execute(new AddCardInputData(1, "Geography", "Capital of France?", "Paris"));
+        interactor.execute(new AddCardInputData(1, "France", "Capital of France?", "Paris"));
 
         assertNull(presenter.error);
         assertNotNull(presenter.success);
@@ -51,13 +51,13 @@ class AddCardInteractorTest {
 
     @Test
     void validInput_passesActingUsernameToDataAccess() {
-        interactor.execute(new AddCardInputData(1, "T","Q", "A"));
+        interactor.execute(new AddCardInputData(1, "T", "Q", "A"));
         assertEquals("alice", dao.actingUsers.get(0));
     }
 
     @Test
     void validInput_trimsWhitespaceBeforeSavingAndReporting() {
-        interactor.execute(new AddCardInputData(1, "T","  Q  ", "  A  "));
+        interactor.execute(new AddCardInputData(1, "T", "  Q  ", "  A  "));
         assertEquals("Q", dao.saved.get(0).getQuestion());
         assertEquals("A", presenter.success.getAnswer());
     }
@@ -65,7 +65,7 @@ class AddCardInteractorTest {
     @Test
     void nobodySignedIn_failsWithoutTouchingDataAccess() {
         currentUser = null;
-        interactor.execute(new AddCardInputData(1, "T","Q", "A"));
+        interactor.execute(new AddCardInputData(1, "T", "Q", "A"));
         assertEquals("User must be signed in to add cards.", presenter.error);
         assertNull(presenter.success);
         assertTrue(dao.saved.isEmpty());
@@ -75,14 +75,14 @@ class AddCardInteractorTest {
     @Test
     void blankUsername_isTreatedAsSignedOut() {
         currentUser = "   ";
-        interactor.execute(new AddCardInputData(1, "T","Q", "A"));
+        interactor.execute(new AddCardInputData(1, "T", "Q", "A"));
         assertEquals("User must be signed in to add cards.", presenter.error);
         assertTrue(dao.saved.isEmpty());
     }
 
     @Test
     void unknownDeck_failsWithoutSaving() {
-        interactor.execute(new AddCardInputData(99, "T","Q", "A"));
+        interactor.execute(new AddCardInputData(99, "T", "Q", "A"));
         assertEquals("Deck does not exist.", presenter.error);
         assertNull(presenter.success);
         assertTrue(dao.saved.isEmpty());
@@ -91,7 +91,7 @@ class AddCardInteractorTest {
     @Test
     void userWithoutEditPermission_isRejected() {
         editors.clear();
-        interactor.execute(new AddCardInputData(1, "T","Q", "A"));
+        interactor.execute(new AddCardInputData(1, "T", "Q", "A"));
         assertEquals("User does not have permission to edit this deck", presenter.error);
         assertNull(presenter.success);
         assertTrue(dao.saved.isEmpty());
@@ -101,7 +101,7 @@ class AddCardInteractorTest {
     @Test
     void permissionExceptionFromDataAccess_isReportedToPresenter() {
         dao.failWithPermission = true;
-        interactor.execute(new AddCardInputData(1, "T","Q", "A"));
+        interactor.execute(new AddCardInputData(1, "T", "Q", "A"));
         assertEquals("You do not have permission to edit this deck.", presenter.error);
         assertNull(presenter.success);
     }

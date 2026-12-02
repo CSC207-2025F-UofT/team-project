@@ -79,12 +79,12 @@ class WorkflowIntegrationTest {
         AddCardController add = new AddCardController(new AddCardInteractor(repo, new AddCardPresenter(addVm), () -> "alice", repo));
         EditCardController edit = new EditCardController(new EditCardInteractor(repo, new EditCardPresenter(editVm), () -> "alice", repo));
 
-        add.execute(1, "Geography","Capital of Peru?", "Lima");
+        add.execute(1, "Peru", "Capital of Peru?", "Lima");
         assertEquals("", addVm.getError());
         assertEquals(1, deck.getCards().size());
         int cardId = addVm.getCardId();
 
-        edit.execute(1, cardId, "Geography","Capital of Peru", "Lima, on the Pacific coast");
+        edit.execute(1, cardId, "Peru", "Capital of Peru", "Lima, on the Pacific coast");
         assertEquals("", editVm.getError());
         Card stored = deck.getCards().get(0);
         assertEquals(cardId, stored.getId());
@@ -119,7 +119,7 @@ class WorkflowIntegrationTest {
         AddCardController add = new AddCardController(new AddCardInteractor(repo, new AddCardPresenter(vm), () -> "alice", repo));
 
         add.execute(1, "t1", "q1", "a1");
-        add.execute(2, "t2","q2", "a2");
+        add.execute(2, "t2", "q2", "a2");
 
         assertEquals("", vm.getError());
         assertNotEquals(d1.getCards().get(0).getId(), d2.getCards().get(0).getId());
@@ -137,8 +137,8 @@ class WorkflowIntegrationTest {
         EditCardController edit = new EditCardController(
                 new EditCardInteractor(repo, new EditCardPresenter(editVm), () -> "mallory", repo));
 
-        add.execute(1, "new t","new q", "new a");
-        edit.execute(1, 1,"hacked","hacked", "hacked");
+        add.execute(1, "new t", "new q", "new a");
+        edit.execute(1, 1, "new t", "hacked", "hacked");
 
         assertFalse(addVm.getError().isEmpty());
         assertFalse(editVm.getError().isEmpty());
@@ -154,7 +154,7 @@ class WorkflowIntegrationTest {
         AddCardController add = new AddCardController(
                 new AddCardInteractor(repo, new AddCardPresenter(addVm), () -> null, repo));
 
-        add.execute(1, "", "q", "a");
+        add.execute(1, "t", "q", "a");
 
         assertEquals("User must be signed in to add cards.", addVm.getError());
         assertTrue(deck.getCards().isEmpty());
