@@ -3,6 +3,8 @@ package view;
 import interface_adapter.SignUp.SignUpController;
 import interface_adapter.SignUp.SignUpState;
 import interface_adapter.SignUp.SignUpViewModel;
+import interface_adapter.ViewNames;
+import interface_adapter.ViewNames;
 
 import javax.swing.*;
 import java.awt.*;
@@ -89,7 +91,7 @@ public class SignUpView extends JPanel implements PropertyChangeListener {
     }
 
     public String getViewName() {
-        return "sign up";
+        return interface_adapter.ViewNames.SIGN_UP;
     }
 
     @Override

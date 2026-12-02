@@ -124,7 +124,9 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
         grid.setOpaque(false);
         grid.add(addItemButton);
         grid.add(closetButton);
+
         panel.add(grid, BorderLayout.CENTER);
+
 
         for (JButton button : new JButton[] {profileButton, addItemButton, closetButton}) {
             button.setPreferredSize(new Dimension(150, 44));

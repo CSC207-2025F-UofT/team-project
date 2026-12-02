@@ -58,7 +58,7 @@ public class AppBuilder {
     }
 
     public AppBuilder addSignUpUseCase(){
-        final SignUpOutputBoundary presenter = new SignUpPresenter(signUpViewModel);
+        final SignUpOutputBoundary presenter = new SignUpPresenter(signUpViewModel, viewManagerModel);
 
         final SignUpInputBoundary interactor = new SignUpInteractor(userDatabase, presenter, passwordHasher);
 
@@ -110,7 +110,7 @@ public class AppBuilder {
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         frame.add(cardPanel);
 
-        viewManagerModel.setState(ViewNames.WELCOME);
+        viewManagerModel.setState(ViewNames.SIGN_UP);
         viewManagerModel.firePropertyChanged();
         return frame;
     }
