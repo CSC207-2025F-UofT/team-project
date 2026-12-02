@@ -62,6 +62,46 @@ class Package1Test {
         assertTrue(other.interact("sofa", "lift-dark", Optional.empty()).resultText().contains("too dark"));
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void oneShotPressCanBePerformedOncePerButton(boolean shared) {
+        StateClause on = new StateClause("switch", "mode", "on");
+        ActionDefinition press = pressAction(on);
+        ActionDefinition reset = new ActionDefinition("reset", "Reset", Optional.empty(), Set.of("first"),
+                "Reset", false, List.of(on, new StateClause("switch", "phase", "start")),
+                List.of(new StateClause("switch", "mode", "off"), new StateClause("switch", "phase", "reset")));
+        ActionDefinition finish = new ActionDefinition("finish", "Finish", Optional.empty(), Set.of("second"),
+                "Finished", false, List.of(on, new StateClause("switch", "phase", "reset")), List.of());
+        InteractableDefinition control = new InteractableDefinition("switch", "Switch", Map.of("off", "Off", "on", "On"),
+                Map.of("mode", "off", "phase", "start"), Map.of("mode", Set.of("on", "off"), "phase", Set.of("start", "reset")),
+                List.of(reset, finish));
+        StoryTemplate base = catalog.load("laboratory");
+        RoomDefinition room = new RoomDefinition("room", "Room", "Switch room",
+                List.of(button("a", press), button("b", shared ? press : pressAction(on)), control), Optional.empty(),
+                new ItemLockDefinition("door", "Door", "Opened", Set.of("first", "second")), base.rooms.get(0).exitChallenge);
+        StoryTemplate story = new StoryTemplate("buttons", 1, "Buttons", "Press the buttons", List.of(room),
+                List.of(new CollectableDefinition("first", "First", "First item", room.id, false),
+                        new CollectableDefinition("second", "Second", "Second item", room.id, false)),
+                room.id, base.randomizationRules);
+
+        Game game = factory.create(story);
+        assertTrue(game.interact("a", "press", Optional.empty()).changed());
+        assertTrue(game.interact("switch", "reset", Optional.empty()).changed());
+        assertTrue(game.interact("b", "press", Optional.empty()).changed());
+        assertTrue(game.interact("switch", "finish", Optional.empty()).changed());
+        assertTrue(game.useItems("door").changed());
+    }
+
+    private static ActionDefinition pressAction(StateClause effect) {
+        return new ActionDefinition("press", "Press", Optional.empty(), Set.of(), "Pressed", false,
+                List.of(), List.of(effect));
+    }
+
+    private static InteractableDefinition button(String id, ActionDefinition press) {
+        return new InteractableDefinition(id, "Button", Map.of("ready", "Ready"), Map.of("mode", "ready"),
+                Map.of("mode", Set.of("ready")), List.of(press));
+    }
+
     private static void leaveRoom(Game game, String answer) {
         Room room = game.currentRoom();
         assertTrue(game.submitAnswer(room.exitChallenge().id(), answer).changed());
