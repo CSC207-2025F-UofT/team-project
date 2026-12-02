@@ -7,7 +7,7 @@ public class Style {
     private String name;
 
     public Style(String n, String s, String c, String fc) {
-        this.fillColor = new RGBColor(fc);
+        this.fillColor = (fc == null) ? null : new RGBColor(fc);
         this.lineColor = new RGBColor(c);
         this.solid = s;
         this.name = n;

@@ -161,7 +161,18 @@ public class FunctionEntity extends TargetEntity{
                 }
             }
             // check if every function element is followed by a bracket element
-            if (FUNCTIONS.contains(element)) {
+            if (element.equals("log_")) {
+                boolean hasBase = k + 1 < modifiedFunction.size()
+                        && DIGIT.contains(String.valueOf(modifiedFunction.get(k + 1).charAt(0)))
+                        && Double.parseDouble(modifiedFunction.get(k + 1)) > 0
+                        && Double.parseDouble(modifiedFunction.get(k + 1)) != 1;
+                boolean hasBlock = k + 2 < modifiedFunction.size() && modifiedFunction.get(k + 2).startsWith("(");
+                if (!hasBase || !hasBlock) {
+                    return false;
+                }
+            }
+// every other function is followed directly by a bracket: sin (x)
+            else if (FUNCTIONS.contains(element)) {
                 boolean isLast = k == modifiedFunction.size() - 1;
                 if (isLast || !modifiedFunction.get(k + 1).startsWith("(")) {
                     return false;
