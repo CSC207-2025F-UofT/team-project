@@ -98,10 +98,32 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
             outputBoundary.prepareFailView("Filtered recipes could not be loaded, please try again:(");
         }
     }
-    private List<Recipe> findCandidateRecipes(String category, DietaryPreference preference){
-        if (!category.isEmpty()){
+    private List<Recipe> findCandidateRecipes(String category, String area, DietaryPreference preference){
+        if (!category.isEmpty() && !area.isEmpty()){
+            List<Recipe> categoryRecipes = nonNullList(recipeDAO.filterByCategory(category));
+            List<Recipe> areaRecipes = nonNullList(recipeDAO.filterByCategory(area));
+            Set<String> areaIDs = new HashSet<>();
+            for (Recipe recipe: areaRecipes){
+                if (recipe != null && recipe.getID() != null){
+                    areaIDs.add(recipe.getID());
+                }
+            }
+            List<Recipe> matches = new ArrayList<>();
+            for (Recipe recipe: categoryRecipes){
+                if (recipe != null && areaIDs.contains(recipe.getID())){
+                    matches.add(recipe);
+                }
+            }
+            return matches;
+        }
+
+        if (category.isEmpty()){
             return nonNullList(recipeDAO.filterByCategory(category));
         }
+        if (!area.isEmpty()){
+            return nonNullList(recipeDAO.filterByCategory(area));
+        }
+
         List<Recipe> candidates = new ArrayList<>();
         if (preference == DietaryPreference.VEGETARIAN){
             candidates.addAll(nonNullList(recipeDAO.filterByCategory("Vegetarian")));
