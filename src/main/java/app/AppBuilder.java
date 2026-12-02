@@ -102,7 +102,8 @@ public class AppBuilder {
   public AppBuilder addSetRiskProfileView() {
     setRiskProfileViewModel = new SetRiskProfileViewModel();
     setRiskProfileView = new SetRiskProfileView(setRiskProfileViewModel);
-    tabs.addTab("Risk Profile", setRiskProfileView);
+    tabs.addTab("Risk Profile", null, setRiskProfileView,
+            "Set an investment risk profile to estimate sell date/price of a stock");
     return this;
   }
 
@@ -116,7 +117,9 @@ public class AppBuilder {
   public AppBuilder addPriceChangeView() {
     priceChangeViewModel = new PriceChangeViewModel();
     priceChangeView = new PriceChangeView(priceChangeViewModel);
-    tabs.addTab("Price Change", priceChangeView);
+    tabs.addTab("Price Change", null, priceChangeView,
+            "Estimate new sell date/price with a hypothetical price change"
+            + " (can be used after setting a risk profile)");
     int tabIndex = tabs.indexOfComponent(priceChangeView);
     tabs.setEnabledAt(tabIndex, false);
 
@@ -181,7 +184,8 @@ public class AppBuilder {
     AddToWatchlistInputBoundary interactor = new AddToWatchlistInteractor(
             watchlistDataAccessObject, stockDataAccessObject, presenter);
     AddToWatchlistController controller = new AddToWatchlistController(interactor);
-    tabs.addTab("Add Stocks", new AddToWatchlistView(viewModel, controller));
+    tabs.addTab("Add Stocks", null, new AddToWatchlistView(viewModel, controller),
+            "Add stocks to your watchlist");
     return this;
   }
 
@@ -252,7 +256,7 @@ public class AppBuilder {
         controller.loadWatchlist();
       }
     });
-    tabs.addTab("Stock Info", stockTab);
+    tabs.addTab("Stock Info", null, stockTab, "View and compare stocks in your watchlist");
     viewStockInfoView = view;
     return this;
   }
