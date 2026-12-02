@@ -65,6 +65,13 @@ import org.example.cocktailcraft.use_case.profile.ProfileInteractor;
 import org.example.cocktailcraft.use_case.profile.ProfileRecipeDataAccessInterface;
 import org.example.cocktailcraft.view.profile.ProfileView;
 
+import org.example.cocktailcraft.interface_adapter.view_custom_recipe.ViewCustomRecipeController;
+import org.example.cocktailcraft.interface_adapter.view_custom_recipe.ViewCustomRecipePresenter;
+import org.example.cocktailcraft.interface_adapter.view_custom_recipe.ViewCustomRecipeViewModel;
+import org.example.cocktailcraft.use_case.view_custom_recipe.ViewCustomRecipeDataAccessInterface;
+import org.example.cocktailcraft.use_case.view_custom_recipe.ViewCustomRecipeInteractor;
+import org.example.cocktailcraft.view.view_custom_recipe.ViewCustomRecipeView;
+
 import java.util.List;
 import java.nio.file.Path;
 import java.util.function.Supplier;
@@ -103,8 +110,12 @@ public class AppBuilder {
     private ProfileViewModel profileViewModel;
     private ProfileView profileView;
     private ProfileController profileController;
-
     private ProfileRecipeDataAccessInterface profileRecipeDataAccess;
+
+    private ViewCustomRecipeViewModel viewCustomRecipeViewModel;
+    private ViewCustomRecipeView viewCustomRecipeView;
+    private ViewCustomRecipeController viewCustomRecipeController;
+    private ViewCustomRecipeDataAccessInterface viewCustomRecipeDataAccess;
 
     public AppBuilder() {
         this(Language.ENGLISH);
@@ -274,6 +285,13 @@ public class AppBuilder {
             profileRecipeDataAccess = null;
         }
 
+        if (dataAccess instanceof ViewCustomRecipeDataAccessInterface) {
+            viewCustomRecipeDataAccess =
+                    (ViewCustomRecipeDataAccessInterface) dataAccess;
+        } else {
+            viewCustomRecipeDataAccess = null;
+        }
+
         customizeViewModel = new CustomizeViewModel();
 
         final CustomizePresenter presenter =
@@ -334,6 +352,37 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addViewCustomRecipeUseCase() {
+        if (viewCustomRecipeDataAccess == null) {
+            throw new IllegalStateException(
+                    "Configure compatible recipe storage "
+                            + "before ViewCustomRecipe.");
+        }
+
+        viewCustomRecipeViewModel =
+                new ViewCustomRecipeViewModel();
+
+        final ViewCustomRecipePresenter presenter =
+                new ViewCustomRecipePresenter(
+                        viewCustomRecipeViewModel);
+
+        final ViewCustomRecipeInteractor interactor =
+                new ViewCustomRecipeInteractor(
+                        viewCustomRecipeDataAccess,
+                        sessionDataAccessObject,
+                        presenter);
+
+        viewCustomRecipeController =
+                new ViewCustomRecipeController(interactor);
+
+        viewCustomRecipeView =
+                new ViewCustomRecipeView(
+                        viewCustomRecipeViewModel,
+                        i18n);
+
+        return this;
+    }
+
     public JFrame build() {
         final JFrame frame = new JFrame("CocktailCraft");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -366,6 +415,16 @@ public class AppBuilder {
             }
 
             pages.add(profileView, "profile");
+        }
+
+        if (viewCustomRecipeView != null) {
+            if (!authenticationEnabled || profileView == null) {
+                throw new IllegalStateException(
+                        "ViewCustomRecipe requires authentication "
+                                + "and Profile.");
+            }
+
+            pages.add(viewCustomRecipeView, "recipeDetails");
         }
 
         if (authenticationEnabled) {
@@ -410,6 +469,35 @@ public class AppBuilder {
 
             profileView.setBackAction(() ->
                     cardLayout.show(pages, "home"));
+        }
+
+        if (viewCustomRecipeView != null) {
+            profileView.setViewDetailsAction(recipeId -> {
+                if (sessionDataAccessObject.isLoggedIn()) {
+                    viewCustomRecipeViewModel.clearState();
+
+                    viewCustomRecipeController.execute(recipeId);
+
+                    cardLayout.show(pages, "recipeDetails");
+                }
+            });
+
+            viewCustomRecipeView.setBackAction(() -> {
+                viewCustomRecipeViewModel.clearState();
+
+                if (sessionDataAccessObject.isLoggedIn()) {
+                    final String currentUserId =
+                            sessionDataAccessObject.getCurrentUserId();
+
+                    profileController.execute(currentUserId);
+
+                    cardLayout.show(pages, "profile");
+                } else {
+                    profileViewModel.clearState();
+
+                    cardLayout.show(pages, "login");
+                }
+            });
         }
 
         mainPageView.setCustomizeAction(cocktail -> {

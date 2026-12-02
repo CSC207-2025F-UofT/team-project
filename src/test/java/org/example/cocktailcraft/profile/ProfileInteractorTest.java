@@ -19,6 +19,8 @@ import org.example.cocktailcraft.use_case.profile.ProfileInteractor;
 import org.example.cocktailcraft.use_case.profile.ProfileOutputBoundary;
 import org.example.cocktailcraft.use_case.profile.ProfileOutputData;
 import org.example.cocktailcraft.use_case.profile.ProfileRecipeDataAccessInterface;
+import org.example.cocktailcraft.use_case.profile.ProfileRecipeSummary;
+
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -110,6 +112,49 @@ public class ProfileInteractorTest {
                 List.of(),
                 List.of("Recipe A", "Recipe B")
         );
+
+        final List<ProfileRecipeSummary> summaries =
+                presenter.outputData.getCustomRecipes();
+
+        assertEquals(2, summaries.size());
+
+        assertEquals("recipe-1",
+                summaries.get(0).getRecipeId());
+
+        assertEquals("recipe-2",
+                summaries.get(1).getRecipeId());
+    }
+
+    @Test
+    void duplicateRecipeNamesTest() {
+        createUser("user-1", "alice");
+
+        recipes = List.of(
+                createRecipe("recipe-1", "user-1", "Recipe A"),
+                createRecipe("recipe-2", "user-1", "Recipe A")
+        );
+
+        sessionDAO.setCurrentUserId("user-1");
+
+        createInteractor().execute(
+                new ProfileInputData("user-1"));
+
+        assertSuccess(
+                "alice",
+                List.of(),
+                List.of("Recipe A", "Recipe A")
+        );
+
+        final List<ProfileRecipeSummary> summaries =
+                presenter.outputData.getCustomRecipes();
+
+        assertEquals(2, summaries.size());
+
+        assertEquals("recipe-1",
+                summaries.get(0).getRecipeId());
+
+        assertEquals("recipe-2",
+                summaries.get(1).getRecipeId());
     }
 
     @Test
@@ -379,8 +424,13 @@ public class ProfileInteractorTest {
         assertEquals(favouriteNames,
                 presenter.outputData.getFavouriteNames());
 
-        assertEquals(customRecipeNames,
-                presenter.outputData.getCustomRecipeNames());
+        final List<String> actualRecipeNames =
+                presenter.outputData.getCustomRecipes()
+                        .stream()
+                        .map(ProfileRecipeSummary::getRecipeName)
+                        .collect(Collectors.toList());
+
+        assertEquals(customRecipeNames, actualRecipeNames);
     }
 
     private void assertFailure(String expectedError) {

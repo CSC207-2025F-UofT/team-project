@@ -52,7 +52,7 @@ public class ProfileInteractor implements ProfileInputBoundary {
         final String requestedUserId = inputData.getUserId();
 
         final List<String> favouriteNames = new ArrayList<>();
-        final List<String> customRecipeNames = new ArrayList<>();
+        final List<ProfileRecipeSummary> customRecipes = new ArrayList<>();
 
         try {
             final User user = userDataAccess.get(requestedUserId);
@@ -74,14 +74,18 @@ public class ProfileInteractor implements ProfileInputBoundary {
 
             for (CustomRecipe recipe :
                     recipeDataAccess.findByOwnerId(requestedUserId)) {
-                customRecipeNames.add(recipe.getName());
+
+                customRecipes.add(new ProfileRecipeSummary(
+                        recipe.getId(),
+                        recipe.getName()
+                ));
             }
 
-            final ProfileOutputData outputData =
-                    new ProfileOutputData(
-                            user.getName(),
-                            favouriteNames,
-                            customRecipeNames);
+            final ProfileOutputData outputData = new ProfileOutputData(
+                    user.getName(),
+                    favouriteNames,
+                    customRecipes
+            );
 
             profilePresenter.prepareSuccessView(outputData);
 
