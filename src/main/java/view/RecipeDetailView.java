@@ -13,6 +13,10 @@ import java.util.List;
 import javax.imageio.ImageIO;
 import java.net.URL;
 
+import interface_adapter.favorite_recipe.FavoriteRecipeController;
+import interface_adapter.favorite_recipe.FavoriteRecipeViewModel;
+import interface_adapter.favorite_recipe.FavoriteRecipeState;
+
 public class RecipeDetailView extends JPanel {
 
     private final ViewRecipeController controller;
@@ -23,6 +27,14 @@ public class RecipeDetailView extends JPanel {
     private final JLabel imageLabel = new JLabel("Image: ");
     private String currentImageUrl;
     private final JButton backButton = new JButton("Back");
+    private final JButton favoriteButton =
+            new JButton("Add to Favorites");
+
+    private final JLabel favoriteMessageLabel =
+            new JLabel();
+
+    private FavoriteRecipeController favoriteController;
+    private FavoriteRecipeViewModel favoriteViewModel;
     private Runnable onBackRequested;
 
     private final JTextArea ingredientsArea = new JTextArea();
@@ -36,7 +48,7 @@ public class RecipeDetailView extends JPanel {
 
         setLayout(new BorderLayout(10, 10));
 
-        JPanel headerPanel = new JPanel(new GridLayout(4, 1));
+        JPanel headerPanel = new JPanel(new GridLayout(6, 1));
 
         backButton.addActionListener(e -> {
             if (onBackRequested != null) {
@@ -48,6 +60,25 @@ public class RecipeDetailView extends JPanel {
         headerPanel.add(nameLabel);
         headerPanel.add(categoryLabel);
         headerPanel.add(imageLabel);
+        headerPanel.add(favoriteButton);
+        headerPanel.add(favoriteMessageLabel);
+
+        favoriteButton.setEnabled(false);
+
+        favoriteButton.addActionListener(e -> {
+
+            ViewRecipeOutputData recipe =
+                    viewModel.getState().getRecipe();
+
+            if (favoriteController != null
+                    && recipe != null
+                    && viewModel.getState().getErrorMessage() == null) {
+
+                favoriteController.save(
+                        recipe.getRecipeId(),
+                        recipe.getName());
+            }
+        });
 
         add(headerPanel, BorderLayout.NORTH);
 
@@ -88,6 +119,8 @@ public class RecipeDetailView extends JPanel {
     }
 
     private void updateView() {
+        favoriteMessageLabel.setText("");
+        favoriteButton.setEnabled(false);
         currentImageUrl = null;
         imageLabel.setIcon(null);
 
@@ -114,6 +147,7 @@ public class RecipeDetailView extends JPanel {
         }
 
         nameLabel.setText(recipe.getName());
+        favoriteButton.setEnabled(favoriteController != null);
         categoryLabel.setText("Category: " + recipe.getCategory());
         displayImage(recipe.getImageUrl());
 
@@ -187,4 +221,32 @@ public class RecipeDetailView extends JPanel {
     public void setOnBackRequested(Runnable onBackRequested) {
         this.onBackRequested = onBackRequested;
     }
+
+    public void setFavoriteRecipeController(
+            FavoriteRecipeController favoriteController,
+            FavoriteRecipeViewModel favoriteViewModel) {
+
+        this.favoriteController = favoriteController;
+        this.favoriteViewModel = favoriteViewModel;
+
+        favoriteViewModel.addPropertyChangeListener(evt -> {
+
+            if ("state".equals(evt.getPropertyName())) {
+
+                FavoriteRecipeState state =
+                        favoriteViewModel.getState();
+
+                if (state.getErrorMessage() != null) {
+                    favoriteMessageLabel.setText(
+                            state.getErrorMessage());
+                } else {
+                    favoriteMessageLabel.setText(
+                            state.getMessage());
+                }
+            }
+        });
+
+        updateView();
+    }
+
 }

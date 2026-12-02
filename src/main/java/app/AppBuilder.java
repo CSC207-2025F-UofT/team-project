@@ -91,11 +91,22 @@ public class AppBuilder {
 
     //Use Case 4: Favorite
     public AppBuilder addFavoriteRecipeUseCase() {
-        FavoriteRecipePresenter presenter = new FavoriteRecipePresenter(favoriteViewModel);
-        FavoriteRecipeInputBoundary interacter = new FavoriteRecipeInteractor(recipeDAO, presenter);
-        favoriteRecipeController = new FavoriteRecipeController(interacter);
-        favoritesView = new FavoritesView(favoriteRecipeController, favoriteViewModel);
-        mainFrame.addView("Favorites", favoritesView); //TODO
+
+        FavoriteRecipePresenter presenter =
+                new FavoriteRecipePresenter(favoriteViewModel);
+
+        FavoriteRecipeInputBoundary interacter =
+                new FavoriteRecipeInteractor(
+                        favoriteDAO, presenter);
+
+        favoriteRecipeController =
+                new FavoriteRecipeController(interacter);
+
+        favoritesView = new FavoritesView(
+                favoriteRecipeController, favoriteViewModel);
+
+        mainFrame.addView("Favorites", favoritesView);
+
         return this;
     }
 
@@ -106,6 +117,11 @@ public class AppBuilder {
         }
         searchView.setOnRecipeSelected(id -> openRecipeDetails(id, "Search"));
         filterView.setOnRecipeSelected(id -> openRecipeDetails(id, "Filter"));
+        favoritesView.setOnRecipeSelected(
+                id -> openRecipeDetails(id, "Favorites"));
+
+        recipeDetailView.setFavoriteRecipeController(
+                favoriteRecipeController, favoriteViewModel);
         recipeDetailView.setOnBackRequested(() -> mainFrame.showView(previousBrowsePage));
 
         JMenuBar menuBar = new JMenuBar();
@@ -124,10 +140,16 @@ public class AppBuilder {
         mainFrame.showView("Search");
         return mainFrame;
         }
-        private void showBrowsePage(String name){
+    private void showBrowsePage(String name) {
+
         previousBrowsePage = name;
-        mainFrame.showView(name);
+
+        if ("Favorites".equals(name)) {
+            favoriteRecipeController.refresh();
         }
+
+        mainFrame.showView(name);
+    }
         private void openRecipeDetails(String recipeID, String sourcePage){
         previousBrowsePage = sourcePage;
         viewRecipeController.execute(recipeID);
