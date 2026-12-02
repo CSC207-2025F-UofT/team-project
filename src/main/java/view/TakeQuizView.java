@@ -152,7 +152,6 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
         JPanel buttonPanel = new JPanel();
         buttonPanel.add(backButton);
         buttonPanel.add(seeResultButton);
-        buttonPanel.add(mapButton);
 
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
@@ -173,6 +172,7 @@ public class TakeQuizView extends JPanel implements PropertyChangeListener {
         buttonPanel.setOpaque(false);
         buttonPanel.add(retakeButton);
         buttonPanel.add(continueButton);
+        buttonPanel.add(mapButton);
 
         // Everything centred, with space above and below
         resultPanel.setLayout(new BoxLayout(resultPanel, BoxLayout.Y_AXIS));
