@@ -4,31 +4,26 @@ import com.azure.cosmos.CosmosClientBuilder;
 import com.azure.cosmos.CosmosContainer;
 import com.azure.cosmos.models.CosmosQueryRequestOptions;
 import com.azure.cosmos.models.FeedResponse;
-import com.azure.cosmos.models.SqlParameter;
 import com.azure.cosmos.models.SqlQuerySpec;
 import com.fasterxml.jackson.databind.JsonNode;
 import entity.Product;
 import entity.ProductFactory;
-import uses.ProductsDataBase;
 import uses.browse.BrowseDataAccessInterface;
 import uses.browse.ProductBlock;
 
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Reads products from an Azure Cosmos DB (NoSQL) container, one page at a time.
  * Raw documents are converted to {@link Product}s by {@link ProductFactory}.
- * TODO: use ProductQueryBuilder to build queries using a given InputData object, rather than exposing ProductQuery to the use case.
  */
-public class CosmosDataBase implements ProductsDataBase, BrowseDataAccessInterface {
+public class CosmosDataBase implements BrowseDataAccessInterface {
     private static final int DEFAULT_PAGE_SIZE = 20;
 
     private final CosmosContainer container;
     private final ProductFactory productFactory;
-    private final int pageSize;
 
     private SqlQuerySpec lastQuery;
     private String nextPageToken;
@@ -72,37 +67,7 @@ public class CosmosDataBase implements ProductsDataBase, BrowseDataAccessInterfa
         }
         this.container = container;
         this.productFactory = new ProductFactory();
-        this.pageSize = pageSize;
         this.activePageSize = pageSize;
-    }
-
-    /**
-     * Starts a new paginated query and returns its first page.
-     * @param productQuery the parameterized product query
-     * @return the first page, or an empty array if no products match
-     */
-    @Override
-    public synchronized Product[] getProducts(ProductQuery productQuery) {
-        activePageSize = pageSize;
-        lastQuery = toQuerySpec(productQuery);
-        nextPageToken = null;
-        return fetchPage(null);
-    }
-
-    /**
-     * Returns the next page for the last query supplied to {@link #getProducts(ProductQuery)}.
-     * @return the next page, or an empty array after the result set is exhausted
-     * @throws IllegalStateException if no query has been started
-     */
-    @Override
-    public synchronized Product[] nextProducts() {
-        if (lastQuery == null) {
-            throw new IllegalStateException("Call getProducts(...) before nextProducts()");
-        }
-        if (nextPageToken == null) {
-            return new Product[0];
-        }
-        return fetchPage(nextPageToken);
     }
 
     @Override
@@ -111,7 +76,7 @@ public class CosmosDataBase implements ProductsDataBase, BrowseDataAccessInterfa
             throw new IllegalArgumentException("Block size must be positive");
         }
         activePageSize = blockSize;
-        lastQuery = toQuerySpec(new ProductQueryBuilder().first().build());
+        lastQuery = new ProductQueryBuilder().first().build();
         nextPageToken = null;
         Product[] products = fetchPage(null);
         return toProductBlock(products);
@@ -159,13 +124,5 @@ public class CosmosDataBase implements ProductsDataBase, BrowseDataAccessInterfa
             }
         }
         return new ProductBlock(nonNullProducts, nextPageToken != null);
-    }
-
-    private static SqlQuerySpec toQuerySpec(ProductQuery productQuery) {
-        List<SqlParameter> parameters = new ArrayList<>();
-        for (Map.Entry<String, Object> entry : productQuery.getParameters().entrySet()) {
-            parameters.add(new SqlParameter(entry.getKey(), entry.getValue()));
-        }
-        return new SqlQuerySpec(productQuery.getQueryText(), parameters);
     }
 }

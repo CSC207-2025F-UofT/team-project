@@ -1,14 +1,16 @@
 package data;
 
+import com.azure.cosmos.models.SqlParameter;
+import com.azure.cosmos.models.SqlQuerySpec;
+
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Builds parameterized Cosmos DB (NoSQL) queries for products.
+ * Builds parameterized Cosmos DB (NoSQL) queries for products. Values are never inlined into
+ * the query text; they are passed separately as named {@link SqlParameter}s.
  *
  * <p>A query runs in exactly one of two modes:
  * <ul>
@@ -21,7 +23,7 @@ import java.util.regex.Pattern;
  *
  * <p>Example:
  * <pre>{@code
- * ProductQuery query = new ProductQueryBuilder()
+ * SqlQuerySpec query = new ProductQueryBuilder()
  *         .nearest(20, embedding)
  *         .whereEquals("category", "accessories")
  *         .whereArrayElementRange("offers", "price.price", 0, 50)
@@ -40,8 +42,7 @@ public class ProductQueryBuilder {
     private String embeddingField = "embedding";
 
     private final List<String> conditions = new ArrayList<>();
-    private final Map<String, Object> parameters = new LinkedHashMap<>();
-    private int nextParameterId;
+    private final List<SqlParameter> parameters = new ArrayList<>();
 
     /**
      * Queries products in no particular order. Use database continuation paging to retrieve
@@ -237,14 +238,14 @@ public class ProductQueryBuilder {
 
     /**
      * Builds the query.
-     * @return the parameterized query
+     * @return the parameterized query spec
      * @throws IllegalStateException if neither first nor nearest was chosen
      */
-    public ProductQuery build() {
+    public SqlQuerySpec build() {
         if (mode == null) {
             throw new IllegalStateException("Call first(...) or nearest(...) before build()");
         }
-        Map<String, Object> allParameters = new LinkedHashMap<>(parameters);
+        List<SqlParameter> allParameters = new ArrayList<>(parameters);
         StringBuilder query = new StringBuilder("SELECT ");
         if (mode == Mode.NEAREST) {
             query.append("TOP ").append(nearestCount).append(' ');
@@ -254,11 +255,11 @@ public class ProductQueryBuilder {
             query.append(" WHERE ").append(String.join(" AND ", conditions));
         }
         if (mode == Mode.NEAREST) {
-            allParameters.put("@embedding", embedding.clone());
+            allParameters.add(new SqlParameter("@embedding", embedding.clone()));
             query.append(" ORDER BY VectorDistance(").append(path(embeddingField)).append(", @embedding)");
         }
 
-        return new ProductQuery(query.toString(), allParameters);
+        return new SqlQuerySpec(query.toString(), allParameters);
     }
 
     private ProductQueryBuilder addComparison(String field, String operator, Object value) {
@@ -267,8 +268,8 @@ public class ProductQueryBuilder {
     }
 
     private String addParameter(Object value) {
-        String name = "@p" + nextParameterId++;
-        parameters.put(name, value);
+        String name = "@p" + parameters.size();
+        parameters.add(new SqlParameter(name, value));
         return name;
     }
 
