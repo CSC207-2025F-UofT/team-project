@@ -1,18 +1,20 @@
 package entity;
 
 public class Style {
-    private String color;
+    private RGBColor fillColor;
+    private RGBColor lineColor;
     private String solid;
     private String name;
 
-    public Style(String n, String s, String c) {
-        this.color = c;
+    public Style(String n, String s, String c, String fc) {
+        this.fillColor = new RGBColor(fc);
+        this.lineColor = new RGBColor(c);
         this.solid = s;
         this.name = n;
     }
 
-    public String getColor() {
-        return this.color;
+    public RGBColor getLineColor() {
+        return this.lineColor;
     }
 
     public String getSolid() {
@@ -21,5 +23,9 @@ public class Style {
 
     public String getName() {
         return name;
+    }
+
+    public RGBColor getFillColor() {
+        return fillColor;
     }
 }

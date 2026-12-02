@@ -15,15 +15,25 @@ one type of target entity: function. Contains a unique parameter function that s
 public class FunctionEntity extends TargetEntity{
     private String function;
     private Style style;
+    private double xMin;
+    private double xMax;
     private static final Set<String> BRACKET = Set.of("(", ")");
-    private static final Set<String> DIGIT = Set.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "0");
-    private static final Set<String> CONSTANT = Set.of("x", "pi", "e");
-    private static final Set<String> NONFUNCTIONS = Set.of("+", "-", "*", "/", "^", "!");
-    private static final Set<String> FUNCTIONS = Set.of("sin", "cos", "tan", "csc", "sec", "cot", "arcsin",
-    "arccos", "arctan", "arccsc", "arcsec", "arccot", "sqrt", "ln", "log", "abs");
+    //these are set to public because they are used in LaTeXInteractor.
+    public static final Set<String> DIGIT = Set.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "0");
+    public static final Set<String> CONSTANT = Set.of("x", "pi", "e");
+    public static final Set<String> NONFUNCTIONS = Set.of("+", "-", "*", "/", "^", "!");
+    public static final Set<String> FUNCTIONS = Set.of("sin", "cos", "tan", "csc", "sec", "cot", "arcsin",
+    "arccos", "arctan", "arccsc", "arcsec", "arccot", "sqrt", "ln", "log_", "abs");
 
-    public FunctionEntity(String name, String solid, String color, String function) {
-        super(name, solid, color);
+    public FunctionEntity(String name, String solid, String color, String function, double xMin, double xMax) {
+        super(name, solid, color, null);
+        if (xMin < xMax) {
+            this.xMin = xMin;
+            this.xMax = xMax;
+        }
+        else {
+            throw new IllegalArgumentException("your function is invalid");
+        }
         if (isFunctionLegal(function)) {
             this.function = function;
         }
@@ -33,9 +43,9 @@ public class FunctionEntity extends TargetEntity{
     }
 
     /*
-    This helper method cut function into desired pieces
+    This helper method tokenize function into desired pieces
      */
-    private ArrayList<String> modify(String function) {
+    public static ArrayList<String> modify(String function) {
         int i = 0;
         ArrayList<String> result = new ArrayList<>();
         if (function.isEmpty()) {
@@ -116,7 +126,7 @@ public class FunctionEntity extends TargetEntity{
 
     // Returns the index of the ')' that matches the '(' at leftParen,
 // or function.length() if it is never closed.
-    private int findMatchingParen(String function, int leftParen) {
+    private static int findMatchingParen(String function, int leftParen) {
         int depth = 0;
         int i = leftParen;               // start ON the '(' so it counts as depth 1
         while (i < function.length()) {
@@ -174,5 +184,13 @@ public class FunctionEntity extends TargetEntity{
 
     public String getFunction() {
         return this.function;
+    }
+
+    public double getXMin() {
+        return xMin;
+    }
+
+    public double getXMax() {
+        return xMax;
     }
 }

@@ -12,8 +12,9 @@ public class StraightShapeEntity extends TargetEntity{
     private ArrayList<CoordinatePair> edges;
     private Style style;
 
-    public StraightShapeEntity(String name, String solid, String color, ArrayList<CoordinatePair> cps) {
-        super(name, solid, color);
+    public StraightShapeEntity(String name, String solid, String color,
+                               String fillColor, ArrayList<CoordinatePair> cps) {
+        super(name, solid, color, fillColor);
         if (isShapeLegal(cps)) {
             this.edges = cps;
         }

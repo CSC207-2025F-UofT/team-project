@@ -7,9 +7,9 @@ public class CurveShapeEntity extends TargetEntity{
     private double yRadius;
     private double degree;
 
-    public CurveShapeEntity(String name, String solid, String color,
+    public CurveShapeEntity(String name, String solid, String color, String fillColor,
                             CoordinatePair ori, double xRadius, double yRadius, double degree) {
-        super(name, solid, color);
+        super(name, solid, color, fillColor);
         this.origin = ori;
         if (xRadius > 0) {
             this.xRadius = xRadius;

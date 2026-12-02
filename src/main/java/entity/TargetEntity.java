@@ -7,8 +7,8 @@ package entity;
 public abstract class TargetEntity {
     private Style style;
 
-    public TargetEntity(String name, String solid, String color) {
-        this.style = new Style(name, solid, color);
+    public TargetEntity(String name, String solid, String color, String fillColor) {
+        this.style = new Style(name, solid, color, fillColor);
     }
 
     public Style getStyle() {
