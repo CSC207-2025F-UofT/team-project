@@ -47,8 +47,12 @@ public class RecipeDetailView extends JPanel {
         this.viewModel = viewModel;
 
         setLayout(new BorderLayout(10, 10));
+        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
-        JPanel headerPanel = new JPanel(new GridLayout(6, 1));
+        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+
+        nameLabel.setFont(nameLabel.getFont().deriveFont(Font.BOLD, 22f));
+        categoryLabel.setFont(categoryLabel.getFont().deriveFont(14f));
 
         backButton.addActionListener(e -> {
             if (onBackRequested != null) {
@@ -56,12 +60,8 @@ public class RecipeDetailView extends JPanel {
             }
         });
 
-        headerPanel.add(backButton);
-        headerPanel.add(nameLabel);
-        headerPanel.add(categoryLabel);
-        headerPanel.add(imageLabel);
-        headerPanel.add(favoriteButton);
-        headerPanel.add(favoriteMessageLabel);
+        toolbar.add(backButton);
+        toolbar.add(favoriteButton);
 
         favoriteButton.setEnabled(false);
 
@@ -80,30 +80,81 @@ public class RecipeDetailView extends JPanel {
             }
         });
 
-        add(headerPanel, BorderLayout.NORTH);
+        add(toolbar, BorderLayout.NORTH);
 
         ingredientsArea.setEditable(false);
         ingredientsArea.setLineWrap(true);
         ingredientsArea.setWrapStyleWord(true);
+        ingredientsArea.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        ingredientsArea.setMargin(new Insets(8, 8, 8, 8));
 
         instructionsArea.setEditable(false);
         instructionsArea.setLineWrap(true);
         instructionsArea.setWrapStyleWord(true);
+        instructionsArea.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        instructionsArea.setMargin(new Insets(8, 8, 8, 8));
 
-        JPanel contentPanel = new JPanel(new GridLayout(2, 1, 10, 10));
+        ScrollablePanel contentPanel = new ScrollablePanel();
+        contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
+        contentPanel.setBorder(
+                BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
-        JPanel ingredientsPanel = new JPanel(new BorderLayout());
-        ingredientsPanel.add(new JLabel("Ingredients:"), BorderLayout.NORTH);
-        ingredientsPanel.add(new JScrollPane(ingredientsArea), BorderLayout.CENTER);
+        nameLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        categoryLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        imageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        favoriteMessageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel instructionsPanel = new JPanel(new BorderLayout());
-        instructionsPanel.add(new JLabel("Instructions:"), BorderLayout.NORTH);
-        instructionsPanel.add(new JScrollPane(instructionsArea), BorderLayout.CENTER);
+        contentPanel.add(nameLabel);
+        contentPanel.add(Box.createVerticalStrut(6));
+        contentPanel.add(categoryLabel);
+        contentPanel.add(Box.createVerticalStrut(12));
+        contentPanel.add(imageLabel);
+        contentPanel.add(Box.createVerticalStrut(8));
+        contentPanel.add(favoriteMessageLabel);
+        contentPanel.add(Box.createVerticalStrut(12));
 
-        contentPanel.add(ingredientsPanel);
-        contentPanel.add(instructionsPanel);
+        JLabel ingredientsTitle = new JLabel("Ingredients:");
+        ingredientsTitle.setFont(
+                ingredientsTitle.getFont().deriveFont(Font.BOLD, 16f));
+        ingredientsTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        add(contentPanel, BorderLayout.CENTER);
+        JScrollPane ingredientsScroll = new JScrollPane(ingredientsArea);
+        ingredientsScroll.setPreferredSize(new Dimension(500, 180));
+        ingredientsScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 180));
+        ingredientsScroll.setAlignmentX(Component.LEFT_ALIGNMENT);
+        ingredientsScroll.setHorizontalScrollBarPolicy(
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+
+        contentPanel.add(ingredientsTitle);
+        contentPanel.add(Box.createVerticalStrut(6));
+        contentPanel.add(ingredientsScroll);
+        contentPanel.add(Box.createVerticalStrut(16));
+
+        JLabel instructionsTitle = new JLabel("Instructions:");
+        instructionsTitle.setFont(
+                instructionsTitle.getFont().deriveFont(Font.BOLD, 16f));
+        instructionsTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JScrollPane instructionsScroll = new JScrollPane(instructionsArea);
+        instructionsScroll.setPreferredSize(new Dimension(500, 320));
+        instructionsScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 320));
+        instructionsScroll.setAlignmentX(Component.LEFT_ALIGNMENT);
+        instructionsScroll.setHorizontalScrollBarPolicy(
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+
+        contentPanel.add(instructionsTitle);
+        contentPanel.add(Box.createVerticalStrut(6));
+        contentPanel.add(instructionsScroll);
+
+        JScrollPane pageScroll = new JScrollPane(contentPanel);
+        pageScroll.setBorder(BorderFactory.createEmptyBorder());
+        pageScroll.setVerticalScrollBarPolicy(
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+        pageScroll.setHorizontalScrollBarPolicy(
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        pageScroll.getVerticalScrollBar().setUnitIncrement(16);
+
+        add(pageScroll, BorderLayout.CENTER);
 
         viewModel.addPropertyChangeListener(evt -> {
             if ("state".equals(evt.getPropertyName())) {
@@ -248,5 +299,33 @@ public class RecipeDetailView extends JPanel {
 
         updateView();
     }
+    private static class ScrollablePanel extends JPanel implements Scrollable {
 
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(
+                Rectangle visibleRect, int orientation, int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(
+                Rectangle visibleRect, int orientation, int direction) {
+            return Math.max(16, visibleRect.height - 16);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
+    }
 }
