@@ -186,9 +186,10 @@ final class GlassButton extends JButton implements Glass.Padded {
                 default: paintBare(g, shape, over, down);
             }
             if (ring) {
-                g.setStroke(new BasicStroke(3f));
+                // A button with no room around it carries its ring just inside its edge, where it is not cut off.
+                g.setStroke(new BasicStroke(kind == Kind.BARE ? 2f : 3f));
                 g.setColor(new Color(0, 113, 227, 150));
-                g.draw(Glass.inset(shape, -2.5));
+                g.draw(Glass.inset(shape, kind == Kind.BARE ? 2.5 : -2.5));
             }
             paintLabel(g, shape);
         } finally {

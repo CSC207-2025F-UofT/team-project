@@ -56,7 +56,7 @@ final class ScaleBar extends Painted {
     void show(MapViewport view, boolean painting) {
         boolean zoomed = !Double.isNaN(zoom) && view.getZoom() != zoom;
         zoom = view.getZoom();
-        scale = MapScale.fitting(view.metresPerPixel(), LONGEST, MapScale.usesMiles(Locale.getDefault()));
+        scale = MapScale.fitting(view.metresPerPixel(), LONGEST, MapScale.usesMiles(Locale.getDefault(Locale.Category.FORMAT)));
         if (zoomed) {
             long now = System.nanoTime();
             // Coming back while it is still fading out, it carries on from how visible it is.

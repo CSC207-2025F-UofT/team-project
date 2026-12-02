@@ -25,11 +25,16 @@ import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.AWTEvent;
 import java.awt.Container;
+import java.awt.Cursor;
 import java.awt.Toolkit;
 import java.awt.event.FocusEvent;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseEvent;
 import java.awt.font.TextAttribute;
 import java.util.Map;
+import javax.swing.text.DefaultCaret;
 import javax.swing.text.JTextComponent;
 
 /** The shared look: colours, type, and the small pieces every screen is assembled from. */
@@ -148,8 +153,34 @@ final class Ui {
         return g;
     }
 
-    /** A focus ring is shown for keyboard focus only; a click already shows where the pointer is. */
-    static boolean fromKeyboard(FocusEvent event) { return event.getCause() != FocusEvent.Cause.MOUSE_EVENT; }
+    /** Whether the person last used the keyboard, as opposed to the mouse. */
+    private static boolean keyboardInUse;
+
+    static {
+        // Listening to every key and mouse press is the only way to know which the person is working with.
+        if (!GraphicsEnvironment.isHeadless()) {
+            Toolkit.getDefaultToolkit().addAWTEventListener(Ui::noteInput,
+                    AWTEvent.KEY_EVENT_MASK | AWTEvent.MOUSE_EVENT_MASK);
+        }
+    }
+
+    /** Takes note of a key or mouse press, which decides whether the next focus change shows a ring. */
+    static void noteInput(AWTEvent event) {
+        if (event.getID() == KeyEvent.KEY_PRESSED) {
+            keyboardInUse = true;
+        } else if (event.getID() == MouseEvent.MOUSE_PRESSED) {
+            keyboardInUse = false;
+        }
+    }
+
+    /**
+     * Whether a control that has just gained the focus should show a focus ring. A ring is for someone
+     * working from the keyboard, who needs to see where they are. After a click it is only clutter, and that
+     * includes focus the program moves by itself after a click, as when the button that was clicked goes away.
+     */
+    static boolean fromKeyboard(FocusEvent event) {
+        return keyboardInUse && event.getCause() != FocusEvent.Cause.MOUSE_EVENT;
+    }
 
     static Color mix(Color from, Color to, double amount) {
         double share = Math.max(0, Math.min(1, amount));
@@ -190,10 +221,17 @@ final class Ui {
         return label;
     }
 
-    /** Read-only wrapped text that can still be selected and copied. */
+    /**
+     * Wrapped text to be read, like a label that runs over several lines. It takes no clicks, no focus and no
+     * selection, so nothing about it suggests that it could be typed into.
+     */
     static JTextArea prose() {
         JTextArea area = new JTextArea();
         area.setEditable(false);
+        area.setFocusable(false);
+        area.setCaret(new StillCaret());
+        area.setHighlighter(null);
+        area.setCursor(Cursor.getDefaultCursor());
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
         area.setOpaque(false);
@@ -274,6 +312,18 @@ final class Ui {
         UIManager.put("ToolTip.border", BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(dark ? new Color(255, 255, 255, 40) : new Color(0, 0, 0, 40)),
                 BorderFactory.createEmptyBorder(5, 9, 5, 9)));
+    }
+
+    /** A text cursor that is never shown and does not follow the mouse, for text that is only read. */
+    private static final class StillCaret extends DefaultCaret {
+        @Override public boolean isVisible() { return false; }
+        @Override public boolean isSelectionVisible() { return false; }
+        @Override public void paint(Graphics graphics) { }
+        @Override public void mousePressed(MouseEvent event) { }
+        @Override public void mouseReleased(MouseEvent event) { }
+        @Override public void mouseClicked(MouseEvent event) { }
+        @Override public void mouseDragged(MouseEvent event) { }
+        @Override public void focusGained(FocusEvent event) { }
     }
 
     private static final class SlimScrollBar extends BasicScrollBarUI {
