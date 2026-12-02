@@ -18,6 +18,8 @@ public final class StudyStyle {
       // Swing still supplies its platform defaults.
     }
     UIManager.put("control", new Color(245, 247, 244));
+    UIManager.put("Button.background", new Color(209, 232, 228));
+    UIManager.put("Button.textForeground", INK);
     UIManager.put("nimbusBase", new Color(135, 162, 159));
     UIManager.put("nimbusSelectionBackground", TEAL);
     UIManager.put("nimbusFocus", new Color(56, 147, 142));

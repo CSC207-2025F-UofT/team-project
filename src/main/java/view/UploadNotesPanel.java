@@ -95,16 +95,11 @@ public final class UploadNotesPanel extends JPanel {
             protected void done() {
                 try {
                     List<Flashcard> cards = get();
-                    StringBuilder display = new StringBuilder();
-                    for (int i = 0; i < cards.size(); i++) {
-                        display.append(i + 1).append(". ").append(cards.get(i).getQuestion()).append("\n\n");
-                    }
-                    preview.setText(display.toString());
-                    preview.setCaretPosition(0);
                     if (cards.isEmpty() || !isDisplayable()) {
                         status.setText("No questions available to review.");
                         return;
                     }
+                    status.setText("Choose questions to include in your study set.");
                     List<Flashcard> selected = reviewQuestions(cards);
                     if (selected.isEmpty()) {
                         status.setText("Import cancelled. No study set was created.");
@@ -113,6 +108,12 @@ public final class UploadNotesPanel extends JPanel {
                     String filename = file.getFileName().toString();
                     String title = filename.substring(0, filename.length() - 4).strip();
                     onGenerated.accept(title.isEmpty() ? "Uploaded notes" : title, selected);
+                    StringBuilder display = new StringBuilder();
+                    for (int i = 0; i < selected.size(); i++) {
+                        display.append(i + 1).append(". ").append(selected.get(i).getQuestion()).append("\n\n");
+                    }
+                    preview.setText(display.toString());
+                    preview.setCaretPosition(0);
                     status.setText("Selected " + selected.size() + " questions from " + filename);
                 } catch (ExecutionException e) {
                     status.setText(e.getCause().getMessage());
