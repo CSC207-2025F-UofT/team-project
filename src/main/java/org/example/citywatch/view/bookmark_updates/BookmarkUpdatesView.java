@@ -6,20 +6,19 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Rectangle;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
-import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import javax.swing.ListCellRenderer;
+import javax.swing.Scrollable;
 import javax.swing.SwingWorker;
 
 import org.example.citywatch.entity.IncidentSource;
@@ -31,51 +30,61 @@ import org.example.citywatch.interface_adapter.bookmark_updates.BookmarkUpdatesV
 public class BookmarkUpdatesView extends JPanel {
     static final String PROMPT = "Select a bookmark and click Open to see its updates.";
     private static final Color UNREAD_BACKGROUND = new Color(255, 248, 220);
+    private static final Color CONTENT_BACKGROUND = Color.WHITE;
+    private static final Color DIVIDER = new Color(225, 225, 225);
 
     private final BookmarkUpdatesController controller;
     private final BookmarkUpdatesViewModel viewModel;
 
     private final JLabel titleLabel = safeLabel(PROMPT);
     private final JLabel listingLabel = safeLabel(" ");
-    private final JTextArea detailsArea = readOnlyArea(4);
-    private final JLabel summaryLabel = safeLabel(" ");
 
-    private final DefaultListModel<UpdateItem> listModel = new DefaultListModel<>();
-    private final JList<UpdateItem> updates = new JList<>(listModel);
+    //details, summary and updates all live inside this scrollable box
+    private final ContentPanel content = new ContentPanel();
+    private final JTextArea detailsArea = readOnlyArea();
+    private final JLabel summaryLabel = safeLabel(" ");
 
     private final JButton markReviewedButton = new JButton("Mark as reviewed");
     private final JLabel messageLabel = safeLabel(" ");
-    private final JTextArea errorArea = readOnlyArea(2);
+    private final JTextArea errorArea = readOnlyArea();
 
     private boolean busy;
 
     public BookmarkUpdatesView(BookmarkUpdatesController controller, BookmarkUpdatesViewModel viewModel) {
-        super(new BorderLayout(8, 8));
+        //same gaps as BookmarksView, so the two boxes line up
+        super(new BorderLayout(12, 12));
         this.controller = Objects.requireNonNull(controller);
         this.viewModel = Objects.requireNonNull(viewModel);
 
         setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
         setPreferredSize(new Dimension(500, 400));
 
-        titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 15f));
+        //bold, but the same size as the list heading on the left
+        titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD));
         listingLabel.setForeground(new Color(160, 90, 0));
+        listingLabel.setVisible(false);
 
-        //top: title, listing label, details, unread summary, stacked vertically
+        //top: only the title and the listing label
         JPanel header = new JPanel();
         header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
-        for (JComponent part : new JComponent[] {titleLabel, listingLabel, detailsArea, summaryLabel}) {
+        for (JComponent part : new JComponent[] {titleLabel, listingLabel}) {
             part.setAlignmentX(Component.LEFT_ALIGNMENT);
             header.add(part);
         }
         add(header, BorderLayout.NORTH);
 
-        //middle: the update history
-        updates.setCellRenderer(new UpdateRenderer());
-        add(new JScrollPane(updates), BorderLayout.CENTER);
+        //middle: details, summary and update history in one box, level with the bookmark list
+        content.setBackground(CONTENT_BACKGROUND);
+        content.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        summaryLabel.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
+        JScrollPane scroll = new JScrollPane(content);
+        scroll.getViewport().setBackground(CONTENT_BACKGROUND);
+        add(scroll, BorderLayout.CENTER);
 
         //bottom: button, confirmation message, errors
         errorArea.setForeground(new Color(160, 0, 0));
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        errorArea.setRows(2);
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
         buttons.add(markReviewedButton);
         JPanel bottom = new JPanel(new BorderLayout());
         bottom.add(buttons, BorderLayout.NORTH);
@@ -92,7 +101,7 @@ public class BookmarkUpdatesView extends JPanel {
 
         viewModel.addPropertyChangeListener(event -> {
             if (BookmarkUpdatesViewModel.UPDATES_PROPERTY.equals(event.getPropertyName())) {
-                viewModel.getReport().ifPresent(this::render);
+                viewModel.getReport().ifPresentOrElse(this::render, this::showPrompt);
             }
             errorArea.setText(viewModel.getError());
             updateControls();
@@ -115,18 +124,82 @@ public class BookmarkUpdatesView extends JPanel {
         viewModel.getReport().ifPresent(report -> open(report.source, report.sourceRecordId));
     }
 
+    /**
+     * Clears the panel if it is showing this report, e.g. after its bookmark was removed.
+     */
+    public void close(IncidentSource source, String sourceRecordId) {
+        viewModel.getReport()
+                .filter(report -> report.source == source
+                        && report.sourceRecordId.equals(sourceRecordId))
+                .ifPresent(report -> viewModel.clear());
+    }
+
     //HELPERS
+
+    private void showPrompt() {
+        titleLabel.setText(PROMPT);
+        showListing("");
+        messageLabel.setText(" ");
+        content.removeAll();
+        content.revalidate();
+        content.repaint();
+    }
 
     private void render(Report report) {
         titleLabel.setText(report.title);
-        listingLabel.setText(report.listingText.isEmpty() ? " " : report.listingText);
-        detailsArea.setText(String.join("\n", report.detailLines));
-        summaryLabel.setText(report.summaryText);
+        showListing(report.listingText);
         messageLabel.setText(report.message.isEmpty() ? " " : report.message);
-        listModel.clear();
-        for (UpdateItem item : report.updates) {
-            listModel.addElement(item);
+
+        //rebuild the box: details (if any), the unread summary, then one block per update
+        content.removeAll();
+        if (!report.detailLines.isEmpty()) {
+            detailsArea.setText(String.join("\n", report.detailLines));
+            addToContent(detailsArea);
         }
+        summaryLabel.setText(report.summaryText);
+        addToContent(summaryLabel);
+        for (UpdateItem item : report.updates) {
+            addToContent(updateArea(item));
+        }
+        content.revalidate();
+        content.repaint();
+    }
+
+    private void addToContent(JComponent part) {
+        part.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(part);
+    }
+
+    /**
+     * One update as a heading plus one line per changed field; unread updates are highlighted.
+     */
+    private static JTextArea updateArea(UpdateItem item) {
+        StringBuilder text = new StringBuilder();
+        if (item.unread) {
+            text.append("NEW  ");
+        }
+        text.append(item.kindText).append("  |  ").append(item.observedAtText);
+        for (String line : item.changeLines) {
+            text.append("\n    ").append(line);
+        }
+
+        JTextArea area = readOnlyArea();
+        area.setText(text.toString());
+        area.setFont(area.getFont().deriveFont(item.unread ? Font.BOLD : Font.PLAIN));
+        area.setOpaque(true);
+        area.setBackground(item.unread ? UNREAD_BACKGROUND : CONTENT_BACKGROUND);
+        area.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, DIVIDER),
+                BorderFactory.createEmptyBorder(6, 8, 6, 8)));
+        return area;
+    }
+
+    /**
+     * Shows the listing label only when it has text, so an empty label takes no space.
+     */
+    private void showListing(String text) {
+        listingLabel.setText(text);
+        listingLabel.setVisible(!text.isEmpty());
     }
 
     private void updateControls() {
@@ -178,8 +251,11 @@ public class BookmarkUpdatesView extends JPanel {
         return label;
     }
 
-    private static JTextArea readOnlyArea(int rows) {
-        JTextArea area = new JTextArea(rows, 40);
+    /**
+     * A read-only, wrapping text area that is only as tall as its text.
+     */
+    private static JTextArea readOnlyArea() {
+        JTextArea area = new JTextArea();
         area.setEditable(false);
         area.setFocusable(false);
         area.setOpaque(false);
@@ -189,30 +265,37 @@ public class BookmarkUpdatesView extends JPanel {
     }
 
     /**
-     * Draws one update as a heading plus one line per changed field; unread updates are highlighted.
+     * A vertical panel that always matches the scroll pane's width, so long text wraps
+     * instead of scrolling sideways, while a long history still scrolls up and down.
      */
-    private static final class UpdateRenderer extends JTextArea implements ListCellRenderer<UpdateItem> {
-        UpdateRenderer() {
-            setEditable(false);
-            setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+    private static final class ContentPanel extends JPanel implements Scrollable {
+        ContentPanel() {
+            setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         }
 
         @Override
-        public Component getListCellRendererComponent(JList<? extends UpdateItem> list, UpdateItem item,
-                                                      int index, boolean selected, boolean focused) {
-            StringBuilder text = new StringBuilder();
-            if (item.unread) {
-                text.append("NEW  ");
-            }
-            text.append(item.kindText).append("  |  ").append(item.observedAtText);
-            for (String line : item.changeLines) {
-                text.append("\n    ").append(line);
-            }
-            setText(text.toString());
-            setFont(list.getFont().deriveFont(item.unread ? Font.BOLD : Font.PLAIN));
-            setBackground(item.unread ? UNREAD_BACKGROUND : list.getBackground());
-            setForeground(list.getForeground());
-            return this;
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
+            return visible.height;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
         }
     }
 }

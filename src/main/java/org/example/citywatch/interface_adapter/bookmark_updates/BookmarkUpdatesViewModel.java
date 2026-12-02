@@ -43,6 +43,15 @@ public class BookmarkUpdatesViewModel {
         changes.firePropertyChange(ERROR_PROPERTY, null, message);
     }
 
+    /**
+     * Stops showing any report, e.g. after its bookmark is removed, then notifies listeners.
+     */
+    public void clear() {
+        this.report = null;
+        this.error = "";
+        changes.firePropertyChange(UPDATES_PROPERTY, null, null);
+    }
+
     public void addPropertyChangeListener(PropertyChangeListener listener) {
         changes.addPropertyChangeListener(listener);
     }

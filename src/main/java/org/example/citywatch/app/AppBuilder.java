@@ -1,9 +1,11 @@
 package org.example.citywatch.app;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.time.ZoneId;
+import java.time.Clock;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -11,6 +13,7 @@ import java.util.concurrent.Executors;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JSplitPane;
 import javax.swing.SwingConstants;
 
 import org.example.citywatch.data_access.incidents.FileIncidentCache;
@@ -43,6 +46,16 @@ import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubs
 import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsViewModel;
 import org.example.citywatch.use_case.transit_subscriptions.TransitSubscriptionsInteractor;
 import org.example.citywatch.view.transit_subscriptions.TransitSubscriptionsView;
+import org.example.citywatch.interface_adapter.bookmark_updates.BookmarkUpdatesController;
+import org.example.citywatch.interface_adapter.bookmark_updates.BookmarkUpdatesPresenter;
+import org.example.citywatch.interface_adapter.bookmark_updates.BookmarkUpdatesViewModel;
+import org.example.citywatch.interface_adapter.bookmarks.BookmarksController;
+import org.example.citywatch.interface_adapter.bookmarks.BookmarksPresenter;
+import org.example.citywatch.interface_adapter.bookmarks.BookmarksViewModel;
+import org.example.citywatch.use_case.bookmark_updates.BookmarkUpdatesInteractor;
+import org.example.citywatch.use_case.bookmarks.BookmarksInteractor;
+import org.example.citywatch.view.bookmark_updates.BookmarkUpdatesView;
+import org.example.citywatch.view.bookmarks.BookmarksView;
 
 public final class AppBuilder {
     // Share this repository with every feature that reads or changes the profile.
@@ -71,6 +84,11 @@ public final class AppBuilder {
         SavedLocationsView savedLocations = createSavedLocationsView();
         IncidentPreferencesView preferences = createIncidentPreferencesView();
         TransitSubscriptionsView transitSubscriptions = createTransitSubscriptionsView();
+        BookmarksView bookmarks = createBookmarksView();
+        BookmarkUpdatesView bookmarkUpdates = createBookmarkUpdatesView();
+        //opening a bookmark in the list shows its details and updates in the panel
+        bookmarks.setOnOpen(bookmarkUpdates::open);
+        bookmarks.setOnRemove(bookmarkUpdates::close);
 
         // Replace placeholders with wired feature views as they become available.
         window.addView("Saved Locations", savedLocations);
@@ -80,16 +98,18 @@ public final class AppBuilder {
                 placeholder("The road dashboard is coming soon."));
         window.addView("TTC Disruptions",
                 placeholder("TTC disruptions are coming soon."));
-        window.addView("Bookmarks",
-                placeholder("Bookmarks are coming soon."));
+        window.addView("Bookmarks", createBookmarksTab(bookmarks, bookmarkUpdates));
 
         window.pack();
         window.setLocationRelativeTo(null);
         savedLocations.loadLocations();
         preferences.loadPreferences();
         transitSubscriptions.loadSubscriptions();
+        bookmarks.loadBookmarks();
         return window;
     }
+
+    //SAVED LOCATIONS
 
     private SavedLocationsView createSavedLocationsView() {
         SavedLocationsViewModel viewModel = new SavedLocationsViewModel();
@@ -101,6 +121,8 @@ public final class AppBuilder {
 
         return new SavedLocationsView(controller, viewModel);
     }
+
+    //INCIDENT PREFERENCES
 
     private IncidentPreferencesView createIncidentPreferencesView() {
         IncidentPreferencesViewModel viewModel =
@@ -115,6 +137,8 @@ public final class AppBuilder {
         return new IncidentPreferencesView(controller, viewModel);
     }
 
+    //TRANSIT SUBSCRIPTIONS
+
     private TransitSubscriptionsView createTransitSubscriptionsView() {
         TransitSubscriptionsViewModel viewModel = new TransitSubscriptionsViewModel();
         TransitSubscriptionsPresenter presenter = new TransitSubscriptionsPresenter(viewModel);
@@ -124,6 +148,41 @@ public final class AppBuilder {
 
         return new TransitSubscriptionsView(controller, viewModel);
     }
+
+    //BOOKMARKS & BOOKMARK UPDATES
+
+    private BookmarksView createBookmarksView() {
+        BookmarksViewModel viewModel = new BookmarksViewModel();
+        BookmarksPresenter presenter = new BookmarksPresenter(viewModel, ZoneId.systemDefault());
+        BookmarksInteractor interactor = new BookmarksInteractor(
+                profileRepository, incidentCache, Clock.systemDefaultZone(), presenter);
+        BookmarksController controller = new BookmarksController(interactor);
+
+        return new BookmarksView(controller, viewModel);
+    }
+
+    private BookmarkUpdatesView createBookmarkUpdatesView() {
+        BookmarkUpdatesViewModel viewModel = new BookmarkUpdatesViewModel();
+        BookmarkUpdatesPresenter presenter =
+                new BookmarkUpdatesPresenter(viewModel, ZoneId.systemDefault());
+        BookmarkUpdatesInteractor interactor =
+                new BookmarkUpdatesInteractor(profileRepository, incidentCache, presenter);
+        BookmarkUpdatesController controller = new BookmarkUpdatesController(interactor);
+
+        return new BookmarkUpdatesView(controller, viewModel);
+    }
+
+    /**
+     * Puts the bookmark list on the left and the selected bookmark's updates on the right.
+     */
+    private static JSplitPane createBookmarksTab(BookmarksView bookmarks, BookmarkUpdatesView updates) {
+        bookmarks.setPreferredSize(new Dimension(380, 400));
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, bookmarks, updates);
+        split.setResizeWeight(0.4);
+        return split;
+    }
+
+    //PLACEHOLDER
 
     private JPanel placeholder(String message) {
         JPanel panel = new JPanel(new BorderLayout());
