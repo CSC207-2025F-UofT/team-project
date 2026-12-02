@@ -313,6 +313,10 @@ The diagrams are drawn with PlantUML. The source files are in [`docs/uml`](docs/
 
 ![Use Case 6: Track My Applications](docs/uml/uc6-track-applications.png)
 
+#### Use Case 6: Withdraw an Application (extension 4a)
+
+![Use Case 6: Withdraw an Application](docs/uml/uc6-withdraw-application.png)
+
 #### Use Case 7: Review Applications
 
 ![Use Case 7: Review Applications](docs/uml/uc7-review-applications.png)
@@ -358,6 +362,10 @@ The diagrams are drawn with PlantUML. The source files are in [`docs/uml`](docs/
 #### Use Case 6: Track My Applications
 
 ![Use Case 6: Track My Applications](docs/uml/seq-uc6-track-applications.png)
+
+#### Use Case 6: Withdraw an Application (extension 4a)
+
+![Use Case 6: Withdraw an Application](docs/uml/seq-uc6-withdraw-application.png)
 
 #### Use Case 7: Review Applications
 

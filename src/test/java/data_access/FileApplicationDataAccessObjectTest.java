@@ -17,6 +17,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 import entity.Application;
 import entity.ApplicationStatus;
+import use_case.withdraw_application.WithdrawApplicationInputData;
+import use_case.withdraw_application.WithdrawApplicationInteractor;
+import use_case.withdraw_application.WithdrawApplicationOutputBoundary;
+import use_case.withdraw_application.WithdrawApplicationOutputData;
 
 class FileApplicationDataAccessObjectTest {
 
@@ -159,5 +163,30 @@ class FileApplicationDataAccessObjectTest {
     private Application pendingApplication(String id) {
         return new Application(id, ADOPTER, "tama", "Condo", "One cat", "1 adult",
                 "bob@example.com", "", LocalDate.of(2026, 11, 20));
+    }
+
+    @Test
+    void withdrawnApplicationIsStillWithdrawnAfterRestart() {
+        final String path = folder.resolve("applications.json").toString();
+        final FileApplicationDataAccessObject first = new FileApplicationDataAccessObject(path);
+        first.save(new Application("a1", ADOPTER, "mochi", "House", "Had two cats", "2 adults",
+                "me@example.com", "", LocalDate.of(2026, 11, 16)));
+        final WithdrawApplicationOutputBoundary ignored = new WithdrawApplicationOutputBoundary() {
+            @Override
+            public void prepareSuccessView(WithdrawApplicationOutputData outputData) {
+                // Only the saved file matters here.
+            }
+
+            @Override
+            public void prepareFailView(String errorMessage) {
+                throw new AssertionError(errorMessage);
+            }
+        };
+
+        new WithdrawApplicationInteractor(first, ignored).execute(new WithdrawApplicationInputData("a1", ADOPTER));
+
+        final FileApplicationDataAccessObject reloaded = new FileApplicationDataAccessObject(path);
+        assertEquals(ApplicationStatus.WITHDRAWN, reloaded.getApplicationById("a1").getStatus());
+        assertFalse(reloaded.hasActiveApplication(ADOPTER, "mochi"));
     }
 }
