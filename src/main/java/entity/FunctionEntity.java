@@ -1,12 +1,7 @@
 package entity;
 
-import java.io.IOException;
-import java.lang.reflect.Array;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
-
-import static java.util.function.Predicate.not;
 
 /*
 one type of target entity: function. Contains a unique parameter function that stores the function
@@ -21,7 +16,7 @@ public class FunctionEntity extends TargetEntity{
     //these are set to public because they are used in LaTeXInteractor.
     public static final Set<String> DIGIT = Set.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "0");
     public static final Set<String> CONSTANT = Set.of("x", "pi", "e");
-    public static final Set<String> NONFUNCTIONS = Set.of("+", "-", "*", "/", "^", "!");
+    public static final Set<String> SIGN = Set.of("+", "-", "*", "/", "^", "!");
     public static final Set<String> FUNCTIONS = Set.of("sin", "cos", "tan", "csc", "sec", "cot", "arcsin",
     "arccos", "arctan", "arccsc", "arcsec", "arccot", "sqrt", "ln", "log_", "abs");
 
@@ -74,14 +69,14 @@ public class FunctionEntity extends TargetEntity{
             // check if two sign are connected
             // a sign beside <!> is at the last index of input function.
             // signs also need to check if the earlier digit is a left parenthesis beside <->
-            else if (NONFUNCTIONS.contains(String.valueOf(function.charAt(i)))) {
+            else if (SIGN.contains(String.valueOf(function.charAt(i)))) {
                 if (i == function.length() - 1 && function.charAt(i) != '!') {
                     throw new IllegalArgumentException("you ended the function with a sign");
                 }
                 else if (function.charAt(i) != '-' && (i == 0 || function.charAt(i) == '(')){
                     throw new IllegalArgumentException("you have a invalid sign.");
                 }
-                else if (i + 1 < function.length() && NONFUNCTIONS.contains(String.valueOf(function.charAt(i + 1)))
+                else if (i + 1 < function.length() && SIGN.contains(String.valueOf(function.charAt(i + 1)))
                 && function.charAt(i) != '!') {
                     throw new IllegalArgumentException("you have two continuous signs");
                 }
