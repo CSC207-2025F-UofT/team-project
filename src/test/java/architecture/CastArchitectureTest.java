@@ -17,7 +17,9 @@ class CastArchitectureTest {
     }
 
     @Test void castUseCaseDoesNotImportNetworkingUiOrDataAccessImplementations() throws IOException {
-        checkImports("usecase/castspell", List.of("java.", "entity.", "yuhangusecase."));
+        for (String feature : List.of("castspell", "castresponse", "resolvecast")) {
+            checkImports("usecase/" + feature, List.of("java.", "entity."));
+        }
     }
 
     @Test void adaptersDoNotImportOuterDrivers() throws IOException {

@@ -2,10 +2,12 @@ package entity;
 
 import entity.board.Board;
 import entity.board.BoardPosition;
+import entity.board.Direction;
 import entity.board.IllegalMoveException;
 import entity.card.Card;
 import entity.card.CharacterCard;
 import entity.card.SpellCard;
+import entity.card.SorceryCard;
 import entity.deck.Deck;
 import entity.deck.DeckFactory;
 
@@ -16,6 +18,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 
 public class Game {
     private Board board;
@@ -26,12 +29,17 @@ public class Game {
     private int turn;
     private int maxTurn;
     private PendingCast pendingCast;
+    private Player castResponder;
     private boolean ordinaryCardPlayAllowed = true;
     private boolean ordinaryCardPlayAllowedByPhase = true;
 
     /// Initializes a new Game
     /// @param playerNames An ArrayList of the names of the players that will be playing this game
     public Game(ArrayList<Player> playerNames) {
+        this(playerNames, DeckFactory::createDeck);
+    }
+
+    Game(ArrayList<Player> playerNames, Function<Player, Deck> deckFactory) {
         board = new Board();
         drawPiles = new HashMap<>();
         discardPiles = new HashMap<>();
@@ -47,7 +55,7 @@ public class Game {
             handPiles.put(player, new Deck());
 
             // The only non-empty deck should be the draw pile deck
-            drawPiles.put(player, DeckFactory.createDeck(player));
+            drawPiles.put(player, deckFactory.apply(player));
         }
     }
 
@@ -120,12 +128,10 @@ public class Game {
         if (characterSelectionFailure(player, card) != null) {
             return Set.of();
         }
-        int startingRow = getStartingRow(player);
         Set<BoardPosition> destinations = new HashSet<>();
         for (int x = 0; x < 6; x++) {
             for (int y = 0; y < 6; y++) {
-                if (board.isMovementDestinationEmpty(x, y)
-                        && matchesCharacterPlacementGeometry(player, startingRow, x, y)) {
+                if (isCharacterPlacementDestination(player, x, y)) {
                     destinations.add(new BoardPosition(x, y));
                 }
             }
@@ -145,7 +151,7 @@ public class Game {
         if (!board.isMovementDestinationEmpty(x, y)) {
             throw new IllegalMoveException("Target space is occupied.");
         }
-        if (!matchesCharacterPlacementGeometry(player, getStartingRow(player), x, y)) {
+        if (!isCharacterPlacementDestination(player, x, y)) {
             throw new IllegalMoveException("Place the character on your starting row or next to a friendly character.");
         }
         transferHandCardToBoard(player, card, x, y);
@@ -256,8 +262,11 @@ public class Game {
         return null;
     }
 
-    private boolean matchesCharacterPlacementGeometry(Player player, int startingRow, int x, int y) {
-        if (y == startingRow) {
+    private boolean isCharacterPlacementDestination(Player player, int x, int y) {
+        if (!board.isMovementDestinationEmpty(x, y)) {
+            return false;
+        }
+        if (y == getStartingRow(player)) {
             return true;
         }
         int[][] neighbors = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -393,7 +402,63 @@ public class Game {
 
     public synchronized void setPendingCast(PendingCast pendingCast) {
         this.pendingCast = pendingCast;
+        castResponder = pendingCast == null ? null : otherPlayer(pendingCast.getPlayer());
         ordinaryCardPlayAllowed = pendingCast == null && ordinaryCardPlayAllowedByPhase;
+        if (pendingCast != null) {
+            for (int y = 0; y < 6; y++) {
+                for (int x = 0; x < 6; x++) {
+                    var mirror = board.getTile(x, y).getSorceryCard();
+                    if (mirror != null && mirror.getFacing() != null) {
+                        pendingCast.addReaction(mirror, new BoardPosition(x, y), mirror.getFacing(), null);
+                    }
+                }
+            }
+        }
+    }
+
+    public synchronized Player getCastResponder() {
+        return castResponder;
+    }
+
+    public synchronized void playCastResponse(int handIndex, int x, int y, Direction facing, Integer target) {
+        Deck hand = handFor(castResponder);
+        SorceryCard card = (SorceryCard) hand.getCards().get(handIndex);
+        BoardPosition position = null;
+        if (card.getName().equals("Mirror")) {
+            board.playCard(x, y, card);
+            card.face(facing);
+            position = new BoardPosition(x, y);
+        }
+        pendingCast.addReaction(card, position, facing, target);
+        hand.removeCard(card);
+        castResponder = otherPlayer(castResponder);
+    }
+
+    public synchronized void finishCast() {
+        for (var reaction : pendingCast.reactions()) {
+            if (reaction.tile() == null) discardPiles.get(reaction.card().getOwner()).addCard(reaction.card());
+        }
+        clearPendingCast();
+    }
+
+    private Player otherPlayer(Player player) {
+        return players.getFirst() == player ? players.getLast() : players.getFirst();
+    }
+
+    /** Returns whether a character was present and took damage. */
+    public synchronized boolean damageCharacterAt(BoardPosition position, int damage) {
+        var tile = board.getTile(position.x(), position.y());
+        var character = tile.getCharacterCard();
+        if (character == null) return false;
+        character.takeDamage(damage);
+        if (character.getHP() == 0) {
+            discardPiles.get(character.getOwner()).addCard(character);
+            if (tile.getSpells() != null) {
+                for (SpellCard spell : tile.getSpells()) discardPiles.get(spell.getOwner()).addCard(spell);
+            }
+            tile.clearTile();
+        }
+        return true;
     }
 
     public synchronized void clearPendingCast() {
