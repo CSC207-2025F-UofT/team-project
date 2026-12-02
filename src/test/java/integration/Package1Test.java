@@ -28,6 +28,25 @@ class Package1Test {
     final JsonStoryTemplateDataAccessObject catalog = new JsonStoryTemplateDataAccessObject();
     final GameFactory factory = new GameFactory(new Random(15));
 
+    @ParameterizedTest
+    @ValueSource(strings = {"", " ", "\t"})
+    void blankRandomizationKeyPreservesActiveSession(String key, @TempDir Path directory) throws Exception {
+        ObjectMapper json = new ObjectMapper();
+        ObjectNode story = (ObjectNode) json.readTree(getClass().getResource("/stories/laboratory.json"));
+        ObjectNode rules = (ObjectNode) story.get("randomizationRules");
+        rules.set(key, rules.get("code").deepCopy());
+        json.writeValue(directory.resolve("story.json").toFile(), story);
+
+        Game original = factory.create(catalog.load("laboratory"));
+        GameContext context = new GameContext(original);
+        AtomicReference<GameOutputData> output = new AtomicReference<>();
+        new StartGameInteractor(context, factory, new JsonStoryTemplateDataAccessObject(directory),
+                new GameOutputAssembler(), output::set).start("laboratory");
+
+        assertSame(original, context.requireCurrent());
+        assertTrue(output.get().message().contains("randomization rule key must contain text"));
+    }
+
     @Test void playEveryRoomAndKeepASimultaneousSessionIndependent() {
         StoryTemplate template = catalog.load("laboratory");
         Game first = factory.create(template);
