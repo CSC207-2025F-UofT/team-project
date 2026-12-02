@@ -6,6 +6,7 @@ import interface_adapter.create_project.CreateProjectPresenter;
 import interface_adapter.create_project.CreateProjectViewModel;
 import use_case.create_project.CreateProjectInteractor;
 import view.CreateProjectView;
+import data_access.InMemoryUserSession;
 
 import javax.swing.*;
 
@@ -21,9 +22,13 @@ public class CreateProjectMain {
             CreateProjectPresenter presenter =
                     new CreateProjectPresenter(viewModel);
 
+            InMemoryUserSession userSession = new InMemoryUserSession();
+
             CreateProjectInteractor interactor =
                     new CreateProjectInteractor(
-                            dataAccess, presenter
+                            dataAccess,
+                            presenter,
+                            userSession
                     );
 
             CreateProjectController controller =
