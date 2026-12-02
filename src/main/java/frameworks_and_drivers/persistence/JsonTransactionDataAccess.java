@@ -69,7 +69,7 @@ public final class JsonTransactionDataAccess implements TransactionDataAccessInt
             JSONObject row = rows.getJSONObject(i);
             result.add(new Transaction(row.getInt("id"), type,
                 new BigDecimal(row.get("amount").toString()), row.getString("description"),
-                LocalDate.parse(row.getString("date"))));
+                LocalDate.parse(row.getString("date")), row.getString("currency")));
         }
         result.sort(Comparator.comparingInt(Transaction::getId));
         return result;
@@ -108,7 +108,8 @@ public final class JsonTransactionDataAccess implements TransactionDataAccessInt
             .put("id", nextId)
             .put("amount", transaction.getAmount())
             .put("description", transaction.getDescription())
-            .put("date", transaction.getDate().toString()));
+            .put("date", transaction.getDate().toString())
+            .put("currency", transaction.getCurrency()));
         accountRow.put("balance", account.getBalance().toPlainString());
         write(data);
     }
