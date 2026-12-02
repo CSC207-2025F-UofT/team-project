@@ -12,5 +12,12 @@
         "passwordHash": "QnorPTq52lf0QI865WePA6J+2vvuhtRFCrcq13WMfkA=",
         "email": "doormat_defective710@simplelogin.com",
         "username": "user2"
+    },
+    {
+        "salt": "Ao7y5J22Iwu6PesRnALWEA==",
+        "id": "xBnZeOUGGAWKzMzQwM0HYw26v9RaNGnbzvv3mnQFAwE=",
+        "passwordHash": "/Oc8cJAgrkmzopohWrjVJnsUcrmYaYeZCEXlZwFboz0=",
+        "email": "michaelmao0712@gmail.com",
+        "username": "michm"
     }
 ]
