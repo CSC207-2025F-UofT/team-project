@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PlayCardInteractorTest {
     private final Player player = new Player("Player 1");
     private final Player opponent = new Player("Player 2");
-    Game game = new Game(new ArrayList<Player>(List.of(player, opponent)));
+    private final Game game = new Game(new ArrayList<>(List.of(player, opponent)));
     private final RecordingPresenter presenter = new RecordingPresenter();
 
     @BeforeEach
@@ -325,7 +325,7 @@ class PlayCardInteractorTest {
 
     @Test
     void indexInAnEmptyHandDoesNotSelectACardFromAnOpponentsHand() {
-        Game empty = new Game(new ArrayList<Player>(List.of(player, opponent)));
+        Game empty = new Game(new ArrayList<>(List.of(player, opponent)));
         new PlayCardInteractor(empty, player, presenter).playCard(new PlayCardInputData(0, 0, 0));
         assertFailureOnly("The selected card is not in your hand.");
         assertTrue(empty.getHandCards(player).isEmpty());

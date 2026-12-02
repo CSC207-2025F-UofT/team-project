@@ -36,8 +36,7 @@ class GameTest {
     @Test
     void undefinedOrientationDoesNotAuthorizePlacement() {
         Player first = new Player("First");
-        Player second = new Player("Second");
-        Game game = new Game(new ArrayList<>(List.of(first, second)));
+        Game game = new Game(new ArrayList<>(List.of(first, new Player("Second"), new Player("Third"))));
         game.dealInitialHands(36);
         Card selected = game.getHandCards(first).stream().filter(CharacterCard.class::isInstance).findFirst().orElseThrow();
         assertTrue(game.getCharacterPlacementDestinations(first, selected).isEmpty());

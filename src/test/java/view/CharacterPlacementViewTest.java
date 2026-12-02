@@ -47,7 +47,7 @@ class CharacterPlacementViewTest {
         SwingUtilities.invokeAndWait(() -> {
             player = new Player("Player 1");
             opponent = new Player("Player 2");
-            Game game = new Game(new ArrayList<Player>(List.of(player, opponent)));
+            game = new Game(new ArrayList<>(List.of(player, opponent)));
             game.dealInitialHands(36);
             boardCharacter = new CharacterCard(player, "Cel", 150, 4);
             game.getBoard().playCard(2, 2, boardCharacter);
