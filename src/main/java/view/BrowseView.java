@@ -21,6 +21,7 @@ import javax.swing.event.ChangeListener;
 import java.awt.BorderLayout;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.GraphicsConfiguration;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -42,6 +43,8 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
     // Fixed so that cards do not resize, and move their neighbours, when images arrive.
     private static final int CARD_IMAGE_HEIGHT = 280;
     private static final int CARD_TITLE_HEIGHT = 48;
+    /** More products load when this many screen heights, or fewer, are left below the view. */
+    private static final double LOAD_AHEAD_SCREENS = 1.5;
 
     private final BrowseViewModel viewModel;
     private final JScrollPane scrollPane;
@@ -133,12 +136,15 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
     @Override
     public void propertyChange(PropertyChangeEvent event) {
         SwingUtilities.invokeLater(() -> {
-            setRequestInFlight(false);
             BrowseState state = viewModel.getState();
             appendNewCards(state);
             updateStatus(state);
             revalidate();
+            // Lay out now, so that the scroll position check sees the new content height.
+            validate();
             repaint();
+            // Cleared after layout, so that scroll events during it cannot request more.
+            setRequestInFlight(false);
             checkScrollPosition();
         });
     }
@@ -220,7 +226,15 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
         return card;
     }
 
+    /** Device pixels per Swing pixel on this view's screen. Call on the EDT. */
+    private double displayScale() {
+        GraphicsConfiguration configuration = getGraphicsConfiguration();
+        // Before the view is on a screen, assume 200% so that images are never blurry.
+        return configuration == null ? 2.0 : configuration.getDefaultTransform().getScaleX();
+    }
+
     private void loadImage(List<String> imageUrls, JLabel imageLabel) {
+        double displayScale = displayScale();
         new SwingWorker<ProductImageIcon, Void>() {
             @Override
             protected ProductImageIcon doInBackground() throws IOException {
@@ -259,7 +273,8 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
                 if (source == null) {
                     return null;
                 }
-                return new ProductImageIcon(source, CARD_IMAGE_WIDTH, CARD_IMAGE_HEIGHT);
+                return new ProductImageIcon(
+                        source, CARD_IMAGE_WIDTH, CARD_IMAGE_HEIGHT, displayScale);
             }
 
             @Override
@@ -345,11 +360,17 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
             return;
         }
         javax.swing.BoundedRangeModel model = scrollPane.getVerticalScrollBar().getModel();
-        double fraction = (model.getValue() + model.getExtent()) / (double) model.getMaximum();
-        boolean contentDoesNotFillViewport = model.getMaximum() <= model.getExtent();
-        if (fraction > 0.75 || contentDoesNotFillViewport) {
+        if (isNearEnd(model.getValue(), model.getExtent(), model.getMaximum())) {
             requestNextBlock();
         }
+    }
+
+    /**
+     * Whether the view is close enough to the end of the content to load more. The arguments
+     * are the vertical scrollbar's position, visible height and content height, in pixels.
+     */
+    static boolean isNearEnd(int value, int extent, int maximum) {
+        return maximum - value - extent <= extent * LOAD_AHEAD_SCREENS;
     }
 
     private static String shortTitle(String title) {

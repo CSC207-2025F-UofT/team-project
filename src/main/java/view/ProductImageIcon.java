@@ -9,24 +9,25 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 
 /**
- * An image fitted inside a fixed-size box. It keeps more pixels than the box measures, so it
- * stays sharp on scaled (high-DPI) displays.
+ * An image fitted inside a fixed-size box. It keeps as many pixels as the display draws, so it
+ * stays sharp on scaled (high-DPI) displays without using more memory than needed.
  */
 final class ProductImageIcon implements Icon {
-    /** Stored pixels per box pixel; covers display scaling up to 200%. */
-    private static final int PIXEL_DENSITY = 2;
-
     private final BufferedImage image;
     private final int boxWidth;
     private final int boxHeight;
     private final Dimension drawnSize;
 
-    ProductImageIcon(BufferedImage source, int boxWidth, int boxHeight) {
+    /**
+     * @param displayScale device pixels per box pixel, for example 1.5 at 150% display scaling
+     */
+    ProductImageIcon(BufferedImage source, int boxWidth, int boxHeight, double displayScale) {
         this.boxWidth = boxWidth;
         this.boxHeight = boxHeight;
         this.drawnSize = fit(source.getWidth(), source.getHeight(), boxWidth, boxHeight);
         this.image = shrink(source,
-                drawnSize.width * PIXEL_DENSITY, drawnSize.height * PIXEL_DENSITY);
+                (int) Math.ceil(drawnSize.width * displayScale),
+                (int) Math.ceil(drawnSize.height * displayScale));
     }
 
     /** Returns the largest size with the source's aspect ratio that fits inside the box. */
@@ -69,6 +70,10 @@ final class ProductImageIcon implements Icon {
                 RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         graphics.setRenderingHint(RenderingHints.KEY_RENDERING,
                 RenderingHints.VALUE_RENDER_QUALITY);
+    }
+
+    Dimension storedSize() {
+        return new Dimension(image.getWidth(), image.getHeight());
     }
 
     @Override
