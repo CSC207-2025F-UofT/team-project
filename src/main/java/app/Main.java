@@ -12,15 +12,18 @@ public class Main {
                     .addLoggedinView()
                     .addMoodInputView()
                     .addProductivityInputView()
+                    .addViewGraphView()
+                    .addMemoryTestView()
+                    .addAttentionTestView()
+                    .addTestSelectionView()
+
                     .addSignupUseCase()
                     .addLoginUseCase()
                     .addMoodInputUseCase()
                     .addProductivityUseCase()
-                    .addMemoryTestView()
+                    .addViewGraphUseCase()
                     .addMemoryTestUseCase()
-                    .addAttentionTestView()
                     .addAttentionTestUseCase()
-                    .addTestSelectionView()
                     .addTestSelectionUseCase()
 
                     // must be last

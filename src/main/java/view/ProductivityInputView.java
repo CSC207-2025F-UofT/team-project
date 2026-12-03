@@ -45,12 +45,10 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
 
         // Getting the date
         final JPanel dateInfo = new JPanel();
-        dateInfo.add(new JLabel("Date (DD/MM/YYYY): "));
         dateInfo.add(this.dateInput);
 
         // Getting the productivity
         final JPanel ratingInfo = new JPanel();
-        ratingInfo.add(new JLabel("Rating: "));
         ratingInfo.add(this.ratingInput);
 
         // Buttons
@@ -69,6 +67,7 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
         ratingError.setForeground(Color.RED);
 
         // Add components to the screen
+        this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         this.add(title);
         this.add(date_instructions);
         this.add(dateInfo);
