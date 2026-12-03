@@ -350,40 +350,46 @@ User can view the activity type, budget, and location of the sidequest and decid
 ### Pauline
 
 <details>
-<summary><b>Create a Text Journal Entry</b></summary>
+<summary><strong>Create a Text Journal Entry</strong></summary>
 
-**Lead:** Pauline Nguyen <br>
-**Primary actor:** App user
+**Lead** — Pauline Nguyen  
+**Primary actor** — App user  
+**Goal** — Save a written reflection for a side quest and reopen it later.
 
-**Goal:** Create and save a text journal entry linked to a quest.
+**Preconditions**
 
-**Preconditions:**
+- The user has opened the Journal.
+- At least one quest is listed under Completed, In Progress, or Cancelled.
 
-1. The user is logged in.
-2. At least one quest is listed in the Journal under Completed, In Progress, or Cancelled.
-3. The user is on the journal page for that quest.
+**Trigger**
 
-**Trigger:** The user selects **View Entry** for a quest in the Journal.
+The user selects **View Entry** for a quest in the Journal.
 
 **Main success scenario**
 
-1. The system opens the journal editor for the selected quest. It displays the quest name and loads the saved entry if one exists. Otherwise, it opens an empty editor.
+1. The system opens the journal editor and displays the selected quest's name. If a reflection already exists, the system loads it. Otherwise, the editor opens with an empty text field.
 2. The user writes or revises a reflection.
 3. The user clicks the back arrow. The system asks whether to save the changes.
 4. The user selects **Save**.
-5. The system saves the entry locally using the quest ID and returns the user to the Journal list.
-6. The user can select **View Entry** again to see the saved reflection, including after restarting the app.
+5. The system saves the reflection locally using the quest ID and returns the user to the Journal list.
+6. The user can reopen the quest's entry to read the saved reflection, including after restarting the app.
 
 **Alternative flows and exceptions**
 
 - **1a. The saved entry cannot be read.** The system displays an error and keeps the user on the Journal list.
 - **3a. The user made no changes.** The system returns directly to the Journal list.
-- **4a. The user selects “Don't Save.”** The system discards the unsaved changes and returns to the Journal list.
+- **4a. The user selects “Don't Save.”** The system discards the unsaved changes and returns the user to the Journal list.
 - **5a. The save fails.** The system displays an error and keeps the draft open so the user can retry.
 
-**Success postcondition** — One entry is stored locally for the selected quest. Saving a revision replaces that quest's previous entry.
+**Success postcondition** — One entry is stored locally for the selected quest. Saving a revision replaces its previous entry.
 
-**Failure postcondition** — If the entry cannot be opened or saved, no new version is committed.
+**Failure postcondition** — Any previously saved entry remains intact.
+
+**Implementation and integration**
+
+- `JournalEntryInteractor` loads and saves entries through the journal input and data-access interfaces. `JournalEntryStorage` persists entries locally.
+- `JournalEntryController` connects the editor to the use case. `JournalView` provides the **View Entry** action, `JournalEntryView` handles editing and the save prompt, and `JournalPanel` handles screen changes and error messages.
+- The Journal uses Isaac's quest catalogue for quest IDs and names and Daniel's quest-progress data to group quests by status.
 
 </details>
 
@@ -693,6 +699,23 @@ A circle on the map: a centre and a radius. It holds the rule for what counts as
 
 </details>
 
+### Entity 6: JournalEntry
+
+`JournalEntry` represents a saved reflection and optional photo associated with a side quest.
+
+| Instance variable | Type | Purpose |
+| --- | --- | --- |
+| `questId` | `String` | Identifies the associated `SideQuest` and serves as the storage key. |
+| `entry` | `String` | Stores the user's written reflection. |
+| `photo` | `byte[]` | Stores one optional image as PNG bytes. The value is `null` when the entry has no photo. |
+
+**Relevant methods**
+
+- `JournalEntry(String questId, String entry, byte[] photo)` creates an entry and copies the photo bytes when present.
+- `getQuestId()` returns the associated quest ID.
+- `getEntry()` returns the reflection.
+- `getPhoto()` returns a copy of the photo bytes, or `null` if there is no photo.
+  
 [Back to top](#linked-out)
 
 ---
@@ -705,7 +728,11 @@ A circle on the map: a centre and a radius. It holds the rule for what counts as
 * **Documentation:** [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/), [JXMapViewer2](https://github.com/msteiger/jxmapviewer2)
 * **How it is used in the program:** The Map page downloads 256x256 map images from `https://tile.openstreetmap.org/{zoom}/{x}/{y}.png` for the area around the user. JXMapViewer2 (a Swing library, not a web API) requests those tiles, caches them on disk, and draws them. Only the `view` layer uses the library; the rest of the app works with its own `Location` entity. If tiles cannot be downloaded, the map shows a blank background and the "you are here" marker and pins are still drawn.
 
-[Complete Later: Camera API]
+**Journal spell-checking (Use Case 3)**
+
+- **API** — LanguageTool's embedded Java API. [LanguageTool Java API documentation](https://dev.languagetool.org/java-api)
+- **How we use it** — When the user selects **Spell Check**, `LanguageToolJournalSpellingGateway` calls `JLanguageTool.check(...)` with Canadian English dictionary rules. The Journal uses the returned text positions and suggested replacements to offer spelling corrections. The reflection is checked locally.
+- **Call status** — Successfully called from Java. The passing `LanguageToolJournalSpellingGatewayTest` verifies that the checker finds `speling` at the correct position in a multiline reflection and suggests `spelling`.
 
 [Back to top](#linked-out)
 
