@@ -5,6 +5,12 @@ public enum KernelModule {
     MATMUL("src/main/resources/ptx/matmul.ptx");
 
     private final String path;
-    KernelModule(String path) {this.path = path;}
-    public String path() {return path;}
+
+    KernelModule(String path) {
+        this.path = path;
+    }
+
+    public String path() {
+        return path;
+    }
 }

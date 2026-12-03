@@ -4,7 +4,6 @@ import tensor.Tensor;
 import tensor.TensorOps;
 import tensor.Device;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 

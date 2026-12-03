@@ -8,7 +8,9 @@ public final class CudaContext {
     private static CUcontext context;
 
     public static synchronized void init() {
-        if (context != null) { return; }
+        if (context != null) {
+            return;
+        }
         JCudaDriver.setExceptionsEnabled(true);
         JCudaDriver.cuInit(0);
         CUdevice device = new CUdevice();

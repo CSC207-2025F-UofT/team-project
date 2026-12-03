@@ -41,15 +41,15 @@ public class CudaStorage implements Storage {
 
     public float get(int i) {
         float[] out = new float[1];
-        JCudaDriver.cuMemcpyDtoH(Pointer.to(out), 
-            this.deviceptr.withByteOffset((long) i * Sizeof.FLOAT), Sizeof.FLOAT);
+        JCudaDriver.cuMemcpyDtoH(Pointer.to(out),
+                this.deviceptr.withByteOffset((long) i * Sizeof.FLOAT), Sizeof.FLOAT);
         return out[0];
     }
 
     public void set(int i, float val) {
         JCudaDriver.cuMemcpyHtoD(
-            this.deviceptr.withByteOffset((long) i * Sizeof.FLOAT),
-            Pointer.to(new float[]{val}), Sizeof.FLOAT);
+                this.deviceptr.withByteOffset((long) i * Sizeof.FLOAT),
+                Pointer.to(new float[]{val}), Sizeof.FLOAT);
     }
 
     public CUdeviceptr pointer() {
@@ -59,7 +59,7 @@ public class CudaStorage implements Storage {
     public void copyFromHost(float[] src) {
         if (src.length != this.size) {
             throw new IllegalArgumentException(
-                "Length Mistmatch");
+                    "Length Mistmatch");
         }
 
         JCudaDriver.cuMemcpyHtoD(this.deviceptr, Pointer.to(src), this.memorySize);

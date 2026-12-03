@@ -95,11 +95,11 @@ public class CpuBackend implements TensorBackend {
             throw new IllegalArgumentException("Shape Mismatch");
         }
 
-        int M = as[0];
-        int K = as[1];
-        int N = bs[1];
+        int rows = as[0];
+        int inner = as[1];
+        int cols = bs[1];
 
-        Tensor c = Tensor.zeroes(new int[]{M, N}, Device.CPU, a.requiresGrad() || b.requiresGrad());
+        Tensor c = Tensor.zeroes(new int[]{rows, cols}, Device.CPU, a.requiresGrad() || b.requiresGrad());
 
         float[] x = floats(a);
         float[] y = floats(b);
@@ -113,13 +113,13 @@ public class CpuBackend implements TensorBackend {
         int sb0 = sb[0];
         int sb1 = sb[1];
 
-        parallelFor(M, (long) M * N * K, (s, e) -> {
+        parallelFor(rows, (long) rows * cols * inner, (s, e) -> {
             for (int i = s; i < e; i++) {
-                int rowC = i * N;
-                for (int k = 0; k < K; k++) {
+                int rowC = i * cols;
+                for (int k = 0; k < inner; k++) {
                     float aik = x[i * sa0 + k * sa1];
                     int rowB = k * sb0;
-                    for (int j = 0; j < N; j++) {
+                    for (int j = 0; j < cols; j++) {
                         z[rowC + j] += aik * y[rowB + j * sb1];
                     }
                 }
@@ -356,10 +356,11 @@ public class CpuBackend implements TensorBackend {
     }
 
     public Tensor broadcast(int[] shape, Tensor a) {
-        if (Tensor.flatDimension(a.getShape()) != 1)
+        if (Tensor.flatDimension(a.getShape()) != 1) {
             throw new IllegalStateException(
                     "Broadcasting tensor must be scalar :("
             );
+        }
 
         float[] data = new float[Tensor.flatDimension(shape)];
         Arrays.fill(data, a.get(new int[]{0}));

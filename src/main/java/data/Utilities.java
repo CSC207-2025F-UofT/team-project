@@ -1,12 +1,16 @@
 package data;
 
-import java.io.*;
+import java.io.BufferedInputStream;
+import java.io.BufferedReader;
+import java.io.DataInputStream;
+import java.io.FileReader;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import java.util.zip.GZIPInputStream;
@@ -94,8 +98,9 @@ public class Utilities {
             while ((line = br.readLine()) != null) {
                 String[] cells = line.split(",");
                 float[] values = new float[cells.length];
-                for (int i = 0; i < cells.length; i++)
+                for (int i = 0; i < cells.length; i++) {
                     values[i] = Float.parseFloat(cells[i]);
+                }
                 records.add(values);
             }
         }

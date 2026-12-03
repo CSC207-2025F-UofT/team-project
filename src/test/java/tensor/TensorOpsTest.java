@@ -2,8 +2,6 @@ package tensor;
 
 import org.junit.jupiter.api.Test;
 
-import tensor.backend.*;
-
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
