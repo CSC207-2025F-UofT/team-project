@@ -1,0 +1,126 @@
+@startuml
+title Use Case 1A - Create an Academic Task
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 250
+
+actor Student as user
+boundary "CreateTaskView\n(CreateTaskViewListener)" as view
+participant "CreateTaskViewModel" as model
+control "CreateTaskController" as controller
+participant "create : CreateTaskInputBoundary\n(CreateTaskInteractor)" as create
+participant "session : SessionManagerBoundary\n(SessionManager)" as session
+participant "users : CreateTaskUserDataAccessInterface\n(SQL account/task adapter)" as users
+participant "owner : StudentTaskUser" as owner
+participant "factory : StudentTaskFactory\n(owner.studentTaskFactory)" as factory
+participant "counter : TaskFactory.CounterMemento" as counter
+database "Local SQL Database" as database
+participant "output : CreateTaskOutputBoundary\n(CreateTaskPresenter)" as presenter
+
+note over view, create
+  Entry: Base View's Create action opens this form through ViewModelManager.
+  Views observe models through listener interfaces; Main/AppBuilder only wires objects.
+  Authenticated actions use the one injected session. InputData is per execution.
+end note
+
+user -> view: Enter title, description, deadline, and optional hours/progress/difficulty
+view -> model: DocumentListeners/selection listener synchronize draft inputs
+
+alt Submit task
+  user -> view: Click Create
+  view -> model: getState()
+  model --> view: Current draft inputs
+  view -> controller: create(draft field values)
+  controller -> controller: Create transient CreateTaskInputData(field values)
+  controller -> create: execute(inputData)
+  create -> create: Parse values; default omitted hours to 10, progress to 0, difficulty to Average
+
+  break Invalid submitted fields or parsing failure
+    create -> presenter: prepareFailView(new CreateTaskErrorOutputData(fieldErrors))
+    ref over presenter, model, view: ViewStatePublication-Sequence.puml - retain inputs and display field errors
+  end
+
+  note over create
+    Require nonnull, nonempty title; nonnull description (empty allowed);
+    valid nonnull deadline (today/past allowed); finite positive hours;
+    integer progress 0..100; and Easy, Average, or Difficult.
+    Validate progress before narrowing to byte; reject fractions/overflow.
+    Use StudentTask.inputValidation for its four supported fields,
+    and check description/difficulty too. Supplied progress may be 100.
+  end note
+
+  create -> session: getCurrentUserUniqueId()
+  session --> create: currentUserId
+  create -> users: loadUser(currentUserId)
+  users -> database: Read current user's committed account, tasks, and next-task ID
+  break Local-storage retrieval fails
+    database --> users: Read failure
+    users --> create: LocalStorageReadFailure
+    create -> presenter: prepareStorageFailure(new StorageFailureOutputData(READ))
+    ref over presenter: StorageFailure-Sequence.puml
+  end
+  database --> users: Complete saved data
+  users --> create: owner with restored tasks and committed factory counter
+  create -> create: factory = owner.studentTaskFactory
+
+  group try-with-resources counter scope
+    create -> factory: beginCounterChange()
+    factory --> create: counter
+    create -> factory: createStudentTask(title, description, deadline,\nhours, (byte) progress, difficulty)
+    break Entity validation rejects creation or ID allocation is exhausted
+      factory --> create: Validation/allocation exception
+      create -> counter: close() - roll back tentative allocation
+      create -> presenter: prepareFailView(new CreateTaskErrorOutputData(error))
+      ref over presenter, model, view: ViewStatePublication-Sequence.puml - retain draft; no save
+    end
+    factory --> create: Private validated candidate; not in owner's task list
+    create -> counter: getProposedNextTaskUniqueId()
+    counter --> create: proposedNextTaskId
+    create -> users: saveTask(candidate, proposedNextTaskId)
+    users -> database: BEGIN; INSERT task with owner/task IDs; UPDATE owner's next-task ID
+    users -> database: COMMIT if all statements succeed
+    break BEGIN, write, or commit fails
+      database --> users: Write/commit failure
+      users -> database: ROLLBACK if transaction began
+      users --> create: LocalStorageWriteFailure
+      create -> counter: close() - restore committed counter
+      create -> create: Discard candidate; do not call owner.addTask
+      create -> presenter: prepareStorageFailure(new StorageFailureOutputData(WRITE))
+      ref over presenter: StorageFailure-Sequence.puml
+    end
+    database --> users: Transaction committed
+    users --> create: Saved
+    create -> counter: commit()
+    create -> owner: addTask(candidate)
+    create -> counter: close() - harmless after commit
+  end
+
+  create -> create: Copy committed task fields into CreateTaskOutputData
+  create -> presenter: prepareSuccessView(outputData)
+  ref over presenter, model, view
+    ViewStatePublication-Sequence.puml
+    New CreateTaskState: creation confirmation and fresh default draft.
+  end ref
+
+else Cancel / return to Base View
+  user -> view: Click Cancel or Back
+  view -> view: Display discard confirmation
+  alt Confirm discard
+    user -> view: Confirm
+    view -> model: setState(new CreateTaskState with default draft)
+    view -> view: Clear form; navigate through ViewModelManager to Base View
+  else Decline or close confirmation
+    user -> view: Keep editing / close dialog
+    view -> view: Close dialog; retain current draft and remain here
+  end
+end
+
+note over create, counter
+  SQL commits before the counter and task-list change are published.
+  Factory getters expose committed counters during the Memento scope;
+  only the Memento's proposed getter supplies the value to persist.
+  Cancel is local UI work: no draft is kept in the Interactor and no ID is allocated.
+  Reopening Monitoring retrieves this saved task, subject to completion/selection rules.
+end note
+@enduml

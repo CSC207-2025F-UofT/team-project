@@ -1,0 +1,32 @@
+@startuml
+title Shared Local-Storage Failure - Preserve State and Display Warning
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 280
+
+participant "output : corresponding OutputBoundary\n(calling use case's Presenter)" as presenter
+participant "ViewModelManager" as navigation
+boundary "ViewManager\n(ViewModelManagerListener)" as manager
+
+[-> presenter: prepareStorageFailure(StorageFailureOutputData(operation))
+alt operation == READ
+  presenter -> presenter: message = "WARNING: Local-storage failure. Unable to properly display information."
+else operation == WRITE
+  presenter -> presenter: message = "WARNING: Local-storage failure. Unable to properly save information."
+end
+presenter -> navigation: notifyWarning(message)
+navigation -> manager: warningRaised(message)
+manager -> manager: Display the warning on the currently active View
+
+note over presenter, manager
+  This notification is a separate warning event, not a replacement State.
+  Do not reset drafts, replace task lists, navigate, or publish success.
+  All views retain their appearance from before the storage attempt,
+  except for the warning. An unsuccessful open stays on its original screen.
+  Before WRITE reaches this flow, roll back any begun SQL transaction,
+  close any uncommitted counter Memento, and discard private candidates.
+  Stored data, committed entities, and committed counters stay unchanged.
+  The symbolic Presenter is the caller's actual output-boundary implementation.
+end note
+@enduml

@@ -1,0 +1,45 @@
+@startuml
+title Shared View State Publication - Success and Business Errors
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 260
+
+participant "output : corresponding OutputBoundary\n(calling use case's Presenter)" as presenter
+participant "Target ViewModel" as model
+boundary "Target View\n(registered listener)" as view
+participant "ViewModelManager" as navigation
+boundary "ViewManager\n(ViewModelManagerListener)" as manager
+
+[-> presenter: corresponding output method(outputData)
+presenter -> presenter: Map OutputData into a new target State
+note right of presenter
+  The caller specifies the target model and state contents.
+  Validation/authentication errors retain the draft and add an error.
+  Success uses committed data copied into output DTOs.
+  These are roles of the caller's objects, not extra shared classes.
+end note
+presenter -> model: setState(newState)
+presenter -> model: notifyStateChanged()
+model -> view: stateChanged()
+view -> model: getState()
+model --> view: newState
+view -> view: Render state; suppress input listeners during rendering
+
+opt Caller specifies navigation after successful preparation
+  presenter -> navigation: setActiveView(targetView)
+  presenter -> navigation: notifyStateChanged()
+  navigation -> manager: stateChanged()
+  manager -> navigation: getActiveView()
+  navigation --> manager: targetView
+  manager -> manager: Show the registered target View
+end
+
+note over presenter, manager
+  Presenters receive ViewModels through constructor injection.
+  Views register once through listener interfaces and pull updated state.
+  ViewModels do not refer to concrete Views; Presenters do not call Views.
+  State publication and rendering run on Swing's Event Dispatch Thread.
+  Storage failures use StorageFailure-Sequence.puml instead of this flow.
+end note
+@enduml

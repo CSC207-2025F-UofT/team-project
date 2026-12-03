@@ -1,0 +1,89 @@
+@startuml
+title Use Case 2B - Delete an Owned Task After Confirmation
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 250
+
+actor Student as user
+boundary "EditTaskView\n(EditTaskViewListener)" as view
+participant "EditTaskViewModel" as model
+control "DeleteTaskController" as controller
+participant "delete : DeleteTaskInputBoundary\n(DeleteTaskInteractor)" as delete
+participant "session : SessionManagerBoundary\n(SessionManager)" as session
+participant "users : DeleteTaskUserDataAccessInterface\n(SQL account/task adapter)" as users
+participant "owner : StudentTaskUser" as owner
+database "Local SQL Database" as database
+participant "output : DeleteTaskOutputBoundary\n(DeleteTaskPresenter)" as presenter
+
+ref over user, view, model
+  UseCase2A-Sequence.puml - Open task management using current data.
+  List only this account's tasks, including completed tasks, and select a task DTO.
+end ref
+
+user -> view: Select a task and click Delete
+view -> model: getState()
+model --> view: Selected task ID and title
+view -> view: Display one deletion confirmation for this task
+
+alt Confirm deletion
+  user -> view: Confirm
+  view -> view: Close confirmation dialog
+  view -> controller: delete(taskId)
+  controller -> controller: Create transient DeleteTaskInputData(taskId)
+  controller -> delete: execute(inputData)
+  delete -> session: getCurrentUserUniqueId()
+  session --> delete: currentUserId
+  delete -> users: loadUser(currentUserId)
+  users -> database: Read latest current-user account and task data
+  break Local-storage retrieval fails
+    database --> users: Read failure
+    users --> delete: LocalStorageReadFailure
+    delete -> presenter: prepareStorageFailure(new StorageFailureOutputData(READ))
+    ref over presenter: StorageFailure-Sequence.puml - keep task list and selection
+  end
+  database --> users: Complete saved data
+  users --> delete: Committed owner
+  delete -> owner: getTask(inputData.taskId)
+  owner --> delete: original or null
+  break Task not found in current user's account
+    delete -> presenter: prepareFailView(new DeleteTaskErrorOutputData("Task not found."))
+    ref over presenter, model, view: ViewStatePublication-Sequence.puml - keep list; show error
+  end
+
+  delete -> users: deleteTask(currentUserId, taskId)
+  users -> database: BEGIN; DELETE WHERE user_id = currentUserId AND task_id = taskId
+  users -> database: COMMIT if deletion succeeds
+  break BEGIN, deletion, or commit fails
+    database --> users: Write/commit failure
+    users -> database: ROLLBACK if transaction began
+    users --> delete: LocalStorageWriteFailure
+    delete -> presenter: prepareStorageFailure(new StorageFailureOutputData(WRITE))
+    ref over presenter: StorageFailure-Sequence.puml - no row removal or success
+  end
+  database --> users: Transaction committed
+  users --> delete: Deleted
+  delete -> owner: removeTask(original)
+  delete -> delete: Create DeleteTaskOutputData(currentUserId, taskId, confirmation)
+  delete -> presenter: prepareSuccessView(outputData)
+  ref over presenter, model, view
+    ViewStatePublication-Sequence.puml
+    New EditTaskState removes the matching row and clears its selection/draft.
+    Display deletion confirmation; no follow-up storage read is needed.
+  end ref
+
+else Cancel or close confirmation
+  user -> view: Cancel / close dialog
+  view -> view: Close dialog; retain task, draft, selection, and task list
+end
+
+note over delete, owner
+  The View owns a Swing confirmation dialog; it calls no other concrete View.
+  Confirming deletion starts one use case execution. Cancellation makes no call.
+  SQL and in-memory membership change only for the current owner's task.
+  Deletion never reduces the owner's next-task ID or reuses the deleted ID.
+  No ID allocation or counter Memento is needed.
+  Observers register once at assembly; there are no temporary callbacks/listeners.
+  Reopening Monitoring uses current data and excludes the deleted task.
+end note
+@enduml
