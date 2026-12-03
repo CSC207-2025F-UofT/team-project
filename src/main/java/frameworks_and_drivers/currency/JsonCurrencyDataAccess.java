@@ -4,6 +4,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.change_currency.ChangeCurrencyDataAccessInterface;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.NavigableMap;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -50,6 +54,17 @@ public final class JsonCurrencyDataAccess implements ChangeCurrencyDataAccessInt
         JSONObject account = findAccount(profiles, accountSelection);
         account.put("currency", currencyCode);
         Files.writeString(profilesPath, profiles.toString(2));
+    }
+
+    @Override
+    public NavigableMap<LocalDate, BigDecimal> getCadPerUnitForRange(
+            String currencyCode, LocalDate startDate, LocalDate endDate) throws IOException {
+        try {
+            return BankOfCanadaDataAccess.getCadPerUnitForRange(currencyCode, startDate, endDate);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Exchange-rate lookup was interrupted.", exception);
+        }
     }
 
     private JSONObject readProfiles() throws IOException {
