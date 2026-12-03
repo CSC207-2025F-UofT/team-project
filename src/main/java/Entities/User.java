@@ -1,54 +1,71 @@
 package Entities;
 
+import java.util.HashMap;
+
 public class User {
-    private String username;
-    private String password;
+    private final String username;
+    private final String password;
     private UserProfile profile;
-    private Organization[] organizations;
-    private Department[] departments;
+    private Organization organization;
 
     private User(String username, String password, UserProfile profile) {
         this.username = username;
         this.password = password;
         this.profile = profile;
-        this.organizations = new Organization[0];
-        this.departments = new Department[0];
     }
 
     public String getUsername() {
         return username;
     }
 
-    public void setUsername(String username) {
-        this.username = username;
-    }
-
     public String getPassword() {
         return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
     }
 
     public UserProfile getUserProfile() {
         return profile;
     }
 
-    public Organization[] getOrganizations() {
-        return organizations;
+    public Organization getOrganization() {
+        return organization;
     }
 
-    public void setOrganizations(Organization[] organizations) {
-        this.organizations = organizations;
+    public void setOrganization(Organization organization) {
+        this.organization = organization;
     }
 
-    public Department[] getDepartments() {
-        return departments;
+    public HashMap<String, Department> getDepartments() {
+        return organization.getDepartments(this);
     }
 
-    public void setDepartments(Department[] departments) {
-        this.departments = departments;
+    public boolean addDepartment(Department department) {
+        return organization.assignDepartment(this, department);
+    }
+
+    public boolean removeDepartment(Department department) {
+        return organization.unassignDepartment(this, department);
+    }
+
+    /**
+     * @param sameDepartment whether to consider only departments the user is in
+     * @return mapping from username to user of the coworkers
+     */
+    public HashMap<String, User> getCoworkers(boolean sameDepartment) {
+        HashMap<String, User> result = new HashMap<>();
+        if (sameDepartment) {
+            HashMap<String, Department> departments = organization.getDepartments(this);
+            for (Department department : departments.values()) {
+                result.putAll(organization.getMembers(department));
+            }
+        } else {
+            result = organization.getMembers();
+        }
+        result.remove(username);
+        return result;
+    }
+
+    public HashMap<String, User> getCoworkers() {
+        return getCoworkers(false);
     }
 
     public static User UserFactory(String username, String password, UserProfile profile) throws IllegalArgumentException {
