@@ -160,6 +160,21 @@ public class TtcAlertsFeedTest {
         assertTrue(TtcAlertsFeed.toIncident(entity).isEmpty());
     }
 
+    // Atypical behaviour: a multi-route alert has no route name, so its title starts with an en dash
+    @Test
+    void testToIncidentTitleWithoutRouteName() {
+        Alert alert = Alert.newBuilder()
+                .setHeaderText(text("– Temporary route change due to road closure"))
+                .addInformedEntity(EntitySelector.newBuilder().setRouteId("39"))
+                .addInformedEntity(EntitySelector.newBuilder().setRouteId("939"))
+                .build();
+        FeedEntity entity = FeedEntity.newBuilder().setId("103").setAlert(alert).build();
+
+        Incident incident = TtcAlertsFeed.toIncident(entity).orElseThrow();
+
+        assertEquals("Temporary route change due to road closure", incident.getTitle());
+    }
+
     // ------------- toResult tests -------------
 
     // Success case: a feed of good alerts is COMPLETE and keeps every alert
