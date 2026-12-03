@@ -5,7 +5,9 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import javax.swing.BoxLayout;
@@ -118,10 +120,10 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
         if (entries.isEmpty()) {
             return "No data saved yet.";
         }
-        final SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd");
+        final DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         final StringBuilder sb = new StringBuilder();
         for (CognitiveData d : entries) {
-            sb.append(format.format(d.getDate()))
+            sb.append(d.getDate().format(format))
                     .append("  mood: ").append(d.getMood())
                     .append("  ").append(d.getCogTestType()).append(" test: ").append(d.getCogTestResult())
                     .append("  productivity: ").append(d.getProductivityRating())
