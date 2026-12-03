@@ -10,7 +10,12 @@ public class GetRoutinesOutputData {
         this.routines = new ArrayList<>(routines);
     }
 
-    public List<RoutineData> getRoutines() {
-        return new ArrayList<>(routines);
+    public List<String> getRoutines() {
+        List<String> routineNames = new ArrayList<String>();
+
+        for (RoutineData routine : routines) {
+            routineNames.add(routine.getName());
+        }
+        return routineNames;
     }
 }
