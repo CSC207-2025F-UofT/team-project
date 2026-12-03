@@ -1,4 +1,5 @@
 package org.example.citywatch.use_case.road_restriction_details;
 
 public interface RoadRestrictionDetailsInputBoundary {
+    void open(RoadRestrictionDetailsInputData input);
 }
