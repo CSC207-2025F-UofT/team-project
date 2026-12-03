@@ -119,7 +119,7 @@ public class AppBuilder {
     public AppBuilder addViewGraphView() {
         viewGraphViewModel = new ViewGraphViewModel();
         viewGraphView = new UserViewGraphView(viewGraphViewModel, loggedinViewModel, viewManagerModel);
-        cardPanel.add(viewGraphView, viewGraphViewModel.VIEW_NAME);
+        cardPanel.add(viewGraphView, ViewGraphViewModel.VIEW_NAME);
         return this;
     }
 
