@@ -1,17 +1,17 @@
-package use_case.Reviews;
+package use_case.CommentsAndRatings;
 
 /**
  * Holds the movie ID used to request reviews
  */
-public class ReviewsInputData {
+public class CommentsAndRatingsInputData {
     private final int movieId;
 
     /**
-     * Creates ReviewsInputData with the dependencies required for its operation
+     * Creates CommentsAndRatingsInputData with the dependencies required for its operation
      *
      * @param movieId the TMDB ID of the selected movie
      */
-    public ReviewsInputData(int movieId){
+    public CommentsAndRatingsInputData(int movieId){
         this.movieId = movieId;
     }
 

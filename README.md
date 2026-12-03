@@ -92,7 +92,7 @@ Extensions:
 The system displays an error message.
 
 ### Use Case 3
-Use Case: Add a movie to the watchlist
+Use Case: Manage watchlist
 
 Primary actor: User who wants to save a movie to watch later
 
@@ -223,14 +223,14 @@ The system displays "No poster" in place of the image and still shows the title.
 (Add additional use cases as needed.)
 ---
 ## Minimal Viable Product (MVP)
-| Team Member | MVP Use Case                                                    |
-|-------------|-----------------------------------------------------------------|
-| Mehal Patel | Use Case #1: Search a movie                                     |
-| Grace Manurung | Use Case #6: Comments and Ratings                               |
-| Syaikha Faiza Arifin | Use Case #3 and #7: Add a movie to watchlist and View Watchlist |
-| Yuxuan Lin | Use Case #4: Add a movie to favourites                          |
-| Frank Li | Use Case #2: View movie details                                 |
-| Zhanyuan Su | Use Case#5：View movie posters                                   |
+| Team Member | MVP Use Case                                                       |
+|-------------|--------------------------------------------------------------------|
+| Mehal Patel | Use Case #1: Search a movie                                        |
+| Grace Manurung | Use Case #6: Comments and Ratings                                  |
+| Syaikha Faiza Arifin | Use Case #3 and #7: Manage a movie to watchlist and View Watchlist |
+| Yuxuan Lin | Use Case #4: Add a movie to favourites                             |
+| Frank Li | Use Case #2: View movie details                                    |
+| Zhanyuan Su | Use Case#5：View movie posters                                      |
 ---
 ## Entities
 ### Entity 1: Movie

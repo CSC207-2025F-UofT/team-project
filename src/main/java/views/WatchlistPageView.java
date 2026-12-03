@@ -1,5 +1,6 @@
 package views;
 
+import interface_adapter.ManageWatchlist.ManageWatchlistController;
 import interface_adapter.ViewWatchlist.ViewWatchlistController;
 import interface_adapter.ViewWatchlist.WatchlistState;
 import interface_adapter.ViewWatchlist.WatchlistViewModel;
@@ -28,7 +29,7 @@ import java.net.URI;
 /**
  * The watchlist page: shows every movie the user saved as a card (poster + title).
  * It listens to the WatchlistViewModel, so it redraws itself whenever the
- * View Watchlist presenter (or the Add to Watchlist presenter) updates the state.
+ * View Watchlist presenter (after a Manage Watchlist remove, via loadWatchlist) updates the state.
  */
 public class WatchlistPageView extends JPanel implements WatchlistViewModelListener {
     private static final int POSTER_WIDTH = 120;
@@ -37,6 +38,7 @@ public class WatchlistPageView extends JPanel implements WatchlistViewModelListe
 
     private final WatchlistViewModel watchlistViewModel;
     private ViewWatchlistController viewWatchlistController;
+    private ManageWatchlistController manageWatchlistController;
 
     private final JLabel titleLabel = new JLabel("My Watchlist");
     private final JLabel messageLabel = new JLabel(" ");
@@ -88,6 +90,10 @@ public class WatchlistPageView extends JPanel implements WatchlistViewModelListe
 
     public void setViewWatchlistController(ViewWatchlistController viewWatchlistController) {
         this.viewWatchlistController = viewWatchlistController;
+    }
+
+    public void setManageWatchlistController(ManageWatchlistController manageWatchlistController) {
+        this.manageWatchlistController = manageWatchlistController;
     }
 
     /**
@@ -148,8 +154,22 @@ public class WatchlistPageView extends JPanel implements WatchlistViewModelListe
                         + escapeHtml(item.getTitle()) + "</div></html>",
                 SwingConstants.CENTER);
 
+        final JButton removeButton = new JButton("Remove");
+        removeButton.addActionListener(event -> {
+            if (manageWatchlistController != null) {
+                manageWatchlistController.remove(watchlistViewModel.getState().getUsername(),
+                        item.getMovieId(), item.getTitle(), item.getPosterUrl());
+                loadWatchlist();
+            }
+        });
+
+        final JPanel bottom = new JPanel(new BorderLayout(2, 2));
+        bottom.setOpaque(false);
+        bottom.add(nameLabel, BorderLayout.CENTER);
+        bottom.add(removeButton, BorderLayout.SOUTH);
+
         card.add(posterLabel, BorderLayout.CENTER);
-        card.add(nameLabel, BorderLayout.SOUTH);
+        card.add(bottom, BorderLayout.SOUTH);
         return card;
     }
 
