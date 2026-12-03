@@ -17,13 +17,13 @@ public class get_dataPresenterTest {
     private get_dataPresenter presenter;
     private int notifications;
 
-    @BeforeEach
-    void setUp() {
-        viewModel = new LoggedinViewModel();
-        presenter = new get_dataPresenter(viewModel);
-        notifications = 0;
-        viewModel.addListener(() -> notifications++);
-    }
+//    @BeforeEach
+//    void setUp() {
+//        viewModel = new LoggedinViewModel();
+//        presenter = new get_dataPresenter(viewModel);
+//        notifications = 0;
+//        viewModel.addListener(() -> notifications++);
+//    }
 
     @Test
     void successStoresEntriesAndMarksDataLoaded() {

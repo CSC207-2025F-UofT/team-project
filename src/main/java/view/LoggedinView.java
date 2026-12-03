@@ -90,15 +90,10 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
         if (evt.getSource().equals(loadData)) {
             getDataController.execute(loggedinViewModel.getState().getUsername());
         }else if (evt.getSource().equals(addMood)) {
-            // save the username
-            String username = this.loggedinViewModel.getState().getUsername();
-            // We need to go to the AddMoodView to get the rest of the info needed to execute the code
-            viewManagerModel.setState(MoodInputViewModel.VIEW_NAME);
-            viewManagerModel.notifyViewChanged();
+            getDataController.switchToMoodInputView();
 
         } else if (evt.getSource().equals(addProductivity)){
-            viewManagerModel.setState(ProductivityInputViewModel.VIEW_NAME);
-            viewManagerModel.notifyViewChanged();
+            getDataController.switchToProductivityInputView();
 
         } else if (evt.getSource().equals(takeTest)){
             //TODO: Finish this code. What I have done was add LoggedInViewModel into my AddMoodView

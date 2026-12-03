@@ -19,8 +19,10 @@ import interface_adapter.Login.LoginViewModel;
 import interface_adapter.Signup.SignupController;
 import interface_adapter.Signup.SignupPresenter;
 import interface_adapter.Signup.SignupViewModel;
+import interface_adapter.TestSelection.TestSelectionViewModel;
 import interface_adapter.add_mood.*;
 import interface_adapter.add_productivity.*;
+import interface_adapter.view_graph.ViewGraphViewModel;
 import use_case.get_data.get_dataInputBoundary;
 import use_case.get_data.get_dataInteractor;
 import use_case.get_data.get_dataOutputBoundary;
@@ -65,6 +67,10 @@ public class AppBuilder {
     private MoodInputViewModel moodInputViewModel;
     private ProductivityInputView productivityInputView;
     private ProductivityInputViewModel productivityInputViewModel;
+
+    private TestSelectionViewModel testSelectionViewModel;
+
+    private ViewGraphViewModel viewGraphViewModel;
 
 
     public AppBuilder() {
@@ -123,7 +129,8 @@ public class AppBuilder {
     }
 
     public AppBuilder addGetDataUseCase() {
-        final get_dataOutputBoundary presenter = new get_dataPresenter(loggedinViewModel);
+        final get_dataOutputBoundary presenter = new get_dataPresenter(viewManagerModel, loggedinViewModel,
+                moodInputViewModel, productivityInputViewModel, testSelectionViewModel, viewGraphViewModel);
         final get_dataInputBoundary interactor = new get_dataInteractor(cognitiveDataAccessObject, presenter);
         loggedinView.setGetDataController(new get_dataController(interactor));
         return this;
