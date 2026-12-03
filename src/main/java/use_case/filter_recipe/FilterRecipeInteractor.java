@@ -62,7 +62,7 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
         }
 
         try {
-            List<Recipe> candidates = findCandidateRecipes(category, preference);
+            List<Recipe> candidates = findCandidateRecipes(category, area, preference);
             List<FilterRecipeOutputData.Match> matches = new ArrayList<>();
             Set<String> seenIDs = new HashSet<>();
 
