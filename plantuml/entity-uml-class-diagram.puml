@@ -1,0 +1,124 @@
+@startuml
+skinparam nodesep 50
+skinparam ranksep 50
+skinparam linetype ortho
+hide empty members
+
+enum LocationInfoType {
+  CITY
+  COUNTY
+  STATE
+  COUNTRY
+  CONTINENT
+  LANDMARK
+}
+
+class LocationInfo {
+  - {static} INFO_TYPE_ORDER : List<LocationInfoType>
+  - city : String
+  - county : String
+  - state : String
+  - country : String
+  - continent : String
+  - landmark : String
+
+  + {static} getFirstCommonInfoType(List<LocationInfo> infoList) : LocationInfoType
+  + LocationInfo(city : String, county : String, state : String, country : String, continent : String, landmark : String)
+  + LocationInfo(city : String, county : String, state : String, country : String, continent : String)
+  + getCity() : String
+  + getCounty() : String
+  + getState() : String
+  + getCountry() : String
+  + getContinent() : String
+  + getLandmark() : String
+  + getType(infoType : LocationInfoType) : String
+  + getDisplayString() : String
+  + toString() : String
+}
+
+class Location {
+  - {static} EARTH_RADIUS : double
+  - latitude : double
+  - longitude : double
+  - info : LocationInfo
+
+  + Location(latitude : double, longitude : double, info : LocationInfo)
+  + Location(latitude : double, longitude : double)
+  + getLatitude() : double
+  + getLongitude() : double
+  + getInfo() : LocationInfo
+  + setInfo(info : LocationInfo) : void
+  - getUnitVector() : double[]
+  + getDistanceFrom(other : Location) : double
+}
+
+enum ImageType {
+  JPEG
+  PNG
+  WEBP
+}
+
+class Photo implements Comparable<Photo> {
+  - {static} BY_TIME : Comparator<Photo>
+  - id : String
+  - type : ImageType
+  - location : Location
+  - time : LocalDateTime
+
+  + Photo(id : String, type : ImageType, location : Location, time : LocalDateTime)
+  + getId() : String
+  + getType() : ImageType
+  + getLocation() : Location
+  + getTime() : LocalDateTime
+  + getTimeTo(other : Photo) : Duration
+  + compareTo(other : Photo) : int
+}
+
+class Trip {
+  - id : String
+  - name : String
+  - startTime : LocalDateTime
+  - endTime : LocalDateTime
+  - photoIds : List<String>
+
+  - {static} getLocationLabel(infoList : List<LocationInfo>) : String
+  - {static} getTimeSpanLabel(start : LocalDateTime, end : LocalDateTime) : String
+  + {static} generateTripName(info : List<LocationInfo>, start : LocalDateTime, end : LocalDateTime) : String
+  + Trip(id : String, name : String, startTime : LocalDateTime, endTime : LocalDateTime, photoIds : List<String>)
+  + Trip(id : String, name : String, startTime : LocalDateTime, endTime : LocalDateTime)
+  + getId() : String
+  + getName() : String
+  + setName() : void
+  + getStartTime() : LocalDateTime
+  + getEndTime() : LocalDateTime
+  + getDuration() : Duration
+  + getPhotoIds() : List<String>
+  + addPhoto(Photo photo) : void
+}
+
+class TripBuilder {
+  - id : String
+  - name : String
+  - startTime : LocalDateTime
+  - endTime : LocalDateTime
+  - photoIds : List<String>
+  - photos : List<Photo>
+
+  + setId(id : String) : void
+  + setPhotoIds(photoIds : List<String>) : void
+  + setPhotos(photos : List<Photo>) : void
+  + setName(name : String) : void
+  + setTimeRange(startTime : LocalDateTime, endTime : LocalDateTime) : void
+  + generateName() : void
+  + generateTimeRange() : void
+  + build() : Trip
+}
+
+LocationInfoType <.. LocationInfo
+LocationInfo <.. Location
+Location <.. Photo
+ImageType <.. Photo
+Photo <.. Trip
+Photo <.. TripBuilder
+TripBuilder ..> Trip
+@enduml

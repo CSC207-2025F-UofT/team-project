@@ -1,0 +1,12 @@
+@startuml
+hide empty members
+
+class ImportPhotosInteractor
+
+interface ImageImporterInterface
+
+class ImageImporter
+
+ImportPhotosInteractor ..> ImageImporterInterface
+ImageImporterInterface <|.. ImageImporter
+@enduml
