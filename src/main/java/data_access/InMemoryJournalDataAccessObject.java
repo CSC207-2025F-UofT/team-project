@@ -1,16 +1,20 @@
 package data_access;
 
 import entity.JournalEntry;
+import use_case.export_journal.ExportJournalDataAccessInterface;
 import use_case.write_journal_entry.WriteJournalEntryDataAccessInterface;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * Keeps journal entries in memory only. Useful for tests and for trying the UI without touching files.
  */
-public class InMemoryJournalDataAccessObject implements WriteJournalEntryDataAccessInterface {
+public class InMemoryJournalDataAccessObject implements WriteJournalEntryDataAccessInterface,
+        ExportJournalDataAccessInterface {
     private final Map<String, JournalEntry> entries = new HashMap<>();
 
     @Override
@@ -21,6 +25,17 @@ public class InMemoryJournalDataAccessObject implements WriteJournalEntryDataAcc
     @Override
     public void save(JournalEntry entry) {
         entries.put(key(entry.getTripId(), entry.getDate()), entry);
+    }
+
+    @Override
+    public List<JournalEntry> getEntriesByTrip(String tripId) {
+        List<JournalEntry> result = new ArrayList<>();
+        for (JournalEntry entry : entries.values()) {
+            if (entry.getTripId().equals(tripId)) {
+                result.add(entry);
+            }
+        }
+        return result;
     }
 
     /**

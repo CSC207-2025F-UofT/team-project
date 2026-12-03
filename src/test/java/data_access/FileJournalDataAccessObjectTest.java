@@ -45,6 +45,17 @@ class FileJournalDataAccessObjectTest {
     }
 
     @Test
+    void getEntriesByTripReturnsOnlyThatTrip() {
+        FileJournalDataAccessObject journal = new FileJournalDataAccessObject(tempDir.resolve("journal.json"));
+        journal.save(new JournalEntry("trip", DAY, "Mine."));
+        journal.save(new JournalEntry("trip", DAY.plusDays(1), "Also mine."));
+        journal.save(new JournalEntry("other", DAY, "Not mine."));
+
+        assertEquals(2, journal.getEntriesByTrip("trip").size());
+        assertTrue(journal.getEntriesByTrip("nobody").isEmpty());
+    }
+
+    @Test
     void missingFileMeansNoEntries() {
         FileJournalDataAccessObject journal = new FileJournalDataAccessObject(tempDir.resolve("none.json"));
 

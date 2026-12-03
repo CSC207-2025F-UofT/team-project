@@ -123,10 +123,11 @@ One story per team member.
 - **Alternative flows:**
   - The trip has no journal entries: show "This trip has no journal entries to export."
   - The chosen file already exists: ask the user whether to replace it.
-  - A photo file is missing from app storage: export the rest and show "Exported <n> entries. <m> photos were missing and left out."
+  - A photo file is missing from app storage: export the rest and show "Exported <n> entries to <file>. <m> photos were missing and left out."
   - The file cannot be written: show "Could not export to <file>."
 - **Postcondition:** An HTML file and a photos folder exist at the chosen location and open in a web browser. The saved journal in the app is unchanged.
 - **Design note:** The interactor depends on a `JournalExporter` interface, and the HTML exporter is one implementation, so another format (such as PDF) can be added later without changing the interactor.
+- **Status:** Implemented, with unit tests. The Export journal… button sits below the journal view. Not yet done: the export uses the placeholder trip id until the Trip entity exists, and entry locations are added once Use Case 2 is built.
 
 _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 

@@ -4,6 +4,7 @@ import entity.JournalEntry;
 import entity.Photo;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import use_case.export_journal.ExportJournalDataAccessInterface;
 import use_case.write_journal_entry.WriteJournalEntryDataAccessInterface;
 
 import java.io.IOException;
@@ -12,7 +13,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -23,7 +26,8 @@ import java.util.Map;
  * {"entries": [{"tripId": "...", "date": "2026-07-01", "text": "...", "photos": ["path", ...]}]}
  * </pre>
  */
-public class FileJournalDataAccessObject implements WriteJournalEntryDataAccessInterface {
+public class FileJournalDataAccessObject implements WriteJournalEntryDataAccessInterface,
+        ExportJournalDataAccessInterface {
     private final Path jsonFile;
     private final Map<String, JournalEntry> entries = new LinkedHashMap<>();
 
@@ -48,6 +52,17 @@ public class FileJournalDataAccessObject implements WriteJournalEntryDataAccessI
     public void save(JournalEntry entry) {
         entries.put(key(entry.getTripId(), entry.getDate()), entry);
         write();
+    }
+
+    @Override
+    public List<JournalEntry> getEntriesByTrip(String tripId) {
+        List<JournalEntry> result = new ArrayList<>();
+        for (JournalEntry entry : entries.values()) {
+            if (entry.getTripId().equals(tripId)) {
+                result.add(entry);
+            }
+        }
+        return result;
     }
 
     /**
