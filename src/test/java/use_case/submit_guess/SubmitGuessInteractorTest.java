@@ -1,4 +1,4 @@
-package submit_guess;
+package use_case.submit_guess;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
