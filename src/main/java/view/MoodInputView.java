@@ -38,7 +38,7 @@ public class MoodInputView extends JPanel implements ActionListener, MoodInputVi
         title.setHorizontalAlignment(SwingConstants.CENTER);
         JLabel mood_title = new JLabel("Mood");
         mood_title.setFont(new Font("Arial", Font.BOLD, 16));
-        mood_title.setAlignmentX(SwingConstants.LEFT);
+        mood_title.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel mood_instructions = new JLabel(
                 "Please select the mood that best describes your overall for your chosen date"
@@ -62,7 +62,6 @@ public class MoodInputView extends JPanel implements ActionListener, MoodInputVi
 
         // The date input part
         final JPanel dateInfo = new JPanel();
-        dateInfo.add(new JLabel("Date (DD/MM/YYYY): "));
         dateInfo.add(this.dateInput);
 
         // Mood options in the dropdown menu
