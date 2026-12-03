@@ -10,21 +10,33 @@ import java.net.URL;
 import java.net.URLConnection;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
-import interface_adapter.Favorite.FavoritesPageController;
-import interface_adapter.Favorite.FavoritesPagePresenter;
+import java.util.function.BiPredicate;
+import java.util.function.Function;
+import java.util.function.IntFunction;
 
 /** A card listing the logged-in user's saved movies. */
 public final class FavoritesPageView extends JPanel {
+    public static final class MovieInfo {
+        private final String title;
+        private final String posterUrl;
+
+        public MovieInfo(String title, String posterUrl) {
+            this.title = title;
+            this.posterUrl = posterUrl;
+        }
+    }
+
     /** Holds the title and decoded poster for one gallery card. */
     private static final class Row {
         final int id;
         final String title;
         final BufferedImage poster;
 
-        Row(FavoritesPagePresenter.Item movie) {
-            id = movie.movieId;
-            title = movie.title;
-            poster = loadPoster(movie.posterUrl);
+        Row(int id, MovieInfo movie) {
+            this.id = id;
+            title = movie == null || movie.title == null || movie.title.isBlank()
+                    ? "TMDB movie #" + id : movie.title;
+            poster = movie == null ? null : loadPoster(movie.posterUrl);
         }
     }
 
@@ -123,21 +135,26 @@ public final class FavoritesPageView extends JPanel {
     };
     /** Shows loading progress, errors, or the number of displayed movies. */
     private final JLabel status = new JLabel();
-    /** Routes requests for the current account. */
-    private final FavoritesPageController controller;
+    private final Function<String, List<Integer>> loadIds;
+    private final IntFunction<MovieInfo> loadMovie;
+    private final BiPredicate<String, Integer> removeMovie;
     /** Active gallery load, cancelled when the page closes or reopens. */
     private SwingWorker<Void, Row> worker;
     /** Returns to the page from which this gallery was opened. */
     private Runnable goBack;
 
     /**
-     * Creates a gallery that loads poster images in the background.
-     *
-     * @param controller controller for the actions available in this view
+     * Creates the gallery using account-scoped actions supplied by the app builder.
+     * @param loadIds reads saved IDs in display order
+     * @param loadMovie resolves movie metadata for one ID
+     * @param removeMovie removes one movie from the specified account
      */
-    public FavoritesPageView(FavoritesPageController controller) {
+    public FavoritesPageView(Function<String, List<Integer>> loadIds, IntFunction<MovieInfo> loadMovie,
+                             BiPredicate<String, Integer> removeMovie) {
         super(new BorderLayout(8, 8));
-        this.controller = controller;
+        this.loadIds = loadIds;
+        this.loadMovie = loadMovie;
+        this.removeMovie = removeMovie;
         setBackground(PAPER);
         setBorder(BorderFactory.createEmptyBorder(20, 22, 16, 22));
         JPanel header = new JPanel(new BorderLayout(12, 0));
@@ -193,11 +210,12 @@ public final class FavoritesPageView extends JPanel {
         worker = new SwingWorker<Void, Row>() {
             @Override
             protected Void doInBackground() {
-                controller.load(username, movie -> {
-                    if (!isCancelled()) {
-                        publish(new Row(movie));
+                for (int id : loadIds.apply(username)) {
+                    if (isCancelled()) {
+                        break;
                     }
-                });
+                    publish(new Row(id, loadMovie.apply(id)));
+                }
                 return null;
             }
 
@@ -254,8 +272,7 @@ public final class FavoritesPageView extends JPanel {
         remove.getAccessibleContext().setAccessibleName("Remove " + movie.title + " from favorites");
         remove.addActionListener(event -> {
             try {
-                boolean removed = controller.remove(username, movie.id);
-                if (!removed) {
+                if (!removeMovie.test(username, movie.id)) {
                     open(username, goBack);
                     return;
                 }

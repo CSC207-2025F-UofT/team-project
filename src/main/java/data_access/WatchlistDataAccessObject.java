@@ -4,7 +4,7 @@ import entities.WatchlistMovie;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.ManageWatchlist.ManageWatchlistDataAccessInterface;
-import use_case.ViewWatchlist.ViewWatchlistDataAccessInterface;
+import use_case.DisplayWatchlist.DisplayWatchlistDataAccessInterface;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -23,7 +23,7 @@ import java.util.Map;
  * not fetched from the TMDB API -- it is data this app owns and persists itself.
  */
 public class WatchlistDataAccessObject implements ManageWatchlistDataAccessInterface,
-        ViewWatchlistDataAccessInterface {
+        DisplayWatchlistDataAccessInterface {
 
     private final File file;
     private final Map<String, List<WatchlistMovie>> watchlist = new LinkedHashMap<>();
