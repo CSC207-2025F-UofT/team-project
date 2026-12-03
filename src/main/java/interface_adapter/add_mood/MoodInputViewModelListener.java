@@ -6,5 +6,5 @@ public interface MoodInputViewModelListener {
     // Listen for when the state of the Mood Input has been changed
     void stateChanged();
 
-    void ActionPerformed(ActionEvent e);
+    void actionPerformed(ActionEvent e);
 }
