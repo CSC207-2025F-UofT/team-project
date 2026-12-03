@@ -149,11 +149,16 @@ public class FolderPanel extends JPanel {
 
     // ----- tiles -----
     public void addDeck(DeckDialogs.NewDeck info, int deckId) {
-        TileButton tile = new TileButton(info.name, tileFont, (float) (0.8 * s));
+        addSavedDeck(deckId, info.name, info.isPublic, info.permission);
+    }
+
+    /** Adds a deck tile, for a new deck or one loaded from storage. */
+    public void addSavedDeck(int deckId, String name, boolean isPublic, String permission) {
+        TileButton tile = new TileButton(name, tileFont, (float) (0.8 * s));
         tile.setKind("Deck");
         tile.setDeckId(deckId);
-        tile.setAccess(info.isPublic ? "Public" : "Private");
-        tile.setPermission(info.permission);
+        tile.setAccess(isPublic ? "Public" : "Private");
+        tile.setPermission(permission);
         tile.setOnOpen(() -> { if (onDeckOpened != null) onDeckOpened.accept(tile); });
         tile.setOnMenu(() -> showTileMenu(tile));
         tiles.add(tile);
@@ -161,6 +166,13 @@ public class FolderPanel extends JPanel {
         layoutTiles();
         SwingUtilities.invokeLater(() ->
                 tile.scrollRectToVisible(new Rectangle(0, 0, tile.getWidth(), tile.getHeight())));
+    }
+
+    /** Removes every deck tile, e.g. when a different user logs in or out. */
+    public void clearTiles() {
+        for (TileButton t : tiles) tileBox.remove(t);
+        tiles.clear();
+        layoutTiles();
     }
 
     /** The deck tiles (not folders) on this screen, in display order. */

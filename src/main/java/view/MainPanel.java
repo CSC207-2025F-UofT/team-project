@@ -365,19 +365,19 @@ public class MainPanel extends JPanel {
         tile.setPermission(info.permission);
     }
 
-    /** Removes every tile (decks and folders), e.g. when a user logs in or out. */
-    public void clearTiles() {
-        for (TileButton t : tiles) tileBox.remove(t);
-        tiles.clear();
-        layoutTiles();
-    }
-
     /** Adds a tile for a deck that was loaded from storage. */
     public void addSavedDeck(int deckId, String name, boolean isPublic, String permission) {
         TileButton tile = addTile(name, true);
         tile.setDeckId(deckId);
         tile.setAccess(isPublic ? "Public" : "Private");
         tile.setPermission(permission);
+    }
+
+    /** Removes every tile (decks and folders), e.g. when a different user logs in or out. */
+    public void clearTiles() {
+        for (TileButton t : tiles) tileBox.remove(t);
+        tiles.clear();
+        layoutTiles();
     }
 
     private void applyTheme() {

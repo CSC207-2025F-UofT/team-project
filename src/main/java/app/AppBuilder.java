@@ -3,10 +3,10 @@ package app;
 import data_access.FileUserDataAccessObject;
 import data_access.InMemoryUserDataAccessObject;
 import data_access.FileDeckRepository;
-import interface_adapter.logged_in.LoggedInViewModelListener;
 
 import entity.Card;
 import entity.Deck;
+import entity.Folder;
 import entity.UserFactory;
 
 import interface_adapter.ViewManagerModel;
@@ -28,6 +28,7 @@ import interface_adapter.loading.LoadingViewModel;
 import interface_adapter.logged_in.ChangePasswordController;
 import interface_adapter.logged_in.ChangePasswordPresenter;
 import interface_adapter.logged_in.LoggedInViewModel;
+import interface_adapter.logged_in.LoggedInViewModelListener;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
@@ -95,8 +96,10 @@ import view.components.TileButton;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public class AppBuilder {
     private static final int W = 1000;
@@ -281,17 +284,32 @@ public class AppBuilder {
                 .map(this::summariesOf)
                 .orElse(List.of()));
 
+        // new folders are saved as soon as they are created
+        temporaryWiring.setFolderCreator(name ->
+                deckRepository.createFolder(userDataAccessObject.getCurrentUsername(), name).getId());
+
+        // rebuild the home screen from the saved data whenever someone logs in or out
         loggedInViewModel.addListener(new LoggedInViewModelListener() {
             @Override public void stateChanged() { reloadDecksForCurrentUser(); }
             @Override public void passwordChanged() { }
         });
-
         return this;
     }
 
+    /** Fills the home screen, the folders and the Explore page from the saved decks and folders. */
     private void reloadDecksForCurrentUser() {
         mainPanel.clearTiles();
+        temporaryWiring.resetFolders();
         String username = userDataAccessObject.getCurrentUsername();
+
+        // folders first, so the decks inside them have somewhere to go
+        Set<Integer> myFolderIds = new HashSet<>();
+        if (username != null) {
+            for (Folder folder : deckRepository.findFoldersByOwner(username)) {
+                temporaryWiring.addSavedFolder(folder.getId(), folder.getName());
+                myFolderIds.add(folder.getId());
+            }
+        }
 
         for (Deck deck : deckRepository.findAllDecks()) {
             if (deck.isPublic()) {
@@ -299,7 +317,13 @@ public class AppBuilder {
             }
             boolean mine = username != null
                     && (username.equals(deck.getOwner()) || deck.getEditors().contains(username));
-            if (mine) {
+            if (!mine) continue;
+
+            Integer folderId = deck.getFolderId();
+            if (folderId != null && myFolderIds.contains(folderId)) {
+                temporaryWiring.addSavedDeckToFolder(folderId, deck.getId(), deck.getName(),
+                        deck.isPublic(), deck.getPermission());
+            } else {
                 mainPanel.addSavedDeck(deck.getId(), deck.getName(),
                         deck.isPublic(), deck.getPermission());
             }
@@ -465,8 +489,11 @@ public class AppBuilder {
                 if (pendingNewDeck != null && temporaryWiring != null) {
                     DeckDialogs.NewDeck info = pendingNewDeck;
                     pendingNewDeck = null;
-                    deckRepository.setAccess(addDeckViewModel.getDeckId(), info.isPublic, info.permission);
-                    temporaryWiring.deckCreated(addDeckViewModel.getDeckId(), info);   // tile + back to origin
+                    int deckId = addDeckViewModel.getDeckId();
+                    String origin = newDeckViewModel.getState().getOriginView();
+                    deckRepository.setAccess(deckId, info.isPublic, info.permission);          // saved
+                    deckRepository.setDeckFolder(deckId, temporaryWiring.folderIdOfView(origin)); // saved (null = home)
+                    temporaryWiring.deckCreated(deckId, info);   // tile + back to origin
                 } else {
                     deckRepository.findDeck(addDeckViewModel.getDeckId()).ifPresent(deck -> {
                         showDeckPanel(deck, interface_adapter.home.HomeViewModel.VIEW_NAME);

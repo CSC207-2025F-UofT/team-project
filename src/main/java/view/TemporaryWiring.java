@@ -37,6 +37,12 @@ public class TemporaryWiring {
     private final Map<String, FolderPanel> folderPanels = new HashMap<>();
     private int nextFolderId = 1;
 
+    // saved folders: a folder tile's stored id, and which FolderPanel (view name) shows each stored folder
+    private final Map<TileButton, Integer> folderIds = new HashMap<>();
+    private final Map<Integer, String> viewNameByFolderId = new HashMap<>();
+    private final Map<String, Integer> folderIdByViewName = new HashMap<>();
+    private java.util.function.Function<String, Integer> folderCreator;   // set by AppBuilder: saves a new folder, returns its id
+
     public TemporaryWiring(int width, ViewManagerModel viewManagerModel, SlidingViewManager viewManager,
                            NewDeckViewModel newDeckViewModel, MainPanel mainPanel,
                            FreeAccessDecksPanel freeAccessPanel, NewDeckPanel newDeckPanel,
@@ -67,7 +73,9 @@ public class TemporaryWiring {
         mainPanel.setOnNewFolderClicked(() -> {
             String name = JOptionPane.showInputDialog(mainPanel, "Name your new folder:", "New folder");
             if (name == null || name.trim().isEmpty()) return;      // cancelled: stay on the home screen
-            openFolder(mainPanel.addFolder(name.trim()));
+            TileButton folderTile = mainPanel.addFolder(name.trim());
+            if (folderCreator != null) folderIds.put(folderTile, folderCreator.apply(name.trim()));   // saved
+            openFolder(folderTile);
         });
 
         // new deck: AppBuilder.addAddDeckUseCase() sends the Create choice to the Add Deck use case,
@@ -87,6 +95,38 @@ public class TemporaryWiring {
     /** Set by AppBuilder: how to get the cards of a deck, for Study Mode. */
     public void setCardLookup(java.util.function.Function<Integer, List<CardSummary>> lookup) {
         this.cardsOfDeck = lookup;
+    }
+
+    /** Set by AppBuilder: saves a new folder with this name and returns its stored id. */
+    public void setFolderCreator(java.util.function.Function<String, Integer> creator) {
+        this.folderCreator = creator;
+    }
+
+    /** The stored id of the folder shown by this view, or null if the view is the home screen / unsaved. */
+    public Integer folderIdOfView(String viewName) {
+        return viewName == null ? null : folderIdByViewName.get(viewName);
+    }
+
+    /** Forgets the folder tiles and empties every folder panel; call before reloading saved data. */
+    public void resetFolders() {
+        folderViewNames.clear();
+        folderIds.clear();
+        for (FolderPanel panel : folderPanels.values()) panel.clearTiles();
+    }
+
+    /** Puts a folder that was loaded from storage on the home screen. */
+    public void addSavedFolder(int folderId, String name) {
+        TileButton tile = mainPanel.addFolder(name);
+        folderIds.put(tile, folderId);
+        folderViewNameFor(tile);                  // build its panel now, so saved decks can be added to it
+    }
+
+    /** Puts a deck that was loaded from storage inside the saved folder with this id. */
+    public void addSavedDeckToFolder(int folderId, int deckId, String name,
+                                     boolean isPublic, String permission) {
+        String viewName = viewNameByFolderId.get(folderId);
+        FolderPanel panel = viewName == null ? null : folderPanels.get(viewName);
+        if (panel != null) panel.addSavedDeck(deckId, name, isPublic, permission);
     }
 
     /** A deck was renamed: update its tile on the home screen and in every folder. */
@@ -115,16 +155,28 @@ public class TemporaryWiring {
     }
 
     // one FolderPanel per folder tile, created on first open and registered under its own view name
-    private void openFolder(TileButton tile) {
-        String viewName = folderViewNames.computeIfAbsent(tile, t -> {
+    // (a stored folder keeps the same panel across logins; its tiles are cleared by resetFolders())
+    private String folderViewNameFor(TileButton tile) {
+        return folderViewNames.computeIfAbsent(tile, t -> {
+            Integer storedId = folderIds.get(t);
+            String existing = storedId == null ? null : viewNameByFolderId.get(storedId);
+            if (existing != null) return existing;
+
             String name = FolderViewModel.viewNameFor(nextFolderId++);
             FolderPanel panel = new FolderPanel(width, viewManagerModel, newDeckViewModel, name);
             panel.setOnDeckOpened(this::deckOpened);
             viewManager.register(name, panel);
             folderPanels.put(name, panel);
+            if (storedId != null) {
+                viewNameByFolderId.put(storedId, name);
+                folderIdByViewName.put(name, storedId);
+            }
             return name;
         });
-        viewManagerModel.navigate(viewName, true);
+    }
+
+    private void openFolder(TileButton tile) {
+        viewManagerModel.navigate(folderViewNameFor(tile), true);
     }
 
     // ----- study flow -----

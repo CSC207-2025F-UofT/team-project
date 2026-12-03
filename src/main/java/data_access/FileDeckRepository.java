@@ -2,6 +2,7 @@ package data_access;
 
 import entity.Card;
 import entity.Deck;
+import entity.Folder;
 
 import use_case.add_card.AddCardDataAccessInterface;
 import use_case.add_deck.AddDeckDataAccessInterfaceException;
@@ -31,9 +32,11 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
                                            DeckPermissionAccess {
     private final File jsonFile;
     private final Map<Integer, Deck> inmemoryDecks = new HashMap<>();
+    private final Map<Integer, Folder> inmemoryFolders = new HashMap<>();
 
     private int nextCardId = 1;
     private int nextDeckId = 1;
+    private int nextFolderId = 1;
 
     public FileDeckRepository(String jsonPath) {
         jsonFile = new File(jsonPath);
@@ -42,7 +45,8 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
             save();
         }
         else {
-            try (Reader reader = new InputStreamReader(new FileInputStream(jsonFile), java.nio.charset.StandardCharsets.UTF_8)) {
+            try (Reader reader = new InputStreamReader(new FileInputStream(jsonFile),
+                    java.nio.charset.StandardCharsets.UTF_8)) {
                 DeckStoreDto root = gson.fromJson(reader, DeckStoreDto.class);
                 if(root != null && root.decks != null) {
                     for (DeckDto deckDto : root.decks) {
@@ -55,6 +59,13 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
                             nextCardId = Math.max(nextCardId, card.getId() + 1);
                         }
                         nextDeckId = Math.max(nextDeckId, deck.getId() + 1);
+                    }
+                }
+                if (root != null && root.folders != null) {
+                    for (FolderDto folderDto : root.folders) {
+                        inmemoryFolders.put(folderDto.folderId,
+                                new Folder(folderDto.folderId, folderDto.owner, folderDto.name));
+                        nextFolderId = Math.max(nextFolderId, folderDto.folderId + 1);
                     }
                 }
             }
@@ -71,13 +82,17 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         String owner = deckDto.owner;
 
         Deck deck = new Deck(deckId, deckName, owner);
-        deck.setAccess(deckDto.isPublic, deckDto.permission);
 
-        for (String username : deckDto.editors) {
-            deck.addEditors(username);
+        deck.setAccess(deckDto.isPublic, deckDto.permission);
+        deck.setFolderId(deckDto.folderId);
+
+        if (deckDto.editors != null) {
+            for (String username : deckDto.editors) {
+                deck.addEditors(username);
+            }
         }
 
-        for (CardDto cardDto : deckDto.cards) {
+        for (CardDto cardDto : deckDto.cards == null ? new ArrayList<CardDto>() : deckDto.cards) {
             int id = cardDto.id;
             String title = cardDto.title;
             String question = cardDto.question;
@@ -89,8 +104,8 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
     }
 
     private void save() {
-        try (Writer writer =
-                     new OutputStreamWriter(new FileOutputStream(jsonFile), java.nio.charset.StandardCharsets.UTF_8)) {
+        try (Writer writer = new OutputStreamWriter(new FileOutputStream(jsonFile),
+                java.nio.charset.StandardCharsets.UTF_8)) {
 
             ArrayList<DeckDto> deckStore = new ArrayList<>();
 
@@ -99,7 +114,12 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
                 deckStore.add(deckDto);
             }
 
-            DeckStoreDto root = new DeckStoreDto(deckStore);
+            ArrayList<FolderDto> folderStore = new ArrayList<>();
+            for (Folder folder : inmemoryFolders.values()) {
+                folderStore.add(new FolderDto(folder.getId(), folder.getOwner(), folder.getName()));
+            }
+
+            DeckStoreDto root = new DeckStoreDto(deckStore, folderStore);
 
             gson.toJson(root, writer);
 
@@ -126,20 +146,36 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
             cardDtos.add(cardDto);
         }
 
-        return new DeckDto(deckId, deckName, owner, editors, cardDtos,
-                deck.isPublic(), deck.getPermission());
+        DeckDto deckDto = new DeckDto(deckId, deckName, owner, editors, cardDtos,
+                deck.isPublic(), deck.getPermission(), deck.getFolderId());
+        return deckDto;
     }
 
-    // Json helper class, representing the entire deck repo.
+    // Gson helper class, representing the entire deck repo.
     private static class DeckStoreDto {
         ArrayList<DeckDto> decks;
+        ArrayList<FolderDto> folders;
 
-        DeckStoreDto(ArrayList<DeckDto> decks) {
+        DeckStoreDto(ArrayList<DeckDto> decks, ArrayList<FolderDto> folders) {
             this.decks = decks;
+            this.folders = folders;
         }
     }
 
-    // Json helper class, representing one deck in the entire deck repo.
+    // Gson helper class, representing one home-screen folder.
+    private static class FolderDto {
+        int folderId;
+        String owner;
+        String name;
+
+        FolderDto(int folderId, String owner, String name) {
+            this.folderId = folderId;
+            this.owner = owner;
+            this.name = name;
+        }
+    }
+
+    // Gson helper class, representing one deck in the entire deck repo.
     private static class DeckDto {
         int deckId;
         String deckName;
@@ -148,10 +184,11 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         ArrayList<CardDto> cards;
         boolean isPublic;
         String permission;
+        Integer folderId;           // null = home screen
 
         DeckDto(int deckId, String deckName, String owner,
                 ArrayList<String> editors, ArrayList<CardDto> cards,
-                boolean isPublic, String permission) {
+                boolean isPublic, String permission, Integer folderId) {
             this.deckId = deckId;
             this.deckName = deckName;
             this.owner = owner;
@@ -159,10 +196,11 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
             this.cards = cards;
             this.isPublic = isPublic;
             this.permission = permission;
+            this.folderId = folderId;
         }
     }
 
-    // Json helper class, representing one card in a deck.
+    // Gson helper class, representing one card in a deck.
     private static class CardDto {
         int id;
         String title;
@@ -227,6 +265,8 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         }
 
         snapshot.getEditors().addAll(stored.getEditors());
+        snapshot.setAccess(stored.isPublic(), stored.getPermission());
+        snapshot.setFolderId(stored.getFolderId());
 
         return Optional.of(snapshot);
     }
@@ -250,6 +290,58 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
 
         stored.rename(name);
         save();
+    }
+
+    // ----- listing, access and folders (used by the home screen) -----
+
+    /** Every stored deck, ordered by id. */
+    public List<Deck> findAllDecks() {
+        List<Deck> all = new ArrayList<>(inmemoryDecks.values());
+        all.sort(Comparator.comparingInt(Deck::getId));
+        return all;
+    }
+
+    /** Saves whether a deck is public, and the permission code if it is private. */
+    public void setAccess(int deckId, boolean isPublic, String permission) {
+        Deck stored = inmemoryDecks.get(deckId);
+        if (stored == null) {
+            throw new IllegalArgumentException("Deck with id " + deckId + " does not exist");
+        }
+        stored.setAccess(isPublic, permission);
+        save();
+    }
+
+    /** Saves which folder a deck is in (null = the home screen). */
+    public void setDeckFolder(int deckId, Integer folderId) {
+        Deck stored = inmemoryDecks.get(deckId);
+        if (stored == null) {
+            throw new IllegalArgumentException("Deck with id " + deckId + " does not exist");
+        }
+        if (folderId != null && !inmemoryFolders.containsKey(folderId)) {
+            throw new IllegalArgumentException("Folder with id " + folderId + " does not exist");
+        }
+        stored.setFolderId(folderId);
+        save();
+    }
+
+    /** Creates and saves a new folder for this user. */
+    public Folder createFolder(String owner, String name) {
+        Folder folder = new Folder(nextFolderId++, owner, name);
+        inmemoryFolders.put(folder.getId(), folder);
+        save();
+        return folder;
+    }
+
+    /** The folders this user has created, ordered by id. */
+    public List<Folder> findFoldersByOwner(String owner) {
+        List<Folder> mine = new ArrayList<>();
+        for (Folder folder : inmemoryFolders.values()) {
+            if (folder.getOwner() != null && folder.getOwner().equals(owner)) {
+                mine.add(folder);
+            }
+        }
+        mine.sort(Comparator.comparingInt(Folder::getId));
+        return mine;
     }
 
     // DeckPermissionDaoInterface methods, for adding and editing cards.
@@ -356,21 +448,6 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         }
 
         return Optional.empty();
-    }
-
-    public List<Deck> findAllDecks() {
-        List<Deck> all = new ArrayList<>(inmemoryDecks.values());
-        all.sort(Comparator.comparingInt(Deck::getId));
-        return all;
-    }
-
-    public void setAccess(int deckId, boolean isPublic, String permission) {
-        Deck stored = inmemoryDecks.get(deckId);
-        if (stored == null) {
-            throw new IllegalArgumentException("Deck with id " + deckId + " does not exist");
-        }
-        stored.setAccess(isPublic, permission);
-        save();
     }
 
 
