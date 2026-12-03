@@ -17,7 +17,7 @@ note right of presenter
   selected algorithms, overdue flags, holiday statuses, and AI comment/error text.
   Workload display for every mode:
   OVERDUE for today/past; URGENT for tomorrow;
-  otherwise suggestedHours.toPlainString() (five decimal places).
+  otherwise suggestedHours.toPlainString() (exactly one decimal place in hours).
   UNKNOWN holiday status is never displayed as confirmed NOT_HOLIDAY.
 end note
 

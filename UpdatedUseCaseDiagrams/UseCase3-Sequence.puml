@@ -64,7 +64,7 @@ loop Every displayed task, including overdue tasks
     monitoring -> monitoring: row.workloadKind = URGENT
   else deadline is later than tomorrow
     monitoring -> workload: getSuggestedHoursToWorkPerDayForDisplay(task, today)
-    workload --> monitoring: BigDecimal hours, scale 5, HALF_UP
+    workload --> monitoring: BigDecimal hours, scale 1, HALF_UP
     monitoring -> monitoring: row.workloadKind = FINITE\nrow.suggestedHours = hours
   end
   monitoring -> monitoring: Copy task fields into a MonitoringTaskData DTO\nInclude task/owner IDs, overdue flag, and workload result

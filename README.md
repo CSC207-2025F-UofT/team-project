@@ -635,7 +635,8 @@ The following sub-cases supplement Stories 1–4 with the missing nice-to-have f
    - For an incomplete task due tomorrow, use positive infinity internally for workload ranking and display `URGENT`.
    - For a task due later, calculate remaining hours as `estimated hours × (100 − completion percentage) / 100`.
    - Calculate available working days as the number of calendar days that sit between today and the deadline, excluding both today and the deadline.
-   - Display the remaining hours divided by the available working days.
+   - Use `BigDecimal` for daily workload calculations. Display the remaining hours divided by the available working days, rounded to exactly one decimal place in hours using `RoundingMode.HALF_UP` (for example, `2.0`).
+   - Rank workloads using exact, unrounded values, even when displayed values match. Break equal-workload ties by earlier deadline, followed by case-insensitive task title.
 7. The system checks applicable public-holiday warnings for every displayed task, including overdue tasks.
 8. The system automatically generates AI comments as described in Sub Case 5C.
 
