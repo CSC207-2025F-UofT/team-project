@@ -18,6 +18,7 @@ class AddCardAdapterTest {
         new AddCardController(received::add).execute(3, "t", "Q", "A");
         assertEquals(1, received.size());
         assertEquals(3, received.get(0).getDeckId());
+        assertEquals("T", received.get(0).getTitle());
         assertEquals("Q", received.get(0).getQuestion());
         assertEquals("A", received.get(0).getAnswer());
     }
@@ -28,6 +29,7 @@ class AddCardAdapterTest {
         new AddCardPresenter(vm).prepareSuccessView(new AddCardOutputData(8, 2, "t", "Q", "A"));
         assertEquals(8, vm.getCardId());
         assertEquals(2, vm.getDeckId());
+        assertEquals("T", vm.getTitle());
         assertEquals("Q", vm.getQuestion());
         assertEquals("A", vm.getAnswer());
         assertEquals("Card added success", vm.getMessage());

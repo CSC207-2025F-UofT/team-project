@@ -131,7 +131,7 @@ class AddCardInteractorTest {
 
     @Test
     void multipleCards_getDistinctIds() {
-        interactor.execute(new AddCardInputData(1, "T1","Q1", "A1"));
+        interactor.execute(new AddCardInputData(1, "T1", "Q1", "A1"));
         interactor.execute(new AddCardInputData(1, "T2", "Q2", "A2"));
         Set<Integer> ids = new HashSet<>();
         for (Card c : dao.saved) {

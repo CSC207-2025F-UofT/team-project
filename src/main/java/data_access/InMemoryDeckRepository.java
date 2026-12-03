@@ -128,8 +128,7 @@ public class InMemoryDeckRepository
         }
 
         return deck.getEditors().stream()
-                .anyMatch(editor ->
-                        username.equals(editor.getUsername()));
+                .anyMatch(username::equals);
     }
 
     private void requireEditPermission(int deckId, String username) {

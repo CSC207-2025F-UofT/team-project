@@ -88,7 +88,7 @@ class InMemoryDeckRepositoryTest {
 
     @Test
     void canEditDeck_listedEditorCan() {
-        deck1.getEditors().add(new User("carol", "pw"));
+        deck1.getEditors().add("carol");
         assertTrue(repo.canEditDeck(1, "carol"));
         assertFalse(repo.canEditDeck(2, "carol"));
     }
@@ -111,7 +111,7 @@ class InMemoryDeckRepositoryTest {
 
     @Test
     void saveCard_editorMayAdd() {
-        deck1.getEditors().add(new User("carol", "pw"));
+        deck1.getEditors().add("carol");
         repo.saveCard(1, new Card(100, "q", "a"), "carol");
         assertEquals(2, deck1.getCards().size());
     }
@@ -215,7 +215,7 @@ class InMemoryDeckRepositoryTest {
 
     @Test
     void findDeck_returnsIndependentSnapshot() {
-        deck1.getEditors().add(new User("carol", "pw"));
+        deck1.getEditors().add("carol");
         Deck copy = repo.findDeck(1).orElseThrow();
 
         assertEquals("One", copy.getName());
@@ -248,7 +248,7 @@ class InMemoryDeckRepositoryTest {
 
     @Test
     void renameDeck_editorWhoIsNotOwnerIsRejected() {
-        deck1.getEditors().add(new User("carol", "pw"));
+        deck1.getEditors().add("carol");
         assertThrows(EditDeckDataAccessException.class, () -> repo.renameDeck(1, "Renamed", "carol"));
     }
 
