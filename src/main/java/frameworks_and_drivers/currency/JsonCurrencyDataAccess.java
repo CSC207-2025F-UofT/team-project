@@ -2,7 +2,7 @@ package frameworks_and_drivers.currency;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
-import use_case.currency.CurrencyService;
+import use_case.change_currency.ChangeCurrencyDataAccessInterface;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -11,12 +11,12 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
-/** Loads currency metadata once and reads/writes the selected account's currency. */
-public final class JsonCurrencyService implements CurrencyService {
+/** JSON implementation of the currency use case's data-access boundary. */
+public final class JsonCurrencyDataAccess implements ChangeCurrencyDataAccessInterface {
     private final Path profilesPath;
     private final Map<String, String> symbolsByCode = new LinkedHashMap<>();
 
-    public JsonCurrencyService(Path profilesPath, Path currenciesPath) throws IOException {
+    public JsonCurrencyDataAccess(Path profilesPath, Path currenciesPath) throws IOException {
         this.profilesPath = Objects.requireNonNull(profilesPath, "Profiles path is required.");
         Objects.requireNonNull(currenciesPath, "Currencies path is required.");
         JSONObject catalog = new JSONObject(Files.readString(currenciesPath));
@@ -53,11 +53,13 @@ public final class JsonCurrencyService implements CurrencyService {
     }
 
     private JSONObject readProfiles() throws IOException {
-        if (!Files.exists(profilesPath)) throw new IOException("Missing profile database: " + profilesPath);
+        if (!Files.exists(profilesPath)) {
+            throw new IOException("Missing profile database: " + profilesPath);
+        }
         return new JSONObject(Files.readString(profilesPath));
     }
 
-    /** Match the full display label instead of splitting names on a delimiter. */
+    /** Match the complete display label; account/profile names may contain an em dash. */
     private JSONObject findAccount(JSONObject data, String selection) throws IOException {
         if (selection == null || selection.isBlank()) {
             throw new IllegalArgumentException("Select an account first.");

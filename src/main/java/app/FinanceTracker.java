@@ -1,7 +1,10 @@
 package app;
 
 import frameworks_and_drivers.persistence.JsonTransactionDataAccess;
-import frameworks_and_drivers.currency.JsonCurrencyService;
+import frameworks_and_drivers.currency.JsonCurrencyDataAccess;
+import interface_adapter.change_currency.ChangeCurrencyController;
+import interface_adapter.change_currency.ChangeCurrencyPresenter;
+import interface_adapter.change_currency.ChangeCurrencyViewModel;
 import interface_adapter.transactions.TransactionDashboardController;
 import interface_adapter.transactions.TransactionDashboardPresenter;
 import interface_adapter.transactions.TransactionDashboardViewModel;
@@ -9,7 +12,10 @@ import use_case.transactions.TransactionDashboardInputBoundary;
 import use_case.transactions.TransactionDashboardInteractor;
 import use_case.transactions.TransactionDashboardOutputBoundary;
 import use_case.transactions.TransactionDataAccessInterface;
-import use_case.currency.CurrencyService;
+import use_case.change_currency.ChangeCurrencyDataAccessInterface;
+import use_case.change_currency.ChangeCurrencyInputBoundary;
+import use_case.change_currency.ChangeCurrencyInteractor;
+import use_case.change_currency.ChangeCurrencyOutputBoundary;
 import view.FinanceTrackerView;
 
 import javax.swing.SwingUtilities;
@@ -32,10 +38,19 @@ public final class FinanceTracker {
         TransactionDashboardController dashboardController =
             new TransactionDashboardController(dashboardInteractor);
         MultiUserManager manager = new MultiUserManager();
-        CurrencyService currencyService = new JsonCurrencyService(
-            Path.of("data/Profiles.json"), Path.of("data/Currencies.json"));
+        ChangeCurrencyViewModel currencyViewModel = new ChangeCurrencyViewModel();
+        ChangeCurrencyOutputBoundary currencyPresenter =
+            new ChangeCurrencyPresenter(currencyViewModel);
+        ChangeCurrencyDataAccessInterface currencyDataAccess =
+            new JsonCurrencyDataAccess(
+                Path.of("data/Profiles.json"), Path.of("data/Currencies.json"));
+        ChangeCurrencyInputBoundary currencyInteractor =
+            new ChangeCurrencyInteractor(currencyDataAccess, currencyPresenter);
+        ChangeCurrencyController currencyController =
+            new ChangeCurrencyController(currencyInteractor);
 
-        new FinanceTrackerView(dashboardController, dashboardModel, manager, currencyService);
+        new FinanceTrackerView(
+            dashboardController, dashboardModel, manager, currencyController, currencyViewModel);
     }
 
   public static void main(String[] args) {
