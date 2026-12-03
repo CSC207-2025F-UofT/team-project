@@ -26,19 +26,18 @@ public class GenerateOutfitView {
 //    public void setAlgorithmController(AlgortihmController controller) {this.algorithmController = controller;}
 
     public JPanel GeneratePage() {
-        Color darkest = Color.decode("#9B81BE");
-        Color bg = Color.decode("#c7f5b8");
-        Color lightest = Color.decode("#FAF3FF");
-        Color darkTeal = Color.decode("#4e7363");
+        Color darkest = Color.decode("#d45776");
+//        Color bg = Color.decode("#fcf2f3");
+        Color lightest = Color.decode("#fffcfd");
 
         JPanel titlePanel = new JPanel();
         titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
         JLabel titleLabel = new JLabel("~ Outfit Questionnaire ~");
-        titleLabel.setFont(titleLabel.getFont().deriveFont(24f));
+        titleLabel.setFont(new Font("Apple Chancery", Font.BOLD, 30));
         titleLabel.setForeground(darkest);
         titleLabel.setAlignmentX(JComponent.CENTER_ALIGNMENT);
         titlePanel.add(titleLabel);
-        titlePanel.setBackground(bg);
+        titlePanel.setOpaque(false);
 
         JPanel colorPanel = new JPanel();
         colorPanel.setLayout(new BoxLayout(colorPanel, BoxLayout.Y_AXIS));
@@ -88,7 +87,7 @@ public class GenerateOutfitView {
             java.awt.Color defaultColor = button.getForeground();
             button.addItemListener(event -> {
                 if (button.isSelected()) {
-                    button.setForeground(bg);
+                    button.setForeground(darkest);
                 } else {
                     button.setForeground(darkest);
                 }
@@ -111,7 +110,7 @@ public class GenerateOutfitView {
         submitButton.setMaximumSize(submitSize);
         submitPanel.add(Box.createVerticalStrut(30));
         submitPanel.add(submitButton);
-        submitPanel.setBackground(bg);
+        submitPanel.setOpaque(false);
 
         JPanel directoryPanel = new JPanel();
         directoryPanel.setLayout(new BoxLayout(directoryPanel ,BoxLayout.X_AXIS));
@@ -133,7 +132,7 @@ public class GenerateOutfitView {
 
         homeButton.setForeground(darkest);
         closetButton.setForeground(darkest);
-        submitButton.setForeground(darkTeal);
+        submitButton.setForeground(darkest);
         topDropdown.setForeground(darkest);
         bottomDropdown.setForeground(darkest);
         yes.setForeground(darkest);
@@ -143,7 +142,7 @@ public class GenerateOutfitView {
         colorLabel.setForeground(darkest);
         styleLabel.setForeground(darkest);
         layeredLabel.setForeground(darkest);
-        directoryPanel.setBackground(bg);
+        directoryPanel.setOpaque(false);
 
         JLabel errorLabel = new JLabel("You missed a button! Please select all options!");
         errorLabel.setForeground(Color.red);
@@ -186,7 +185,7 @@ public class GenerateOutfitView {
         questionnairePanel.add(errorLabel);
         questionnairePanel.add(Box.createVerticalStrut(10));
         questionnairePanel.setBackground(lightest);
-        questionnairePanel.setBorder(BorderFactory.createLineBorder(darkest, 4, true));
+        questionnairePanel.setBorder(BorderFactory.createLineBorder(darkest, 3, true));
 
         colorPanel.setMaximumSize(new java.awt.Dimension(
                 Integer.MAX_VALUE, colorPanel.getPreferredSize().height));
@@ -201,15 +200,25 @@ public class GenerateOutfitView {
         titlePanel.setMaximumSize(new java.awt.Dimension(
                 Integer.MAX_VALUE, titlePanel.getPreferredSize().height));
 
-        JPanel mainPanel = new JPanel();
+        Image background = new ImageIcon(
+                Objects.requireNonNull(getClass().getResource("/background.JPEG"))
+        ).getImage();
+
+        JPanel mainPanel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                g.drawImage(background, 0, 0, getWidth(), getHeight(), this);
+            }
+        };
         mainPanel.setLayout(new BoxLayout(mainPanel, BoxLayout.Y_AXIS));
-        mainPanel.add(Box.createVerticalStrut(55));
+        mainPanel.add(Box.createVerticalStrut(40));
         mainPanel.add(titlePanel);
         mainPanel.add(Box.createVerticalStrut(25));
         mainPanel.add(questionnairePanel);
         mainPanel.add(submitPanel);
         mainPanel.add(directoryPanel);
-        mainPanel.setBackground(bg);
+        mainPanel.setOpaque(false);
 
         mainPanel.addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override
