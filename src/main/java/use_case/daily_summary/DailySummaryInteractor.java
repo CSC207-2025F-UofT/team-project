@@ -67,7 +67,8 @@ public class DailySummaryInteractor
                     date,
                     mealSummaries,
                     plannedTotal,
-                    actualTotal
+                    actualTotal,
+                    plan != null
             );
 
         } catch (RuntimeException e) {

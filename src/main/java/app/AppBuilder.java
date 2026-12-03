@@ -10,6 +10,10 @@ import interface_adapter.add_food.AddFoodViewModel;
 import interface_adapter.daily_summary.DailySummaryController;
 import interface_adapter.daily_summary.DailySummaryPresenter;
 import interface_adapter.daily_summary.DailySummaryViewModel;
+import interface_adapter.edit_meal_slot.AddMealSlotController;
+import interface_adapter.edit_meal_slot.RemoveMealSlotController;
+import interface_adapter.edit_meal_slot.MealSlotEditPresenter;
+import interface_adapter.edit_meal_slot.MealSlotEditViewModel;
 
 import interface_adapter.edit_food.EditFoodController;
 import interface_adapter.edit_food.EditFoodPresenter;
@@ -65,6 +69,8 @@ import use_case.edit_meal.remove.RemovePlannedPortionInteractor;
 import use_case.edit_meal.remove.RemovePlannedPortionOutputBoundary;
 import use_case.edit_meal.swap.SwapPlannedMealsInputBoundary;
 import use_case.edit_meal.swap.SwapPlannedMealsInteractor;
+import use_case.edit_meal.slot.AddMealSlotInteractor;
+import use_case.edit_meal.slot.RemoveMealSlotInteractor;
 
 import use_case.create_plan.CreatePlanInputBoundary;
 import use_case.create_plan.CreatePlanInteractor;
@@ -290,6 +296,22 @@ public class AppBuilder {
         DailySummaryController controller =
                 new DailySummaryController(interactor);
 
-        return new DailySummaryView(controller, viewModel);
+        DailySummaryView summaryView = new DailySummaryView(controller, viewModel);
+
+        CreatePlanViewModel createViewModel = new CreatePlanViewModel();
+        CreatePlanController createController = new CreatePlanController(
+                new CreatePlanInteractor(mealPlanDataAccess,
+                        new CreatePlanPresenter(createViewModel)));
+
+        MealSlotEditViewModel slotViewModel = new MealSlotEditViewModel();
+        MealSlotEditPresenter slotPresenter = new MealSlotEditPresenter(slotViewModel);
+        AddMealSlotController addSlotController = new AddMealSlotController(
+                new AddMealSlotInteractor(mealPlanDataAccess, slotPresenter));
+        RemoveMealSlotController removeSlotController = new RemoveMealSlotController(
+                new RemoveMealSlotInteractor(mealPlanDataAccess, slotPresenter));
+
+        summaryView.configurePlannedMealSlots(createController, createViewModel,
+                addSlotController, removeSlotController, slotViewModel);
+        return summaryView;
     }
 }

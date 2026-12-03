@@ -14,17 +14,20 @@ public class DailySummaryOutputData {
     private final List<MealSummaryData> mealSummaries;
     private final NutritionTotals plannedTotal;
     private final NutritionTotals actualTotal;
+    private final boolean planExists;
 
     public DailySummaryOutputData(
             LocalDate date,
             List<MealSummaryData> mealSummaries,
             NutritionTotals plannedTotal,
-            NutritionTotals actualTotal) {
+            NutritionTotals actualTotal,
+            boolean planExists) {
 
         this.date = date;
         this.mealSummaries = List.copyOf(mealSummaries);
         this.plannedTotal = plannedTotal;
         this.actualTotal = actualTotal;
+        this.planExists = planExists;
     }
 
     public LocalDate getDate() {
@@ -41,5 +44,9 @@ public class DailySummaryOutputData {
 
     public NutritionTotals getActualTotal() {
         return actualTotal;
+    }
+
+    public boolean isPlanExists() {
+        return planExists;
     }
 }
