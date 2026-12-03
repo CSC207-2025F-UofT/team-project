@@ -9,12 +9,12 @@ import java.util.Map;
  */
 public class SearchState {
     private String resultError;
-    private List<String> titles = List.of();
-    private List<String> authors = List.of();
-    private List<Integer> coverIds = List.of();
-    private List<String> openLibraryIds = List.of();
-    private List<String> isbns = List.of();
-    private List<Integer> publicationYears = List.of();
+    private List<String> titles = new ArrayList<>();
+    private List<String> authors = new ArrayList<>();
+    private List<Integer> coverIds = new ArrayList<>();
+    private List<String> openLibraryIds = new ArrayList<>();
+    private List<String> isbns = new ArrayList<>();
+    private List<Integer> publicationYears = new ArrayList<>();
 
     public String getResultError() {
         return resultError;

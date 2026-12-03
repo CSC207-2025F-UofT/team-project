@@ -30,6 +30,12 @@ public class SearchView extends JPanel implements ActionListener, SearchViewMode
 
     public SearchView(SearchViewModel searchViewModel, BookViewModel bookViewModel, ViewManagerModel viewManagerModel) {
 
+        this.setLayout(new BorderLayout());
+
+        resultsPanel.setLayout(
+                new BoxLayout(resultsPanel, BoxLayout.Y_AXIS)
+        );
+
         this.searchViewModel = searchViewModel;
         this.searchViewModel.addListener(this);
 
@@ -84,7 +90,39 @@ public class SearchView extends JPanel implements ActionListener, SearchViewMode
         List<Integer> coverIds = state.getCoverIds();
         for (int i = 0; i < openLibraryIds.size(); i++) {
             final int index = i;
-            JButton button = new JButton("View Details");
+
+            JButton button = new JButton();
+            button.setLayout(new BorderLayout(15, 0));
+            button.setBackground(new Color(253, 237, 217));
+            button.setOpaque(true);
+            button.setBorderPainted(false);
+            button.setFocusPainted(false);
+            button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 90));
+            button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+            JLabel coverLabel = new JLabel();
+            coverLabel.setPreferredSize(new Dimension(65, 80));
+            coverLabel.setBackground(Color.GRAY);
+            coverLabel.setOpaque(true);
+
+            JPanel textPanel = new JPanel();
+            textPanel.setLayout(new BoxLayout(textPanel, BoxLayout.Y_AXIS));
+            textPanel.setOpaque(false);
+
+            JLabel titleLabel = new JLabel(titles.get(index));
+            titleLabel.setFont(new Font("Monospaced", Font.BOLD, 20));
+            titleLabel.setForeground(new Color(120, 62, 56));
+
+            JLabel authorLabel = new JLabel(authors.get(index));
+            authorLabel.setFont(new Font("Monospaced", Font.PLAIN, 14));
+            authorLabel.setForeground(new Color(120, 62, 56));
+
+            textPanel.add(titleLabel);
+            textPanel.add(authorLabel);
+
+            button.add(coverLabel, BorderLayout.WEST);
+            button.add(textPanel, BorderLayout.CENTER);
+
             button.addActionListener(e -> {
                 bookViewModel.setSelectedBook(
                         openLibraryIds.get(index),

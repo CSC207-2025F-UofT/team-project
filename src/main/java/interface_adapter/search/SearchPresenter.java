@@ -12,13 +12,13 @@ import java.util.Map;
  * The Presenter for the Search Use Case.
  */
 public class SearchPresenter implements SearchOutputBoundary {
-    private final SearchViewModel searchViewModel = new SearchViewModel();
-    final SearchState searchState = searchViewModel.getState();
+    private final SearchViewModel searchViewModel;
     private final ViewManagerModel viewManagerModel;
 
     public SearchPresenter(ViewManagerModel viewManagerModel,
                            SearchViewModel searchViewModel) {
         this.viewManagerModel = viewManagerModel;
+        this.searchViewModel = searchViewModel;
     }
 
     @Override
