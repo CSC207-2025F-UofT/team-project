@@ -54,7 +54,7 @@ Side Quest App focused on Productivity & Entertainment
 
 * **User Story 1**: As a user, I want to set up my personal info (username, profile picture) and check out my current level so that I can visually personalize my account page.
 * **User Story 2**: As a user, I want to start side quests, then complete, cancel, or star them right from my home page and see my finished quests in a history, earning XP when I complete one, so that I can track my progress and feel accomplished as it grows.
-* **User Story 3**: As a user, I want to document my completed side quests through journal entries and photos (either taken with my camera or uploaded from my gallery) so that I can look back on my experiences, relive fun memories, and celebrate my achievements.
+* **User Story 3** — As user, I want to save a written reflection and/or an optional photo for a side quest so that I can revisit what I did and remember what I learned or enjoyed at any progress level.
 * **User Story 4**: As a user, I want to be able to see nearby side quests.
 * **User Story 5**: As a user, I want to receive a list of recommended side quests so that I can choose side quests I am interested in.
 * **User Story 6**: As a user, I want to be able to log a side quest I completed as an entry in the app for other people to see, as well as browse a collection of default side quests to complete.
@@ -360,29 +360,30 @@ User can view the activity type, budget, and location of the sidequest and decid
 **Preconditions:**
 
 1. The user is logged in.
-2. The user has a quest available to journal about.
+2. At least one quest is listed in the Journal under Completed, In Progress, or Cancelled.
 3. The user is on the journal page for that quest.
 
-**Trigger:** The user clicks a text block on the journal page for the quest.
+**Trigger:** The user selects **View Entry** for a quest in the Journal.
 
-**Main success scenario:**
+**Main success scenario**
 
-1. The system displays the selected quest and a text field for the reflection.
-2. The user enters a reflection.
-3. The user selects “Save.”
-4. The system checks that the reflection is not blank.
-5. The system saves the entry with its associated user and quest.
-6. The system displays the saved entry.
+1. The system opens the journal editor for the selected quest. It displays the quest name and loads the saved entry if one exists. Otherwise, it opens an empty editor.
+2. The user writes or revises a reflection.
+3. The user clicks the back arrow. The system asks whether to save the changes.
+4. The user selects **Save**.
+5. The system saves the entry locally using the quest ID and returns the user to the Journal list.
+6. The user can select **View Entry** again to see the saved reflection, including after restarting the app.
 
-**Alternative flows and exceptions:**
+**Alternative flows and exceptions**
 
-1. Blank reflection: The system displays “Please enter a reflection” and keeps the form open.
-2. Save fails: The system displays an error and retains the reflection so the user can retry.
-3. User cancels: The system exits without saving the entry.
+- **1a. The saved entry cannot be read.** The system displays an error and keeps the user on the Journal list.
+- **3a. The user made no changes.** The system returns directly to the Journal list.
+- **4a. The user selects “Don't Save.”** The system discards the unsaved changes and returns to the Journal list.
+- **5a. The save fails.** The system displays an error and keeps the draft open so the user can retry.
 
-**Success postcondition:** The entry is stored persistently and can be retrieved after restarting the application.
+**Success postcondition** — One entry is stored locally for the selected quest. Saving a revision replaces that quest's previous entry.
 
-**Failure postcondition:** No new entry is saved.
+**Failure postcondition** — If the entry cannot be opened or saved, no new version is committed.
 
 </details>
 
