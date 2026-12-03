@@ -10,6 +10,11 @@ public class UserQuestionnaireData {
     private final String username;
     private HashMap<String, Object> data;
 
+    public UserQuestionnaireData(String username, HashMap<String, Object> data) {
+        this.username = username;
+        this.data = data;
+    }
+
     public UserQuestionnaireData(String username) {
         this.username = username;
         this.data = new HashMap<>();

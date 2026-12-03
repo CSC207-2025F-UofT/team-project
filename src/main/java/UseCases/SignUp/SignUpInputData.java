@@ -12,11 +12,13 @@ public class SignUpInputData extends InputData{
     private final String gender;
     private final String occupation;
     private final String biography;
+    private final String contactUrl;
+    private final String profilePictureUrl;
 
 
     public SignUpInputData(String username, String password, String confirmPassword,
         String firstName, String lastName, Integer age, String gender, String occupation,
-        String biography) {
+        String biography, String contactUrl, String profilePictureUrl) {
         super();
         this.username = username;
         this.password = password;
@@ -27,6 +29,8 @@ public class SignUpInputData extends InputData{
         this.gender = gender;
         this.occupation = occupation;
         this.biography = biography;
+        this.contactUrl = contactUrl;
+        this.profilePictureUrl = profilePictureUrl;
     }
 
     String getUsername() {
@@ -63,5 +67,13 @@ public class SignUpInputData extends InputData{
 
     String getBiography() {
         return biography;
+    }
+
+    public String getContactUrl() {
+        return contactUrl;
+    }
+
+    public String getProfilePictureUrl() {
+        return profilePictureUrl;
     }
 }

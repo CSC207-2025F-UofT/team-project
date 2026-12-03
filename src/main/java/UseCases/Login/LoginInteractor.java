@@ -1,6 +1,8 @@
 package UseCases.Login;
 
 import Entities.User;
+
+import java.sql.SQLException;
 import java.util.Optional;
 
 public class LoginInteractor implements LoginInputBoundary {
@@ -17,9 +19,14 @@ public class LoginInteractor implements LoginInputBoundary {
     public void execute(LoginInputData loginInputData) {
         final String username = loginInputData.getUsername();
         final String password = loginInputData.getPassword();
-        final Optional<User> optUser = userDataAccessObject.findByUsername(username);
+        Optional<User> optUser;
+        try {
+            optUser = userDataAccessObject.findByUsername(username);
 
-        if (optUser == null) {
+        } catch (SQLException e) {
+           optUser = Optional.empty();
+        }
+        if (optUser.isEmpty()) {
             loginPresenter.prepareFailView(username + ": Account does not exist.");
         }
         else {

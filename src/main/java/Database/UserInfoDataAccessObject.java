@@ -54,13 +54,13 @@ public class UserInfoDataAccessObject implements UserInfoDataAccessInterface {
                 if (!results.next()) {
                     return Optional.empty();
                 }
-                UserQuestionnaireData questionnaireData =
-                        new UserQuestionnaireData(results.getString("username"));
                 HashMap<String, Object> answers = new HashMap<>();
                 for (String column : QUESTION_COLUMNS) {
                     answers.put(column, results.getString(column));
                 }
-                questionnaireData.setData(answers);
+                UserQuestionnaireData questionnaireData =
+                        new UserQuestionnaireData(results.getString("username"), answers);
+                // TODO use Builder method instead!!
                 return Optional.of(questionnaireData);
             }
         }
