@@ -194,8 +194,8 @@ Stars are per user, like progress, rather than stored on the shared quest: a sta
 
 **Lead:** Pauline Nguyen <br>
 **Primary actor:** App user <br>
-***Goal** — Save a reflection associated with a side quest and reopen it later.  
-**MVP scope** — Open a quest's journal editor, write and save a text reflection, and reopen it after restarting the app.
+***Goal**: Save a reflection associated with a side quest and reopen it later.  
+**MVP scope**: Open a quest's journal editor, write and save a text reflection, and reopen it after restarting the app.
 
 <details>
 <summary>Full use case</summary>
