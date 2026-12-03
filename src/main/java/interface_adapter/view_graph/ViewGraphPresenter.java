@@ -55,6 +55,5 @@ public class ViewGraphPresenter implements ViewGraphOutputBoundry {
     public void returnToHome() {
         viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
-        System.out.println("here");
     }
 }
