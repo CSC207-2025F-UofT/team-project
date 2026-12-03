@@ -1,16 +1,16 @@
-package use_case.MoviePoster;
+package use_case.Poster;
 
 import java.awt.image.BufferedImage;
 
 /**
  * Output Data for the View Movie Poster Use Case.
  */
-public class MoviePosterOutputData {
+public class PosterOutputData {
     private final String movieTitle;
     private final BufferedImage posterImage;
     private final boolean isPlaceholder;
 
-    public MoviePosterOutputData(String movieTitle, BufferedImage posterImage, boolean isPlaceholder) {
+    public PosterOutputData(String movieTitle, BufferedImage posterImage, boolean isPlaceholder) {
         this.movieTitle = movieTitle;
         this.posterImage = posterImage;
         this.isPlaceholder = isPlaceholder;

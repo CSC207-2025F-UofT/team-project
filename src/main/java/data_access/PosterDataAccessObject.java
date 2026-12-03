@@ -1,6 +1,6 @@
 package data_access;
 
-import use_case.MoviePoster.MoviePosterDataAccessInterface;
+import use_case.Poster.PosterDataAccessInterface;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -15,7 +15,7 @@ import java.net.URL;
 /**
  * Data Access Object for loading movie poster images from TMDB URLs.
  */
-public class PosterDataAccessObject implements MoviePosterDataAccessInterface {
+public class PosterDataAccessObject implements PosterDataAccessInterface {
 
     private static final String DEFAULT_PLACEHOLDER_PATH = "/no_poster.png";
     private static final int DEFAULT_WIDTH = 200;

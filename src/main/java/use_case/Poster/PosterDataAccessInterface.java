@@ -1,4 +1,4 @@
-package use_case.MoviePoster;
+package use_case.Poster;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -6,7 +6,7 @@ import java.io.IOException;
 /**
  * DAO interface for fetching movie poster images.
  */
-public interface MoviePosterDataAccessInterface {
+public interface PosterDataAccessInterface {
     /**
      * Retrieves the poster image from the given URL.
      * @param posterUrl the full URL of the poster
