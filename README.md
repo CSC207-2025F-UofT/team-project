@@ -40,12 +40,8 @@ As a user, I want to save internship postings that I may apply to into a shortli
 work on them later.
 
 ### User Story 7
-As a user, I want to sort my shortlist of internship postings by due date so that I can identify which internship 
-postings have the earliest deadlines and prioritize them accordingly.
-
-### User Story 8
-As a user, I want to sort my shortlist of internship postings by relevancy so that I can identify which internship 
-postings are most useful to my career development and prioritize them accordingly.
+As a user, I want to remove internship postings from my shortlist so that I can keep my shortlist updated and focus on 
+opportunities I am still interested in.
 
 ---
 ## Use Cases
@@ -231,7 +227,7 @@ MVP: Yes
 Primary actor: User
 
 Preconditions:
-- The application is running and the user is logged in.
+- The application is running.
 - The user is viewing the job display page for a specific job.
 
 Trigger: The user clicks the “Save to Shortlist” button for the currently displayed internship posting.
@@ -247,7 +243,7 @@ Main Success Scenario:
 4. The system adds the internship posting to the user's shortlist.
 5. The system saves the updated shortlist.
 6. The system confirms that the internship posting was successfully added.
-7. The user can later view the saved internship posting from the shortlist on the home page.
+7. The user can later view the saved internship posting from the Shortlist tab.
 
 Extensions:
 
@@ -262,103 +258,6 @@ Extensions:
 5a. The shortlist cannot be saved because of a system or data-storage error.
 - The system informs the user that the internship posting could not be saved.
 - The user's existing shortlist remains unchanged.
-
-### Use Case 9: Sort Shortlist by Due Date
-
-Owner: Rui Zhou
-
-MVP: No
-
-Primary actor: User
-
-Preconditions:
-- The application is running and the user is logged in.
-- The user is viewing their shortlist.
-- The user has access to their shortlist.
-
-Trigger: The user clicks the button to sort the shortlist by due date.
-
-Success outcome:
-- The internship postings in the shortlist are displayed in order according to their due dates, allowing the user to identify 
-the internship postings with the closest deadlines.
-
-Main Success Scenario:
-1. The user requests to sort the shortlist by due date.
-2. The system retrieves the internship postings currently saved in the user's shortlist.
-3. The system retrieves the due date associated with each internship posting.
-4. The system orders the internship postings by due date, with the earliest due dates appearing first.
-5. The system displays the newly sorted shortlist to the user.
-
-Extensions:
-
-2a. The shortlist is empty.
-- The system informs the user that there are no internship postings to sort.
-- The shortlist remains unchanged.
-
-3a. One or more internship postings do not have a due date.
-- The system still sorts all internship postings that have known due dates.
-- Internship postings without a due date are displayed after internship postings with known due dates.
-
-3b. Due-date information cannot be retrieved for one or more internship postings.
-- The system sorts internship postings with available due-date information and places internship postings with 
-unavailable due dates at the bottom of the shortlist.
-
-4a. Multiple internship postings have the same due date.
-- Internship postings with the same due date are grouped together.
-- The system preserves their existing relative order.
-
-### Use Case 10: Sort Shortlist by Relevancy
-
-Owner: Rui Zhou 
-
-MVP: No
-
-Primary actor: User
-
-Preconditions:
-- The application is running and the user is logged in.
-- The user is viewing their shortlist.
-
-Trigger: The user clicks the button to sort their shortlist by relevancy.
-
-Success outcome: 
-- The internship postings in the shortlist are displayed in descending order of relevancy based on the user's 
-preferred career fields, allowing the user to identify internship postings that best match their career interests.
-
-Main Success Scenario:
-1. The user selects the option to sort by relevancy.
-2. The system retrieves the user's preferred career fields from their profile.
-3. The system retrieves the user’s shortlist.
-4. The system identifies keywords in each shortlisted internship posting's job title that match the user's preferred 
-fields or their associated synonyms.
-5. The system calculates a relevancy score for each internship posting based on the number of distinct preferred fields 
-matched.
-6. The system sorts the internship postings in descending order of relevancy score.
-7. The system displays the sorted shortlist to the user.
-
-Extensions:
-
-2a. The shortlist is empty.
-- The system informs the user that there are no internship postings to sort.
-- The shortlist remains unchanged. 
-
-2b. The user has not specified any preferred career fields.
-- The system informs the user that preferred career fields must be specified to sort internship postings by relevancy.
-- The shortlist remains in its existing order.
-
-4a. No keywords match any of the user's preferred fields.
-- The system assigns a relevancy score of zero to every internship posting.
-- The system preserves the existing order of the shortlist.
-
-5a. Multiple internship postings have the same relevancy score.
-- The system preserves their existing relative order.
-
-Postconditions:
-- The shortlisted internship postings are displayed in descending order of relevancy based on the user's preferred 
-career fields.
-- Internship postings with equal relevancy scores retain their existing relative order.
-- No internship postings are added to or removed from the shortlist.
-- The user's saved internship postings remain unchanged; only their displayed order is affected.
 
 ### Use Case 11: View Shortlist
 
@@ -402,6 +301,54 @@ Extensions:
 - The system informs the user that the application page could not be opened. 
 - The saved posting remains in the shortlist.
 
+### Use Case 12: Remove an Internship Posting from the Shortlist
+
+Owner: Rui Zhou
+
+MVP: No
+
+Primary actor: User
+
+Preconditions:
+- The application is running. 
+- The user has a saved profile. 
+- The user is viewing their shortlist.
+
+Trigger: The user selects an internship posting in the Shortlist tab and clicks the "Remove from Shortlist" button.
+
+Success outcome:
+- The selected internship posting is removed from the user's shortlist. 
+- The removal is saved persistently, so the posting does not reappear in future sessions. 
+- The Shortlist tab reflects the updated shortlist.
+
+Main Success Scenario:
+1. The user selects an internship posting from their shortlist. 
+2. The user requests to remove the selected posting. 
+3. The system identifies the user and the selected internship posting. 
+4. The system checks whether the posting exists in the user's shortlist. 
+5. The system removes the posting from the user's shortlist. 
+6. The system saves the updated shortlist. 
+7. The system confirms that the posting was successfully removed. 
+8. The system updates the Shortlist tab to display the remaining saved postings.
+
+Extensions:
+
+2a. No internship posting is selected.
+- The "Remove from Shortlist" button remains disabled.
+- The shortlist remains unchanged.
+
+3a. The user does not have a saved profile. 
+- The system informs the user that a profile is required. 
+- No shortlist is modified.
+
+4a. The selected posting is no longer in the shortlist.
+- The system informs the user that the posting could not be found. 
+- The shortlist remains unchanged.
+
+6a. The shortlist cannot be updated because of a system or data-storage error.
+- The system informs the user that the posting could not be removed. 
+- The previously saved shortlist remains unchanged.
+
 ---
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case |
@@ -413,14 +360,14 @@ Extensions:
 |Yuheng Liu| UC4: Search Internship Opportunities |
 ---
 ## Entities
-
 - **`JobPosting`** is the shared snapshot of a listing. It holds the title, employer, location, description text, and application URL. `getWorkArrangement()` returns `REMOTE`, `HYBRID`, `ONSITE`, or `UNKNOWN` (the default). `getStableId()` combines the source, board, and external posting ID so Finder can skip a posting it has already shown.
 - **`User`** represents a student and has fields for their user ID, name, and email.
 - **`Resume`** represents one version of a student's resume, identified by an ID and described by a name and date.
 - **`Application`** represents a student's application to a specific `JobPosting`. Its fields link that posting to the `Resume` version used and hold the application's status and priority.
 - **`QualificationProfile`** stores the student’s program, expected graduation year, skills, and internship preferences for UC5–UC7. [Profile design](docs/design/profile.md)
+- **`Shortlist`** represents a user's collection of saved internship postings for UC8, UC11, and UC12. It stores the user's ID and a list of `JobPosting` objects. It supports adding, removing, checking for duplicates, and retrieving saved postings using their stable IDs.
 
-A `JobPosting` can appear in many searches. An `Application` records a student’s application to one such posting with a particular resume. The Finder screen only retrieves and opens listings.
+A `JobPosting` can appear in many searches. An `Application` records a student’s application to one such posting with a particular resume. A `Shortlist` belongs to one user and stores postings they may apply to later. Adding or removing a posting from the shortlist does not create or modify an `Application`. The Finder screen only retrieves and opens listings.
 
 ---
 ## API Usage

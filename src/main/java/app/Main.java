@@ -125,7 +125,9 @@ public final class Main {
     FileShortlistDataAccessObject shortlist =
         new FileShortlistDataAccessObject(profilePath.resolveSibling("shortlist.json"));
     DesktopLinkOpener links = new DesktopLinkOpener();
+
     JTabbedPane tabs;
+
     if (offline) {
       tabs =
           ProfileApplication.createTabs(
@@ -135,6 +137,7 @@ public final class Main {
               SwingUtilities::invokeLater,
               links,
               sourceLabel,
+              shortlist,
               shortlist);
     } else {
       tabs =
@@ -148,9 +151,13 @@ public final class Main {
               Optional.ofNullable(System.getenv("JOOBLE_API_KEY"))
                   .filter(key -> !key.isBlank())
                   .map(JoobleJobSearch::new),
+              shortlist,
               shortlist);
     }
-    ResumeApplication.addResumesTab(tabs, profiles, profilePath.resolveSibling("resumes.json"));
+
+    ResumeApplication.addResumesTab(
+        tabs, profiles, profilePath.resolveSibling("resumes.json"));
+
     window.add(tabs);
     window.addWindowListener(
         new WindowAdapter() {

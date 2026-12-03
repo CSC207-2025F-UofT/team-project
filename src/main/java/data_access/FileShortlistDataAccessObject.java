@@ -13,17 +13,21 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import use_case.add_to_shortlist.AddToShortlistDataAccessInterface;
+import use_case.remove_from_shortlist.RemoveFromShortlistDataAccessInterface;
 import use_case.view_shortlist.ViewShortlistDataAccessInterface;
 
 /** File-based persistence for users' shortlisted job postings. */
 public final class FileShortlistDataAccessObject
-    implements AddToShortlistDataAccessInterface, ViewShortlistDataAccessInterface {
+    implements AddToShortlistDataAccessInterface,
+        ViewShortlistDataAccessInterface,
+        RemoveFromShortlistDataAccessInterface {
 
   private static final ConcurrentMap<Path, Object> PROCESS_LOCKS = new ConcurrentHashMap<>();
 
@@ -73,6 +77,53 @@ public final class FileShortlistDataAccessObject
         }
       } catch (IOException | OverlappingFileLockException | SecurityException exception) {
         throw new IllegalStateException("Cannot save shortlist file.", exception);
+      }
+    }
+  }
+
+  @Override
+  public Optional<JobPosting> removeIfPresent(String userId, String postingId) {
+    Objects.requireNonNull(userId, "User ID must not be null.");
+    Objects.requireNonNull(postingId, "Posting ID must not be null.");
+
+    synchronized (processLock) {
+      try {
+        Files.createDirectories(filePath.getParent());
+        Path lockPath = filePath.resolveSibling(filePath.getFileName() + ".lock");
+
+        // Use the same file lock as saving to prevent concurrent lost updates.
+        try (FileChannel channel =
+                FileChannel.open(lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+            FileLock lock = channel.lock()) {
+
+          JSONObject document = readDocument();
+          Shortlist shortlist = loadShortlist(document, userId);
+
+          // Find the posting before removing it so its details can be returned.
+          Optional<JobPosting> removed = shortlist.getPostings().stream()
+              .filter(posting -> postingId.equals(posting.getStableId()))
+              .findFirst();
+
+          if (removed.isEmpty()) {
+            return Optional.empty();
+          }
+
+          shortlist.removePosting(postingId);
+
+          // Persist the updated shortlist without changing other users' data.
+          JSONArray postings = new JSONArray();
+          for (JobPosting saved : shortlist.getPostings()) {
+            postings.put(SavedJobPostingJsonMapper.toJson(saved));
+          }
+
+          document.put(userId, postings);
+          writeDocument(document);
+
+          // Report success only after the updated document has been saved.
+          return removed;
+        }
+      } catch (IOException | OverlappingFileLockException | SecurityException exception) {
+        throw new IllegalStateException("Cannot remove saved posting.", exception);
       }
     }
   }
