@@ -72,6 +72,9 @@ public class InMemoryDataAccessObject implements AddQuestionDataAccessInterface,
     // Methods from LogInputDataAccessInterface
     @Override
     public RoundRecord getCurrentRoundRecord() {
+        if (this.gameRecord.isEmpty()) {
+            return null;
+        }
         // return the latest round record in the game record.
         return this.gameRecord.get(this.gameRecord.size() - 1);
     }
