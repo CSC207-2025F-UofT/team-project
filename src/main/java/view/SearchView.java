@@ -11,6 +11,9 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.net.URL;
 
 /**
  * The View for when the user is logging into the program.
@@ -105,6 +108,8 @@ public class SearchView extends JPanel implements ActionListener, SearchViewMode
             coverLabel.setBackground(Color.GRAY);
             coverLabel.setOpaque(true);
 
+            loadCover(coverLabel, coverIds.get(index));
+
             JPanel textPanel = new JPanel();
             textPanel.setLayout(new BoxLayout(textPanel, BoxLayout.Y_AXIS));
             textPanel.setOpaque(false);
@@ -142,4 +147,34 @@ public class SearchView extends JPanel implements ActionListener, SearchViewMode
         resultsPanel.repaint();
     }
 
+    private void loadCover(JLabel coverLabel, Integer coverId) {
+        if (coverId == null || coverId <= 0) {
+            return;
+        }
+
+        new SwingWorker<BufferedImage, Void>() {
+            @Override
+            protected BufferedImage doInBackground() throws Exception {
+                return ImageIO.read(new URL(
+                        "https://covers.openlibrary.org/b/id/"
+                                + coverId + "-M.jpg?default=false"));
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    BufferedImage image = get();
+
+                    if (image != null) {
+                        Image scaledImage = image.getScaledInstance(
+                                65, 80, Image.SCALE_SMOOTH);
+
+                        coverLabel.setIcon(new ImageIcon(scaledImage));
+                    }
+                } catch (Exception e) {
+                    System.out.println("Failed to load cover: " + coverId);
+                }
+            }
+        }.execute();
+    }
 }
