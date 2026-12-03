@@ -58,11 +58,14 @@ public final class BankOfCanadaDataAccess {
         HttpRequest request = HttpRequest.newBuilder()
             .uri(URI.create(url))
             .timeout(Duration.ofSeconds(15))
+            .header("User-Agent", "FinanceTracker/1.0")
+            .header("Accept", "application/json")
             .GET()
             .build();
 
         HttpResponse<String> response = HTTP_CLIENT.send(
             request, HttpResponse.BodyHandlers.ofString());
+        System.out.println(response.body());
         if (response.statusCode() != 200) {
             throw new IOException(
                 "Bank of Canada request failed: HTTP " + response.statusCode());

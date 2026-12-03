@@ -44,7 +44,7 @@ public final class FinanceTrackerView extends JFrame {
   private final ChangeCurrencyViewModel currencyViewModel;
   // Identity keys avoid collisions when different accounts reuse transaction IDs.
   private final Map<Transaction, String> transactionDisplayText = new IdentityHashMap<>();
-  private SwingWorker<Map<Transaction, String>, Void> currencyDisplayWorker;
+  private SwingWorker<ArrayList<Object>, Void> currencyDisplayWorker;
 
   public FinanceTrackerView(TransactionDashboardController controller,
                             TransactionDashboardViewModel viewModel, MultiUserManager manager,
@@ -290,18 +290,21 @@ public final class FinanceTrackerView extends JFrame {
     transactions.addAll(viewModel.getIncome());
     transactions.addAll(viewModel.getExpenses());
 
-    currencyDisplayWorker = new SwingWorker<Map<Transaction, String>, Void>() {
+    currencyDisplayWorker = new SwingWorker<ArrayList<Object>, Void>() {
       @Override
-      protected Map<Transaction, String> doInBackground() throws Exception {
+      protected ArrayList<Object> doInBackground() throws Exception {
+        ArrayList<Object> labelTotals = new ArrayList<>();
         Map<Transaction, String> labels = new IdentityHashMap<>();
         String displayCurrency = getDefaultCurrencyFor(selectedAccountLabel);
 
-        if (transactions.isEmpty()) return labels;
+        if (transactions.isEmpty()) return labelTotals;
 
         // Fetch one observation range per distinct currency, not two HTTP
         // requests for every transaction. Bank of Canada rates are daily.
         LocalDate startDate = transactions.stream().map(Transaction::getDate)
-            .min(LocalDate::compareTo).orElseThrow(IllegalStateException::new);
+            .min(LocalDate::compareTo)
+            .orElseThrow(IllegalStateException::new)
+            .minusDays(7);
         LocalDate endDate = transactions.stream().map(Transaction::getDate)
             .max(LocalDate::compareTo).orElseThrow(IllegalStateException::new);
         Set<String> currenciesNeeded = new HashSet<>();
@@ -313,16 +316,30 @@ public final class FinanceTrackerView extends JFrame {
 
         Map<String, NavigableMap<LocalDate, BigDecimal>> ratesByCurrency = new HashMap<>();
         for (String currency : currenciesNeeded) {
-          if (isCancelled()) return labels;
+          if (isCancelled()) return labelTotals;
           if ("CAD".equals(currency)) continue;
+          // currencyController.loadExchangeRates(currency, startDate, endDate);
+
           currencyController.loadExchangeRates(currency, startDate, endDate);
+
+          if (currencyViewModel.isError()) {
+            System.out.println(currency + ": " + currencyViewModel.getMessage());
+            continue;
+          }
+
+          System.out.println(currency + ": " + currencyViewModel.getExchangeRates());
+
+          ratesByCurrency.put(currency, currencyViewModel.getExchangeRates());
+
           if (currencyViewModel.isError()) continue;
           ratesByCurrency.put(currency, currencyViewModel.getExchangeRates());
         }
 
+        BigDecimal allIncome = BigDecimal.ZERO;
+        BigDecimal allExpenses = BigDecimal.ZERO;
 
         for (Transaction transaction : transactions) {
-          if (isCancelled()) return labels;
+          if (isCancelled()) return labelTotals;
           String sourceCurrency = transaction.getCurrency();
           if (sourceCurrency == null || sourceCurrency.isBlank()) {
             sourceCurrency = displayCurrency;
@@ -342,6 +359,11 @@ public final class FinanceTrackerView extends JFrame {
                   .divide(targetCadRate, 10, java.math.RoundingMode.HALF_UP)
                   .setScale(2, java.math.RoundingMode.HALF_UP);
             }
+            if (transaction.getType() == TransactionType.EXPENSE) {
+              allExpenses = allExpenses.add(converted);
+            } else {
+              allIncome = allIncome.add(converted);
+            }
             labels.put(transaction, transaction.getDate() + " | "
                 + transaction.getDescription() + " | " + original + " | "
                 + getSymbol(displayCurrency) + converted.toPlainString());
@@ -351,7 +373,10 @@ public final class FinanceTrackerView extends JFrame {
                 + " | Conversion unavailable");
           }
         }
-        return labels;
+        labelTotals.add(labels);
+        labelTotals.add(allIncome);
+        labelTotals.add(allExpenses);
+        return labelTotals;
       }
 
       @Override
@@ -359,7 +384,17 @@ public final class FinanceTrackerView extends JFrame {
         if (isCancelled()) return;
         try {
           transactionDisplayText.clear();
-          transactionDisplayText.putAll(get());
+          ArrayList<Object> results = get();
+          BigDecimal allExpenses = (BigDecimal) results.get(2);
+          BigDecimal allIncome = (BigDecimal) results.get(1);
+          transactionDisplayText.putAll((Map<? extends Transaction, ? extends String>) results.get(0));
+
+          String defaultCurrency = getDefaultCurrency();
+          String currencySymbol = getSymbol(defaultCurrency);
+          incomeTotal.setText("Income: " + currencySymbol + allIncome.toPlainString());
+          expenseTotal.setText("Expenses: " + currencySymbol + allExpenses.toPlainString());
+          balance.setText("Balance: " + currencySymbol + allIncome.subtract(allExpenses).toPlainString());
+
           incomeList.repaint();
           expenseList.repaint();
         } catch (Exception ignored) {
@@ -466,9 +501,11 @@ public final class FinanceTrackerView extends JFrame {
     expenseRows.clear();
     for (Transaction transaction : viewModel.getExpenses()) expenseRows.addElement(transaction);
 
-    incomeTotal.setText("Income: $" + viewModel.getTotalIncome().toPlainString());
-    expenseTotal.setText("Expenses: $" + viewModel.getTotalExpenses().toPlainString());
-    balance.setText("Balance: $" + viewModel.getBalance().toPlainString());
+    // incomeTotal.setText("Income: $" + viewModel.getTotalIncome().toPlainString());
+
+    // expenseTotal.setText("Expenses: $" + viewModel.getTotalExpenses().toPlainString());
+
+    // balance.setText("Balance: $" + viewModel.getBalance().toPlainString());
     refreshTransactionLabels();
   }
 
