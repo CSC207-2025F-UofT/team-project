@@ -39,6 +39,10 @@ public class SignupPresenter implements SignupOutputBoundary {
         else if (errorMessage.contains("Password")) {
             signupState.setPasswordError(errorMessage);
         }
+        else {
+            // General failures reuse the username error so the view still shows them.
+            signupState.setUsernameError(errorMessage);
+        }
         signupViewModel.firePropertyChanged();
     }
 }
