@@ -1,13 +1,13 @@
-package use_case.ViewWatchlist;
+package use_case.DisplayWatchlist;
 
 import entities.WatchlistMovie;
 
 import java.util.List;
 
 /**
- * Data access interface required by the View Watchlist use case.
+ * Data access interface required by the Display Watchlist use case.
  */
-public interface ViewWatchlistDataAccessInterface {
+public interface DisplayWatchlistDataAccessInterface {
 
     /**
      * Returns all the movies saved in the given user's watchlist.

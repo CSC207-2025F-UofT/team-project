@@ -1,4 +1,4 @@
-package interface_adapter.ViewWatchlist;
+package interface_adapter.DisplayWatchlist;
 
 import java.util.ArrayList;
 import java.util.List;
