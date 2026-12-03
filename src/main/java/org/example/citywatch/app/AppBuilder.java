@@ -39,7 +39,17 @@ import org.example.citywatch.interface_adapter.incident_preferences.IncidentPref
 import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesViewModel;
 import org.example.citywatch.use_case.incident_preferences.IncidentPreferencesInteractor;
 import org.example.citywatch.view.incident_preferences.IncidentPreferencesView;
+import javax.swing.JOptionPane;
+import javax.swing.JTextArea;
 
+import org.example.citywatch.interface_adapter.road_dashboard.RoadDashboardController;
+import org.example.citywatch.interface_adapter.road_dashboard.RoadDashboardPresenter;
+import org.example.citywatch.interface_adapter.road_dashboard.RoadDashboardViewModel;
+import org.example.citywatch.use_case.road_dashboard.NearbyRoadRestrictionFilter;
+import org.example.citywatch.use_case.road_dashboard.NearbyRoadRestrictionMatch;
+import org.example.citywatch.use_case.road_dashboard.RoadDashboardInteractor;
+import org.example.citywatch.use_case.road_dashboard.RoadRestrictionRanker;
+import org.example.citywatch.view.road_dashboard.RoadDashboardView;
 import org.example.citywatch.data_access.ttc.TtcRouteStationCatalog;
 import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsController;
 import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsPresenter;
@@ -94,8 +104,7 @@ public final class AppBuilder {
         window.addView("Saved Locations", savedLocations);
         window.addView("Incident Preferences", preferences);
         window.addView("TTC Subscriptions", transitSubscriptions);
-        window.addView("Road Dashboard",
-                placeholder("The road dashboard is coming soon."));
+        window.addView("Road Dashboard", createRoadDashboardView(window));
         window.addView("TTC Disruptions",
                 placeholder("TTC disruptions are coming soon."));
         window.addView("Bookmarks", createBookmarksTab(bookmarks, bookmarkUpdates));
@@ -180,6 +189,37 @@ public final class AppBuilder {
         JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, bookmarks, updates);
         split.setResizeWeight(0.4);
         return split;
+    }
+
+    private RoadDashboardView createRoadDashboardView(JFrame window) {
+        // Share the app's profile, incident cache, and refresh objects with this tab.
+        RoadDashboardViewModel viewModel = new RoadDashboardViewModel();
+        RoadDashboardPresenter presenter = new RoadDashboardPresenter(viewModel, ZoneId.systemDefault());
+        NearbyRoadRestrictionFilter filter = new NearbyRoadRestrictionFilter(incidentCache, profileRepository);
+        RoadDashboardInteractor interactor = new RoadDashboardInteractor(
+                profileRepository, incidentCache, filter, new RoadRestrictionRanker(),
+                Clock.systemUTC(), presenter);
+
+        // Give the view a single action to call when the user opens a result.
+        return new RoadDashboardView(new RoadDashboardController(interactor), viewModel,
+                refreshController, refreshViewModel, match -> showRoadPreview(window, match));
+    }
+
+    private static void showRoadPreview(JFrame window, NearbyRoadRestrictionMatch match) {
+        // This callback receives the key, location, and distance needed by issue #11.
+        // For now, show those details in a simple preview.
+        var incident = match.getIncident();
+        String text = incident.getKey() + "\n"
+                + Math.round(match.getDistanceMetres()) + " m from "
+                + match.getMatchedLocation().getLabel() + "\n\n"
+                + incident.getDescription().orElse("Description unavailable.");
+
+        JTextArea preview = new JTextArea(text, 5, 40);
+        preview.setEditable(false);
+        preview.setLineWrap(true);
+        preview.setWrapStyleWord(true);
+        JOptionPane.showMessageDialog(window, new javax.swing.JScrollPane(preview),
+                incident.getTitle(), JOptionPane.INFORMATION_MESSAGE);
     }
 
     //PLACEHOLDER
