@@ -1,37 +1,36 @@
-package interface_adapter.Reviews;
+package interface_adapter.CommentsAndRatings;
 
-import use_case.Reviews.ReviewsOutputBoundary;
-import use_case.Reviews.ReviewsOutputData;
-import entities.MovieReview;
+import use_case.CommentsAndRatings.CommentsAndRatingsOutputBoundary;
+import use_case.CommentsAndRatings.CommentsAndRatingsOutputData;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Formats the results of the Reviews Use Case and updates the reviews view model
+ * Formats the results of the CommentsAndRatings Use Case and updates the reviews view model
  */
-public class ReviewsPresenter implements ReviewsOutputBoundary {
-    private final ReviewsViewModel viewModel;
+public class CommentsAndRatingsPresenter implements CommentsAndRatingsOutputBoundary {
+    private final CommentsAndRatingsViewModel viewModel;
 
     /**
      * Creates a presenter that updates the supplied reviews view model
      *
      * @param viewModel the view model that receives formatted reviews and errors
      */
-    public ReviewsPresenter(ReviewsViewModel viewModel){
+    public CommentsAndRatingsPresenter(CommentsAndRatingsViewModel viewModel){
         this.viewModel = viewModel;
     }
 
     /**
      * Formats the retrieved reviews and notifies listeners of the updated state
-     * Reviews without a rating are displayed as "No rating"
+     * CommentsAndRatings without a rating are displayed as "No rating"
      *
      * @param outputData the retrieved movie reviews
      */
     @Override
-    public void prepareSuccessView(ReviewsOutputData outputData){
-        List<String> formattedReviews = new ArrayList<>();
-        for(MovieReview review : outputData.getReviews()){
+    public void prepareSuccessView(CommentsAndRatingsOutputData outputData){
+        List<String> formattedCommentsAndRatings = new ArrayList<>();
+        for(CommentsAndRatingsOutputData.CommentEntry review : outputData.getCommentsAndRatings()){
             String ratingText;
             if(review.getRating() == null) {
                 ratingText = "No rating";
@@ -40,10 +39,10 @@ public class ReviewsPresenter implements ReviewsOutputBoundary {
             }
 
             String formattedReview = review.getAuthor() + " (" + ratingText + ")\n" + review.getContent();
-            formattedReviews.add(formattedReview);
+            formattedCommentsAndRatings.add(formattedReview);
         }
-        ReviewsState state = new ReviewsState();
-        state.setReviews(formattedReviews);
+        CommentsAndRatingsState state = new CommentsAndRatingsState();
+        state.setCommentsAndRatings(formattedCommentsAndRatings);
 
         viewModel.setState(state);
         viewModel.notifyStateChanged();
@@ -56,7 +55,7 @@ public class ReviewsPresenter implements ReviewsOutputBoundary {
      */
     @Override
     public void prepareFailView(String errorMessage) {
-        ReviewsState state = new ReviewsState();
+        CommentsAndRatingsState state = new CommentsAndRatingsState();
         state.setErrorMessage(errorMessage);
         viewModel.setState(state);
         viewModel.notifyStateChanged();

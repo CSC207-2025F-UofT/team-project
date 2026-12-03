@@ -3,15 +3,16 @@ package app;
 import data_access.UserDataAccessObject;
 import data_access.FavoriteDataAccessObject;
 import data_access.FavoritePosterDataAccessObject;
-import entities.Movie;
+import interface_adapter.Favorite.FavoritesPageController;
+import interface_adapter.Favorite.FavoritesPagePresenter;
+import use_case.Favorite.RemoveFavoriteInteractor;
+import use_case.Favorite.ViewFavoritesInteractor;
 import interface_adapter.Favorite.FavoriteController;
 import interface_adapter.Favorite.FavoritePresenter;
 import interface_adapter.Favorite.FavoriteViewModel;
 import use_case.Favorite.FavoriteInteractor;
 import views.FavoritesPageView;
 import java.nio.file.Path;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntFunction;
 import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
@@ -43,10 +44,10 @@ import use_case.DisplayWatchlist.*;
 import views.WatchlistPageView;
 import interface_adapter.Logout.*;
 import use_case.Logout.*;
-import data_access.ReviewsDataAccessObject;
-import interface_adapter.Reviews.*;
-import use_case.Reviews.*;
-import views.ReviewsView;
+import data_access.CommentsAndRatingsDataAccessObject;
+import interface_adapter.CommentsAndRatings.*;
+import use_case.CommentsAndRatings.*;
+import views.CommentsAndRatingsView;
 import java.io.File;
 
 import javax.swing.*;
@@ -64,7 +65,7 @@ public class AppBuilder {
     private final UserDataAccessObject userDataAccess = new UserDataAccessObject();
     private final UserFactory userFactory = new UserFactory();
     private static final String FAVORITES_CARD = "favorites";
-    private final Map<Integer, FavoritesPageView.MovieInfo> favoriteMovies = new ConcurrentHashMap<>();
+    private final FavoritesPagePresenter galleryPresenter = new FavoritesPagePresenter();
     private MovieDetailDataAccessObject movieDetails;
     private FavoritesPageView favoritesPage;
     private IntFunction<String> addFavorite;
@@ -74,7 +75,7 @@ public class AppBuilder {
     private DisplayWatchlistController displayWatchlistController;
     private String watchlistReturnView = SearchBarViewModel.VIEW_NAME;
     private LogoutController logoutController;
-    private ReviewsController reviewsController;
+    private CommentsAndRatingsController reviewsController;
 
     //view models
     private final LoginViewModel loginViewModel = new LoginViewModel();
@@ -164,14 +165,14 @@ public class AppBuilder {
                         views.remove(resultView);
                     }
                     for (String[] movie : searchedViewModel.getState().getOutputMovieData()) {
-                        favoriteMovies.put(Integer.parseInt(movie[3]), new FavoritesPageView.MovieInfo(movie[0], movie[2]));
+                        galleryPresenter.rememberSearchResult(Integer.parseInt(movie[3]), movie[0], movie[2]);
                     }
                     resultView = new SearchedResultsPageView(searchedViewModel, addFavorite);
                     resultView.onLogout(()->logoutController.execute());
                     resultView.onOpenFavorites(() -> openFavorites(SearchedViewModel.VIEW_NAME));
                     resultView.setSearchController(controller);
                     resultView.setMovieDetailController(movieDetailController);
-                    resultView.setReviewsController(reviewsController);
+                    resultView.setCommentsAndRatingsController(reviewsController);
                     resultView.setManageWatchlistController(manageWatchlistController);
                     resultView.setUsername(loggedInViewModel.getState().getUsername());
                     resultView.onOpenWatchlist(() -> openWatchlist(SearchedViewModel.VIEW_NAME));
@@ -218,7 +219,11 @@ public class AppBuilder {
         return this;
     }
 
-    /** Connect adding and displaying favorites to the same store and login session. */
+    /**
+     * Wires add, view and remove actions to the logged-in account and shared favorites store.
+     *
+     * @return this builder
+     */
     public AppBuilder addFavoriteUseCase() {
         Path file = Path.of(System.getProperty("user.home"), ".flicksy", "favorites.json");
         FavoriteDataAccessObject favorites = new FavoriteDataAccessObject(file.toString());
@@ -231,21 +236,18 @@ public class AppBuilder {
         };
         FavoritePosterDataAccessObject favoritePosters = new FavoritePosterDataAccessObject(
                 System.getenv("TMDB_ACCESS_TOKEN"));
-        favoritesPage = new FavoritesPageView(favorites::getFavoriteMovieIds,
-                id -> {
-                    Movie movie = favoritePosters.getMovieById(id);
-                    if (movie == null) {
-                        return favoriteMovies.get(id);
-                    }
-                    FavoritesPageView.MovieInfo fresh = new FavoritesPageView.MovieInfo(
-                            movie.getName(), movie.getPosterPath());
-                    favoriteMovies.put(id, fresh);
-                    return fresh;
-                }, favorites::removeFavorite);
+        favoritesPage = new FavoritesPageView(new FavoritesPageController(
+                new ViewFavoritesInteractor(favorites, favoritePosters::getMovieById),
+                new RemoveFavoriteInteractor(favorites), galleryPresenter));
         views.add(favoritesPage, FAVORITES_CARD);
         return this;
     }
 
+    /**
+     * Refreshes the gallery and remembers where the Back button should return.
+     *
+     * @param previousCard name of the card to show when the user returns
+     */
     private void openFavorites(String previousCard) {
         if (favoritesPage != null) {
             favoritesPage.open(loggedInViewModel.getState().getUsername(),
@@ -320,15 +322,15 @@ public class AppBuilder {
      * Wires the Reviews Use Case and its popup view
      * @return this builder for chaining additional configuration methods
      */
-    public AppBuilder addReviewsUseCase(){
-        ReviewsViewModel viewModel = new ReviewsViewModel();
-        ReviewsPresenter presenter = new ReviewsPresenter(viewModel);
+    public AppBuilder addCommentsAndRatingsUseCase(){
+        CommentsAndRatingsViewModel viewModel = new CommentsAndRatingsViewModel();
+        CommentsAndRatingsPresenter presenter = new CommentsAndRatingsPresenter(viewModel);
         GetMovieData api = new GetMovieData(System.getenv("TMDB_ACCESS_TOKEN"));
-        ReviewsDataAccessObject dataAccess = new ReviewsDataAccessObject(api);
+        CommentsAndRatingsDataAccessObject dataAccess = new CommentsAndRatingsDataAccessObject(api);
 
-        ReviewsInputBoundary interactor = new ReviewsInteractor(dataAccess, presenter);
-        reviewsController = new ReviewsController(interactor);
-        ReviewsView reviewsView = new ReviewsView(viewModel, reviewsController);
+        CommentsAndRatingsInputBoundary interactor = new CommentsAndRatingsInteractor(dataAccess, presenter);
+        reviewsController = new CommentsAndRatingsController(interactor);
+        CommentsAndRatingsView reviewsView = new CommentsAndRatingsView(viewModel, reviewsController);
 
         //reviews pop up
         JDialog popup = new JDialog();

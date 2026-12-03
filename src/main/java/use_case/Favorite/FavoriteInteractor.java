@@ -5,6 +5,12 @@ public class FavoriteInteractor implements FavoriteInputBoundary {
     private final FavoriteMovieDataAccessInterface favoriteDataAccessObject;
     private final FavoriteOutputBoundary presenter;
 
+    /**
+     * Connects the add rules to persistent storage and the output boundary.
+     *
+     * @param favoriteDataAccessObject gateway for reading and writing saved IDs
+     * @param presenter adapter that receives use-case results
+     */
     public FavoriteInteractor(FavoriteMovieDataAccessInterface favoriteDataAccessObject,
                               FavoriteOutputBoundary presenter) {
         if (favoriteDataAccessObject == null || presenter == null) {
@@ -14,6 +20,7 @@ public class FavoriteInteractor implements FavoriteInputBoundary {
         this.presenter = presenter;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void addFavorite(FavoriteInputData inputData) {
         if (inputData == null) {

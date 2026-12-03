@@ -1,8 +1,8 @@
 package views;
-import interface_adapter.Reviews.ReviewsViewModel;
-import interface_adapter.Reviews.ReviewsState;
-import interface_adapter.Reviews.ReviewsController;
-import interface_adapter.Reviews.ReviewsViewModelListener;
+import interface_adapter.CommentsAndRatings.CommentsAndRatingsViewModel;
+import interface_adapter.CommentsAndRatings.CommentsAndRatingsState;
+import interface_adapter.CommentsAndRatings.CommentsAndRatingsController;
+import interface_adapter.CommentsAndRatings.CommentsAndRatingsViewModelListener;
 
 import javax.swing.*;
 import java.awt.*;
@@ -11,18 +11,18 @@ import java.util.List;
 /**
  * Displays movie reviews or an error in a scrollable panel
  */
-public class ReviewsView extends JPanel implements ReviewsViewModelListener {
-    private final ReviewsViewModel reviewsViewModel;
-    private final ReviewsController reviewsController;
+public class CommentsAndRatingsView extends JPanel implements CommentsAndRatingsViewModelListener {
+    private final CommentsAndRatingsViewModel reviewsViewModel;
+    private final CommentsAndRatingsController reviewsController;
     private final JTextArea reviewsArea = new JTextArea();
 
     /**
-     * Creates a ReviewsView with the dependencies required for its operation
+     * Creates a CommentsAndRatingsView with the dependencies required for its operation
      *
      * @param reviewsViewModel the view model for reviews results
      * @param reviewsController the controller for review retrieval
      */
-    public ReviewsView(ReviewsViewModel reviewsViewModel, ReviewsController reviewsController){
+    public CommentsAndRatingsView(CommentsAndRatingsViewModel reviewsViewModel, CommentsAndRatingsController reviewsController){
         this.reviewsViewModel = reviewsViewModel;
         this.reviewsController = reviewsController;
 
@@ -54,14 +54,14 @@ public class ReviewsView extends JPanel implements ReviewsViewModelListener {
      */
     @Override
     public void stateChanged(){
-        ReviewsState state = reviewsViewModel.getState();
+        CommentsAndRatingsState state = reviewsViewModel.getState();
 
         if(!state.getErrorMessage().isEmpty()){
             reviewsArea.setText(state.getErrorMessage());
             reviewsArea.setCaretPosition(0);
             return;
         }
-        List<String> reviews = state.getReviews();
+        List<String> reviews = state.getCommentsAndRatings();
 
         if(reviews.isEmpty()){
             reviewsArea.setText("No reviews");

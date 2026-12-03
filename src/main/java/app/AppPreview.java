@@ -10,7 +10,8 @@ import javax.swing.*;
 public class AppPreview {
 
     /**
-     * Starts the application on the event dispatch thread
+     * Starts the application on the event dispatch thread and registers the favorites gallery
+     * with the same login session and search results as the other use cases.
      * @param args command-line arguments
      */
 
@@ -22,7 +23,7 @@ public class AppPreview {
             builder.addLoginView();
             builder.addLoginUseCase();
             builder.addLogoutUseCase();
-            builder.addReviewsUseCase();
+            builder.addCommentsAndRatingsUseCase();
             builder.addSearchUseCase();
             builder.addMovieDetailUseCase();
             builder.addWatchlistUseCases();

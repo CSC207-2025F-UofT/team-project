@@ -159,7 +159,9 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
     }
 
     /**
-     * Runs the favourites use case when favourites button gets clicked
+     * Registers the action that opens the favorites gallery.
+     *
+     * @param action navigation action to run when Favorites is clicked
      */
     public void onOpenFavorites(Runnable action) {
         favourites.addActionListener(event -> action.run());
@@ -187,7 +189,9 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
     }
 
     /**
-     * Sets the favourite controller
+     * Stores the controller for adding a favorite.
+     *
+     * @param favouriteController controller for add-to-favorites requests
      */
     public void setFavouriteController(FavoriteController favouriteController) {
         this.favouriteController = favouriteController;
