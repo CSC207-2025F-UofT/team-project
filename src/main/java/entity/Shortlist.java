@@ -52,6 +52,25 @@ public final class Shortlist {
   }
 
   /**
+   * Removes a saved posting by its stable identifier.
+   *
+   * @param stableId the stable identifier of the posting
+   * @return true if removed, false if the posting was not found
+   */
+  public boolean removePosting(String stableId) {
+    Objects.requireNonNull(stableId, "Stable ID must not be null.");
+
+    for (int i = 0; i < postings.size(); i++) {
+      if (postings.get(i).getStableId().equals(stableId)) {
+        postings.remove(i);
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  /**
    * Checks whether a posting is already saved.
    *
    * @param stableId the stable identifier of the posting
