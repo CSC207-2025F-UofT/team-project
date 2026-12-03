@@ -1,0 +1,42 @@
+@startuml
+title Use Case 4B / 5A / 5B - Change Monitoring Selection and Ordering
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 360
+
+actor "Human Student User" as user
+boundary "MonitoringView\n(MonitoringViewListener)" as monitoringView
+participant "MonitoringViewModel" as monitoringModel
+control "MonitoringController" as controller
+participant "monitoring : MonitoringInputBoundary\n(MonitoringInteractor)" as monitoring
+
+alt User chooses a preset
+  user -> monitoringView: Choose due date, difficulty, or hours per day
+  monitoringView -> monitoringView: Set selection and ordering to the chosen strategy
+else User customizes the two choices independently
+  user -> monitoringView: Change selection strategy and/or ordering strategy
+  monitoringView -> monitoringView: Keep the other choice unchanged
+end
+
+monitoringView -> monitoringModel: setState(copy with current input choices)
+monitoringView -> controller: update(selectionStrategy, orderingStrategy)
+controller -> controller: Create transient MonitoringInputData(\nselectionStrategy, orderingStrategy, UPDATE)
+controller -> monitoring: execute(inputData)
+
+ref over monitoring
+  UseCase3-Sequence.puml
+  Retrieve current-user tasks; select first, then order the selected tasks.
+  Include all overdue tasks, workloads, holiday warnings, and AI comments.
+  MonitoringOutput-Sequence.puml replaces the displayed result on success.
+end ref
+
+note over monitoringView, monitoring
+  Both choices support all three SortingStrategy constants.
+  Changing ordering preserves the chosen selection strategy.
+  This is the same injected Controller and input boundary used when opening the view.
+  Use Case 3 remains callable from this already-open view, including due-date mode.
+  Programmatic rendering of controls does not trigger another execution.
+  Midnight alone causes no request or refresh of any displayed information.
+end note
+@enduml

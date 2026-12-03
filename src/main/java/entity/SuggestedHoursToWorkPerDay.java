@@ -12,12 +12,12 @@ import java.time.temporal.ChronoUnit;
  * Callers supply incomplete tasks and handle task selection and presentation.
  */
 public class SuggestedHoursToWorkPerDay {
-  private static final int DISPLAY_SCALE = 5;
+  private static final int DISPLAY_SCALE = 1;
 
   /**
    * Returns a daily workload as a double, or positive infinity for a task
    * due tomorrow. Rejects tasks due today or earlier. Use the decimal display
-   * method for five-place rounding and the comparator for exact ranking.
+   * method for one-decimal-place rounding and the comparator for exact ranking.
    */
   public static double getSuggestedHoursToWorkPerDay(StudentTask task, LocalDate today) {
     long daysLeft = getDaysLeft(task, today);
@@ -29,7 +29,7 @@ public class SuggestedHoursToWorkPerDay {
   }
 
   /**
-   * Returns a finite workload with scale five and HALF_UP rounding.
+   * Returns a finite workload in hours with scale one and HALF_UP rounding.
    * Use toPlainString() for display. Requires a deadline later than tomorrow.
    */
   public static BigDecimal getSuggestedHoursToWorkPerDayForDisplay(StudentTask task, LocalDate today) {

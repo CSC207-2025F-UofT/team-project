@@ -1,0 +1,28 @@
+@startuml
+title Use Case 4A2 - Return from Monitoring View to Base View
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 360
+
+actor "Human Student User" as user
+boundary "MonitoringView\n(MonitoringViewListener)" as monitoringView
+participant "ViewModelManager" as viewManagerModel
+boundary "ViewManager\n(ViewModelManagerListener)" as viewManager
+
+user -> monitoringView: Return to Base View
+monitoringView -> viewManagerModel: setActiveView("Base")
+monitoringView -> viewManagerModel: notifyStateChanged()
+viewManagerModel -> viewManager: stateChanged()
+viewManager -> viewManagerModel: getActiveView()
+viewManagerModel --> viewManager: "Base"
+viewManager -> viewManager: Show Base View
+
+note over monitoringView, viewManager
+  Returning is local UI navigation; no business operation or confirmation is required.
+  No Controller/Interactor/Presenter chain or StateResetter is needed just to switch views.
+  The next opening uses the default algorithms and latest saved data (Use Case 4A).
+  The session, tasks, ID counters, and persistent holiday cache are unchanged.
+  Views are registered through listener interfaces during assembly.
+end note
+@enduml

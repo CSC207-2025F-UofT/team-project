@@ -1,0 +1,132 @@
+@startuml
+title Use Case 2C - Sign Up and Persist the Account and Counters
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 250
+
+actor Student as user
+boundary "SignUpView\n(SignUpViewListener)" as view
+participant "SignUpViewModel" as model
+control "SignUpController" as controller
+participant "signUp : SignUpInputBoundary\n(SignUpInteractor)" as signUp
+participant "users : SignUpUserDataAccessInterface\n(SQL account/task adapter)" as users
+participant "factory : StudentUserFactory\n(shared, restored from saved next-user ID)" as factory
+participant "counter : UserFactory.CounterMemento" as counter
+database "Local SQL Database" as database
+participant "output : SignUpOutputBoundary\n(SignUpPresenter)" as presenter
+participant "LoginViewModel" as loginModel
+
+note over view, signUp
+  Welcome View's Sign Up action opens this form through ViewModelManager.
+  The country dropdown uses the comprehensive Country enum (ISO alpha-2 codes).
+  Main/AppBuilder injects dependencies; assembly does not run in event handlers.
+end note
+
+user -> view: Enter username/password and select a country
+view -> model: DocumentListeners/selection listener synchronize draft inputs
+
+alt Submit registration
+  user -> view: Click Sign Up
+  view -> model: getState()
+  model --> view: Current username, password, and country
+  view -> controller: signUp(username, password, country)
+  controller -> controller: Create transient SignUpInputData(username, password, country)
+  controller -> signUp: execute(inputData)
+  break Country is missing
+    signUp -> presenter: prepareFailView(new SignUpErrorOutputData(countryError))
+    ref over presenter, model, view: ViewStatePublication-Sequence.puml - retain draft and identify country error
+  end
+  note over signUp
+    Do not introduce username/password length, blank, strength, or other validation rules.
+    Check country and username uniqueness; preserve supplied credentials unchanged.
+  end note
+
+  signUp -> users: existsByUsername(inputData.username)
+  users -> database: SELECT matching username
+  break Local-storage retrieval fails
+    database --> users: Read failure
+    users --> signUp: LocalStorageReadFailure
+    signUp -> presenter: prepareStorageFailure(new StorageFailureOutputData(READ))
+    ref over presenter: StorageFailure-Sequence.puml
+  end
+  database --> users: Match / no match
+  users --> signUp: exists
+  break Username already exists
+    signUp -> presenter: prepareFailView(new SignUpErrorOutputData("Username already exists."))
+    ref over presenter, model, view: ViewStatePublication-Sequence.puml - no allocation or save
+  end
+
+  group try-with-resources counter scope
+    signUp -> factory: beginCounterChange()
+    factory --> signUp: counter
+    signUp -> factory: createStudentUser(username, password, country)
+    break Creation is rejected or user-ID allocation is exhausted
+      factory --> signUp: Validation/allocation exception
+      signUp -> counter: close() - restore committed user counter
+      signUp -> presenter: prepareFailView(new SignUpErrorOutputData(error))
+      ref over presenter, model, view: ViewStatePublication-Sequence.puml - retain draft; no save
+    end
+    factory --> signUp: Private candidate with new user ID, country, and empty task list
+    note right of factory
+      candidate.studentTaskFactory starts at 1
+      and is bound to candidate.getUniqueUserId().
+      The account is not yet published to the committed account store.
+    end note
+    signUp -> counter: getProposedNextUniqueId()
+    counter --> signUp: proposedNextUserId
+    signUp -> users: saveUser(candidate, proposedNextUserId)
+    users -> database: BEGIN; INSERT account/country/next-task ID = 1; UPDATE global next-user ID
+    users -> database: COMMIT if all statements succeed
+
+    break Any BEGIN, write, or commit failure (including a SQL constraint failure)
+      database --> users: Write/commit failure
+      users -> database: ROLLBACK if transaction began
+      users --> signUp: LocalStorageWriteFailure
+      signUp -> counter: close() - restore committed counter
+      signUp -> signUp: Discard private candidate
+      signUp -> presenter: prepareStorageFailure(new StorageFailureOutputData(WRITE))
+      ref over presenter: StorageFailure-Sequence.puml
+    end
+
+    database --> users: Transaction committed
+    users --> signUp: Saved
+    signUp -> counter: commit()
+    signUp -> users: publishCommittedUser(candidate) - in-memory publication only
+    signUp -> counter: close() - harmless after commit
+  end
+
+  signUp -> signUp: Create SignUpOutputData(userId, username, confirmation)\nDo not include password or a live Entity
+  signUp -> presenter: prepareSuccessView(outputData)
+  ref over presenter, model, view
+    ViewStatePublication-Sequence.puml
+    Clear registration draft with a new SignUpState and notify its observers.
+  end ref
+  ref over presenter, loginModel
+    ViewStatePublication-Sequence.puml
+    New LoginState contains empty credentials and account-created confirmation.
+    Navigate to the real Login View; sign-up does not create an authenticated session.
+  end ref
+
+else Cancel registration
+  user -> view: Click Cancel
+  view -> view: Display discard confirmation
+  alt Confirm cancellation
+    user -> view: Confirm
+    view -> model: setState(new SignUpState with empty draft)
+    view -> view: Clear inputs; navigate through ViewModelManager to Welcome View
+  else Decline or close confirmation
+    user -> view: Continue registration / close dialog
+    view -> view: Close dialog; retain current inputs
+  end
+end
+
+note over signUp, counter
+  Persist the account, next-task ID 1, and proposed global next-user ID together.
+  Commit the counter and publish the account only after SQL commit succeeds.
+  The ordinary factory getter exposes the old committed counter during the scope;
+  save the Memento's proposed counter instead. All failure exits close the scope.
+  SQL adapters enforce username uniqueness as well as the initial application check.
+  UseCase1B-Sequence.puml restores this account on a later login, including after restart.
+end note
+@enduml

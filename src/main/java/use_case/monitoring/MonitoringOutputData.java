@@ -48,7 +48,7 @@ public class MonitoringOutputData {
             this.holidayName = holidayName;
             this.description = description;
             this.estimatedHoursToCompleteTask = estimatedHoursToCompleteTask;
-         }
+        }
 
         public int getUniqueTaskId() {
             return uniqueTaskId;
@@ -84,6 +84,6 @@ public class MonitoringOutputData {
 
         public double getEstimatedHoursToCompleteTask() {
             return estimatedHoursToCompleteTask;
+        }
     }
-
 }

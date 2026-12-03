@@ -487,9 +487,10 @@ As a student, I want to be able to have a suggested prioritization of today's ta
 5. The system sends a confirmation message that the user is now logged off.
 
 ##### Extensions
-- If the user cancels log off, the system does not log the user off.
-  - The system pops up a window to let the user confirm the cancellation.
-  - The user remains logged in, and the use case ends.
+- If the user selects Cancel or closes the logout confirmation dialog:
+  - The system closes the dialog without logging the user off.
+  - The user remains logged in on the Base View.
+  - No additional confirmation is displayed, and the use case ends.
 
 ### Story 5
 
@@ -634,7 +635,8 @@ The following sub-cases supplement Stories 1–4 with the missing nice-to-have f
    - For an incomplete task due tomorrow, use positive infinity internally for workload ranking and display `URGENT`.
    - For a task due later, calculate remaining hours as `estimated hours × (100 − completion percentage) / 100`.
    - Calculate available working days as the number of calendar days that sit between today and the deadline, excluding both today and the deadline.
-   - Display the remaining hours divided by the available working days.
+   - Use `BigDecimal` for daily workload calculations. Display the remaining hours divided by the available working days, rounded to exactly one decimal place in hours using `RoundingMode.HALF_UP` (for example, `2.0`).
+   - Rank workloads using exact, unrounded values, even when displayed values match. Break equal-workload ties by earlier deadline, followed by case-insensitive task title.
 7. The system checks applicable public-holiday warnings for every displayed task, including overdue tasks.
 8. The system automatically generates AI comments as described in Sub Case 5C.
 

@@ -1,0 +1,151 @@
+@startuml
+title Use Case 2A / 5F - Load, Edit, and Complete Owned Tasks
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 250
+
+actor Student as user
+boundary "BaseView" as baseView
+boundary "EditTaskView\n(EditTaskViewListener)" as view
+participant "EditTaskViewModel" as model
+control "EditTaskController" as controller
+participant "edit : EditTaskInputBoundary\n(EditTaskInteractor)" as edit
+participant "session : SessionManagerBoundary\n(SessionManager)" as session
+participant "users : EditTaskUserDataAccessInterface\n(SQL account/task adapter)" as users
+participant "owner : StudentTaskUser" as owner
+participant "original : StudentTask" as original
+database "Local SQL Database" as database
+participant "output : EditTaskOutputBoundary\n(EditTaskPresenter)" as presenter
+
+== Open task management using current data ==
+user -> baseView: Open Edit / Manage Tasks
+baseView -> controller: load()
+controller -> controller: Create transient EditTaskInputData(LOAD)
+controller -> edit: execute(inputData)
+edit -> session: getCurrentUserUniqueId()
+session --> edit: currentUserId
+edit -> users: loadUser(currentUserId)
+users -> database: Read current user's account, tasks, and saved next-task ID
+break Local-storage retrieval fails
+  database --> users: Read failure
+  users --> edit: LocalStorageReadFailure
+  edit -> presenter: prepareStorageFailure(new StorageFailureOutputData(READ))
+  ref over presenter: StorageFailure-Sequence.puml - keep Base View and previous states
+end
+database --> users: Complete saved data
+users --> edit: Committed owner with owned tasks and restored factory
+edit -> owner: getTasks()
+owner --> edit: Unmodifiable live list of owned tasks
+edit -> edit: Copy all task IDs and six editable fields into task DTOs
+edit -> presenter: prepareTaskList(new EditTaskListOutputData(taskDTOs))
+ref over presenter, model, view
+  ViewStatePublication-Sequence.puml
+  New EditTaskState contains current user's task DTOs; navigate to EditTaskView.
+  Include completed tasks; an empty list is a valid result.
+end ref
+
+user -> view: Select one of my tasks
+view -> model: setState(copy with selected task ID and its current fields as draft)
+view -> view: Prefill title, description, deadline, hours, progress, and difficulty
+user -> view: Edit any fields
+view -> model: DocumentListeners/selection listener synchronize draft inputs
+
+alt Save or mark completed
+  alt Save edited fields
+    user -> view: Click Save
+  else Mark selected task completed
+    user -> view: Click Mark Completed
+    view -> model: setState(copy with draft progress = 100)
+  end
+  view -> model: getState()
+  model --> view: Selected task ID and current six draft values
+  view -> controller: save(taskId, draft values)
+  controller -> controller: Create transient EditTaskInputData(SAVE, taskId, values)
+  controller -> edit: execute(inputData)
+  edit -> edit: Parse and validate all six fields; do not reapply creation defaults
+  break Invalid input or parsing failure
+    edit -> presenter: prepareFailView(new EditTaskErrorOutputData(fieldErrors))
+    ref over presenter, model, view: ViewStatePublication-Sequence.puml - retain draft; identify invalid fields
+  end
+
+  note over edit
+    Validation matches UseCase1A-Sequence.puml, including integer progress
+    0..100 before conversion to byte, finite positive hours, nonempty title,
+    nonnull description/difficulty, and valid deadline (today/past allowed).
+  end note
+
+  edit -> session: getCurrentUserUniqueId()
+  session --> edit: currentUserId for this execution
+  edit -> users: loadUser(currentUserId)
+  users -> database: Read latest current-user task data
+  break Local-storage retrieval fails
+    database --> users: Read failure
+    users --> edit: LocalStorageReadFailure
+    edit -> presenter: prepareStorageFailure(new StorageFailureOutputData(READ))
+    ref over presenter: StorageFailure-Sequence.puml - retain draft and task list
+  end
+  database --> users: Complete saved data
+  users --> edit: Committed owner
+  edit -> owner: getTask(inputData.taskId)
+  owner --> edit: original or null, scoped to this owner's list
+  break Task not found in current user's account
+    edit -> presenter: prepareFailView(new EditTaskErrorOutputData("Task not found."))
+    ref over presenter, model, view: ViewStatePublication-Sequence.puml - error; no write
+  end
+
+  edit -> original: withUpdatedFields(title, description, deadline,\nhours, (byte) progress, difficulty)
+  break Entity validation rejects replacement
+    original --> edit: Validation exception; original unchanged
+    edit -> presenter: prepareFailView(new EditTaskErrorOutputData(fieldErrors))
+    ref over presenter, model, view: ViewStatePublication-Sequence.puml - retain draft and saved task
+  end
+  original --> edit: Private validated candidate with the same owner/task IDs
+  edit -> users: updateTask(candidate)
+  users -> database: BEGIN; UPDATE fields WHERE user_id = currentUserId AND task_id = taskId\nRequire exactly one matching row
+  users -> database: COMMIT if the update succeeds
+  break BEGIN, update, or commit fails
+    database --> users: Write/commit failure
+    users -> database: ROLLBACK if transaction began
+    users --> edit: LocalStorageWriteFailure
+    edit -> edit: Discard candidate; leave original and task membership unchanged
+    edit -> presenter: prepareStorageFailure(new StorageFailureOutputData(WRITE))
+    ref over presenter: StorageFailure-Sequence.puml - no state replacement or success
+  end
+  database --> users: Transaction committed
+  users --> edit: Saved
+  group Publish replacement after commit, before notifying any observer
+    edit -> owner: removeTask(original)
+    edit -> owner: addTask(candidate)
+  end
+  edit -> edit: Copy committed fields into EditTaskOutputData
+  edit -> presenter: prepareSuccessView(outputData)
+  ref over presenter, model, view
+    ViewStatePublication-Sequence.puml
+    New EditTaskState updates the matching row and draft; display save confirmation.
+  end ref
+
+else Cancel / return to Base View
+  user -> view: Click Cancel or Back
+  view -> view: Display discard confirmation
+  alt Confirm discard
+    user -> view: Confirm
+    view -> model: setState(new EditTaskState with no unsaved draft)
+    view -> view: Clear form; navigate through ViewModelManager to Base View
+  else Decline or close confirmation
+    user -> view: Continue editing / close dialog
+    view -> view: Close dialog; keep selected task and draft
+  end
+end
+
+note over edit, original
+  LOAD and SAVE are separate executions; no execution-specific input is stored.
+  Mutations use the current session ID, never an owner ID supplied by the View.
+  Do not call setters on the live original before persistence succeeds.
+  removeTask receives the exact original instance, not the replacement snapshot.
+  Serialized remove/add uses validated matching IDs and preserves the next-task counter;
+  no new ID is allocated, and no counter Memento is needed for editing.
+  Reopened Monitoring excludes progress 100; progress below 100 makes a task eligible again.
+  Deletion uses this same selection/list via UseCase2B-Sequence.puml.
+end note
+@enduml

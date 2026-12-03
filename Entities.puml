@@ -368,7 +368,7 @@ class "Holidays" as Holidays {
 }
 
 class "SuggestedHoursToWorkPerDay" as SuggestedHoursToWorkPerDay {
-  - {field} {static} {final} DISPLAY_SCALE : int = 5
+  - {field} {static} {final} DISPLAY_SCALE : int = 1
   --
   + {static} getSuggestedHoursToWorkPerDay(task : StudentTask, today : LocalDate) : double
   + {static} getSuggestedHoursToWorkPerDayForDisplay(task : StudentTask, today : LocalDate) : BigDecimal
@@ -451,8 +451,8 @@ note right of SuggestedHoursToWorkPerDay
   The workload comparator reverses that result for descending priority.
 
   The compatible double API divides using MathContext.DECIMAL128.
-  The decimal display API divides at scale 5 using RoundingMode.HALF_UP;
-  toPlainString preserves all five displayed decimal places.
+  The decimal display API divides at scale 1 using RoundingMode.HALF_UP;
+  toPlainString preserves exactly one displayed decimal place in hours.
 
   Tomorrow is positive infinity in numeric ranking and the double API.
   The finite decimal display API rejects tomorrow.

@@ -1,0 +1,112 @@
+@startuml
+title Use Case 1B - Login and Restore the Current User
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 250
+
+actor Student as user
+boundary "LoginView\n(LoginViewListener)" as view
+participant "LoginViewModel" as loginModel
+control "LoginController" as controller
+participant "login : LoginInputBoundary\n(LoginInteractor)" as login
+participant "users : LoginDataAccessInterface\n(SQL account/task adapter)" as users
+database "Local SQL Database" as database
+participant "session : SessionManagerBoundary\n(SessionManager)" as session
+participant "output : LoginOutputBoundary\n(LoginPresenter)" as presenter
+participant "BaseViewModel" as baseModel
+
+note over view, login
+  Welcome View's Login action uses ViewModelManager to show this form.
+  The same Login screen is the destination after successful sign-up.
+  Controllers and Interactors are injected once and remain reusable across logins.
+end note
+
+user -> view: Enter username and password
+view -> loginModel: DocumentListeners synchronize draft credentials
+
+alt Submit login
+  user -> view: Click Login
+  view -> loginModel: getState()
+  loginModel --> view: Current credentials
+  view -> controller: login(username, password)
+  controller -> controller: Create transient LoginInputData(username, password)
+  controller -> login: execute(inputData)
+  login -> users: findByUsername(inputData.username)
+  users -> database: Read matching account and saved restoration data
+
+  break Local-storage retrieval fails
+    database --> users: Read failure
+    users --> login: LocalStorageReadFailure
+    login -> presenter: prepareStorageFailure(new StorageFailureOutputData(READ))
+    ref over presenter: StorageFailure-Sequence.puml - retain login inputs and session
+  end
+
+  database --> users: Account record or no match
+  users --> login: Stored credentials or no match
+  alt Username absent or supplied password does not match
+    login -> presenter: prepareFailView(new LoginErrorOutputData("Invalid username or password."))
+    ref over presenter, loginModel, view: ViewStatePublication-Sequence.puml - retain credentials; display error
+
+  else Credentials match
+    login -> users: loadUser(savedUserId)
+    users -> database: Read country, owned tasks, next-task ID, and global next-user ID
+    break Required restoration data cannot be retrieved
+      database --> users: Read failure
+      users --> login: LocalStorageReadFailure
+      login -> presenter: prepareStorageFailure(new StorageFailureOutputData(READ))
+      ref over presenter: StorageFailure-Sequence.puml - no partial login or navigation
+    end
+    database --> users: Complete saved account data
+    users -> users: Restore privately or use the matching committed user graph
+    break Saved data cannot be reconstructed using Entity invariants
+      users --> login: LocalStorageReadFailure
+      login -> presenter: prepareStorageFailure(new StorageFailureOutputData(READ))
+      ref over presenter: StorageFailure-Sequence.puml - no partial login or navigation
+    end
+    note right of users
+      Entity mapping uses actual restoration APIs:
+      StudentUserFactory(savedNextUserId).restoreStudentUser(
+        savedUserId, username, password, country, emptyList, savedNextTaskId)
+      For each saved task:
+        user.studentTaskFactory.restoreStudentTask(savedTaskId, fields...)
+        user.addTask(restoredTask)
+      Original owner/task IDs and both counters are preserved.
+      No creation method allocates IDs during restoration.
+      Map read or reconstruction failures to LocalStorageReadFailure.
+      Publish no partial reconstruction if retrieval/restoration fails.
+    end note
+    users --> login: Complete StudentTaskUser with country, owned tasks, and restored task factory
+    login -> session: setCurrentUserUniqueId(user.getUniqueUserId())
+    session --> login: Shared current user updated
+    login -> login: Create LoginOutputData(userId, username, confirmation)\nDo not put passwords or live entities in output
+    login -> presenter: prepareSuccessView(outputData)
+    ref over presenter, baseModel
+      ViewStatePublication-Sequence.puml
+      Target BaseViewModel: new BaseState with login confirmation.
+      Navigate to Base View after state publication.
+    end ref
+  end
+
+else Cancel login
+  user -> view: Click Cancel
+  view -> view: Display discard confirmation
+  alt Confirm cancellation
+    user -> view: Confirm
+    view -> loginModel: setState(new LoginState with empty credentials)
+    view -> view: Clear inputs; navigate through ViewModelManager to Welcome View
+  else Decline or close confirmation
+    user -> view: Continue login / close dialog
+    view -> view: Close dialog; retain inputs and remain on Login View
+  end
+end
+
+note over login, session
+  The LoginInteractor updates the one shared session only after authentication
+  and all required retrieval/restoration succeed. Failure/cancel leaves it unchanged.
+  The session interface is in Use Cases; its implementation is in Interface Adapters.
+  Other use cases obtain the current ID each execution; they do not retain a prior ID.
+  Login adds no username/password restrictions and performs no persistent writes.
+  Logout follows UseCase4C-Sequence.puml in this directory.
+end note
+@enduml

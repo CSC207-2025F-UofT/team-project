@@ -1,0 +1,41 @@
+@startuml
+title Shared Local Navigation - Welcome and Task Creation
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 280
+
+actor Student as user
+boundary "Source View\n(Welcome or Base)" as sourceView
+participant "ViewModelManager" as navigation
+boundary "ViewManager\n(ViewModelManagerListener)" as manager
+
+alt Welcome -> Login
+  user -> sourceView: Choose Login
+  sourceView -> sourceView: targetView = "Login"
+else Welcome -> Sign Up
+  user -> sourceView: Choose Sign Up
+  sourceView -> sourceView: targetView = "SignUp"
+else Base -> Create Task
+  user -> sourceView: Choose Create Task
+  sourceView -> sourceView: targetView = "CreateTask"
+end
+sourceView -> navigation: setActiveView(targetView)
+sourceView -> navigation: notifyStateChanged()
+navigation -> manager: stateChanged()
+manager -> navigation: getActiveView()
+navigation --> manager: targetView
+manager -> manager: Show the registered target View
+
+note over sourceView, manager
+  These are UI-only actions; no business use case or storage access is needed.
+  Main/AppBuilder creates the default ViewModel states and injects navigation.
+  Views register themselves through listener interfaces at construction.
+  Welcome starts the unauthenticated flow; Base is reached after successful login.
+  Read-dependent openings are covered by UseCase2A (Edit) and UseCase4A (Monitoring):
+  prepare complete output before navigation so a failed read preserves the old view.
+  Form cancellation/return paths are in UseCase1A, UseCase1B, UseCase2A, and UseCase2C.
+  Monitoring return and confirmed logout are in UseCase4A2 and UseCase4C.
+  All referenced diagrams are in this directory.
+end note
+@enduml

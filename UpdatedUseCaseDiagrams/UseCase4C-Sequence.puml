@@ -1,0 +1,62 @@
+@startuml
+title Use Case 4C - Log Off with One Confirmation Dialog
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 300
+
+actor "Human Student User" as user
+boundary "BaseView" as baseView
+control "LogOffController" as controller
+participant "logOff : LogOffInputBoundary\n(LogOffInteractor)" as interactor
+participant "session : SessionManagerBoundary\n(SessionManager)" as session
+participant "output : LogOffOutputBoundary\n(LogOffPresenter)" as presenter
+participant "Injected account/form ViewModels\n(repeated per-model role)" as accountModel
+boundary "Their registered Views\n(repeated listener role)" as accountView
+participant "WelcomeViewModel" as welcomeModel
+
+user -> baseView: Request to log off
+baseView -> baseView: Display one logout confirmation dialog
+
+alt User confirms logout
+  user -> baseView: Confirm
+  baseView -> baseView: Close confirmation dialog
+  baseView -> controller: logOff()
+  controller -> controller: Create transient LogOffInputData()
+  controller -> interactor: execute(inputData)
+  interactor -> session: clearUser()
+  session --> interactor: Shared session has no active user
+  interactor -> presenter: prepareSuccessView(new LogOffOutputData(confirmation))
+
+  loop Each injected account/form ViewModel
+    presenter -> presenter: Create that model's fresh default State
+    presenter -> accountModel: setState(defaultState)
+    presenter -> accountModel: notifyStateChanged()
+    accountModel -> accountView: stateChanged()
+    accountView -> accountModel: getState()
+    accountModel --> accountView: defaultState
+    accountView -> accountView: Render cleared state with input listeners suppressed
+  end
+  ref over presenter, welcomeModel
+    ViewStatePublication-Sequence.puml
+    New WelcomeState contains "You are now logged off.".
+    Navigate to Welcome View after publication.
+  end ref
+
+else User selects Cancel or closes the dialog
+  user -> baseView: Cancel / close confirmation dialog
+  baseView -> baseView: Close dialog; remain logged in on Base View\nDo not show another confirmation
+end
+
+note over interactor, accountView
+  Only confirmed logout invokes the use case and clears the shared session.
+  Requesting/canceling the dialog is local UI work; neither changes account state.
+  The repeated model/view roles mean the injected Login, SignUp, Base,
+  CreateTask, EditTask, and Monitoring models and their existing listeners.
+  They are not additional wrapper classes or a separate StateResetter service.
+  Clear old task rows, drafts, credentials, and AI text before the next login.
+  Stored accounts, tasks, ID counters, and persistent holiday cache are unchanged.
+  Publication/rendering runs on the Swing EDT; input is per execution.
+  Controllers and session-dependent components remain reusable for the next login.
+end note
+@enduml

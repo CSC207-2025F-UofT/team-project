@@ -1,0 +1,99 @@
+@startuml
+title Shared Holiday Lookup - Persistent Country/Year Cache and Failures
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 300
+
+control "MonitoringInteractor" as monitoring
+participant "holidays : HolidayLookupBoundary\n(HolidayLookupService, Use Case layer)" as holidays
+participant "cache : HolidayCacheDataAccessInterface\n(SQL cache adapter)" as cache
+participant "api : HolidayApiBoundary\n(Nager.Date adapter)" as api
+database "Local SQL Database" as database
+participant "knownDates : Holidays\n(private Entity instance for this request)" as knownDates
+
+monitoring -> holidays: lookup(country, displayedDeadlineDates)
+holidays -> holidays: years = distinct years required by displayed dates
+
+alt No displayed deadlines
+  holidays --> monitoring: HolidayLookupResult(empty statuses, false)
+else At least one displayed deadline
+  holidays -> cache: findCountryYears(country, years)
+  cache -> database: SELECT cached-year markers and holiday dates
+  break Local-cache retrieval fails
+    database --> cache: Read failure
+    cache --> holidays: LocalStorageReadFailure
+    holidays --> monitoring: LocalStorageReadFailure; return immediately
+  end
+  database --> cache: Retrieved records
+  cache --> holidays: Cached year entries and missing years
+
+  note over holidays, cache
+    A retrieved year with zero holidays is cached data, not a cache miss.
+    Country/year markers and dates persist across restarts.
+    Holidays holds dates only; it does not establish retrieval completeness.
+  end note
+
+  loop Each required year without a cached entry
+    holidays -> api: fetchCountryHolidays(country, year)
+    alt API retrieval succeeds
+      api --> holidays: Set<LocalDate>, possibly empty
+      holidays -> holidays: Stage a private cache entry(country, year, dates)
+    else API retrieval fails and there is no cached entry
+      api --> holidays: HolidayApiFailure
+      holidays -> holidays: Record this year as unavailable\nKeep its holiday statuses UNKNOWN
+    end
+  end
+
+  opt At least one new cache entry was staged
+    holidays -> cache: saveAll(stagedEntries)
+    cache -> database: BEGIN transaction; write all staged year markers and dates
+    break BEGIN or a write statement fails
+      database --> cache: Write failure
+      cache -> database: ROLLBACK if transaction began
+      cache --> holidays: LocalStorageWriteFailure
+      holidays -> holidays: Discard private staged changes
+      holidays --> monitoring: LocalStorageWriteFailure; return immediately
+    end
+    database --> cache: All write statements succeeded
+    cache -> database: COMMIT
+    break Commit fails
+      database --> cache: Commit failure
+      cache -> database: ROLLBACK transaction
+      cache --> holidays: LocalStorageWriteFailure
+      holidays -> holidays: Discard private staged changes
+      holidays --> monitoring: LocalStorageWriteFailure; return immediately
+    end
+    database --> cache: Committed
+    cache --> holidays: Saved successfully
+  end
+
+  holidays -> holidays: Build known-year set from cached and successfully saved entries
+  create knownDates
+  holidays -> knownDates: new Holidays()
+  loop Dates belonging to known year entries
+    holidays -> knownDates: addHoliday(country, date)
+  end
+  loop Each displayed deadline, including overdue dates
+    alt Its country/year data is known
+      holidays -> knownDates: isHoliday(country, deadline)
+      knownDates --> holidays: true / false
+      holidays -> holidays: Record HOLIDAY / NOT_HOLIDAY
+    else Its country/year could not be retrieved
+      holidays -> holidays: Record UNKNOWN
+    end
+  end
+  holidays --> monitoring: HolidayLookupResult(statusByDate, anyRequiredYearUnavailable)
+end
+
+note over monitoring, knownDates
+  Cache hits never repeat API requests, including successful empty years.
+  Country-level dates are used, without province/state selection.
+  Stage all fetched entries before saving them in one SQL transaction.
+  Publish no committed in-memory cache change before SQL commit.
+  API failure permits task display and AI; retry uncached failed years on later requests.
+  The parent monitoring use case presents the unavailable-data warning every time needed.
+  Local-cache failures instead abort the request and preserve all existing views.
+  API and cache ports are separate Use Case interfaces; adapters are Frameworks/Drivers.
+end note
+@enduml

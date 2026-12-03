@@ -1,0 +1,44 @@
+@startuml
+title Shared Monitoring Output - Workload Text, State, and Holiday Warning
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 360
+
+participant "output : MonitoringOutputBoundary\n(MonitoringPresenter)" as presenter
+participant "MonitoringViewModel" as monitoringModel
+boundary "MonitoringView\n(MonitoringViewListener)" as monitoringView
+participant "ViewModelManager" as viewManagerModel
+boundary "ViewManager\n(ViewModelManagerListener)" as viewManager
+
+[-> presenter: prepareSuccessView(MonitoringOutputData)
+note right of presenter
+  Map output DTOs into a new MonitoringState, retaining overdue-first order,
+  selected algorithms, overdue flags, holiday statuses, and AI comment/error text.
+  Workload display for every mode:
+  OVERDUE for today/past; URGENT for tomorrow;
+  otherwise suggestedHours.toPlainString() (exactly one decimal place in hours).
+  UNKNOWN holiday status is never displayed as confirmed NOT_HOLIDAY.
+end note
+
+ref over presenter, monitoringModel, monitoringView, viewManagerModel, viewManager
+  ViewStatePublication-Sequence.puml
+  Publish the new MonitoringState and render with input listeners suppressed.
+  Navigate to Monitoring only when outputData.intent == OPEN.
+  UPDATE replaces the result in the already-open Monitoring View.
+end ref
+
+opt outputData.holidayDataUnavailable
+  presenter -> viewManagerModel: notifyWarning("Unable to Retrieve Holiday Data.")
+  viewManagerModel -> viewManager: warningRaised(message)
+  viewManager -> viewManager: Show pop-up in the active Monitoring View
+end
+
+note over monitoringModel, viewManager
+  This success flow also applies after recoverable holiday/AI API failures.
+  The holiday warning is raised on every request that needs unavailable data.
+  Local-storage failures use StorageFailure-Sequence.puml instead:
+  no state replacement or navigation; an unsuccessful OPEN remains on Base.
+  State publication and warning rendering run on Swing's Event Dispatch Thread.
+end note
+@enduml
