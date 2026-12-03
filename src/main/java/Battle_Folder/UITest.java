@@ -5,7 +5,7 @@ import Battle_Folder.Entities.HandCardFactory;
 import Battle_Folder.Entities.PrepTurn;
 import Battle_Folder.UseCase.BattleInteractor;
 import Battle_Folder.InterfaceAdapter.*;
-import Battle_Folder.view.BattlePanel;
+import Battle_Folder.Interface.BattlePanel;
 
 import javax.swing.*;
 import java.awt.*;
@@ -24,6 +24,7 @@ public class UITest {
             PrepTurn prepTurn = new PrepTurn(true, 1);
             // row 12, col 2; placeholder stats: HP 200, ATK 150, cost 1
             controller.placeHandCard(prepTurn, 12, 2, "Flint", true);
+            controller.placeHandCard(prepTurn, 12, 1, "Flint", true);
             controller.showMana(prepTurn, true);
 
             JFrame frame = new JFrame("Battle UI Test");

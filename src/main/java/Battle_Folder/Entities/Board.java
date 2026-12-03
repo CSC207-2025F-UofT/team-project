@@ -1,7 +1,9 @@
 package Battle_Folder.Entities;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Entity: the battlefield and its movement rules. No Swing or AWT here.
@@ -36,6 +38,8 @@ public class Board {
     private PrepTurn prepTurn; // saved by placeCard, used to check mana
     private ActionTurn actionTurn;
     private List<CardAbstract> cardsToAction = new ArrayList<>();
+    private Map<Integer, CardAbstract> dissapearHandCardsB = new HashMap<>();
+    private Map<Integer, CardAbstract> dissapearHandCardsR = new HashMap<>();
 
     public Board() {
         for (int r = 0; r < ROWS; r++) {
@@ -80,6 +84,19 @@ public class Board {
         }
     }
 
+    public void setDissapearHandCardsB(Map<Integer, CardAbstract> dissapearHandCardsB) {
+        this.dissapearHandCardsB = dissapearHandCardsB;
+    }
+
+    public Map<Integer, CardAbstract> getDissapearHandCardsB() {
+        return dissapearHandCardsB;
+    }
+
+    public int dissapearHandCardsLen(){
+        return dissapearHandCardsB.size();
+    }
+
+
     /** Updates the ability charges of a board card. */
     public void setCharges(int row, int col, int charges) {
         if (slots[row][col] == null || !(slots[row][col].getCard() instanceof BoardCard)) {
@@ -94,6 +111,10 @@ public class Board {
 
     /** Moves the card in one slot to another, if the rules allow it. Playing a card costs mana. */
     public void moveCard(int fromRow, int fromCol, int toRow, int toCol) {
+        if (toRow == 12 || toRow == 0){
+            return;
+        }
+
         Slot from = slots[fromRow][fromCol];
         Slot target = slots[toRow][toCol];
         if (prepTurn == null || from == null || target == null) {  // check for valid clicks i think
@@ -127,6 +148,23 @@ public class Board {
         }
     }
 
+
+    public void nextDisappearHandCards(boolean isBlue){
+
+        for (int i = 0; i < 5; i++){
+            if (isBlue && getCardAtSlot(12, i) != null) {
+                dissapearHandCardsB.put(i, getCardAtSlot(12, i).getCard());
+                slots[12][i].clearCard();
+            }
+            else if(!isBlue && getCardAtSlot(0, i) != null){
+                dissapearHandCardsR.put(i, getCardAtSlot(0, i).getCard());
+                slots[0][i].clearCard();
+            }
+        }
+
+
+    }
+
     /** What is in a slot, or null if it is empty or a gap. */
     public CardAtSlot getCardAtSlot(int row, int col) {
         return slots[row][col] == null ? null : slots[row][col].getCard();
@@ -149,6 +187,14 @@ public class Board {
     }
     public void setActionTurn(ActionTurn actionTurn){
         this.actionTurn = actionTurn;
+    }
+
+    public Map<Integer, CardAbstract> getDissapearHandCardsR() {
+        return dissapearHandCardsR;
+    }
+
+    public void setDissapearHandCardsR(Map<Integer, CardAbstract> dissapearHandCardsR) {
+        this.dissapearHandCardsR = dissapearHandCardsR;
     }
 
     private static class Slot {
@@ -254,8 +300,9 @@ public class Board {
             for (Slot slot : row) {
                 if (slot != null && slot.getCard() instanceof BoardCard) {
                     slot.getCard().nextPhase(); // swaps the card inside the slot
+                } else if (slot != null && slot.getCard() instanceof HandCard) {slot.clearCard();}
+
                 }
             }
         }
     }
-}
