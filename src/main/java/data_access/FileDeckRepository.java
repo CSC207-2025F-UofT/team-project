@@ -332,6 +332,33 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         return folder;
     }
 
+    /** Permanently deletes a deck. Only its owner may. A deck that is already gone is ignored. */
+    public void deleteDeck(int deckId, String actingUsername) {
+        Deck stored = inmemoryDecks.get(deckId);
+        if (stored == null) {
+            return;
+        }
+        if (actingUsername == null || !actingUsername.equals(stored.getOwner())) {
+            throw new DeckPermissionException("Only the owner can delete this deck.");
+        }
+        inmemoryDecks.remove(deckId);
+        save();
+    }
+
+    /** Permanently deletes a folder and every deck inside it. Only the folder's owner may. */
+    public void deleteFolder(int folderId, String actingUsername) {
+        Folder folder = inmemoryFolders.get(folderId);
+        if (folder == null) {
+            return;
+        }
+        if (actingUsername == null || !actingUsername.equals(folder.getOwner())) {
+            throw new DeckPermissionException("Only the owner can delete this folder.");
+        }
+        inmemoryDecks.values().removeIf(deck -> Integer.valueOf(folderId).equals(deck.getFolderId()));
+        inmemoryFolders.remove(folderId);
+        save();
+    }
+
     /** The folders this user has created, ordered by id. */
     public List<Folder> findFoldersByOwner(String owner) {
         List<Folder> mine = new ArrayList<>();

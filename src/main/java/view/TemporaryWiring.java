@@ -42,6 +42,8 @@ public class TemporaryWiring {
     private final Map<Integer, String> viewNameByFolderId = new HashMap<>();
     private final Map<String, Integer> folderIdByViewName = new HashMap<>();
     private java.util.function.Function<String, Integer> folderCreator;   // set by AppBuilder: saves a new folder, returns its id
+    private java.util.function.IntConsumer deckDeleter;                    // set by AppBuilder: deletes a saved deck
+    private java.util.function.IntConsumer folderDeleter;                  // set by AppBuilder: deletes a saved folder and its decks
 
     public TemporaryWiring(int width, ViewManagerModel viewManagerModel, SlidingViewManager viewManager,
                            NewDeckViewModel newDeckViewModel, MainPanel mainPanel,
@@ -67,6 +69,10 @@ public class TemporaryWiring {
 
         // clicking a deck tile (home or inside a folder) opens that deck
         mainPanel.setOnDeckOpened(this::deckOpened);
+
+        // deleting a deck or folder tile deletes it from storage too
+        mainPanel.setOnDeckDeleted(this::deckDeleted);
+        mainPanel.setOnFolderDeleted(this::folderDeleted);
 
         // folders
         mainPanel.setOnFolderOpened(this::openFolder);
@@ -100,6 +106,30 @@ public class TemporaryWiring {
     /** Set by AppBuilder: saves a new folder with this name and returns its stored id. */
     public void setFolderCreator(java.util.function.Function<String, Integer> creator) {
         this.folderCreator = creator;
+    }
+
+    /** Set by AppBuilder: permanently deletes the saved deck with this id (throws if not allowed). */
+    public void setDeckDeleter(java.util.function.IntConsumer deleter) { this.deckDeleter = deleter; }
+
+    /** Set by AppBuilder: permanently deletes the saved folder with this id and its decks (throws if not allowed). */
+    public void setFolderDeleter(java.util.function.IntConsumer deleter) { this.folderDeleter = deleter; }
+
+    private void deckDeleted(int deckId) {
+        if (deckDeleter != null) deckDeleter.accept(deckId);
+    }
+
+    private void folderDeleted(TileButton tile) {
+        Integer storedId = folderIds.get(tile);
+        if (storedId != null && folderDeleter != null) folderDeleter.accept(storedId);   // may throw: nothing below runs
+
+        String viewName = folderViewNames.remove(tile);
+        FolderPanel panel = viewName == null ? null : folderPanels.get(viewName);
+        if (panel != null) panel.clearTiles();                 // its decks are gone with it
+        folderIds.remove(tile);
+        if (storedId != null) {
+            viewNameByFolderId.remove(storedId);
+            if (viewName != null) folderIdByViewName.remove(viewName);
+        }
     }
 
     /** The stored id of the folder shown by this view, or null if the view is the home screen / unsaved. */
@@ -165,6 +195,7 @@ public class TemporaryWiring {
             String name = FolderViewModel.viewNameFor(nextFolderId++);
             FolderPanel panel = new FolderPanel(width, viewManagerModel, newDeckViewModel, name);
             panel.setOnDeckOpened(this::deckOpened);
+            panel.setOnDeckDeleted(this::deckDeleted);
             viewManager.register(name, panel);
             folderPanels.put(name, panel);
             if (storedId != null) {

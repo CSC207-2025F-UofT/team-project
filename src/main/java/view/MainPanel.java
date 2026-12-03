@@ -37,6 +37,11 @@ public class MainPanel extends JPanel {
     private Consumer<TileButton> onDeckOpened;
 
     public void setOnNewFolderClicked(Runnable r) { this.onNewFolderClicked = r; }
+
+    private java.util.function.Consumer<Integer> onDeckDeleted;        // given the deck's id; may throw to refuse
+    private java.util.function.Consumer<TileButton> onFolderDeleted;   // given the folder's tile; may throw to refuse
+    public void setOnDeckDeleted(java.util.function.Consumer<Integer> c) { this.onDeckDeleted = c; }
+    public void setOnFolderDeleted(java.util.function.Consumer<TileButton> c) { this.onFolderDeleted = c; }
     public void setOnMenuClicked(Consumer<String> c) { this.onMenuClicked = c; }
     public void setOnFolderOpened(Consumer<TileButton> c) { this.onFolderOpened = c; }
     public void setOnDeckOpened(Consumer<TileButton> c) { this.onDeckOpened = c; }
@@ -267,6 +272,17 @@ public class MainPanel extends JPanel {
                     "Delete \"" + tile.getText() + "\"? This can't be undone.",
                     "Delete " + noun, JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (answer == JOptionPane.YES_OPTION) {
+                try {                                          // delete from storage first
+                    if (isDeck) {
+                        if (onDeckDeleted != null && tile.getDeckId() != null) onDeckDeleted.accept(tile.getDeckId());
+                    } else if (onFolderDeleted != null) {
+                        onFolderDeleted.accept(tile);
+                    }
+                } catch (RuntimeException ex) {
+                    JOptionPane.showMessageDialog(this, ex.getMessage(),
+                            "Could not delete " + noun, JOptionPane.WARNING_MESSAGE);
+                    return;                                    // keep the tile: it was not deleted
+                }
                 tiles.remove(tile);
                 tileBox.remove(tile);
                 layoutTiles();

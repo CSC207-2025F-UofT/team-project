@@ -288,6 +288,16 @@ public class AppBuilder {
         temporaryWiring.setFolderCreator(name ->
                 deckRepository.createFolder(userDataAccessObject.getCurrentUsername(), name).getId());
 
+        // deleting a tile deletes the saved deck / folder too (only its owner may)
+        temporaryWiring.setDeckDeleter(deckId -> {
+            deckRepository.deleteDeck(deckId, userDataAccessObject.getCurrentUsername());
+            refreshExplorePanel();
+        });
+        temporaryWiring.setFolderDeleter(folderId -> {
+            deckRepository.deleteFolder(folderId, userDataAccessObject.getCurrentUsername());
+            refreshExplorePanel();
+        });
+
         // rebuild the home screen from the saved data whenever someone logs in or out
         loggedInViewModel.addListener(new LoggedInViewModelListener() {
             @Override public void stateChanged() { reloadDecksForCurrentUser(); }
@@ -296,10 +306,19 @@ public class AppBuilder {
         return this;
     }
 
+    /** Rebuilds the Explore page: every public deck, whoever owns it. */
+    private void refreshExplorePanel() {
+        freeAccessPanel.clearDecks();
+        for (Deck deck : deckRepository.findAllDecks()) {
+            if (deck.isPublic()) freeAccessPanel.addDeck(deck.getName());
+        }
+    }
+
     /** Fills the home screen, the folders and the Explore page from the saved decks and folders. */
     private void reloadDecksForCurrentUser() {
         mainPanel.clearTiles();
         temporaryWiring.resetFolders();
+        refreshExplorePanel();
         String username = userDataAccessObject.getCurrentUsername();
 
         // folders first, so the decks inside them have somewhere to go
@@ -312,9 +331,6 @@ public class AppBuilder {
         }
 
         for (Deck deck : deckRepository.findAllDecks()) {
-            if (deck.isPublic()) {
-                freeAccessPanel.addDeck(deck.getName());       // public decks are visible to everyone
-            }
             boolean mine = username != null
                     && (username.equals(deck.getOwner()) || deck.getEditors().contains(username));
             if (!mine) continue;

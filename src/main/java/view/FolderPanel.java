@@ -27,6 +27,9 @@ public class FolderPanel extends JPanel {
     private java.util.function.Consumer<TileButton> onDeckOpened;
 
     public void setOnDeckOpened(java.util.function.Consumer<TileButton> c) { this.onDeckOpened = c; }
+
+    private java.util.function.Consumer<Integer> onDeckDeleted;        // given the deck's id; may throw to refuse
+    public void setOnDeckDeleted(java.util.function.Consumer<Integer> c) { this.onDeckDeleted = c; }
     private final JPanel tileBox;
     private final Font tileFont;
     private final int tileW, tileH, tileGap, tileStartX, tileTopY, viewW, viewH;
@@ -243,6 +246,13 @@ public class FolderPanel extends JPanel {
                     "Delete \"" + tile.getText() + "\"? This can't be undone.",
                     "Delete deck", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (answer == JOptionPane.YES_OPTION) {
+                try {                                          // delete from storage first
+                    if (onDeckDeleted != null && tile.getDeckId() != null) onDeckDeleted.accept(tile.getDeckId());
+                } catch (RuntimeException ex) {
+                    JOptionPane.showMessageDialog(this, ex.getMessage(),
+                            "Could not delete deck", JOptionPane.WARNING_MESSAGE);
+                    return;                                    // keep the tile: it was not deleted
+                }
                 tiles.remove(tile);
                 tileBox.remove(tile);
                 layoutTiles();
