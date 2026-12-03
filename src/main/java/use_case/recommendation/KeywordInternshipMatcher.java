@@ -3,6 +3,7 @@ package use_case.recommendation;
 import entity.JobPosting;
 import entity.QualificationProfile;
 import entity.WorkArrangement;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -16,6 +17,16 @@ import use_case.common.InternshipClassifier;
  * Ranks internship titles and descriptions by the number of distinct profile skills they mention.
  */
 public final class KeywordInternshipMatcher implements InternshipMatcher {
+  // The catalog suggests gaps. Profile skills can also include custom terms.
+  private static final Map<String, Pattern> CATALOG =
+      skillPatterns(
+          List.of(
+              ".NET", "AWS", "Angular", "Azure", "C", "C#", "C++", "CSS", "Docker", "Excel",
+              "Figma", "Git", "HTML", "Java", "JavaScript", "Kotlin", "Kubernetes", "Linux",
+              "Machine Learning", "MongoDB", "MySQL", "Node.js", "Pandas", "PostgreSQL", "Power BI",
+              "Python", "React", "Rust", "SQL", "Scala", "Spring Boot", "Swift", "Tableau",
+              "TensorFlow", "TypeScript", "Vue"));
+
   private static final Comparator<InternshipMatch> ORDER =
       Comparator.comparingInt((InternshipMatch match) -> match.getMatchedSkills().size())
           .reversed()
@@ -25,8 +36,7 @@ public final class KeywordInternshipMatcher implements InternshipMatcher {
 
   @Override
   public List<InternshipMatch> rank(QualificationProfile profile, List<JobPosting> postings) {
-    Map<String, Pattern> skills = new LinkedHashMap<>();
-    profile.getSkills().forEach(skill -> skills.put(skill, term(skill)));
+    Map<String, Pattern> skills = skillPatterns(profile.getSkills());
     List<Pattern> roles = patterns(profile.getPreferredRoles());
     List<Pattern> locations = patterns(profile.getPreferredLocations());
     Map<String, InternshipMatch> matches = new LinkedHashMap<>();
@@ -37,16 +47,27 @@ public final class KeywordInternshipMatcher implements InternshipMatcher {
           || !allowsArrangement(profile, job.getWorkArrangement())) {
         continue;
       }
-      List<String> matched =
-          skills.entrySet().stream()
-              .filter(entry -> mentionsSkill(job, entry.getValue()))
-              .map(Map.Entry::getKey)
-              .collect(Collectors.toList());
-      if (!matched.isEmpty()) {
-        matches.putIfAbsent(job.getStableId(), new InternshipMatch(job, matched));
+      List<String> matched = detectedSkills(job, skills);
+      if (!matched.isEmpty() && !matches.containsKey(job.getStableId())) {
+        List<String> missing = detectedSkills(job, CATALOG);
+        missing.removeIf(skill -> matched.stream().anyMatch(skill::equalsIgnoreCase));
+        matches.put(job.getStableId(), new InternshipMatch(job, matched, missing));
       }
     }
     return matches.values().stream().sorted(ORDER).collect(Collectors.toUnmodifiableList());
+  }
+
+  private static Map<String, Pattern> skillPatterns(List<String> names) {
+    Map<String, Pattern> skills = new LinkedHashMap<>();
+    names.forEach(skill -> skills.put(skill, term(skill)));
+    return skills;
+  }
+
+  private static List<String> detectedSkills(JobPosting job, Map<String, Pattern> skills) {
+    return skills.entrySet().stream()
+        .filter(entry -> mentionsSkill(job, entry.getValue()))
+        .map(Map.Entry::getKey)
+        .collect(Collectors.toCollection(ArrayList::new));
   }
 
   private static boolean allowsArrangement(QualificationProfile profile, WorkArrangement mode) {

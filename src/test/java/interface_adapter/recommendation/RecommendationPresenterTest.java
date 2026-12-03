@@ -26,7 +26,7 @@ class RecommendationPresenterTest {
 
     RecommendationOutputData output =
         new RecommendationOutputData(
-            List.of(new InternshipMatch(posting, List.of("Python"))),
+            List.of(new InternshipMatch(posting, List.of("Python"), List.of("Java", "SQL"))),
             List.of());
 
     presenter.presentResults(output);
@@ -40,6 +40,8 @@ class RecommendationPresenterTest {
     Assertions.assertEquals(posting.getCompany(), row.getCompany());
     Assertions.assertEquals(posting.getApplicationUrl(), row.getUrl());
     Assertions.assertEquals("Python", row.getSkills());
+    Assertions.assertEquals("1 of 3 (33%)", row.getCoverage());
+    Assertions.assertEquals("Java, SQL", row.getGaps());
   }
 
   @Test

@@ -33,6 +33,7 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
@@ -82,11 +83,20 @@ class ProfileWorkflowTest {
           JTable table = table(results);
           assertEquals(2, table.getRowCount());
           assertEquals("Software Engineering Intern", table.getValueAt(0, 0));
-          assertEquals("Java, Python", table.getValueAt(0, 4));
+          assertEquals("2 of 2 (100%)", table.getValueAt(0, 4));
+          assertEquals("1 of 2 (50%)", table.getValueAt(1, 4));
+          JTextArea details = children(results, JTextArea.class).findFirst().orElseThrow();
+          table.setRowSelectionInterval(1, 1);
+          assertTrue(details.getText().contains("In your profile: Python"));
+          assertTrue(details.getText().contains("Missing from your profile: SQL"));
+          table.clearSelection();
+          assertFalse(details.getText().contains("SQL"));
           assertEquals("UNKNOWN", table.getValueAt(0, 3));
           assertEquals("Not specified", table.getValueAt(1, 2));
           assertFalse(button(results, "Open application page").isEnabled());
           table.setRowSelectionInterval(0, 0);
+          assertTrue(details.getText().contains("In your profile: Java, Python"));
+          assertTrue(details.getText().contains("every skill we detected"));
           button(results, "Open application page").doClick();
           assertEquals(List.of("https://example.com/internships/software"), opened);
 
@@ -107,7 +117,12 @@ class ProfileWorkflowTest {
           Container newResults = (Container) reopened.getSelectedComponent();
           assertEquals(1, table(newResults).getRowCount());
           assertEquals("Data Science Co-op", table(newResults).getValueAt(0, 0));
-          assertEquals("SQL", table(newResults).getValueAt(0, 4));
+          assertEquals("1 of 2 (50%)", table(newResults).getValueAt(0, 4));
+          table(newResults).setRowSelectionInterval(0, 0);
+          String updated =
+              children(newResults, JTextArea.class).findFirst().orElseThrow().getText();
+          assertTrue(updated.contains("In your profile: SQL"));
+          assertTrue(updated.contains("Missing from your profile: Python"));
           button(newResults, "Edit profile").doClick();
           assertEquals(edit, reopened.getSelectedComponent());
           return null;

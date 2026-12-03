@@ -15,6 +15,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -24,7 +25,8 @@ import javax.swing.table.DefaultTableModel;
 public final class RecommendationView extends JPanel {
   private final DefaultTableModel rows =
       new DefaultTableModel(
-          new String[] {"Position", "Company", "Location", "Work mode", "Matched skills"}, 0) {
+          new String[] {"Position", "Company", "Location", "Work mode", "Skill match"},
+          0) {
         @Override
         public boolean isCellEditable(int row, int column) {
           return false;
@@ -33,6 +35,7 @@ public final class RecommendationView extends JPanel {
   private final JTable table = new JTable(rows);
   private final JLabel status = new JLabel();
   private final JLabel warning = new JLabel();
+  private final JTextArea comparison = new JTextArea(3, 40);
   private final JTextField url = new JTextField();
   private final JButton open = new JButton("Open application page");
   private final JButton refresh = new JButton("Refresh recommendations");
@@ -72,7 +75,7 @@ public final class RecommendationView extends JPanel {
     table.setFillsViewportHeight(true);
     table.setRowHeight(30);
     table.getAccessibleContext().setAccessibleName("Recommended internships and matched skills");
-    int[] widths = {330, 100, 230, 95, 175};
+    int[] widths = {310, 155, 185, 110, 145};
     for (int column = 0; column < widths.length; column++) {
       table.getColumnModel().getColumn(column).setPreferredWidth(widths[column]);
     }
@@ -117,8 +120,17 @@ public final class RecommendationView extends JPanel {
             }
           });
     }
+    comparison.setEditable(false);
+    comparison.setLineWrap(true);
+    comparison.setWrapStyleWord(true);
+    comparison.setFont(status.getFont());
+    comparison.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+    comparison.getAccessibleContext().setAccessibleName("Skills in this posting");
+    JScrollPane details = new JScrollPane(comparison);
+    details.setBorder(BorderFactory.createTitledBorder("Skills in this posting"));
     JPanel footer = new JPanel(new BorderLayout(0, 6));
-    footer.add(address, BorderLayout.NORTH);
+    footer.add(details, BorderLayout.NORTH);
+    footer.add(address, BorderLayout.CENTER);
     footer.add(actions, BorderLayout.SOUTH);
     add(footer, BorderLayout.SOUTH);
 
@@ -149,7 +161,7 @@ public final class RecommendationView extends JPanel {
             row.getCompany(),
             row.getLocation(),
             row.getArrangement(),
-            row.getSkills()
+            row.getCoverage()
           });
     }
     selectRow();
@@ -164,6 +176,20 @@ public final class RecommendationView extends JPanel {
     int index = selected < 0 ? -1 : table.convertRowIndexToModel(selected);
     boolean valid = index >= 0 && index < displayed.size();
 
+    if (valid) {
+      RecommendationRow row = displayed.get(index);
+      String gaps =
+          row.getGaps().isEmpty()
+              ? "Your profile includes every skill we detected."
+              : "Missing from your profile: " + row.getGaps();
+      comparison.setText(
+          "In your profile: " + row.getSkills() + "\n" + gaps
+              + "\nCheck the posting to see which skills are required.");
+    } else {
+      comparison.setText(
+          displayed.isEmpty() ? "" : "Select an internship to compare skills.");
+    }
+    comparison.setCaretPosition(0);
     url.setText(valid ? displayed.get(index).getUrl() : "");
     open.setEnabled(valid);
 

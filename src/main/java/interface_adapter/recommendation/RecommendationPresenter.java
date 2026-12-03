@@ -42,6 +42,8 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
 
   private static RecommendationRow row(InternshipMatch match) {
     JobPosting job = match.getPosting();
+    int matched = match.getMatchedSkills().size();
+    int total = matched + match.getMissingSkills().size();
     return new RecommendationRow(
         job.getStableId(),
         job.getTitle(),
@@ -49,6 +51,8 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
         job.getLocation().isBlank() ? "Not specified" : job.getLocation(),
         job.getWorkArrangement().name(),
         String.join(", ", match.getMatchedSkills()),
-        job.getApplicationUrl());
+        job.getApplicationUrl(),
+        matched + " of " + total + " (" + match.getCoveragePercent() + "%)",
+        String.join(", ", match.getMissingSkills()));
   }
 }
