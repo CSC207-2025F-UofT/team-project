@@ -36,6 +36,7 @@ public final class WeatherPanel extends JPanel implements AutoCloseable {
     private final JButton useCity = new JButton("Use City");
     private final JLabel status = new JLabel();
     private boolean busy;
+    private Runnable cityConfirmed = () -> { };
 
     public WeatherPanel(WeatherController controller, WeatherViewModel model, Consumer<WeatherScene> displayScene) {
         super(new BorderLayout(4, 2));
@@ -87,6 +88,14 @@ public final class WeatherPanel extends JPanel implements AutoCloseable {
         render(model.getState());
     }
 
+    public void onCityConfirmed(Runnable action) {
+        cityConfirmed = action;
+    }
+
+    public boolean isBusy() {
+        return busy;
+    }
+
     public void restoreSavedCity() {
         startWork("Checking for a saved city…");
         controller.restore();
@@ -112,6 +121,7 @@ public final class WeatherPanel extends JPanel implements AutoCloseable {
         }
         if (!state.getSelectedCityName().isEmpty()) {
             query.setText(state.getSelectedCityName());
+            cityConfirmed.run();
         }
         setStatus(state.getStatus());
         state.getScene().ifPresent(displayScene);
@@ -126,6 +136,12 @@ public final class WeatherPanel extends JPanel implements AutoCloseable {
 
     private JButton sourceLink(String label, URI uri) {
         JButton link = new JButton(label);
+        link.setFont(link.getFont().deriveFont(10f));
+        link.setForeground(new java.awt.Color(105, 75, 58));
+        link.setBorder(BorderFactory.createEmptyBorder(1, 3, 1, 3));
+        link.setBorderPainted(false);
+        link.setContentAreaFilled(false);
+        link.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
         link.setToolTipText(uri.toString());
         link.addActionListener(event -> openSource(uri));
         return link;

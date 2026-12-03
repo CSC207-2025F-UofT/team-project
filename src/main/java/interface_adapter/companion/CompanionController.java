@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
+import javax.swing.SwingUtilities;
 
 public final class CompanionController implements AutoCloseable {
     private final CompanionService service;
@@ -26,6 +28,22 @@ public final class CompanionController implements AutoCloseable {
             } catch (IllegalArgumentException | IOException e) {
                 presenter.present(service, "Could not save your name: " + e.getMessage());
             }
+        });
+    }
+
+    /** Reports save success or an error on the EDT for the first-use flow. */
+    public void saveUserName(String name, Consumer<String> completion) {
+        worker.execute(() -> {
+            String error = null;
+            try {
+                service.setUserName(name);
+                presenter.present(service, "Your name was saved.");
+            } catch (IllegalArgumentException | IOException | SecurityException failure) {
+                error = "Could not save your name: " + failure.getMessage();
+                presenter.present(service, error);
+            }
+            String result = error;
+            SwingUtilities.invokeLater(() -> completion.accept(result));
         });
     }
 

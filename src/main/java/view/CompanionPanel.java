@@ -5,14 +5,14 @@ import interface_adapter.companion.CompanionController;
 import interface_adapter.companion.CompanionViewModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.RenderingHints;
-import java.awt.Shape;
-import java.awt.geom.Ellipse2D;
 import java.io.IOException;
 import java.net.URL;
 import java.util.Locale;
@@ -31,23 +31,27 @@ import javax.swing.SwingConstants;
 /** Companion scene. The default room is drawn locally and can be replaced by an image. */
 public final class CompanionPanel extends JPanel {
     private static final long serialVersionUID = 1L;
-    private static final Color INK = new Color(54, 49, 55);
-    private static final Color MUTED = new Color(103, 92, 92);
-    private static final Color ACCENT = new Color(118, 79, 82);
+    private static final Color INK = new Color(93, 65, 53);
+    private static final Color MUTED = new Color(119, 91, 75);
+    private static final Color ACCENT = new Color(145, 161, 119);
     private final JPanel card = new RoundedCard();
     private JPanel focusHud;
     private JPanel musicOverlay;
+    private JButton tasksButton;
+    private JButton settingsButton;
     private JButton sessionsButton;
     private final JLabel name = new JLabel();
     private final JLabel userLabel = new JLabel();
+    private final JLabel weatherLabel = new JLabel("Weather: not yet available");
     private final JLabel progress = new JLabel();
-    private final JTextArea message = new JTextArea(3, 20);
+    private final JTextArea message = new DialogueBubble();
     private final JTextField nameInput = new JTextField(14);
     private final JProgressBar progressBar = new JProgressBar(0, 6);
     private final JPanel editPanel = new JPanel(new BorderLayout(8, 0));
     private final JButton editButton = new JButton("Set your name");
     private final JButton retryRewards = new JButton("Retry rewards");
     private final Image character;
+    private final JButton lunaButton = new JButton();
     private Image sceneBackground;
     private CompanionController controller;
 
@@ -58,12 +62,13 @@ public final class CompanionPanel extends JPanel {
         character = loadCharacter();
 
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
+        card.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
 
-        JLabel heading = label("YOUR STUDY COMPANION", 12, Font.BOLD, MUTED);
-        heading.setAlignmentX(LEFT_ALIGNMENT);
-        card.add(heading);
-        card.add(Box.createVerticalStrut(15));
+        weatherLabel.setForeground(MUTED);
+        weatherLabel.setAlignmentX(LEFT_ALIGNMENT);
+        weatherLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        card.add(weatherLabel);
+        card.add(Box.createVerticalStrut(7));
         name.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 30));
         name.setForeground(INK);
         name.setAlignmentX(LEFT_ALIGNMENT);
@@ -92,7 +97,7 @@ public final class CompanionPanel extends JPanel {
         progressBar.setPreferredSize(new Dimension(320, 10));
         progressBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 10));
         card.add(progressBar);
-        card.add(Box.createVerticalStrut(24));
+        card.add(Box.createVerticalStrut(6));
 
         message.setEditable(false);
         message.setFocusable(false);
@@ -101,33 +106,41 @@ public final class CompanionPanel extends JPanel {
         message.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
         message.setForeground(INK);
         message.setBackground(new Color(245, 236, 225));
-        message.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(229, 214, 202)),
-                BorderFactory.createEmptyBorder(14, 16, 14, 16)));
-        message.setAlignmentX(LEFT_ALIGNMENT);
-        message.setMaximumSize(new Dimension(Integer.MAX_VALUE, 120));
-        card.add(message);
-        card.add(Box.createVerticalStrut(20));
+        message.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
+        message.setName("luna-dialogue");
+        add(message);
+        card.add(Box.createVerticalStrut(4));
 
-        JButton interact = new JButton("Interact");
-        interact.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 16));
-        interact.setForeground(Color.WHITE);
-        interact.setBackground(ACCENT);
-        interact.setOpaque(true);
-        interact.setBorderPainted(false);
-        interact.setFocusPainted(true);
-        interact.setAlignmentX(LEFT_ALIGNMENT);
-        interact.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
-        interact.addActionListener(event -> controller.interact());
-        card.add(interact);
+        lunaButton.setName("luna-interact");
+        lunaButton.getAccessibleContext().setAccessibleName("Interact with Luna");
+        lunaButton.setToolTipText("Interact with Luna");
+        lunaButton.setOpaque(false);
+        lunaButton.setContentAreaFilled(false);
+        lunaButton.setBorder(BorderFactory.createLineBorder(new Color(99, 78, 68), 3, true));
+        lunaButton.setBorderPainted(false);
+        lunaButton.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override
+            public void focusGained(java.awt.event.FocusEvent event) {
+                lunaButton.setBorderPainted(true);
+            }
+
+            @Override
+            public void focusLost(java.awt.event.FocusEvent event) {
+                lunaButton.setBorderPainted(false);
+            }
+        });
+        lunaButton.addActionListener(event -> controller.interact());
+        add(lunaButton);
         retryRewards.setVisible(false);
         retryRewards.setAlignmentX(LEFT_ALIGNMENT);
         card.add(retryRewards);
-        card.add(Box.createVerticalStrut(14));
+        card.add(Box.createVerticalStrut(5));
 
         editButton.setAlignmentX(LEFT_ALIGNMENT);
         editButton.addActionListener(event -> {
             editPanel.setVisible(!editPanel.isVisible());
+            revalidate();
+            repaint();
             if (editPanel.isVisible()) {
                 nameInput.requestFocusInWindow();
             }
@@ -147,6 +160,8 @@ public final class CompanionPanel extends JPanel {
         card.add(Box.createVerticalStrut(8));
         card.add(editPanel);
 
+        styleControls(card);
+        card.setName("luna-card");
         card.setPreferredSize(new Dimension(350, 460));
         add(card);
     }
@@ -159,6 +174,8 @@ public final class CompanionPanel extends JPanel {
         }
         focusHud = hud;
         sessionsButton = sessions;
+        styleControls(hud);
+        styleButton(sessions);
         add(hud);
         add(sessions);
         revalidate();
@@ -171,27 +188,73 @@ public final class CompanionPanel extends JPanel {
             remove(musicOverlay);
         }
         musicOverlay = music;
+        styleControls(music);
         add(music);
         revalidate();
         repaint();
     }
 
+    public void setWeatherStatus(String status) {
+        weatherLabel.setText(status);
+        weatherLabel.setToolTipText(status);
+    }
+
+    public void setBottomActions(JButton tasks, JButton settings) {
+        tasksButton = tasks;
+        settingsButton = settings;
+        styleButton(tasks);
+        styleButton(settings);
+        add(tasks);
+        add(settings);
+        revalidate();
+    }
+
     @Override
     public void doLayout() {
         int margin = Math.max(20, Math.min(42, getWidth() / 28));
-        int cardWidth = Math.min(350, getWidth() - 2 * margin);
-        int cardHeight = Math.min(460, getHeight() - 110);
-        card.setBounds(margin, Math.max(20, (getHeight() - cardHeight) / 2 - 15),
-                cardWidth, cardHeight);
+        int cardWidth = Math.min(260, getWidth() - 2 * margin);
+        int cardHeight = Math.min(editPanel.isVisible() ? 320 : 275, getHeight() - 110);
+        card.setBounds(margin, margin, cardWidth, cardHeight);
+        int characterSize = Math.min(getWidth() * 22 / 100, getHeight() * 32 / 100);
+        int characterX = getWidth() * 80 / 100 - characterSize / 2;
+        int characterY = getHeight() * 84 / 100 - characterSize;
+        lunaButton.setBounds(characterX, characterY, characterSize, characterSize);
+        int bubbleX = Math.max(margin + cardWidth + 12, characterX - 230);
+        int bubbleWidth = Math.max(80, Math.min(220, characterX - bubbleX - 10));
+        message.setBounds(bubbleX, characterY + 4, bubbleWidth, 90);
         if (focusHud != null) {
             Dimension size = focusHud.getPreferredSize();
             focusHud.setBounds(getWidth() - margin - size.width, margin, size.width, size.height);
-            sessionsButton.setBounds(margin, getHeight() - 52, 150, 32);
+            sessionsButton.setBounds(margin, getHeight() - 92, 120, 32);
         }
         if (musicOverlay != null) {
-            int left = margin + cardWidth + 16;
-            musicOverlay.setBounds(left, getHeight() - 100, getWidth() - left - margin, 84);
+            int left = tasksButton == null ? margin + cardWidth + 16 : margin + 135;
+            int right = settingsButton == null ? margin : margin + 135;
+            musicOverlay.setBounds(left, getHeight() - 100, getWidth() - left - right, 84);
         }
+        if (tasksButton != null) {
+            tasksButton.setBounds(margin, getHeight() - 52, 120, 32);
+            settingsButton.setBounds(getWidth() - margin - 120, getHeight() - 52, 120, 32);
+        }
+    }
+
+    private static void styleControls(Container parent) {
+        for (Component child : parent.getComponents()) {
+            if (child instanceof JButton) {
+                styleButton((JButton) child);
+            } else if (child instanceof Container) {
+                styleControls((Container) child);
+            }
+        }
+    }
+
+    private static void styleButton(JButton button) {
+        button.setOpaque(true);
+        button.setBackground(new Color(225, 230, 207));
+        button.setForeground(INK);
+        button.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(155, 131, 112)),
+                BorderFactory.createEmptyBorder(4, 8, 4, 8)));
     }
 
     private static JLabel label(String text, int size, int style, Color color) {
@@ -202,7 +265,7 @@ public final class CompanionPanel extends JPanel {
     }
 
     private Image loadCharacter() {
-        URL resource = CompanionPanel.class.getResource("/companion/placeholder.png");
+        URL resource = CompanionPanel.class.getResource("/art/luna.png");
         if (resource != null) {
             try {
                 return ImageIO.read(resource);
@@ -250,27 +313,59 @@ public final class CompanionPanel extends JPanel {
         if (sceneBackground == null) {
             StudyRoomBackdrop.DEFAULT.paint(g, width, height);
         } else {
-            g.drawImage(sceneBackground, 0, 0, width, height, this);
+            int sourceWidth = sceneBackground.getWidth(this);
+            int sourceHeight = sceneBackground.getHeight(this);
+            if (sourceWidth > 0 && sourceHeight > 0) {
+                double scale = Math.max((double) width / sourceWidth, (double) height / sourceHeight);
+                int imageWidth = (int) Math.round(sourceWidth * scale);
+                int imageHeight = (int) Math.round(sourceHeight * scale);
+                g.drawImage(sceneBackground, (width - imageWidth) / 2, (height - imageHeight) / 2,
+                        imageWidth, imageHeight, this);
+            } else {
+                StudyRoomBackdrop.DEFAULT.paint(g, width, height);
+                g.drawImage(sceneBackground, 0, 0, this);
+            }
         }
         paintCharacter(g, width, height);
         g.dispose();
     }
 
     private void paintCharacter(Graphics2D g, int width, int height) {
-        int size = Math.min(width * 24 / 100, height * 35 / 100);
-        int x = width * 72 / 100 - size / 2;
-        int y = height * 86 / 100 - size;
-        g.setColor(new Color(79, 55, 50, 40));
-        g.fillOval(x + size / 10, y + size * 91 / 100, size * 8 / 10, size / 10);
+        int size = Math.min(width * 22 / 100, height * 32 / 100);
+        int x = width * 80 / 100 - size / 2;
+        int y = height * 84 / 100 - size;
         if (character != null) {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-            Shape previousClip = g.getClip();
-            g.clip(new Ellipse2D.Double(x, y, size, size));
-            g.drawImage(character, x, y, size, size, this);
-            g.setClip(previousClip);
+            double scale = Math.min((double) size / character.getWidth(this),
+                    (double) size / character.getHeight(this));
+            int imageWidth = (int) Math.round(character.getWidth(this) * scale);
+            int imageHeight = (int) Math.round(character.getHeight(this) * scale);
+            g.drawImage(character, x + (size - imageWidth) / 2, y + size - imageHeight,
+                    imageWidth, imageHeight, this);
         } else {
             g.setColor(INK);
             g.drawString("Character image unavailable", x, y + size / 2);
+        }
+    }
+
+    private static final class DialogueBubble extends JTextArea {
+        private static final long serialVersionUID = 1L;
+
+        DialogueBubble() {
+            super(3, 20);
+            setOpaque(false);
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(new Color(251, 244, 232, 245));
+            g.fillRoundRect(0, 0, getWidth(), getHeight(), 24, 24);
+            g.setColor(new Color(180, 155, 137));
+            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 24, 24);
+            g.dispose();
+            super.paintComponent(graphics);
         }
     }
 
@@ -287,6 +382,8 @@ public final class CompanionPanel extends JPanel {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setColor(new Color(255, 251, 244, 242));
             g.fillRoundRect(0, 0, getWidth(), getHeight(), 28, 28);
+            g.setColor(new Color(157, 124, 105));
+            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 28, 28);
             g.dispose();
             super.paintComponent(graphics);
         }

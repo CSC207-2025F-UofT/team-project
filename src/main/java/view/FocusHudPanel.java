@@ -157,7 +157,9 @@ public final class FocusHudPanel extends JPanel {
         Graphics2D g = (Graphics2D) graphics.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setColor(new Color(255, 251, 244, 243));
-        g.fillRoundRect(0, 0, getWidth(), getHeight(), 24, 24);
+        g.fillRoundRect(0, 0, getWidth(), getHeight(), 50, 50);
+        g.setColor(new Color(157, 124, 105));
+        g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 50, 50);
         g.dispose();
         super.paintComponent(graphics);
     }
@@ -181,7 +183,7 @@ public final class FocusHudPanel extends JPanel {
             g.setStroke(new BasicStroke(9, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.setColor(new Color(228, 216, 206));
             g.drawOval(x, y, diameter, diameter);
-            g.setColor(new Color(118, 79, 82));
+            g.setColor(new Color(145, 161, 119));
             int angle = (int) Math.round(360.0 * (service.getDurationSeconds()
                     - service.getRemainingSeconds()) / service.getDurationSeconds());
             if (angle > 0) {
@@ -190,7 +192,7 @@ public final class FocusHudPanel extends JPanel {
             int seconds = service.getRemainingSeconds();
             String text = String.format("%02d:%02d", seconds / 60, seconds % 60);
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 29));
-            g.setColor(new Color(54, 49, 55));
+            g.setColor(new Color(93, 65, 53));
             int textWidth = g.getFontMetrics().stringWidth(text);
             g.drawString(text, (getWidth() - textWidth) / 2,
                     (getHeight() + g.getFontMetrics().getAscent()) / 2 - 3);

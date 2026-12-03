@@ -44,15 +44,15 @@ Version 1 stored a companion name in the name field. Loading it preserves progre
 
 ## Running
 
-Use Java 11 and Maven. Run `mvn test`. If Maven's local cache is not writable, add `-Dmaven.repo.local=/tmp/csc207-maven-repository`. Run the demo after `mvn compile` with `java -cp target/classes app.CompanionDemo`. The demo saves under `~/.lofi-companion/companion.properties`. Preserve an existing save when testing.
+Use Java 11 and Maven. Run `mvn test`. If Maven's local cache is not writable, add `-Dmaven.repo.local=/tmp/csc207-maven-repository`. Run the standalone demo with the runtime dependency classpath described in the main README and the entry point `app.CompanionDemo`. The demo saves under `~/.lofi-companion/companion.properties`. Preserve an existing save when testing.
 
-Run `mvn checkstyle:check` to check the 10 companion production classes and two companion test classes with `config/companion-checkstyle.xml`. The rules check tabs, final newlines, imports, empty statements, statement layout, braces and other basic correctness conventions. On the latest Java 11 run, Checkstyle inspected 12 files and reported 0 violations. Other team modules are outside this check's scope.
+Run the Maven Wrapper Checkstyle goal described in the main README. The configured rules check all Java source and test files, including imports, braces and statement layout.
 
-The latest clean Java 11 run executed 21 JUnit tests, including 12 companion tests, with 0 failures, errors or skipped tests. The command used was `mvn -Djava.awt.headless=true clean test checkstyle:check`.
+The latest headless Java 11 verification executed 128 tests with no failures, errors or skips, and Checkstyle reported zero violations. Desktop and live weather tests remain opt-in.
 
 The controller queues user-name changes, interaction and completion operations on one worker. Accepted actions run sequentially, and a successful save precedes the next action. Closing the window calls `shutdown()`, which permits already queued operations to finish without blocking the EDT. Shutdown does not guarantee completion after a process crash or forced termination, and a failure after the window closes cannot be seen in the disposed window. The UI does not wait for saves before closing. The store requires atomic replacement; if it is unsupported, saving fails without deliberately replacing the original file.
 
-GUI acceptance is pending. The scene uses a locally drawn default room and the existing placeholder character image. The progress bar fills at six points, the final temporary stage threshold, while the text shows the actual total. A launch attempt from the automated execution environment exited with code 134 before a window appeared. On a normal desktop, run the demo, set your name, attempt an all-blank user name, interact, close and reopen, then check name restoration, picture, layout and process exit. Use a disposable home directory for a test save if needed.
+GUI acceptance is pending. The shared scene uses team-supplied AI-assisted room and Luna artwork; the standalone demo retains its drawn fallback room. The progress bar fills at six points, the final temporary stage threshold, while the text shows the actual total. A launch attempt from the automated execution environment exited with code 134 before a window appeared. On a normal desktop, run the demo, set your name, attempt an all-blank user name, interact, close and reopen, then check name restoration, picture, layout and process exit. Use a disposable home directory for a test save if needed.
 
 ## Focus integration agreement
 
@@ -60,13 +60,13 @@ A should call `CompanionController.completedSession(session.getId())` once the t
 
 ## 60–90 second English presentation
 
-Our Static Companion gives the student a simple character in the study window. The character has the fixed name Luna. The student can save their own name locally and press Interact to see a prewritten line that may use their name. Before a name is set, Luna uses generic lines. The available lines depend on companion progress. We currently use temporary stages at zero, three and six points.
+Our Static Companion gives the student a simple character in the study window. The character has the fixed name Luna. The student can save their own name locally and click or keyboard-activate Luna to see a prewritten line that may use their name. Before a name is set, Luna uses generic lines. The available lines depend on companion progress. We currently use temporary stages at zero, three and six points.
 
 The focus module will notify our controller when a real focus session finishes, passing the session's unique ID. The companion service checks whether it has processed that ID. For a new ID, it creates a new state containing both the additional point and the ID, and saves that state before showing encouragement. If the same notification arrives again, even after a restart, it does not award another point.
 
 The service depends on a storage interface, and the file store implements it. This keeps the business rules independent of the file format. The controller runs storage work off the Swing event thread, and the presenter returns display updates to that thread. We test validation, dialogue unlocks, duplicate notifications, persistence and error handling. The shared timer now sends the ID after saving the completed session; a duplicate loaded after restart does not earn a point.
 
-中文说明：依次介绍用户互动、完成事件和去重、保存顺序、依赖方向、界面线程及测试。阈值和台词属于临时方案，真实计时器接线仍待完成。
+中文说明：依次介绍用户互动、完成事件和去重、保存顺序、依赖方向、界面线程及测试。阈值和台词属于临时方案，真实计时器已接线并支持奖励恢复。
 
 ## Possible TA questions
 
@@ -83,4 +83,4 @@ Title: Implement static companion module
 
 The standalone companion supports a local user name, local dialogue, staged progress, and idempotent rewards for completed-session notifications. Companion state and processed IDs are saved together with atomic replacement. The Swing demo provides a temporary image and keeps storage operations off the EDT.
 
-Validation: 21 JUnit tests passed, including 12 companion tests. Checkstyle reported zero violations across 12 companion files. GUI acceptance is pending. The scene uses a locally drawn default room and the existing placeholder character image. The progress bar fills at six points, the final temporary stage threshold, while the text shows the actual total. The focus timer completion callback still requires integration.
+Validation: 21 JUnit tests passed, including 12 companion tests. Checkstyle reported zero violations across 12 companion files. GUI acceptance is pending. The shared scene uses team-supplied AI-assisted room and Luna artwork; the standalone demo retains its drawn fallback room. The progress bar fills at six points, the final temporary stage threshold, while the text shows the actual total. The shared-window focus timer completion callback is integrated; reward recovery uses the existing saved-session mechanism.

@@ -13,6 +13,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -45,17 +46,22 @@ class WeatherPanelTest {
         WeatherInteractor interactor = new WeatherInteractor(new Service(), store, presenter);
         AtomicReference<WeatherScene> scene = new AtomicReference<>();
         AtomicReference<WeatherPanel> panel = new AtomicReference<>();
+        AtomicBoolean cityConfirmed = new AtomicBoolean();
         SwingUtilities.invokeAndWait(() -> panel.set(new WeatherPanel(
                 new WeatherController(interactor, pending::addLast), model, value -> {
                     assertTrue(SwingUtilities.isEventDispatchThread());
                     scene.set(value);
                 })));
+        SwingUtilities.invokeAndWait(() -> panel.get().onCityConfirmed(() -> cityConfirmed.set(true)));
         try {
             SwingUtilities.invokeAndWait(() -> {
                 query(panel.get()).setText("Québec");
                 query(panel.get()).postActionEvent();
                 assertFalse(button(panel.get(), "weather-search").isEnabled());
                 assertTrue(status(panel.get()).contains("Searching"));
+                query(panel.get()).setText("Other city");
+                query(panel.get()).postActionEvent();
+                assertEquals(1, pending.size(), "A second search is not queued while one is running");
             });
             pending.removeFirst().run();
             SwingUtilities.invokeAndWait(() -> {
@@ -70,6 +76,7 @@ class WeatherPanelTest {
             pending.removeFirst().run();
             SwingUtilities.invokeAndWait(() -> {
                 assertEquals(WeatherScene.SNOW, scene.get());
+                assertTrue(cityConfirmed.get(), "Only a successfully saved city completes setup");
                 assertTrue(status(panel.get()).contains("Ontario"));
                 assertTrue(status(panel.get()).contains("Snow"));
                 assertFalse(button(panel.get(), "weather-apply").isEnabled());

@@ -4,6 +4,11 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
 import java.awt.Window;
+import data_access.CompanionFileStore;
+import data_access.weather.PropertiesWeatherCityStore;
+import entity.Companion;
+import entity.WeatherCity;
+import java.util.Collections;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.Callable;
@@ -14,7 +19,7 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
-import javax.swing.JTabbedPane;
+import javax.swing.JDialog;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.AfterEach;
@@ -39,18 +44,17 @@ class StudyRoomHardeningIT {
         onSwing(() -> {
             assertNotNull(find(first, CompanionPanel.class, null));
             assertNotNull(find(first, FocusHudPanel.class, null));
-            assertNotNull(find(first, JTextField.class, "weather-city"));
-            find(first, JTabbedPane.class, null).setSelectedIndex(1);
             return null;
         });
-        addTask(first, "Read CSC207");
-        JCheckBox checkbox = waitFor(() -> find(first, JCheckBox.class, "task-completed"));
+        JDialog taskDialog = openTasks(first);
+        addTask(taskDialog, "Read CSC207");
+        JCheckBox checkbox = waitFor(() -> find(taskDialog, JCheckBox.class, "task-completed"));
         onSwing(() -> {
             checkbox.doClick(0);
             return null;
         });
         waitFor(() -> {
-            JCheckBox completed = find(first, JCheckBox.class, "task-completed");
+            JCheckBox completed = find(taskDialog, JCheckBox.class, "task-completed");
             return completed != null && completed.isSelected() && completed.isEnabled() ? completed : null;
         });
         onSwing(() -> {
@@ -59,7 +63,8 @@ class StudyRoomHardeningIT {
         });
 
         JFrame reopened = openWithoutAudio();
-        JCheckBox restored = waitFor(() -> find(reopened, JCheckBox.class, "task-completed"));
+        JDialog reopenedTasks = openTasks(reopened);
+        JCheckBox restored = waitFor(() -> find(reopenedTasks, JCheckBox.class, "task-completed"));
         onSwing(() -> {
             assertEquals("Read CSC207", restored.getText());
             assertTrue(restored.isSelected());
@@ -84,8 +89,9 @@ class StudyRoomHardeningIT {
             assertNotNull(find(frame, FocusHudPanel.class, null));
             return null;
         });
-        addTask(frame, "Temporary task");
-        waitFor(() -> find(frame, JCheckBox.class, "task-completed"));
+        JDialog taskDialog = openTasks(frame);
+        addTask(taskDialog, "Temporary task");
+        waitFor(() -> find(taskDialog, JCheckBox.class, "task-completed"));
         assertEquals("broken tasks", Files.readString(tasks));
         assertEquals("broken focus history", Files.readString(focus));
         assertEquals("version=broken", Files.readString(companion));
@@ -105,6 +111,16 @@ class StudyRoomHardeningIT {
 
     private JFrame openWithoutAudio() throws Exception {
         assertFalse(GraphicsEnvironment.isHeadless(), "A desktop is required.");
+        Path directory = home.resolve(".lofi-companion");
+        Files.createDirectories(directory);
+        Path companion = directory.resolve("companion.properties");
+        if (Files.notExists(companion)) {
+            new CompanionFileStore(companion).save(new Companion("Test", 0, Collections.emptySet()));
+        }
+        Path city = directory.resolve("weather-city.properties");
+        if (Files.notExists(city)) {
+            new PropertiesWeatherCityStore(city).save(new WeatherCity("Test City", "", "", 0, 0));
+        }
         LoFiCompanionApp.launch(home, source -> {
             throw new LineUnavailableException("test audio device unavailable");
         });
@@ -120,7 +136,20 @@ class StudyRoomHardeningIT {
         });
     }
 
-    private static void addTask(JFrame frame, String title) throws Exception {
+    private static JDialog openTasks(JFrame frame) throws Exception {
+        SwingUtilities.invokeLater(() -> find(frame, JButton.class, "open-tasks").doClick(0));
+        return waitFor(() -> {
+            for (Window window : Window.getWindows()) {
+                if (window instanceof JDialog && window.isShowing()
+                        && find(window, JTextField.class, "task-input") != null) {
+                    return (JDialog) window;
+                }
+            }
+            return null;
+        });
+    }
+
+    private static void addTask(Component frame, String title) throws Exception {
         JButton add = waitFor(() -> {
             JButton button = find(frame, JButton.class, "task-add");
             return button != null && button.isEnabled() ? button : null;
