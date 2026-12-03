@@ -1,0 +1,70 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam defaultFontName Arial
+hide empty members
+
+title Overview Model
+package "entity" {
+class "AccessRole" as entity_AccessRole <<placeholder>> {
+}
+class "Card" as entity_Card {
+  -id: int
+  -title: String
+  -question: String
+  -answer: String
+  +Card(id: int, question: String, answer: String)
+  +Card(id: int, title: String, question: String, answer: String)
+  +updateContent(question: String, answer: String): void
+  +updateContent(title: String, question: String, answer: String): void
+}
+class "Deck" as entity_Deck {
+  -deckId: int
+  -deckName: String
+  -owner: String
+  -editors: ArrayList<String>
+  -cards: ArrayList<Card>
+  -isPublic: boolean
+  -permission: String
+  +Deck(deckId: int, deckName: String, owner: String)
+  +setAccess(isPublic: boolean, permission: String): void
+  +addEditors(editor: String): void
+  +add_card(card: Card): void
+  +remove_card(id: int): void
+  +rename(newName: String): void
+}
+class "DeckAccess" as entity_DeckAccess {
+  -deckId: int
+  -userId: int
+  -role: AccessRole
+  +DeckAccess(deckId: int, userId: int, role: AccessRole)
+  +changeRole(role: AccessRole): void
+  +canEdit(): boolean
+}
+class "StudySession" as entity_StudySession {
+  -sessionId: int
+  -userId: int
+  -deckId: int
+  -cardIds: List<Integer>
+  -currentCardIndex: int
+  +StudySession(sessionId: int, userId: int, deckId: int, cardIds: List<Integer>)
+  +completeCurrentCard(): void
+}
+class "User" as entity_User {
+  -username: String
+  -password: String
+  +User(username: String, password: String)
+}
+class "UserFactory" as entity_UserFactory {
+  +create(name: String, password: String): User
+}
+}
+entity_Deck --> entity_Card : holds
+entity_DeckAccess --> entity_AccessRole : holds
+entity_StudySession ..> entity_Card
+entity_UserFactory ..> entity_User
+
+@enduml
