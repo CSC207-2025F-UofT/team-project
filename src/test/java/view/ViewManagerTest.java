@@ -1,10 +1,9 @@
 package view;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
+import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

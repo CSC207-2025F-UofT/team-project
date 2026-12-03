@@ -32,8 +32,7 @@ import entity.Trip;
 public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessInterface {
 
     // schema
-    private static final String[] SCHEMA = {
-        """
+    private static final String[] SCHEMA = {"""
         CREATE TABLE IF NOT EXISTS photos (
             id         TEXT PRIMARY KEY,
             image_type TEXT,
@@ -46,24 +45,19 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
             country    TEXT,
             continent  TEXT,
             landmark   TEXT
-        )
-        """,
-        """
+        )""", """
         CREATE TABLE IF NOT EXISTS trips (
             id         TEXT PRIMARY KEY,
             name       TEXT NOT NULL,
             start_time TEXT,
             end_time   TEXT
-        )
-        """,
-        """
+        )""", """
         CREATE TABLE IF NOT EXISTS trip_photos(
             trip_id  TEXT    NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
             photo_id TEXT    NOT NULL REFERENCES photos(id),
             position INTEGER NOT NULL,
             PRIMARY KEY (trip_id, position)
-        )
-        """,
+        )""",
         "CREATE INDEX IF NOT EXISTS idx_trip_photos_trip ON trip_photos(trip_id)"
     };
 
