@@ -133,7 +133,9 @@ As a user, I want to view analytics regarding my travel history in order to unde
 
 ### Nominatim API
 - **Documentation:** [Link](https://nominatim.org/release-docs/latest/api/Overview/)
-- **Usage:** Handles geocoding exclusion location description to get it's coordinates and reverse geocoding photo coordinates to get location information like city, country, etc.
+- **Usage:**
+  - Handles geocoding the exclusion location description to get its coordinates
+  - Manages reverse geocoding photo coordinates to get location information like city, country, etc.
 
 ---
 
