@@ -59,6 +59,11 @@ alt Submit login
     end
     database --> users: Complete saved account data
     users -> users: Restore privately or use the matching committed user graph
+    break Saved data cannot be reconstructed using Entity invariants
+      users --> login: LocalStorageReadFailure
+      login -> presenter: prepareStorageFailure(new StorageFailureOutputData(READ))
+      ref over presenter: StorageFailure-Sequence.puml - no partial login or navigation
+    end
     note right of users
       Entity mapping uses actual restoration APIs:
       StudentUserFactory(savedNextUserId).restoreStudentUser(
@@ -68,7 +73,8 @@ alt Submit login
         user.addTask(restoredTask)
       Original owner/task IDs and both counters are preserved.
       No creation method allocates IDs during restoration.
-      Publish no partial reconstruction if retrieval fails.
+      Map read or reconstruction failures to LocalStorageReadFailure.
+      Publish no partial reconstruction if retrieval/restoration fails.
     end note
     users --> login: Complete StudentTaskUser with country, owned tasks, and restored task factory
     login -> session: setCurrentUserUniqueId(user.getUniqueUserId())
@@ -101,6 +107,6 @@ note over login, session
   The session interface is in Use Cases; its implementation is in Interface Adapters.
   Other use cases obtain the current ID each execution; they do not retain a prior ID.
   Login adds no username/password restrictions and performs no persistent writes.
-  Logout remains the trusted ../UpdatedUseCaseDiagrams00/UseCase4C-Sequence.puml flow.
+  Logout follows UseCase4C-Sequence.puml in this directory.
 end note
 @enduml

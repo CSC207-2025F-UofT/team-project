@@ -1,16 +1,10 @@
 @startuml
-title Use Case 3 / Related Stories 4 and 5 - Monitoring Tasks
+title Use Case 3 - Shared Monitoring Data Preparation
 autonumber
 hide footbox
 skinparam shadowing false
-skinparam maxMessageSize 250
+skinparam maxMessageSize 360
 
-actor Student as user
-boundary "BaseView" as baseView
-boundary "MonitoringView\n(MonitoringViewListener)" as monitoringView
-participant "MonitoringViewModel" as monitoringModel
-control "TurnOnMonitoringController" as openController
-control "CustomizeMonitoringController" as customizeController
 participant "monitoring : MonitoringInputBoundary\n(MonitoringInteractor)" as monitoring
 participant "session : SessionManagerBoundary\n(SessionManager)" as session
 participant "tasks : MonitoringDataAccessInterface\n(SQL repository)" as taskAccess
@@ -20,35 +14,19 @@ participant "holidays : HolidayLookupBoundary\n(HolidayLookupService)" as holida
 participant "ai : AiCommentApiBoundary\n(AI API adapter)" as ai
 participant "output : MonitoringOutputBoundary\n(MonitoringPresenter)" as presenter
 
-alt Open or reopen Monitoring from Base View
-  user -> baseView: Open Monitoring
-  baseView -> openController: execute()
-  openController -> openController: Create transient MonitoringInputData(\nBY_DUE_DATE, BY_DUE_DATE, OPEN)
-  openController -> monitoring: execute(inputData)
-else Change the mode in the already-open Monitoring View
-  user -> monitoringView: Choose a preset or independent selection/ordering algorithms
-  monitoringView -> monitoringModel: Synchronize current draft algorithm choices
-  monitoringView -> customizeController: execute(selection, ordering)
-  customizeController -> customizeController: Create transient MonitoringInputData(selection, ordering, UPDATE)
-  customizeController -> monitoring: execute(inputData)
-  note over monitoringView, customizeController
-    Both choices support due date, difficulty, and suggested hours/day.
-    A preset sets both; changing ordering alone preserves selection.
-    The same MonitoringInputBoundary serves all modes.
-  end note
-end
-
+[-> monitoring: execute(MonitoringInputData(selection, ordering, intent))
 monitoring -> session: getCurrentUserUniqueId()
 session --> monitoring: currentUserId
 monitoring -> monitoring: today = LocalDate.now()
 monitoring -> taskAccess: loadMonitoringData(currentUserId)
+
 break Local-storage task/account retrieval fails
   taskAccess --> monitoring: LocalStorageReadFailure
   monitoring -> presenter: prepareStorageFailure(new StorageFailureOutputData(READ))
-  ref over presenter: ../UpdatedUseCaseDiagrams00/MonitoringOutput-Sequence.puml - preserve state and warn
+  ref over presenter: StorageFailure-Sequence.puml - preserve state and show warning
 end
-taskAccess --> monitoring: Current user's country and List<StudentTask>
 
+taskAccess --> monitoring: Current user's country and List<StudentTask>
 monitoring -> monitoring: incomplete = new StudentTaskCompletionClassification(tasks)\n.getTasks(TaskCompletion.INCOMPLETE)
 monitoring -> monitoring: dueGroups = new StudentTaskOverdueClassification(incomplete, today)\noverdue = dueGroups.getTasks(TaskDue.OVERDUE)\nupcoming = dueGroups.getTasks(TaskDue.INCOMING)
 monitoring -> strategyFactory: createStrategy(BY_DUE_DATE)
@@ -62,19 +40,24 @@ strategyFactory --> monitoring: orderingComparator
 monitoring -> monitoring: selected.sort(orderingComparator)\ndisplayed = overdue followed by selected
 
 note over monitoring, strategyFactory
-  Reuses the trusted ../UpdatedUseCaseDiagrams00/UseCase3-Sequence.puml flow.
-  Classifier lists are fresh; sorting does not edit task fields or user membership.
-  Progress 100 is excluded. Today/past deadlines are overdue.
-  Display all overdue tasks above up to three selected upcoming tasks.
+  These expressions use existing Entity constructors/methods.
+  Fresh classification lists are sorted without editing task objects or user membership.
+  Progress 100 is excluded; deadlines today or earlier are overdue.
+  Overdue tasks are never limited or ranked by difficulty/workload.
   Due date: earlier first. Difficulty: Difficult, Average, Easy.
-  Workload: larger first, using exact ranking; tomorrow is positive infinity.
-  Ties use earlier deadline, then case-insensitive title.
-  Overdue ordering is always by due date/title, independently of the chosen modes.
+  Workload: greater first, using exact ranking, with tomorrow at positive infinity.
+  All comparisons break ties by deadline, then case-insensitive title.
+end note
+
+note over monitoring, workload
+  The existing workload comparator captures LocalDate.now() independently.
+  No createStrategy(strategy, today) overload currently exists.
+  The cross-midnight reference-date issue remains deferred as specified in README.
 end note
 
 loop Every displayed task, including overdue tasks
   alt deadline is today or earlier
-    monitoring -> monitoring: row.workloadKind = OVERDUE; do not call workload utility
+    monitoring -> monitoring: row.workloadKind = OVERDUE\nDo not call workload calculation for this task
   else deadline is tomorrow
     monitoring -> workload: getSuggestedHoursToWorkPerDay(task, today)
     workload --> monitoring: Double.POSITIVE_INFINITY
@@ -82,28 +65,28 @@ loop Every displayed task, including overdue tasks
   else deadline is later than tomorrow
     monitoring -> workload: getSuggestedHoursToWorkPerDayForDisplay(task, today)
     workload --> monitoring: BigDecimal hours, scale 5, HALF_UP
-    monitoring -> monitoring: row.workloadKind = FINITE; row.suggestedHours = hours
+    monitoring -> monitoring: row.workloadKind = FINITE\nrow.suggestedHours = hours
   end
-  monitoring -> monitoring: Copy task fields, IDs, overdue flag, and workload into task DTO
+  monitoring -> monitoring: Copy task fields into a MonitoringTaskData DTO\nInclude task/owner IDs, overdue flag, and workload result
 end
 
 monitoring -> holidays: lookup(country, displayed deadline dates)
-ref over holidays
-  ../UpdatedUseCaseDiagrams00/HolidayLookup-Sequence.puml
-  Persistent country/year cache, including retrieved empty years; API fallback.
-end ref
+ref over holidays: HolidayLookup-Sequence.puml - persistent country/year cache and API fallback
+
 break Local holiday-cache retrieval fails
   holidays --> monitoring: LocalStorageReadFailure
   monitoring -> presenter: prepareStorageFailure(new StorageFailureOutputData(READ))
-  ref over presenter: ../UpdatedUseCaseDiagrams00/MonitoringOutput-Sequence.puml - preserve state and warn
+  ref over presenter: StorageFailure-Sequence.puml - preserve state and show warning
 end
+
 break Local holiday-cache write or commit fails
-  holidays --> monitoring: LocalStorageWriteFailure; transaction rolled back
+  holidays --> monitoring: LocalStorageWriteFailure (transaction rolled back)
   monitoring -> presenter: prepareStorageFailure(new StorageFailureOutputData(WRITE))
-  ref over presenter: ../UpdatedUseCaseDiagrams00/MonitoringOutput-Sequence.puml - preserve state and warn
+  ref over presenter: StorageFailure-Sequence.puml - preserve state and show warning
 end
-holidays --> monitoring: Holiday statuses per deadline and unavailable-data flag
-monitoring -> monitoring: Add statuses to DTOs; populate injected Markdown prompt template\nwith all displayed DTOs in display order
+
+holidays --> monitoring: Holiday status for each deadline and unavailable-data flag
+monitoring -> monitoring: Add holiday statuses to task DTOs\nRender injected Markdown prompt template with DTOs in display order
 monitoring -> ai: generateComment(markdownPrompt)
 alt AI comment generation succeeds
   ai --> monitoring: comment
@@ -112,30 +95,25 @@ else AI comment generation fails
   monitoring -> monitoring: comment = "Error: Could not retrieve comments from AI."
 end
 
-monitoring -> monitoring: Create MonitoringOutputData(\nrows, selection, ordering, intent, comment, holidayDataUnavailable)
-monitoring -> presenter: prepareSuccessView(outputData)
-ref over presenter
-  ../UpdatedUseCaseDiagrams00/MonitoringOutput-Sequence.puml
-  New State, observer publication, workload text, and OPEN-only navigation.
-  Show "Unable to Retrieve Holiday Data." when required holiday data is unavailable.
-end ref
-
-note over monitoring, presenter
-  Finite hours/day = estimatedHours * (100 - progress) / 100 / availableDays;
-  availableDays excludes today and the deadline. Display all five decimal places.
-  AI receives overdue rows followed by selected rows, even when that list is empty.
-  Holiday API failure permits tasks and AI; local-cache failures instead preserve views.
-  Fewer than three upcoming tasks means show them all; completed tasks never appear.
-  Every opening/mode request retrieves current data, including saved edits/deletions.
-  Midnight alone does not refresh any displayed content.
-  Return-to-Base behavior remains ../UpdatedUseCaseDiagrams00/UseCase4A2-Sequence.puml.
+note over monitoring, ai
+  AI receives every overdue row, then the selected upcoming rows, in display order.
+  The call still occurs for an empty list and after holiday API failure.
+  Finite workload = estimatedHours * (100 - progress) / 100 / availableDays.
+  availableDays excludes both today and the deadline.
 end note
 
-note over strategyFactory, workload
-  The workload comparator independently captures LocalDate.now().
-  The actual API is createStrategy(strategy); there is no date-taking overload.
-  Keep the reference-date issue deferred as the README requires.
-  Main/AppBuilder runs only at startup; API ports are separate Use Case interfaces,
-  implemented by API adapters in Frameworks and Drivers.
+monitoring -> monitoring: Create new MonitoringOutputData(\nrows, selection, ordering, intent, comment, holidayDataUnavailable)
+monitoring -> presenter: prepareSuccessView(outputData)
+ref over presenter: MonitoringOutput-Sequence.puml - create State, notify observers, and navigate if OPEN
+
+note over monitoring, presenter
+  InputData is an execution argument, never an interactor field.
+  Entities are copied into output DTOs; no live entity objects cross to the View.
+  No incomplete tasks means empty rows, not an error or a skipped AI request.
+  Each open or mode change retrieves the latest saved tasks, including edits/deletions.
+  Fewer than three eligible upcoming tasks means select all of them.
+  Midnight alone does not refresh any displayed content.
+  Entry paths: UseCase4A-Sequence.puml and UseCase4B-Sequence.puml.
+  Returning to Base: UseCase4A2-Sequence.puml.
 end note
 @enduml

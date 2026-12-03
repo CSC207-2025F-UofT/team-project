@@ -8,7 +8,7 @@ skinparam maxMessageSize 360
 actor "Human Student User" as user
 boundary "MonitoringView\n(MonitoringViewListener)" as monitoringView
 participant "MonitoringViewModel" as monitoringModel
-control "CustomizeMonitoringController" as controller
+control "MonitoringController" as controller
 participant "monitoring : MonitoringInputBoundary\n(MonitoringInteractor)" as monitoring
 
 alt User chooses a preset
@@ -20,7 +20,7 @@ else User customizes the two choices independently
 end
 
 monitoringView -> monitoringModel: setState(copy with current input choices)
-monitoringView -> controller: execute(selectionStrategy, orderingStrategy)
+monitoringView -> controller: update(selectionStrategy, orderingStrategy)
 controller -> controller: Create transient MonitoringInputData(\nselectionStrategy, orderingStrategy, UPDATE)
 controller -> monitoring: execute(inputData)
 
@@ -34,6 +34,7 @@ end ref
 note over monitoringView, monitoring
   Both choices support all three SortingStrategy constants.
   Changing ordering preserves the chosen selection strategy.
+  This is the same injected Controller and input boundary used when opening the view.
   Use Case 3 remains callable from this already-open view, including due-date mode.
   Programmatic rendering of controls does not trigger another execution.
   Midnight alone causes no request or refresh of any displayed information.

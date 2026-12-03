@@ -102,7 +102,7 @@ alt Save or mark completed
   end
   original --> edit: Private validated candidate with the same owner/task IDs
   edit -> users: updateTask(candidate)
-  users -> database: BEGIN; UPDATE fields WHERE user_id = currentUserId AND task_id = taskId
+  users -> database: BEGIN; UPDATE fields WHERE user_id = currentUserId AND task_id = taskId\nRequire exactly one matching row
   users -> database: COMMIT if the update succeeds
   break BEGIN, update, or commit fails
     database --> users: Write/commit failure

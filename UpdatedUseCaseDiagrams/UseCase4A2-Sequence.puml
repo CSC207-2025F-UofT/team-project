@@ -7,35 +7,21 @@ skinparam maxMessageSize 360
 
 actor "Human Student User" as user
 boundary "MonitoringView\n(MonitoringViewListener)" as monitoringView
-control "TurnOffMonitoringController" as controller
-participant "turnOff : TurnOffMonitoringInputBoundary\n(TurnOffMonitoringInteractor)" as interactor
-participant "output : TurnOffMonitoringOutputBoundary\n(TurnOffMonitoringPresenter)" as presenter
-participant "resetter : IStateResetter\n(StateResetter)" as resetter
-participant "MonitoringViewModel" as monitoringModel
 participant "ViewModelManager" as viewManagerModel
 boundary "ViewManager\n(ViewModelManagerListener)" as viewManager
 
 user -> monitoringView: Return to Base View
-monitoringView -> controller: execute()
-controller -> controller: Create transient TurnOffMonitoringInputData
-controller -> interactor: execute(inputData)
-interactor -> presenter: exitMonitoringView(new TurnOffMonitoringOutputData())
-presenter -> resetter: clearState("Monitoring")
-resetter -> monitoringModel: setState(new default MonitoringState())
-resetter -> monitoringModel: notifyStateChanged()
-monitoringModel -> monitoringView: stateChanged()
-monitoringView -> monitoringModel: getState()
-monitoringModel --> monitoringView: state
-monitoringView -> monitoringView: Render reset local view state
-presenter -> viewManagerModel: setActiveView("Base")
-presenter -> viewManagerModel: notifyStateChanged()
+monitoringView -> viewManagerModel: setActiveView("Base")
+monitoringView -> viewManagerModel: notifyStateChanged()
 viewManagerModel -> viewManager: stateChanged()
 viewManager -> viewManagerModel: getActiveView()
 viewManagerModel --> viewManager: "Base"
 viewManager -> viewManager: Show Base View
 
-note over resetter, viewManager
-  Resetting affects Monitoring UI state only.
+note over monitoringView, viewManager
+  Returning is local UI navigation; no business operation or confirmation is required.
+  No Controller/Interactor/Presenter chain or StateResetter is needed just to switch views.
+  The next opening uses the default algorithms and latest saved data (Use Case 4A).
   The session, tasks, ID counters, and persistent holiday cache are unchanged.
   Views are registered through listener interfaces during assembly.
 end note

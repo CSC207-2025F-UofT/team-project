@@ -1,5 +1,5 @@
 @startuml
-title Shared Monitoring Output - Presenter, ViewModel, and Observers
+title Shared Monitoring Output - Workload Text, State, and Holiday Warning
 autonumber
 hide footbox
 skinparam shadowing false
@@ -11,57 +11,34 @@ boundary "MonitoringView\n(MonitoringViewListener)" as monitoringView
 participant "ViewModelManager" as viewManagerModel
 boundary "ViewManager\n(ViewModelManagerListener)" as viewManager
 
-alt Monitoring preparation succeeded, including recoverable API failures
-  [-> presenter: prepareSuccessView(MonitoringOutputData)
-  presenter -> presenter: Map output DTOs into a new MonitoringState\nPreserve overdue-first order and selected algorithms
-  note right of presenter
-    Workload display for every mode:
-    OVERDUE for today/past; URGENT for tomorrow;
-    otherwise suggestedHours.toPlainString() (five decimal places).
-    Include overdue flags, known holiday warnings, and AI comment/error text.
-  end note
-  presenter -> monitoringModel: setState(newState)
-  presenter -> monitoringModel: notifyStateChanged()
-  monitoringModel -> monitoringView: stateChanged()
-  monitoringView -> monitoringModel: getState()
-  monitoringModel --> monitoringView: newState
-  monitoringView -> monitoringView: Render overdue rows, upcoming rows, workload, warnings, and AI text
+[-> presenter: prepareSuccessView(MonitoringOutputData)
+note right of presenter
+  Map output DTOs into a new MonitoringState, retaining overdue-first order,
+  selected algorithms, overdue flags, holiday statuses, and AI comment/error text.
+  Workload display for every mode:
+  OVERDUE for today/past; URGENT for tomorrow;
+  otherwise suggestedHours.toPlainString() (five decimal places).
+  UNKNOWN holiday status is never displayed as confirmed NOT_HOLIDAY.
+end note
 
-  opt outputData.intent == OPEN
-    presenter -> viewManagerModel: setActiveView("Monitoring")
-    presenter -> viewManagerModel: notifyStateChanged()
-    viewManagerModel -> viewManager: stateChanged()
-    viewManager -> viewManagerModel: getActiveView()
-    viewManagerModel --> viewManager: "Monitoring"
-    viewManager -> viewManager: Show Monitoring View
-  end
+ref over presenter, monitoringModel, monitoringView, viewManagerModel, viewManager
+  ViewStatePublication-Sequence.puml
+  Publish the new MonitoringState and render with input listeners suppressed.
+  Navigate to Monitoring only when outputData.intent == OPEN.
+  UPDATE replaces the result in the already-open Monitoring View.
+end ref
 
-  opt outputData.holidayDataUnavailable
-    presenter -> viewManagerModel: notifyWarning("Unable to Retrieve Holiday Data.")
-    viewManagerModel -> viewManager: warningRaised(message)
-    viewManager -> viewManager: Show pop-up in the active Monitoring View
-  end
-
-else Local-storage retrieval or write failed
-  [-> presenter: prepareStorageFailure(StorageFailureOutputData(operation))
-  alt operation == READ
-    presenter -> presenter: message = "WARNING: Local-storage failure. Unable to properly display information."
-  else operation == WRITE
-    presenter -> presenter: message = "WARNING: Local-storage failure. Unable to properly save information."
-  end
-  presenter -> viewManagerModel: notifyWarning(message)
+opt outputData.holidayDataUnavailable
+  presenter -> viewManagerModel: notifyWarning("Unable to Retrieve Holiday Data.")
   viewManagerModel -> viewManager: warningRaised(message)
-  viewManager -> viewManager: Show warning on the currently active view
-  note over presenter, viewManager
-    Do not call setState, notifyStateChanged, or setActiveView for a failed request.
-    Warning notification is a separate event; it does not replace stored view state.
-    An unsuccessful OPEN stays on Base View; an unsuccessful UPDATE keeps its prior display.
-  end note
+  viewManager -> viewManager: Show pop-up in the active Monitoring View
 end
 
 note over monitoringModel, viewManager
-  Views register once via listener interfaces and pull data from their ViewModels.
-  ViewModels do not depend on concrete Views; Presenters never call a View directly.
-  State publication and UI rendering occur on Swing's Event Dispatch Thread.
+  This success flow also applies after recoverable holiday/AI API failures.
+  The holiday warning is raised on every request that needs unavailable data.
+  Local-storage failures use StorageFailure-Sequence.puml instead:
+  no state replacement or navigation; an unsuccessful OPEN remains on Base.
+  State publication and warning rendering run on Swing's Event Dispatch Thread.
 end note
 @enduml

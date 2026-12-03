@@ -52,7 +52,7 @@ alt Confirm deletion
   end
 
   delete -> users: deleteTask(currentUserId, taskId)
-  users -> database: BEGIN; DELETE WHERE user_id = currentUserId AND task_id = taskId
+  users -> database: BEGIN; DELETE WHERE user_id = currentUserId AND task_id = taskId\nRequire exactly one matching row
   users -> database: COMMIT if deletion succeeds
   break BEGIN, deletion, or commit fails
     database --> users: Write/commit failure

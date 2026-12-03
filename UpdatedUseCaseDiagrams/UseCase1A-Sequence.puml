@@ -19,7 +19,7 @@ database "Local SQL Database" as database
 participant "output : CreateTaskOutputBoundary\n(CreateTaskPresenter)" as presenter
 
 note over view, create
-  Entry: Base View's Create action opens this form through ViewModelManager.
+  Entry: Navigation-Sequence.puml opens this form from Base through ViewModelManager.
   Views observe models through listener interfaces; Main/AppBuilder only wires objects.
   Authenticated actions use the one injected session. InputData is per execution.
 end note

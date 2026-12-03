@@ -79,15 +79,7 @@ alt Submit registration
     users -> database: BEGIN; INSERT account/country/next-task ID = 1; UPDATE global next-user ID
     users -> database: COMMIT if all statements succeed
 
-    break Username uniqueness conflict during insertion
-      database --> users: Duplicate username constraint violation
-      users -> database: ROLLBACK
-      users --> signUp: DuplicateUsername
-      signUp -> counter: close() - restore committed counter
-      signUp -> presenter: prepareFailView(new SignUpErrorOutputData("Username already exists."))
-      ref over presenter, model, view: ViewStatePublication-Sequence.puml - retain draft
-    end
-    break Other BEGIN, write, or commit failure
+    break Any BEGIN, write, or commit failure (including a SQL constraint failure)
       database --> users: Write/commit failure
       users -> database: ROLLBACK if transaction began
       users --> signUp: LocalStorageWriteFailure
