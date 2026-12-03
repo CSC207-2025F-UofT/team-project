@@ -10,10 +10,6 @@ import java.util.List;
 
 public class GenerateOutfitController {
 
-    private AlgorithmInputData algorithmInput;
-    public void setInputData(AlgorithmInputData inputData) {
-        this.algorithmInput = inputData;
-    }
     private final List<String> availableTops = new ArrayList<>();
     private final List<String> availableBottoms = new ArrayList<>();
     private final List<String> availableStyles = new ArrayList<>();
