@@ -18,8 +18,6 @@
 //    private Board currentBoard = new Board(getNextQuestion(), new Team("Team 1"), new Team("Team 2"));
 //
 //    private RoundRecord roundRecord = null;
-//    // TODO: gameRecord is null and nothing is ever added to it, so every old round is lost when a new one starts.
-//    //  Initialise it to new ArrayList<>() and add the new round to it inside setCurrentRoundRecord
 //    private ArrayList gameRecord = new ArrayList();
 //
 //    // TEMPORARY IMPLEMENTATION FOR TESTING PURPOSES

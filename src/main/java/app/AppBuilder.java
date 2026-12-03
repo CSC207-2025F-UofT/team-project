@@ -140,7 +140,7 @@ public class AppBuilder {
     }
 
     public AppBuilder addLogInputUseCase() {
-        final LogInputOutputBoundary logInputOutputBoundary = new LogInputPresenter();
+        final LogInputOutputBoundary logInputOutputBoundary = new LogInputPresenter(gameSummaryViewModel, viewManagerModel);
         final LogInputInputBoundary logInputInteractor = new LogInputInteractor(dataAccessObject, logInputOutputBoundary);
         final StartGameOutputBoundary startGameOutputBoundary = new StartGamePresenter(viewManagerModel, createTeamViewModel, gameRunningViewModel);
         final StartGameInputBoundary startGameInteractor = new StartGameInteractor(dataAccessObject, startGameOutputBoundary);

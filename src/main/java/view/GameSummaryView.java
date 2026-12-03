@@ -60,8 +60,6 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
         roundsScrollPane.getVerticalScrollBar().setUnitIncrement(16);
         roundsScrollPane.setBackground(Color.decode("#111B7C"));
 
-        // TODO: Add a "Back to Main Menu" button once that is all figured out
-
         this.add(title);
         this.add(Box.createRigidArea(new Dimension(0, 10)));
         this.add(resultPanel);
@@ -83,7 +81,8 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
         }
         questionCountLabel.setText("Questions played: " + state.getQuestionCount());
 
-        // roundsPanel.removeAll();
+
+        roundsPanel.removeAll();
 
         String currentRound = "";
         for (String[] row : state.getRows()) {
@@ -102,7 +101,8 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
             roundsPanel.add(guessLabel);
         }
 
-        // roundsPanel.revalidate();
-        // roundsPanel.repaint();
+        //cause we update with each log we need ts
+        roundsPanel.revalidate();
+        roundsPanel.repaint();
     }
 }
