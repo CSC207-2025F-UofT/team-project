@@ -1,6 +1,5 @@
 package interface_adapter.add_expense;
 
-import entity.ExpenseCategory;
 import use_case.log_expense.LogExpenseInputBoundary;
 import use_case.log_expense.LogExpenseInputData;
 import use_case.log_expense.LogExpenseSelectTripInputData;
@@ -30,7 +29,7 @@ public class LogExpenseController {
    * @param description what the money was spent on
    * @param amountText the amount paid as entered in the form
    * @param currency the ISO 4217 currency code
-   * @param category the selected {@link ExpenseCategory}
+   * @param category the selected category's display name, such as "Food"
    * @param dateText the date string in {@code YYYY-MM-DD} format
    * @param payerUsername the username of the member who paid
    */
@@ -39,13 +38,22 @@ public class LogExpenseController {
       String description,
       String amountText,
       String currency,
-      ExpenseCategory category,
+      String category,
       String dateText,
       String payerUsername) {
     final LogExpenseInputData inputData =
         new LogExpenseInputData(
             tripId, description, amountText, currency, category, dateText, payerUsername);
     logExpenseInteractor.execute(inputData);
+  }
+
+  /**
+   * Opens the Log Expense screen for the signed-in user.
+   *
+   * @param username the signed-in user
+   */
+  public void open(String username) {
+    logExpenseInteractor.open(username);
   }
 
   /**

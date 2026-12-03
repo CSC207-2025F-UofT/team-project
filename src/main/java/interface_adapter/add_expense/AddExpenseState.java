@@ -7,7 +7,7 @@ import java.util.List;
 /** View state held by {@link AddExpenseViewModel} and rendered by {@link view.AddExpenseView}. */
 public class AddExpenseState {
 
-  /** Formatted display row representing a single {@link entity.Expense} in the expenses table. */
+  /** Formatted display row representing a single expense in the expenses list. */
   public static class ExpenseRow {
     private final String description;
     private final String payer;
@@ -92,6 +92,7 @@ public class AddExpenseState {
 
   private String username = "";
   private List<TripOption> tripOptions = new ArrayList<>();
+  private List<String> categoryOptions = new ArrayList<>();
   private String tripId = "";
   private String tripName = "";
   private String homeCurrency = "CAD";
@@ -134,6 +135,24 @@ public class AddExpenseState {
    */
   public void setTripOptions(List<TripOption> tripOptions) {
     this.tripOptions = new ArrayList<>(tripOptions);
+  }
+
+  /**
+   * Returns the category names offered in the category picker.
+   *
+   * @return an unmodifiable list of category display names
+   */
+  public List<String> getCategoryOptions() {
+    return Collections.unmodifiableList(categoryOptions);
+  }
+
+  /**
+   * Replaces the category names offered in the category picker.
+   *
+   * @param categoryOptions the category display names
+   */
+  public void setCategoryOptions(List<String> categoryOptions) {
+    this.categoryOptions = new ArrayList<>(categoryOptions);
   }
 
   /**

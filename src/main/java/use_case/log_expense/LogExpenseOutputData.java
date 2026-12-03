@@ -1,6 +1,5 @@
 package use_case.log_expense;
 
-import entity.Expense;
 import java.util.List;
 
 /**
@@ -12,7 +11,7 @@ public class LogExpenseOutputData {
   private final String tripId;
   private final String tripName;
   private final String homeCurrency;
-  private final List<Expense> expenses;
+  private final List<LogExpenseItem> expenses;
 
   /**
    * Creates output data containing the updated expense list for the trip.
@@ -20,10 +19,10 @@ public class LogExpenseOutputData {
    * @param tripId the id of the {@link entity.Trip}
    * @param tripName the display name of the trip
    * @param homeCurrency the trip's home ISO 4217 currency code
-   * @param expenses an unmodifiable copy of all {@link Expense} records for the trip
+   * @param expenses every expense recorded for the trip
    */
   public LogExpenseOutputData(
-      String tripId, String tripName, String homeCurrency, List<Expense> expenses) {
+      String tripId, String tripName, String homeCurrency, List<LogExpenseItem> expenses) {
     this.tripId = tripId;
     this.tripName = tripName;
     this.homeCurrency = homeCurrency;
@@ -60,9 +59,9 @@ public class LogExpenseOutputData {
   /**
    * Returns the updated list of expenses for the trip.
    *
-   * @return an unmodifiable list of {@link Expense} objects
+   * @return an unmodifiable list of {@link LogExpenseItem} objects
    */
-  public List<Expense> getExpenses() {
+  public List<LogExpenseItem> getExpenses() {
     return expenses;
   }
 }

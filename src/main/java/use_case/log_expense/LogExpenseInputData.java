@@ -1,7 +1,5 @@
 package use_case.log_expense;
 
-import entity.ExpenseCategory;
-
 /**
  * Immutable input data passed from {@link interface_adapter.add_expense.LogExpenseController} to
  * {@link LogExpenseInteractor}. Numeric and date fields are carried as raw text so the interactor
@@ -13,7 +11,7 @@ public class LogExpenseInputData {
   private final String description;
   private final String amountText;
   private final String currency;
-  private final ExpenseCategory category;
+  private final String category;
   private final String dateText;
   private final String payerUsername;
 
@@ -24,7 +22,7 @@ public class LogExpenseInputData {
    * @param description what the money was spent on
    * @param amountText the amount paid as entered by the user
    * @param currency the ISO 4217 currency code the expense was paid in
-   * @param category the {@link ExpenseCategory} for the expense
+   * @param category the display name of the expense's category, such as "Food"
    * @param dateText the expense date in {@code YYYY-MM-DD} format
    * @param payerUsername the username of the {@link entity.User} who paid
    */
@@ -33,7 +31,7 @@ public class LogExpenseInputData {
       String description,
       String amountText,
       String currency,
-      ExpenseCategory category,
+      String category,
       String dateText,
       String payerUsername) {
     this.tripId = tripId;
@@ -84,9 +82,9 @@ public class LogExpenseInputData {
   /**
    * Returns the selected spending category.
    *
-   * @return the {@link ExpenseCategory}
+   * @return the category's display name, possibly blank
    */
-  public ExpenseCategory getCategory() {
+  public String getCategory() {
     return category;
   }
 

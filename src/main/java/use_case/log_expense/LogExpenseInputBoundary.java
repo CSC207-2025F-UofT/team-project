@@ -15,8 +15,16 @@ public interface LogExpenseInputBoundary {
   void execute(LogExpenseInputData inputData);
 
   /**
-   * Switches the trip that expenses are logged against. A blank trip id selects the currently
-   * open trip, or the user's first trip if none is open.
+   * Opens the Log Expense screen for a user. Chooses the currently open trip if the user is a
+   * member of it, otherwise the user's first trip. A user with no trips is told to create one.
+   *
+   * @param username the signed-in user
+   */
+  void open(String username);
+
+  /**
+   * Switches the trip that expenses are logged against. The user must be a member of the trip. A
+   * blank trip id chooses a trip the same way {@link #open(String)} does.
    *
    * @param inputData the signed-in user and the trip to switch to
    */

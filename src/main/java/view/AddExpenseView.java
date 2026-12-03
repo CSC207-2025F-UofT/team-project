@@ -1,6 +1,5 @@
 package view;
 
-import entity.ExpenseCategory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_expense.AddExpenseState;
 import interface_adapter.add_expense.AddExpenseState.ExpenseRow;
@@ -16,15 +15,15 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
@@ -59,7 +58,7 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
   private final JTextField descriptionField = new JTextField(16);
   private final JTextField amountField = new JTextField(10);
   private final JTextField currencyField = new JTextField(6);
-  private final JComboBox<ExpenseCategory> categoryBox = new JComboBox<>(ExpenseCategory.values());
+  private final JComboBox<String> categoryBox = new JComboBox<>();
   private final JTextField dateField = new JTextField(10);
   private final JTextField paidByField = new JTextField(10);
 
@@ -100,7 +99,7 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
                 descriptionField.getText(),
                 amountField.getText(),
                 currencyField.getText(),
-                (ExpenseCategory) categoryBox.getSelectedItem(),
+                (String) categoryBox.getSelectedItem(),
                 dateField.getText(),
                 paidByField.getText());
           }
@@ -154,19 +153,6 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
 
   /** Builds the white rounded card holding the expense form. */
   private JPanel buildFormCard() {
-    categoryBox.setRenderer(
-        new DefaultListCellRenderer() {
-          @Override
-          public Component getListCellRendererComponent(
-              JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
-            super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-            if (value instanceof ExpenseCategory) {
-              setText(((ExpenseCategory) value).getDisplayName());
-            }
-            return this;
-          }
-        });
-
     final JLabel sectionTitle = new JLabel("Log an expense");
     Theme.heading(sectionTitle, HEADING_SIZE);
 
@@ -287,6 +273,26 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
     }
   }
 
+  /** Refills the category picker when the offered categories change, keeping the selection. */
+  private void refreshCategoryPicker(AddExpenseState state) {
+    final List<String> categories = state.getCategoryOptions();
+    final List<String> shown = new ArrayList<>();
+    for (int i = 0; i < categoryBox.getItemCount(); i++) {
+      shown.add(categoryBox.getItemAt(i));
+    }
+    if (shown.equals(categories)) {
+      return;
+    }
+    final Object selected = categoryBox.getSelectedItem();
+    categoryBox.removeAllItems();
+    for (String category : categories) {
+      categoryBox.addItem(category);
+    }
+    if (selected != null && categories.contains(selected)) {
+      categoryBox.setSelectedItem(selected);
+    }
+  }
+
   private static JPanel labeledField(String labelText, Component field) {
     final JPanel panel = new JPanel(new BorderLayout(0, 4));
     panel.setOpaque(false);
@@ -327,6 +333,7 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
         tripName == null || tripName.isBlank() ? "Add Expense" : "Add Expense - " + tripName);
 
     refreshTripPicker(state);
+    refreshCategoryPicker(state);
 
     statusLabel.setText(state.getStatusMessage() == null ? " " : state.getStatusMessage());
     statusLabel.setForeground(state.isError() ? Theme.ERROR : Theme.SUCCESS);
@@ -337,7 +344,9 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
       currencyField.setText("");
       dateField.setText("");
       paidByField.setText("");
-      categoryBox.setSelectedIndex(0);
+      if (categoryBox.getItemCount() > 0) {
+        categoryBox.setSelectedIndex(0);
+      }
     }
 
     final int count = state.getExpenses().size();
