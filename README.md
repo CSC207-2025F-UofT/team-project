@@ -700,7 +700,9 @@ A circle on the map: a centre and a radius. It holds the rule for what counts as
 </details>
 
 ### Entity 6: JournalEntry
-
+<details>
+<summary>Entity details</summary>
+  
 `JournalEntry` represents a saved reflection and optional photo associated with a side quest.
 
 | Instance variable | Type | Purpose |
@@ -715,7 +717,9 @@ A circle on the map: a centre and a radius. It holds the rule for what counts as
 - `getQuestId()` returns the associated quest ID.
 - `getEntry()` returns the reflection.
 - `getPhoto()` returns a copy of the photo bytes, or `null` if there is no photo.
-  
+
+</details>
+
 [Back to top](#linked-out)
 
 ---
@@ -731,8 +735,8 @@ A circle on the map: a centre and a radius. It holds the rule for what counts as
 **Journal spell-checking (Use Case 3)**
 
 - **API** — LanguageTool's embedded Java API. [LanguageTool Java API documentation](https://dev.languagetool.org/java-api)
-- **How we use it** — When the user selects **Spell Check**, `LanguageToolJournalSpellingGateway` calls `JLanguageTool.check(...)` with Canadian English dictionary rules. The Journal uses the returned text positions and suggested replacements to offer spelling corrections. The reflection is checked locally.
-- **Call status** — Successfully called from Java. The passing `LanguageToolJournalSpellingGatewayTest` verifies that the checker finds `speling` at the correct position in a multiline reflection and suggests `spelling`.
+- **How we use it**: When the user selects **Spell Check**, `LanguageToolJournalSpellingGateway` calls `JLanguageTool.check(...)` with Canadian English dictionary rules. The Journal uses the returned text positions and suggested replacements to offer spelling corrections. The reflection is checked locally.
+- **Call status**: Successfully called from Java. The passing `LanguageToolJournalSpellingGatewayTest` verifies that the checker finds `speling` at the correct position in a multiline reflection and suggests `spelling`.
 
 [Back to top](#linked-out)
 
