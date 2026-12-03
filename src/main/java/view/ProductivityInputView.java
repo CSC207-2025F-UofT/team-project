@@ -15,7 +15,6 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
     private final ProductivityInputViewModel viewModel;
     private AddProductivityController controller;
     private final ViewManagerModel viewManagerModel;
-    private final LoggedinViewModel loggedinViewModel;
 
     // The input fields for the rating
     private final JTextField dateInput = new JTextField(10);
@@ -27,14 +26,16 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
 
     // For any error
     private final JLabel dateError = new JLabel();
+    private final JLabel ratingError = new JLabel();
+
+    // username
+    private String username;
 
 
-    public ProductivityInputView(ProductivityInputViewModel viewModel,
-                                 LoggedinViewModel loggedinViewModel, ViewManagerModel viewManagerModel){
+    public ProductivityInputView(ProductivityInputViewModel viewModel, ViewManagerModel viewManagerModel){
         this.viewModel = viewModel;
         this.viewManagerModel = viewManagerModel;
         this.viewModel.addListener(this);
-        this.loggedinViewModel = loggedinViewModel;
 
         // Title and instructions as usual
         final JLabel title = new JLabel("Add Your Productivity Rating");
@@ -67,15 +68,17 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
 
         // Error messages
         dateError.setForeground(Color.RED);
+        ratingError.setForeground(Color.RED);
 
         // Add components to the screen
         this.add(title);
         this.add(date_instructions);
-        this.add(rating_instructions);
-        this.add(dateError);
-        this.add(buttons);
-        this.add(ratingInfo);
         this.add(dateInfo);
+        this.add(dateError);
+        this.add(rating_instructions);
+        this.add(ratingInfo);
+        this.add(ratingError);
+        this.add(buttons);
     }
 
     @Override
@@ -85,10 +88,7 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
             String addedDate = dateInput.getText();
             String addedRating = ratingInput.getText();
 
-            // Get the username
-            String username = this.loggedinViewModel.getState().getUsername();
-
-            this.controller.execute(username, addedDate, addedRating);
+            this.controller.execute(this.username, addedDate, addedRating);
 
         } else if (e.getSource().equals(this.cancel)){
             this.viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
@@ -100,10 +100,24 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
     public void stateChanged(){
         AddProductivityState state = this.viewModel.getState();
 
+        // set the errors automatically
         dateError.setText(state.getError());
+        ratingError.setText(state.getError());
+
+        // get rid of any wrong error text
+        if (!state.getError().isEmpty()){
+            if (!state.getError().toString().equals("The date you entered is invalid. Please try again!")){
+                if (!state.getError().startsWith("You already have added")) {
+                    dateError.setText("");
+                }
+            }  else {
+                ratingError.setText("");    // The error text is to do with the date
+            }
+        }
     }
 
     public void setController(AddProductivityController controller){
         this.controller = controller;
     }
+    public void setUsername(String username) {this.username = username;}
 }

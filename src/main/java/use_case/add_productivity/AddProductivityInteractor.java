@@ -114,7 +114,7 @@ public class AddProductivityInteractor implements AddProductivityInputBoundary{
         try {
             rating = Double.parseDouble(string_rating);
         } catch (NumberFormatException e){
-            presenter.prepareInvalidRatingView("Please enter your score as a double (e.g. 3.5");
+            presenter.prepareInvalidRatingView("Please enter your score as a double (e.g. 3.5)");
             return;
         }
 
