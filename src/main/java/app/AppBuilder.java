@@ -86,11 +86,10 @@ import use_case.view_food_bank.ViewFoodBankInputBoundary;
 import use_case.view_food_bank.ViewFoodBankInteractor;
 import use_case.view_food_bank.ViewFoodBankOutputBoundary;
 
-import view.AddFoodView;
 import view.AddPlannedMealView;
 import view.CreatePlanView;
-import view.FoodBankView;
 import view.DailySummaryView;
+import view.FoodBankView;
 
 /**
  * Application builder for NutriTrack.
@@ -125,35 +124,18 @@ public class AppBuilder {
     }
 
     /**
-     * Builds the Add Food view and its dependencies.
-     *
-     * @return configured Add Food view
-     */
-    public AddFoodView buildAddFoodView() {
-        AddFoodViewModel viewModel = new AddFoodViewModel();
-
-        AddFoodOutputBoundary presenter =
-                new AddFoodPresenter(viewModel);
-
-        AddFoodInputBoundary interactor =
-                new AddFoodInteractor(foodDataAccess, presenter);
-
-        AddFoodController controller =
-                new AddFoodController(interactor);
-
-        return new AddFoodView(controller, viewModel);
-    }
-
-    /**
      * Builds the unified Food Bank view.
      *
-     * <p>Connects View Food Bank, Search Food, Edit Food,
-     * and Delete Food to the same screen.</p>
+     * <p>Connects View Food Bank, Search Food, Add Food,
+     * Edit Food, and Delete Food to the same screen.</p>
      *
      * <p>Each use case has its own controller, interactor,
-     * presenter, and view model. All four interactors access
+     * presenter, and view model. All five interactors access
      * the same underlying food repository through their
      * respective data access interfaces.</p>
+     *
+     * <p>Add Food and Edit Food use modal dialogs,
+     * while Delete Food uses a confirmation dialog.</p>
      *
      * @return configured Food Bank view
      */
@@ -189,6 +171,21 @@ public class AppBuilder {
         SearchFoodController searchFoodController =
                 new SearchFoodController(searchFoodInteractor);
 
+        // Add Food dependencies.
+        AddFoodViewModel addFoodViewModel =
+                new AddFoodViewModel();
+
+        AddFoodOutputBoundary addFoodPresenter =
+                new AddFoodPresenter(addFoodViewModel);
+
+        AddFoodInputBoundary addFoodInteractor =
+                new AddFoodInteractor(
+                        foodDataAccess,
+                        addFoodPresenter);
+
+        AddFoodController addFoodController =
+                new AddFoodController(addFoodInteractor);
+
         // Edit Food dependencies.
         EditFoodViewModel editFoodViewModel =
                 new EditFoodViewModel();
@@ -219,12 +216,14 @@ public class AppBuilder {
         DeleteFoodController deleteFoodController =
                 new DeleteFoodController(deleteFoodInteractor);
 
-        // All four use cases share the same Food Bank screen.
+        // All five use cases share the same Food Bank screen.
         return new FoodBankView(
                 viewFoodBankController,
                 viewFoodBankViewModel,
                 searchFoodController,
                 searchFoodViewModel,
+                addFoodController,
+                addFoodViewModel,
                 editFoodController,
                 editFoodViewModel,
                 deleteFoodController,

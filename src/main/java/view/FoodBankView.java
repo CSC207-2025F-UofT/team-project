@@ -3,6 +3,8 @@ package view;
 import entity.FoodItem;
 import entity.NutritionTotals;
 
+import interface_adapter.add_food.AddFoodController;
+import interface_adapter.add_food.AddFoodViewModel;
 import interface_adapter.delete_food.DeleteFoodController;
 import interface_adapter.delete_food.DeleteFoodViewModel;
 import interface_adapter.edit_food.EditFoodController;
@@ -44,9 +46,8 @@ import java.util.List;
  * <p>Provides a unified interface for viewing, searching,
  * adding, editing, and deleting foods.</p>
  *
- * <p>Integrates the View Food Bank, Search Food, Edit Food,
- * and Delete Food use cases. Add Food uses the existing
- * manual-entry view.</p>
+ * <p>Integrates the View Food Bank, Search Food, Add Food,
+ * Edit Food, and Delete Food use cases.</p>
  *
  * <p>The food table displays nutritional information per
  * 100 grams. Each entry retains its unique food identifier
@@ -55,10 +56,8 @@ import java.util.List;
  * <p>When no food is selected, the Add Food button is shown.
  * When a food is selected, Edit and Delete replace Add Food.</p>
  *
- * <p>Search requests are delegated to SearchFoodController,
- * edits are delegated to EditFoodController through
- * EditFoodDialog, and deletions are delegated to
- * DeleteFoodController after user confirmation.</p>
+ * <p>Adding and editing foods are performed through modal
+ * dialogs. Deleting a food requires confirmation.</p>
  *
  * <p>This view does not directly modify food entities
  * or access the repository.</p>
@@ -95,6 +94,12 @@ public class FoodBankView extends JPanel {
     /** View model containing search results. */
     private final SearchFoodViewModel searchViewModel;
 
+    /** Controller for adding a new food. */
+    private final AddFoodController addController;
+
+    /** View model containing Add Food results. */
+    private final AddFoodViewModel addViewModel;
+
     /** Controller for editing an existing food. */
     private final EditFoodController editController;
 
@@ -119,11 +124,8 @@ public class FoodBankView extends JPanel {
     /** Button for clearing the search query. */
     private final JButton clearButton;
 
-    /** Button for opening Add Food options. */
+    /** Button for displaying Add Food options. */
     private final JButton addButton;
-
-    /** Menu item for navigating to manual food entry. */
-    private final JMenuItem manualAddItem;
 
     /** Button for editing a selected food. */
     private final JButton editButton;
@@ -140,9 +142,6 @@ public class FoodBankView extends JPanel {
     /** Label displaying retrieval and operation messages. */
     private final JLabel messageLabel;
 
-    /** Navigation callback for manual food entry. */
-    private Runnable manualAddFoodAction;
-
     /** Prevents selection listeners from reacting to table rebuilding. */
     private boolean updatingTable;
 
@@ -153,6 +152,8 @@ public class FoodBankView extends JPanel {
      * @param viewViewModel view model for View Food Bank
      * @param searchController controller for Search Food
      * @param searchViewModel view model for Search Food
+     * @param addController controller for Add Food
+     * @param addViewModel view model for Add Food
      * @param editController controller for Edit Food
      * @param editViewModel view model for Edit Food
      * @param deleteController controller for Delete Food
@@ -164,6 +165,8 @@ public class FoodBankView extends JPanel {
             ViewFoodBankViewModel viewViewModel,
             SearchFoodController searchController,
             SearchFoodViewModel searchViewModel,
+            AddFoodController addController,
+            AddFoodViewModel addViewModel,
             EditFoodController editController,
             EditFoodViewModel editViewModel,
             DeleteFoodController deleteController,
@@ -173,6 +176,8 @@ public class FoodBankView extends JPanel {
                 || viewViewModel == null
                 || searchController == null
                 || searchViewModel == null
+                || addController == null
+                || addViewModel == null
                 || editController == null
                 || editViewModel == null
                 || deleteController == null
@@ -186,6 +191,8 @@ public class FoodBankView extends JPanel {
         this.viewViewModel = viewViewModel;
         this.searchController = searchController;
         this.searchViewModel = searchViewModel;
+        this.addController = addController;
+        this.addViewModel = addViewModel;
         this.editController = editController;
         this.editViewModel = editViewModel;
         this.deleteController = deleteController;
@@ -213,9 +220,7 @@ public class FoodBankView extends JPanel {
         searchField = new JTextField(24);
         clearButton = new JButton("Clear");
 
-        manualAddItem = new JMenuItem("Manual Entry");
         addButton = createAddButton();
-
         editButton = new JButton("Edit");
         deleteButton = new JButton("Delete");
 
@@ -405,6 +410,9 @@ public class FoodBankView extends JPanel {
         editButton.setEnabled(false);
         deleteButton.setEnabled(false);
 
+        addButton.setToolTipText(
+                "Add a new food to the Food Bank.");
+
         editButton.setToolTipText(
                 "Edit the selected food's information.");
 
@@ -422,34 +430,23 @@ public class FoodBankView extends JPanel {
     }
 
     /**
-     * Creates the Add Food button and popup menu.
+     * Creates the Add Food button and its popup menu.
      *
-     * <p>Manual Entry navigates to the existing Add Food
-     * screen through an application-provided callback.</p>
-     *
-     * <p>External nutrition database lookup remains disabled
-     * until its use case is implemented.</p>
+     * <p>Manual Entry opens the Add Food dialog. External
+     * database lookup remains disabled until implemented.</p>
      *
      * @return configured Add Food button
      */
     private JButton createAddButton() {
         JButton button = new JButton("+ Add Food");
-
         JPopupMenu addMenu = new JPopupMenu();
 
-        manualAddItem.setEnabled(false);
-
-        manualAddItem.addActionListener(event -> {
-            if (manualAddFoodAction != null) {
-                manualAddFoodAction.run();
-            }
-        });
+        JMenuItem manualAddItem = new JMenuItem("Manual Entry");
+        manualAddItem.addActionListener(event -> openAddFoodDialog());
 
         JMenuItem externalSearchItem =
                 new JMenuItem("Auto-fill from Database");
-
         externalSearchItem.setEnabled(false);
-
         externalSearchItem.setToolTipText(
                 "External nutrition lookup is not implemented yet.");
 
@@ -457,10 +454,7 @@ public class FoodBankView extends JPanel {
         addMenu.add(externalSearchItem);
 
         button.addActionListener(event ->
-                addMenu.show(
-                        button,
-                        0,
-                        button.getHeight()));
+                addMenu.show(button, 0, button.getHeight()));
 
         return button;
     }
@@ -468,7 +462,7 @@ public class FoodBankView extends JPanel {
     /**
      * Registers listeners for View Food Bank results,
      * Search Food results, text changes, row selection,
-     * and Edit Food and Delete Food actions.
+     * and Add Food, Edit Food, and Delete Food actions.
      */
     private void registerListeners() {
 
@@ -523,15 +517,14 @@ public class FoodBankView extends JPanel {
                 });
 
         // Clear the query to display all saved foods.
-        clearButton.addActionListener(event -> {
-            searchField.setText("");
-        });
+        clearButton.addActionListener(event ->
+                searchField.setText(""));
 
         foodTable.getSelectionModel()
                 .addListSelectionListener(
                         this::handleSelectionChanged);
 
-        // Open the Edit Food popup for the selected row.
+        // Open Edit Food for the selected row.
         editButton.addActionListener(event ->
                 openEditFoodDialog());
 
@@ -564,6 +557,37 @@ public class FoodBankView extends JPanel {
      */
     private void performSearch() {
         searchController.execute(searchField.getText());
+    }
+
+    /**
+     * Opens a modal dialog for creating a food item.
+     *
+     * <p>The dialog delegates the request to the Add Food
+     * controller and observes the Add Food view model.</p>
+     *
+     * <p>After a successful addition, the Food Bank is
+     * refreshed without clearing the current search query.
+     * Canceling the dialog leaves the Food Bank unchanged.</p>
+     */
+    private void openAddFoodDialog() {
+        Window owner =
+                SwingUtilities.getWindowAncestor(this);
+
+        AddFoodDialog dialog = new AddFoodDialog(
+                owner,
+                addController,
+                addViewModel);
+
+        dialog.setVisible(true);
+
+        if (dialog.isAdded()) {
+            String successMessage =
+                    addViewModel.getMessage();
+
+            refreshFoodBank();
+
+            messageLabel.setText(successMessage);
+        }
     }
 
     /**
@@ -626,9 +650,6 @@ public class FoodBankView extends JPanel {
         dialog.setVisible(true);
 
         if (dialog.isSaved()) {
-            // Refresh re-applies the active search query.
-            // The table's existing refresh logic restores
-            // selection if the edited food remains visible.
             refreshFoodBank();
         }
     }
@@ -693,9 +714,6 @@ public class FoodBankView extends JPanel {
 
             refreshFoodBank();
 
-            // The View Food Bank or Search Food result can
-            // overwrite the message during refresh.
-            // Restore the deletion confirmation afterward.
             messageLabel.setText(successMessage);
         }
         else {
@@ -954,25 +972,6 @@ public class FoodBankView extends JPanel {
     }
 
     /**
-     * Registers the application's manual food-entry callback.
-     *
-     * <p>The application's main window supplies the callback
-     * that navigates to its existing Add Food tab.</p>
-     *
-     * @param action callback for displaying manual food entry
-     * @throws IllegalArgumentException if the action is null
-     */
-    public void setManualAddFoodAction(Runnable action) {
-        if (action == null) {
-            throw new IllegalArgumentException(
-                    "Manual Add Food action cannot be null.");
-        }
-
-        manualAddFoodAction = action;
-        manualAddItem.setEnabled(true);
-    }
-
-    /**
      * Returns the identifier of the selected food.
      *
      * @return selected food ID, or null if no food is selected
@@ -1012,9 +1011,9 @@ public class FoodBankView extends JPanel {
     /**
      * Requests the latest food bank data.
      *
-     * <p>Called by the application's tab-change listener,
-     * after successfully editing a food, and after
-     * successfully deleting a food.</p>
+     * <p>Called by the application's tab-change listener
+     * and after successfully adding, editing, or
+     * deleting a food.</p>
      *
      * <p>The View Food Bank result listener reapplies
      * any active search query after retrieval.</p>
