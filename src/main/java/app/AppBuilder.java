@@ -64,6 +64,9 @@ public class AppBuilder {
     final ApiSearchDataAccessObject searchDataAccessObject =
             new ApiSearchDataAccessObject();
 
+    final InMemoryBookDataAccessObject inMemoryBookDataAccessObject =
+            new InMemoryBookDataAccessObject();
+
     private BookshelfView bookshelfView;
     private SortBookshelfViewModel sortbookshelfViewModel;
     private SearchView searchView;
@@ -71,7 +74,6 @@ public class AppBuilder {
     private ShelvedBookView shelvedBookView;
     private ShelvedBookViewModel shelvedBookViewModel;
     private BookDetailsView bookDetailsView;
-    private InMemoryBookDataAccessObject inMemoryBookDataAccessObject;
 
     private final BookViewModel bookViewModel = new BookViewModel();
     private final AddBookViewModel addBookViewModel = new AddBookViewModel();
@@ -185,7 +187,7 @@ public class AppBuilder {
         final SearchOutputBoundary searchOutputBoundary = new SearchPresenter(viewManagerModel,
                 searchViewModel);
         final SearchInputBoundary searchInteractor = new SearchInteractor(
-                searchDataAccessObject, searchOutputBoundary);
+                searchDataAccessObject, searchOutputBoundary, inMemoryBookDataAccessObject);
 
         final SearchController searchController = new SearchController(searchInteractor);
         searchView.setSearchController(searchController);
