@@ -1,4 +1,3 @@
-
 package use_case.track_application;
 
 import entity.AdoptionApplication;
@@ -9,46 +8,63 @@ import java.util.List;
 public class TrackApplicationInteractor
         implements TrackApplicationInputBoundary {
 
-    private final TrackApplicationDataAccessInterface dataAccess;
+    private final TrackApplicationDataAccessInterface dao;
     private final TrackApplicationOutputBoundary presenter;
 
     public TrackApplicationInteractor(
-            TrackApplicationDataAccessInterface dataAccess,
+            TrackApplicationDataAccessInterface dao,
             TrackApplicationOutputBoundary presenter) {
-
-        this.dataAccess = dataAccess;
+      
+        this.dao = dao;
         this.presenter = presenter;
     }
-
-    @Override
+  
+    @Override 
     public void execute(TrackApplicationInputData inputData) {
 
-        // Retrieve applications belonging to the adopter
-        final String username = inputData.getAdopterUsername();
+        // validate input data
+        if (inputData.getAdopterUsername() == null
+                || inputData.getAdopterUsername().isBlank()) {
 
-        final List<AdoptionApplication> applications =
-                dataAccess.getApplicationsByAdopter(username);
-
-        // Convert applications into summaries
-        final List<ApplicationSummary> summaries = new ArrayList<>();
-
-        for (AdoptionApplication application : applications) {
-
-            final ApplicationSummary summary = new ApplicationSummary(
-                    application.getApplicationID(),
-                    application.getPetID(),
-                    application.getDate(),
-                    application.getStatus()
-            );
-
-            summaries.add(summary);
+            presenter.prepareFailView(
+                    "Please log in to view your applications.");
+            return;
         }
 
-        // Prepare output data
-        final TrackApplicationOutputData outputData =
-                new TrackApplicationOutputData(summaries);
+        final String username = inputData.getAdopterUsername();
+      
+        try {
+            // retrieve applications belonging to the adopter
+            List<AdoptionApplication> applications =
+                    dao.getApplicationsByAdopter(username);
 
-        presenter.prepareSuccessView(outputData);
+            // convert applications into summaries
+            List<ApplicationSummary> summaries =
+                    new ArrayList<>();
+
+            for (AdoptionApplication application : applications) {
+
+                final ApplicationSummary summary(
+                        new ApplicationSummary(
+                                application.getApplicationID(),
+                                application.getPetID(),
+                                application.getDate(),
+                                application.getStatus()
+                        );
+                  
+                summaries.add(summary);
+            }
+
+            // Prepare output data
+            final TrackApplicationOutputData outputData =
+                    new TrackApplicationOutputData(summaries);
+
+            presenter.prepareSuccessView(outputData);
+
+        }
+        catch (RuntimeException e) {
+            presenter.prepareFailView(
+                    "Unable to retrieve your applications.");
+        }
     }
 }
-

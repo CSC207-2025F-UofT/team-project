@@ -25,65 +25,129 @@ public class SubmitApplicationInteractor
     @Override
     public void execute(SubmitApplicationInputData inputData) {
 
+        // Validate input data
+        if (inputData == null) {
+            fail("Application information is missing.");
+            return;
+        }
+
+        final String username = clean(inputData.getAdopterUsername());
+        final String petID = clean(inputData.getPetID());
+        final String firstName = clean(inputData.getFirstName());
+        final String lastName = clean(inputData.getLastName());
+        final String address = clean(inputData.getAddress());
+        final String email = clean(inputData.getEmail());
+        final String phone = clean(inputData.getPhone());
+        final String reason = clean(inputData.getReason());
+
         // Validate required fields
-        if (inputData.getPetID().isBlank()
-                || inputData.getFirstName().isBlank()
-                || inputData.getLastName().isBlank()
-                || inputData.getAddress().isBlank()
-                || inputData.getEmail().isBlank()) {
-
-            presenter.prepareFailView("Please fill all required blanks.");
+        if (username.isEmpty()) {
+            fail("You must log in before submitting an application.");
             return;
         }
 
-        // Check whether the adopter exists
-        final Adopter adopter =
-                dataAccess.getAdopter(inputData.getAdopterUsername());
-
-        if (adopter == null) {
-            presenter.prepareFailView("Adopter not found.");
+        if (petID.isEmpty()) {
+            fail("Pet ID is required.");
             return;
         }
 
-        // Check whether the pet exists
-        if (!dataAccess.petExists(inputData.getPetID())) {
-            presenter.prepareFailView("Pet ID does not exist.");
+        if (firstName.isEmpty()) {
+            fail("First name is required.");
             return;
         }
 
-        // Create applicant
-        final Applicant applicant = new Applicant(
-                inputData.getFirstName(),
-                inputData.getLastName(),
-                inputData.getAddress(),
-                inputData.getEmail(),
-                inputData.getPhone()
-        );
+        if (lastName.isEmpty()) {
+            fail("Last name is required.");
+            return;
+        }
 
-        // Create adoption application
-        final AdoptionApplication application = new AdoptionApplication(
-                UUID.randomUUID().toString(),
-                inputData.getPetID(),
-                adopter,
-                applicant,
-                LocalDate.now(),
-                inputData.getReason(),
-                ApplicationStatus.PENDING
-        );
+        if (address.isEmpty()) {
+            fail("Address is required.");
+            return;
+        }
 
-        // Save application
-        dataAccess.save(application);
+        if (email.isEmpty()) {
+            fail("Email is required.");
+            return;
+        }
 
-        // Prepare output data
-        final SubmitApplicationOutputData outputData =
-                new SubmitApplicationOutputData(
-                        application.getApplicationID(),
-                        application.getPetID(),
-                        application.getDate(),
-                        application.getStatus()
-                );
+        if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            fail("Please enter a valid email address.");
+            return;
+        }
+      
+        if (phone.isEmpty()) {
+            fail("Phone number is required.");
+            return;
+        }
 
-        presenter.prepareSuccessView(outputData);
+        if (reason.isEmpty()) {
+            fail("Please explain why you want to adopt this pet.");
+            return;
+        }
+
+        try {
+            // Check whether the adopter exists
+            final Adopter adopter =
+                    dataAccess.getAdopter(username);
+
+            if (adopter == null) {
+                fail("Adopter not found.");
+                return;
+            }
+
+            // Check whether the pet exists
+            if (!dataAccess.petExists(petID)) {
+                fail("Pet ID does not exist.");
+                return;
+            }
+
+            // Create applicant
+            final Applicant applicant = new Applicant(
+                    firstName,
+                    lastName,
+                    address,
+                    email,
+                    phone
+            );
+
+            // Create adoption application
+            final AdoptionApplication application =
+                    new AdoptionApplication(
+                            UUID.randomUUID().toString(),
+                            petID,
+                            adopter,
+                            applicant,
+                            LocalDate.now(),
+                            reason,
+                            ApplicationStatus.PENDING
+                    );
+
+            // Save application
+            dataAccess.save(application);
+
+            // Prepare output data
+            final SubmitApplicationOutputData outputData =
+                    new SubmitApplicationOutputData(
+                            application.getApplicationID(),
+                            application.getPetID(),
+                            application.getDate(),
+                            application.getStatus()
+                    );
+
+            presenter.prepareSuccessView(outputData);
+
+        } catch (RuntimeException e) {
+            fail("Unable to submit application.");
+        }
+    }
+
+    private static String clean(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private void fail(String message) {
+        presenter.prepareFailView(message);
     }
 }
 

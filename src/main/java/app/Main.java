@@ -130,7 +130,7 @@ public final class Main {
         cards.add(new LoggedInView(loggedInViewModel, navigationController), LoggedInViewModel.VIEW_NAME);
         cards.add(new AddPetView(addPetViewModel, addPetController, navigationController),
                 AddPetViewModel.VIEW_NAME);
-        cards.add(new LoggedInView(loggedInViewModel), LoggedInViewModel.VIEW_NAME);
+        cards.add(new LoggedInView(loggedInViewModel, navigationController), LoggedInViewModel.VIEW_NAME);
         new ViewManager(cards, cardLayout, viewManagerModel);
 
         final JFrame frame = new JFrame("Pet Adoption");
