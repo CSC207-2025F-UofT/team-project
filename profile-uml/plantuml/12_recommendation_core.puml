@@ -1,50 +1,49 @@
 @startuml
 skinparam backgroundColor #FFFFFF
-skinparam defaultFontName DejaVu Sans
-skinparam defaultFontSize 14
+skinparam dpi 144
 skinparam shadowing false
-skinparam roundcorner 8
-skinparam ArrowColor #42566D
-skinparam classAttributeIconSize 0
-skinparam classBackgroundColor #F5F8FC
-skinparam classBorderColor #46617C
-skinparam interfaceBackgroundColor #E8F4F1
-skinparam interfaceBorderColor #237D70
-skinparam enumBackgroundColor #FFF4DE
-skinparam sequenceParticipantBackgroundColor #EAF0F8
-skinparam sequenceParticipantBorderColor #46617C
-skinparam sequenceLifeLineBorderColor #A5B3C2
-skinparam sequenceGroupBackgroundColor #F6F8FB
-skinparam NoteBackgroundColor #FFF5DC
-skinparam NoteBorderColor #C8A555
-skinparam maxMessageSize 65
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam defaultFontColor #182C42
+skinparam titleFontColor #18354C
+skinparam titleFontSize 21
+skinparam arrowColor #425C71
+skinparam arrowFontColor #354C60
+skinparam arrowFontSize 13
 hide footbox
-title UC7 sequence | Load profile, retrieve jobs, present matches
-participant "controller :\nRecommendationController" as C
-participant "interactor :\nRecommendationInteractor" as I
-participant "profiles : ProfileRepository\n(FileProfileDataAccess)" as R
-participant "jobs : JobSource\n(GreenhouseJobSource)" as J
-participant "output : RecommendationOutputBoundary\n(RecommendationPresenter)" as P
-C -> I : execute()
+skinparam participantBackgroundColor #EEF3F7
+skinparam participantBorderColor #47637C
+skinparam sequenceLifeLineBorderColor #A0B1BC
+skinparam sequenceGroupBorderColor #8FA4B2
+skinparam sequenceGroupBackgroundColor #E7F2EE
+skinparam sequenceGroupBodyBackgroundColor #FFFFFF
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 230
+title UC7 · Rank internships for the saved profile
+
+participant "RecommendationInteractor" as I
+participant "ProfileRepository" as R
+participant "JobSource" as J
+participant "InternshipMatcher" as M
+participant "RecommendationPresenter" as P
+
+[-> I : execute()
 I -> R : load()
-alt Read fails or profile is missing
- R --> I : exception or Optional.empty()
- I -> P : presentError(STORAGE or PROFILE_MISSING)
-else Saved profile found
- R --> I : Optional.of(user)
- I -> J : fetch()
- alt All boards fail / none configured
-  J --> I : JobSourceException
-  I -> P : presentError(JOB_SOURCE)
- else At least one board succeeds
-  J --> I : JobFetchResult(jobs, failedBoards, successCount)
-  ref over I
-   Diagram 13: matcher.rank(user, jobs)
-   returns ordered List<InternshipMatch>
-  end ref
-  note over I : Build output items from matches; copy failedBoards.
-  I -> P : presentResults(outputData)
-  note over P : Empty list is a successful no-match result.\nNonempty failedBoards adds an incomplete-results warning.
- end
+break Profile missing or unreadable
+  R --> I : Optional.empty() or ProfileStorageException
+  I -> P : presentError(message)
 end
+R --> I : Optional.of(profile)
+I -> J : fetch()
+break Job retrieval fails
+  J --> I : JobSourceException
+  I -> P : presentError(message)
+end
+J --> I : fetched postings and failed boards
+I -> M : rank(profile, fetched.getJobs())
+M --> I : ordered matches (may be empty)
+I -> P : presentResults(outputData)
+note over I,P #EEF6F3
+  RecommendationOutputData carries the matches and any failed boards.
+end note
 @enduml
