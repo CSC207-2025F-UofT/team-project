@@ -43,11 +43,7 @@ public class DragToReorderRowsTest {
       handles.add(handle);
     }
     drag.getComponent().setSize(200, 80);
-    drag.getComponent().doLayout();
-    rows.doLayout();
-    for (Component row : rows.getComponents()) {
-      ((JPanel) row).doLayout();
-    }
+    layOut(drag.getComponent());
   }
 
   @Test public void draggingDownSlidesTheRowAndReportsTheDrop() throws Exception {
@@ -143,7 +139,18 @@ public class DragToReorderRowsTest {
     });
   }
 
-  private List<String> order() {
+  /** Lays out a component and everything inside it, as showing it in a window would. */
+  private static void layOut(Component component) {
+    if (component instanceof java.awt.Container) {
+      final java.awt.Container container = (java.awt.Container) component;
+      container.doLayout();
+      for (Component child : container.getComponents()) {
+        layOut(child);
+      }
+    }
+  }
+
+    private List<String> order() {
     final List<String> names = new ArrayList<>();
     for (Component row : rows.getComponents()) {
       names.add(row.getName());
