@@ -931,3 +931,8 @@ graph TD
   base --> monitoring
   monitoring --> base
 ```
+
+## Future Bugfixes
+### Defer the following reference-date issue as a low-priority bug, following the business user's decision.
+- **Workload sorting uses an independently captured date.**
+- `SortingBySuggestedHoursToWorkPerDayStrategy.java:21` calls `LocalDate.now()` internally, whereas overdue classification and workload calculation accept a supplied date. When the required workload mode is integrated, an execution crossing midnight could classify a task as upcoming and then have the comparator reject it as overdue. Allow the comparator to receive the same reference date used throughout that monitoring execution.
