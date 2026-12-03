@@ -29,7 +29,7 @@ public class ManageTasksInteractor implements ManageTasksInputBoundary {
     @Override
     public void editTask(ManageTasksInputData input) {
         String id = input.getTaskId();
-        if (id == null) {
+        if (id == null || taskStorage.getTask(id) == null) {
             presenter.prepareFailView(TASK_NOT_FOUND);
             return;
         }
@@ -38,7 +38,7 @@ public class ManageTasksInteractor implements ManageTasksInputBoundary {
 
     @Override
     public void deleteTask(String taskId) {
-        // deleteTask returns True if a task with taskId is deleted
+        // deleteTask in storage returns True if a task with taskId is deleted
         if (taskId == null || !taskStorage.deleteTask(taskId)) {
             presenter.prepareFailView(TASK_NOT_FOUND);
             return;
