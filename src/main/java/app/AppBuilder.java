@@ -164,11 +164,12 @@ public class AppBuilder {
     }
 
     public AppBuilder addMainMenuSwitchUseCase() {
-        final MainMenuSwitchOutputBoundary mainMenuSwitchOutputBoundary = new MainMenuSwitchPresenter(createTeamViewModel, gameSummaryViewModel, viewManagerModel);
+        final MainMenuSwitchOutputBoundary mainMenuSwitchOutputBoundary = new MainMenuSwitchPresenter(createTeamViewModel, gameSummaryViewModel, addQuestionViewModel, mainMenuViewModel, viewManagerModel);
         final MainMenuSwitchInputBoundary mainMenuSwitchInteractor = new MainMenuSwitchInteractor(mainMenuSwitchOutputBoundary);
 
         MainMenuSwitchController mainMenuSwitchController = new MainMenuSwitchController(mainMenuSwitchInteractor);
         mainMenuView.setMainMenuSwitchController(mainMenuSwitchController);
+        addQuestionView.setMainMenuSwitchController(mainMenuSwitchController);
         gameRunningView.setMainMenuSwitchController(mainMenuSwitchController);
 
         return this;

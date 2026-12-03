@@ -1,6 +1,7 @@
 package view;
 
 import interface_adapter.add_question.*;
+import interface_adapter.main_menu.MainMenuSwitchController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -10,6 +11,7 @@ import java.util.List;
 public class AddQuestionView extends JPanel implements AddQuestionViewModelListener {
     private final AddQuestionViewModel addQuestionViewModel;
     private AddQuestionController addQuestionController = null;
+    private MainMenuSwitchController mainMenuSwitchController = null;
 
     private final JTextField questionInput = new JTextField(30);
     private final int MAX_ANSWERS = 10;
@@ -71,6 +73,13 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
         saveButton.addActionListener(evt -> handleSubmit());
         buttonPanel.add(saveButton);
 
+        final JButton backButton = new JButton("Back");
+        backButton.addActionListener(
+                evt -> {
+                    this.mainMenuSwitchController.execute("main menu");
+                }
+        );
+
         this.add(Box.createRigidArea(new Dimension(0, 15)));
         this.add(title);
         this.add(Box.createRigidArea(new Dimension(0, 10)));
@@ -81,6 +90,7 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
         this.add(scrollPane);
         this.add(Box.createRigidArea(new Dimension(0, 15)));
         this.add(buttonPanel);
+        this.add(backButton);
     }
     private void handleSubmit() {
         if (addQuestionController == null) {
@@ -156,4 +166,5 @@ public class AddQuestionView extends JPanel implements AddQuestionViewModelListe
     public void setAddQuestionController(AddQuestionController controller) {
         this.addQuestionController = controller;
     }
+    public void setMainMenuSwitchController(MainMenuSwitchController controller) { this.mainMenuSwitchController = controller;}
 }
