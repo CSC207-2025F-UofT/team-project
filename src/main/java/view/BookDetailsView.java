@@ -5,6 +5,7 @@ import interface_adapter.add_book.*;
 import interface_adapter.book_details.BookViewModel;
 import interface_adapter.book_details.BookViewModelListener;
 import interface_adapter.book_details.BookViewState;
+import interface_adapter.sort_bookshelf.SortBookshelfViewModel;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -100,7 +101,7 @@ public class BookDetailsView extends JPanel implements BookViewModelListener, Ad
 
         statusLabel.setText(state.getMessage());
         if (state.isSuccessful()) {
-            viewManagerModel.setState("BookshelfView");
+            viewManagerModel.setState(SortBookshelfViewModel.VIEW_NAME);
             viewManagerModel.notifyViewChanged();
         }
     }
