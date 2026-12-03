@@ -6,7 +6,8 @@ import entity.TransactionType;
 import interface_adapter.transactions.TransactionDashboardController;
 import interface_adapter.transactions.TransactionDashboardViewModel;
 import interface_adapter.login.LoginViewModel;
-import use_case.currency.CurrencyService;
+import interface_adapter.change_currency.ChangeCurrencyController;
+import interface_adapter.change_currency.ChangeCurrencyViewModel;
 import app.LoginApp;
 import app.MultiUserManager;
 import javax.swing.*;
@@ -39,18 +40,21 @@ public final class FinanceTrackerView extends JFrame {
   private final JLabel balance = new JLabel();
   private boolean updatingUsers;
   private final MultiUserManager manager;
-  private final CurrencyService currencyService;
+  private final ChangeCurrencyController currencyController;
+  private final ChangeCurrencyViewModel currencyViewModel;
   // Identity keys avoid collisions when different accounts reuse transaction IDs.
   private final Map<Transaction, String> transactionDisplayText = new IdentityHashMap<>();
   private SwingWorker<Map<Transaction, String>, Void> currencyDisplayWorker;
 
   public FinanceTrackerView(TransactionDashboardController controller,
                             TransactionDashboardViewModel viewModel, MultiUserManager manager,
-                            CurrencyService currencyService) {
+                            ChangeCurrencyController currencyController,
+                            ChangeCurrencyViewModel currencyViewModel) {
     this.controller = controller;
     this.viewModel = viewModel;
     this.manager = manager;
-    this.currencyService = currencyService;
+    this.currencyController = currencyController;
+    this.currencyViewModel = currencyViewModel;
     buildWindow();
     controller.loadUsers();
     try {
@@ -200,7 +204,11 @@ public final class FinanceTrackerView extends JFrame {
     String currencyCode = selectedCurrency.toString();
     if (currencyCode.equals(defaultCurrency)) return;
 
-    currencyService.updateAccountCurrency(selectedUser(), currencyCode);
+    currencyController.updateAccountCurrency(selectedUser(), currencyCode);
+    if (currencyViewModel.isError()) {
+      showError(currencyViewModel.getMessage());
+      return;
+    }
     loadSelectedUser();
   }
 
@@ -370,7 +378,11 @@ public final class FinanceTrackerView extends JFrame {
   }
 
   private String getDefaultCurrencyFor(String selectedAccountLabel) throws IOException {
-    return currencyService.getAccountCurrency(selectedAccountLabel).getCurrency();
+    currencyController.loadAccountCurrency(selectedAccountLabel);
+    if (currencyViewModel.isError()) {
+      throw new IOException(currencyViewModel.getMessage());
+    }
+    return currencyViewModel.getAccountCurrency();
   }
 
   private void loadSelectedUser() throws IOException, InterruptedException {
@@ -483,11 +495,17 @@ public final class FinanceTrackerView extends JFrame {
   }
 
   private String[] getCurrencyList() {
-    return currencyService.getCurrencyCodes();
+    currencyController.loadCurrencyCodes();
+    if (currencyViewModel.isError()) {
+      showError(currencyViewModel.getMessage());
+      return new String[0];
+    }
+    return currencyViewModel.getCurrencyCodes();
   }
 
   private String getSymbol(String currencyCode) {
-    return currencyService.getSymbol(currencyCode);
+    currencyController.loadSymbol(currencyCode);
+    return currencyViewModel.isError() ? "" : currencyViewModel.getSymbol();
   }
 
 }
