@@ -1,13 +1,7 @@
 package org.example.citywatch.data_access.ttc;
 
 import com.google.protobuf.InvalidProtocolBufferException;
-
-import com.google.transit.realtime.GtfsRealtime.TimeRange;
-import com.google.transit.realtime.GtfsRealtime.EntitySelector;
-import com.google.transit.realtime.GtfsRealtime.TranslatedString;
-import com.google.transit.realtime.GtfsRealtime.Alert;
-import com.google.transit.realtime.GtfsRealtime.FeedEntity;
-import com.google.transit.realtime.GtfsRealtime.FeedMessage;
+import com.google.transit.realtime.GtfsRealtime.*;
 import org.example.citywatch.entity.*;
 import org.example.citywatch.use_case.gateway.IncidentFeed;
 import org.example.citywatch.use_case.gateway.IncidentFetchResult;
@@ -20,9 +14,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 public class TtcAlertsFeed implements IncidentFeed {
     static final String ALERT_URL = "https://gtfsrt.ttc.ca/alerts/all?format=binary";
@@ -58,7 +50,7 @@ public class TtcAlertsFeed implements IncidentFeed {
         }
 
         IncidentKey key = new IncidentKey(IncidentSource.TTC, entity.getId());
-        Incident.Builder builder = Incident.builder(key, title.get());
+        Incident.Builder builder = Incident.builder(key, withoutLeadingDash(title.get()));
 
         firstText(alert.getDescriptionText()).ifPresent(builder::description);
         firstText(alert.getUrl()).ifPresent(builder::sourceUrl);
@@ -115,6 +107,19 @@ public class TtcAlertsFeed implements IncidentFeed {
             periods.add(new EffectivePeriod(start, end));
         }
         return periods;
+    }
+
+    /**
+     * When one alert covers several routes, TTC leaves the route name empty and the title starts with
+     * an en dash, e.g. "– Temporary route change due to road closure". Remove that dash so every screen
+     * (TTC Disruptions, Bookmarks) shows a clean title.
+     */
+    static String withoutLeadingDash(String title) {
+        String text = title.trim();
+        if (text.startsWith("–")) {                // "–" is the en dash TTC uses
+            text = text.substring(1).trim();
+        }
+        return text.isEmpty() ? title : text;           // never return an empty title
     }
 
     static Optional<String> firstText(TranslatedString text) {
