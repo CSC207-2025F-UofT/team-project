@@ -27,6 +27,10 @@ public class SignupInteractor implements SignupInputBoundary {
             outputBoundary.prepareFailView("Password must be at least 3 characters.");
             return;
         }
+        if (!inputData.getPassword().equals(inputData.getRepeatPassword())) {
+            outputBoundary.prepareFailView("Passwords must match.");
+            return;
+        }
         User newUser;
         try {
             if (userRepository.existsByName(inputData.getUsername())) {

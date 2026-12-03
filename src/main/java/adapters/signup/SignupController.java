@@ -10,8 +10,8 @@ public class SignupController {
         this.inputBoundary = inputBoundary;
     }
 
-    public void execute(String username, String password) {
-        SignupInputData inputData = new SignupInputData(username, password);
+    public void execute(String username, String password, String repeatPassword) {
+        SignupInputData inputData = new SignupInputData(username, password, repeatPassword);
         inputBoundary.execute(inputData);
     }
 }
