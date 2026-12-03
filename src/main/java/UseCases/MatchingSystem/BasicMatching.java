@@ -1,35 +1,18 @@
 package UseCases.MatchingSystem;
 
 import Entities.User;
+import UseCases.Core.MatchedCandidate;
 import UseCases.Core.UseCaseManager;
 import UseCases.Core.UserContainer;
 
 import java.util.*;
 
 public class BasicMatching implements MatchingSystemInterface {
-    static class Candidate {
-        public final Integer score;
-        public final UserContainer userContainer;
-
-        public Candidate(Integer score, UserContainer userContainer) {
-            this.score = score;
-            this.userContainer = userContainer;
-        }
-
-        public Integer getScore() {
-            return score;
-        }
-
-        public UserContainer getUserContainer() {
-            return userContainer;
-        }
-    }
-
     @Override
     public UserContainer[] suggest(UserContainer source, HashSet<String> seen, MatchingSystemConfig config) {
         UserContainer[] result = new UserContainer[0];
-        PriorityQueue<Candidate> winners = new PriorityQueue<>(
-                Comparator.comparingInt(Candidate::getScore)
+        PriorityQueue<MatchedCandidate> winners = new PriorityQueue<>(
+                Comparator.comparingInt(MatchedCandidate::getScore)
         );
         HashMap<String, User> coworkers = source.getUser()
                 .getCoworkers(config.isEnforceSameDepartment());
@@ -43,12 +26,12 @@ public class BasicMatching implements MatchingSystemInterface {
             UserContainer coworkerContainer = UseCaseManager.getInstance().getUserContainer(coworkerUsername);
             int score = calcScore(source, coworkerContainer);
             if (winners.size() < limit) {
-                winners.add(new Candidate(score, coworkerContainer));
+                winners.add(new MatchedCandidate(coworkerContainer, score));
                 continue;
             }
-            if (winners.peek().score < score) {
+            if (winners.peek().getScore() < score) {
                 winners.poll();
-                winners.add(new Candidate(score, coworkerContainer));
+                winners.add(new MatchedCandidate(coworkerContainer, score));
             }
         }
         return transformWinners(winners);
@@ -66,13 +49,13 @@ public class BasicMatching implements MatchingSystemInterface {
         return matches;
     }
 
-    private UserContainer[] transformWinners(PriorityQueue<Candidate> winners) {
-        Candidate[] winnersArray = winners.toArray(new Candidate[0]);
+    private UserContainer[] transformWinners(PriorityQueue<MatchedCandidate> winners) {
+        MatchedCandidate[] winnersArray = winners.toArray(new MatchedCandidate[0]);
         Arrays.sort(winnersArray,
-                Comparator.comparingInt(Candidate::getScore).reversed()
+                Comparator.comparingInt(MatchedCandidate::getScore).reversed()
         );
         return Arrays.stream(winnersArray)
-                .map(Candidate::getUserContainer)
+                .map(MatchedCandidate::getCandidate)
                 .toArray(UserContainer[]::new);
     }
 }
