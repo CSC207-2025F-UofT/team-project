@@ -42,3 +42,11 @@ data/
 
 ### Local reference notes ###
 docs/course-project.md
+
+# Local application data
+/data/users.json
+/data/journal.json
+/data/photos/
+
+# Maven build output
+/target/
