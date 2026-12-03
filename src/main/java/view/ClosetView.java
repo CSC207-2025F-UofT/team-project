@@ -75,6 +75,9 @@ public class ClosetView extends JPanel {
         final JPanel gridWrapper = new JPanel(new BorderLayout());
         gridWrapper.add(itemsPanel, BorderLayout.NORTH);
 
+        emptyMessage.setVisible(false);
+        gridWrapper.add(emptyMessage, BorderLayout.CENTER);
+
         final JScrollPane scrollPane = new JScrollPane(gridWrapper);
         scrollPane.setPreferredSize(new Dimension(600, 350));
         add(scrollPane, BorderLayout.CENTER);
@@ -93,7 +96,15 @@ public class ClosetView extends JPanel {
         viewModel.addPropertyChangeListener(event -> {
             if ("state".equals(event.getPropertyName())) {
                 final ViewClosetState state = viewModel.getState();
-                updateGrid(viewModel.getState().getItems());
+                updateGrid(state.getItems());
+
+                if (state.getTotalCount() == 0) {
+                    emptyMessage.setText("Your closet is empty!");
+                } else if (state.getItems().isEmpty()) {
+                    emptyMessage.setText("There are no clothing items in this category. Click *Add Item* to add one!");
+                }
+
+                emptyMessage.setVisible(state.getItems().isEmpty());
 
                 allButton.setText("All (" + state.getTotalCount() + ")");
                 topsButton.setText("Tops (" + state.getTopCount() + ")");
@@ -118,6 +129,8 @@ public class ClosetView extends JPanel {
         itemsPanel.revalidate();
         itemsPanel.repaint();
     }
+
+    private final JLabel emptyMessage = new JLabel("", SwingConstants.CENTER);
 
     private JPanel createItemCard(String name, String category, String colour, String imagePath) {
         JPanel card = new JPanel(new BorderLayout(5, 5));
