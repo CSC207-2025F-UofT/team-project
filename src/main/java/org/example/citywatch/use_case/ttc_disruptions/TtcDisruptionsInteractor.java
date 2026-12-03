@@ -14,6 +14,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Shows the TTC alerts that affect the user's route and station subscriptions.
+ * Reads the latest saved TTC alerts from cache for the screen to open faster and works offline.
+ */
 public class TtcDisruptionsInteractor implements TtcDisruptionsInputBoundary {
 
     private final IncidentCache cache;
