@@ -5,6 +5,7 @@ import UseCases.MatchingSystem.MatchingSystemInterface;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.HashSet;
 
 public class MatchingManager {
     private static MatchingManager instance;
@@ -35,7 +36,7 @@ public class MatchingManager {
     public MatchedCandidate peekCandidate() {
         if (candidates.isEmpty()) {
             if (!refillCandidates()) {
-                // TODO handle empty candidates
+                resetSeen(true);
             }
         }
         return candidates.peekFirst();
@@ -44,7 +45,7 @@ public class MatchingManager {
     public MatchedCandidate pollCandidate() {
         if (candidates.isEmpty()) {
             if (!refillCandidates()) {
-                // TODO handle empty candidates
+                resetSeen(true);
             }
         }
         return candidates.pollFirst();
@@ -54,6 +55,14 @@ public class MatchingManager {
         String seenUsername = seen.getCandidate().getUsername();
         UseCaseManager.getInstance().getUserContainer()
                 .getUserMatchingData().addSeenOthers(seenUsername);
+    }
+
+    public void resetSeen(boolean refill) {
+        UseCaseManager.getInstance().getUserContainer()
+                .getUserMatchingData().setSeenOthers(new HashSet<>());
+        if (refill) {
+            refillCandidates();
+        }
     }
 
     public void clearCandidates() {
