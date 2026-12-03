@@ -17,13 +17,16 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.check_stats.CheckStatsController;
 import interface_adapter.check_stats.CheckStatsPresenter;
 import interface_adapter.check_stats.CheckStatsViewModel;
+import interface_adapter.finish_round.FinishRoundController;
+import interface_adapter.finish_round.FinishRoundPresenter;
+import interface_adapter.finish_round.FinishRoundViewModel;
 import interface_adapter.game.GameViewModel;
 import interface_adapter.make_new_player.NewPlayerController;
 import interface_adapter.make_new_player.NewPlayerPresenter;
 import interface_adapter.make_new_player.NewPlayerViewModel;
 import interface_adapter.start_round.StartRoundController;
 import interface_adapter.start_round.StartRoundPresenter;
-import interface_adapter.submit_guess.ResultsViewModel;
+//import interface_adapter.submit_guess.ResultsViewModel;
 import interface_adapter.submit_guess.SubmitGuessController;
 import interface_adapter.submit_guess.SubmitGuessPresenter;
 import interface_adapter.submit_guess.SubmitGuessViewModel;
@@ -31,17 +34,12 @@ import interface_adapter.welcomeMenu.WelcomeController;
 import interface_adapter.welcomeMenu.WelcomePresenter;
 import interface_adapter.welcomeMenu.WelcomeViewModel;
 import use_case.check_stats.CheckStatsInteractor;
+import use_case.finish_round.FinishRoundInteractor;
 import use_case.make_new_player.NewPlayerInteractor;
 import use_case.start_round.StartRoundInteractor;
 import use_case.submit_guess.SubmitGuessInteractor;
 import use_case.welcomeMenu.WelcomeInteractor;
-import view.CheckStatsView;
-import view.GameView;
-import view.NewPlayerView;
-import view.ResultsView;
-import view.SubmitGuessView;
-import view.ViewManager;
-import view.WelcomeView;
+import view.*;
 
 public class Main {
 
@@ -54,7 +52,8 @@ public class Main {
             final NewPlayerViewModel newPlayerViewModel = new NewPlayerViewModel();
             final WelcomeViewModel welcomeViewModel = new WelcomeViewModel();
             final SubmitGuessViewModel submitGuessViewModel = new SubmitGuessViewModel();
-            final ResultsViewModel resultsViewModel = new ResultsViewModel();
+            // final ResultsViewModel resultsViewModel = new ResultsViewModel();
+            final FinishRoundViewModel finishRoundViewModel = new FinishRoundViewModel();
             final GameViewModel gameViewModel = new GameViewModel();
             final CheckStatsViewModel checkStatsViewModel = new CheckStatsViewModel();
 
@@ -89,9 +88,16 @@ public class Main {
             final WelcomeInteractor welcomeInteractor =
               new WelcomeInteractor(welcomePresenter, startRoundInteractor);
 
+
+            // Use case 4: finish round
+            final FinishRoundPresenter finishRoundPresenter =
+                    new FinishRoundPresenter(finishRoundViewModel, viewManagerModel);
+            final FinishRoundInteractor finishRoundInteractor = new FinishRoundInteractor(playerDAO, finishRoundPresenter);
+            final FinishRoundController finishRoundController = new FinishRoundController(finishRoundInteractor);
+
             // Use case 3: submit guess
             final SubmitGuessPresenter guessPresenter =
-                    new SubmitGuessPresenter(viewManagerModel, submitGuessViewModel, resultsViewModel, gameViewModel);
+                    new SubmitGuessPresenter(viewManagerModel, submitGuessViewModel, gameViewModel, finishRoundController, welcomeViewModel);
             final SubmitGuessInteractor guessInteractor = new SubmitGuessInteractor(gameDAO, guessPresenter, imageProvider);
             final SubmitGuessController submitGuessController = new SubmitGuessController(guessInteractor);
 
@@ -108,16 +114,22 @@ public class Main {
             final GameView gameView = new GameView(
               gameViewModel, startRoundController, submitGuessController, MAP_IMAGE_SIZE);
             final SubmitGuessView submitGuessView = new SubmitGuessView(submitGuessViewModel);
-            final ResultsView resultsView = new ResultsView(resultsViewModel);
+            // final ResultsView resultsView = new ResultsView(resultsViewModel);
+            final FinishRoundView finishRoundView = new FinishRoundView(finishRoundViewModel);
             final CheckStatsView checkStatsView = new CheckStatsView(checkStatsViewModel);
 
             // Connect controllers to views
             newPlayerView.setNewPlayerController(new NewPlayerController(newPlayerInteractor));
             final WelcomeController welcomeController = new WelcomeController(welcomeInteractor);
             welcomeView.setWelcomeController(welcomeController);
-            resultsView.setPlayAgainAction(() -> welcomeController.startGame());
-            resultsView.setViewStatsAction(() ->
-                    checkStatsController.execute(welcomeViewModel.getState().getUsername()));
+//            resultsView.setPlayAgainAction(() -> welcomeController.startGame());
+//            resultsView.setViewStatsAction(() ->
+//                    checkStatsController.execute(welcomeViewModel.getState().getUsername()));
+//
+            finishRoundView.setStartRoundController(startRoundController);
+            finishRoundView.setCheckStatsController(checkStatsController);
+
+
             welcomeView.setCheckStatsController(checkStatsController);
             checkStatsView.setCheckStatsController(checkStatsController);
             submitGuessView.setController(submitGuessController);
@@ -129,7 +141,8 @@ public class Main {
             views.add(welcomeView, welcomeView.getViewName());
             views.add(gameView, GameViewModel.VIEW_NAME);
             views.add(submitGuessView, SubmitGuessViewModel.VIEW_NAME);
-            views.add(resultsView, ResultsViewModel.VIEW_NAME);
+//            views.add(resultsView, ResultsViewModel.VIEW_NAME);
+            views.add(finishRoundView, FinishRoundViewModel.VIEW_NAME);
             views.add(checkStatsView, checkStatsView.getViewName());
 
             new ViewManager(views, cardLayout, viewManagerModel);

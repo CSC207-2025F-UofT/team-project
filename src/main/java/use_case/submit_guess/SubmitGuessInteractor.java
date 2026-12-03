@@ -72,7 +72,7 @@ public class SubmitGuessInteractor implements SubmitGuessInputBoundary {
     String correctCity = round.isOver() ? round.getTarget().getName() : "";
 
     SubmitGuessOutputData outputData = new SubmitGuessOutputData(win, guessedCities,
-      round.attemptsRemaining(), round.getZoomStep(), imageURL, correctCity);
+      round.attemptsRemaining(), round.getZoomStep(), imageURL, correctCity, round);
     presenter.prepareSuccessView(outputData);
   }
 }

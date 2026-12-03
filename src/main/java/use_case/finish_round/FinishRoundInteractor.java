@@ -43,7 +43,7 @@ public class FinishRoundInteractor implements FinishRoundInputBoundary{
         // TODO: save results -> DAO
         boolean saved = true;
         try {
-            dataAccess.savePlayer(player);
+            dataAccess.save(player);
         } catch (RuntimeException exception){
             saved = false;
         }
