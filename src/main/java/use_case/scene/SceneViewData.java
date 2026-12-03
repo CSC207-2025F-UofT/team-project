@@ -12,10 +12,12 @@ import java.util.Objects;
 public final class SceneViewData {
     private final HeightGrid terrain;
     private final List<BallData> balls;
+    private final double simSpeed;
 
-    private SceneViewData(HeightGrid terrain, List<BallData> balls) {
+    private SceneViewData(HeightGrid terrain, List<BallData> balls, double simSpeed) {
         this.terrain = terrain;
         this.balls = List.copyOf(balls);
+        this.simSpeed = simSpeed;
     }
 
     public static SceneViewData from(Scene scene, HeightGrid grid) {
@@ -23,7 +25,7 @@ public final class SceneViewData {
         for (Ball ball : scene.getBalls()) {
             balls.add(new BallData(ball));
         }
-        return new SceneViewData(grid, balls);
+        return new SceneViewData(grid, balls, scene.getSimSpeed());
     }
 
     /** Builds display-only scene values directly from the current domain scene. */
@@ -42,6 +44,10 @@ public final class SceneViewData {
 
     public List<BallData> getBalls() {
         return balls;
+    }
+
+    public double getSimSpeed() {
+        return simSpeed;
     }
 
     public static final class HeightGrid {

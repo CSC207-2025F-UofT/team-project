@@ -11,26 +11,33 @@ public final class SimulationState {
     private final HeightGrid terrain;
     private final List<Ball> balls;
     private final String statusText;
+    private final double simSpeed;
 
-    private SimulationState(HeightGrid terrain, List<Ball> balls, String statusText) {
+    private SimulationState(HeightGrid terrain, List<Ball> balls, String statusText, double simSpeed) {
         this.terrain = terrain;
         this.balls = balls;
         this.statusText = statusText;
+        this.simSpeed = simSpeed;
     }
 
     public static SimulationState from(SceneViewData scene, String status) {
         HeightGrid terrain = scene.getTerrain();
         String text = status.isEmpty() && terrain != null ? terrain.getName() : status;
-        return new SimulationState(terrain, toBalls(scene.getBalls()), text);
+        return new SimulationState(terrain, toBalls(scene.getBalls()), text, scene.getSimSpeed());
     }
 
     SimulationState withFileStatus(String status) {
-        return new SimulationState(terrain, balls, status);
+        return new SimulationState(terrain, balls, status, simSpeed);
     }
 
     /** Same terrain with the balls moved, so the camera is not re-centred. */
     public SimulationState withBalls(List<SceneViewData.BallData> newBalls, String status) {
-        return new SimulationState(terrain, toBalls(newBalls), status);
+        return new SimulationState(terrain, toBalls(newBalls), status, simSpeed);
+    }
+
+    /** Same terrain and balls at a new sim speed. */
+    SimulationState withSimSpeed(double speed) {
+        return new SimulationState(terrain, balls, statusText, speed);
     }
 
     private static List<Ball> toBalls(List<SceneViewData.BallData> data) {
@@ -43,6 +50,11 @@ public final class SimulationState {
 
     public String getStatusText() {
         return statusText;
+    }
+
+    /** Simulation seconds per real second. */
+    public double getSimSpeed() {
+        return simSpeed;
     }
 
     public boolean hasTerrain() {

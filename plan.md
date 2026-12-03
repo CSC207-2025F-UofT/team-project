@@ -10,7 +10,7 @@ This document describes the target design. Proposed classes and flows below are 
 |---|---|---|
 | Terrain | `Terrain`, `TerrainFeature`, `TerrainBuilder`, offline hills/city samples | External terrain source, asynchronous loading UI, validation and error handling for source responses |
 | Object dropping | `BallFactory`, `drop_object` use case and interface adapters | Preset list, drop-speed slider, mini-map and application wiring |
-| Simulation | `SimplePhysicsEngine`, play/step/stop interactors, pause through `ScenePresenter`, starting snapshot for stop | Speed UI and rewind history/use case |
+| Simulation | `SimplePhysicsEngine`, play/step/stop interactors, pause through `ScenePresenter`, starting snapshot for stop, set-speed use case and slider | Rewind history/use case |
 | Persistence and rendering | JSON save/load, file validation, Swing 3D renderer, camera movement | Integration with terrain generation and dropping UI |
 
 The running app opens on `SampleTerrains.hills()` (48 × 48, two-metre spacing) with one bowling ball. The flat 16 × 16 preview remains a debugging helper. The current drop package is named `drop_object`, and play/step/stop share the `simulation` package; names in the target layout below describe future structure.

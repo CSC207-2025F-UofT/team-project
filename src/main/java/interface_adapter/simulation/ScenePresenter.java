@@ -6,6 +6,7 @@ import use_case.load_scene.LoadSceneOutputBoundary;
 import use_case.load_scene.LoadSceneOutputData;
 import use_case.save_scene.SaveSceneOutputBoundary;
 import use_case.save_scene.SaveSceneOutputData;
+import use_case.simulation.SetSpeedOutputBoundary;
 import use_case.simulation.SimulationOutputBoundary;
 import use_case.simulation.SimulationOutputData;
 
@@ -14,7 +15,7 @@ import java.util.Locale;
 
 /** Handles user input and receives the use cases' callbacks through their output boundaries. */
 public final class ScenePresenter implements SaveSceneOutputBoundary, LoadSceneOutputBoundary,
-        SimulationOutputBoundary, SimulationViewModel.Listener {
+        SimulationOutputBoundary, SetSpeedOutputBoundary, SimulationViewModel.Listener {
     private static final double ORBIT_RADIANS_PER_PIXEL = 0.01;
 
     private final SimulationViewModel viewModel;
@@ -56,6 +57,10 @@ public final class ScenePresenter implements SaveSceneOutputBoundary, LoadSceneO
         playing = false;
         view.stopClock();
         simulation.stop();
+    }
+
+    public void speedRequested(double speed) {
+        simulation.setSpeed(speed);
     }
 
     public void clockTicked(double seconds) {
@@ -133,6 +138,16 @@ public final class ScenePresenter implements SaveSceneOutputBoundary, LoadSceneO
     @Override
     public void prepareStoppedView(SimulationOutputData output) {
         viewModel.setState(viewModel.getState().withBalls(output.getBalls(), "Stopped"));
+    }
+
+    @Override
+    public void prepareSpeedView(double speed) {
+        viewModel.setState(viewModel.getState().withSimSpeed(speed));
+    }
+
+    @Override
+    public void prepareSpeedFailView(String error) {
+        viewModel.setFileStatus(error);
     }
 
     @Override
