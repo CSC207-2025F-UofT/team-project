@@ -16,19 +16,19 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-
 import javax.imageio.ImageIO;
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
 
+import view.SwingThread;
+
 import interface_adapter.load_photos.LoadPhotoController;
 import interface_adapter.load_photos.PhotoImageState;
 import interface_adapter.load_photos.PhotoImageViewModel;
-import view.SwingThread;
 
 /**
- * Loads square, center-cropped thumbnails off the EDT and keeps the most recent ones in memory.
- * Call only from EDT (renderers and SwingWorker.done() both run through there). 
+ * Loads square, center-cropped thumbnails off the EDT and keeps the most recent ones in memory. Call only from EDT
+ * (renderers and SwingWorker.done() both run through there).
  */
 public class ThumbnailCache implements PropertyChangeListener {
     private final int size;
@@ -42,9 +42,7 @@ public class ThumbnailCache implements PropertyChangeListener {
         return thread;
     });
 
-
-    public ThumbnailCache(int size, int maxEntries,
-                          PhotoImageViewModel viewModel, LoadPhotoController controller) {
+    public ThumbnailCache(int size, int maxEntries, PhotoImageViewModel viewModel, LoadPhotoController controller) {
         this.size = size;
         this.placeholder = new ImageIcon(solid(size, new Color(0xDDDDDD)));
         this.cache = new LinkedHashMap<>(16, 0.75f, true) {
@@ -102,7 +100,7 @@ public class ThumbnailCache implements PropertyChangeListener {
         return image;
     }
 
-    @Override 
+    @Override
     public void propertyChange(PropertyChangeEvent evt) {
         PhotoImageState state = (PhotoImageState) evt.getNewValue();
         Icon icon = decode(state.getImageBytes());

@@ -1,5 +1,7 @@
 package view.components;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -19,10 +21,9 @@ import org.junit.jupiter.api.Test;
 import interface_adapter.load_photos.LoadPhotoController;
 import interface_adapter.load_photos.LoadPhotoPresenter;
 import interface_adapter.load_photos.PhotoImageViewModel;
+
 import use_case.load_photos.LoadPhotoInputBoundary;
 import use_case.load_photos.LoadPhotoOutputData;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class ThumbnailCacheTest {
     private static final int SIZE = 32;
@@ -50,7 +51,8 @@ class ThumbnailCacheTest {
     }
 
     private static Icon placeholder(ThumbnailCache cache) throws Exception {
-        return onEdt(() -> cache.get(null, () -> { }));
+        return onEdt(() -> cache.get(null, () -> {
+        }));
     }
 
     private static byte[] png(int width, int height) throws IOException {
@@ -84,7 +86,7 @@ class ThumbnailCacheTest {
 
         assertSame(placeholder(cache), first);
         assertNotSame(placeholder(cache), second);
-        assertEquals(SIZE, second.getIconWidth());     // 64x48 cropped to a square
+        assertEquals(SIZE, second.getIconWidth()); // 64x48 cropped to a square
         assertEquals(SIZE, second.getIconHeight());
         assertEquals(1, loads.get());
     }
@@ -99,7 +101,8 @@ class ThumbnailCacheTest {
 
         onEdt(() -> cache.get("p1", loaded::countDown));
         assertTrue(loaded.await(2, TimeUnit.SECONDS));
-        Icon after = onEdt(() -> cache.get("p1", () -> { }));
+        Icon after = onEdt(() -> cache.get("p1", () -> {
+        }));
 
         assertSame(placeholder(cache), after);
         assertEquals(1, loads.get());
@@ -107,14 +110,15 @@ class ThumbnailCacheTest {
 
     @Test
     void undecodableBytesBecomePlaceholder() throws Exception {
-        ThumbnailCache cache = cacheWith(input ->
-                presenter.prepareSuccessView(new LoadPhotoOutputData(input.getPhotoId(), new byte[] {1, 2, 3})));
+        ThumbnailCache cache = cacheWith(
+            input -> presenter.prepareSuccessView(new LoadPhotoOutputData(input.getPhotoId(), new byte[]{1, 2, 3})));
         CountDownLatch loaded = new CountDownLatch(1);
 
         onEdt(() -> cache.get("p1", loaded::countDown));
         assertTrue(loaded.await(2, TimeUnit.SECONDS));
 
-        assertSame(placeholder(cache), onEdt(() -> cache.get("p1", () -> { })));
+        assertSame(placeholder(cache), onEdt(() -> cache.get("p1", () -> {
+        })));
     }
 
     @Test
@@ -134,7 +138,7 @@ class ThumbnailCacheTest {
 
         onEdt(() -> {
             cache.get("p1", bothNotified::countDown);
-            return cache.get("p1", bothNotified::countDown);    // second request while first is in flight
+            return cache.get("p1", bothNotified::countDown); // second request while first is in flight
         });
         release.countDown();
 
@@ -147,10 +151,12 @@ class ThumbnailCacheTest {
         CountDownLatch requested = new CountDownLatch(1);
         ThumbnailCache cache = cacheWith(input -> requested.countDown());
 
-        presenter.prepareSuccessView(new LoadPhotoOutputData("other", png(8, 8)));  // e.g. another view's load
-        SwingUtilities.invokeAndWait(() -> { });                                    // let queued EDT work finish
+        presenter.prepareSuccessView(new LoadPhotoOutputData("other", png(8, 8))); // e.g. another view's load
+        SwingUtilities.invokeAndWait(() -> {
+        }); // let queued EDT work finish
 
-        onEdt(() -> cache.get("other", () -> { }));
+        onEdt(() -> cache.get("other", () -> {
+        }));
         assertTrue(requested.await(2, TimeUnit.SECONDS), "unrequested result must not be cached");
     }
 }

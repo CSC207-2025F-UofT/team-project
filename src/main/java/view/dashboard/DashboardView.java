@@ -1,12 +1,5 @@
 package view.dashboard;
 
-import interface_adapter.dashboard.DashboardController;
-import interface_adapter.dashboard.DashboardItemState;
-import interface_adapter.dashboard.DashboardState;
-import interface_adapter.dashboard.DashboardViewModel;
-import use_case.dashboard.AnalyticsType;
-
-import javax.swing.*;
 import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
@@ -14,12 +7,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import javax.swing.*;
+
+import interface_adapter.dashboard.DashboardController;
+import interface_adapter.dashboard.DashboardItemState;
+import interface_adapter.dashboard.DashboardState;
+import interface_adapter.dashboard.DashboardViewModel;
+
+import use_case.dashboard.AnalyticsType;
+
 public class DashboardView extends JPanel implements PropertyChangeListener {
 
-    private static final Map<String, AnalyticsType> TYPES = Map.of(
-            "Most Visited Places", AnalyticsType.MOST_VISITED,
-            "Your Photo Taking Activity", AnalyticsType.PHOTO_ACTIVITY
-    );
+    private static final Map<String, AnalyticsType> TYPES = Map.of("Most Visited Places", AnalyticsType.MOST_VISITED,
+        "Your Photo Taking Activity", AnalyticsType.PHOTO_ACTIVITY);
 
     private final DashboardViewModel dashboardViewModel;
     private final DashboardController controller;
@@ -65,7 +65,7 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
         JComboBox<String> dropdown = new JComboBox<>(TYPES.keySet().toArray(new String[0]));
         JButton button = new JButton("Generate Analytics");
         button.addActionListener(e -> {
-            String selected = (String)dropdown.getSelectedItem();
+            String selected = (String) dropdown.getSelectedItem();
             controller.requestAnalytics(TYPES.get(selected));
         });
         dropdown.setMaximumSize(dropdown.getPreferredSize());
@@ -87,6 +87,5 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
         analyticsPanel.revalidate();
         analyticsPanel.repaint();
     }
-
 
 }

@@ -23,7 +23,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 import interface_adapter.import_photos.ImportPhotosController;
@@ -44,11 +43,9 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
     private static final String NO_ITEMS_MESSAGE = "No items selected";
     private static final String ITEMS_MESSAGE = "%d item%s selected";
 
-    private static final Map<ImportPhotosStage, String> PROGRESS_MESSAGES = Map.of(
-        ImportPhotosStage.PHOTO_SAVING, "Saving photos...",
-        ImportPhotosStage.TRIP_GENERATION, "Generating trips...",
-        ImportPhotosStage.TRIP_SAVING, "Saving trips..."
-    );
+    private static final Map<ImportPhotosStage, String> PROGRESS_MESSAGES = Map.of(ImportPhotosStage.PHOTO_SAVING,
+        "Saving photos...", ImportPhotosStage.TRIP_GENERATION, "Generating trips...", ImportPhotosStage.TRIP_SAVING,
+        "Saving trips...");
 
     private static final String IMPORT_PROGRESS_STRING = "Importing: %d / %d";
     private static final String GEOCODE_PROGRESS_STRING = "Reverse Geocoding: %d / %d";
@@ -117,9 +114,7 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
         final JFileChooser fileChooser = new JFileChooser();
         fileChooser.setFileSelectionMode(JFileChooser.FILES_AND_DIRECTORIES);
         fileChooser.setMultiSelectionEnabled(true);
-        fileChooser.setFileFilter(new FileNameExtensionFilter(
-            "Images (JPG, PNG, WEBP)", "jpg", "jpeg", "png", "webp")
-        );
+        fileChooser.setFileFilter(new FileNameExtensionFilter("Images (JPG, PNG, WEBP)", "jpg", "jpeg", "png", "webp"));
 
         final JButton pickButton = new JButton("Choose Files/Folders");
         pickButton.setFocusPainted(false);
@@ -127,18 +122,12 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
         final JLabel filesLabel = new JLabel(NO_ITEMS_MESSAGE);
 
         final JTextField locationField = new JTextField(28);
-        final JPanel locationFieldPanel = buildFieldPanel(
-            locationField,
-            "Exclusion Location",
-            "Optional place name to exclude nearby photos from automatic trip grouping."
-        );
+        final JPanel locationFieldPanel = buildFieldPanel(locationField, "Exclusion Location",
+            "Optional place name to exclude nearby photos from automatic trip grouping.");
 
         final JTextField distanceField = new JTextField(12);
-        final JPanel distanceFieldPanel = buildFieldPanel(
-            distanceField,
-            "Exclusion Distance (km)",
-            "Distance around the exclusion location to ignore when a location is specified."
-        );
+        final JPanel distanceFieldPanel = buildFieldPanel(distanceField, "Exclusion Distance (km)",
+            "Distance around the exclusion location to ignore when a location is specified.");
 
         final JButton submitButton = new JButton("Start Import");
         submitButton.setFocusPainted(false);
@@ -151,10 +140,8 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
 
                 if (newSelectedFiles != null && newSelectedFiles.length > 0) {
                     selectedFiles = newSelectedFiles;
-                    filesLabel.setText(ITEMS_MESSAGE.formatted(
-                        selectedFiles.length,
-                        selectedFiles.length > 1 ? "s" : ""
-                    ));
+                    filesLabel
+                        .setText(ITEMS_MESSAGE.formatted(selectedFiles.length, selectedFiles.length > 1 ? "s" : ""));
                 } else {
                     selectedFiles = null;
                     filesLabel.setText(NO_ITEMS_MESSAGE);
@@ -366,24 +353,16 @@ public class ImportPhotosView extends JPanel implements PropertyChangeListener {
                 setBackVisible(false);
             }
             case IMPORTING -> {
-                updateProgressBar(
-                    state.getImportSuccesses() + state.getImportFailedPaths().size(),
-                    state.getImportTotal(),
-                    IMPORT_PROGRESS_STRING.formatted(
-                        state.getImportSuccesses() + state.getImportFailedPaths().size(),
-                        state.getImportTotal()
-                    )
-                );
+                updateProgressBar(state.getImportSuccesses() + state.getImportFailedPaths().size(),
+                    state.getImportTotal(), IMPORT_PROGRESS_STRING.formatted(
+                        state.getImportSuccesses() + state.getImportFailedPaths().size(), state.getImportTotal()));
             }
             case GEOCODING -> {
-                updateProgressBar(
-                    state.getGeocodeSuccesses() + state.getGeocodeFails() + state.getGeocodeSkips(),
+                updateProgressBar(state.getGeocodeSuccesses() + state.getGeocodeFails() + state.getGeocodeSkips(),
                     state.getGeocodeTotal(),
                     GEOCODE_PROGRESS_STRING.formatted(
                         state.getGeocodeSuccesses() + state.getGeocodeFails() + state.getGeocodeSkips(),
-                        state.getGeocodeTotal()
-                    )
-                );
+                        state.getGeocodeTotal()));
             }
             case TRIP_FETCH_FAILURE, TRIP_SAVE_FAILURE, TRIP_SAVE_SUCCESS -> {
                 generateReport();

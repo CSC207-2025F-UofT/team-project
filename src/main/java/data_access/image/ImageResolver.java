@@ -4,9 +4,10 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
 
+import data_access.StorageResolver;
+
 import entity.ImageType;
 import entity.Photo;
-import data_access.StorageResolver;
 
 public class ImageResolver {
     private static final String PHOTOS_FOLDER_NAME = "photos";
@@ -65,8 +66,6 @@ public class ImageResolver {
     public Path getImagePath(Photo photo) {
         String fileName = photo.getId() + '.' + getImageTypeExtension(photo.getType());
 
-        return storageResolver.getDirectory()
-            .resolve(PHOTOS_FOLDER_NAME)
-            .resolve(fileName);
+        return storageResolver.getDirectory().resolve(PHOTOS_FOLDER_NAME).resolve(fileName);
     }
 }

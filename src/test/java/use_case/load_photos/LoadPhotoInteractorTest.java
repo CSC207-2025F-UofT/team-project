@@ -1,5 +1,7 @@
 package use_case.load_photos;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -7,11 +9,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import data_access.InMemoryDataAccessObject;
-import entity.ImageType;
-import entity.Photo;
+
 import use_case.ImageReadException;
 
-import static org.junit.jupiter.api.Assertions.*;
+import entity.ImageType;
+import entity.Photo;
 
 class LoadPhotoInteractorTest {
     static class CapturingPresenter implements LoadPhotoOutputBoundary {
@@ -19,8 +21,13 @@ class LoadPhotoInteractorTest {
         String failedId;
         String failMessage;
 
-        @Override public void prepareSuccessView(LoadPhotoOutputData out) { success = out; }
-        @Override public void prepareFailView(String photoId, String message) {
+        @Override
+        public void prepareSuccessView(LoadPhotoOutputData out) {
+            success = out;
+        }
+
+        @Override
+        public void prepareFailView(String photoId, String message) {
             failedId = photoId;
             failMessage = message;
         }
@@ -40,19 +47,20 @@ class LoadPhotoInteractorTest {
 
     @Test
     void successSendsIdAndBytes() {
-        new LoadPhotoInteractor(photos, photo -> new byte[] {1, 2, 3}, presenter)
-                .execute(new LoadPhotoInputData("p1"));
+        new LoadPhotoInteractor(photos, photo -> new byte[]{1, 2, 3}, presenter).execute(new LoadPhotoInputData("p1"));
 
         assertNull(presenter.failedId);
         assertEquals("p1", presenter.success.getPhotoId());
-        assertArrayEquals(new byte[] {1, 2, 3}, presenter.success.getImageBytes());
+        assertArrayEquals(new byte[]{1, 2, 3}, presenter.success.getImageBytes());
     }
 
     @Test
     void readerReceivesTheStoredPhoto() {
         List<Photo> requested = new ArrayList<>();
-        new LoadPhotoInteractor(photos, photo -> { requested.add(photo); return new byte[0]; }, presenter)
-                .execute(new LoadPhotoInputData("p1"));
+        new LoadPhotoInteractor(photos, photo -> {
+            requested.add(photo);
+            return new byte[0];
+        }, presenter).execute(new LoadPhotoInputData("p1"));
 
         assertEquals(List.of(stored), requested);
     }
@@ -60,8 +68,10 @@ class LoadPhotoInteractorTest {
     @Test
     void unknownPhotoFailsWithoutReading() {
         List<Photo> requested = new ArrayList<>();
-        new LoadPhotoInteractor(photos, photo -> { requested.add(photo); return new byte[0]; }, presenter)
-                .execute(new LoadPhotoInputData("ghost"));
+        new LoadPhotoInteractor(photos, photo -> {
+            requested.add(photo);
+            return new byte[0];
+        }, presenter).execute(new LoadPhotoInputData("ghost"));
 
         assertNull(presenter.success);
         assertEquals("ghost", presenter.failedId);
@@ -70,8 +80,9 @@ class LoadPhotoInteractorTest {
 
     @Test
     void unreadableImageFails() {
-        new LoadPhotoInteractor(photos, photo -> { throw new ImageReadException("p1", "file gone"); }, presenter)
-                .execute(new LoadPhotoInputData("p1"));
+        new LoadPhotoInteractor(photos, photo -> {
+            throw new ImageReadException("p1", "file gone");
+        }, presenter).execute(new LoadPhotoInputData("p1"));
 
         assertNull(presenter.success);
         assertEquals("p1", presenter.failedId);

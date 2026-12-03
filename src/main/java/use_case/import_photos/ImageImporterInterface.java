@@ -7,5 +7,6 @@ import entity.Photo;
 
 public interface ImageImporterInterface {
     List<Photo> importImages(List<String> paths, Consumer<ImageImportProgressData> onImageProcessed);
+
     void cleanupImages(List<Photo> photos);
 }

@@ -1,16 +1,17 @@
 package data_access;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import entity.Photo;
-import entity.Trip;
 import use_case.PhotoAccessException;
 import use_case.TripAccessException;
 
-import static org.junit.jupiter.api.Assertions.*;
+import entity.Photo;
+import entity.Trip;
 
 class InMemoryDataAccessObjectTest extends DataAccessContractTest<InMemoryDataAccessObject> {
 

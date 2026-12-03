@@ -4,9 +4,9 @@ import java.util.List;
 
 import use_case.manipulate_trips.ManipulateTripsInputBoundary;
 import use_case.manipulate_trips.MergeTripsInputData;
+import use_case.manipulate_trips.RenameTripInputData;
 import use_case.manipulate_trips.SplitTripInputData;
 import use_case.manipulate_trips.ViewTripInputData;
-import use_case.manipulate_trips.RenameTripInputData;
 
 public class ManipulateTripsController {
     private final ManipulateTripsInputBoundary interactor;

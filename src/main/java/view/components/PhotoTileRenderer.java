@@ -18,7 +18,7 @@ public class PhotoTileRenderer extends JLabel implements ListCellRenderer<PhotoT
     public PhotoTileRenderer(ThumbnailCache thumbnails, Runnable repaintList) {
         this.thumbnails = thumbnails;
         this.repaintList = repaintList;
-        setOpaque(true);   // JLabel is transparent by default, so the selection colour wouldn't show
+        setOpaque(true); // JLabel is transparent by default, so the selection colour wouldn't show
         setHorizontalAlignment(SwingConstants.CENTER);
         setHorizontalTextPosition(SwingConstants.CENTER);
         setVerticalTextPosition(SwingConstants.BOTTOM);
@@ -27,8 +27,8 @@ public class PhotoTileRenderer extends JLabel implements ListCellRenderer<PhotoT
     }
 
     @Override
-    public Component getListCellRendererComponent(JList<? extends PhotoTile> list, PhotoTile tile,
-                                                  int index, boolean isSelected, boolean cellHasFocus) {
+    public Component getListCellRendererComponent(JList<? extends PhotoTile> list, PhotoTile tile, int index,
+        boolean isSelected, boolean cellHasFocus) {
         setIcon(thumbnails.get(tile.getPhotoId(), repaintList));
         setText(tile.getCaption());
         setBackground(isSelected ? list.getSelectionBackground() : list.getBackground());

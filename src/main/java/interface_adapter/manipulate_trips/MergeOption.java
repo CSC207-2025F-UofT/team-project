@@ -10,11 +10,18 @@ public class MergeOption {
         this.label = label;
     }
 
-    public String getTripId() { return tripId; }
+    public String getTripId() {
+        return tripId;
+    }
+
     /** "Tokyo (12–17 Nov 2025)". */
-    public String getLabel() { return label; }
+    public String getLabel() {
+        return label;
+    }
 
     /** Swing combo boxes and JOptionPane pickers display toString(). */
     @Override
-    public String toString() { return label; }
+    public String toString() {
+        return label;
+    }
 }

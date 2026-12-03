@@ -1,5 +1,7 @@
 package use_case.manipulate_trips;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -8,11 +10,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import data_access.InMemoryDataAccessObject;
-import entity.Photo;
-import entity.Trip;
+
 import use_case.PhotoAccessException;
 
-import static org.junit.jupiter.api.Assertions.*;
+import entity.Photo;
+import entity.Trip;
 
 /** Tests ManipulateTripsInteractor.viewTrip(). */
 class ViewTripTest {
@@ -43,15 +45,13 @@ class ViewTripTest {
 
     @Test
     void photosAreChronologicalWithUndatedLast() {
-        addTrip("t", "Trip",
-                new Photo("undated", null, null, null),
-                new Photo("late", null, null, day(3)),
-                new Photo("early", null, null, day(1)));
+        addTrip("t", "Trip", new Photo("undated", null, null, null), new Photo("late", null, null, day(3)),
+            new Photo("early", null, null, day(1)));
 
         interactor.viewTrip(new ViewTripInputData("t"));
 
-        List<String> ids = presenter.details.getPhotos().stream()
-                .map(PhotoDetails::getPhotoId).collect(Collectors.toList());
+        List<String> ids = presenter.details.getPhotos().stream().map(PhotoDetails::getPhotoId)
+            .collect(Collectors.toList());
         assertEquals(List.of("early", "late", "undated"), ids);
         assertEquals("Trip", presenter.details.getName());
         assertEquals(day(1), presenter.details.getStartTime());
@@ -66,8 +66,8 @@ class ViewTripTest {
 
         interactor.viewTrip(new ViewTripInputData("current"));
 
-        List<String> ids = presenter.details.getOtherTrips().stream()
-                .map(TripReference::getTripId).collect(Collectors.toList());
+        List<String> ids = presenter.details.getOtherTrips().stream().map(TripReference::getTripId)
+            .collect(Collectors.toList());
         assertEquals(List.of("new", "old"), ids);
     }
 
@@ -83,7 +83,10 @@ class ViewTripTest {
     void photoAccessErrorGoesToFailView() {
         addTrip("t", "Trip", new Photo("a", null, null, day(1)));
         InMemoryDataAccessObject broken = new InMemoryDataAccessObject() {
-            @Override public List<Photo> getPhotosByTripId(String tripId) { throw new PhotoAccessException("photos gone"); }
+            @Override
+            public List<Photo> getPhotosByTripId(String tripId) {
+                throw new PhotoAccessException("photos gone");
+            }
         };
         broken.writeTrip(dao.getTripById("t"));
 

@@ -1,5 +1,7 @@
 package use_case.manipulate_trips;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -8,10 +10,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import data_access.InMemoryDataAccessObject;
+
 import entity.Photo;
 import entity.Trip;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** Tests ManipulateTripsInteractor.mergeTrips(). */
 class MergeTripsTest {
@@ -73,7 +74,7 @@ class MergeTripsTest {
         assertEquals(3, presenter.merge.getMergedCount());
         assertEquals("earlier", presenter.merge.getMergedTrip().getTripId());
         assertEquals(List.of("a", "c", "b", "d", "e"), presenter.merge.getMergedTrip().getPhotos().stream()
-                .map(PhotoDetails::getPhotoId).collect(Collectors.toList()));
+            .map(PhotoDetails::getPhotoId).collect(Collectors.toList()));
         assertTrue(presenter.merge.getMergedTrip().getOtherTrips().isEmpty());
     }
 

@@ -1,10 +1,11 @@
 package interface_adapter;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
 
 class ViewModelTest {
 
@@ -13,7 +14,7 @@ class ViewModelTest {
         int count;
     }
 
-    @Test 
+    @Test
     void listenerReceivesNewState() {
         ViewModel<CounterState> vm = new ViewModel<>("counter");
         List<Object> received = new ArrayList<>();
@@ -26,7 +27,7 @@ class ViewModelTest {
         assertEquals(List.of(state), received);
     }
 
-    @Test 
+    @Test
     void firesEvenWhenSameStateObjectIsMutatedAndReset() {
         ViewModel<CounterState> vm = new ViewModel<>("counter");
         CounterState state = new CounterState();
@@ -45,7 +46,7 @@ class ViewModelTest {
         assertEquals(2, fires[0]);
     }
 
-    @Test 
+    @Test
     void customPropertyNameIsDelivered() {
         ViewModel<String> vm = new ViewModel<>("x");
         List<String> names = new ArrayList<>();
@@ -55,7 +56,7 @@ class ViewModelTest {
         assertEquals(List.of("error"), names);
     }
 
-    @Test 
+    @Test
     void allListenersNotifiedAndRemovedOnesAreNot() {
         ViewModel<String> vm = new ViewModel<>("x");
         int[] a = {0};

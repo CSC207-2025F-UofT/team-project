@@ -12,7 +12,15 @@ public class SplitTripOutputData {
     }
 
     /** The original trip after the split (only the photos before the split point). */
-    public TripDetailsOutputData getOriginalTrip() { return originalTrip; }
-    public String getNewTripId() { return newTripId; }
-    public String getNewTripName() { return newTripName; }
+    public TripDetailsOutputData getOriginalTrip() {
+        return originalTrip;
+    }
+
+    public String getNewTripId() {
+        return newTripId;
+    }
+
+    public String getNewTripName() {
+        return newTripName;
+    }
 }

@@ -12,16 +12,17 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
-import entity.Photo;
-import entity.Location;
-import entity.LocationInfo;
-import entity.Trip;
-import entity.TripBuilder;
 import use_case.IdGeneratorInterface;
 import use_case.PhotoAccessException;
 import use_case.PhotoAccessInterface;
 import use_case.TripAccessException;
 import use_case.TripAccessInterface;
+
+import entity.Location;
+import entity.LocationInfo;
+import entity.Photo;
+import entity.Trip;
+import entity.TripBuilder;
 
 public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
     private static final Duration TRIP_TIME_THRESHOLD = Duration.ofHours(48);
@@ -35,12 +36,9 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
     private final IdGeneratorInterface idGenerator;
     private final ImportPhotosOutputBoundary presenter;
 
-    public ImportPhotosInteractor(
-        ImageImporterInterface imageImporter, GeocoderInterface geocoder,
-        ReverseGeocoderInterface reverseGeocoder, PhotoAccessInterface photoAccess,
-        TripAccessInterface tripAccess, IdGeneratorInterface idGenerator,
-        ImportPhotosOutputBoundary presenter
-    ) {
+    public ImportPhotosInteractor(ImageImporterInterface imageImporter, GeocoderInterface geocoder,
+        ReverseGeocoderInterface reverseGeocoder, PhotoAccessInterface photoAccess, TripAccessInterface tripAccess,
+        IdGeneratorInterface idGenerator, ImportPhotosOutputBoundary presenter) {
         this.imageImporter = imageImporter;
         this.geocoder = geocoder;
         this.reverseGeocoder = reverseGeocoder;
@@ -65,9 +63,8 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
                     failedPaths.add(progressData.getImagePath());
                 }
 
-                presenter.updateImportView(new ImportPhotosImportOutputData(
-                    successes.get(), failedPaths, progressData.getTotalImages()
-                ));
+                presenter.updateImportView(
+                    new ImportPhotosImportOutputData(successes.get(), failedPaths, progressData.getTotalImages()));
             }
         });
     }
@@ -88,9 +85,7 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
 
             } else {
                 try {
-                    locationInfo = reverseGeocoder.getLocationInfo(
-                        location.getLatitude(), location.getLongitude()
-                    );
+                    locationInfo = reverseGeocoder.getLocationInfo(location.getLatitude(), location.getLongitude());
 
                     successes += 1;
 
@@ -103,9 +98,7 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
                 location.setInfo(locationInfo);
             }
 
-            presenter.updateGeocodeView(new ImportPhotosGeocodeOutputData(
-                photos.size(), successes, failures, skipped
-            ));
+            presenter.updateGeocodeView(new ImportPhotosGeocodeOutputData(photos.size(), successes, failures, skipped));
         }
     }
 
@@ -130,7 +123,8 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
             .build();
     }
 
-    private static record GenerateTripsResult(List<Trip> newTrips, Map<String, List<Photo>> tripPhotos) {}
+    private record GenerateTripsResult(List<Trip> newTrips, Map<String, List<Photo>> tripPhotos) {
+    }
 
     private GenerateTripsResult generateTrips(List<Photo> orderedEligiblePhotos) {
         List<Trip> newTrips = new ArrayList<>();
@@ -145,10 +139,8 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
 
             Photo lastPhoto = currentTripPhotos.getLast();
 
-            if (
-                lastPhoto.getTimeTo(photo).compareTo(TRIP_TIME_THRESHOLD) > 0 ||
-                lastPhoto.getLocation().getDistanceFrom(photo.getLocation()) > TRIP_DISTANCE_THRESHOLD
-            ) {
+            if (lastPhoto.getTimeTo(photo).compareTo(TRIP_TIME_THRESHOLD) > 0
+                || lastPhoto.getLocation().getDistanceFrom(photo.getLocation()) > TRIP_DISTANCE_THRESHOLD) {
                 Trip newTrip = generateTrip(currentTripPhotos);
                 newTrips.add(newTrip);
                 tripPhotos.put(newTrip.getId(), List.copyOf(currentTripPhotos));
@@ -167,7 +159,8 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
         return new GenerateTripsResult(newTrips, tripPhotos);
     }
 
-    private static record ModifyTripsResult(List<Trip> modifiedTrips, List<Trip> unmergedTrips) {}
+    private record ModifyTripsResult(List<Trip> modifiedTrips, List<Trip> unmergedTrips) {
+    }
 
     private ModifyTripsResult modifyExistingTrips(GenerateTripsResult result) {
         List<Trip> oldTrips = tripAccess.getTrips();
@@ -180,10 +173,8 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
             Trip tripToMergeWith = null;
 
             for (Trip oldTrip : oldTrips) {
-                if (
-                    newTrip.getStartTime().minus(TRIP_TIME_THRESHOLD).isAfter(oldTrip.getEndTime()) ||
-                    oldTrip.getStartTime().minus(TRIP_TIME_THRESHOLD).isAfter(newTrip.getEndTime())
-                ) {
+                if (newTrip.getStartTime().minus(TRIP_TIME_THRESHOLD).isAfter(oldTrip.getEndTime())
+                    || oldTrip.getStartTime().minus(TRIP_TIME_THRESHOLD).isAfter(newTrip.getEndTime())) {
                     continue;
                 }
 
@@ -203,8 +194,7 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
                 if (
                     closestToFirst != null &&
                     firstPhoto.getTimeTo(closestToFirst).abs().compareTo(TRIP_TIME_THRESHOLD) <= 0 &&
-                    firstPhoto.getLocation().getDistanceFrom(closestToFirst.getLocation())
-                        <= TRIP_DISTANCE_THRESHOLD
+                    firstPhoto.getLocation().getDistanceFrom(closestToFirst.getLocation()) <= TRIP_DISTANCE_THRESHOLD
                 ) {
                     tripToMergeWith = oldTrip;
                     break;
@@ -219,8 +209,7 @@ public class ImportPhotosInteractor implements ImportPhotosInputBoundary {
                 if (
                     closestToLast != null &&
                     lastPhoto.getTimeTo(closestToLast).abs().compareTo(TRIP_TIME_THRESHOLD) <= 0 &&
-                    lastPhoto.getLocation().getDistanceFrom(closestToLast.getLocation())
-                        <= TRIP_DISTANCE_THRESHOLD
+                    lastPhoto.getLocation().getDistanceFrom(closestToLast.getLocation()) <= TRIP_DISTANCE_THRESHOLD
                 ) {
                     tripToMergeWith = oldTrip;
                     break;

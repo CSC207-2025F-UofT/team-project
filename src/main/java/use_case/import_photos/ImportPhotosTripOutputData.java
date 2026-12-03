@@ -1,6 +1,5 @@
 package use_case.import_photos;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class ImportPhotosTripOutputData {

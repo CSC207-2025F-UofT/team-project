@@ -3,7 +3,6 @@ package interface_adapter.map;
 import use_case.map.MapInputBoundary;
 import use_case.map.input_data.SelectWaypointInputData;
 import use_case.map.input_data.SelectedTripInputData;
-import view.map.waypoints.PhotoLocationWaypoint;
 
 public class MapController {
 
@@ -14,7 +13,7 @@ public class MapController {
     }
 
     public void selectTrip(TripOption tripOption) {
-        if (tripOption == null){
+        if (tripOption == null) {
             interactor.selectTrip(new SelectedTripInputData(null));
         } else {
             interactor.selectTrip(new SelectedTripInputData(tripOption.id()));
@@ -25,7 +24,7 @@ public class MapController {
         interactor.updateTripOptions();
     }
 
-    public void selectWaypoint(WaypointData waypoint){
-        interactor.selectWaypoint(new SelectWaypointInputData(waypoint.tripId(),waypoint.photoId()));
+    public void selectWaypoint(WaypointData waypoint) {
+        interactor.selectWaypoint(new SelectWaypointInputData(waypoint.tripId(), waypoint.photoId()));
     }
 }

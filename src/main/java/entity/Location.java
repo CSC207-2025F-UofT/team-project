@@ -37,11 +37,7 @@ public class Location {
         double theta = longitude / 180 * Math.PI;
         double phi = (90 - latitude) / 180 * Math.PI;
 
-        return new double[]{
-            Math.cos(theta) * Math.sin(phi),
-            Math.sin(theta) * Math.sin(phi),
-            Math.cos(phi)
-        };
+        return new double[]{Math.cos(theta) * Math.sin(phi), Math.sin(theta) * Math.sin(phi), Math.cos(phi)};
     }
 
     public double getDistanceFrom(Location other) {

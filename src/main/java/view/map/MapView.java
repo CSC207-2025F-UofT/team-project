@@ -1,10 +1,5 @@
 package view.map;
 
-import interface_adapter.map.MapController;
-import interface_adapter.map.MapViewModel;
-import interface_adapter.map.SelectedLocation;
-import interface_adapter.map.TripOption;
-import interface_adapter.map.WaypointData;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Point;
@@ -17,6 +12,7 @@ import java.beans.PropertyChangeListener;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
+
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -24,16 +20,24 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.event.MouseInputListener;
+
 import org.jxmapviewer.JXMapViewer;
 import org.jxmapviewer.OSMTileFactoryInfo;
 import org.jxmapviewer.input.PanMouseInputListener;
 import org.jxmapviewer.input.ZoomMouseWheelListenerCenter;
 import org.jxmapviewer.viewer.*;
+
 import view.ActivatableView;
 import view.SwingThread;
 import view.components.ThumbnailCache;
 import view.map.waypoints.PhotoLocationWaypoint;
 import view.map.waypoints.PhotoLocationWaypointRenderer;
+
+import interface_adapter.map.MapController;
+import interface_adapter.map.MapViewModel;
+import interface_adapter.map.SelectedLocation;
+import interface_adapter.map.TripOption;
+import interface_adapter.map.WaypointData;
 
 public class MapView extends JPanel implements PropertyChangeListener, ActivatableView {
 
@@ -46,8 +50,7 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
     private final LocationDetailsPanel detailsPanel;
     private final JPopupMenu detailsPopup = new JPopupMenu();
 
-
-    public MapView(MapViewModel viewModel, MapController controller, ThumbnailCache thumbnails){
+    public MapView(MapViewModel viewModel, MapController controller, ThumbnailCache thumbnails) {
         this.viewModel = viewModel;
         this.controller = controller;
         this.detailsPanel = new LocationDetailsPanel(thumbnails);
@@ -64,7 +67,7 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
     public void propertyChange(PropertyChangeEvent evt) {
         switch (evt.getPropertyName()) {
             case MapViewModel.ERROR_PROPERTY -> SwingThread.runOnEdt(() -> JOptionPane.showMessageDialog(this,
-                    viewModel.getState().getErrorMessage(), "Map error", JOptionPane.ERROR_MESSAGE));
+                viewModel.getState().getErrorMessage(), "Map error", JOptionPane.ERROR_MESSAGE));
             case MapViewModel.TRIP_OPTIONS_PROPERTY -> onTripOptionsChange();
             case MapViewModel.SELECTED_LOCATION_PROPERTY -> onSelectedLocationChange();
             case MapViewModel.WAYPOINTS_PROPERTY -> onDisplayedWaypointsChange();
@@ -73,25 +76,20 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
         map.repaint();
     }
 
-    private void onDisplayedWaypointsChange(){
-        waypointPainter.setWaypoints(viewModel.getState().getWaypoints()
-                .stream()
-                .map(waypointData ->
-                        new PhotoLocationWaypoint(waypointData.color(),
-                                waypointData.tripId(),
-                                waypointData.photoId(),
-                                waypointData.latitude(),
-                                waypointData.longitude())).collect(Collectors.toSet()));
+    private void onDisplayedWaypointsChange() {
+        waypointPainter.setWaypoints(viewModel.getState().getWaypoints().stream()
+            .map(waypointData -> new PhotoLocationWaypoint(waypointData.color(), waypointData.tripId(),
+                waypointData.photoId(), waypointData.latitude(), waypointData.longitude()))
+            .collect(Collectors.toSet()));
     }
 
-    private void onTripOptionsChange(){
+    private void onTripOptionsChange() {
         List<TripOption> options = viewModel.getState().getTripOptions();
         TripOption current = viewModel.getState().getSelectedTripOption();
 
         TripOption toSelect = options.stream()
-                .filter(option -> current != null && Objects.equals(option.id(), current.id()))
-                .findFirst()
-                .orElse(options.getFirst());
+            .filter(option -> current != null && Objects.equals(option.id(), current.id())).findFirst()
+            .orElse(options.getFirst());
 
         DefaultComboBoxModel<TripOption> model = new DefaultComboBoxModel<>();
         model.addAll(options);
@@ -99,11 +97,11 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
         filterDropdown.setSelectedItem(toSelect);
     }
 
-    private void onSelectedLocationChange(){
+    private void onSelectedLocationChange() {
         SelectedLocation location = viewModel.getState().getSelectedLocation();
 
-        Point2D world = map.getTileFactory()
-                .geoToPixel(new GeoPosition(location.latitude(), location.longitude()), map.getZoom());
+        Point2D world = map.getTileFactory().geoToPixel(new GeoPosition(location.latitude(), location.longitude()),
+            map.getZoom());
         Rectangle viewport = map.getViewportBounds();
         int x = (int) Math.round(world.getX() - viewport.getX());
         int y = (int) Math.round(world.getY() - viewport.getY());
@@ -130,7 +128,7 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
             double dy = p.getY() - worldY;
             double distSq = dx * dx + dy * dy;
 
-            if (distSq <= bestDistSq) {   // nearest waypoint within 16px wins
+            if (distSq <= bestDistSq) { // nearest waypoint within 16px wins
                 bestDistSq = distSq;
                 best = wp;
             }
@@ -139,14 +137,11 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
     }
 
     private void onWaypointClicked(PhotoLocationWaypoint waypoint) {
-        controller.selectWaypoint(new WaypointData(waypoint.getColor(),
-                waypoint.getTripId(),
-                waypoint.getPhotoId(),
-                waypoint.getPosition().getLatitude(),
-                waypoint.getPosition().getLongitude()));
+        controller.selectWaypoint(new WaypointData(waypoint.getColor(), waypoint.getTripId(), waypoint.getPhotoId(),
+            waypoint.getPosition().getLatitude(), waypoint.getPosition().getLongitude()));
     }
 
-    private void configureMap(){
+    private void configureMap() {
         MouseInputListener pan = new PanMouseInputListener(map);
         map.addMouseListener(pan);
         map.addMouseMotionListener(pan);
@@ -169,18 +164,18 @@ public class MapView extends JPanel implements PropertyChangeListener, Activatab
         DefaultTileFactory tileFactory = new DefaultTileFactory(info);
         map.setTileFactory(tileFactory);
 
-        map.setCenterPosition(new GeoPosition(0,0));
+        map.setCenterPosition(new GeoPosition(0, 0));
         map.setZoom(17);
     }
 
-    private void configureDropdown(){
+    private void configureDropdown() {
         filterDropdown.addActionListener(e -> {
             TripOption selected = (TripOption) filterDropdown.getSelectedItem();
             controller.selectTrip(selected);
         });
     }
 
-    private void configureLayout(){
+    private void configureLayout() {
         JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT));
         topBar.add(new JLabel("Display Trips:"));
         topBar.add(filterDropdown);

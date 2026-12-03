@@ -8,11 +8,11 @@ import java.util.stream.Collectors;
 
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewNames;
+
 import use_case.manipulate_trips.ListTripsOutputData;
 import use_case.manipulate_trips.ManipulateTripsOutputBoundary;
 import use_case.manipulate_trips.MergeTripsOutputData;
 import use_case.manipulate_trips.PhotoDetails;
-import use_case.manipulate_trips.RenameTripOutputData;
 import use_case.manipulate_trips.SplitTripOutputData;
 import use_case.manipulate_trips.TripDetailsOutputData;
 import use_case.manipulate_trips.TripReference;
@@ -30,17 +30,17 @@ public class ManipulateTripsPresenter implements ManipulateTripsOutputBoundary {
     private final ViewManagerModel viewManagerModel;
 
     public ManipulateTripsPresenter(TripListViewModel viewModel, TripDetailsViewModel detailsViewModel,
-                                    ViewManagerModel viewManagerModel) {
+        ViewManagerModel viewManagerModel) {
         this.viewModel = viewModel;
         this.detailsViewModel = detailsViewModel;
         this.viewManagerModel = viewManagerModel;
     }
 
-    @Override 
+    @Override
     public void prepareTripListView(ListTripsOutputData outputData) {
         List<TripListItem> items = outputData.getTrips().stream()
-                .map(ManipulateTripsPresenter::toItem)
-                .collect(Collectors.toList());
+            .map(ManipulateTripsPresenter::toItem)
+            .collect(Collectors.toList());
 
         TripListState state = viewModel.getState();
         state.setItems(items);
@@ -49,7 +49,7 @@ public class ManipulateTripsPresenter implements ManipulateTripsOutputBoundary {
         viewModel.firePropertyChanged();
     }
 
-    @Override 
+    @Override
     public void prepareTripListFailView(String errorMessage) {
         TripListState state = viewModel.getState();
         state.setErrorMessage(errorMessage);
@@ -66,7 +66,7 @@ public class ManipulateTripsPresenter implements ManipulateTripsOutputBoundary {
     }
 
     /** Still opens details screen, showing only the error and back button. */
-    @Override 
+    @Override
     public void prepareTripDetailsFailView(String errorMessage) {
         TripDetailsState state = new TripDetailsState();
         state.setErrorMessage(errorMessage);
@@ -90,18 +90,17 @@ public class ManipulateTripsPresenter implements ManipulateTripsOutputBoundary {
     }
 
     /** Opens the merged trip, wherever the merge started. */
-    @Override 
+    @Override
     public void prepareMergeSuccessView(MergeTripsOutputData outputData) {
         TripDetailsState state = new TripDetailsState();
         fillDetails(state, outputData.getMergedTrip());
-        state.setNoticeMessage("Merged " + outputData.getMergedCount() + " trips into “"
-                + outputData.getMergedTrip().getName() + "”.");
+        state.setNoticeMessage(
+            "Merged " + outputData.getMergedCount() + " trips into “" + outputData.getMergedTrip().getName() + "”.");
         showDetails(state);
     }
 
-
     /** Shows error on whichever screen started the merge. */
-    @Override 
+    @Override
     public void prepareMergeFailView(String errorMessage) {
         if (ViewNames.TRIPS.equals(viewManagerModel.getActiveView())) {
             prepareTripListFailView(errorMessage);
@@ -110,7 +109,7 @@ public class ManipulateTripsPresenter implements ManipulateTripsOutputBoundary {
         }
     }
 
-    /**Stays on the trip, showing its new name */
+    /** Stays on the trip, showing its new name. */
     @Override
     public void prepareRenameSuccessView(TripDetailsOutputData outputData) {
         TripDetailsState state = detailsViewModel.getState();
@@ -121,8 +120,7 @@ public class ManipulateTripsPresenter implements ManipulateTripsOutputBoundary {
         detailsViewModel.firePropertyChanged();
     }
 
- 
-    @Override 
+    @Override
     public void prepareRenameFailView(String errorMessage) {
         showDetailsError(errorMessage);
     }
@@ -147,20 +145,22 @@ public class ManipulateTripsPresenter implements ManipulateTripsOutputBoundary {
         state.setName(trip.getName());
         state.setDateRange(formatDateRange(trip.getStartTime(), trip.getEndTime()));
         state.setPhotoCount(formatPhotoCount(trip.getPhotos().size()));
-        state.setPhotos(trip.getPhotos().stream()
+        state.setPhotos(
+            trip.getPhotos().stream()
                 .map(ManipulateTripsPresenter::toTile)
-                .collect(Collectors.toList()));
-        state.setMergeOptions(trip.getOtherTrips().stream()
+                .collect(Collectors.toList())
+        );
+        state.setMergeOptions(
+            trip.getOtherTrips().stream()
                 .map(ManipulateTripsPresenter::toMergeOption)
-                .collect(Collectors.toList()));
+                .collect(Collectors.toList())
+        );
         state.setSuggestedSplitName(trip.getName() + " (2)");
     }
 
     private static TripListItem toItem(TripSummary trip) {
-        return new TripListItem(trip.getId(), trip.getName(),
-                formatDateRange(trip.getStartTime(), trip.getEndTime()),
-                formatDetails(trip.getLocationLabel(), trip.getPhotoCount()),
-                trip.getCoverPhotoId());
+        return new TripListItem(trip.getId(), trip.getName(), formatDateRange(trip.getStartTime(), trip.getEndTime()),
+            formatDetails(trip.getLocationLabel(), trip.getPhotoCount()), trip.getCoverPhotoId());
     }
 
     private static PhotoTile toTile(PhotoDetails photo) {
@@ -172,7 +172,7 @@ public class ManipulateTripsPresenter implements ManipulateTripsOutputBoundary {
         return new MergeOption(trip.getTripId(), trip.getName() + " (" + dates + ")");
     }
 
-    /** "13 Nov 2026", "13-14 Nov 2026", "13 Nov - 2 Dec 2026" */
+    /** "13 Nov 2026", "13-14 Nov 2026", "13 Nov - 2 Dec 2026". */
     static String formatDateRange(LocalDateTime start, LocalDateTime end) {
         if (start == null) {
             return "Unknown dates";

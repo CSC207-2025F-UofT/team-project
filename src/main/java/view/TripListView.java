@@ -7,7 +7,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -24,12 +23,13 @@ import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 
+import view.components.ThumbnailCache;
+import view.components.TripCardRenderer;
+
 import interface_adapter.manipulate_trips.ManipulateTripsController;
 import interface_adapter.manipulate_trips.TripListItem;
 import interface_adapter.manipulate_trips.TripListState;
 import interface_adapter.manipulate_trips.TripListViewModel;
-import view.components.ThumbnailCache;
-import view.components.TripCardRenderer;
 
 /** The Trips tab: scrollable list of trip cards. */
 public class TripListView extends JPanel implements ActivatableView, PropertyChangeListener {
@@ -55,13 +55,13 @@ public class TripListView extends JPanel implements ActivatableView, PropertyCha
         messageLabel.setBorder(BorderFactory.createEmptyBorder(24, 0, 24, 0));
         messageLabel.setVisible(false);
 
-
         // Single click selects, so opening needs double-click or Enter.
         tripList.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
                 int index = tripList.locationToIndex(e.getPoint());
-                if (e.getClickCount() == 2 && index >= 0 && tripList.getCellBounds(index, index).contains(e.getPoint())) {
+                if (e.getClickCount() == 2 && index >= 0
+                    && tripList.getCellBounds(index, index).contains(e.getPoint())) {
                     openTrip(listModel.get(index).getTripId());
                 }
             }
@@ -95,13 +95,13 @@ public class TripListView extends JPanel implements ActivatableView, PropertyCha
         this.controller = controller;
     }
 
-    @Override 
+    @Override
     public void onActivated() {
         if (controller != null) {
             controller.listTrips();
         }
     }
-    
+
     void openTrip(String tripId) {
         if (controller != null) {
             controller.viewTrip(tripId);
@@ -115,8 +115,8 @@ public class TripListView extends JPanel implements ActivatableView, PropertyCha
             return;
         }
         int answer = JOptionPane.showConfirmDialog(this,
-                "Merge " + selected.size() + " trips into one?\nThe merged trip keeps the name of the earliest trip.",
-                "Merge Trips", JOptionPane.OK_CANCEL_OPTION);
+            "Merge " + selected.size() + " trips into one?\nThe merged trip keeps the name of the earliest trip.",
+            "Merge Trips", JOptionPane.OK_CANCEL_OPTION);
         if (answer == JOptionPane.OK_OPTION) {
             requestMerge(selected.stream().map(TripListItem::getTripId).collect(Collectors.toList()));
         }
@@ -128,7 +128,7 @@ public class TripListView extends JPanel implements ActivatableView, PropertyCha
         }
     }
 
-    @Override 
+    @Override
     public void propertyChange(PropertyChangeEvent evt) {
         SwingThread.runOnEdt(() -> render(viewModel.getState()));
     }
@@ -152,6 +152,11 @@ public class TripListView extends JPanel implements ActivatableView, PropertyCha
     }
 
     // Package-private accessors for tests.
-    DefaultListModel<TripListItem> getListModel() { return listModel; }
-    JLabel getMessageLabel() { return messageLabel; }
+    DefaultListModel<TripListItem> getListModel() {
+        return listModel;
+    }
+
+    JLabel getMessageLabel() {
+        return messageLabel;
+    }
 }

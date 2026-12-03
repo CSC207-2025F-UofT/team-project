@@ -3,10 +3,9 @@ package interface_adapter;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 
-
 /**
- * Observable holder for one screen's state.
- * views listen and redraw.
+ * Observable holder for one screen's state. views listen and redraw.
+ *
  * @param <T> the state type for this screen
  */
 public class ViewModel<T> {

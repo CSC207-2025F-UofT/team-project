@@ -1,13 +1,13 @@
 package view;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import interface_adapter.ViewManagerModel;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class NavigationBarTest {
     private ViewManagerModel model;

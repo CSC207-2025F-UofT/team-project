@@ -1,5 +1,7 @@
 package interface_adapter.manipulate_trips;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -7,15 +9,14 @@ import org.junit.jupiter.api.Test;
 
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewNames;
+
 import use_case.manipulate_trips.ListTripsOutputData;
 import use_case.manipulate_trips.MergeTripsOutputData;
+import use_case.manipulate_trips.PhotoDetails;
 import use_case.manipulate_trips.SplitTripOutputData;
 import use_case.manipulate_trips.TripDetailsOutputData;
-import use_case.manipulate_trips.PhotoDetails;
 import use_case.manipulate_trips.TripReference;
 import use_case.manipulate_trips.TripSummary;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class ManipulateTripsPresenterTest {
 
@@ -30,15 +31,13 @@ class ManipulateTripsPresenterTest {
         return new ManipulateTripsPresenter(listViewModel, detailsViewModel, viewManagerModel);
     }
 
-
-
     @Test
     void dateRangeFormats() {
         assertEquals("16 May 2025", ManipulateTripsPresenter.formatDateRange(at(2025, 5, 16), at(2025, 5, 16)));
         assertEquals("16–17 May 2025", ManipulateTripsPresenter.formatDateRange(at(2025, 5, 16), at(2025, 5, 17)));
         assertEquals("30 May – 2 Jun 2025", ManipulateTripsPresenter.formatDateRange(at(2025, 5, 30), at(2025, 6, 2)));
         assertEquals("30 Dec 2024 – 2 Jan 2025",
-                ManipulateTripsPresenter.formatDateRange(at(2024, 12, 30), at(2025, 1, 2)));
+            ManipulateTripsPresenter.formatDateRange(at(2024, 12, 30), at(2025, 1, 2)));
         assertEquals("Unknown dates", ManipulateTripsPresenter.formatDateRange(null, null));
     }
 
@@ -55,8 +54,8 @@ class ManipulateTripsPresenterTest {
         int[] fires = {0};
         viewModel.addPropertyChangeListener(evt -> fires[0]++);
 
-        TripSummary summary = new TripSummary("t1", "Montreal Weekend", at(2025, 5, 16), at(2025, 5, 17),
-                5, "Montreal, Canada", "p1");
+        TripSummary summary = new TripSummary("t1", "Montreal Weekend", at(2025, 5, 16), at(2025, 5, 17), 5,
+            "Montreal, Canada", "p1");
         presenterFor(viewModel).prepareTripListView(new ListTripsOutputData(List.of(summary)));
 
         TripListItem item = viewModel.getState().getItems().get(0);
@@ -91,15 +90,14 @@ class ManipulateTripsPresenterTest {
         assertEquals(1, fires[0]);
     }
 
-
     private static LocalDateTime time(int month, int day, int hour) {
         return LocalDateTime.of(2025, month, day, hour, 0);
     }
 
     private static TripDetailsOutputData montreal() {
-        return new TripDetailsOutputData("t1", "Montreal Weekend", time(5,16,10), time(5,17,9),
-                List.of(new PhotoDetails("p1", time(5,16,10)), new PhotoDetails("p2", null)),
-                List.of(new TripReference("t2", "Tokyo", time(11,12,8), time(11,17,20))));
+        return new TripDetailsOutputData("t1", "Montreal Weekend", time(5, 16, 10), time(5, 17, 9),
+            List.of(new PhotoDetails("p1", time(5, 16, 10)), new PhotoDetails("p2", null)),
+            List.of(new TripReference("t2", "Tokyo", time(11, 12, 8), time(11, 17, 20))));
     }
 
     @Test
@@ -160,10 +158,10 @@ class ManipulateTripsPresenterTest {
         detailsViewModel.getState().setErrorMessage("old error");
         LocalDateTime day = time(5, 16, 10);
         TripDetailsOutputData remaining = new TripDetailsOutputData("t1", "Trip", day, day,
-                List.of(new PhotoDetails("p1", day)), List.of());
+            List.of(new PhotoDetails("p1", day)), List.of());
 
         presenterFor(new TripListViewModel())
-                .prepareSplitSuccessView(new SplitTripOutputData(remaining, "t2", "Second half"));
+            .prepareSplitSuccessView(new SplitTripOutputData(remaining, "t2", "Second half"));
 
         assertEquals("1 photo", detailsViewModel.getState().getPhotoCount());
         assertEquals("Split off “Second half” as a new trip.", detailsViewModel.getState().getNoticeMessage());

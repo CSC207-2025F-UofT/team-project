@@ -1,11 +1,13 @@
 package entity;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
 
 class PhotoTest {
     private final Photo early = new Photo("a", ImageType.JPEG, null, LocalDateTime.of(2026, 11, 12, 22, 0));

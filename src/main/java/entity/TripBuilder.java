@@ -1,8 +1,8 @@
 package entity;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
-import java.time.LocalDateTime;
 
 public class TripBuilder {
     private String id;

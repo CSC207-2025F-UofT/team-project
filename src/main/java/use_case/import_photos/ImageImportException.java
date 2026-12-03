@@ -1,7 +1,5 @@
 package use_case.import_photos;
 
-import java.lang.RuntimeException;
-
 public class ImageImportException extends RuntimeException {
     private final String offendingPath;
 

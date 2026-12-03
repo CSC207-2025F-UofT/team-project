@@ -10,6 +10,11 @@ public class PhotoImageState {
         this.imageBytes = imageBytes;
     }
 
-    public String getPhotoId() { return photoId; }
-    public byte[] getImageBytes() { return imageBytes; }
+    public String getPhotoId() {
+        return photoId;
+    }
+
+    public byte[] getImageBytes() {
+        return imageBytes;
+    }
 }

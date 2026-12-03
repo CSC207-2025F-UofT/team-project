@@ -1,7 +1,5 @@
 package view;
 
-import java.awt.Button;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
@@ -18,7 +16,7 @@ import javax.swing.JToggleButton;
 
 import interface_adapter.ViewManagerModel;
 
-/** Sidebar that navigates by updating ViewManagerModel */
+/** Sidebar that navigates by updating ViewManagerModel. */
 public class NavigationBar extends JPanel implements PropertyChangeListener {
     private final ViewManagerModel viewManagerModel;
     private final ButtonGroup group = new ButtonGroup();
@@ -27,8 +25,8 @@ public class NavigationBar extends JPanel implements PropertyChangeListener {
     public NavigationBar(ViewManagerModel viewManagerModel) {
         this.viewManagerModel = viewManagerModel;
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 0, 1, java.awt.Color.LIGHT_GRAY),
+        setBorder(
+            BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, java.awt.Color.LIGHT_GRAY),
                 BorderFactory.createEmptyBorder(12, 8, 12, 8)));
         viewManagerModel.addPropertyChangeListener(this);
     }
@@ -41,7 +39,7 @@ public class NavigationBar extends JPanel implements PropertyChangeListener {
         addButton(button);
     }
 
-    /** Package-pricate: lets tests click buttons without searching the component tree */
+    /** Package-private: lets tests click buttons without searching the component tree. */
     JToggleButton getNavButton(String viewName) {
         return navButtons.get(viewName);
     }
@@ -53,7 +51,7 @@ public class NavigationBar extends JPanel implements PropertyChangeListener {
         add(Box.createVerticalStrut(4));
     }
 
-    @Override 
+    @Override
     public void propertyChange(PropertyChangeEvent evt) {
         String activeView = (String) evt.getNewValue();
         SwingThread.runOnEdt(() -> {

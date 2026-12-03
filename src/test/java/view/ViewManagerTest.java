@@ -1,19 +1,21 @@
 package view;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
 import interface_adapter.ViewManagerModel;
-import static org.junit.jupiter.api.Assertions.*;
 
 class ViewManagerTest {
-    /** Test double: a panel that counts activations */
+    /** Test double: a panel that counts activations. */
     static class FakeActivatableView extends JPanel implements ActivatableView {
         int activations = 0;
 
-        @Override 
+        @Override
         public void onActivated() {
             activations++;
         }
@@ -24,7 +26,7 @@ class ViewManagerTest {
     private FakeActivatableView trips;
     private JPanel plain;
 
-    @BeforeEach 
+    @BeforeEach
     void setUp() {
         model = new ViewManagerModel();
         manager = new ViewManager(model);
@@ -34,19 +36,19 @@ class ViewManagerTest {
         manager.addView("plain", plain);
     }
 
-    /** Run on the EDT and wait */
+    /** Run on the EDT and wait. */
     private void navigate(String viewName) throws Exception {
         SwingUtilities.invokeAndWait(() -> model.setActiveView(viewName));
     }
 
-    @Test 
+    @Test
     void switchingShowsRequestedCard() throws Exception {
         navigate("plain");
         assertTrue(plain.isVisible());
         assertFalse(trips.isVisible());
     }
 
-    @Test 
+    @Test
     void activatableViewIsNotifiedOncePerSwitch() throws Exception {
         navigate("trips");
         navigate("plain");
@@ -54,7 +56,7 @@ class ViewManagerTest {
         assertEquals(2, trips.activations);
     }
 
-    @Test 
+    @Test
     void unknownViewIsIgnored() throws Exception {
         assertDoesNotThrow(() -> navigate("does-not-exist"));
         assertEquals(0, trips.activations);

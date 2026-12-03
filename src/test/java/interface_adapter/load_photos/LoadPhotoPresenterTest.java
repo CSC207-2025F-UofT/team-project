@@ -1,5 +1,7 @@
 package interface_adapter.load_photos;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -7,8 +9,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import use_case.load_photos.LoadPhotoOutputData;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class LoadPhotoPresenterTest {
     private PhotoImageViewModel viewModel;
@@ -45,10 +45,10 @@ class LoadPhotoPresenterTest {
 
     @Test
     void eachResultIsItsOwnStateObject() {
-        presenter.prepareSuccessView(new LoadPhotoOutputData("p1", new byte[] {1}));
-        presenter.prepareSuccessView(new LoadPhotoOutputData("p2", new byte[] {2}));
+        presenter.prepareSuccessView(new LoadPhotoOutputData("p1", new byte[]{1}));
+        presenter.prepareSuccessView(new LoadPhotoOutputData("p2", new byte[]{2}));
 
         assertNotSame(events.get(0), events.get(1));
-        assertEquals("p1", events.get(0).getPhotoId());   // first event unchanged by the second
+        assertEquals("p1", events.get(0).getPhotoId()); // first event unchanged by the second
     }
 }

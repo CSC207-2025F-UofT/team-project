@@ -8,5 +8,6 @@ public final class ViewNames {
     public static final String DASHBOARD = "dashboard";
     public static final String TRIP_DETAILS = "trip details";
 
-    private ViewNames() {}
+    private ViewNames() {
+    }
 }

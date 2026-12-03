@@ -1,5 +1,7 @@
 package use_case.import_photos;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.time.LocalDateTime;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -15,15 +17,15 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import data_access.InMemoryDataAccessObject;
+
+import use_case.IdGeneratorInterface;
 
 import entity.ImageType;
 import entity.Location;
 import entity.LocationInfo;
 import entity.Photo;
 import entity.Trip;
-import use_case.IdGeneratorInterface;
-import data_access.InMemoryDataAccessObject;
 
 class ImportPhotosInteractorTest {
     private static class MockImageImporter implements ImageImporterInterface {
@@ -72,27 +74,59 @@ class ImportPhotosInteractorTest {
         private int tripSavingCount = 0;
 
         @Override
-        public void prepareInvalidExclusionView(String error) { errors.add(error); }
+        public void prepareInvalidExclusionView(String error) {
+            errors.add(error);
+        }
+
         @Override
-        public void prepareImportFailureView(String error) { errors.add(error); }
+        public void prepareImportFailureView(String error) {
+            errors.add(error);
+        }
+
         @Override
-        public void updateImportView(ImportPhotosImportOutputData outputData) { importData.add(outputData); }
+        public void updateImportView(ImportPhotosImportOutputData outputData) {
+            importData.add(outputData);
+        }
+
         @Override
-        public void updateGeocodeView(ImportPhotosGeocodeOutputData outputData) { geocodeData.add(outputData); }
+        public void updateGeocodeView(ImportPhotosGeocodeOutputData outputData) {
+            geocodeData.add(outputData);
+        }
+
         @Override
-        public void prepareTripFetchFailureView(String error) { errors.add(error); }
+        public void prepareTripFetchFailureView(String error) {
+            errors.add(error);
+        }
+
         @Override
-        public void preparePhotoSavingView() { photoSavingCount++; }
+        public void preparePhotoSavingView() {
+            photoSavingCount++;
+        }
+
         @Override
-        public void preparePhotoSaveFailureView(String error) { errors.add(error); }
+        public void preparePhotoSaveFailureView(String error) {
+            errors.add(error);
+        }
+
         @Override
-        public void prepareTripGenerationView() { tripGenerationCount++; }
+        public void prepareTripGenerationView() {
+            tripGenerationCount++;
+        }
+
         @Override
-        public void prepareTripSavingView() { tripSavingCount++; }
+        public void prepareTripSavingView() {
+            tripSavingCount++;
+        }
+
         @Override
-        public void prepareTripSaveFailureView(String error) { errors.add(error); }
+        public void prepareTripSaveFailureView(String error) {
+            errors.add(error);
+        }
+
         @Override
-        public void prepareTripSaveSuccessView(ImportPhotosTripOutputData outputData) { tripData.add(outputData); }
+        public void prepareTripSaveSuccessView(ImportPhotosTripOutputData outputData) {
+            tripData.add(outputData);
+        }
     }
 
     private static class MockGeocoder implements GeocoderInterface, ReverseGeocoderInterface {
@@ -120,7 +154,9 @@ class ImportPhotosInteractorTest {
         private long count = 0;
 
         @Override
-        public String nextId() { return "id" + String.valueOf(++count); }
+        public String nextId() {
+            return "id" + String.valueOf(++count);
+        }
     }
 
     private final LocationInfo info1 = new LocationInfo("Toronto", null, "Ontario", "Canada", "North America");
@@ -128,9 +164,12 @@ class ImportPhotosInteractorTest {
     private final LocationInfo info3 = new LocationInfo("Mississauga", null, "Ontario", "Canada", "North America");
     private final LocationInfo info4 = new LocationInfo("Lyon", "Rhone", "Auvergne-Rhone-Alpes", "France", "Europe");
     private final LocationInfo info5 = new LocationInfo("Lyon", "Rhone", "Auvergne-Rhone-Alpes", "France", "Europe");
-    private final LocationInfo info6 = new LocationInfo("Villeurbanne", "Rhone", "Auvergne-Rhone-Alpes", "France", "Europe");
-    private final LocationInfo info7 = new LocationInfo("Villeurbanne", "Rhone", "Auvergne-Rhone-Alpes", "France", "Europe");
-    private final LocationInfo info8 = new LocationInfo("Villeurbanne", "Rhone", "Auvergne-Rhone-Alpes", "France", "Europe");
+    private final LocationInfo info6 = new LocationInfo("Villeurbanne", "Rhone", "Auvergne-Rhone-Alpes", "France",
+        "Europe");
+    private final LocationInfo info7 = new LocationInfo("Villeurbanne", "Rhone", "Auvergne-Rhone-Alpes", "France",
+        "Europe");
+    private final LocationInfo info8 = new LocationInfo("Villeurbanne", "Rhone", "Auvergne-Rhone-Alpes", "France",
+        "Europe");
     private final LocationInfo info9 = new LocationInfo("Shibuya", null, "Tokyo", "Japan", "Asia");
     private final LocationInfo info10 = new LocationInfo("Minato", null, "Tokyo", "Japan", "Asia");
 
@@ -175,9 +214,8 @@ class ImportPhotosInteractorTest {
         geocoder = new MockGeocoder();
         presenter = new RecordingPresenter();
         idGenerator = new TestIdGenerator();
-        interactor = new ImportPhotosInteractor(
-            imageImporter, geocoder, geocoder, dataAccessObject, dataAccessObject, idGenerator, presenter
-        );
+        interactor = new ImportPhotosInteractor(imageImporter, geocoder, geocoder, dataAccessObject, dataAccessObject,
+            idGenerator, presenter);
     }
 
     @Test
@@ -228,8 +266,7 @@ class ImportPhotosInteractorTest {
     @Test
     void reverseGeocodeSkip() {
         imageImporter.metadata = new ArrayDeque<>(
-            Stream.concat(getBlankPhotos("id1").stream(), getPhotos("id2", "id3").stream()).toList()
-        );
+            Stream.concat(getBlankPhotos("id1").stream(), getPhotos("id2", "id3").stream()).toList());
         geocoder.locationInfos = new ArrayDeque<>(List.of(info2, info3));
         interactor.execute(new ImportPhotosInputData(null, 0, List.of("p1", "p2", "p3")));
 
@@ -300,36 +337,28 @@ class ImportPhotosInteractorTest {
 
     @Test
     void tripGenerationSkippedPhotos() {
-        imageImporter.metadata = new LinkedList<>(Arrays.asList(
-            getBlankPhoto("id1"), getPhoto("id2"), getBlankPhoto("id3"), getPhoto("id4")
-        ));
+        imageImporter.metadata = new LinkedList<>(
+            Arrays.asList(getBlankPhoto("id1"), getPhoto("id2"), getBlankPhoto("id3"), getPhoto("id4")));
         interactor.execute(new ImportPhotosInputData(null, 0, List.of("p1", "p2", "p3", "p4")));
 
         assertEquals(2, presenter.tripData.getLast().getSortedPhotoCount());
-        assertEquals(
-            List.of("id2", "id4"),
-            dataAccessObject.getTripById("id1").getPhotoIds().stream().sorted().toList()
-        );
+        assertEquals(List.of("id2", "id4"),
+            dataAccessObject.getTripById("id1").getPhotoIds().stream().sorted().toList());
     }
 
     @Test
     void tripGenerationManyPhotos() {
-        imageImporter.metadata = new ArrayDeque<>(List.of(
-            new Photo("id1", ImageType.JPEG, new Location(43.6426, -79.3871), time1),
-            new Photo("id3", ImageType.WEBP, new Location(43.6550, -79.4250), time3),
-            new Photo("id5", ImageType.PNG, new Location(45.7578, 4.8320), time5),
-            new Photo("id7", ImageType.JPEG, new Location(45.7620, 4.8680), time7),
-            new Photo("id2", ImageType.PNG, new Location(43.6480, -79.4050), time2),
-            new Photo("id4", ImageType.JPEG, new Location(45.7640, 4.8357), time4),
-            new Photo("id6", ImageType.WEBP, new Location(45.7667, 4.8794), time6),
-            new Photo("id8", ImageType.PNG, new Location(45.7550, 4.8400), time8)
-        ));
-        geocoder.locationInfos = new ArrayDeque<>(List.of(
-            info1, info3, info5, info7, info2, info4, info6, info8
-        ));
-        interactor.execute(new ImportPhotosInputData(
-            null, 0, List.of("p1", "p3", "p5", "p7", "p2", "p4", "p6", "p8")
-        ));
+        imageImporter.metadata = new ArrayDeque<>(
+            List.of(new Photo("id1", ImageType.JPEG, new Location(43.6426, -79.3871), time1),
+                new Photo("id3", ImageType.WEBP, new Location(43.6550, -79.4250), time3),
+                new Photo("id5", ImageType.PNG, new Location(45.7578, 4.8320), time5),
+                new Photo("id7", ImageType.JPEG, new Location(45.7620, 4.8680), time7),
+                new Photo("id2", ImageType.PNG, new Location(43.6480, -79.4050), time2),
+                new Photo("id4", ImageType.JPEG, new Location(45.7640, 4.8357), time4),
+                new Photo("id6", ImageType.WEBP, new Location(45.7667, 4.8794), time6),
+                new Photo("id8", ImageType.PNG, new Location(45.7550, 4.8400), time8)));
+        geocoder.locationInfos = new ArrayDeque<>(List.of(info1, info3, info5, info7, info2, info4, info6, info8));
+        interactor.execute(new ImportPhotosInputData(null, 0, List.of("p1", "p3", "p5", "p7", "p2", "p4", "p6", "p8")));
 
         Trip trip1 = dataAccessObject.getTripById("id1");
         Trip trip2 = dataAccessObject.getTripById("id2");
@@ -346,23 +375,19 @@ class ImportPhotosInteractorTest {
 
     @Test
     void tripGenerationExclusion() {
-        imageImporter.metadata = new ArrayDeque<>(List.of(
-            new Photo("id1", ImageType.JPEG, new Location(43.6426, -79.3871), time1),
-            new Photo("id3", ImageType.WEBP, new Location(43.6550, -79.4250), time3),
-            new Photo("id5", ImageType.PNG, new Location(45.7578, 4.8320), time5),
-            new Photo("id7", ImageType.JPEG, new Location(45.7620, 4.8680), time7),
-            new Photo("id2", ImageType.PNG, new Location(43.6480, -79.4050), time2),
-            new Photo("id4", ImageType.JPEG, new Location(45.7640, 4.8357), time4),
-            new Photo("id6", ImageType.WEBP, new Location(45.7667, 4.8794), time6),
-            new Photo("id8", ImageType.PNG, new Location(45.7550, 4.8400), time8)
-        ));
+        imageImporter.metadata = new ArrayDeque<>(
+            List.of(new Photo("id1", ImageType.JPEG, new Location(43.6426, -79.3871), time1),
+                new Photo("id3", ImageType.WEBP, new Location(43.6550, -79.4250), time3),
+                new Photo("id5", ImageType.PNG, new Location(45.7578, 4.8320), time5),
+                new Photo("id7", ImageType.JPEG, new Location(45.7620, 4.8680), time7),
+                new Photo("id2", ImageType.PNG, new Location(43.6480, -79.4050), time2),
+                new Photo("id4", ImageType.JPEG, new Location(45.7640, 4.8357), time4),
+                new Photo("id6", ImageType.WEBP, new Location(45.7667, 4.8794), time6),
+                new Photo("id8", ImageType.PNG, new Location(45.7550, 4.8400), time8)));
         geocoder.locations = new ArrayDeque<>(List.of(new Location(43.6453, -79.3960)));
-        geocoder.locationInfos = new ArrayDeque<>(List.of(
-            info1, info3, info5, info7, info2, info4, info6, info8
-        ));
-        interactor.execute(new ImportPhotosInputData(
-            "Toronto, Ontario", 1, List.of("p1", "p3", "p5", "p7", "p2", "p4", "p6", "p8")
-        ));
+        geocoder.locationInfos = new ArrayDeque<>(List.of(info1, info3, info5, info7, info2, info4, info6, info8));
+        interactor.execute(
+            new ImportPhotosInputData("Toronto, Ontario", 1, List.of("p1", "p3", "p5", "p7", "p2", "p4", "p6", "p8")));
 
         Trip trip1 = dataAccessObject.getTripById("id1");
         Trip trip2 = dataAccessObject.getTripById("id2");
@@ -379,31 +404,22 @@ class ImportPhotosInteractorTest {
 
     @Test
     void tripGenerationWithExistingTrips() {
-        dataAccessObject.writePhotos(List.of(
-            new Photo("id1", ImageType.JPEG, new Location(43.6426, -79.3871), time1),
+        dataAccessObject.writePhotos(List.of(new Photo("id1", ImageType.JPEG, new Location(43.6426, -79.3871), time1),
             new Photo("id3", ImageType.WEBP, new Location(43.6550, -79.4250), time3),
             new Photo("id5", ImageType.PNG, new Location(45.7578, 4.8320), time5),
-            new Photo("id7", ImageType.JPEG, new Location(45.7620, 4.8680), time7)
-        ));
-        dataAccessObject.writeTrips(List.of(
-            new Trip("a", "Trip 1", time1, time3, List.of("id1", "id3")),
+            new Photo("id7", ImageType.JPEG, new Location(45.7620, 4.8680), time7)));
+        dataAccessObject.writeTrips(List.of(new Trip("a", "Trip 1", time1, time3, List.of("id1", "id3")),
             new Trip("b", "Trip 2", time5, time5, List.of("id5")),
-            new Trip("c", "Trip 3", time7, time7, List.of("id7"))
-        ));
-        imageImporter.metadata = new ArrayDeque<>(List.of(
-            new Photo("id2", ImageType.PNG, new Location(43.6480, -79.4050), time2),
-            new Photo("id4", ImageType.JPEG, new Location(45.7640, 4.8357), time4),
-            new Photo("id6", ImageType.WEBP, new Location(45.7667, 4.8794), time6),
-            new Photo("id8", ImageType.PNG, new Location(45.7550, 4.8400), time8),
-            new Photo("id9", ImageType.JPEG, new Location(35.6762, 139.6503), time9),
-            new Photo("id10", ImageType.PNG, new Location(35.6586, 139.7454), time10)
-        ));
-        geocoder.locationInfos = new ArrayDeque<>(List.of(
-            info2, info4, info6, info8, info9, info10
-        ));
-        interactor.execute(new ImportPhotosInputData(
-            null, 0, List.of("p2", "p4", "p6", "p8", "p9", "p10")
-        ));
+            new Trip("c", "Trip 3", time7, time7, List.of("id7"))));
+        imageImporter.metadata = new ArrayDeque<>(
+            List.of(new Photo("id2", ImageType.PNG, new Location(43.6480, -79.4050), time2),
+                new Photo("id4", ImageType.JPEG, new Location(45.7640, 4.8357), time4),
+                new Photo("id6", ImageType.WEBP, new Location(45.7667, 4.8794), time6),
+                new Photo("id8", ImageType.PNG, new Location(45.7550, 4.8400), time8),
+                new Photo("id9", ImageType.JPEG, new Location(35.6762, 139.6503), time9),
+                new Photo("id10", ImageType.PNG, new Location(35.6586, 139.7454), time10)));
+        geocoder.locationInfos = new ArrayDeque<>(List.of(info2, info4, info6, info8, info9, info10));
+        interactor.execute(new ImportPhotosInputData(null, 0, List.of("p2", "p4", "p6", "p8", "p9", "p10")));
 
         Trip trip1 = dataAccessObject.getTripById("a");
         Trip trip2 = dataAccessObject.getTripById("b");

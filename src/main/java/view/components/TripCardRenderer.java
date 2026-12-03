@@ -41,16 +41,16 @@ public class TripCardRenderer extends JPanel implements ListCellRenderer<TripLis
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
     }
 
-    @Override 
-    public Component getListCellRendererComponent(JList<? extends TripListItem> list, TripListItem item,
-                                                  int index, boolean isSelected, boolean cellHasFocus) {
+    @Override
+    public Component getListCellRendererComponent(JList<? extends TripListItem> list, TripListItem item, int index,
+        boolean isSelected, boolean cellHasFocus) {
         cover.setIcon(thumbnails.get(item.getCoverPhotoId(), repaintList));
         name.setText(item.getName());
         dates.setText(item.getDateRange());
         details.setText(item.getDetails());
 
         setBackground(isSelected ? list.getSelectionBackground() : list.getBackground());
-        for (JLabel label : new JLabel[] {name, dates, details}) {
+        for (JLabel label : new JLabel[]{name, dates, details}) {
             label.setForeground(isSelected ? list.getSelectionForeground() : list.getForeground());
         }
         return this;

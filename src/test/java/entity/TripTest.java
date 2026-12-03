@@ -1,9 +1,11 @@
 package entity;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.time.Duration;
 import java.time.LocalDateTime;
-import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
 
 class TripTest {
     private static final LocalDateTime T0 = LocalDateTime.of(2026, 11, 12, 22, 0);
@@ -41,11 +43,10 @@ class TripTest {
         assertTrue(trip.getPhotoIds().contains("p"));
     }
 
-    @Test 
+    @Test
     void getPhotoIdsCannotModifyTrip() {
         Trip trip = new Trip("t", "Test", T0, T0);
-        assertThrows(UnsupportedOperationException.class,
-                () -> trip.getPhotoIds().add("sneaky"));
+        assertThrows(UnsupportedOperationException.class, () -> trip.getPhotoIds().add("sneaky"));
     }
 
     @Test

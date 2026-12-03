@@ -1,17 +1,19 @@
 package view.map;
 
-import interface_adapter.map.MapState;
-import interface_adapter.map.SelectedLocation;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
+
 import view.components.ThumbnailCache;
+
+import interface_adapter.map.SelectedLocation;
 
 public class LocationDetailsPanel extends JPanel {
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -43,7 +45,8 @@ public class LocationDetailsPanel extends JPanel {
         photo.setIcon(thumbnails.get(photoId, () -> {
             // the user may have clicked another dot while this photo was loading
             if (photoId.equals(currentPhotoId)) {
-                photo.setIcon(thumbnails.get(photoId, () -> { }));
+                photo.setIcon(thumbnails.get(photoId, () -> {
+                }));
             }
         }));
         text.setText(describe(location));
@@ -62,8 +65,8 @@ public class LocationDetailsPanel extends JPanel {
             message.append(location.placeName()).append('\n');
         }
         message.append("Trip: ").append(location.tripName()).append('\n');
-        message.append(String.format(Locale.ROOT, "Coordinates: %.5f, %.5f",
-                location.latitude(), location.longitude()));
+        message
+            .append(String.format(Locale.ROOT, "Coordinates: %.5f, %.5f", location.latitude(), location.longitude()));
         if (location.time() != null) {
             message.append("\nTaken: ").append(location.time().format(TIME_FORMAT));
         }
