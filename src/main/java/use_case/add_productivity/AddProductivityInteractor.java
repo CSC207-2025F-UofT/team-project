@@ -130,4 +130,9 @@ public class AddProductivityInteractor implements AddProductivityInputBoundary{
         this.dataAccessInterface.updateProductivity(username, date, (Double) rating);
         presenter.prepareSuccessView(new AddProductivityOutputData(rating, date, username));
     }
+
+    @Override
+    public void switchToHomeScreen() {
+        this.presenter.switchToHomeScreen();
+    }
 }

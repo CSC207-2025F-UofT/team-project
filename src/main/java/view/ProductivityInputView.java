@@ -14,7 +14,6 @@ import javax.swing.*;
 public class ProductivityInputView extends JPanel implements ActionListener, ProductivityInputViewModelListener{
     private final ProductivityInputViewModel viewModel;
     private AddProductivityController controller;
-    private final ViewManagerModel viewManagerModel;
 
     // The input fields for the rating
     private final JTextField dateInput = new JTextField(10);
@@ -32,9 +31,8 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
     private String username;
 
 
-    public ProductivityInputView(ProductivityInputViewModel viewModel, ViewManagerModel viewManagerModel){
+    public ProductivityInputView(ProductivityInputViewModel viewModel){
         this.viewModel = viewModel;
-        this.viewManagerModel = viewManagerModel;
         this.viewModel.addListener(this);
 
         // Title and instructions as usual
@@ -91,8 +89,7 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
             this.controller.execute(this.username, addedDate, addedRating);
 
         } else if (e.getSource().equals(this.cancel)){
-            this.viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
-            this.viewManagerModel.notifyViewChanged();
+            this.controller.switchToHomeScreen();
         }
     }
 

@@ -59,8 +59,7 @@ public class AddProductivityPresenter implements AddProductivityOutputBoundary {
         state.setError("");
         state.setUsername(username);
         viewModel.notifyStateChanged();
-        this.viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
-        this.viewManagerModel.notifyViewChanged();
+        switchToHomeScreen();
     }
 
     /**
@@ -74,4 +73,9 @@ public class AddProductivityPresenter implements AddProductivityOutputBoundary {
         viewModel.notifyStateChanged();
     }
 
+    @Override
+    public void switchToHomeScreen() {
+        this.viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
+        this.viewManagerModel.notifyViewChanged();
+    }
 }
