@@ -102,4 +102,20 @@ public class EditQuizIntegrationTest {
 
         assertEquals(Library.THOMAS_FISHER.name(), takeViewModel.getMatchedLibraryId());
     }
+
+    @Test
+    void takeQuizStartsOverOnEditedQuizAfterSave() {
+        // Halfway through the old quiz
+        takeController.execute(List.of(0, 0));
+        int before = editViewModel.getQuestionCount();
+
+        editController.removeQuestion(0);
+        editController.save();
+        // Start Take quiz again with no answers
+        takeController.execute(List.of());
+
+        assertEquals(0, takeViewModel.getAnsweredCount());
+        assertEquals(before - 1, takeViewModel.getTotalQuestions());
+        assertEquals(editViewModel.getQuestionTexts().get(0), takeViewModel.getQuestionText());
+    }
 }
