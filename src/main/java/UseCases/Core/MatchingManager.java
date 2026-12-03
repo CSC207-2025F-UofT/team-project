@@ -5,7 +5,6 @@ import UseCases.MatchingSystem.MatchingSystemInterface;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
-import java.util.Collection;
 
 public class MatchingManager {
     private static MatchingManager instance;
@@ -51,12 +50,10 @@ public class MatchingManager {
         return candidates.pollFirst();
     }
 
-    public void addCandidate(MatchedCandidate candidate) {
-        candidates.add(candidate);
-    }
-
-    public void addCandidates(Collection<MatchedCandidate> candidates) {
-        this.candidates.addAll(candidates);
+    public void addSeen(MatchedCandidate seen) {
+        String seenUsername = seen.getCandidate().getUsername();
+        UseCaseManager.getInstance().getUserContainer()
+                .getUserMatchingData().addSeenOthers(seenUsername);
     }
 
     public void clearCandidates() {

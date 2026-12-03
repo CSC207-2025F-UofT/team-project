@@ -13,6 +13,7 @@ public class SuggestInteractor implements SuggestInputBoundary {
     @Override
     public void execute() {
         MatchedCandidate suggestion = MatchingManager.getInstance().pollCandidate();
+        MatchingManager.getInstance().addSeen(suggestion);
         presenter.prepareSuggestion(new SuggestOutputData(suggestion));
     }
 }
