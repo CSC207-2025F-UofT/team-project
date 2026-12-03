@@ -1,62 +1,67 @@
 package org.example.citywatch.app;
 
+import org.example.citywatch.data_access.incidents.FileIncidentCache;
+import org.example.citywatch.data_access.profile.FileProfileRepository;
+import org.example.citywatch.data_access.road.TorontoRoadRestrictionsFeed;
+import org.example.citywatch.data_access.ttc.TtcAlertsFeed;
+import org.example.citywatch.data_access.ttc.TtcRouteStationCatalog;
+import org.example.citywatch.interface_adapter.bookmark_updates.BookmarkUpdatesController;
+import org.example.citywatch.interface_adapter.bookmark_updates.BookmarkUpdatesPresenter;
+import org.example.citywatch.interface_adapter.bookmark_updates.BookmarkUpdatesViewModel;
+import org.example.citywatch.interface_adapter.bookmarks.BookmarksController;
+import org.example.citywatch.interface_adapter.bookmarks.BookmarksPresenter;
+import org.example.citywatch.interface_adapter.bookmarks.BookmarksViewModel;
+import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesController;
+import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesPresenter;
+import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesViewModel;
+import org.example.citywatch.interface_adapter.refresh_reports.RefreshReportsController;
+import org.example.citywatch.interface_adapter.refresh_reports.RefreshReportsPresenter;
+import org.example.citywatch.interface_adapter.refresh_reports.RefreshReportsViewModel;
+import org.example.citywatch.interface_adapter.saved_locations.SavedLocationsController;
+import org.example.citywatch.interface_adapter.saved_locations.SavedLocationsPresenter;
+import org.example.citywatch.interface_adapter.saved_locations.SavedLocationsViewModel;
+import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsController;
+import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsPresenter;
+import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsViewModel;
+import org.example.citywatch.interface_adapter.ttc_disruptions.TtcDisruptionsController;
+import org.example.citywatch.interface_adapter.ttc_disruptions.TtcDisruptionsPresenter;
+import org.example.citywatch.interface_adapter.ttc_disruptions.TtcDisruptionsViewModel;
+import org.example.citywatch.use_case.bookmark_updates.BookmarkUpdatesInteractor;
+import org.example.citywatch.use_case.bookmarks.BookmarksInteractor;
+import org.example.citywatch.use_case.gateway.IncidentCache;
+import org.example.citywatch.use_case.gateway.IncidentFeed;
+import org.example.citywatch.use_case.gateway.ProfileRepository;
+import org.example.citywatch.use_case.incident_preferences.IncidentPreferencesInteractor;
+import org.example.citywatch.use_case.refresh_reports.RefreshReportsInteractor;
+import org.example.citywatch.use_case.refresh_reports.ReportChangeDetector;
+import org.example.citywatch.use_case.saved_locations.SavedLocationsInteractor;
+import org.example.citywatch.use_case.transit_subscriptions.TransitSubscriptionsInteractor;
+import org.example.citywatch.use_case.ttc_disruptions.TtcAlertMatcher;
+import org.example.citywatch.use_case.ttc_disruptions.TtcDisruptionsInteractor;
+import org.example.citywatch.view.MainWindow;
+import org.example.citywatch.view.bookmark_updates.BookmarkUpdatesView;
+import org.example.citywatch.view.bookmarks.BookmarksView;
+import org.example.citywatch.view.incident_preferences.IncidentPreferencesView;
+import org.example.citywatch.view.saved_locations.SavedLocationsView;
+import org.example.citywatch.view.transit_subscriptions.TransitSubscriptionsView;
+import org.example.citywatch.view.ttc_disruptions.TtcDisruptionsView;
+
 import java.awt.BorderLayout;
-import java.nio.file.Path;
-import java.time.Clock;
-import java.util.Objects;
-import java.time.ZoneId;
-import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.awt.Dimension;
 
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JSplitPane;
 import javax.swing.SwingConstants;
 
-import org.example.citywatch.data_access.incidents.FileIncidentCache;
-import org.example.citywatch.data_access.road.TorontoRoadRestrictionsFeed;
-import org.example.citywatch.data_access.ttc.TtcAlertsFeed;
-import org.example.citywatch.interface_adapter.bookmarks.BookmarksController;
-import org.example.citywatch.interface_adapter.bookmarks.BookmarksPresenter;
-import org.example.citywatch.interface_adapter.bookmarks.BookmarksViewModel;
-import org.example.citywatch.interface_adapter.refresh_reports.RefreshReportsController;
-import org.example.citywatch.interface_adapter.refresh_reports.RefreshReportsPresenter;
-import org.example.citywatch.interface_adapter.refresh_reports.RefreshReportsViewModel;
-import org.example.citywatch.interface_adapter.ttc_disruptions.TtcDisruptionsController;
-import org.example.citywatch.interface_adapter.ttc_disruptions.TtcDisruptionsPresenter;
-import org.example.citywatch.interface_adapter.ttc_disruptions.TtcDisruptionsViewModel;
-import org.example.citywatch.use_case.bookmarks.BookmarksInteractor;
-import org.example.citywatch.use_case.gateway.IncidentCache;
-import org.example.citywatch.use_case.gateway.IncidentFeed;
-import org.example.citywatch.use_case.refresh_reports.RefreshReportsInteractor;
-import org.example.citywatch.use_case.refresh_reports.ReportChangeDetector;
-import org.example.citywatch.data_access.profile.FileProfileRepository;
-import org.example.citywatch.interface_adapter.saved_locations.SavedLocationsController;
-import org.example.citywatch.interface_adapter.saved_locations.SavedLocationsPresenter;
-import org.example.citywatch.interface_adapter.saved_locations.SavedLocationsViewModel;
-import org.example.citywatch.use_case.gateway.ProfileRepository;
-import org.example.citywatch.use_case.saved_locations.SavedLocationsInteractor;
-import org.example.citywatch.use_case.transit_subscriptions.TransitSubscriptionsInputBoundary;
-import org.example.citywatch.use_case.ttc_disruptions.TtcAlertMatcher;
-import org.example.citywatch.use_case.ttc_disruptions.TtcDisruptionsInteractor;
-import org.example.citywatch.use_case.ttc_disruptions.TtcDisruptionsOutputBoundary;
-import org.example.citywatch.view.MainWindow;
-import org.example.citywatch.view.bookmarks.BookmarksView;
-import org.example.citywatch.view.saved_locations.SavedLocationsView;
-import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesController;
-import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesPresenter;
-import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesViewModel;
-import org.example.citywatch.use_case.incident_preferences.IncidentPreferencesInteractor;
-import org.example.citywatch.view.incident_preferences.IncidentPreferencesView;
-
-import org.example.citywatch.data_access.ttc.TtcRouteStationCatalog;
-import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsController;
-import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsPresenter;
-import org.example.citywatch.interface_adapter.transit_subscriptions.TransitSubscriptionsViewModel;
-import org.example.citywatch.use_case.transit_subscriptions.TransitSubscriptionsInteractor;
-import org.example.citywatch.view.transit_subscriptions.TransitSubscriptionsView;
-import org.example.citywatch.view.ttc_disruptions.TtcDisruptionsView;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public final class AppBuilder {
     // Share this repository with every feature that reads or changes the profile.
@@ -67,7 +72,6 @@ public final class AppBuilder {
     private final RefreshReportsViewModel refreshViewModel = new RefreshReportsViewModel();
     private final RefreshReportsController refreshController;
     private final TransitSubscriptionsViewModel transitSubscriptionsViewModel = new TransitSubscriptionsViewModel();
-    private final TtcDisruptionsViewModel ttcDisruptionsViewModel = new TtcDisruptionsViewModel();
     private final BookmarksViewModel bookmarksViewModel = new BookmarksViewModel();
     private BookmarksController bookmarksController;
 
@@ -90,7 +94,17 @@ public final class AppBuilder {
         IncidentPreferencesView preferences = createIncidentPreferencesView();
         TransitSubscriptionsView transitSubscriptions = createTransitSubscriptionsView();
         BookmarksView bookmarks = createBookmarksView();
+        BookmarkUpdatesView bookmarkUpdates = createBookmarkUpdatesView();
+        //opening a bookmark in the list shows its details and updates in the panel
+        bookmarks.setOnOpen(bookmarkUpdates::open);
+        bookmarks.setOnRemove(bookmarkUpdates::close);
         TtcDisruptionsView ttcDisruptions = createTtcDisruptionsView();
+
+        transitSubscriptionsViewModel.addPropertyChangeListener(event -> {
+            if (TransitSubscriptionsViewModel.SUBSCRIPTIONS_PROPERTY.equals(event.getPropertyName())) {
+                ttcDisruptions.loadDisruptions();
+            }
+        });
 
         // Replace placeholders with wired feature views as they become available.
         window.addView("Saved Locations", savedLocations);
@@ -99,8 +113,7 @@ public final class AppBuilder {
         window.addView("Road Dashboard",
                 placeholder("The road dashboard is coming soon."));
         window.addView("TTC Disruptions", ttcDisruptions);
-        window.addView("Bookmarks",
-                placeholder("Bookmarks are coming soon."));
+        window.addView("Bookmarks", createBookmarksTab(bookmarks, bookmarkUpdates));
 
         window.pack();
         window.setLocationRelativeTo(null);
@@ -112,6 +125,8 @@ public final class AppBuilder {
         return window;
     }
 
+    //SAVED LOCATIONS
+
     private SavedLocationsView createSavedLocationsView() {
         SavedLocationsViewModel viewModel = new SavedLocationsViewModel();
         SavedLocationsPresenter presenter = new SavedLocationsPresenter(viewModel);
@@ -122,6 +137,8 @@ public final class AppBuilder {
 
         return new SavedLocationsView(controller, viewModel);
     }
+
+    //INCIDENT PREFERENCES
 
     private IncidentPreferencesView createIncidentPreferencesView() {
         IncidentPreferencesViewModel viewModel =
@@ -136,24 +153,40 @@ public final class AppBuilder {
         return new IncidentPreferencesView(controller, viewModel);
     }
 
+    //TRANSIT SUBSCRIPTIONS
+
     private TransitSubscriptionsView createTransitSubscriptionsView() {
-        TransitSubscriptionsViewModel viewModel = new TransitSubscriptionsViewModel();
-        TransitSubscriptionsPresenter presenter = new TransitSubscriptionsPresenter(viewModel);
+        TransitSubscriptionsPresenter presenter = new TransitSubscriptionsPresenter(transitSubscriptionsViewModel);
         TransitSubscriptionsInteractor interactor = new TransitSubscriptionsInteractor(
                 profileRepository, new TtcRouteStationCatalog(), presenter);
         TransitSubscriptionsController controller = new TransitSubscriptionsController(interactor);
 
-        return new TransitSubscriptionsView(controller, viewModel);
+        return new TransitSubscriptionsView(controller, transitSubscriptionsViewModel);
     }
+
+    //BOOKMARKS & BOOKMARK UPDATES
 
     private BookmarksView createBookmarksView() {
         BookmarksPresenter presenter = new BookmarksPresenter(bookmarksViewModel, ZoneId.systemDefault());
-        BookmarksInteractor interactor = new BookmarksInteractor(profileRepository, incidentCache, Clock.systemDefaultZone(), presenter);
+        BookmarksInteractor interactor = new BookmarksInteractor(
+                profileRepository, incidentCache, Clock.systemDefaultZone(), presenter);
         bookmarksController = new BookmarksController(interactor);
 
         return new BookmarksView(bookmarksController, bookmarksViewModel);
     }
 
+    private BookmarkUpdatesView createBookmarkUpdatesView() {
+        BookmarkUpdatesViewModel viewModel = new BookmarkUpdatesViewModel();
+        BookmarkUpdatesPresenter presenter =
+                new BookmarkUpdatesPresenter(viewModel, ZoneId.systemDefault());
+        BookmarkUpdatesInteractor interactor =
+                new BookmarkUpdatesInteractor(profileRepository, incidentCache, presenter);
+        BookmarkUpdatesController controller = new BookmarkUpdatesController(interactor);
+
+        return new BookmarkUpdatesView(controller, viewModel);
+    }
+
+    // TTC Disruptions
     private TtcDisruptionsView createTtcDisruptionsView() {
         TtcDisruptionsViewModel viewModel = new TtcDisruptionsViewModel();
         TtcDisruptionsPresenter presenter = new TtcDisruptionsPresenter(viewModel, ZoneId.systemDefault());
@@ -166,6 +199,18 @@ public final class AppBuilder {
                 controller, viewModel, refreshController, refreshViewModel, bookmarksController, bookmarksViewModel
         );
     }
+
+    /**
+     * Puts the bookmark list on the left and the selected bookmark's updates on the right.
+     */
+    private static JSplitPane createBookmarksTab(BookmarksView bookmarks, BookmarkUpdatesView updates) {
+        bookmarks.setPreferredSize(new Dimension(380, 400));
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, bookmarks, updates);
+        split.setResizeWeight(0.4);
+        return split;
+    }
+
+    //PLACEHOLDER
 
     private JPanel placeholder(String message) {
         JPanel panel = new JPanel(new BorderLayout());

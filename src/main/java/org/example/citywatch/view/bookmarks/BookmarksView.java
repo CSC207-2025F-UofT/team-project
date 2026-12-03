@@ -6,6 +6,8 @@ import java.awt.Dimension;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.function.BiConsumer;
+import java.util.Collections;
+import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
@@ -39,6 +41,7 @@ public final class BookmarksView extends JPanel {
     private final JTextArea errorArea = new JTextArea(2, 40);
 
     private BiConsumer<IncidentSource, String> onOpen = (source, id) -> { };
+    private BiConsumer<IncidentSource, String> onRemove = (source, id) -> { };
     private boolean busy;
 
     public BookmarksView(BookmarksController controller, BookmarksViewModel viewModel) {
@@ -102,9 +105,16 @@ public final class BookmarksView extends JPanel {
 
         viewModel.addPropertyChangeListener(event -> {
             if (BookmarksViewModel.BOOKMARKS_PROPERTY.equals(event.getPropertyName())) {
+                List<BookmarkItem> before = Collections.list(listModel.elements());
                 listModel.clear();
                 for (BookmarkItem item : viewModel.getBookmarks()) {
                     listModel.addElement(item);
+                }
+                //tell listeners about every bookmark that was shown before but is gone now
+                for (BookmarkItem old : before) {
+                    if (!contains(viewModel.getBookmarks(), old)) {
+                        onRemove.accept(old.source, old.sourceRecordId);
+                    }
                 }
                 messageLabel.setText(viewModel.getMessage().isEmpty()
                         ? " " : viewModel.getMessage());
@@ -131,9 +141,25 @@ public final class BookmarksView extends JPanel {
         this.onOpen = Objects.requireNonNull(onOpen);
     }
 
+    /**
+     * Sets what happens when a bookmark disappears from the list, e.g. clearing its details panel.
+     */
+    public void setOnRemove(BiConsumer<IncidentSource, String> onRemove) {
+        this.onRemove = Objects.requireNonNull(onRemove);
+    }
+
     private static String describe(BookmarkItem item) {
         String text = item.title + "  |  " + item.savedAtText;
         return item.statusText.isEmpty() ? text : text + "  |  " + item.statusText;
+    }
+
+    private static boolean contains(List<BookmarkItem> items, BookmarkItem target) {
+        for (BookmarkItem item : items) {
+            if (item.source == target.source && item.sourceRecordId.equals(target.sourceRecordId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void updateControls() {

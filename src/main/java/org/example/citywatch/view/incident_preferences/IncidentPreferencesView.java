@@ -4,31 +4,47 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.GridLayout;
 import java.time.Duration;
-import org.example.citywatch.entity.RankingPreset;
-import org.example.citywatch.entity.RankingWeights;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ExecutionException;
 
 import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JRadioButton;
+import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import javax.swing.JTextField;
 import javax.swing.SwingWorker;
 
+import org.example.citywatch.entity.RankingPreset;
+import org.example.citywatch.entity.RankingWeights;
 import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesController;
 import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesViewModel;
 import org.example.citywatch.use_case.incident_preferences.IncidentPreferencesOutputData;
+import org.example.citywatch.entity.UserPreferences;
 
 public final class IncidentPreferencesView extends JPanel {
+    private static final Map<String, String> RESTRICTION_TYPES = Map.of(
+            "CONSTRUCTION", "Construction",
+            "HAZARD", "Hazard",
+            "ROAD_CLOSED", "Road closed");
     private final IncidentPreferencesController controller;
     private final IncidentPreferencesViewModel viewModel;
 
-    private final JTextField categoriesField = new JTextField(24);
+    private final JRadioButton allRestrictionTypes =
+            new JRadioButton("All restriction types");
+    private final JRadioButton specificRestrictionTypes =
+            new JRadioButton("Specific restriction types");
+    private final JPanel categoryChoices = new JPanel(new GridLayout(0, 2, 8, 0));
+    private final Map<String, JCheckBox> categoryBoxes = new LinkedHashMap<>();
     private final JComboBox<AgeOption> ageChoices = new JComboBox<>();
     private final JCheckBox includeUnknownTimes = new JCheckBox("Include");
 
@@ -37,6 +53,7 @@ public final class IncidentPreferencesView extends JPanel {
 
     private final JButton saveButton = new JButton("Save preferences");
     private final JButton reloadButton = new JButton("Reload");
+    private final JButton restoreDefaultsButton = new JButton("Restore defaults");
     private final JTextArea statusArea = new JTextArea(3, 40);
 
     private boolean loaded;
@@ -59,23 +76,18 @@ public final class IncidentPreferencesView extends JPanel {
         ageChoices.addItem(new AgeOption(
                 "Last 7 days", Optional.of(Duration.ofDays(7))));
 
-        add(new JLabel(
-                        "Leave categories empty for all categories. "),
-                BorderLayout.NORTH);
-
         JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
-        form.add(new JLabel("Category identifiers (comma-separated)"));
-        form.add(categoriesField);
         form.add(new JLabel("Report recency"));
         form.add(ageChoices);
         form.add(new JLabel("Reports with unknown timestamps"));
         form.add(includeUnknownTimes);
+
         rankingDescription.setEditable(false);
         rankingDescription.setFocusable(false);
         rankingDescription.setOpaque(false);
         rankingDescription.setLineWrap(true);
         rankingDescription.setWrapStyleWord(true);
-        rankingDescription.setFont(categoriesField.getFont());
+        rankingDescription.setFont(ageChoices.getFont());
 
         form.add(new JLabel("Ranking preference"));
         form.add(rankingChoices);
@@ -84,13 +96,18 @@ public final class IncidentPreferencesView extends JPanel {
 
         rankingChoices.addActionListener(event -> updateRankingDescription());
 
+        JPanel settings = new JPanel(new BorderLayout(0, 8));
+        settings.add(createRestrictionTypePanel(), BorderLayout.NORTH);
+        settings.add(form, BorderLayout.CENTER);
+
         JPanel formContainer = new JPanel(new BorderLayout());
-        formContainer.add(form, BorderLayout.NORTH);
-        add(formContainer, BorderLayout.CENTER);
+        formContainer.add(settings, BorderLayout.NORTH);
+        add(new JScrollPane(formContainer), BorderLayout.CENTER);
 
         JPanel buttons = new JPanel();
         buttons.add(saveButton);
         buttons.add(reloadButton);
+        buttons.add(restoreDefaultsButton);
 
         statusArea.setEditable(false);
         statusArea.setFocusable(false);
@@ -105,6 +122,8 @@ public final class IncidentPreferencesView extends JPanel {
 
         saveButton.addActionListener(event -> savePreferences());
         reloadButton.addActionListener(event -> loadPreferences());
+        restoreDefaultsButton.addActionListener(event ->
+                populate(new IncidentPreferencesOutputData(UserPreferences.defaults(), false)));
 
         viewModel.addPropertyChangeListener(event -> {
             if ("preferences".equals(event.getPropertyName())) {
@@ -119,13 +138,68 @@ public final class IncidentPreferencesView extends JPanel {
         updateControls();
     }
 
+    private JPanel createRestrictionTypePanel() {
+        ButtonGroup modes = new ButtonGroup();
+        modes.add(allRestrictionTypes);
+        modes.add(specificRestrictionTypes);
+
+        allRestrictionTypes.addActionListener(event -> updateControls());
+        specificRestrictionTypes.addActionListener(event -> updateControls());
+
+        JPanel modeChoices = new JPanel(new GridLayout(0, 1));
+        modeChoices.add(allRestrictionTypes);
+        modeChoices.add(specificRestrictionTypes);
+
+        JPanel panel = new JPanel(new BorderLayout(0, 4));
+        panel.setBorder(BorderFactory.createTitledBorder("Restriction types"));
+        panel.add(modeChoices, BorderLayout.NORTH);
+        panel.add(categoryChoices, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private void populateCategoryChoices(Set<String> savedCategories) {
+        Set<String> identifiers = new TreeSet<>(RESTRICTION_TYPES.keySet());
+        identifiers.addAll(savedCategories);
+
+        categoryBoxes.clear();
+        categoryChoices.removeAll();
+
+        for (String identifier : identifiers) {
+            String label = RESTRICTION_TYPES.getOrDefault(
+                    identifier, "Previously saved type (" + identifier + ")");
+            JCheckBox box = new JCheckBox(label, savedCategories.contains(identifier));
+            categoryBoxes.put(identifier, box);
+            categoryChoices.add(box);
+        }
+
+        JRadioButton selectedMode = savedCategories.isEmpty()
+                ? allRestrictionTypes
+                : specificRestrictionTypes;
+        selectedMode.setSelected(true);
+
+        categoryChoices.revalidate();
+        categoryChoices.repaint();
+    }
+
+    private Set<String> selectedCategoryIds() {
+        Set<String> selected = new HashSet<>();
+        categoryBoxes.forEach((identifier, box) -> {
+            if (box.isSelected()) {
+                selected.add(identifier);
+            }
+        });
+        return Set.copyOf(selected);
+    }
+
     public void loadPreferences() {
         runAsync(controller::load);
     }
 
     private void savePreferences() {
         // Capture Swing values on the EDT before starting background work.
-        String categories = categoriesField.getText();
+        Optional<Set<String>> categories = allRestrictionTypes.isSelected()
+                ? Optional.empty()
+                : Optional.of(selectedCategoryIds());
         AgeOption age = (AgeOption) ageChoices.getSelectedItem();
         boolean unknownTimes = includeUnknownTimes.isSelected();
         RankingOption ranking = (RankingOption) rankingChoices.getSelectedItem();
@@ -146,8 +220,7 @@ public final class IncidentPreferencesView extends JPanel {
     }
 
     private void populate(IncidentPreferencesOutputData data) {
-        categoriesField.setText(
-                String.join(", ", new TreeSet<>(data.categories)));
+        populateCategoryChoices(data.categories);
         selectAge(data.maximumAge);
         includeUnknownTimes.setSelected(data.includeUnknownTimes);
 
@@ -216,12 +289,18 @@ public final class IncidentPreferencesView extends JPanel {
     private void updateControls() {
         boolean editable = loaded && !busy;
 
-        categoriesField.setEnabled(editable);
+        allRestrictionTypes.setEnabled(editable);
+        specificRestrictionTypes.setEnabled(editable);
+
+        boolean categoriesEditable = editable && specificRestrictionTypes.isSelected();
+        categoryBoxes.values().forEach(box -> box.setEnabled(categoriesEditable));
+
         ageChoices.setEnabled(editable);
         includeUnknownTimes.setEnabled(editable);
         rankingChoices.setEnabled(editable);
 
         saveButton.setEnabled(editable);
+        restoreDefaultsButton.setEnabled(editable);
         reloadButton.setEnabled(!busy);
     }
 
