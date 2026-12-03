@@ -12,10 +12,8 @@ import java.net.Socket;
 
 public class EnterQueueTest {
     public static void main(String[] args) throws IOException {
-//        ServerSocket serverSocket = new ServerSocket(5000);
-//        Server server = new Server(serverSocket);
-//        server.startServer();
-        // Note: must run server separately
+
+        // Note: must run server separately either on its file or as a separate thread
         Socket socket = new Socket("localhost", 5000);
         Client client = new Client(socket, "michael");
         client.listenForMessages();
