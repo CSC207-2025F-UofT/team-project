@@ -10,11 +10,11 @@ import interface_adapter.add_expense.AddExpenseViewModelListener;
 import interface_adapter.add_expense.LogExpenseController;
 import interface_adapter.logged_in.LoggedInViewModel;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -22,22 +22,32 @@ import javax.swing.BoxLayout;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JSeparator;
-import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.table.DefaultTableModel;
+import javax.swing.ScrollPaneConstants;
+import javax.swing.SwingConstants;
 
-/** The View for Use Case 3: Log an expense. */
+/**
+ * The View for Use Case 3: Log an expense. A form card at the top logs a new expense, and the
+ * trip's expenses are listed below it as rounded cards, in the same style as the Activities screen.
+ */
 public class AddExpenseView extends JPanel implements AddExpenseViewModelListener {
 
-  private static final Color SUCCESS_COLOR = new Color(27, 127, 55);
-  private static final Color ERROR_COLOR = new Color(198, 40, 40);
-  private static final int PADDING = 16;
-  private static final int GRID_GAP = 10;
+  private static final float TITLE_SIZE = 22f;
+  private static final float HEADING_SIZE = 16f;
+  private static final int GAP = 8;
+  private static final int CARD_ARC = 18;
+  private static final int FORM_ARC = 22;
+  private static final int BADGE_SIZE = 28;
+  private static final int ROW_HEIGHT = 56;
+  private static final int MIN_ROW_WIDTH = 400;
+  private static final int LIST_WIDTH = 760;
+  private static final int VISIBLE_ROWS = 4;
+  private static final int TRIP_PICKER_WIDTH = 240;
 
   private final AddExpenseViewModel addExpenseViewModel;
   private LogExpenseController logExpenseController;
@@ -53,12 +63,11 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
   private final JTextField dateField = new JTextField(10);
   private final JTextField paidByField = new JTextField(10);
 
-  private final JButton saveButton = new JButton("Save");
+  private final JButton saveButton = new JButton("Add expense");
   private final JButton backButton = new JButton("Back");
   private final JLabel statusLabel = new JLabel(" ");
-
-  private final DefaultTableModel tableModel;
-  private final JTable expensesTable;
+  private final JLabel expenseCount = new JLabel();
+  private final JPanel expenseList = new JPanel();
 
   /**
    * Creates the {@link AddExpenseView} and registers it as a listener on {@code
@@ -70,88 +79,17 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
     this.addExpenseViewModel = addExpenseViewModel;
     this.addExpenseViewModel.addListener(this);
 
-    setLayout(new BorderLayout(0, 12));
-    setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
+    setLayout(new BorderLayout(0, GAP));
+    setBorder(BorderFactory.createEmptyBorder(GAP * 2, GAP * 2, GAP * 2, GAP * 2));
 
-    final JPanel topBar = new JPanel(new BorderLayout());
-    Theme.heading(headerLabel, 24f);
-    topBar.add(headerLabel, BorderLayout.WEST);
-    final JPanel topRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-    topRight.add(new JLabel("Trip:"));
-    topRight.add(tripBox);
-    topRight.add(backButton);
-    topBar.add(topRight, BorderLayout.EAST);
-    add(topBar, BorderLayout.NORTH);
+    add(buildHeader(), BorderLayout.NORTH);
+    add(buildListSection(), BorderLayout.CENTER);
 
-    final JPanel content = new JPanel();
-    content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-
-    final JLabel sectionTitle = new JLabel("Log an expense");
-    Theme.heading(sectionTitle, 16f);
-    sectionTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
-    content.add(sectionTitle);
-    content.add(Box.createVerticalStrut(10));
-
-    categoryBox.setRenderer(
-        new DefaultListCellRenderer() {
-          @Override
-          public Component getListCellRendererComponent(
-              JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
-            super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-            if (value instanceof ExpenseCategory) {
-              setText(((ExpenseCategory) value).getDisplayName());
-            }
-            return this;
-          }
-        });
-
-    final JPanel formGrid = new JPanel(new GridLayout(2, 3, GRID_GAP, GRID_GAP));
-    formGrid.setAlignmentX(Component.LEFT_ALIGNMENT);
-    formGrid.setMaximumSize(new Dimension(Integer.MAX_VALUE, 120));
-    formGrid.add(labeledField("Description", descriptionField));
-    formGrid.add(labeledField("Amount", amountField));
-    formGrid.add(labeledField("Currency", currencyField));
-    formGrid.add(labeledField("Category", categoryBox));
-    formGrid.add(labeledField("Date (YYYY-MM-DD)", dateField));
-    formGrid.add(labeledField("Paid by", paidByField));
-    content.add(formGrid);
-    content.add(Box.createVerticalStrut(12));
-
-    final JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-    actionRow.setAlignmentX(Component.LEFT_ALIGNMENT);
-    actionRow.add(saveButton);
-    actionRow.add(Box.createHorizontalStrut(12));
-    actionRow.add(statusLabel);
-    content.add(actionRow);
-    content.add(Box.createVerticalStrut(14));
-
-    final JSeparator separator = new JSeparator();
-    separator.setAlignmentX(Component.LEFT_ALIGNMENT);
-    separator.setMaximumSize(new Dimension(Integer.MAX_VALUE, 2));
-    content.add(separator);
-    content.add(Box.createVerticalStrut(10));
-
-    final JLabel expensesTitle = new JLabel("Expenses");
-    Theme.heading(expensesTitle, 16f);
-    expensesTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
-    content.add(expensesTitle);
-    content.add(Box.createVerticalStrut(6));
-
-    tableModel =
-        new DefaultTableModel(new String[] {"Description", "Paid", "In CAD"}, 0) {
-          @Override
-          public boolean isCellEditable(int row, int column) {
-            return false;
-          }
-        };
-    expensesTable = new JTable(tableModel);
-    expensesTable.setFillsViewportHeight(true);
-    final JScrollPane scrollPane = new JScrollPane(expensesTable);
-    scrollPane.setAlignmentX(Component.LEFT_ALIGNMENT);
-    scrollPane.setPreferredSize(new Dimension(540, 180));
-    content.add(scrollPane);
-
-    add(content, BorderLayout.CENTER);
+    Theme.secondary(backButton);
+    final JPanel backRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+    backRow.setOpaque(false);
+    backRow.add(backButton);
+    add(backRow, BorderLayout.SOUTH);
 
     saveButton.addActionListener(
         evt -> {
@@ -189,6 +127,151 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
         });
   }
 
+  /** Builds the title, the trip picker and the form card. */
+  private JPanel buildHeader() {
+    Theme.heading(headerLabel, TITLE_SIZE);
+
+    final JPanel tripRow = new JPanel(new FlowLayout(FlowLayout.LEFT, GAP, 0));
+    tripRow.setOpaque(false);
+    tripBox.setPreferredSize(
+        new Dimension(TRIP_PICKER_WIDTH, tripBox.getPreferredSize().height));
+    tripRow.add(new JLabel("Trip"));
+    tripRow.add(tripBox);
+
+    final JPanel header = new JPanel();
+    header.setOpaque(false);
+    header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+    for (JComponent part : new JComponent[] {headerLabel, tripRow}) {
+      part.setAlignmentX(Component.LEFT_ALIGNMENT);
+      header.add(part);
+      header.add(Box.createVerticalStrut(GAP));
+    }
+    final JPanel form = buildFormCard();
+    form.setAlignmentX(Component.LEFT_ALIGNMENT);
+    header.add(form);
+    return header;
+  }
+
+  /** Builds the white rounded card holding the expense form. */
+  private JPanel buildFormCard() {
+    categoryBox.setRenderer(
+        new DefaultListCellRenderer() {
+          @Override
+          public Component getListCellRendererComponent(
+              JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+            super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+            if (value instanceof ExpenseCategory) {
+              setText(((ExpenseCategory) value).getDisplayName());
+            }
+            return this;
+          }
+        });
+
+    final JLabel sectionTitle = new JLabel("Log an expense");
+    Theme.heading(sectionTitle, HEADING_SIZE);
+
+    final JPanel formGrid = new JPanel(new GridLayout(2, 3, GAP * 2, GAP));
+    formGrid.setOpaque(false);
+    formGrid.add(labeledField("Description", descriptionField));
+    formGrid.add(labeledField("Amount", amountField));
+    formGrid.add(labeledField("Currency", currencyField));
+    formGrid.add(labeledField("Category", categoryBox));
+    formGrid.add(labeledField("Date (YYYY-MM-DD)", dateField));
+    formGrid.add(labeledField("Paid by", paidByField));
+
+    Theme.accent(saveButton);
+    final JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+    actionRow.setOpaque(false);
+    actionRow.add(saveButton);
+    actionRow.add(Box.createHorizontalStrut(GAP * 2));
+    actionRow.add(statusLabel);
+
+    final JPanel card =
+        new RoundedPanel(new BorderLayout(0, GAP * 2), FORM_ARC, Theme.CARD, Theme.MIST, 2);
+    card.setBorder(BorderFactory.createEmptyBorder(GAP * 2, GAP * 2, GAP * 2, GAP * 2));
+    card.add(sectionTitle, BorderLayout.NORTH);
+    card.add(formGrid, BorderLayout.CENTER);
+    card.add(actionRow, BorderLayout.SOUTH);
+    card.setMaximumSize(new Dimension(Integer.MAX_VALUE, card.getPreferredSize().height));
+    return card;
+  }
+
+  /** Builds the "Expenses" heading and the scrolling list of expense cards under it. */
+  private JPanel buildListSection() {
+    final JLabel expensesTitle = new JLabel("Expenses");
+    Theme.heading(expensesTitle, HEADING_SIZE);
+    expenseCount.setForeground(Theme.SKY_DARK);
+    expenseCount.setFont(expenseCount.getFont().deriveFont(Font.BOLD));
+
+    final JPanel titleRow = new JPanel(new BorderLayout());
+    titleRow.setOpaque(false);
+    titleRow.setBorder(BorderFactory.createEmptyBorder(GAP, 0, 0, 0));
+    titleRow.add(expensesTitle, BorderLayout.WEST);
+    titleRow.add(expenseCount, BorderLayout.EAST);
+
+    expenseList.setOpaque(false);
+    expenseList.setLayout(new BoxLayout(expenseList, BoxLayout.Y_AXIS));
+
+    final JScrollPane scroll = new JScrollPane(expenseList);
+    scroll.setBorder(BorderFactory.createEmptyBorder());
+    scroll.setOpaque(false);
+    scroll.getViewport().setOpaque(false);
+    scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+    scroll.getVerticalScrollBar().setUnitIncrement(ROW_HEIGHT);
+    scroll.setPreferredSize(new Dimension(LIST_WIDTH, VISIBLE_ROWS * (ROW_HEIGHT + GAP / 2)));
+
+    final JPanel section = new JPanel(new BorderLayout(0, GAP / 2));
+    section.setOpaque(false);
+    section.add(titleRow, BorderLayout.NORTH);
+    section.add(scroll, BorderLayout.CENTER);
+    return section;
+  }
+
+  /** Builds one expense card: a payer badge, the description and payer, and the amount. */
+  private static JPanel buildRow(ExpenseRow expense) {
+    final JPanel row =
+        new RoundedPanel(new BorderLayout(GAP, 0), CARD_ARC, Theme.CARD, Theme.MIST, 2);
+    row.setBorder(BorderFactory.createEmptyBorder(GAP / 2, GAP, GAP / 2, GAP * 2));
+    row.setAlignmentX(Component.LEFT_ALIGNMENT);
+    row.setMaximumSize(new Dimension(Integer.MAX_VALUE, ROW_HEIGHT));
+    row.setPreferredSize(new Dimension(MIN_ROW_WIDTH, ROW_HEIGHT));
+
+    final String payer = expense.getPayer() == null ? "" : expense.getPayer();
+    final JLabel initial =
+        new JLabel(
+            payer.isEmpty() ? "?" : payer.substring(0, 1).toUpperCase(), SwingConstants.CENTER);
+    initial.setFont(initial.getFont().deriveFont(Font.BOLD));
+    initial.setForeground(Theme.INK);
+    final JPanel badge =
+        new RoundedPanel(new BorderLayout(), BADGE_SIZE, Theme.MINT, Theme.MINT, 1);
+    badge.add(initial, BorderLayout.CENTER);
+    badge.setPreferredSize(new Dimension(BADGE_SIZE, BADGE_SIZE));
+    final JPanel badgeHolder = new JPanel(new GridBagLayout());
+    badgeHolder.setOpaque(false);
+    badgeHolder.add(badge);
+
+    final JPanel text = new JPanel();
+    text.setOpaque(false);
+    text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
+    final JLabel description = new JLabel(expense.getDescription());
+    description.setFont(description.getFont().deriveFont(Font.BOLD));
+    text.add(description);
+    text.add(new JLabel("Paid by " + payer));
+
+    final JLabel amount = new JLabel(expense.getAmountInHomeCurrency());
+    amount.setForeground(Theme.SKY_DARK);
+    amount.setFont(amount.getFont().deriveFont(Font.BOLD));
+
+    final JPanel left = new JPanel(new BorderLayout(GAP, 0));
+    left.setOpaque(false);
+    left.add(badgeHolder, BorderLayout.WEST);
+    left.add(text, BorderLayout.CENTER);
+
+    row.add(left, BorderLayout.CENTER);
+    row.add(amount, BorderLayout.EAST);
+    return row;
+  }
+
   private void refreshTripPicker(AddExpenseState state) {
     updatingTrips = true;
     try {
@@ -199,7 +282,6 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
           tripBox.setSelectedItem(option);
         }
       }
-      tripBox.setEnabled(tripBox.getItemCount() > 1);
     } finally {
       updatingTrips = false;
     }
@@ -207,13 +289,16 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
 
   private static JPanel labeledField(String labelText, Component field) {
     final JPanel panel = new JPanel(new BorderLayout(0, 4));
-    panel.add(new JLabel(labelText), BorderLayout.NORTH);
+    panel.setOpaque(false);
+    final JLabel label = new JLabel(labelText);
+    label.setFont(label.getFont().deriveFont(Font.BOLD));
+    panel.add(label, BorderLayout.NORTH);
     panel.add(field, BorderLayout.CENTER);
     return panel;
   }
 
   /**
-   * Sets the controller invoked when the user clicks Save.
+   * Sets the controller invoked when the user clicks Add expense.
    *
    * @param logExpenseController the {@link LogExpenseController}
    */
@@ -231,7 +316,7 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
   }
 
   /**
-   * Refreshes the header, status message, form fields, and expense table from {@link
+   * Refreshes the header, status message, form fields, and expense list from {@link
    * AddExpenseState}.
    */
   @Override
@@ -244,7 +329,7 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
     refreshTripPicker(state);
 
     statusLabel.setText(state.getStatusMessage() == null ? " " : state.getStatusMessage());
-    statusLabel.setForeground(state.isError() ? ERROR_COLOR : SUCCESS_COLOR);
+    statusLabel.setForeground(state.isError() ? Theme.ERROR : Theme.SUCCESS);
 
     if (state.isClearForm()) {
       descriptionField.setText("");
@@ -255,12 +340,22 @@ public class AddExpenseView extends JPanel implements AddExpenseViewModelListene
       categoryBox.setSelectedIndex(0);
     }
 
-    tableModel.setColumnIdentifiers(
-        new String[] {"Description", "Paid", "In " + state.getHomeCurrency()});
-    tableModel.setRowCount(0);
-    for (ExpenseRow row : state.getExpenses()) {
-      tableModel.addRow(
-          new Object[] {row.getDescription(), row.getPayer(), row.getAmountInHomeCurrency()});
+    final int count = state.getExpenses().size();
+    expenseCount.setText(
+        count + (count == 1 ? " expense" : " expenses") + " in " + state.getHomeCurrency());
+
+    expenseList.removeAll();
+    if (count == 0) {
+      final JLabel empty = new JLabel("No expenses logged yet.");
+      empty.setForeground(Theme.SKY_DARK);
+      empty.setAlignmentX(Component.LEFT_ALIGNMENT);
+      expenseList.add(empty);
     }
+    for (ExpenseRow row : state.getExpenses()) {
+      expenseList.add(buildRow(row));
+      expenseList.add(Box.createVerticalStrut(GAP / 2));
+    }
+    expenseList.revalidate();
+    expenseList.repaint();
   }
 }
