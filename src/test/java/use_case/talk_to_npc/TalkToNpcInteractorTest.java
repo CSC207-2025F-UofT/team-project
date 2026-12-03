@@ -356,12 +356,15 @@ class TalkToNpcInteractorTest {
 
         interactor.choose(input);
         assertEquals(0, saveDao.saveCount);
+        assertFalse(presenter.resultData.isDayEnded());
 
         interactor.choose(input);
         assertEquals(0, saveDao.saveCount);
+        assertFalse(presenter.resultData.isDayEnded());
 
         interactor.choose(input);
         assertEquals(1, saveDao.saveCount);
+        assertTrue(presenter.resultData.isDayEnded());
 
         assertEquals("testUser", saveDao.savedUsername);
         assertNotNull(saveDao.savedGame);

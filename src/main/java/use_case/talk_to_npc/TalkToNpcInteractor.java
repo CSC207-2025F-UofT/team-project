@@ -136,7 +136,8 @@ public class TalkToNpcInteractor implements TalkToNpcInputBoundary {
                 gameState.getDay(),
                 gameState.getRemainingTimeBlocks(),
                 gameState.getCurrentLocationId(),
-                status);
+                status,
+                dayEnded);
         presenter.prepareResultView(outputData);
 
         if (autoSaveError != null) {

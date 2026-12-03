@@ -90,7 +90,7 @@ class TalkToNpcPresenterTest {
     void startingASecondConversationClearsTheOldResult() {
         presenter.prepareDialogueView(makeStartData());
         presenter.prepareResultView(new ChooseOptionOutputData("She smiles.", 95, 100, 50, 50,
-                1, 2, "residence", GameStatus.IN_PROGRESS));
+                1, 2, "residence", GameStatus.IN_PROGRESS, false));
 
         presenter.prepareDialogueView(makeStartData());
 
@@ -112,7 +112,7 @@ class TalkToNpcPresenterTest {
         presenter.prepareDialogueView(makeStartData());
 
         presenter.prepareResultView(new ChooseOptionOutputData("She glares.", 100, 90, 50, 50,
-                1, 2, "residence", GameStatus.IN_PROGRESS));
+                1, 2, "residence", GameStatus.IN_PROGRESS, false));
 
         DialogueState state = dialogueViewModel.getState();
         assertTrue(state.isFinished());
@@ -135,7 +135,7 @@ class TalkToNpcPresenterTest {
         presenter.prepareDialogueView(makeStartData());
 
         presenter.prepareResultView(new ChooseOptionOutputData("She glares.", 100, 90, 50, 50,
-                1, 2, "residence", GameStatus.IN_PROGRESS));
+                1, 2, "residence", GameStatus.IN_PROGRESS, false));
 
         assertEquals("dialogue", viewManagerModel.getState());
     }
@@ -143,7 +143,7 @@ class TalkToNpcPresenterTest {
     @Test
     void resultViewSwitchesToLoseScreenWhenPlayerLost() {
         presenter.prepareResultView(new ChooseOptionOutputData("She glares.", 100, 0, 50, 50,
-                1, 3, "residence", GameStatus.LOST));
+                1, 3, "residence", GameStatus.LOST, false));
 
         assertFalse(resultViewModel.getState().isWon());
         assertEquals(ResultState.STAT_ZERO_TEXT, resultViewModel.getState().getMessage());
@@ -153,7 +153,7 @@ class TalkToNpcPresenterTest {
     @Test
     void resultScreenKeepsTheNpcsLastReply() {
         presenter.prepareResultView(new ChooseOptionOutputData("She glares.", 100, 0, 50, 50,
-                1, 3, "residence", GameStatus.LOST));
+                1, 3, "residence", GameStatus.LOST, false));
 
         assertEquals("She glares.", resultViewModel.getState().getLastEvent());
     }
@@ -190,7 +190,7 @@ class TalkToNpcPresenterTest {
         presenter.prepareDialogueView(makeStartData());
 
         presenter.prepareResultView(new ChooseOptionOutputData("She smiles.", 70, 100, 50, 50,
-                2, 3, "residence", GameStatus.IN_PROGRESS));
+                2, 3, "residence", GameStatus.IN_PROGRESS, true));
 
         HudState after = hudViewModel.getState();
 
@@ -199,12 +199,23 @@ class TalkToNpcPresenterTest {
         assertEquals(3, after.getRemainingTimeBlocks());
         assertEquals(70, after.getEnergy());
         assertEquals(1, hudListener.propertyNames.size());
+        assertEquals("She smiles.\n\n" + TalkToNpcPresenter.dayEndedText(2),
+                dialogueViewModel.getState().getResultMessage());
+    }
+
+    @Test
+    void resultMessageIsJustTheReplyWhenTheDayGoesOn() {
+        presenter.prepareDialogueView(makeStartData());
+        presenter.prepareResultView(new ChooseOptionOutputData("She smiles.", 95, 100, 50, 50,
+                1, 2, "residence", GameStatus.IN_PROGRESS, false));
+
+        assertEquals("She smiles.", dialogueViewModel.getState().getResultMessage());
     }
 
     @Test
     void resultViewSwitchesToWinScreenWhenPlayerWon(){
         presenter.prepareResultView(new ChooseOptionOutputData("She smiles.", 80, 90, 60, 50,
-                7, 0, "residence", GameStatus.WON));
+                7, 0, "residence", GameStatus.WON, false));
 
         assertTrue(resultViewModel.getState().isWon());
         assertEquals("You survived the week at UofT!", resultViewModel.getState().getMessage());
@@ -214,7 +225,7 @@ class TalkToNpcPresenterTest {
     @Test
     void resultViewScreenSwitchesToLoseScreenWhenAcademicSurvivalIsBelowSixty(){
         presenter.prepareResultView(new ChooseOptionOutputData("She smiles.", 80, 90, 59, 50,
-                7, 0, "residence", GameStatus.LOST));
+                7, 0, "residence", GameStatus.LOST, false));
 
         assertFalse(resultViewModel.getState().isWon());
         assertEquals("Your Academic Survival is below 60.", resultViewModel.getState().getMessage());

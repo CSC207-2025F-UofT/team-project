@@ -15,6 +15,12 @@ import use_case.talk_to_npc.TalkToNpcOutputBoundary;
  */
 public class TalkToNpcPresenter implements TalkToNpcOutputBoundary {
 
+    /** Added to the reply when that conversation used the day's last time block. */
+    public static String dayEndedText(int newDay) {
+        return "You ran out of time and went back to Residence to sleep (+20 Energy). Day "
+                + newDay + " begins.";
+    }
+
     private final DialogueViewModel dialogueViewModel;
     private final HudViewModel hudViewModel;
     private final ViewManagerModel viewManagerModel;
@@ -78,6 +84,9 @@ public class TalkToNpcPresenter implements TalkToNpcOutputBoundary {
         }
 
         String message = outputData.getMessage();
+        if (outputData.isDayEnded()) {
+            message = message + "\n\n" + dayEndedText(outputData.getDay());
+        }
         DialogueState state = dialogueViewModel.getState();
         state.setFinished(true);
         state.setResultMessage(message);
