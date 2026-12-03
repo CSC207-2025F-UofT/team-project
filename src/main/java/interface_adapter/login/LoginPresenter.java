@@ -1,33 +1,37 @@
 package interface_adapter.login;
 
 import interface_adapter.ViewManagerModel;
+import interface_adapter.logged_in.LoggedInState;
+import interface_adapter.logged_in.LoggedInViewModel;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginOutputData;
 import interface_adapter.signup.SignupViewModel;
 
 public class LoginPresenter implements LoginOutputBoundary {
-    // Move this into a LoggedInViewModel once we build the logout side.
-    private static final String LOGGED_IN_VIEW = "logged in";
 
     private final LoginViewModel loginViewModel;
+    private final LoggedInViewModel loggedInViewModel;
     private final ViewManagerModel viewManagerModel;
 
     public LoginPresenter(LoginViewModel loginViewModel,
+                          LoggedInViewModel loggedInViewModel,
                           ViewManagerModel viewManagerModel) {
         this.loginViewModel = loginViewModel;
+        this.loggedInViewModel = loggedInViewModel;
         this.viewManagerModel = viewManagerModel;
     }
 
     @Override
     public void prepareSuccessView(LoginOutputData outputData) {
-        LoginState state = loginViewModel.getState();
-        state.setUsername(outputData.getUsername());
-        state.setPassword("");
-        state.setLoginError(null);
-        loginViewModel.setState(state);
+        LoggedInState loggedInState = new LoggedInState();
+        loggedInState.setUsername(outputData.getUsername());
+        loggedInViewModel.setState(loggedInState);
+        loggedInViewModel.fireStateChanged();
+
+        loginViewModel.setState(new LoginState());
         loginViewModel.fireStateChanged();
 
-        viewManagerModel.setActiveView(LOGGED_IN_VIEW);
+        viewManagerModel.setActiveView(LoggedInViewModel.VIEW_NAME);
     }
 
     @Override

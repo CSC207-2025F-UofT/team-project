@@ -29,8 +29,9 @@ public class LoginInteractor implements LoginInputBoundary{
             return;
         }
 
-        userDataAccess.setCurrentUsername(username);
-        presenter.prepareSuccessView(new LoginOutputData(username));
+        String name = cuber.getName();
+        userDataAccess.setCurrentUsername(name);
+        presenter.prepareSuccessView(new LoginOutputData(name));
     }
 
     @Override
