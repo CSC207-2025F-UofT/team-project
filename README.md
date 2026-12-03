@@ -311,24 +311,25 @@ User can view the activity type, budget, and location of the sidequest and decid
 **Main success scenario:**
 
 1. The user clicks on the Add Quest page in the app.
-2. The user fills in all mandatory text field forms, such as name, description and location details
+2. The user fills in all mandatory text field forms, such as description, activity type (indoor, outdoor or either), budget (in CAD), expected time (in minutes), location details (picked on the map) and interests (up to 5)
 3. The user clicks the "Add Quest" button at the bottom.
-4. The quest is added to the App's system
+4. The budget and expected time are sorted into their categories, and the quest is added to the App's system as a custom quest worth 20 XP
 
 **Alternative flows and exceptions:**
 
 * 2a. The user can click on other pages, in which the data filled in will be held temporarily in the Add Quest Page, and will be there when they return
 * 3a. The user clicks on "Add Quest" without filling out all relevant fields, resulting in the application prompting the user to fill in all fields, returning the user to step 2.
-* 3b. The user enters an invalid input in any of the fields, leading to a prompt of which field was passed in incorrectly.
+* 3b. The user enters an invalid input in any of the fields, leading to a prompt of which field was passed in incorrectly (e.g. a negative budget, an expected time of 0 minutes or less, or more than 5 interests).
+* 4a. The quest couldn't be saved, leading to the prompt "Your Side Quest couldn't be saved. Please try again."
 
-**Success postcondition:** The notification "Saved quest successfully" shows up on the user's UI. The user's Side Quest entity is saved into the system, as that is the main goal of this use case. <br>
+**Success postcondition:** The notification "Added "(quest description)"! It's worth 20 XP." shows up on the user's UI. The user's Side Quest entity is saved into the system, as that is the main goal of this use case. <br>
 **Failure postcondition:** The user stays on the Add Quest tab, and no data is changed.
 
 **Features that can be added later:**
 
-1. The ability for the quest to be dynamic instead of static: It can be cancelled halfway through.
-2. A progress bar for the dynamic quest.
-3. The option to invite other users to complete a quest together when adding a quest.
+1. The option to invite other users to complete a quest together when adding a quest.
+
+*Done:* quests are now dynamic instead of static (they can be cancelled halfway through) and progress can be viewed, both through [Use Case 2](#use-case-2-progress).
 
 </details>
 
@@ -344,7 +345,7 @@ User can view the activity type, budget, and location of the sidequest and decid
 | Lucy | Sign Up, Log In |
 | Joon | **Recommend Quest** <br> **Precondition** <br> The user has completed the questionnaire, and their preference has been logged into the system. <br> **Trigger** <br> The user opens up the quest recommendation page. <br> **Main Scenario** <br> 1. The user opens up the system, and navigates to the quest recommendation page. <br> 2. The system displays a list of sidequests based on the user’s preference, from the sidequest that is closest to a certain limit. <br> 3. The user accepts certain sidequests, and the system logs the quest into the current quests. <br> **Alternate Scenario** <br> The user declines certain sidequests, and the recommendation engine removes the sidequest from the list and the UI. |
 | Serena | [Find a Nearby Side Quest on the Map](#serena) |
-| Issac | Create Side Quests |
+| Isaac | Create Side Quests |
 | Daniel | [Use Case 2.1: Accept Quest, Use Case 2.2: Complete Quest, Use Case 2.3: Cancel Quest, Use Case 2.4: View Progress, Use Case 2.5: Star Quest](#daniel) |
 
 ### Pauline
@@ -624,9 +625,21 @@ The user selects **View Entry** for a quest in the Journal.
 
 **SideQuest** (Isaac): represents a side quest that can be created by a user or provided as a default quest.
 
-**Instance variables:** name: String, description: String, photoUrl: String, isIndoor: boolean, budget: double, expectedTime: double, exp: int, location: Location, interests: List<String>
+**Instance variables:** name: String, id: String, isIndoor: String, budget: String, expectedTime: String, exp: int, progressLevel: String, location: Location, interests: List<String>, isStarred: boolean, questType: String
 
-**Methods:** getters for all instance variables, including getName(), getDescription(), getPhotoUrl(), isIndoor(), getBudget(), getExpectedTime(), getExp(), getLocation(), and getInterests().
+**Constants:** CUSTOM_QUEST = "custom quest" (entered by a user), DEFAULT_QUEST = "default quest" (ships with the app)
+
+**Methods:** getters for all instance variables, including getName(), getId(), getIsIndoor(), getBudget(), getExpectedTime(), getExp(), getProgressLevel(), getLocation(), getInterests(), isStarred(), and getQuestType().
+
+**Business rules:**
+
+* isIndoor is a String as there is a possibility of the activity being both indoors and outdoors (indoor, outdoor, either).
+* budget is split into four categories: free, less_than_twenty, less_than_fifty, over_fifty.
+* expectedTime is split into four categories: under_10_minutes, under_30_minutes, under_60_minutes, over_60_minutes.
+* exp is worked out from the quest rather than passed in: custom quests are always worth 20, and default quests are worth 20, 40, 60 or 100 depending on their expectedTime.
+* progressLevel has only 4 statuses: Not Started, In Progress, Completed, Cancelled.
+* A side quest cannot have more than 5 interests.
+* questType must be either CUSTOM_QUEST or DEFAULT_QUEST.
 
 **Location**: represents the location associated with a side quest. The location is selected through the map functionality and stored using the application's own `Location` entity rather than a map-API-specific object.
 
