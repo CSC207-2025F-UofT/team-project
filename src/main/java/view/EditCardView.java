@@ -3,6 +3,8 @@ package view;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_card.AddCardController;
 import interface_adapter.add_card.AddCardViewModel;
+import interface_adapter.delete_card.DeleteCardController;
+import interface_adapter.delete_card.DeleteCardViewModel;
 import interface_adapter.edit_card.EditCardController;
 import interface_adapter.edit_card.EditCardViewModel;
 import interface_adapter.edit_deck.EditDeckController;
@@ -49,9 +51,12 @@ public class EditCardView extends JPanel {
     private final EditCardViewModel viewModel;
     private final PropertyChangeListener listener = this::displayResult;
     private final PropertyChangeListener addListener = this::displayAddResult;
+    private final PropertyChangeListener deleteListener = this::displayDeleteResult;
 
     private AddCardController addCardController;
     private AddCardViewModel addCardViewModel;
+    private DeleteCardController deleteCardController;
+    private DeleteCardViewModel deleteCardViewModel;
     private Runnable onBack;
 
     private final OutlinedLabel titleFlash;
@@ -65,6 +70,7 @@ public class EditCardView extends JPanel {
     private final PillButton editButton;
     private final PillButton cancelButton;
     private final PillButton addButton;
+    private final PillButton deleteButton;
     private final PillButton prevButton;
     private final PillButton nextButton;
     private final JLabel counterLabel = new JLabel(" ", SwingConstants.CENTER);
@@ -90,6 +96,7 @@ public class EditCardView extends JPanel {
     private boolean creatingNew = false;     // a brand new, not yet saved card
     private boolean loadingText = false;     // ignore document events while text is set from code
     private boolean recenterPending = false;
+    private boolean readOnly = false;        // someone who may look at the deck but not change it
 
     private int sc(double v) { return (int) Math.round(v * s); }
 
@@ -220,6 +227,13 @@ public class EditCardView extends JPanel {
         addButton.setBounds(card.getX() + cardW / 2 - bw / 2, by, bw, bh);
         addButton.addActionListener(e -> onAddCard());
 
+        // "Delete" sits to the right of Edit and only shows on a saved card while not editing
+        deleteButton = new PillButton("Delete", buttonFont, Theme.pill(), (float) (0.6 * s));
+        deleteButton.setBounds(editButton.getX() + bw + sc(12), by, bw, bh);
+        deleteButton.setToolTipText("Delete this card");
+        deleteButton.addActionListener(e -> onDeleteCard());
+        deleteButton.setVisible(false);
+
         // --- Message line (errors and confirmations) ---
         messageLabel.setFont(FontLoader.loadAdlam((float) (13f * s)));
         messageLabel.setBounds(0, sc(72), width, sc(24));
@@ -236,6 +250,7 @@ public class EditCardView extends JPanel {
         add(editButton);
         add(cancelButton);
         add(addButton);
+        add(deleteButton);
 
         viewModel.addPropertyChangeListener(listener);
         Theme.addListener(this::applyTheme);
@@ -254,6 +269,15 @@ public class EditCardView extends JPanel {
         updateChrome();
     }
 
+    /** Lets this screen delete the card on screen. */
+    public void setDeleteCardController(DeleteCardController controller, DeleteCardViewModel deleteViewModel) {
+        if (deleteCardViewModel != null) deleteCardViewModel.removePropertyChangeListener(deleteListener);
+        this.deleteCardController = controller;
+        this.deleteCardViewModel = deleteViewModel;
+        deleteViewModel.addPropertyChangeListener(deleteListener);
+        updateChrome();
+    }
+
     /** What the "Back to deck" button does (normally: show the deck's card list again). */
     public void setOnBack(Runnable r) { this.onBack = r; }
 
@@ -264,13 +288,19 @@ public class EditCardView extends JPanel {
      * on a blank card in edit mode.
      */
     public void openDeck(int deckId, String title, List<CardSummary> deckCards, int startIndex) {
+        openDeck(deckId, title, deckCards, startIndex, false);
+    }
+
+    /** Like openDeck, but when readOnly is true the Add card, Edit and Delete buttons are hidden. */
+    public void openDeck(int deckId, String title, List<CardSummary> deckCards, int startIndex, boolean readOnly) {
+        this.readOnly = readOnly;
         selectedDeckId = deckId;
         cardTitle = DEFAULT_TITLE;
         cards.clear();
         cards.addAll(deckCards);
         previousIndex = -1;
         if (cards.isEmpty()) {
-            startNewCard();
+            if (readOnly) onBackClicked(); else startNewCard();
         } else {
             showCardAt(Math.max(0, Math.min(startIndex, cards.size() - 1)));
         }
@@ -279,6 +309,7 @@ public class EditCardView extends JPanel {
     public void dispose() {
         viewModel.removePropertyChangeListener(listener);
         if (addCardViewModel != null) addCardViewModel.removePropertyChangeListener(addListener);
+        if (deleteCardViewModel != null) deleteCardViewModel.removePropertyChangeListener(deleteListener);
     }
 
     // ----- moving between cards -----
@@ -337,6 +368,7 @@ public class EditCardView extends JPanel {
     }
 
     private void onEditOrSave() {
+        if (readOnly) return;
         if (selectedDeckId == null || (selectedCardId == null && !creatingNew)) {
             messageLabel.setText("Please select a card first.");
             return;
@@ -370,6 +402,17 @@ public class EditCardView extends JPanel {
         if (selectedDeckId == null || addCardController == null) return;
         previousIndex = index;
         startNewCard();
+    }
+
+    /** Asks for confirmation, then deletes the card on screen. */
+    private void onDeleteCard() {
+        if (editing || deleteCardController == null || selectedDeckId == null || selectedCardId == null) return;
+        int answer = JOptionPane.showConfirmDialog(this,
+                "Delete \"" + cardTitle + "\"? This can't be undone.",
+                "Delete card", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (answer == JOptionPane.YES_OPTION) {
+            deleteCardController.execute(selectedDeckId, selectedCardId);
+        }
     }
 
     /** Throws away what was typed and goes back to the last saved text. */
@@ -430,6 +473,25 @@ public class EditCardView extends JPanel {
         }
     }
 
+    private void displayDeleteResult(PropertyChangeEvent event) {
+        if (DeleteCardViewModel.CARD_DELETED.equals(event.getPropertyName())) {
+            int deletedId = deleteCardViewModel.getCardId();
+            cards.removeIf(c -> c.getId() == deletedId);
+            if (cards.isEmpty()) {                  // that was the last card: back to the (now empty) deck
+                index = -1;
+                selectedCardId = null;
+                creatingNew = false;
+                editing = false;
+                onBackClicked();
+                return;
+            }
+            showCardAt(Math.min(Math.max(index, 0), cards.size() - 1));   // the card that took its place
+            messageLabel.setText(deleteCardViewModel.getMessage());
+        } else if (DeleteCardViewModel.ERROR.equals(event.getPropertyName())) {
+            messageLabel.setText(deleteCardViewModel.getError());
+        }
+    }
+
     // ----- drawing the current face -----
 
     /** While editing, remember what is typed on the side that is showing before it goes away. */
@@ -476,7 +538,9 @@ public class EditCardView extends JPanel {
     /** Buttons and the "Card 2 of 5" line that depend on what is on screen. */
     private void updateChrome() {
         cancelButton.setVisible(editing);
-        addButton.setVisible(!editing && addCardController != null && selectedDeckId != null);
+        addButton.setVisible(!readOnly && !editing && addCardController != null && selectedDeckId != null);
+        deleteButton.setVisible(!readOnly && !editing && deleteCardController != null && selectedCardId != null);
+        editButton.setVisible(!readOnly);
         prevButton.setVisible(!editing && index > 0);
         nextButton.setVisible(!editing && index >= 0 && index < cards.size() - 1);
         if (creatingNew) {

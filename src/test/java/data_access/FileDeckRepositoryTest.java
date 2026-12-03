@@ -47,10 +47,11 @@ public class FileDeckRepositoryTest {
 
     @Test
     void saveCard_allowedUsers_persistsCardToDisk() throws IOException {
-        // arrange: first instance, add a deck using saveDeck
+        // arrange: first instance, add a deck (with a coworker editor) using saveDeck
         FileDeckRepository repo0 = new FileDeckRepository(json.toString());
         int deckId = repo0.generateDeckId();
         Deck deck = new Deck(deckId, "Test deck", "owner");
+        deck.addEditors("coworker");
         repo0.saveDeck(deck);
 
         // act: owner adds a card (should not throw)
@@ -75,11 +76,12 @@ public class FileDeckRepositoryTest {
 
 
         // act: coworker is added as an editor
-        deck.addEditors("coworker");
-        repo1.saveDeck(deck);
+        repo1.grantEditor(deckId, "coworker", "owner");
+        repo1 = new FileDeckRepository(json.toString()); // reload repo to ensure changes are persisted
 
         // assert: coworker can now edit the deck
         assertTrue(repo1.canEditDeck(deckId, "coworker"));
+        assertFalse(repo1.canEditDeck(deckId, "stranger"));
 
         // act: coworker adds a card (should not throw)
         int cardId2 = repo1.generateCardId();
@@ -96,6 +98,9 @@ public class FileDeckRepositoryTest {
         assertEquals("T", loaded2.get().getTitle());
         assertEquals("Q2?", loaded2.get().getQuestion());
         assertEquals("A2!", loaded2.get().getAnswer());
+
+        // assert: the owner's earlier card is still there
+        assertTrue(repo2.findCard(deckId, cardId1).isPresent());
     }
 
     @Test
@@ -219,10 +224,11 @@ public class FileDeckRepositoryTest {
 
     @Test
     void updateCard_allowedUsers_persistsCardToDisk() throws IOException {
-        // arrange: first instance, add a deck using saveDeck
+        // arrange: first instance, add a deck (with a coworker editor) using saveDeck
         FileDeckRepository repo0 = new FileDeckRepository(json.toString());
         int deckId = repo0.generateDeckId();
         Deck deck = new Deck(deckId, "Test deck", "owner");
+        deck.addEditors("coworker");
         repo0.saveDeck(deck);
 
         // act: owner adds a card (should not throw)
@@ -250,15 +256,15 @@ public class FileDeckRepositoryTest {
 
 
         // act: coworker is added as an editor
-        deck.addEditors("coworker");
-        repo1.saveDeck(deck);
+        repo1.grantEditor(deckId, "coworker", "owner");
+        repo1 = new FileDeckRepository(json.toString()); // reload repo to ensure changes are persisted
 
         // assert: coworker can now edit the deck
         assertTrue(repo1.canEditDeck(deckId, "coworker"));
 
         // act: coworker modifies the same card (should not throw)
         Card newCard2 = new Card(cardId, "T", "P2?", "Q2!");
-        repo0.updateCard(deckId, newCard2, "coworker");
+        repo1.updateCard(deckId, newCard2, "coworker");
 
         // act: new instance reading the same file
         FileDeckRepository repo2 = new FileDeckRepository(json.toString());
@@ -288,7 +294,7 @@ public class FileDeckRepositoryTest {
         // act: others modify the same card (should throw)
         Card card2 = new Card(cardId, "Malicious?", "Yes!");
         assertThrows(DeckPermissionException.class,
-                () -> repo0.saveCard(deckId, card2, "others"));
+                () -> repo0.updateCard(deckId, card2, "others"));
 
         // act: new instance reading the same file
         FileDeckRepository repo1 = new FileDeckRepository(json.toString());

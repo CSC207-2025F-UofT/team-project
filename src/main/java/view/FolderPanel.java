@@ -27,6 +27,26 @@ public class FolderPanel extends JPanel {
     private java.util.function.Consumer<TileButton> onDeckOpened;
 
     public void setOnDeckOpened(java.util.function.Consumer<TileButton> c) { this.onDeckOpened = c; }
+
+    private java.util.function.Consumer<Integer> onDeckDeleted;        // given the deck's id; may throw to refuse
+    public void setOnDeckDeleted(java.util.function.Consumer<Integer> c) { this.onDeckDeleted = c; }
+
+    private DeckAccessHandler onAccessChanged;                         // saves a deck's new access; may throw to refuse
+    public void setOnAccessChanged(DeckAccessHandler h) { this.onAccessChanged = h; }
+
+    /** Saves a new access setting. Returns false (and tells the user) if it was refused, so the tile stays as it was. */
+    private boolean saveAccess(TileButton tile, boolean isPublic, String permission) {
+        if (onAccessChanged == null || tile.getDeckId() == null) return true;
+        try {
+            onAccessChanged.accessChanged(tile.getDeckId(), isPublic, permission);
+            return true;
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
+                    "Could not change access", JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+    }
+
     private final JPanel tileBox;
     private final Font tileFont;
     private final int tileW, tileH, tileGap, tileStartX, tileTopY, viewW, viewH;
@@ -149,11 +169,16 @@ public class FolderPanel extends JPanel {
 
     // ----- tiles -----
     public void addDeck(DeckDialogs.NewDeck info, int deckId) {
-        TileButton tile = new TileButton(info.name, tileFont, (float) (0.8 * s));
+        addSavedDeck(deckId, info.name, info.isPublic, info.permission);
+    }
+
+    /** Adds a deck tile, for a new deck or one loaded from storage. */
+    public void addSavedDeck(int deckId, String name, boolean isPublic, String permission) {
+        TileButton tile = new TileButton(name, tileFont, (float) (0.8 * s));
         tile.setKind("Deck");
         tile.setDeckId(deckId);
-        tile.setAccess(info.isPublic ? "Public" : "Private");
-        tile.setPermission(info.permission);
+        tile.setAccess(isPublic ? "Public" : "Private");
+        tile.setPermission(permission);
         tile.setOnOpen(() -> { if (onDeckOpened != null) onDeckOpened.accept(tile); });
         tile.setOnMenu(() -> showTileMenu(tile));
         tiles.add(tile);
@@ -161,6 +186,13 @@ public class FolderPanel extends JPanel {
         layoutTiles();
         SwingUtilities.invokeLater(() ->
                 tile.scrollRectToVisible(new Rectangle(0, 0, tile.getWidth(), tile.getHeight())));
+    }
+
+    /** Removes every deck tile, e.g. when a different user logs in or out. */
+    public void clearTiles() {
+        for (TileButton t : tiles) tileBox.remove(t);
+        tiles.clear();
+        layoutTiles();
     }
 
     /** The deck tiles (not folders) on this screen, in display order. */
@@ -214,9 +246,11 @@ public class FolderPanel extends JPanel {
                 String perm = DeckDialogs.showSetPermission(
                         SwingUtilities.getWindowAncestor(this), tile.getPermission());
                 if (perm == null) return;
+                if (!saveAccess(tile, false, perm)) return;            // saved first; refused: tile stays as it was
                 tile.setAccess("Private");
                 tile.setPermission(perm);
             } else {
+                if (!saveAccess(tile, true, "")) return;
                 tile.setAccess("Public");
                 tile.setPermission("");
             }
@@ -231,6 +265,13 @@ public class FolderPanel extends JPanel {
                     "Delete \"" + tile.getText() + "\"? This can't be undone.",
                     "Delete deck", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (answer == JOptionPane.YES_OPTION) {
+                try {                                          // delete from storage first
+                    if (onDeckDeleted != null && tile.getDeckId() != null) onDeckDeleted.accept(tile.getDeckId());
+                } catch (RuntimeException ex) {
+                    JOptionPane.showMessageDialog(this, ex.getMessage(),
+                            "Could not delete deck", JOptionPane.WARNING_MESSAGE);
+                    return;                                    // keep the tile: it was not deleted
+                }
                 tiles.remove(tile);
                 tileBox.remove(tile);
                 layoutTiles();
