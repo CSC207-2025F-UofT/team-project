@@ -1,6 +1,5 @@
 package interface_adapter.talk_to_npc;
 
-import entity.GameStatus;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.hud.HudState;
 import interface_adapter.hud.HudViewModel;
@@ -16,9 +15,11 @@ import use_case.talk_to_npc.TalkToNpcOutputBoundary;
  */
 public class TalkToNpcPresenter implements TalkToNpcOutputBoundary {
 
-    /** Added to the result when a response makes the player lose. */
-    public static final String GAME_OVER_TEXT =
-            "That was the last straw. One of your stats has hit 0, and your semester is over.";
+    /** Added to the reply when that conversation used the day's last time block. */
+    public static String dayEndedText(int newDay) {
+        return "You ran out of time and went back to Residence to sleep (+20 Energy). Day "
+                + newDay + " begins.";
+    }
 
     private final DialogueViewModel dialogueViewModel;
     private final HudViewModel hudViewModel;
@@ -71,19 +72,10 @@ public class TalkToNpcPresenter implements TalkToNpcOutputBoundary {
         hudViewModel.firePropertyChanged();
 
         if (outputData.isGameOver()) {
-            ResultState resultState = new ResultState();
-
-            boolean won = outputData.getStatus() == GameStatus.WON;
-            resultState.setWon(won);
-
-            if (won){
-                resultState.setMessage("You survived the week at UofT!");
-            }else if (outputData.getEnergy() == 0 || outputData.getSanity() == 0 || outputData.getAcademicSurvival() == 0){
-               resultState.setMessage(GAME_OVER_TEXT);
-            }else{
-                resultState.setMessage("Your Academic Survival is below 60.");
-            }
-
+            ResultState resultState = ResultState.forFinishedGame(outputData.getStatus(),
+                    outputData.getEnergy(), outputData.getSanity(), outputData.getAcademicSurvival());
+            // The dialogue screen is skipped, so carry the reply over to the result screen.
+            resultState.setLastEvent(outputData.getMessage());
             resultViewModel.setState(resultState);
             resultViewModel.firePropertyChanged();
             viewManagerModel.setState(resultViewModel.getViewName());
@@ -92,6 +84,9 @@ public class TalkToNpcPresenter implements TalkToNpcOutputBoundary {
         }
 
         String message = outputData.getMessage();
+        if (outputData.isDayEnded()) {
+            message = message + "\n\n" + dayEndedText(outputData.getDay());
+        }
         DialogueState state = dialogueViewModel.getState();
         state.setFinished(true);
         state.setResultMessage(message);

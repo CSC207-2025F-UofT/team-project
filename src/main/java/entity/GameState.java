@@ -12,6 +12,8 @@ public class GameState {
     public static final int TOTAL_DAYS = 7;
     public static final String START_LOCATION_ID = "residence";
     public static final int TIME_BLOCK_PER_DAY = 3;
+    /** Energy it costs to walk to another building, before weather. */
+    public static final int BASE_TRAVEL_ENERGY = 5;
 
     private final UUID runId;
     private int day;
@@ -115,4 +117,9 @@ public class GameState {
     }
 
     public int getRemainingTimeBlocks(){return remainingTimeBlocks;}
+
+    /** Energy it costs to walk to another building today. Story 9 scales this by the weather. */
+    public int travelEnergyCost() {
+        return BASE_TRAVEL_ENERGY;
+    }
 }

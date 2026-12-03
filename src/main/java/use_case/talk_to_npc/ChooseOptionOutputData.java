@@ -17,10 +17,11 @@ public class ChooseOptionOutputData {
     private final int remainingTimeBlocks;
     private final String currentLocationId;
     private final GameStatus status;
+    private final boolean dayEnded;
 
     public ChooseOptionOutputData(String message, int energy, int sanity,
                                   int academicSurvival, int money, int day, int remainingTimeBlocks,
-                                  String currentLocationId, GameStatus status) {
+                                  String currentLocationId, GameStatus status, boolean dayEnded) {
         this.message = message;
         this.energy = energy;
         this.sanity = sanity;
@@ -30,6 +31,7 @@ public class ChooseOptionOutputData {
         this.remainingTimeBlocks = remainingTimeBlocks;
         this.currentLocationId = currentLocationId;
         this.status = status;
+        this.dayEnded = dayEnded;
     }
 
     public String getMessage() {
@@ -68,7 +70,12 @@ public class ChooseOptionOutputData {
         return status;
     }
 
-    /** True if a stat hit 0 because of this response. */
+    /** True if this response used the last time block, so the player slept and a new day began. */
+    public boolean isDayEnded() {
+        return dayEnded;
+    }
+
+    /** True if this response ended the game, by a win or a loss. */
     public boolean isGameOver() {
         return status == GameStatus.WON || status == GameStatus.LOST;
     }

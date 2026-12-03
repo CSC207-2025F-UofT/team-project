@@ -36,6 +36,7 @@ public class Main {
                     .addSignupUseCase()
                     .addLogoutUseCase()
                     .addPersistenceUseCases(new SqliteGameDataAccessObject(connections))
+                    .addNavigateUseCase()
                     .addTalkToNpcUseCase()
                     .addEndDayUseCase()
                     .addQuitGameUseCase()

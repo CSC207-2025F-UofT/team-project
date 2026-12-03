@@ -18,9 +18,9 @@ import javax.swing.SwingConstants;
 import javax.swing.JOptionPane;
 
 /**
- * The main in-game screen. It shows the stats panel on top and, since
- * Story 4, a Talk button at the bottom. Later stories fill the centre
- * (map, location).
+ * The main in-game screen: the stats panel on top, the campus map in the
+ * centre (Story 5), and the actions (Talk, Save, Load, End Day, Quit) at
+ * the bottom.
  */
 public class GameView extends JPanel {
 
@@ -39,11 +39,12 @@ public class GameView extends JPanel {
     private final JButton talkButton = new JButton("Talk to the Shawarma Lady");
     private final JButton quitButton = new JButton("Quit Game");
     private final JButton endDayButton = new JButton("End Day");
+    private final JLabel placeholder = new JLabel("Your week at UofT begins.", SwingConstants.CENTER);
 
     public GameView(HudViewModel hudViewModel) {
         setLayout(new BorderLayout());
         add(new StatsPanel(hudViewModel), BorderLayout.NORTH);
-        add(new JLabel("Your week at UofT begins.", SwingConstants.CENTER), BorderLayout.CENTER);
+        add(placeholder, BorderLayout.CENTER);
 
         talkButton.addActionListener(new ActionListener() {
             @Override
@@ -107,6 +108,12 @@ public class GameView extends JPanel {
     public void addEndDay(EndDayController controller){
         endDayButton.addActionListener(e -> controller.execute());
         actionPanel.add(endDayButton);
+    }
+
+    /** Puts the campus map in the centre of the screen (Story 5). */
+    public void addMap(MapView mapView) {
+        remove(placeholder);
+        add(mapView, BorderLayout.CENTER);
     }
 
     public String getViewName() {
