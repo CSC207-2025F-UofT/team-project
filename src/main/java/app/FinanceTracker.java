@@ -11,13 +11,14 @@ import use_case.transactions.TransactionDataAccessInterface;
 import view.FinanceTrackerView;
 
 import javax.swing.SwingUtilities;
+import java.io.IOException;
 import java.nio.file.Path;
 
 /** Application entry point and composition root. */
 public final class FinanceTracker {
     private FinanceTracker() { }
 
-    private static void launch() {
+    private static void launch() throws IOException, InterruptedException {
         TransactionDashboardViewModel dashboardModel = new TransactionDashboardViewModel();
         // All user, account, and transaction data lives in this one JSON database.
         TransactionDataAccessInterface transactionData =
@@ -33,7 +34,16 @@ public final class FinanceTracker {
         new FinanceTrackerView(dashboardController, dashboardModel, manager);
     }
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(FinanceTracker::launch);
-    }
+  public static void main(String[] args) {
+    SwingUtilities.invokeLater(() -> {
+      try {
+        FinanceTracker.launch();
+      } catch (IOException | InterruptedException e) {
+        if (e instanceof InterruptedException) {
+          Thread.currentThread().interrupt();
+        }
+        throw new RuntimeException(e);
+      }
+    });
+  }
 }
