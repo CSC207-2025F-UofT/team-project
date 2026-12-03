@@ -3,6 +3,8 @@ package view;
 import entity.FoodItem;
 import entity.NutritionTotals;
 
+import interface_adapter.delete_food.DeleteFoodController;
+import interface_adapter.delete_food.DeleteFoodViewModel;
 import interface_adapter.edit_food.EditFoodController;
 import interface_adapter.edit_food.EditFoodViewModel;
 import interface_adapter.search_food.SearchFoodController;
@@ -16,6 +18,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
@@ -39,10 +42,10 @@ import java.util.List;
  * Swing view for the Food Bank Management feature.
  *
  * <p>Provides a unified interface for viewing, searching,
- * adding, editing, and eventually deleting foods.</p>
+ * adding, editing, and deleting foods.</p>
  *
- * <p>Integrates the View Food Bank, Search Food, and
- * Edit Food use cases. Add Food uses the existing
+ * <p>Integrates the View Food Bank, Search Food, Edit Food,
+ * and Delete Food use cases. Add Food uses the existing
  * manual-entry view.</p>
  *
  * <p>The food table displays nutritional information per
@@ -50,13 +53,15 @@ import java.util.List;
  * in a hidden table-model column.</p>
  *
  * <p>When no food is selected, the Add Food button is shown.
- * When a food is selected, Edit and Delete replace Add Food.
- * Delete Food remains disabled until implemented.</p>
+ * When a food is selected, Edit and Delete replace Add Food.</p>
  *
  * <p>Search requests are delegated to SearchFoodController,
- * while edits are delegated to EditFoodController through
- * EditFoodDialog. This view does not directly modify
- * food entities or access the repository.</p>
+ * edits are delegated to EditFoodController through
+ * EditFoodDialog, and deletions are delegated to
+ * DeleteFoodController after user confirmation.</p>
+ *
+ * <p>This view does not directly modify food entities
+ * or access the repository.</p>
  */
 public class FoodBankView extends JPanel {
 
@@ -96,6 +101,12 @@ public class FoodBankView extends JPanel {
     /** View model containing Edit Food results. */
     private final EditFoodViewModel editViewModel;
 
+    /** Controller for deleting an existing food. */
+    private final DeleteFoodController deleteController;
+
+    /** View model containing Delete Food results. */
+    private final DeleteFoodViewModel deleteViewModel;
+
     /** Table model storing displayed food information. */
     private final DefaultTableModel tableModel;
 
@@ -117,7 +128,7 @@ public class FoodBankView extends JPanel {
     /** Button for editing a selected food. */
     private final JButton editButton;
 
-    /** Button reserved for deleting a selected food. */
+    /** Button for deleting a selected food. */
     private final JButton deleteButton;
 
     /** Panel containing context-sensitive action buttons. */
@@ -126,7 +137,7 @@ public class FoodBankView extends JPanel {
     /** Label displaying food counts and selection status. */
     private final JLabel informationLabel;
 
-    /** Label displaying retrieval and search messages. */
+    /** Label displaying retrieval and operation messages. */
     private final JLabel messageLabel;
 
     /** Navigation callback for manual food entry. */
@@ -144,6 +155,8 @@ public class FoodBankView extends JPanel {
      * @param searchViewModel view model for Search Food
      * @param editController controller for Edit Food
      * @param editViewModel view model for Edit Food
+     * @param deleteController controller for Delete Food
+     * @param deleteViewModel view model for Delete Food
      * @throws IllegalArgumentException if a dependency is null
      */
     public FoodBankView(
@@ -152,14 +165,18 @@ public class FoodBankView extends JPanel {
             SearchFoodController searchController,
             SearchFoodViewModel searchViewModel,
             EditFoodController editController,
-            EditFoodViewModel editViewModel) {
+            EditFoodViewModel editViewModel,
+            DeleteFoodController deleteController,
+            DeleteFoodViewModel deleteViewModel) {
 
         if (viewController == null
                 || viewViewModel == null
                 || searchController == null
                 || searchViewModel == null
                 || editController == null
-                || editViewModel == null) {
+                || editViewModel == null
+                || deleteController == null
+                || deleteViewModel == null) {
 
             throw new IllegalArgumentException(
                     "Food Bank view dependencies cannot be null.");
@@ -171,6 +188,8 @@ public class FoodBankView extends JPanel {
         this.searchViewModel = searchViewModel;
         this.editController = editController;
         this.editViewModel = editViewModel;
+        this.deleteController = deleteController;
+        this.deleteViewModel = deleteViewModel;
 
         String[] columns = {
                 "Food Name",
@@ -383,17 +402,14 @@ public class FoodBankView extends JPanel {
         editButton.setVisible(false);
         deleteButton.setVisible(false);
 
-        // Edit is enabled when a food is selected.
         editButton.setEnabled(false);
-
-        // Delete Food will be implemented separately.
         deleteButton.setEnabled(false);
 
         editButton.setToolTipText(
                 "Edit the selected food's information.");
 
         deleteButton.setToolTipText(
-                "Delete Food is not implemented yet.");
+                "Delete the selected food from the Food Bank.");
 
         buttonPanel.add(editButton);
         buttonPanel.add(deleteButton);
@@ -452,7 +468,7 @@ public class FoodBankView extends JPanel {
     /**
      * Registers listeners for View Food Bank results,
      * Search Food results, text changes, row selection,
-     * and the Edit Food action.
+     * and Edit Food and Delete Food actions.
      */
     private void registerListeners() {
 
@@ -473,6 +489,16 @@ public class FoodBankView extends JPanel {
 
                 runOnEventDispatchThread(
                         this::updateSearchView);
+            }
+        });
+
+        // Handle the outcome of deleting a food.
+        deleteViewModel.addPropertyChangeListener(event -> {
+            if (DeleteFoodViewModel.DELETE_RESULT_PROPERTY
+                    .equals(event.getPropertyName())) {
+
+                runOnEventDispatchThread(
+                        this::updateDeleteFoodResult);
             }
         });
 
@@ -508,6 +534,10 @@ public class FoodBankView extends JPanel {
         // Open the Edit Food popup for the selected row.
         editButton.addActionListener(event ->
                 openEditFoodDialog());
+
+        // Request confirmation before deleting a selected food.
+        deleteButton.addActionListener(event ->
+                confirmDeleteFood());
     }
 
     /**
@@ -600,6 +630,77 @@ public class FoodBankView extends JPanel {
             // The table's existing refresh logic restores
             // selection if the edited food remains visible.
             refreshFoodBank();
+        }
+    }
+
+    /**
+     * Requests confirmation before deleting the selected food.
+     *
+     * <p>Reads the food ID and name from the selected table
+     * row. The food ID is passed to the controller only
+     * if the user confirms deletion.</p>
+     *
+     * <p>Canceling the confirmation dialog leaves the food
+     * repository and displayed table unchanged.</p>
+     */
+    private void confirmDeleteFood() {
+        int viewRow = foodTable.getSelectedRow();
+
+        if (viewRow < 0) {
+            return;
+        }
+
+        int modelRow =
+                foodTable.convertRowIndexToModel(viewRow);
+
+        String foodId = getFoodIdAtViewRow(viewRow);
+
+        if (foodId == null) {
+            return;
+        }
+
+        String foodName = tableModel.getValueAt(
+                modelRow, FOOD_NAME_COLUMN).toString();
+
+        int choice = JOptionPane.showConfirmDialog(
+                this,
+                "Are you sure you want to delete \""
+                        + foodName + "\" from the Food Bank?\n\n"
+                        + "This action cannot be undone.",
+                "Confirm Delete Food",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+
+        if (choice == JOptionPane.YES_OPTION) {
+            deleteController.execute(foodId);
+        }
+    }
+
+    /**
+     * Updates the Food Bank after a Delete Food request.
+     *
+     * <p>On success, retrieves the latest food collection.
+     * Existing refresh logic reapplies any active search
+     * query and clears the deleted row's selection.</p>
+     *
+     * <p>On failure, preserves the displayed food entries
+     * and shows the error message.</p>
+     */
+    private void updateDeleteFoodResult() {
+        if (deleteViewModel.isSuccess()) {
+            String successMessage =
+                    deleteViewModel.getMessage();
+
+            refreshFoodBank();
+
+            // The View Food Bank or Search Food result can
+            // overwrite the message during refresh.
+            // Restore the deletion confirmation afterward.
+            messageLabel.setText(successMessage);
+        }
+        else {
+            messageLabel.setText(
+                    deleteViewModel.getMessage());
         }
     }
 
@@ -821,11 +922,8 @@ public class FoodBankView extends JPanel {
         editButton.setVisible(hasSelection);
         deleteButton.setVisible(hasSelection);
 
-        // Edit Food is now available for selected foods.
         editButton.setEnabled(hasSelection);
-
-        // Delete Food will be implemented separately.
-        deleteButton.setEnabled(false);
+        deleteButton.setEnabled(hasSelection);
 
         buttonPanel.revalidate();
         buttonPanel.repaint();
@@ -914,8 +1012,9 @@ public class FoodBankView extends JPanel {
     /**
      * Requests the latest food bank data.
      *
-     * <p>Called by the application's tab-change listener
-     * and after successfully editing a food.</p>
+     * <p>Called by the application's tab-change listener,
+     * after successfully editing a food, and after
+     * successfully deleting a food.</p>
      *
      * <p>The View Food Bank result listener reapplies
      * any active search query after retrieval.</p>
