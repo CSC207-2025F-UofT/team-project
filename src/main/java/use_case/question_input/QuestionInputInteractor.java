@@ -16,6 +16,7 @@ public class QuestionInputInteractor implements QuestionInputInputBoundary {
 
     @Override
     public void execute(QuestionInputInputData questionInputInputData) {
+        final RoundRecord currentRound = questionInputDataAccess.getCurrentRound();
         final String guess = questionInputInputData.getGuessText();
         final Board currentBoard = questionInputDataAccess.getCurrentBoard();
         final Question currentQuestion = currentBoard.getCurrentQuestion();
@@ -36,6 +37,11 @@ public class QuestionInputInteractor implements QuestionInputInputBoundary {
 
         if (guess.isBlank()) {
             questionInputPresenter.prepareFailView("No input");
+            return;
+        }
+
+        if (currentRound != null && currentRound.getRoundNumber() >= 8 && !currentRound.getQuestionText().equals(currentQuestion.getQuestionText())) {
+            questionInputPresenter.prepareFailView("The game is now over");
             return;
         }
 
