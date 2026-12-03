@@ -111,6 +111,16 @@ Group 03 - BA2200
 - Each authenticated user should have a private task list, i.e., all accounts would ***NOT*** share the same tasks. 
 - Task identifiers would be unique only within each user's account. However, by combining the unique IDs of the tasks and the unique IDs of the users, the combined unique ID pairs would be unique across the entire application.
 - In the monitoring view, overdue tasks should always be ordered by due date and then title, regardless of the selection and order algorithms selected for the non-overdue tasks.
+- In the Monitoring View, the suggested daily workload field display for incomplete tasks due today or earlier should be `OVERDUE`.
+- If the public holiday API fails and no cached data is available, the Monitoring View should display a pop-up message in the Monitoring View, saying "Unable to Retrieve Holiday Data." This should happen whenever the public holiday needs to be displayed in the Monitoring View, but the API retrieval fails. However, the task display and automatic AI comment generation still proceed.
+- There are no additional username or password validation rules.  
+- Monitoring View, including everything displayed there, would not be refreshed even if it is open at midnight.
+- For local storage failures:
+  - For storage retrievals, display an error message "WARNING: Local-storage failure. Unable to properly display information." All the views would be displayed as they were before the local storage retrievals happened.
+  - For storage writes, display an error message "WARNING: Local-storage failure. Unable to properly save information." All the views would be displayed as they were before the local storage writes happened.
+  - Failed local-storage writes must leave stored data, committed in-memory state (including ID counters), and views unchanged, except for the required warning. Use SQL transactions and publish in-memory changes only after a successful commit. Use a minimal Memento and follow SOLID and Clean Architecture.
+- Holiday caching would persist across application restarts.
+- For holiday data, "subsequent runs will not repeat requests" only applies to the same data already requested.  When a task requires holiday information for a country or year that has not been cached, new holiday data would be requested.
 
 ---
 
@@ -222,16 +232,17 @@ As a student, I want to be able to have a suggested prioritization of today's ta
 ##### Main success scenario
 
 1. The user requests to create a new academic task.
-2. The system displays the task creation form specific to the user logged in.
-3. The user enters the task title, description, and deadline.
-4. The user optionally enters the estimated number of hours required to complete the task. If unspecified, the system defaults to 10 hours.
-5. The user optionally selects a difficulty level. If unspecified, the system defaults to Average.
-  - There would only be these three exact choices for the user to select for the difficulty level. i.e., the user cannot just type in a string. 
-6. The user submits the task information.
-7. The system validates the entered information.
-8. The system assigns the task a unique identifier and initializes its completion progress to 0%.
-9. The system saves the new task locally in persistent storage.
-10. The system confirms that the task has been successfully created.
+2. The system displays the task creation form specific to the logged-in user.
+  - The user enters the task title, description, and deadline.
+  - The user optionally enters the estimated number of hours required to complete the task. If unspecified, the system defaults to 10 hours.
+  - The user optionally selects a difficulty level. If unspecified, the system defaults to Average.
+    - There would only be these three exact choices for the user to select for the difficulty level. i.e., the user cannot just type in a string. 
+  - The user optionally enters the completion progress. If unspecified, the system defaults the completion progress to 0%.
+3. The user submits the task information.
+4. The system validates the entered information.
+5. The system assigns the task a unique identifier.
+6. The system saves the new task locally in persistent storage.
+7. The system confirms that the task has been successfully created. 
 
 ##### Extensions
 - If the estimated number of hours is not a positive number, or the completion rate percentage is not a number between 0 and 100 percent, inclusive, the system displays an error message and requests a valid value.
