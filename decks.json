@@ -18,7 +18,25 @@
           "question": "2+2\u003d",
           "answer": "4"
         }
-      ]
+      ],
+      "isPublic": false,
+      "permission": ""
+    },
+    {
+      "deckId": 2,
+      "deckName": "Public Test Deck",
+      "owner": "w",
+      "editors": [],
+      "cards": [
+        {
+          "id": 3,
+          "title": "public 1",
+          "question": "First public flashcard",
+          "answer": "yay"
+        }
+      ],
+      "isPublic": true,
+      "permission": ""
     }
   ]
 }
