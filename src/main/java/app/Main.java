@@ -14,9 +14,9 @@ public class Main {
                 .addLogInputUseCase()
                 .addStartGameUseCase()
                 .addMainMenuView()
-                .addMainMenuSwitchUseCase()
                 .addAddQuestionView()
                 .addAddQuestionUseCase()
+                .addMainMenuSwitchUseCase()
                 .build();
 
         application.setLocationRelativeTo(null);

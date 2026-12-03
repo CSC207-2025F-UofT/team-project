@@ -1,6 +1,7 @@
 package interface_adapter.main_menu;
 
 import interface_adapter.ViewManagerModel;
+import interface_adapter.add_question.AddQuestionViewModel;
 import interface_adapter.create_teams.CreateTeamState;
 import interface_adapter.create_teams.CreateTeamViewModel;
 import interface_adapter.game_running.GameRunningState;
@@ -15,12 +16,21 @@ import view.GameSummaryView;
 public class MainMenuSwitchPresenter implements MainMenuSwitchOutputBoundary {
     private final CreateTeamViewModel createTeamViewModel;
     private final GameSummaryViewModel gameSummaryViewModel;
+    private final AddQuestionViewModel addQuestionViewModel;
+    private final MainMenuViewModel mainMenuViewModel;
     private final ViewManagerModel viewManagerModel;
 
-    public MainMenuSwitchPresenter(CreateTeamViewModel createTeamViewModel, GameSummaryViewModel gameSummaryViewModel, ViewManagerModel viewManagerModel) {
+    public MainMenuSwitchPresenter(CreateTeamViewModel createTeamViewModel,
+                                   GameSummaryViewModel gameSummaryViewModel,
+                                   AddQuestionViewModel addQuestionViewModel,
+                                   MainMenuViewModel mainMenuViewModel,
+                                   ViewManagerModel viewManagerModel) {
         this.createTeamViewModel = createTeamViewModel;
-        this.viewManagerModel = viewManagerModel;
         this.gameSummaryViewModel = gameSummaryViewModel;
+        this.addQuestionViewModel = addQuestionViewModel;
+        this.mainMenuViewModel = mainMenuViewModel;
+        this.viewManagerModel = viewManagerModel;
+
     }
 
     @Override
@@ -33,6 +43,13 @@ public class MainMenuSwitchPresenter implements MainMenuSwitchOutputBoundary {
         if (nextScreen.equalsIgnoreCase("game summary")) {
             viewManagerModel.setState(GameSummaryViewModel.VIEW_NAME);
         }
+        if (nextScreen.equalsIgnoreCase("add questions")) {
+            viewManagerModel.setState(AddQuestionViewModel.VIEW_NAME);
+        }
+        if (nextScreen.equalsIgnoreCase("main menu")) {
+            viewManagerModel.setState(MainMenuViewModel.VIEW_NAME);
+        }
+
 
         viewManagerModel.notifyViewChanged();
     }
