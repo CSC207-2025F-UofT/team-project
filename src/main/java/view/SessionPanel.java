@@ -26,10 +26,8 @@ public final class SessionPanel extends JPanel {
     account.setOpaque(false);
     JLabel identity = new JLabel();
     identity.setForeground(Color.WHITE);
-    JButton login = new JButton("Log in");
     JButton logout = new JButton("Log out");
     account.add(identity);
-    account.add(login);
     account.add(logout);
     header.add(account, BorderLayout.EAST);
     workspace.add(header, BorderLayout.NORTH);
@@ -41,7 +39,6 @@ public final class SessionPanel extends JPanel {
     workspace.add(footer, BorderLayout.SOUTH);
     add(new LoginPanel(model, controller, () -> screens.show(this, "workspace")), "login");
     add(workspace, "workspace");
-    login.addActionListener(event -> screens.show(this, "login"));
     logout.addActionListener(event -> onLogout.run());
 
     Runnable update = () -> {
@@ -52,7 +49,6 @@ public final class SessionPanel extends JPanel {
       scope = next;
       identity.setText(model.getUser() == null ? "" : model.getUser().getEmail());
       status.setText(model.getMessage());
-      login.setEnabled(!model.isBusy());
       logout.setEnabled(!model.isBusy());
     };
     model.addPropertyChangeListener(event -> update.run());
