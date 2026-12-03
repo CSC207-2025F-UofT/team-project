@@ -41,6 +41,9 @@ import use_case.submit_guess.SubmitGuessInteractor;
 import use_case.welcomeMenu.WelcomeInteractor;
 import view.*;
 
+/**
+ * Entry point for the Birdle game
+ */
 public class Main {
 
     private static final int MAP_IMAGE_SIZE = 600;

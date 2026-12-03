@@ -4,6 +4,9 @@ import entity.City;
 import entity.Round;
 import use_case.submit_guess.SubmitGuessDataAccessInterface;
 
+/**
+ * DAO for the Submit Guess use case
+ */
 public class SubmitGuessDataAccessObject implements SubmitGuessDataAccessInterface {
   private final Round round;
   private final City guess;

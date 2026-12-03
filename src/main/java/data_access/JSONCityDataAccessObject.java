@@ -17,6 +17,9 @@ import entity.AnswerCity;
 import entity.City;
 import use_case.submit_guess.SubmitGuessDataAccessInterface;
 
+/**
+ * DAO for accessing data about the possible guessable cities the user could input
+ */
 public class JSONCityDataAccessObject implements CityDataAccessInterface,
   SubmitGuessDataAccessInterface {
   private final List<AnswerCity> answerCities = new ArrayList<>();
