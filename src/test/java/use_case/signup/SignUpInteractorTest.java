@@ -170,4 +170,92 @@ public class SignUpInteractorTest {
 
         assertFalse(userRepository.existUserName("Paul"));
     }
+
+    @Test
+    void failureNullUsernameTest() {
+        // Test null username.
+
+        SignUpInputData inputData =
+                new SignUpInputData(
+                        null, "password", "password");
+
+        SignUpDataAccessInterface userRepository =
+                new InMemoryUserDataAccessObject();
+
+        OutputRecorder recorder = new OutputRecorder();
+
+        SignUpInputBoundary interactor =
+                new SignUpInteractor(
+                        userRepository,
+                        recorder,
+                        password -> "hashed:" + password,
+                        new UserFactory());
+
+        interactor.execute(inputData);
+
+        assertNull(recorder.success);
+        assertEquals("Username is required.", recorder.failure);
+    }
+
+    @Test
+    void failureNullPasswordTest() {
+        // Test null password.
+
+        SignUpInputData inputData =
+                new SignUpInputData("Paul", null, null);
+
+        SignUpDataAccessInterface userRepository =
+                new InMemoryUserDataAccessObject();
+
+        OutputRecorder recorder = new OutputRecorder();
+
+        SignUpInputBoundary interactor =
+                new SignUpInteractor(
+                        userRepository,
+                        recorder,
+                        password -> "hashed:" + password,
+                        new UserFactory());
+
+        interactor.execute(inputData);
+
+        assertNull(recorder.success);
+        assertEquals("Password is required.", recorder.failure);
+
+        assertFalse(userRepository.existUserName("Paul"));
+    }
+
+    @Test
+    void failureDataAccessExceptionTest() {
+        // Test data access exception.
+
+        SignUpInputData inputData =
+                new SignUpInputData(
+                        "Paul", "password", "password");
+
+        SignUpDataAccessInterface userRepository =
+                new InMemoryUserDataAccessObject() {
+                    @Override
+                    public void saveUserProfile(UserProfile user) {
+                        throw new IllegalStateException();
+                    }
+                };
+
+        OutputRecorder recorder = new OutputRecorder();
+
+        SignUpInputBoundary interactor =
+                new SignUpInteractor(
+                        userRepository,
+                        recorder,
+                        password -> "hashed:" + password,
+                        new UserFactory());
+
+        interactor.execute(inputData);
+
+        assertNull(recorder.success);
+        assertEquals(
+                "Unable to register account. Please try again.",
+                recorder.failure);
+
+        assertFalse(userRepository.existUserName("Paul"));
+    }
 }
