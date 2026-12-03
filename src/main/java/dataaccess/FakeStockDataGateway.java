@@ -129,7 +129,13 @@ public class FakeStockDataGateway implements StockDataGateway {
     if (history == null) {
       throw new StockDataUnavailableException("No history for ticker: " + ticker);
     }
-    return getPricePoints(from, to, history);
+    List<PricePoint> inRange = new ArrayList<>();
+    for (PricePoint point : history) {
+      if (!point.date().isBefore(from) && !point.date().isAfter(to)) {
+        inRange.add(point);
+      }
+    }
+    return List.copyOf(inRange);
   }
 
   private static String read(String fileName) {

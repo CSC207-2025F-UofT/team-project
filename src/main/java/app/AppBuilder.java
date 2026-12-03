@@ -1,13 +1,6 @@
 package app;
 
-import dataaccess.FakeStockDataGateway;
-import dataaccess.InMemorySessionHolder;
-import dataaccess.InMemoryUserDataAccessObject;
-import dataaccess.Pbkdf2PasswordHasher;
-import dataaccess.RealStockDataGateway;
-import dataaccess.SqliteDatabase;
-import dataaccess.SqliteTradingDataAccessObject;
-import dataaccess.SqliteUserDataAccessObject;
+import dataaccess.*;
 import entity.UuidIdGenerator;
 import interfaceadapter.ClearedOnLogout;
 import interfaceadapter.LoggedInViewModel;
@@ -127,6 +120,7 @@ public class AppBuilder {
    * the recorded data.
    */
   private final StockDataGateway stockData;
+  private final InMemoryStockDataGateway cache;
 
   /** Closes the data stores. */
   private final Runnable closeData;
@@ -210,6 +204,9 @@ public class AppBuilder {
               Clock.system(MARKET_ZONE), databaseFile.toAbsolutePath().getParent())
           : new FakeStockDataGateway();
       closeData = database::close;
+      cache = config.hasApiKeys()
+              ? new InMemoryStockDataGateway(stockData, Clock.system(MARKET_ZONE))
+              : null;
     } else {
       InMemoryUserDataAccessObject memory = new InMemoryUserDataAccessObject();
       signupDataAccess = memory;
@@ -218,6 +215,7 @@ public class AppBuilder {
       tradeHistoryDataAccess = memory;
       stockData = new FakeStockDataGateway();
       closeData = () -> { };
+      cache = null;
     }
     cardPanel.setLayout(cardLayout);
     cardPanel.setBackground(Theme.BACKGROUND);
@@ -315,7 +313,7 @@ public class AppBuilder {
   /** Connects the search screen to the search use case. Call after {@link #addSearchView()}. */
   public AppBuilder addSearchUseCase() {
     SearchOutputBoundary presenter = new SearchPresenter(searchViewModel);
-    SearchInputBoundary interactor = new SearchInteractor(stockDataGateway(), presenter);
+    SearchInputBoundary interactor = new SearchInteractor(getStockData(), presenter);
     searchView.setSearchController(new SearchController(interactor));
     return this;
   }
@@ -353,7 +351,7 @@ public class AppBuilder {
     }
     ViewStockInteractor interactor =
         new ViewStockInteractor(
-            stockDataGateway(), new ViewStockPresenter(viewStockViewModel), chartClock());
+            getStockData(), new ViewStockPresenter(viewStockViewModel), chartClock());
     stockDetailView.setViewStockController(new ViewStockController(interactor));
     return this;
   }
@@ -413,7 +411,7 @@ public class AppBuilder {
     }
     BuyPresenter presenter = new BuyPresenter(buyViewModel);
     BuyInteractor interactor = new BuyInteractor(
-        buyDataAccess, presenter, stockDataGateway(), sessionHolder, new UuidIdGenerator(),
+        buyDataAccess, presenter, getStockData(), sessionHolder, new UuidIdGenerator(),
         Clock.systemUTC());
     tradeTicketView.setBuyController(new BuyController(interactor));
     return this;
@@ -528,31 +526,13 @@ public class AppBuilder {
   }
 
   StockDataGateway getStockData() {
-    return stockData;
+    if (cache == null){
+      return stockData;
+    }
+    return cache;
   }
 
   // ---- Helpers ----
-
-  /**
-   * The stock data gateway every feature shares, created on first use: the recorded fake in fake
-   * mode, the real data services in real mode.
-   */
-  private StockDataGateway stockDataGateway() {
-    return this.stockData;
-    /**
-    if (this.stockData == null) {
-      if (config.dataMode() == AppConfig.DataMode.REAL) {
-        // TODO: change to live gateway once implmented
-        this.stockData = new FakeStockDataGateway();
-      }
-      else{
-        this.stockDataGateway = new FakeStockDataGateway();
-      }
-
-    }
-    return this.stockDataGateway;
-     **/
-  }
 
   /**
    * Adds a screen that appears after login, with the sidebar around it.
