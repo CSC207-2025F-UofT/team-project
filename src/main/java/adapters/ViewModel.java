@@ -1,6 +1,7 @@
 package adapters;
 
 import java.beans.PropertyChangeListener;
+import java.beans.PropertyChangeSupport;
 
 public abstract class ViewModel<T> {
     private final String viewName;

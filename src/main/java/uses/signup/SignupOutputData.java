@@ -2,14 +2,14 @@ package uses.signup;
 
 public class SignupOutputData {
 
-    private final String email;
+    private final String username;
 
-    public SignupOutputData(String email) {
-        this.email = email;
+    public SignupOutputData(String username) {
+        this.username = username;
     }
 
-    public String getEmail() {
-        return email;
+    public String getUsername() {
+        return username;
     }
 
 }

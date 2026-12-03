@@ -9,6 +9,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.beans.PropertyChangeEvent;
@@ -58,6 +59,10 @@ public class SignupView extends JFrame implements PropertyChangeListener {
         JPanel passwordInput = new JPanel();
         passwordInput.add(new JLabel(SignupViewModel.PASSWORD_LABEL));
         passwordInput.add(passwordInputField);
+
+        JPanel repeatPasswordInput = new JPanel();
+        repeatPasswordInput.add(new JLabel(SignupViewModel.REPEAT_PASSWORD_LABEL));
+        repeatPasswordInput.add(repeatPasswordInputField);
 
         JPanel buttons = new JPanel();
         Signup = new JButton(SignupViewModel.Signup_BUTTON_LABEL);
@@ -137,9 +142,20 @@ public class SignupView extends JFrame implements PropertyChangeListener {
                 }
         );
 
+        repeatPasswordInputField.addKeyListener(
+                new KeyAdapter() {
+                    @Override
+                    public void keyReleased(KeyEvent e) {
+                        SignupState currentState = SignupView.this.signupViewModel.getState();
+                        currentState.setRepeatPassword(new String(repeatPasswordInputField.getPassword()));
+                    }
+                }
+        );
+
         main.add(title);
         main.add(usernameInput);
         main.add(passwordInput);
+        main.add(repeatPasswordInput);
         main.add(buttons);
         this.add(main);
     }
