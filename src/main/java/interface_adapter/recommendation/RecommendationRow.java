@@ -12,18 +12,6 @@ public final class RecommendationRow {
   private final String coverage;
   private final String gaps;
 
-  /** Retains the original posting ID and application URL alongside display values. */
-  public RecommendationRow(
-      String stableId,
-      String title,
-      String company,
-      String location,
-      String arrangement,
-      String skills,
-      String url) {
-    this(stableId, title, company, location, arrangement, skills, url, "", "");
-  }
-
   /** Includes the skill comparison for the recommendations table. */
   public RecommendationRow(
       String stableId,
@@ -44,17 +32,6 @@ public final class RecommendationRow {
     this.arrangement = arrangement;
     this.skills = skills;
     this.url = url;
-  }
-
-  /** Preserves the original constructor for existing callers. */
-  public RecommendationRow(
-      String title,
-      String company,
-      String location,
-      String arrangement,
-      String skills,
-      String url) {
-    this("", title, company, location, arrangement, skills, url);
   }
 
   public String getStableId() {

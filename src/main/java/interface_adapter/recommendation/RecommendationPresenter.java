@@ -1,6 +1,7 @@
 package interface_adapter.recommendation;
 
 import entity.JobPosting;
+import entity.WorkArrangement;
 import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
@@ -49,10 +50,23 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
         job.getTitle(),
         job.getCompany(),
         job.getLocation().isBlank() ? "Not specified" : job.getLocation(),
-        job.getWorkArrangement().name(),
+        arrangementLabel(job.getWorkArrangement()),
         String.join(", ", match.getMatchedSkills()),
         job.getApplicationUrl(),
         matched + " of " + total + " (" + match.getCoveragePercent() + "%)",
         String.join(", ", match.getMissingSkills()));
+  }
+
+  private static String arrangementLabel(WorkArrangement mode) {
+    switch (mode) {
+      case REMOTE:
+        return "Remote";
+      case HYBRID:
+        return "Hybrid";
+      case ONSITE:
+        return "On-site";
+      default:
+        return "";
+    }
   }
 }

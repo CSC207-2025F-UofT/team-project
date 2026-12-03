@@ -130,11 +130,15 @@ public final class JoobleJobSearch implements PagedJobSearchSource {
       throw new IllegalArgumentException("Expected a web link.");
     }
     String company = job.optString("company", "").strip();
+    String title = Jsoup.parse(job.getString("title")).text();
+    String location = job.optString("location", "");
+    String description = Jsoup.parse(job.optString("snippet", "")).text();
     return new JobPosting.Builder("jooble", "ca", job.optString("id", ""))
-        .title(Jsoup.parse(job.getString("title")).text())
+        .title(title)
         .company(company.isEmpty() ? "Company not listed" : company)
-        .location(job.optString("location", ""))
-        .descriptionText(Jsoup.parse(job.optString("snippet", "")).text())
+        .location(location)
+        .descriptionText(description)
+        .workArrangement(WorkArrangementDetector.detect(title, location, description))
         .applicationUrl(link)
         .build();
   }

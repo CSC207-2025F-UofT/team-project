@@ -83,18 +83,20 @@ class ProfileWorkflowTest {
           JTable table = table(results);
           assertEquals(2, table.getRowCount());
           assertEquals("Software Engineering Intern", table.getValueAt(0, 0));
-          assertEquals("2 of 2 (100%)", table.getValueAt(0, 4));
-          assertEquals("1 of 2 (50%)", table.getValueAt(1, 4));
+          assertEquals(4, table.getColumnCount());
+          assertEquals("2 of 2 (100%)", table.getValueAt(0, 3));
+          assertEquals("1 of 2 (50%)", table.getValueAt(1, 3));
           JTextArea details = children(results, JTextArea.class).findFirst().orElseThrow();
           table.setRowSelectionInterval(1, 1);
+          assertTrue(details.getText().contains("Work arrangement: Remote"));
           assertTrue(details.getText().contains("In your profile: Python"));
           assertTrue(details.getText().contains("Missing from your profile: SQL"));
           table.clearSelection();
           assertFalse(details.getText().contains("SQL"));
-          assertEquals("UNKNOWN", table.getValueAt(0, 3));
           assertEquals("Not specified", table.getValueAt(1, 2));
           assertFalse(button(results, "Open application page").isEnabled());
           table.setRowSelectionInterval(0, 0);
+          assertTrue(details.getText().contains("Work arrangement: Hybrid"));
           assertTrue(details.getText().contains("In your profile: Java, Python"));
           assertTrue(details.getText().contains("every skill we detected"));
           button(results, "Open application page").doClick();
@@ -117,7 +119,7 @@ class ProfileWorkflowTest {
           Container newResults = (Container) reopened.getSelectedComponent();
           assertEquals(1, table(newResults).getRowCount());
           assertEquals("Data Science Co-op", table(newResults).getValueAt(0, 0));
-          assertEquals("1 of 2 (50%)", table(newResults).getValueAt(0, 4));
+          assertEquals("1 of 2 (50%)", table(newResults).getValueAt(0, 3));
           table(newResults).setRowSelectionInterval(0, 0);
           String updated =
               children(newResults, JTextArea.class).findFirst().orElseThrow().getText();

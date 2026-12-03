@@ -40,23 +40,8 @@ class RecommendationPresenterTest {
     Assertions.assertEquals(posting.getCompany(), row.getCompany());
     Assertions.assertEquals(posting.getApplicationUrl(), row.getUrl());
     Assertions.assertEquals("Python", row.getSkills());
+    Assertions.assertEquals("", row.getArrangement());
     Assertions.assertEquals("1 of 3 (33%)", row.getCoverage());
     Assertions.assertEquals("Java, SQL", row.getGaps());
-  }
-
-  @Test
-  void testOriginalConstructorRemainsCompatible() {
-    RecommendationRow row =
-        new RecommendationRow(
-            "Software Intern",
-            "Example Company",
-            "Toronto",
-            "HYBRID",
-            "Python",
-            "https://example.com");
-
-    Assertions.assertEquals("", row.getStableId());
-    Assertions.assertEquals("Software Intern", row.getTitle());
-    Assertions.assertEquals("Example Company", row.getCompany());
   }
 }

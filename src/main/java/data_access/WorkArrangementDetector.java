@@ -1,0 +1,72 @@
+package data_access;
+
+import entity.WorkArrangement;
+import java.util.EnumSet;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Reads work arrangements from job listings that lack a dedicated arrangement field. */
+final class WorkArrangementDetector {
+  private static final String LABEL =
+      "\\b(remote(?:ly)?|work from home|hybrid|on[ -]?site|in[ -]person|in[ -]office)\\b";
+  private static final Pattern MODE =
+      Pattern.compile(
+          LABEL
+              + "(?! (?:sensing|desktop|access|interview|interviews|parking|cloud)\\b)");
+  private static final Pattern NEGATED =
+      Pattern.compile("\\b(?:not|no|never|non|cannot|isn't)[ -]+(?:a |an |fully |100% )*$");
+  private static final Pattern BEFORE_MODE =
+      Pattern.compile(
+          "\\b(?:work (?:mode|model|arrangement|location|schedule)|location|workplace type"
+              + "|(?:role|position|internship|job) (?:is|will be)|work|working|fully|100%)"
+              + " *[:-]? *(?:a |an )?(?:fully |100% |strictly )?$");
+  private static final Pattern AFTER_MODE =
+      Pattern.compile("^ (?:role|position|internship|job|work model|schedule|arrangement)\\b");
+  private static final Pattern ALTERNATIVES = Pattern.compile(LABEL + " *(?:or|/) *" + LABEL);
+
+  private WorkArrangementDetector() {}
+
+  /** Prefer title and location labels. Leave conflicting or unclear listings unspecified. */
+  static WorkArrangement detect(String title, String location, String description) {
+    EnumSet<WorkArrangement> modes = EnumSet.noneOf(WorkArrangement.class);
+    collect(title, false, modes);
+    collect(location, false, modes);
+    if (modes.isEmpty()) {
+      collect(description, true, modes);
+    }
+    return modes.size() == 1 ? modes.iterator().next() : WorkArrangement.UNKNOWN;
+  }
+
+  private static void collect(String text, boolean description, EnumSet<WorkArrangement> modes) {
+    String normalized =
+        text.toLowerCase(Locale.ROOT).replaceAll("[‐‑–—]", "-").replaceAll("\\s+", " ").strip();
+    if (ALTERNATIVES.matcher(normalized).find()) {
+      modes.add(WorkArrangement.UNKNOWN);
+      return;
+    }
+    Matcher match = MODE.matcher(normalized);
+    while (match.find()) {
+      String before = normalized.substring(0, match.start());
+      String after = normalized.substring(match.end());
+      if (NEGATED.matcher(before).find() || after.startsWith(" is not available")) {
+        continue;
+      }
+      // A description can mention unrelated benefits, interviews or other teams.
+      if (description
+          && !normalized.equals(match.group())
+          && !BEFORE_MODE.matcher(before).find()
+          && !AFTER_MODE.matcher(after).find()) {
+        continue;
+      }
+      String label = match.group();
+      if (label.equals("hybrid")) {
+        modes.add(WorkArrangement.HYBRID);
+      } else if (label.startsWith("remote") || label.equals("work from home")) {
+        modes.add(WorkArrangement.REMOTE);
+      } else {
+        modes.add(WorkArrangement.ONSITE);
+      }
+    }
+  }
+}
