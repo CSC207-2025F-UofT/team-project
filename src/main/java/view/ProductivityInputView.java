@@ -15,7 +15,6 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
     private final ProductivityInputViewModel viewModel;
     private AddProductivityController controller;
     private final ViewManagerModel viewManagerModel;
-    private final LoggedinViewModel loggedinViewModel;
 
     // The input fields for the rating
     private final JTextField dateInput = new JTextField(10);
@@ -29,13 +28,14 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
     private final JLabel dateError = new JLabel();
     private final JLabel ratingError = new JLabel();
 
+    // username
+    private String username;
 
-    public ProductivityInputView(ProductivityInputViewModel viewModel,
-                                 LoggedinViewModel loggedinViewModel, ViewManagerModel viewManagerModel){
+
+    public ProductivityInputView(ProductivityInputViewModel viewModel, ViewManagerModel viewManagerModel){
         this.viewModel = viewModel;
         this.viewManagerModel = viewManagerModel;
         this.viewModel.addListener(this);
-        this.loggedinViewModel = loggedinViewModel;
 
         // Title and instructions as usual
         final JLabel title = new JLabel("Add Your Productivity Rating");
@@ -88,10 +88,7 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
             String addedDate = dateInput.getText();
             String addedRating = ratingInput.getText();
 
-            // Get the username
-            String username = this.loggedinViewModel.getState().getUsername();
-
-            this.controller.execute(username, addedDate, addedRating);
+            this.controller.execute(this.username, addedDate, addedRating);
 
         } else if (e.getSource().equals(this.cancel)){
             this.viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
@@ -122,4 +119,5 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
     public void setController(AddProductivityController controller){
         this.controller = controller;
     }
+    public void setUsername(String username) {this.username = username;}
 }
