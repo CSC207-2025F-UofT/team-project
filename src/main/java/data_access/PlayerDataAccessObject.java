@@ -11,12 +11,14 @@ import java.util.Map;
 
 import entity.Player;
 import use_case.check_stats.CheckStatsDataAccessInterface;
+import use_case.finish_round.FinishRoundDataAccessInterface;
 import use_case.make_new_player.NewPlayerDataAccessInterface;
 
 /**
  * DAO for player data implemented using a SQLite database to persist the data.
  */
-public class PlayerDataAccessObject implements NewPlayerDataAccessInterface, CheckStatsDataAccessInterface {
+public class PlayerDataAccessObject implements NewPlayerDataAccessInterface, CheckStatsDataAccessInterface,
+        FinishRoundDataAccessInterface {
 
   private final String databasePath;
   private final Map<String, Player> accounts = new HashMap<>();
