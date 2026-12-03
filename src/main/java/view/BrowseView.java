@@ -10,8 +10,8 @@ import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -21,7 +21,6 @@ import javax.swing.event.ChangeListener;
 import java.awt.BorderLayout;
 import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.Graphics2D;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -40,6 +39,9 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
     private static final int COLUMN_COUNT = 4;
     private static final int CARD_IMAGE_WIDTH = 220;
     private static final int CARD_WIDTH = 244;
+    // Fixed so that cards do not resize, and move their neighbours, when images arrive.
+    private static final int CARD_IMAGE_HEIGHT = 280;
+    private static final int CARD_TITLE_HEIGHT = 48;
 
     private final BrowseViewModel viewModel;
     private final JScrollPane scrollPane;
@@ -69,6 +71,8 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
         for (int index = 0; index < COLUMN_COUNT; index++) {
             columns[index] = new JPanel();
             columns[index].setLayout(new BoxLayout(columns[index], BoxLayout.Y_AXIS));
+            // Without this, columns of different heights are re-centred as cards are added.
+            columns[index].setAlignmentY(TOP_ALIGNMENT);
             columns[index].setBorder(BorderFactory.createEmptyBorder(12, 8, 12, 8));
             columnsPanel.add(columns[index]);
         }
@@ -174,10 +178,8 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
         JLabel imageLabel = new JLabel();
         imageLabel.setHorizontalAlignment(JLabel.CENTER);
         imageLabel.setVerticalAlignment(JLabel.CENTER);
-        imageLabel.setPreferredSize(new Dimension(CARD_IMAGE_WIDTH, 280));
-        imageLabel.setMinimumSize(new Dimension(CARD_IMAGE_WIDTH, 80));
-        imageLabel.setMaximumSize(new Dimension(CARD_IMAGE_WIDTH, 700));
-        imageLabel.setAlignmentX(CENTER_ALIGNMENT);
+        fixSize(imageLabel, CARD_IMAGE_WIDTH, CARD_IMAGE_HEIGHT);
+        imageLabel.setAlignmentX(LEFT_ALIGNMENT);
         List<String> imageUrls = product.getImageUrls();
         if (imageUrls.isEmpty()) {
             imageLabel.setText("No image");
@@ -190,8 +192,7 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
         JLabel titleLabel = new JLabel("<html><div style='width:210px'>"
                 + escapeHtml(shortTitle(title)) + "</div></html>");
         titleLabel.setToolTipText(title);
-        titleLabel.setPreferredSize(new Dimension(CARD_IMAGE_WIDTH, 48));
-        titleLabel.setMaximumSize(new Dimension(CARD_IMAGE_WIDTH, 56));
+        fixSize(titleLabel, CARD_IMAGE_WIDTH, CARD_TITLE_HEIGHT);
         titleLabel.setAlignmentX(LEFT_ALIGNMENT);
         card.add(imageLabel);
         card.add(Box.createVerticalStrut(8));
@@ -220,13 +221,13 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
     }
 
     private void loadImage(List<String> imageUrls, JLabel imageLabel) {
-        new SwingWorker<BufferedImage, Void>() {
+        new SwingWorker<ProductImageIcon, Void>() {
             @Override
-            protected BufferedImage doInBackground() throws IOException {
+            protected ProductImageIcon doInBackground() throws IOException {
                 IOException lastFailure = null;
                 for (String imageUrl : imageUrls) {
                     try {
-                        BufferedImage image = downloadAndScale(imageUrl);
+                        ProductImageIcon image = downloadAndScale(imageUrl);
                         if (image != null) {
                             return image;
                         }
@@ -242,7 +243,7 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
                         lastFailure);
             }
 
-            private BufferedImage downloadAndScale(String imageUrl) throws IOException {
+            private ProductImageIcon downloadAndScale(String imageUrl) throws IOException {
                 URLConnection connection = new URL(imageUrl).openConnection();
                 connection.setConnectTimeout(10000);
                 connection.setReadTimeout(15000);
@@ -258,33 +259,19 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
                 if (source == null) {
                     return null;
                 }
-                double scale = Math.min(1.0, CARD_IMAGE_WIDTH / (double) source.getWidth());
-                int width = Math.max(1, (int) Math.round(source.getWidth() * scale));
-                int height = Math.max(1, (int) Math.round(source.getHeight() * scale));
-                BufferedImage scaled = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics = scaled.createGraphics();
-                try {
-                    graphics.drawImage(source, 0, 0, width, height, null);
-                } finally {
-                    graphics.dispose();
-                }
-                return scaled;
+                return new ProductImageIcon(source, CARD_IMAGE_WIDTH, CARD_IMAGE_HEIGHT);
             }
 
             @Override
             protected void done() {
                 try {
-                    BufferedImage image = get();
+                    ProductImageIcon image = get();
                     if (image == null) {
                         showImageFailure(imageLabel);
                         return;
                     }
                     imageLabel.setText(null);
-                    imageLabel.setIcon(new ImageIcon(image));
-                    imageLabel.setPreferredSize(new Dimension(CARD_IMAGE_WIDTH, image.getHeight()));
-                    imageLabel.setMinimumSize(new Dimension(CARD_IMAGE_WIDTH, image.getHeight()));
-                    imageLabel.setMaximumSize(new Dimension(CARD_IMAGE_WIDTH, image.getHeight()));
-                    revalidate();
+                    imageLabel.setIcon(image);
                     checkScrollPosition();
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
@@ -300,11 +287,14 @@ public final class BrowseView extends JPanel implements PropertyChangeListener {
         imageLabel.setIcon(null);
         imageLabel.setText("No image");
         imageLabel.setToolTipText("Image unavailable: all available image URLs failed to load.");
-        imageLabel.setPreferredSize(new Dimension(CARD_IMAGE_WIDTH, 280));
-        imageLabel.setMinimumSize(new Dimension(CARD_IMAGE_WIDTH, 80));
-        imageLabel.setMaximumSize(new Dimension(CARD_IMAGE_WIDTH, 700));
-        revalidate();
         checkScrollPosition();
+    }
+
+    private static void fixSize(JComponent component, int width, int height) {
+        Dimension size = new Dimension(width, height);
+        component.setMinimumSize(size);
+        component.setPreferredSize(size);
+        component.setMaximumSize(size);
     }
 
     private void updateStatus(BrowseState state) {
