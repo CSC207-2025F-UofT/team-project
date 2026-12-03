@@ -1,0 +1,102 @@
+@startuml
+title Shared Holiday Lookup - Persistent Country/Year Cache and Failures
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 360
+
+control "MonitoringInteractor" as monitoring
+participant "holidays : HolidayLookupBoundary\n(HolidayLookupService, Use Case layer)" as holidays
+participant "cache : HolidayCacheDataAccessInterface\n(SQL cache adapter)" as cache
+participant "api : HolidayApiBoundary\n(Nager.Date adapter)" as api
+database "Local SQL Database" as database
+participant "knownDates : Holidays\n(private Entity instance for this request)" as knownDates
+
+monitoring -> holidays: lookup(country, displayedDeadlineDates)
+holidays -> holidays: years = distinct years required by displayed dates
+
+opt At least one displayed deadline exists
+  holidays -> cache: findCountryYears(country, years)
+  cache -> database: SELECT cached-year markers and holiday dates
+end
+break Local-cache retrieval fails
+  database --> cache: Read failure
+  cache --> holidays: LocalStorageReadFailure
+  holidays --> monitoring: LocalStorageReadFailure
+end
+opt At least one displayed deadline exists
+  database --> cache: Retrieved records
+  cache --> holidays: Cached year entries and missing years
+end
+
+note over holidays, cache
+  A retrieved year with zero holidays is cached data, not a cache miss.
+  The country/year marker persists along with dates across restarts.
+  Holidays itself holds dates only and is not used to infer cache completeness.
+end note
+
+loop Each required year without a cached entry
+  holidays -> api: fetchCountryHolidays(country, year)
+  alt API retrieval succeeds
+    api --> holidays: Set<LocalDate>, possibly empty
+    holidays -> holidays: Stage a private cache entry(country, year, dates)
+  else API retrieval fails and there is no cached entry
+    api --> holidays: HolidayApiFailure
+    holidays -> holidays: Record this year as unavailable\nKeep its holiday statuses UNKNOWN
+  end
+end
+
+opt At least one new cache entry was staged
+  holidays -> cache: saveAll(stagedEntries)
+  cache -> database: BEGIN transaction; write all staged year markers and their dates
+end
+break BEGIN or a write statement fails
+  database --> cache: Write failure
+  cache -> database: ROLLBACK transaction
+  database --> cache: Rolled back
+  cache --> holidays: LocalStorageWriteFailure
+  holidays -> holidays: Discard private staged changes
+  holidays --> monitoring: LocalStorageWriteFailure
+end
+opt At least one new cache entry was staged
+  database --> cache: All write statements succeeded
+  cache -> database: COMMIT
+end
+break Commit fails
+  database --> cache: Commit failure
+  cache -> database: ROLLBACK transaction
+  database --> cache: Rolled back
+  cache --> holidays: LocalStorageWriteFailure
+  holidays -> holidays: Discard private staged changes
+  holidays --> monitoring: LocalStorageWriteFailure
+end
+opt At least one new cache entry was staged
+  database --> cache: Committed
+  cache --> holidays: Saved successfully
+end
+
+holidays -> holidays: Build known-year set from cached and successfully saved entries
+create knownDates
+holidays -> knownDates: new Holidays()
+loop Dates belonging to known year entries
+  holidays -> knownDates: addHoliday(country, date)
+end
+loop Each displayed deadline
+  alt Its country/year data is known
+    holidays -> knownDates: isHoliday(country, deadline)
+    knownDates --> holidays: true / false
+    holidays -> holidays: Record HOLIDAY / NOT_HOLIDAY
+  else Its country/year could not be retrieved
+    holidays -> holidays: Record UNKNOWN
+  end
+end
+holidays --> monitoring: HolidayLookupResult(statusByDate, anyRequiredYearUnavailable)
+
+note over monitoring, knownDates
+  No dates means no cache/API requests and an empty successful result.
+  A holiday API failure permits task display and AI generation to continue.
+  Any required unavailable year causes the Monitoring View warning for this request.
+  A local-cache failure instead aborts publication and preserves all existing views.
+  Private staging avoids mutating committed in-memory cache state before SQL commit.
+end note
+@enduml

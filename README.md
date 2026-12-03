@@ -487,9 +487,10 @@ As a student, I want to be able to have a suggested prioritization of today's ta
 5. The system sends a confirmation message that the user is now logged off.
 
 ##### Extensions
-- If the user cancels log off, the system does not log the user off.
-  - The system pops up a window to let the user confirm the cancellation.
-  - The user remains logged in, and the use case ends.
+- If the user selects Cancel or closes the logout confirmation dialog:
+  - The system closes the dialog without logging the user off.
+  - The user remains logged in on the Base View.
+  - No additional confirmation is displayed, and the use case ends.
 
 ### Story 5
 

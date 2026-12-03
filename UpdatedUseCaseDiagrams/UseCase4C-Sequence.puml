@@ -1,0 +1,78 @@
+@startuml
+title Use Case 4C - Log Off with One Confirmation Dialog
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 360
+
+actor "Human Student User" as user
+boundary "BaseView\n(BaseViewListener)" as baseView
+control "LogOffController" as controller
+participant "logOff : LogOffInputBoundary\n(LogOffInteractor)" as interactor
+participant "session : SessionManagerBoundary\n(SessionManager)" as session
+participant "output : LogOffOutputBoundary\n(LogOffPresenter)" as presenter
+participant "BaseViewModel" as baseModel
+participant "resetter : IStateResetter\n(StateResetter)" as resetter
+participant "WelcomeViewModel" as welcomeModel
+boundary "WelcomeView\n(WelcomeViewListener)" as welcomeView
+participant "ViewModelManager" as viewManagerModel
+boundary "ViewManager\n(ViewModelManagerListener)" as viewManager
+
+== Request logout ==
+user -> baseView: Request to log off
+baseView -> controller: execute(REQUEST)
+controller -> controller: Create transient LogOffInputData(REQUEST)
+controller -> interactor: execute(inputData)
+interactor -> presenter: prepareConfirmationPopUp(new ConfirmationPopUpOutputData())
+presenter -> baseModel: setState(new BaseState retaining data, confirmationOpen = true)
+presenter -> baseModel: notifyStateChanged()
+baseModel -> baseView: stateChanged()
+baseView -> baseModel: getState()
+baseModel --> baseView: state
+baseView -> baseView: Display one logout confirmation dialog
+
+alt User confirms logout
+  user -> baseView: Confirm
+  baseView -> controller: execute(CONFIRM)
+  controller -> controller: Create transient LogOffInputData(CONFIRM)
+  controller -> interactor: execute(inputData)
+  interactor -> session: clearUser()
+  session --> interactor: Session has no active user
+  interactor -> presenter: logOff(new LogOffOutputData())
+  presenter -> resetter: clearAllState()
+  resetter --> presenter: All per-user ViewModel states reset and listeners notified
+  presenter -> welcomeModel: setState(new WelcomeState("You are now logged off."))
+  presenter -> welcomeModel: notifyStateChanged()
+  welcomeModel -> welcomeView: stateChanged()
+  welcomeView -> welcomeModel: getState()
+  welcomeModel --> welcomeView: state
+  welcomeView -> welcomeView: Render logout confirmation message
+  presenter -> viewManagerModel: setActiveView("Welcome")
+  presenter -> viewManagerModel: notifyStateChanged()
+  viewManagerModel -> viewManager: stateChanged()
+  viewManager -> viewManagerModel: getActiveView()
+  viewManagerModel --> viewManager: "Welcome"
+  viewManager -> viewManager: Show Welcome View
+
+else User selects Cancel or closes the dialog
+  user -> baseView: Cancel / close confirmation dialog
+  baseView -> controller: execute(CANCEL)
+  controller -> controller: Create transient LogOffInputData(CANCEL)
+  controller -> interactor: execute(inputData)
+  interactor -> presenter: cancelLogOff(new CancelLogOffOutputData())
+  presenter -> baseModel: setState(new BaseState retaining data, confirmationOpen = false)
+  presenter -> baseModel: notifyStateChanged()
+  baseModel -> baseView: stateChanged()
+  baseView -> baseModel: getState()
+  baseModel --> baseView: state
+  baseView -> baseView: Close the dialog; remain on Base View\nDo not show another confirmation
+end
+
+note over interactor, resetter
+  REQUEST and CANCEL never clear the session or reset account views.
+  Only CONFIRM clears the one injected shared session and then resets UI state.
+  Stored accounts, tasks, ID counters, and holiday cache are never deleted by logout.
+  Interactors store dependencies only; each action arrives in a new InputData argument.
+  Controllers and session-dependent components remain reusable for the next login.
+end note
+@enduml

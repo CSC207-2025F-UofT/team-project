@@ -1,0 +1,36 @@
+@startuml
+title Use Case 4A - Open Monitoring View from Base View
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam maxMessageSize 360
+
+actor "Human Student User" as user
+boundary "BaseView" as baseView
+control "TurnOnMonitoringController" as controller
+participant "monitoring : MonitoringInputBoundary\n(MonitoringInteractor)" as monitoring
+
+note over controller, monitoring
+  Dependencies are injected during Main/AppBuilder assembly.
+  The boundary and its implementation are one runtime object,
+  not two objects forwarding the same call.
+end note
+
+user -> baseView: Open Monitoring View
+baseView -> controller: execute()
+controller -> controller: Create transient MonitoringInputData(\nBY_DUE_DATE, BY_DUE_DATE, OPEN)
+controller -> monitoring: execute(inputData)
+
+ref over monitoring
+  UseCase3-Sequence.puml
+  Retrieve current-user data and prepare the initial monitoring output.
+  MonitoringOutput-Sequence.puml publishes it and opens the view on success.
+end ref
+
+note over baseView, monitoring
+  Every opening/reopening runs Use Case 3 again with current data.
+  A local-storage failure leaves Base View and all previous states unchanged,
+  except for the required warning. No empty/loading state is published first.
+  Holiday API or AI failure alone does not prevent opening Monitoring View.
+end note
+@enduml
