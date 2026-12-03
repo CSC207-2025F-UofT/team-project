@@ -1,5 +1,6 @@
 package interface_adapter.search_jobs;
 
+import entity.JobPosting;
 import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
@@ -17,19 +18,37 @@ public final class SearchJobsPresenter implements SearchJobsOutputBoundary {
     this.uiExecutor = uiExecutor;
   }
 
+  private static List<SearchJobsState.Row> rows(List<JobPosting> jobs) {
+    return jobs.stream()
+        .map(
+            job ->
+                new SearchJobsState.Row(
+                    job.getStableId(),
+                    job.getTitle(),
+                    job.getCompany(),
+                    job.getLocation().isBlank() ? "Not specified" : job.getLocation(),
+                    job.getApplicationUrl()))
+        .collect(Collectors.toList());
+  }
+
+  @Override
+  public void prepareProgressView(List<JobPosting> matches, int completed, int total) {
+    List<SearchJobsState.Row> rows = rows(matches);
+    String message =
+        "Checked "
+            + completed
+            + "/"
+            + total
+            + " company boards. Matches so far: "
+            + matches.size()
+            + ".";
+    uiExecutor.execute(
+        () -> viewModel.setState(new SearchJobsState(rows, message, "", true, false)));
+  }
+
   @Override
   public void prepareSuccessView(SearchJobsOutputData output) {
-    List<SearchJobsState.Row> rows =
-        output.getJobs().stream()
-            .map(
-                job ->
-                    new SearchJobsState.Row(
-                        job.getStableId(),
-                        job.getTitle(),
-                        job.getCompany(),
-                        job.getLocation().isBlank() ? "Not specified" : job.getLocation(),
-                        job.getApplicationUrl()))
-            .collect(Collectors.toList());
+    List<SearchJobsState.Row> rows = rows(output.getJobs());
     String message =
         rows.isEmpty()
             ? "0 matches. No matching internships were found in the retrieved postings."

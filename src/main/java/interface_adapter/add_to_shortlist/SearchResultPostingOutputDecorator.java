@@ -1,5 +1,6 @@
 package interface_adapter.add_to_shortlist;
 
+import entity.JobPosting;
 import java.util.List;
 import java.util.Objects;
 import use_case.search_jobs.SearchJobsOutputBoundary;
@@ -15,6 +16,11 @@ public final class SearchResultPostingOutputDecorator implements SearchJobsOutpu
       SearchResultPostingLookup lookup, SearchJobsOutputBoundary delegate) {
     this.lookup = Objects.requireNonNull(lookup);
     this.delegate = Objects.requireNonNull(delegate);
+  }
+
+  @Override
+  public void prepareProgressView(List<JobPosting> matches, int completed, int total) {
+    delegate.prepareProgressView(matches, completed, total);
   }
 
   @Override
