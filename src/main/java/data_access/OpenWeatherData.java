@@ -17,13 +17,14 @@ public class OpenWeatherData implements WeatherDataAccessInterface {
             "&lon=", "&appid=", "&units=metric"};
     public static String[] geocodeCall = {"https://api.openweathermap.org/geo/1.0/zip?zip=",
             "&appid="};
+    public boolean isValidCode;
     OkHttpClient client = new OkHttpClient();
 
     /**
      * Uses the Geocoding API to find a city's latitude and longitude, then calls
      * fetchWeatherByCoordinates using its values.
      *
-     * @param zipCode the zip code of the city with no spaces (e.g. M5S1A1)
+     * @param zipCode     the zip code of the city with no spaces (e.g. M5S1A1)
      * @param countryCode the 2 letter standard country code of the city (e.g. CA)
      */
     public WeatherData getWeather(String zipCode, String countryCode) {
@@ -39,16 +40,20 @@ public class OpenWeatherData implements WeatherDataAccessInterface {
                 JSONObject city = new JSONObject(body);
                 double lat = city.getDouble("lat");
                 double lon = city.getDouble("lon");
+                this.isValidCode = true;
                 return fetchWeatherByCoordinates(lat, lon);
 
             } else if (geoResponse.code() == 404) {
+                this.isValidCode = false;
                 System.out.println("Invalid zip code or country code. Please try again!");
             } else {
+                this.isValidCode = false;
                 System.out.println("API Key failed.");
             }
         } catch (IOException e) {
             e.printStackTrace();
-        } return null;
+        }
+        return null;
     }
 
     /**
@@ -81,22 +86,30 @@ public class OpenWeatherData implements WeatherDataAccessInterface {
 
 
             } else if (weatherResponse.code() == 404) {
-                System.out.println("Invalid zip code or country code. Please try again!");
+                System.out.println("Invalid lat or lon, dev issue!");
             } else {
                 System.out.println("API Key failed.");
             }
         } catch (IOException e) {
             e.printStackTrace();
-        } return null;
+        }
+        return null;
+    }
+
+    public boolean IsValidCode(String zipCode, String countryCode) {
+        getWeather(zipCode, countryCode);
+        return this.isValidCode;
     }
 
 //    public static void main(String[] args) {
 //        OpenWeatherData weather = new OpenWeatherData();
-//        WeatherData today = weather.fetchCoordinates("M5S1A1", "CA");
+//        System.out.println(weather.IsValidCode("M5S1A1", "ca"));
+//        WeatherData today = weather.getWeather("M5S1A1", "CA");
 //        System.out.println(today.getCondition());
 //        System.out.println(today.getTemperature());
 //        System.out.println(today.getWarmthLevels());
-//        System.out.println(today.getConditions());
+//        System.out.println(today.getAllConditions());
 //
 //    } this is just for me to quick test; uncomment if u want to check weather ;p
+//    }
 }

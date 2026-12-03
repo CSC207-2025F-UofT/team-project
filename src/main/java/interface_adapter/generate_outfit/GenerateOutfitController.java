@@ -10,10 +10,6 @@ import java.util.List;
 
 public class GenerateOutfitController {
 
-    private AlgorithmInputData algorithmInput;
-    public void setInputData(AlgorithmInputData inputData) {
-        this.algorithmInput = inputData;
-    }
     private final List<String> availableTops = new ArrayList<>();
     private final List<String> availableBottoms = new ArrayList<>();
     private final List<String> availableStyles = new ArrayList<>();
@@ -23,10 +19,6 @@ public class GenerateOutfitController {
     public GenerateOutfitController(ViewManagerModel model, ClosetData data) {
         this.viewManagerModel = model;
         this.closetData = data;
-    }
-
-    public void execute(String top, String bottom, String style, String layered) {
-//        algorithmInput.setPreferences(top, bottom, style, layered);
     }
 
     public List<String> getAvailableTops() {return this.availableTops;}
