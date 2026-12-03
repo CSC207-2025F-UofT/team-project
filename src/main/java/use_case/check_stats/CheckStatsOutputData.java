@@ -1,5 +1,8 @@
 package use_case.check_stats;
 
+/**
+ * output data for the check stats use case
+ */
 public class CheckStatsOutputData {
     private final String username;
     private final int points;

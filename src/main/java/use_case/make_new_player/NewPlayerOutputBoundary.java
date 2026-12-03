@@ -1,5 +1,8 @@
 package use_case.make_new_player;
 
+/**
+ * output boundary for the new player use case
+ */
 public interface NewPlayerOutputBoundary {
     /**
      * Prepares the success view for the Signup Use Case.

@@ -2,6 +2,9 @@ package use_case.make_new_player;
 
 import entity.Player;
 
+/**
+ * DAO interface for the new player use case
+ */
 public interface NewPlayerDataAccessInterface {
     /**
      * Checks if the given username exists.

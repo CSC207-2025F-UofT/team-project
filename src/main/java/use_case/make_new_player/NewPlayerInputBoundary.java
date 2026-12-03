@@ -1,5 +1,8 @@
 package use_case.make_new_player;
 
+/**
+ * input boundary for the new player use case
+ */
 public interface NewPlayerInputBoundary {
     /**
      * Executes use case 1.

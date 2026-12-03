@@ -1,5 +1,8 @@
 package interface_adapter.finish_round;
 
+/**
+ * State for the Finish Round View Model
+ */
 public class FinishRoundState {
     private String username = "";
     private boolean won;

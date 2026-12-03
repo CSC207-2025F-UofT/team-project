@@ -10,6 +10,9 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.Objects;
 
+/**
+ * View for the finish round use case
+ */
 public class FinishRoundView extends JPanel
         implements FinishRoundViewModelListener {
     private CheckStatsController checkStatsController;

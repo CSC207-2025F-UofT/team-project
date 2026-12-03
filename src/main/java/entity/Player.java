@@ -2,7 +2,6 @@ package entity;
 
 /**
  * A player and their saved stats.
- * Ingrid adds recordWin and recordLoss on her branch.
  */
 public class Player {
     private final String name;

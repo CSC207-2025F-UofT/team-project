@@ -3,6 +3,9 @@ package interface_adapter.check_stats;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * The View Model for the Check Stats View
+ */
 public class CheckStatsViewModel {
     public static final String VIEW_NAME = "Stats";
 

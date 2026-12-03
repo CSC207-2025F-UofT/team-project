@@ -10,6 +10,9 @@ import interface_adapter.submit_guess.SubmitGuessViewModelListener;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * view for the submit guess use case
+ */
 public class SubmitGuessView extends JPanel implements SubmitGuessViewModelListener {
   private final SubmitGuessViewModel viewModel;
   private SubmitGuessController controller;

@@ -5,6 +5,9 @@ import entity.Round;
 import use_case.finish_round.FinishRoundInputBoundary;
 import use_case.finish_round.FinishRoundInputData;
 
+/**
+ * Controller for the Finish Round use case
+ */
 public class FinishRoundController {
     private final FinishRoundInputBoundary finishRoundUseCaseInteractor;
 

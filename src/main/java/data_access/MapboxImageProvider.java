@@ -3,6 +3,9 @@ package data_access;
 import entity.City;
 import use_case.MapImageProvider;
 
+/**
+ * Accesses the satellite image using API
+ */
 public class MapboxImageProvider implements MapImageProvider {
     private final String token;
     private final int imageSize;

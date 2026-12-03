@@ -6,6 +6,9 @@ import entity.Round;
 import use_case.start_round.StartRoundDataAccessInterface;
 import use_case.submit_guess.SubmitGuessDataAccessInterface;
 
+/**
+ * DAO for game data about the city and round.
+ */
 public class GameDataAccessObject implements SubmitGuessDataAccessInterface, StartRoundDataAccessInterface {
     private final CityDataAccessInterface cityData;
     private Round currentRound;

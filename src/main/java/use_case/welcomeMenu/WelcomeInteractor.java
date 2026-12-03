@@ -2,6 +2,9 @@ package use_case.welcomeMenu;
 
 import use_case.start_round.StartRoundInputBoundary;
 
+/**
+ * interactor for the welcome use case
+ */
 public class WelcomeInteractor implements use_case.welcomeMenu.WelcomeInputBoundary {
     //private final WelcomeDataAccessInterface welcomeDataAccessObject;
     private final WelcomeOutputBoundary welcomePresenter;
@@ -22,8 +25,4 @@ public class WelcomeInteractor implements use_case.welcomeMenu.WelcomeInputBound
         welcomePresenter.prepareSuccessView();
     }
 
-//    @Override
-//    public void switchToStatsView() {
-//        welcomePresenter.switchToStatsView();
-//    }
 }

@@ -5,6 +5,9 @@ import entity.GuessResult;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * State for the Game View Model
+ */
 public class GameState {
     private String message = "";
     private int attemptsLeft = 0;

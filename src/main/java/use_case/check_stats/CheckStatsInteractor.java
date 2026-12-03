@@ -2,6 +2,9 @@ package use_case.check_stats;
 
 import entity.Player;
 
+/**
+ * Interactor for the check stats use case
+ */
 public class CheckStatsInteractor implements CheckStatsInputBoundary {
     private final CheckStatsDataAccessInterface dataAccess;
     private final CheckStatsOutputBoundary presenter;

@@ -3,6 +3,9 @@ package use_case.make_new_player;
 import entity.Player;
 import entity.PlayerFactory;
 
+/**
+ * interactor for the new player use case
+ */
 public class NewPlayerInteractor implements NewPlayerInputBoundary{
     private final NewPlayerDataAccessInterface playerDataAccessObject;
     private final NewPlayerOutputBoundary playerPresenter;

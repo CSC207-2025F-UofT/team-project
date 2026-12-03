@@ -3,6 +3,9 @@ package interface_adapter.make_new_player;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * View model for the New player view
+ */
 public class NewPlayerViewModel {
     public static final String TITLE_LABEL = "Sign Up View";
     public static final String USERNAME_LABEL = "Choose username";

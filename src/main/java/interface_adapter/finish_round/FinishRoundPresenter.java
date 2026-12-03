@@ -4,6 +4,9 @@ import interface_adapter.ViewManagerModel;
 import use_case.finish_round.FinishRoundOutputBoundary;
 import use_case.finish_round.FinishRoundOutputData;
 
+/**
+ * Presenter for the Finish Round use case
+ */
 public class FinishRoundPresenter implements FinishRoundOutputBoundary {
     private final FinishRoundViewModel finishRoundViewModel;
     private final ViewManagerModel viewManagerModel;

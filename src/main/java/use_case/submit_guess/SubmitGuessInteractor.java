@@ -9,6 +9,9 @@ import use_case.MapImageProvider;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Interactor for the Submit guess use case
+ */
 public class SubmitGuessInteractor implements SubmitGuessInputBoundary {
   private final SubmitGuessDataAccessInterface dataAccess;
   private final SubmitGuessOutputBoundary presenter;

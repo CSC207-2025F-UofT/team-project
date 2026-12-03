@@ -3,11 +3,20 @@ package entity;
 
 import java.util.Objects;
 
+/**
+ * An entity representing a city in the game
+ */
 public class City {
     private final String name;
     private final double lat;
     private final double lon;
 
+    /**
+     * Createsa a new city with the givem name, latitude and longitude
+     * @param name the city name
+     * @param lat latitude
+     * @param lon longitude
+     */
     public City(
         String name,
         double lat,

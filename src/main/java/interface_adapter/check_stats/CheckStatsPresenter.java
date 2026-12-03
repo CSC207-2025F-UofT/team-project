@@ -5,6 +5,9 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.welcomeMenu.WelcomeViewModel;
 import use_case.check_stats.CheckStatsOutputData;
 
+/**
+ * Presenter for the CheckStats use case.
+ */
 public class CheckStatsPresenter implements CheckStatsOutputBoundary {
     private final ViewManagerModel viewManagerModel;
     private final CheckStatsViewModel checkStatsViewModel;

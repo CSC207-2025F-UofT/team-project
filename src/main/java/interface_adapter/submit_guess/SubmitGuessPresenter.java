@@ -13,6 +13,9 @@ import interface_adapter.game.GameViewModel;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Presenter for the submit guess use case
+ */
 public class SubmitGuessPresenter implements SubmitGuessOutputBoundary {
   private final ViewManagerModel managerModel;
   private final SubmitGuessViewModel viewModel;

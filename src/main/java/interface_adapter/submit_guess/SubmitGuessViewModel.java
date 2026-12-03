@@ -3,6 +3,9 @@ package interface_adapter.submit_guess;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * view model for the submit guess view
+ */
 public class SubmitGuessViewModel {
   public static final String TITLE_LABEL = "Guess View";
   public static final String GUESS_BUTTON_LABEL = "go!";
