@@ -1,10 +1,11 @@
-/*
+
 package use_case.routine.get;
 
 import data_access.InMemoryRoutineRepository;
 import entity.Routine;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import use_case.routine.RoutineData;
 
 import java.util.List;
 
@@ -47,6 +48,7 @@ public class GetRoutinesInteractorTest {
 
         List<RoutineData> routines =
                 outputBoundary.receivedOutputData.getRoutines();
+        assertEquals(2, routines.size());
 
         RoutineData loadedRoutine1 = routines.stream()
                 .filter(r -> r.getId().equals(routine1.getId()))
@@ -69,4 +71,3 @@ public class GetRoutinesInteractorTest {
         assertEquals(routine2.getExercises(), loadedRoutine2.getExercises());
     }
 }
-*/
