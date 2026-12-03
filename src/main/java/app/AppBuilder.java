@@ -92,13 +92,12 @@ public class AppBuilder {
     private ProductivityInputView productivityInputView;
     private ProductivityInputViewModel productivityInputViewModel;
 
-    private TestSelectionViewModel testSelectionViewModel;
 
+    // user view graph view model
     private ViewGraphViewModel viewGraphViewModel;
 
 
     // cognitive tests views, view models
-
     private TestSelectionView testSelectionView;
     private TestSelectionViewModel testSelectionViewModel;
     private MemoryTestViewModel memoryTestViewModel;
