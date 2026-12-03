@@ -30,6 +30,7 @@ import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.awt.CardLayout;
+import java.awt.Component;
 import java.io.IOException;
 import java.util.List;
 
@@ -37,106 +38,113 @@ import java.util.List;
  * Composition root: builds every object, connects them, and shows the window.
  */
 public class Main {
-    public static void main(String[] args) throws IOException {
-        // Blue (data access): Firestore, using the key file in the project root
-        InMemoryQuizDataAccessObject quizDAO = new InMemoryQuizDataAccessObject();
-        FirestoreQuizResultDAO resultDAO = new FirestoreQuizResultDAO("serviceAccountKey.json");
+  public static void main(String[] args) throws IOException {
+    // Blue (data access): Firestore, using the key file in the project root
+    InMemoryQuizDataAccessObject quizDAO = new InMemoryQuizDataAccessObject();
+    FirestoreQuizResultDAO resultDAO = new FirestoreQuizResultDAO("serviceAccountKey.json");
 
-        SwingUtilities.invokeLater(() -> {
-            // Take quiz use case
-            TakeQuizViewModel takeQuizViewModel = new TakeQuizViewModel();
-            TakeQuizPresenter takeQuizPresenter = new TakeQuizPresenter(takeQuizViewModel);
-            TakeQuizInteractor takeQuizInteractor = new TakeQuizInteractor(quizDAO, takeQuizPresenter);
-            TakeQuizController takeQuizController = new TakeQuizController(takeQuizInteractor);
-            TakeQuizView takeQuizView = new TakeQuizView(takeQuizViewModel, takeQuizController);
+    SwingUtilities.invokeLater(() -> {
+      // Take quiz use case
+      TakeQuizViewModel takeQuizViewModel = new TakeQuizViewModel();
+      TakeQuizPresenter takeQuizPresenter = new TakeQuizPresenter(takeQuizViewModel);
+      TakeQuizInteractor takeQuizInteractor = new TakeQuizInteractor(quizDAO, takeQuizPresenter);
+      TakeQuizController takeQuizController = new TakeQuizController(takeQuizInteractor);
+      TakeQuizView takeQuizView = new TakeQuizView(takeQuizViewModel, takeQuizController);
 
-            // Save result use case
-            SaveResultViewModel saveResultViewModel = new SaveResultViewModel();
-            SaveResultPresenter saveResultPresenter = new SaveResultPresenter(saveResultViewModel);
-            SaveResultInteractor saveResultInteractor = new SaveResultInteractor(saveResultPresenter, resultDAO);
-            SaveResultController saveResultController = new SaveResultController(saveResultInteractor);
+      // Save result use case
+      SaveResultViewModel saveResultViewModel = new SaveResultViewModel();
+      SaveResultPresenter saveResultPresenter = new SaveResultPresenter(saveResultViewModel);
+      SaveResultInteractor saveResultInteractor = new SaveResultInteractor(saveResultPresenter, resultDAO);
+      SaveResultController saveResultController = new SaveResultController(saveResultInteractor);
 
-            // View history use case (same DAO: it implements both data access interfaces)
-            ViewHistoryViewModel viewHistoryViewModel = new ViewHistoryViewModel();
-            ViewHistoryPresenter viewHistoryPresenter = new ViewHistoryPresenter(viewHistoryViewModel);
-            ViewHistoryInteractor viewHistoryInteractor = new ViewHistoryInteractor(viewHistoryPresenter, resultDAO);
-            ViewHistoryController viewHistoryController = new ViewHistoryController(viewHistoryInteractor);
+      // View history use case (same DAO: it implements both data access interfaces)
+      ViewHistoryViewModel viewHistoryViewModel = new ViewHistoryViewModel();
+      ViewHistoryPresenter viewHistoryPresenter = new ViewHistoryPresenter(viewHistoryViewModel);
+      ViewHistoryInteractor viewHistoryInteractor = new ViewHistoryInteractor(viewHistoryPresenter, resultDAO);
+      ViewHistoryController viewHistoryController = new ViewHistoryController(viewHistoryInteractor);
 
-            // One shared view for both use cases
-            SaveResultView saveResultView = new SaveResultView(saveResultViewModel, saveResultController,
-                    viewHistoryViewModel, viewHistoryController);
+      // One shared view for both use cases
+      SaveResultView saveResultView = new SaveResultView(saveResultViewModel, saveResultController,
+          viewHistoryViewModel, viewHistoryController);
 
-            // Edit quiz
-            EditQuizViewModel editQuizViewModel = new EditQuizViewModel();
-            EditQuizPresenter editQuizPresenter = new EditQuizPresenter(editQuizViewModel);
-            EditQuizInteractor editQuizInteractor = new EditQuizInteractor(quizDAO, editQuizPresenter);
-            EditQuizController editQuizController = new EditQuizController(editQuizInteractor);
-            EditQuizView editQuizView = new EditQuizView(editQuizViewModel, editQuizController);
+      // Edit quiz
+      EditQuizViewModel editQuizViewModel = new EditQuizViewModel();
+      EditQuizPresenter editQuizPresenter = new EditQuizPresenter(editQuizViewModel);
+      EditQuizInteractor editQuizInteractor = new EditQuizInteractor(quizDAO, editQuizPresenter);
+      EditQuizController editQuizController = new EditQuizController(editQuizInteractor);
+      EditQuizView editQuizView = new EditQuizView(editQuizViewModel, editQuizController);
 
-            // Screens: one card per view, switched by name
-            CardLayout cardLayout = new CardLayout();
-            JPanel views = new JPanel(cardLayout);
-            views.add(takeQuizView, TakeQuizViewModel.VIEW_NAME);
-            views.add(saveResultView, SaveResultViewModel.VIEW_NAME);
-            views.add(editQuizView, EditQuizViewModel.VIEW_NAME);
+      // Screens: one card per view, switched by name
+      CardLayout cardLayout = new CardLayout();
+      JPanel views = new JPanel(cardLayout);
+      views.add(takeQuizView, TakeQuizViewModel.VIEW_NAME);
+      views.add(saveResultView, SaveResultViewModel.VIEW_NAME);
+      views.add(editQuizView, EditQuizViewModel.VIEW_NAME);
 
-            // Take quiz -> Save result: pass on the answers and matched library, then switch screens
-            takeQuizView.addContinueListener(e -> {
-                saveResultView.setResult(takeQuizViewModel.getChosenIndices(),
-                        Library.valueOf(takeQuizViewModel.getMatchedLibraryId()));
-                cardLayout.show(views, SaveResultViewModel.VIEW_NAME);
-            });
+      // Take quiz -> Save result: pass on the answers and matched library, then switch screens
+      takeQuizView.addContinueListener(e -> {
+        saveResultView.setResult(takeQuizViewModel.getChosenIndices(),
+            Library.valueOf(takeQuizViewModel.getMatchedLibraryId()));
+        cardLayout.show(views, SaveResultViewModel.VIEW_NAME);
+      });
 
-            // Quiz menu: Take quiz / Edit quiz.
-            JMenuItem takeQuizItem = new JMenuItem("Take quiz");
-            JMenuItem editQuizItem = new JMenuItem("Edit quiz");
-            takeQuizItem.setEnabled(false);
-            JMenu quizMenu = new JMenu("Quiz");
-            quizMenu.add(takeQuizItem);
-            quizMenu.add(editQuizItem);
-            JMenuBar menuBar = new JMenuBar();
-            menuBar.add(quizMenu);
+      // Quiz menu: Take quiz / Edit quiz.
+      JMenuItem takeQuizItem = new JMenuItem("Take quiz");
+      JMenuItem editQuizItem = new JMenuItem("Edit quiz");
+      takeQuizItem.setEnabled(false);
+      JMenu quizMenu = new JMenu("Quiz");
+      quizMenu.add(takeQuizItem);
+      quizMenu.add(editQuizItem);
+      JMenuBar menuBar = new JMenuBar();
+      menuBar.add(quizMenu);
 
-            String[] screenBeforeEdit = {TakeQuizViewModel.VIEW_NAME};
+      // The screen that was showing before Edit quiz
+      Component[] screenBeforeEdit = new Component[1];
 
-            // Quiz -> Edit quiz:
-            editQuizItem.addActionListener(e -> {
-                screenBeforeEdit[0] = takeQuizView.isShowing()
-                        ? TakeQuizViewModel.VIEW_NAME : SaveResultViewModel.VIEW_NAME;
-                editQuizView.open();
-                cardLayout.show(views, EditQuizViewModel.VIEW_NAME);
-                // The question is now loaded, so the window can grow to fit the editor
-                SwingUtilities.getWindowAncestor(views).pack();
-                editQuizItem.setEnabled(false);
-                takeQuizItem.setEnabled(true);
-            });
+      // Quiz -> Edit quiz:
+      editQuizItem.addActionListener(e -> {
+        for (Component screen : views.getComponents()) {
+          if (screen.isVisible()) {
+            screenBeforeEdit[0] = screen;
+          }
+        }
+        editQuizView.open();
+        cardLayout.show(views, EditQuizViewModel.VIEW_NAME);
+        // The question is now loaded, so the window can grow to fit the editor
+        SwingUtilities.getWindowAncestor(views).pack();
+        editQuizItem.setEnabled(false);
+        takeQuizItem.setEnabled(true);
+      });
 
-            // Quiz -> Take quiz while editing:
-            takeQuizItem.addActionListener(e -> editQuizView.requestBackToQuiz());
+      // Quiz -> Take quiz while editing:
+      takeQuizItem.addActionListener(e -> editQuizView.requestBackToQuiz());
 
-            // Leaving Edit quiz:
-            editQuizView.addBackToQuizListener(e -> {
-                if (editQuizView.savedSinceOpened()) {
-                    takeQuizController.execute(List.of());
-                    cardLayout.show(views, TakeQuizViewModel.VIEW_NAME);
-                }
-                else {
-                    cardLayout.show(views, screenBeforeEdit[0]);
-                }
-                editQuizItem.setEnabled(true);
-                takeQuizItem.setEnabled(false);
-            });
+      // Leaving Edit quiz:
+      editQuizView.addBackToQuizListener(e -> {
+        if (editQuizView.savedSinceOpened()) {
+          takeQuizController.execute(List.of());
+          cardLayout.show(views, TakeQuizViewModel.VIEW_NAME);
+        } else {
+          // CardLayout can only show a card by name or by stepping, so step until it is visible
+          cardLayout.first(views);
+          while (!screenBeforeEdit[0].isVisible()) {
+            cardLayout.next(views);
+          }
+        }
+        editQuizItem.setEnabled(true);
+        takeQuizItem.setEnabled(false);
+      });
 
-            // Load the first question
-            takeQuizController.execute(List.of());
+      // Load the first question
+      takeQuizController.execute(List.of());
 
-            JFrame frame = new JFrame("Which UofT library will you meet the love of your life?");
-            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setJMenuBar(menuBar);
-            frame.add(views);
-            frame.pack();
-            frame.setLocationRelativeTo(null);
-            frame.setVisible(true);
-        });
-    }
+      JFrame frame = new JFrame("Which UofT library will you meet the love of your life?");
+      frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+      frame.setJMenuBar(menuBar);
+      frame.add(views);
+      frame.pack();
+      frame.setLocationRelativeTo(null);
+      frame.setVisible(true);
+    });
+  }
 }
