@@ -4,6 +4,7 @@ import entity.Category;
 import entity.ClothingItem;
 import entity.Outfit;
 import entity.WeatherData;
+//import Profile entity once carmen is done
 import java.util.ArrayList;
 import java.util.List;
 
@@ -52,7 +53,8 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
      */
     @Override
     public void execute(AlgorithmInputData inputData) {
-        WeatherData weather = weatherDataAccess.getCurrentWeather();
+        //get the zipCode and coutryCode from the Profile entity by getters (carmen)
+        WeatherData weather = weatherDataAccess.getWeather();
         if (weather == null) {
             presenter.prepareFailView("Could not retrieve current weather data. Please try again.");
             return;
@@ -143,6 +145,8 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
      * @param inputData     user preference input data
      * @return list of valid candidate {@link Outfit} objects
      */
+
+    //THE LAYER PREFERENCES ARE NOT DONE YET
     private List<Outfit> buildCandidateOutfits(List<ClothingItem> eligibleItems,
                                                WeatherData weather,
                                                AlgorithmInputData inputData) {
@@ -177,6 +181,10 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
 
         return selectOutfitsForWeatherWarmth(allValidOutfits, weather);
     }
+    /**
+     * review this part of the code because technically the outfit cannot be outside
+     * of the warmth levels
+     */
 
     /**
      * Filters outfits to those matching {@code weather.getWarmthLevels()}. If none match,

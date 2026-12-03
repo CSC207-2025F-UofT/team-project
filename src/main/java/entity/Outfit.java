@@ -22,6 +22,8 @@ public class Outfit {
      * @param top    the {@link ClothingItem} chosen for the top
      * @param bottom the {@link ClothingItem} chosen for the bottom
      */
+
+    //figure out how to work the layers for the top
     public Outfit(ClothingItem top, ClothingItem bottom) {
         this.top = Objects.requireNonNull(top, "Top cannot be null");
         this.bottom = bottom;
@@ -47,10 +49,12 @@ public class Outfit {
     /**
      * Returns the combined warmth rating of the items in this outfit.
      *
-     * @return sum of {@link ClothingItem#getWeatherRating()} for present items
+     * @return sum of {@link ClothingItem#getWarmthLevels()} for present items
      */
+
+    // redo the method to adjust the format of the warmth levels
     public int getTotalWarmth() {
-        int totalwarmth = top.getWeatherRating();
+        int totalwarmth = top.get();
         if (bottom != null) {
             totalwarmth += bottom.getWeatherRating();
         }
