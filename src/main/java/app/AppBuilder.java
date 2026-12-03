@@ -48,6 +48,9 @@ import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
 import interface_adapter.study.StudyViewModel;
+import interface_adapter.access_deck.AccessDeckController;
+import interface_adapter.access_deck.AccessDeckPresenter;
+import interface_adapter.access_deck.AccessDeckViewModel;
 import interface_adapter.add_card.AddCardController;
 import interface_adapter.add_card.AddCardPresenter;
 import interface_adapter.add_card.AddCardViewModel;
@@ -79,6 +82,8 @@ import use_case.edit_deck.EditDeckOutputBoundary;
 import use_case.session.CurrentUserAccess;
 import use_case.access_deck.DeckPermissionAccess;
 import use_case.access_deck.DeckPermissionException;
+import use_case.access_deck.AccessDeckInputBoundary;
+import use_case.access_deck.AccessDeckInteractor;
 import use_case.add_card.AddCardInputBoundary;
 import use_case.add_card.AddCardInteractor;
 
@@ -349,7 +354,8 @@ public class AppBuilder {
 
         for (Deck deck : deckRepository.findAllDecks()) {
             boolean mine = username != null
-                    && (username.equals(deck.getOwner()) || deck.getEditors().contains(username));
+                    && (username.equals(deck.getOwner()) || deck.getEditors().contains(username)
+                        || deck.getMembers().contains(username));
             if (!mine) continue;
 
             Integer folderId = deck.getFolderId();
@@ -457,6 +463,38 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addAccessDeckUseCase() {
+        if (newDeckPanel == null) {
+            throw new IllegalStateException(
+                    "Call addNewDeckView() before addAccessDeckUseCase()."
+            );
+        }
+
+        CurrentUserAccess session = userDataAccessObject::getCurrentUsername;
+
+        AccessDeckViewModel model = new AccessDeckViewModel();
+        AccessDeckPresenter presenter = new AccessDeckPresenter(model);
+        AccessDeckInputBoundary interactor = new AccessDeckInteractor(deckRepository, presenter, session);
+        AccessDeckController controller = new AccessDeckController(interactor);
+
+        // "Access new deck" on the New Deck screen: the user types a deck's permission
+        newDeckPanel.setOnAccessDeck(controller::execute);
+
+        model.addPropertyChangeListener(event -> {
+            if (AccessDeckViewModel.DECK_ACCESSED.equals(event.getPropertyName())) {
+                reloadDecksForCurrentUser();            // the deck now has a tile on this user's home screen
+                deckRepository.findDeck(model.getDeckId()).ifPresent(deck -> {
+                    showDeckPanel(deck, interface_adapter.home.HomeViewModel.VIEW_NAME);
+                    viewManagerModel.navigate(DeckPanel.VIEW_NAME, true);
+                });
+            } else if (AccessDeckViewModel.ERROR.equals(event.getPropertyName())) {
+                JOptionPane.showMessageDialog(newDeckPanel, model.getError(),
+                        "Could not access deck", JOptionPane.WARNING_MESSAGE);
+            }
+        });
+        return this;
+    }
+
     public AppBuilder addExportDeckUseCase() {
         if (temporaryWiring == null) {
             throw new IllegalStateException(
@@ -500,7 +538,8 @@ public class AppBuilder {
     }
 
     private void showDeckPanel(Deck deck, String originView) {
-        deckPanel.showDeck(deck.getId(), deck.getName(), summariesOf(deck), originView);
+        boolean canEdit = deckRepository.canEditDeck(deck.getId(), userDataAccessObject.getCurrentUsername());
+        deckPanel.showDeck(deck.getId(), deck.getName(), summariesOf(deck), originView, canEdit);
     }
 
     private List<CardSummary> summariesOf(Deck deck) {
@@ -520,7 +559,8 @@ public class AppBuilder {
             return;
         }
         Deck deck = found.get();
-        editCardView.openDeck(deck.getId(), deck.getName(), summariesOf(deck), startIndex);
+        boolean canEdit = deckRepository.canEditDeck(deck.getId(), userDataAccessObject.getCurrentUsername());
+        editCardView.openDeck(deck.getId(), deck.getName(), summariesOf(deck), startIndex, !canEdit);
         viewManagerModel.navigate(EditCardViewModel.VIEW_NAME, true);
     }
 
@@ -561,6 +601,12 @@ public class AppBuilder {
         // The "Create new deck" choice on the New Deck screen saves the deck through this use case
         if (newDeckPanel != null) {
             newDeckPanel.setOnDeckCreated(info -> {
+                if (!info.isPublic && deckRepository.permissionInUse(info.permission, null)) {
+                    JOptionPane.showMessageDialog(newDeckPanel,
+                            "That permission is already used by another deck. Choose a different one.",
+                            "Could not create deck", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
                 pendingNewDeck = info;
                 controller.execute(info.name);
             });

@@ -94,8 +94,8 @@ public class TemporaryWiring {
 
         // new deck: AppBuilder.addAddDeckUseCase() sends the Create choice to the Add Deck use case,
         // and calls deckCreated(...) below once the deck has been saved.
-        newDeckPanel.setOnAccessDeck(code ->
-                System.out.println("Access deck with permission: " + code));   // replace once decks have data behind them
+        // "Access new deck" (entering a deck's permission) goes through the Access Deck use case:
+        // AppBuilder.addAccessDeckUseCase() connects it.
 
         // assistant
         chatbotPanel.setOnPromptSubmitted(text -> System.out.println("Prompt: " + text));

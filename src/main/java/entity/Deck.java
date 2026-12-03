@@ -10,6 +10,7 @@ public class Deck {
   private String owner;
   private ArrayList<String> editors;
   private ArrayList<Card> cards;
+  private ArrayList<String> members;   // users who entered the deck's permission: they can open and study it
   private boolean isPublic;           // shown on the Explore Decks page when true
   private String permission = "";     // code needed to access a private deck
   private Integer folderId;           // null = the home screen, otherwise the id of a Folder
@@ -21,6 +22,7 @@ public class Deck {
     this.owner = owner;
     this.editors = new ArrayList<>();
     this.cards = new ArrayList<>();
+    this.members = new ArrayList<>();
   }
 
   public int getId() {
@@ -38,6 +40,10 @@ public class Deck {
   public void addEditors(String editor) { this.editors.add(editor); }
 
   public ArrayList<Card> getCards() { return this.cards; }
+
+  public ArrayList<String> getMembers() { return this.members; }
+
+  public void addMember(String member) { this.members.add(member); }
 
   public boolean isPublic() { return this.isPublic; }
 

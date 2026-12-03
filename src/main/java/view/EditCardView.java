@@ -96,6 +96,7 @@ public class EditCardView extends JPanel {
     private boolean creatingNew = false;     // a brand new, not yet saved card
     private boolean loadingText = false;     // ignore document events while text is set from code
     private boolean recenterPending = false;
+    private boolean readOnly = false;        // someone who may look at the deck but not change it
 
     private int sc(double v) { return (int) Math.round(v * s); }
 
@@ -287,13 +288,19 @@ public class EditCardView extends JPanel {
      * on a blank card in edit mode.
      */
     public void openDeck(int deckId, String title, List<CardSummary> deckCards, int startIndex) {
+        openDeck(deckId, title, deckCards, startIndex, false);
+    }
+
+    /** Like openDeck, but when readOnly is true the Add card, Edit and Delete buttons are hidden. */
+    public void openDeck(int deckId, String title, List<CardSummary> deckCards, int startIndex, boolean readOnly) {
+        this.readOnly = readOnly;
         selectedDeckId = deckId;
         cardTitle = DEFAULT_TITLE;
         cards.clear();
         cards.addAll(deckCards);
         previousIndex = -1;
         if (cards.isEmpty()) {
-            startNewCard();
+            if (readOnly) onBackClicked(); else startNewCard();
         } else {
             showCardAt(Math.max(0, Math.min(startIndex, cards.size() - 1)));
         }
@@ -361,6 +368,7 @@ public class EditCardView extends JPanel {
     }
 
     private void onEditOrSave() {
+        if (readOnly) return;
         if (selectedDeckId == null || (selectedCardId == null && !creatingNew)) {
             messageLabel.setText("Please select a card first.");
             return;
@@ -530,8 +538,9 @@ public class EditCardView extends JPanel {
     /** Buttons and the "Card 2 of 5" line that depend on what is on screen. */
     private void updateChrome() {
         cancelButton.setVisible(editing);
-        addButton.setVisible(!editing && addCardController != null && selectedDeckId != null);
-        deleteButton.setVisible(!editing && deleteCardController != null && selectedCardId != null);
+        addButton.setVisible(!readOnly && !editing && addCardController != null && selectedDeckId != null);
+        deleteButton.setVisible(!readOnly && !editing && deleteCardController != null && selectedCardId != null);
+        editButton.setVisible(!readOnly);
         prevButton.setVisible(!editing && index > 0);
         nextButton.setVisible(!editing && index >= 0 && index < cards.size() - 1);
         if (creatingNew) {
