@@ -56,7 +56,7 @@ Group 03 - BA2200
 #### Delete tasks
 #### Monitoring View
 - Default method to view tasks
-  - Sort by due date.
+  - Select up to three incomplete, non-overdue tasks with the earliest due dates, then sort the selected tasks by due date, earliest first. Break ties by task title during both selection and sorting. Display all incomplete overdue tasks above them without counting overdue tasks toward the limit of three.
 - Additional selection and sorting algorithms
   - Top three tasks selected and sorted by hours per day.
     - The total number of days to work on the assignment would be the days from today to the due date, not including today and not including the due date.
@@ -99,6 +99,8 @@ Group 03 - BA2200
 #### AI comments
 - The AI comments should cover both the selected top three upcoming tasks and the overdue tasks displayed above them.
 - AI comments should be generated automatically when the Monitoring View opens and when its selection/order changes.
+- The Monitoring View should display the text message "Error: Could not retrieve comments from AI." if automatic AI comment generation fails.
+- AI comments should be generated when there are no incomplete tasks to display.
 #### MISC
 - We need the rough-ins for nice-to-have features.
 - The nice-to-have features are highly likely to be implemented. But the MVP features are selected to ensure a high project success rate.
@@ -108,6 +110,7 @@ Group 03 - BA2200
 - Public holiday warnings would be based on the selected country and not at a specific province/state level. 
 - Each authenticated user should have a private task list, i.e., all accounts would ***NOT*** share the same tasks. 
 - Task identifiers would be unique only within each user's account. However, by combining the unique IDs of the tasks and the unique IDs of the users, the combined unique ID pairs would be unique across the entire application.
+- In the monitoring view, overdue tasks should always be ordered by due date and then title, regardless of the selection and order algorithms selected for the non-overdue tasks.
 
 ---
 
@@ -155,8 +158,8 @@ As a student, I want to be able to edit existing tasks, update their completion 
 As a student, I want to view my tasks in deadline order and receive warnings when tasks are overdue or due on a public holiday so that I can identify the deadlines and plan my work accordingly.
 
 ### Acceptance Criteria
-1. The system can display all saved tasks in the default Monitoring View.
-2. The system can sort tasks by due date, with the closest deadline listed first.
+1. In the default due-date mode, the Monitoring View displays all incomplete overdue tasks first, followed by up to three incomplete, non-overdue tasks with the earliest due dates. Overdue tasks do not count toward the limit of three. If fewer than three eligible upcoming tasks exist, all eligible upcoming tasks are displayed.
+2. The system selects the upcoming tasks by earliest due date and then sorts the selected tasks by due date, earliest first. Task title breaks ties during both selection and sorting.
 3. The system can identify overdue tasks that remain incomplete.
 4. The system can always display overdue tasks at the top.
 5. The system can apply the task-title tie-breaker when deadlines are equal.
@@ -385,14 +388,14 @@ As a student, I want to be able to have a suggested prioritization of today's ta
 - The user opens the Monitoring View window, or the Monitoring View window is already open and the user requests to select and sort tasks by due date.
 
 #### Success outcome
-- The tasks are displayed by due date, with incomplete overdue tasks shown first and public holiday warnings displayed.
+- All incomplete overdue tasks are displayed first, followed by up to three incomplete, non-overdue tasks with the earliest deadlines, ordered by deadline and then task title. Overdue tasks do not count toward the limit of three. Applicable overdue warnings and public-holiday warnings are displayed.
 
 #### Main success scenario
 1. The user opens the Monitoring View window, or the Monitoring View window is already open and the user requests to select and sort tasks by due date.
 2. The system retrieves all the tasks stored inside the system.
     -  The tasks retrieved are specific to the logged-in user. 
 3. The system identifies all incomplete tasks whose deadlines have passed, including tasks due today, as overdue and displays them at the top separately.
-4. The system sorts the remaining incomplete tasks by deadline, with the closest deadline listed first.
+4. From the remaining incomplete, non-overdue tasks, the system selects up to three tasks with the earliest deadlines, breaking selection ties by task title. It then sorts the selected tasks by deadline, earliest first, followed by task title, and displays them below all incomplete overdue tasks. If fewer than three eligible upcoming tasks exist, all eligible upcoming tasks are selected and displayed.
 5. The system retrieves public holiday information from the Nager.Date Public Holiday API and checks whether the deadline of each task falls on a public holiday.
     - The initial result will be cached, and subsequent runs will not repeat requests to the API. 
     -  The holidays retrieved are country-specific to the user logged in. 
