@@ -24,10 +24,12 @@ public class Main {
                 .addMainView()
                 .addUserView()
                 .addUploadView()
+                .addExploreView()
                 .addSignupUseCase()
                 .addLoginUseCase()
                 .addLogoutUseCase()
                 .addUploadUseCase()
+                .addExploreUseCase()
                 .addNavigation()
                 .build();
 
