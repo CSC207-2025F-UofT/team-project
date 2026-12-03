@@ -94,12 +94,10 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
             getDataController.switchToMoodInputView();
 
         } else if (evt.getSource().equals(addProductivity)){
-            viewManagerModel.setState(ProductivityInputViewModel.VIEW_NAME);
-            viewManagerModel.notifyViewChanged();
+            getDataController.switchToProductivityInputView();
 
         } else if (evt.getSource().equals(takeTest)){
-            viewManagerModel.setState(TestSelectionViewModel.VIEW_NAME);
-            viewManagerModel.notifyViewChanged();
+            getDataController.switchToTestSelectionView();
         }
     }
 

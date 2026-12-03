@@ -12,9 +12,10 @@ import data_access.*;
 import interface_adapter.AttentionTest.*;
 import data_access.SupabaseCognitiveDataAccessObject;
 import data_access.SupabaseUserDataAccessObject;
+import interface_adapter.Loggedin.LoggedInPresenter;
 import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.Loggedin.get_dataController;
-import interface_adapter.Loggedin.get_dataPresenter;
+import interface_adapter.Loggedin.LoggedInPresenter;
 import interface_adapter.Login.LoginController;
 import interface_adapter.Login.LoginPresenter;
 import interface_adapter.Login.LoginViewModel;
@@ -40,6 +41,10 @@ import use_case.MemoryTest.MemoryTestOutputBoundary;
 import use_case.TestSelection.TestSelectionInputBoundary;
 import use_case.TestSelection.TestSelectionInteractor;
 import use_case.TestSelection.TestSelectionOutputBoundary;
+import interface_adapter.TestSelection.TestSelectionViewModel;
+import interface_adapter.add_mood.*;
+import interface_adapter.add_productivity.*;
+import interface_adapter.view_graph.ViewGraphViewModel;
 import use_case.get_data.get_dataInputBoundary;
 import use_case.get_data.get_dataInteractor;
 import use_case.get_data.get_dataOutputBoundary;
@@ -89,8 +94,11 @@ public class AppBuilder {
     private ProductivityInputViewModel productivityInputViewModel;
 
 
-    // cognitive tests views, view models
+    // user view graph view model
+    private ViewGraphViewModel viewGraphViewModel;
 
+
+    // cognitive tests views, view models
     private TestSelectionView testSelectionView;
     private TestSelectionViewModel testSelectionViewModel;
     private MemoryTestViewModel memoryTestViewModel;
@@ -157,7 +165,8 @@ public class AppBuilder {
     }
 
     public AppBuilder addGetDataUseCase() {
-        final get_dataOutputBoundary presenter = new get_dataPresenter(loggedinViewModel);
+        final get_dataOutputBoundary presenter = new LoggedInPresenter(viewManagerModel, loggedinViewModel,
+                moodInputViewModel, productivityInputViewModel, testSelectionViewModel, viewGraphViewModel);
         final get_dataInputBoundary interactor = new get_dataInteractor(cognitiveDataAccessObject, presenter);
         loggedinView.setGetDataController(new get_dataController(interactor));
         return this;

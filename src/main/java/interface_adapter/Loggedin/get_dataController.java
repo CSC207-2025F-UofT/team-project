@@ -22,9 +22,12 @@ public class get_dataController {
     }
 
     /**
-     * Switches to the graph view.
+     * Switches to a view.
      */
     public void switchToUserViewGraphView() {
         getDataInteractor.switchToUserViewGraphView();
     }
+    public void switchToTestSelectionView() { getDataInteractor.switchToTestSelectionView(); };
+    public void switchToProductivityInputView() { getDataInteractor.switchToProductivityInputView(); }
+    public void switchToMoodInputView() { getDataInteractor.switchToMoodInputView(); };
 }
