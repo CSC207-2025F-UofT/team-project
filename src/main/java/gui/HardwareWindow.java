@@ -5,7 +5,11 @@ import com.sun.management.OperatingSystemMXBean;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.lang.management.ManagementFactory;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JProgressBar;
+import javax.swing.Timer;
 
 public class HardwareWindow extends DisplayWindow {
 
