@@ -6,6 +6,7 @@ import interface_adapter.game_running.GameRunningViewModelListener;
 import interface_adapter.game_running.LoadQuestionController;
 import interface_adapter.game_running.QuestionInputController;
 import interface_adapter.game_running.LogInputController;
+import interface_adapter.main_menu.MainMenuSwitchController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -16,6 +17,7 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
     private LoadQuestionController loadQuestionController = null;
     private QuestionInputController questionInputController = null;
     private LogInputController logInputController = null;
+    private MainMenuSwitchController mainMenuSwitchController = null;
 
     private final JLabel questionLabel = new JLabel("[Question Box]");
     private final JLabel[] answerLabels = new JLabel[8];
@@ -113,6 +115,24 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         loadQuestionButtonPanel.setBackground(Color.decode("#111B7C"));
 
 
+        final JPanel summaryTriggerPanel = new JPanel();
+        JButton summaryTriggerButton = new JButton("Summary");
+        summaryTriggerButton.setBackground(Color.decode("#3048B6"));
+        summaryTriggerButton.setForeground(Color.decode("#F9EFE7"));
+        summaryTriggerButton.setOpaque(true);
+        summaryTriggerButton.setBorderPainted(false);
+        summaryTriggerButton.addActionListener(
+                evt -> {
+                    // TODO (summary per log): This button only has to switch screens now, but:
+                    //  - AppBuilder never calls gameRunningView.setMainMenuSwitchController(...), so this is null (crash)
+                    //  - MainMenuSwitchPresenter ignores nextScreen and always goes to Create Team (teammate's file)
+                    //  - use GameSummaryViewModel.VIEW_NAME instead of typing "game summary"
+                    this.mainMenuSwitchController.execute("game summary");
+                }
+        );
+        summaryTriggerPanel.add(summaryTriggerButton);
+        summaryTriggerPanel.setBackground(Color.decode("#111B7C"));
+
         this.add(title);
         this.add(Box.createRigidArea(new Dimension(0, 40)));
         this.add(questionPanel);
@@ -120,6 +140,7 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
         this.add(answers);
         this.add(inputPanel);
         this.add(loadQuestionButtonPanel);
+        this.add(summaryTriggerPanel);
         this.setBackground(Color.decode("#111B7C"));
     }
 
@@ -147,5 +168,9 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
 
     public void setLogInputController(LogInputController logInputController) {
         this.logInputController = logInputController;
+    }
+
+    public void setMainMenuSwitchController(MainMenuSwitchController mainMenuSwitchController) {
+        this.mainMenuSwitchController = mainMenuSwitchController;
     }
 }
