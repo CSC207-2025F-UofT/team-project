@@ -21,6 +21,7 @@ import javax.swing.SwingConstants;
 
 import interface_adapter.ViewNames;
 import interface_adapter.view_closet.ViewClosetController;
+import interface_adapter.view_closet.ViewClosetState;
 import use_case.view_closet.ViewClosetFilter;
 
 import entity.ClothingItem;
@@ -91,7 +92,12 @@ public class ClosetView extends JPanel {
 
         viewModel.addPropertyChangeListener(event -> {
             if ("state".equals(event.getPropertyName())) {
+                final ViewClosetState state = viewModel.getState();
                 updateGrid(viewModel.getState().getItems());
+
+                allButton.setText("All (" + state.getTotalCount() + ")");
+                topsButton.setText("Tops (" + state.getTopCount() + ")");
+                bottomsButton.setText("Bottoms (" + state.getBottomCount() + ")");
             }
         });
     }
