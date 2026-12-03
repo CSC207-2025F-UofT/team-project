@@ -16,6 +16,7 @@ public class ResultState {
 
     private boolean won;
     private String message = "";
+    private String lastEvent = "";
 
     /**
      * Builds the result for a game that has just been won or lost.
@@ -50,5 +51,14 @@ public class ResultState {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    /** What happened just before the game ended, e.g. the NPC's last reply. Empty if nothing. */
+    public String getLastEvent() {
+        return lastEvent;
+    }
+
+    public void setLastEvent(String lastEvent) {
+        this.lastEvent = lastEvent == null ? "" : lastEvent;
     }
 }

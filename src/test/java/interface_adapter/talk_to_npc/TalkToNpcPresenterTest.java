@@ -151,6 +151,14 @@ class TalkToNpcPresenterTest {
     }
 
     @Test
+    void resultScreenKeepsTheNpcsLastReply() {
+        presenter.prepareResultView(new ChooseOptionOutputData("She glares.", 100, 0, 50, 50,
+                1, 3, "residence", GameStatus.LOST));
+
+        assertEquals("She glares.", resultViewModel.getState().getLastEvent());
+    }
+
+    @Test
     void failViewSetsTheErrorAndFiresTheErrorProperty() {
         presenter.prepareFailView("There is nobody here to talk to.");
 

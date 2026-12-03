@@ -68,6 +68,8 @@ public class TalkToNpcPresenter implements TalkToNpcOutputBoundary {
         if (outputData.isGameOver()) {
             ResultState resultState = ResultState.forFinishedGame(outputData.getStatus(),
                     outputData.getEnergy(), outputData.getSanity(), outputData.getAcademicSurvival());
+            // The dialogue screen is skipped, so carry the reply over to the result screen.
+            resultState.setLastEvent(outputData.getMessage());
             resultViewModel.setState(resultState);
             resultViewModel.firePropertyChanged();
             viewManagerModel.setState(resultViewModel.getViewName());
