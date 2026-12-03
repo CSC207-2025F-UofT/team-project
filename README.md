@@ -177,7 +177,7 @@ The Flashcards application turns course materials into practice quizzes and flas
 - 1a. The user needs an account: the user selects "Sign up", confirms their email, and returns to step 1.
 - 2a. A field is missing or the email is invalid: the system asks the user to correct the input (return to step 1).
 - 3a. The credentials are incorrect or the email is unconfirmed: the system shows an error and lets the user try again (return to step 1).
-- 4a. If the session expires and automatic renewal fails, the user logs in again with the same account to keep their unsaved work.
+- 4a. If the session expires and automatic renewal fails, the user logs out and logs in again. The system asks before discarding unsaved local changes on logout.
 
 **Success outcome:** The user is signed in and can access their account's study features.
 
@@ -210,7 +210,6 @@ The Flashcards application turns course materials into practice quizzes and flas
 - 4a. The user selects "Refresh": the system asks "Discard all unsaved changes and reload from your account?" Cancel keeps the current work and screen without making a request. On confirmation, a successful reload discards all local edits, new drafts, pending saves, and queued deletions, then returns to the saved-set list. All sets and cards are downloaded and checked before local work is replaced together. A failed download or invalid response keeps local work, pending operations, and the current screen intact.
 - 6a. A local working copy already exists: the system opens that copy with any unsaved changes intact.
 - 4b. The initial load fails: the system keeps any local work and offers a retry through "Refresh". The list is populated only after the entire workspace is loaded and checked.
-- 4c. The user logs in again with the same account: existing working copies, unsaved edits, and queued deletions are kept. A successfully loaded workspace is reused.
 - 5a. The user renames a saved set from the list before opening it: Open uses the renamed local copy. "Save All" saves the changed name and keeps all its cards.
 - 6b. The selected set is unavailable locally: the system explains that the user can return to the list or use "Refresh" to reload their saved sets.
 
@@ -447,7 +446,7 @@ SUPABASE_ANON_KEY=<publishable-key-or-legacy-anon-key>
 
 ### Login and manual Save
 
-Log in with a confirmed account, or sign up and confirm your email first. Login loads all your saved study sets and flashcards in the background before showing the list. Opening or reviewing a set uses the loaded working copy, including any unsaved rename or card edits. Reauthenticating with the same account preserves this work. Changes stay local until you click **Save All**. It submits queued set deletions first, then saves all new and changed sets. **Refresh** asks before discarding all unsaved work and reloading all the signed-in account's saved sets and cards. It keeps you signed in and returns to the list only after the complete download is checked and installed. Cancel or a failed reload preserves your work and pending operations. Use **Refresh** to retry a failed initial load. If some Save All operations fail, successful operations stay saved and failed work remains available for retry. The app also asks before discarding unsaved study changes when you log out or close it.
+Log in with a confirmed account, or sign up and confirm your email first. Login loads all your saved study sets and flashcards in the background before showing the list. Opening or reviewing a set uses the loaded working copy, including any unsaved rename or card edits. Changes stay local until you click **Save All**. It submits queued set deletions first, then saves all new and changed sets. **Refresh** asks before discarding all unsaved work and reloading all the signed-in account's saved sets and cards. It keeps you signed in and returns to the list only after the complete download is checked and installed. Cancel or a failed reload preserves your work and pending operations. Use **Refresh** to retry a failed initial load. If some Save All operations fail, successful operations stay saved and failed work remains available for retry. The app also asks before discarding unsaved study changes when you log out or close it. If your session expires, log out and log in again; click **Save All** first when possible, since logging out discards unsaved changes.
 
 ### Validation
 
