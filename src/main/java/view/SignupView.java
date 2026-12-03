@@ -80,6 +80,9 @@ public class SignupView extends JFrame implements PropertyChangeListener {
                             if (loginState.getPasswordError() != null) {
                                 loginState.setPasswordError(null);
                             }
+                            if (loginState.getRepeatPasswordError() != null) {
+                                loginState.setRepeatPasswordError(null);
+                            }
                             SignupView.this.loginViewModel.setState(loginState);
                             SignupView.this.loginViewModel.firePropertyChanged();
                             SignupView.this.viewManagerModel.setActiveView(SignupView.this.loginViewModel.getViewName());

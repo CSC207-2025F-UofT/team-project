@@ -51,7 +51,9 @@ public class SignupState {
         this.repeatPassword = repeatPassword;
     }
 
-    public void setRepeatPasswordError(String)
+    public void setRepeatPasswordError(String repeatPasswordError) {
+        this.repeatPasswordError = repeatPasswordError;
+    }
 
     @Override
     public String toString() {

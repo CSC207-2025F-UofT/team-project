@@ -36,6 +36,9 @@ public class SignupPresenter implements SignupOutputBoundary {
         if (errorMessage.contains("Username")) {
             signupState.setUsernameError(errorMessage);
         }
+        else if (errorMessage.contains("Passwords")) {
+            signupState.setRepeatPasswordError(errorMessage);
+        }
         else if (errorMessage.contains("Password")) {
             signupState.setPasswordError(errorMessage);
         }
