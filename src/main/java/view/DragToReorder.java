@@ -9,16 +9,12 @@ import javax.swing.ListCellRenderer;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.plaf.LayerUI;
-import java.awt.AlphaComposite;
-import java.awt.BasicStroke;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
-import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -39,18 +35,12 @@ import java.util.function.BiConsumer;
  * @param <T> the type of the list's rows
  */
 public final class DragToReorder<T> extends MouseAdapter {
-  private static final int DRAG_THRESHOLD = 4;
-  private static final double EASING = 0.35;     // share of the remaining distance moved per frame
-  private static final Color SLOT_COLOR = new Color(225, 236, 255);
-  private static final Color SLOT_BORDER = new Color(120, 160, 230);
-  private static final Color SHADOW = new Color(0, 0, 0, 45);
-
   private final JList<T> list;
   private final DefaultListModel<T> model;
   private final BiConsumer<Integer, Integer> onDrop;
   private final JLayer<JList<T>> layer;
   private final CellRendererPane rendererPane = new CellRendererPane();
-  private final Timer timer = new Timer(15, e -> animate());
+  private final Timer timer = new Timer(DragPainter.FRAME_MILLIS, e -> animate());
   private final List<Double> offsets = new ArrayList<>();   // how far each row still has to slide
   private Point pressPoint;
   private int fromIndex = -1;
@@ -130,7 +120,7 @@ public final class DragToReorder<T> extends MouseAdapter {
       return;
     }
     if (draggedIndex < 0) {
-      if (pressPoint.distance(e.getPoint()) < DRAG_THRESHOLD) {
+      if (pressPoint.distance(e.getPoint()) < DragPainter.DRAG_THRESHOLD) {
         return;   // a small wobble during a click is not a drag
       }
       lift();
@@ -202,13 +192,12 @@ public final class DragToReorder<T> extends MouseAdapter {
   private void animate() {
     boolean moving = false;
     for (int i = 0; i < offsets.size(); i++) {
-      final double offset = offsets.get(i) * (1 - EASING);
-      offsets.set(i, Math.abs(offset) < 0.5 ? 0.0 : offset);
+      offsets.set(i, DragPainter.ease(offsets.get(i)));
       moving |= offsets.get(i) != 0.0;
     }
     if (settling) {
       final double slotY = list.getCellBounds(draggedIndex, draggedIndex).y;
-      ghostY += (slotY - ghostY) * EASING;
+      ghostY += (slotY - ghostY) * DragPainter.EASING;
       if (Math.abs(slotY - ghostY) < 0.5) {
         finishDrop();
       } else {
@@ -252,7 +241,6 @@ public final class DragToReorder<T> extends MouseAdapter {
   /** Draws the rows at their sliding positions, the empty slot, and the dragged row. */
   private void paintRows(Graphics graphics) {
     final Graphics2D g = (Graphics2D) graphics.create();
-    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     g.setColor(list.getBackground());
     g.fillRect(0, 0, list.getWidth(), list.getHeight());
     final ListCellRenderer<? super T> renderer = list.getCellRenderer();
@@ -263,12 +251,7 @@ public final class DragToReorder<T> extends MouseAdapter {
       }
       final int y = b.y + (int) Math.round(i < offsets.size() ? offsets.get(i) : 0.0);
       if (i == draggedIndex) {
-        g.setColor(SLOT_COLOR);
-        g.fillRoundRect(b.x + 3, y + 2, b.width - 6, b.height - 4, 10, 10);
-        g.setColor(SLOT_BORDER);
-        g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
-            1f, new float[] {5f, 4f}, 0f));
-        g.drawRoundRect(b.x + 3, y + 2, b.width - 7, b.height - 5, 10, 10);
+        DragPainter.paintSlot(g, b.x, y, b.width, b.height);
       } else {
         final Component cell = renderer.getListCellRendererComponent(list, model.get(i), i,
             false, false);
@@ -276,16 +259,7 @@ public final class DragToReorder<T> extends MouseAdapter {
       }
     }
     if (ghost != null) {
-      final int x = 4;
-      final int y = (int) Math.round(ghostY) - 2;   // lifted slightly off the list
-      g.setColor(SHADOW);
-      g.fillRoundRect(x + 3, y + 5, ghost.getWidth(), ghost.getHeight(), 10, 10);
-      g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.95f));
-      g.drawImage(ghost, x, y, null);
-      g.setComposite(AlphaComposite.SrcOver);
-      g.setStroke(new BasicStroke(1.5f));
-      g.setColor(SLOT_BORDER);
-      g.drawRoundRect(x, y, ghost.getWidth() - 1, ghost.getHeight() - 1, 10, 10);
+      DragPainter.paintLifted(g, ghost, 4, (int) Math.round(ghostY));
     }
     g.dispose();
     rendererPane.removeAll();
@@ -296,9 +270,7 @@ public final class DragToReorder<T> extends MouseAdapter {
     final int width = Math.max(1, bounds.width - 8);
     final int height = Math.max(1, bounds.height);
     final BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-    final Graphics2D g = image.createGraphics();
-    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-    g.setClip(new java.awt.geom.RoundRectangle2D.Float(0, 0, width, height, 10, 10));
+    final Graphics2D g = DragPainter.roundedCanvas(image);
     final Component cell = list.getCellRenderer().getListCellRendererComponent(list,
         model.get(index), index, true, false);
     rendererPane.paintComponent(g, cell, list, 0, 0, width, height, true);
