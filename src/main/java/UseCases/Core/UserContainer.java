@@ -8,10 +8,12 @@ import Entities.User;
 public class UserContainer {
     private final User user;
     private final UserQuestionnaireData userQuestionnaireData;
+    private final UserMatchingData userMatchingData;
 
-    public UserContainer(User user, UserQuestionnaireData userQuestionnaireData) {
+    public UserContainer(User user, UserQuestionnaireData userQuestionnaireData, UserMatchingData userMatchingData) {
         this.user = user;
         this.userQuestionnaireData = userQuestionnaireData;
+        this.userMatchingData = userMatchingData;
     }
 
     /**
@@ -33,5 +35,9 @@ public class UserContainer {
      */
     public String getUsername() {
         return user.getUsername();
+    }
+
+    public UserMatchingData getUserMatchingData() {
+        return userMatchingData;
     }
 }
