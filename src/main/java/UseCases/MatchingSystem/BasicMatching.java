@@ -9,7 +9,7 @@ import java.util.*;
 
 public class BasicMatching implements MatchingSystemInterface {
     @Override
-    public UserContainer[] suggest(UserContainer source, MatchingSystemConfig config) {
+    public MatchedCandidate[] suggest(UserContainer source, MatchingSystemConfig config) {
         HashSet<String> seen = source.getUserMatchingData().getSeenOthers();
         UserContainer[] result = new UserContainer[0];
         PriorityQueue<MatchedCandidate> winners = new PriorityQueue<>(
@@ -50,13 +50,11 @@ public class BasicMatching implements MatchingSystemInterface {
         return matches;
     }
 
-    private UserContainer[] transformWinners(PriorityQueue<MatchedCandidate> winners) {
+    private MatchedCandidate[] transformWinners(PriorityQueue<MatchedCandidate> winners) {
         MatchedCandidate[] winnersArray = winners.toArray(new MatchedCandidate[0]);
         Arrays.sort(winnersArray,
                 Comparator.comparingInt(MatchedCandidate::getScore).reversed()
         );
-        return Arrays.stream(winnersArray)
-                .map(MatchedCandidate::getCandidate)
-                .toArray(UserContainer[]::new);
+        return winnersArray;
     }
 }
