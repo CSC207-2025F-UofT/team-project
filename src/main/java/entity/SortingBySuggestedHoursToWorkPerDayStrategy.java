@@ -46,19 +46,10 @@ public class SortingBySuggestedHoursToWorkPerDayStrategy implements Comparator<S
    */
   @Override
   public int compare(StudentTask first, StudentTask second) {
-    double firstSuggestedHoursToWorkPerDay = SuggestedHoursToWorkPerDay.getSuggestedHoursToWorkPerDay(first, today);
-    double secondSuggestedHoursToWorkPerDay = SuggestedHoursToWorkPerDay.getSuggestedHoursToWorkPerDay(second, today);
-
-    // Equality handles two infinite workloads without subtracting infinity from infinity.
-    if (firstSuggestedHoursToWorkPerDay == secondSuggestedHoursToWorkPerDay) {
-      // The shared comparator handles both deadline and task-title tie-breakers.
-      int dueDateComparison = (new SortingByDueDateStrategy()).compare(first, second);
-      return dueDateComparison;
-    } else if (firstSuggestedHoursToWorkPerDay > secondSuggestedHoursToWorkPerDay) {
-      // A negative result places the task with the larger workload first.
-      return -1;
-    } else {
-      return 1;
+    int workloadComparison = SuggestedHoursToWorkPerDay.compareWorkloads(first, second, today);
+    if (workloadComparison == 0) {
+      return (new SortingByDueDateStrategy()).compare(first, second);
     }
+    return -workloadComparison;
   }
 }

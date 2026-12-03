@@ -1,233 +1,741 @@
-@startuml
+@startuml Entity_Core
 'https://plantuml.com/class-diagram
-' `..|>` represents Interface Realization/Implementation (dashed line with an open arrow).
-' `--|>` represents Inheritance/Generalization (solid line with an open arrow).
-' `o-->` represents Aggregation (a hollow diamond pointing to the owner/container).
-'     The "\*" indicates multiplicity (e.g., Drawing holds multiple Shape objects).
+' Only these relationship forms are used:
+' ..|> interface realization; --|> inheritance; o--> aggregation.
+' The aggregation diamond is on the owner/container; * means multiplicity.
+' Source-declared Entity-layer members are exhaustive in their main diagram.
+' Inherited members remain on their declaring class; context boxes are references.
+' Java/JDK compiler-generated members are omitted; the implicit utility constructor is marked.
+' All enum constructors are private under Java's enum rules.
+' JDK interface boxes show only the operations relevant to these implementations.
 skinparam dpi 120
 skinparam classAttributeIconSize 0
+skinparam shadowing false
 hide empty members
 
-' ========
-' Foundational entities
-' ========
+title Entity layer: tasks and accounts
 
-' The enumeration here must be properly ordered
-enum DifficultyLevel {
-  DIFFICULT
-  AVERAGE
-  EASY
-  --
-  -displayName: String
-  --
-  +getDisplayName(): String
-  +toString(): String
-}
+legend left
+  + public   # protected   ~ package-private   - private
+  {static} Java static   {final} Java final
+  <<context>> complete declaration appears in another diagram in this file
+  <<final inner>> final, non-static member class bound to its enclosing factory
+endlegend
 
-enum SortingStrategy {
-  BY_DUE_DATE
-  BY_SUGGESTED_HOURS_TO_WORK_PER_DAY
-  BY_DIFFICULTY_LEVEL
+abstract class "Task" as Task {
+  - {field} {final} uniqueTaskId : int
+  - {field} {final} uniqueUserId : int
   --
-  -displayName: String
-  -context: String
-  --
-  +getDisplayName(): String
-  +getContext(): String
-  +toString(): String
-}
-
-' CA - Canada, US - USA, ET - Ethiopia, FR - France, GH - Ghana
-' There are more country codes, below is just an example.
-' The implementation would contain a much more comprehensive list.
-enum Country {
-  CA
-  US
-  ET
-  FR
-  GH
-  --
-  -displayName: String
-  --
-  +getDisplayName(): String
-  +toString(): String
-}
-
-enum TaskDue {
-  OVERDUE
-  INCOMING
-}
-
-enum TaskCompletion {
-  INCOMPLETE
-  COMPLETED
-}
-
-' The `uniqueTaskId` is only unique per user
-' The `uniqueUserId` reflects the user that owns the `Task`
-abstract class Task {
-  - {final} uniqueTaskId : int
-  - {final} uniqueUserId : int
+  ~ Task(uniqueTaskId : int, uniqueUserId : int)
   + getUniqueTaskId() : int
   + getUniqueUserId() : int
 }
 
-' The `fieldsValidation()` method checks the following in the fields of the StudentTask object:
-' - The estimated number of hours needed to complete the task must be positive
-' - The completion progress must be an integer between 0 and 100. Both 0 and 100 are allowed.
-' - The `deadline` field cannot be empty, and it can be a date that has already passed.
-' - The `uniqueUserId` field cannot be 0 (the default initializing value)
-' - The title cannot be null or an empty string.
-' - The description cannot be null, although it can be an empty string.
-' - The difficulty level cannot be `null`.
-' The constructor of `StudentTask` should use the method `fieldsValidation()` to double-check the validity of the
-'     object created, and throw an error if the item is not valid.
-' The setter of `StudentTask` should use the method `fieldsValidation()` to double-check the validity of the object
-'     before and after the fields are changed, and throw an error if the item is not valid.
-' The `inputValidation()` method checks the following inputs, which may or may not be fields of the StudentTask object.
-'     This method would be used in the setter methods of the following fields, before the changes, to prevent illegal
-'     inputs from modifying these fields of the `StudentTask` object. In addition, this method can be used in the use
-'     cases to prevent users from entering bad data, corrupting the `StudentTask`.
-' - The `title` (cannot be null or an empty string)
-' - The `deadline`
-' - The `estimated number of hours`
-' - The `completion progress`
-class StudentTask {
-  - title : String
-  - description : String
-  - deadline : LocalDate
-  - estimatedHoursToCompleteTask : double
-  - completionProgress : byte
-  - difficultyLevel : DifficultyLevel
+class "StudentTask" as StudentTask {
+  + {field} {static} {final} DEFAULT_ESTIMATED_HOURS : double = 10.0
+  + {field} {static} {final} DEFAULT_DIFFICULTY_LEVEL : DifficultyLevel = DifficultyLevel.AVERAGE
+  - {field} title : String
+  - {field} description : String
+  - {field} deadline : LocalDate
+  - {field} estimatedHoursToCompleteTask : double
+  - {field} completionProgress : byte
+  - {field} difficultyLevel : DifficultyLevel
+  --
+  ~ StudentTask(uniqueTaskId : int, uniqueUserId : int, title : String, description : String, deadline : LocalDate)
+  ~ StudentTask(uniqueTaskId : int, uniqueUserId : int, title : String, description : String, deadline : LocalDate, estimatedHoursToCompleteTask : double, completionProgress : byte, difficultyLevel : DifficultyLevel)
+  + withUpdatedFields(title : String, description : String, deadline : LocalDate, estimatedHours : double, progress : byte, difficulty : DifficultyLevel) : StudentTask
   + fieldsValidation() : boolean
-  + {static} inputValidation(title: String, deadline : LocalDate, estimatedHours : double, progress : byte) : boolean
+  + {static} inputValidation(title : String, deadline : LocalDate, estimatedHours : double, progress : byte) : boolean
+  + setTitle(newTitle : String) : void
+  + setDescription(newDescription : String) : void
+  + setDeadline(newDeadline : LocalDate) : void
+  + setEstimatedHoursToCompleteTask(newEstimatedHours : double) : void
+  + setCompletionProgress(newCompletionProgress : byte) : void
+  + setDifficultyLevel(newDifficultyLevel : DifficultyLevel) : void
+  + getTitle() : String
+  + getDescription() : String
+  + getDeadline() : LocalDate
+  + getEstimatedHoursToCompleteTask() : double
+  + getCompletionProgress() : byte
+  + getDifficultyLevel() : DifficultyLevel
 }
 
-abstract class User {
-  - username : String
-  - password : String
-  - {final} uniqueUserId : int
+abstract class "User" as User {
+  - {field} username : String
+  - {field} password : String
+  - {field} {final} uniqueUserId : int
+  --
+  ~ User(username : String, password : String, uniqueUserId : int)
+  + getUsername() : String
+  + getPassword() : String
+  + getUniqueUserId() : int
+  + setUsername(username : String) : void
+  + setPassword(password : String) : void
 }
 
-abstract class TaskUser<T extends Task> {
-  - tasks : List<T>
+abstract class "TaskUser<T extends Task>" as TaskUser {
+  - {field} {final} tasks : List<T>
+  --
+  ~ TaskUser(username : String, password : String, uniqueUserId : int)
+  ~ TaskUser(username : String, password : String, uniqueUserId : int, tasks : List<T>)
+  + getTasks() : List<T>
+  + getTask(uniqueTaskId : int) : T
+  + addTask(task : T) : void
+  + removeTask(task : T) : void
+  - validateTask(task : T) : void
 }
 
-' When a new user is signed up, the constructor should set `nextTaskUniqueId` to 1 before any tasks are added.
-' The constructor should also include an additional `nextTaskUniqueId` parameter to be used when loading from
-'     persistent storage upon logging in.
-class StudentTaskUser {
-  - countryCode : Country
-  + {final} studentTaskFactory : StudentTaskFactory
+class "StudentTaskUser" as StudentTaskUser {
+  + {field} {static} {final} DEFAULT_COUNTRY_CODE : Country = Country.CA
+  - {field} countryCode : Country = DEFAULT_COUNTRY_CODE
+  + {field} {final} studentTaskFactory : StudentTaskFactory
+  --
+  ~ StudentTaskUser(username : String, password : String, uniqueUserId : int)
+  ~ StudentTaskUser(username : String, password : String, uniqueUserId : int, tasks : List<StudentTask>, nextTaskUniqueId : int)
+  + addTask(task : StudentTask) : void
+  + getCountryCode() : Country
+  + setCountryCode(countryCode : Country) : void
 }
 
-' Country code is in ISO 3166-1 alpha-2 code
-class Holidays {
-  - countryCodeToHolidays: Map<Country, Set<LocalDate>>
+enum "DifficultyLevel" as DifficultyLevel {
+  {field} DIFFICULT("Difficult")
+  {field} AVERAGE("Average")
+  {field} EASY("Easy")
+  --
+  - {field} {final} displayName : String
+  --
+  - DifficultyLevel(displayName : String)
+  + getDisplayName() : String
+  + toString() : String
 }
 
-class SuggestedHoursToWorkPerDay {
-  + {static} getSuggestedHoursToWorkPerDay(task : StudentTask, today : LocalDate) : double
+enum "Country" as Country <<context>>
+class "StudentTaskFactory" as StudentTaskFactory <<context>>
+
+StudentTask --|> Task
+TaskUser --|> User
+StudentTaskUser --|> TaskUser : T = StudentTask
+
+TaskUser "1" o--> "*" Task : tasks (T)
+StudentTask "0..*" o--> "1" DifficultyLevel : difficultyLevel
+StudentTaskUser "0..*" o--> "1" Country : countryCode
+StudentTaskUser "1" o--> "1" StudentTaskFactory : studentTaskFactory
+
+note right of StudentTask
+  Task and owner identifiers are immutable.
+  A title is nonnull and nonempty; description may be empty but not null.
+  Deadline is nonnull; today and past dates are permitted.
+  Estimated hours are finite and positive; progress is an integer in [0, 100].
+  Difficulty is nonnull; owner ID cannot be zero.
+  Constructors validate; setters validate before and after changing state
+  and restore the previous field value if the change is invalid.
+  withUpdatedFields returns a replacement with the same identifiers,
+  leaving the original task and factory counter unchanged.
+end note
+
+note left of TaskUser
+  Task membership enforces matching owner IDs and unique task IDs.
+  getTasks returns an unmodifiable live view, not copies of task objects.
+  removeTask uses object equality and verifies the supplied task's owner.
+end note
+
+note right of StudentTaskUser
+  New accounts start their task factory at ID 1.
+  Restoration requires a positive saved next-task ID above all supplied task IDs.
+  addTask advances the factory past the added ID; deletion does not reuse IDs.
+  The factory is bound to this user's immutable ID.
+  Country and account/task persistence are managed by callers.
+end note
+
+note bottom of DifficultyLevel
+  Declaration order is significant: DIFFICULT, AVERAGE, EASY.
+  Difficulty comparisons use this enum order.
+end note
+@enduml
+
+@startuml Entity_Factories
+'https://plantuml.com/class-diagram
+' Only these relationship forms are used:
+' ..|> interface realization; --|> inheritance; o--> aggregation.
+' The aggregation diamond is on the owner/container; * means multiplicity.
+' Source-declared Entity-layer members are exhaustive in their main diagram.
+' Inherited members remain on their declaring class; context boxes are references.
+' Java/JDK compiler-generated members are omitted; the implicit utility constructor is marked.
+' All enum constructors are private under Java's enum rules.
+' JDK interface boxes show only the operations relevant to these implementations.
+skinparam dpi 120
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+
+title Entity layer: factories and counter Mementos
+
+legend left
+  + public   # protected   ~ package-private   - private
+  {static} Java static   {final} Java final
+  <<context>> complete declaration appears in another diagram in this file
+  <<final inner>> final, non-static member class bound to its enclosing factory
+endlegend
+
+abstract class "UserFactory" as UserFactory {
+  - {field} nextUniqueId : int
+  - {field} activeMemento : UserFactory.CounterMemento
+  --
+  # UserFactory()
+  # UserFactory(nextUniqueId : int)
+  # generateNextUniqueId() : int
+  + getNextUniqueId() : int
+  + beginCounterChange() : UserFactory.CounterMemento
 }
 
-class SortingByDueDateStrategy {
+class "UserFactory.CounterMemento" as UserFactory_CounterMemento <<final inner>> {
+  - {field} {final} savedNextUniqueId : int = nextUniqueId
+  - {field} closed : boolean
+  --
+  - CounterMemento()
+  + getProposedNextUniqueId() : int
+  + commit() : void
+  + close() : void
+  - ensureOpen() : void
 }
 
-class SortingByDifficultyLevel {
+class "StudentUserFactory" as StudentUserFactory {
+  + StudentUserFactory()
+  + StudentUserFactory(nextUniqueId : int)
+  + createStudentUser(username : String, password : String, countryCode : Country) : StudentTaskUser
+  + restoreStudentUser(uniqueUserId : int, username : String, password : String, countryCode : Country, tasks : List<StudentTask>, nextTaskUniqueId : int) : StudentTaskUser
 }
 
-class SortingBySuggestedHoursToWorkPerDayStrategy {
-  - {final} today : LocalDate
+abstract class "TaskFactory" as TaskFactory {
+  - {field} nextTaskUniqueId : int
+  - {field} activeMemento : TaskFactory.CounterMemento
+  --
+  # TaskFactory(nextTaskUniqueId : int)
+  # generateNextTaskUniqueId() : int
+  + getNextTaskUniqueId() : int
+  + beginCounterChange() : TaskFactory.CounterMemento
+  ~ advancePast(usedTaskId : int) : void
 }
 
-interface Comparator<StudentTask>
-
-abstract class Classification<T extends Task, S extends ENUM<S>> {
-  - groupedTasks : Map<S, List<T>>
+class "TaskFactory.CounterMemento" as TaskFactory_CounterMemento <<final inner>> {
+  - {field} {final} savedNextTaskUniqueId : int = nextTaskUniqueId
+  - {field} closed : boolean
+  --
+  - CounterMemento()
+  + getProposedNextTaskUniqueId() : int
+  + commit() : void
+  + close() : void
+  - ensureOpen() : void
 }
 
-class StudentTaskCompletionClassification {
+class "StudentTaskFactory" as StudentTaskFactory {
+  - {field} {final} uniqueUserId : int
+  --
+  + StudentTaskFactory(nextTaskUniqueId : int, uniqueUserId : int)
+  + createStudentTask(title : String, description : String, deadline : LocalDate, estimatedHoursToCompleteTask : double, completionProgress : byte, difficultyLevel : DifficultyLevel) : StudentTask
+  + createStudentTask(title : String, description : String, deadline : LocalDate) : StudentTask
+  + restoreStudentTask(uniqueTaskId : int, title : String, description : String, deadline : LocalDate, estimatedHoursToCompleteTask : double, completionProgress : byte, difficultyLevel : DifficultyLevel) : StudentTask
+}
+
+interface "AutoCloseable" as AutoCloseable <<java.lang>> {
+  + close() : void throws Exception
+}
+
+StudentUserFactory --|> UserFactory
+StudentTaskFactory --|> TaskFactory
+UserFactory_CounterMemento ..|> AutoCloseable
+TaskFactory_CounterMemento ..|> AutoCloseable
+
+UserFactory "1" o--> "0..1" UserFactory_CounterMemento : activeMemento
+TaskFactory "1" o--> "0..1" TaskFactory_CounterMemento : activeMemento
+
+note left of UserFactory
+  User IDs are allocated across accounts.
+  The ordinary getter exposes the committed counter while a scope is active.
+  The Memento's proposed getter exposes the counter to save with the candidate.
+  Without a Memento scope, allocation consumes the ID immediately.
+  Positive counters are required; Integer.MAX_VALUE marks exhaustion.
+end note
+
+note right of TaskFactory
+  Each user's factory has an independent next-task ID counter.
+  Its ordinary getter exposes the committed counter during a scope.
+  The Memento's proposed getter exposes the tentative next counter.
+  advancePast never decreases the proposed/working counter.
+  Positive counters are required; Integer.MAX_VALUE is never allocated.
+end note
+
+note bottom of UserFactory_CounterMemento
+  This is UserFactory.CounterMemento, not TaskFactory.CounterMemento.
+  It captures the enclosing factory's counter when its scope opens.
+  commit publishes the proposed counter and closes the scope.
+  close restores an uncommitted counter; repeated close calls are harmless.
+  Proposed getters and commit reject use after the scope is closed.
+end note
+
+note bottom of TaskFactory_CounterMemento
+  This is TaskFactory.CounterMemento, bound to one task factory.
+  It has the same snapshot, commit, rollback-on-close, and closed-state rules.
+  Each factory permits one active scope; factory operations must be serialized.
+  These Mementos cover counters only, not live account or task-list mutations.
+end note
+
+note bottom of StudentUserFactory
+  createStudentUser rejects a null country before allocating an ID.
+  Username/password validation and uniqueness checks belong to callers.
+  restoreStudentUser preserves the saved user ID without allocating an ID.
+  The restored user ID must be positive and below the committed next user ID.
+  Saved tasks retain their ownership, membership, and next-task ID counter.
+end note
+
+note bottom of StudentTaskFactory
+  Both create overloads allocate an ID before task-field validation.
+  A Memento scope rolls that allocation back if creation or saving fails.
+  restoreStudentTask preserves a positive ID below the committed next task ID.
+  Creation/restoration does not add the task to the user's live task list.
+  All produced tasks use the factory's immutable owner ID.
+end note
+
+note as PersistenceProtocol
+  Caller protocol, outside the Entity layer:
+  1. Open beginCounterChange using try-with-resources.
+  2. Create a private candidate.
+  3. Persist the candidate and proposed counter together in one SQL transaction.
+  4. After SQL commit succeeds, commit the Memento.
+  5. Publish the candidate, live task-list change, and success output.
+  Failure exits the scope without committing and restores the counter.
+  SQL, repositories, and UI/error presentation remain outside these entities.
+end note
+@enduml
+
+@startuml Entity_Ranking
+'https://plantuml.com/class-diagram
+' Only these relationship forms are used:
+' ..|> interface realization; --|> inheritance; o--> aggregation.
+' The aggregation diamond is on the owner/container; * means multiplicity.
+' Source-declared Entity-layer members are exhaustive in their main diagram.
+' Inherited members remain on their declaring class; context boxes are references.
+' Java/JDK compiler-generated members are omitted; the implicit utility constructor is marked.
+' All enum constructors are private under Java's enum rules.
+' JDK interface boxes show only the operations relevant to these implementations.
+skinparam dpi 120
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+
+title Entity layer: classification, workload, sorting, and holidays
+
+legend left
+  + public   # protected   ~ package-private   - private
+  {static} Java static   {final} Java final
+  <<context>> complete declaration appears in another diagram in this file
+  <<final inner>> final, non-static member class bound to its enclosing factory
+endlegend
+
+abstract class "Classification<T extends Task, S extends Enum<S>>" as Classification {
+  - {field} groupedTasks : Map<S, List<T>>
+  --
+  + Classification(status : Class<S>)
+  + setTasks(group : S, tasks : List<T>) : void
+  + getTasks(group : S) : List<T>
+}
+
+class "StudentTaskCompletionClassification" as StudentTaskCompletionClassification {
   + StudentTaskCompletionClassification(tasks : List<StudentTask>)
 }
 
-class StudentTaskOverdueClassification {
+class "StudentTaskOverdueClassification" as StudentTaskOverdueClassification {
   + StudentTaskOverdueClassification(tasks : List<StudentTask>, today : LocalDate)
 }
 
-Task <|-- StudentTask
+enum "TaskCompletion" as TaskCompletion {
+  {field} INCOMPLETE
+  {field} COMPLETED
+}
 
-User <|-- TaskUser
-TaskUser <|-- StudentTaskUser : T = StudentTask
+enum "TaskDue" as TaskDue {
+  {field} OVERDUE
+  {field} INCOMING
+}
 
-Task <--o TaskUser
+class "Holidays" as Holidays {
+  - {field} {final} countryCodeToHolidays : Map<Country, Set<LocalDate>>
+  --
+  + Holidays()
+  + addHoliday(countryCode : Country, holidayDate : LocalDate) : void
+  + isHoliday(countryCode : Country, date : LocalDate) : boolean
+  + getHolidays(countryCode : Country) : Set<LocalDate>
+}
 
-DifficultyLevel <--o StudentTask
+class "SuggestedHoursToWorkPerDay" as SuggestedHoursToWorkPerDay {
+  - {field} {static} {final} DISPLAY_SCALE : int = 5
+  --
+  + {static} getSuggestedHoursToWorkPerDay(task : StudentTask, today : LocalDate) : double
+  + {static} getSuggestedHoursToWorkPerDayForDisplay(task : StudentTask, today : LocalDate) : BigDecimal
+  ~ {static} compareWorkloads(first : StudentTask, second : StudentTask, today : LocalDate) : int
+  - {static} getRemainingHours(task : StudentTask) : BigDecimal
+  - {static} divideForDisplay(task : StudentTask, daysLeft : long) : BigDecimal
+  - {static} getDaysLeft(task : StudentTask, today : LocalDate) : long
+  + SuggestedHoursToWorkPerDay() <<implicit>>
+}
 
-Country <--o Holidays
-Country <--o StudentTaskUser
+class "SortingByDueDateStrategy" as SortingByDueDateStrategy {
+  ~ SortingByDueDateStrategy()
+  + compare(first : StudentTask, second : StudentTask) : int
+}
 
-Comparator <|.. SortingByDueDateStrategy
-Comparator <|.. SortingBySuggestedHoursToWorkPerDayStrategy
-Comparator <|.. SortingByDifficultyLevel
+class "SortingByDifficultyLevel" as SortingByDifficultyLevel {
+  ~ SortingByDifficultyLevel()
+  + compare(first : StudentTask, second : StudentTask) : int
+}
 
-Classification <|-- StudentTaskOverdueClassification
-Classification <|-- StudentTaskCompletionClassification
+class "SortingBySuggestedHoursToWorkPerDayStrategy" as SortingBySuggestedHoursToWorkPerDayStrategy {
+  - {field} {final} today : LocalDate = LocalDate.now()
+  --
+  ~ SortingBySuggestedHoursToWorkPerDayStrategy()
+  + compare(first : StudentTask, second : StudentTask) : int
+}
 
-TaskDue <--o StudentTaskOverdueClassification
-TaskCompletion <--o StudentTaskCompletionClassification
+class "StudentTaskSortingStrategyFactory" as StudentTaskSortingStrategyFactory {
+  + StudentTaskSortingStrategyFactory()
+  + createStrategy(strategy : SortingStrategy) : Comparator<StudentTask>
+}
 
+enum "SortingStrategy" as SortingStrategy {
+  {field} BY_DUE_DATE("By Due Date", "Task with earliest deadline shown first")
+  {field} BY_SUGGESTED_HOURS_TO_WORK_PER_DAY("By Suggested Hours To Work Per Day", "Task with most hours per day shown first")
+  {field} BY_DIFFICULTY_LEVEL("By Difficulty Level", "Most difficult task shown first")
+  --
+  - {field} {final} displayName : String
+  - {field} {final} context : String
+  --
+  - SortingStrategy(displayName : String, context : String)
+  + getDisplayName() : String
+  + getContext() : String
+  + toString() : String
+}
+
+class "Task" as Task <<context>>
+enum "Country" as Country <<context>>
+
+interface "Comparator<StudentTask>" as StudentTaskComparator <<java.util>> {
+  + compare(first : StudentTask, second : StudentTask) : int
+}
+
+StudentTaskCompletionClassification --|> Classification : T = StudentTask, S = TaskCompletion
+StudentTaskOverdueClassification --|> Classification : T = StudentTask, S = TaskDue
+SortingByDueDateStrategy ..|> StudentTaskComparator
+SortingByDifficultyLevel ..|> StudentTaskComparator
+SortingBySuggestedHoursToWorkPerDayStrategy ..|> StudentTaskComparator
+
+Classification o--> "*" Task : groupedTasks values (T)
+Holidays o--> "*" Country : countryCodeToHolidays keys
+
+note left of Classification
+  Groups are initialized for every constant of S.
+  setTasks copies list membership but shares task objects.
+  getTasks exposes the stored mutable group list.
+  Completion classification groups progress below 100 as INCOMPLETE.
+  Deadline classification groups today and earlier as OVERDUE.
+  Completion filtering is separate from deadline classification.
+  Membership is computed at construction; later edits do not regroup tasks.
+end note
+
+note right of SuggestedHoursToWorkPerDay
+  remainingHours = BigDecimal.valueOf(estimatedHours)
+                   multiplied by (100 - progress), divided exactly by 100.
+  availableDays = calendar days between today and deadline, minus one.
+
+  compareWorkloads compares exact decimal cross-products, without division
+  or display rounding; it returns ascending numeric workload order.
+  The workload comparator reverses that result for descending priority.
+
+  The compatible double API divides using MathContext.DECIMAL128.
+  The decimal display API divides at scale 5 using RoundingMode.HALF_UP;
+  toPlainString preserves all five displayed decimal places.
+
+  Tomorrow is positive infinity in numeric ranking and the double API.
+  The finite decimal display API rejects tomorrow.
+  Both APIs reject today and past dates; presentation handles status labels.
+end note
+
+note right of SortingBySuggestedHoursToWorkPerDayStrategy
+  Workload ranking is exact even when rounded display values match.
+  Equal workloads use the due-date comparator's deadline/title tiebreakers.
+  Two tasks due tomorrow have equal infinite workloads and use those tiebreakers.
+  The constructor still captures LocalDate.now(); shared reference-date injection
+  remains a deferred low-priority fix documented in README.md.
+end note
+
+note bottom of SortingByDueDateStrategy
+  Earlier deadline first, then title using compareToIgnoreCase.
+  Difficulty and workload comparators reuse these tiebreakers.
+end note
+
+note bottom of StudentTaskSortingStrategyFactory
+  Creates all three Comparator<StudentTask> implementations.
+  BY_DUE_DATE uses earlier deadlines first.
+  BY_DIFFICULTY_LEVEL uses harder tasks first.
+  BY_SUGGESTED_HOURS_TO_WORK_PER_DAY uses greater workloads first.
+  Selection, filtering, top-three limiting, and display remain caller concerns.
+  Factory creation and method-call dependencies are described in notes,
+  rather than being misrepresented as aggregation relationships.
+end note
+
+note bottom of Holidays
+  In-memory country/date collection only; stored LocalDate values include years.
+  Duplicate dates are deduplicated; returned holiday sets are copies.
+  No country/year retrieval-completeness tracking or API/persistence operations.
+  The implementation permits null country keys and null dates.
+end note
 @enduml
 
-@startuml
+@startuml Entity_Countries
 'https://plantuml.com/class-diagram
-' `..|>` represents Interface Realization/Implementation (dashed line with an open arrow).
-' `--|>` represents Inheritance/Generalization (solid line with an open arrow).
-' `o-->` represents Aggregation (a hollow diamond pointing to the owner/container).
-'     The "\*" indicates multiplicity (e.g., Drawing holds multiple Shape objects).
+' Only these relationship forms are used:
+' ..|> interface realization; --|> inheritance; o--> aggregation.
+' The aggregation diamond is on the owner/container; * means multiplicity.
+' Source-declared Entity-layer members are exhaustive in their main diagram.
+' Inherited members remain on their declaring class; context boxes are references.
+' Java/JDK compiler-generated members are omitted; the implicit utility constructor is marked.
+' All enum constructors are private under Java's enum rules.
+' JDK interface boxes show only the operations relevant to these implementations.
 skinparam dpi 120
 skinparam classAttributeIconSize 0
+skinparam shadowing false
 hide empty members
 
-' ========
-' Factories
-' ========
+title Entity layer: complete Country enumeration
 
-class StudentTaskUser
+legend left
+  + public   # protected   ~ package-private   - private
+  {static} Java static   {final} Java final
+  <<context>> complete declaration appears in another diagram in this file
+  <<final inner>> final, non-static member class bound to its enclosing factory
+endlegend
 
-abstract class UserFactory {
-  - nextUniqueID : int
-  # generateNextUniqueId() : int
+enum "Country" as Country {
+  {field} CA("Canada")
+  {field} AX("\u00c5land Islands")
+  {field} AL("Albania")
+  {field} DZ("Algeria")
+  {field} AD("Andorra")
+  {field} AO("Angola")
+  {field} AI("Anguilla")
+  {field} AQ("Antarctica")
+  {field} AG("Antigua and Barbuda")
+  {field} AR("Argentina")
+  {field} AM("Armenia")
+  {field} AW("Aruba")
+  {field} AU("Australia")
+  {field} AT("Austria")
+  {field} BS("Bahamas")
+  {field} BH("Bahrain")
+  {field} BD("Bangladesh")
+  {field} BB("Barbados")
+  {field} BY("Belarus")
+  {field} BE("Belgium")
+  {field} BZ("Belize")
+  {field} BJ("Benin")
+  {field} BM("Bermuda")
+  {field} BO("Bolivia, Plurinational State of")
+  {field} BQ("Bonaire, Sint Eustatius and Saba")
+  {field} BA("Bosnia and Herzegovina")
+  {field} BW("Botswana")
+  {field} BV("Bouvet Island")
+  {field} BR("Brazil")
+  {field} BG("Bulgaria")
+  {field} BF("Burkina Faso")
+  {field} BI("Burundi")
+  {field} CV("Cabo Verde")
+  {field} KH("Cambodia")
+  {field} CM("Cameroon")
+  {field} KY("Cayman Islands")
+  {field} CF("Central African Republic")
+  {field} TD("Chad")
+  {field} CL("Chile")
+  {field} CN("China")
+  {field} CX("Christmas Island")
+  {field} CC("Cocos (Keeling) Islands")
+  {field} CO("Colombia")
+  {field} KM("Comoros")
+  {field} CG("Congo")
+  {field} CD("Congo, Democratic Republic of the")
+  {field} CK("Cook Islands")
+  {field} CR("Costa Rica")
+  {field} CI("C\u00f4te d\'Ivoire")
+  {field} HR("Croatia")
+  {field} CU("Cuba")
+  {field} CW("Cura\u00e7ao")
+  {field} CY("Cyprus")
+  {field} CZ("Czechia")
+  {field} DK("Denmark")
+  {field} DJ("Djibouti")
+  {field} DM("Dominica")
+  {field} DO("Dominican Republic")
+  {field} EC("Ecuador")
+  {field} EG("Egypt")
+  {field} SV("El Salvador")
+  {field} GQ("Equatorial Guinea")
+  {field} ER("Eritrea")
+  {field} EE("Estonia")
+  {field} SZ("Eswatini")
+  {field} ET("Ethiopia")
+  {field} FK("Falkland Islands (Malvinas)")
+  {field} FO("Faroe Islands")
+  {field} FI("Finland")
+  {field} FR("France")
+  {field} GF("French Guiana")
+  {field} PF("French Polynesia")
+  {field} TF("French Southern Territories")
+  {field} GA("Gabon")
+  {field} GM("Gambia")
+  {field} GE("Georgia")
+  {field} DE("Germany")
+  {field} GH("Ghana")
+  {field} GI("Gibraltar")
+  {field} GR("Greece")
+  {field} GL("Greenland")
+  {field} GD("Grenada")
+  {field} GP("Guadeloupe")
+  {field} GT("Guatemala")
+  {field} GG("Guernsey")
+  {field} GN("Guinea")
+  {field} GW("Guinea-Bissau")
+  {field} GY("Guyana")
+  {field} HT("Haiti")
+  {field} HM("Heard Island and McDonald Islands")
+  {field} VA("Holy See")
+  {field} HN("Honduras")
+  {field} HK("Hong Kong")
+  {field} HU("Hungary")
+  {field} IS("Iceland")
+  {field} ID("Indonesia")
+  {field} IQ("Iraq")
+  {field} IE("Ireland")
+  {field} IM("Isle of Man")
+  {field} IT("Italy")
+  {field} JM("Jamaica")
+  {field} JP("Japan")
+  {field} JE("Jersey")
+  {field} KZ("Kazakhstan")
+  {field} KE("Kenya")
+  {field} KI("Kiribati")
+  {field} KR("Korea, Republic of")
+  {field} LV("Latvia")
+  {field} LS("Lesotho")
+  {field} LR("Liberia")
+  {field} LY("Libya")
+  {field} LI("Liechtenstein")
+  {field} LT("Lithuania")
+  {field} LU("Luxembourg")
+  {field} MG("Madagascar")
+  {field} MW("Malawi")
+  {field} ML("Mali")
+  {field} MT("Malta")
+  {field} MH("Marshall Islands")
+  {field} MQ("Martinique")
+  {field} MR("Mauritania")
+  {field} MX("Mexico")
+  {field} FM("Micronesia, Federated States of")
+  {field} MD("Moldova, Republic of")
+  {field} MC("Monaco")
+  {field} MN("Mongolia")
+  {field} ME("Montenegro")
+  {field} MS("Montserrat")
+  {field} MA("Morocco")
+  {field} MZ("Mozambique")
+  {field} NA("Namibia")
+  {field} NR("Nauru")
+  {field} NL("Netherlands, Kingdom of the")
+  {field} NC("New Caledonia")
+  {field} NZ("New Zealand")
+  {field} NI("Nicaragua")
+  {field} NE("Niger")
+  {field} NG("Nigeria")
+  {field} NU("Niue")
+  {field} NF("Norfolk Island")
+  {field} MK("North Macedonia")
+  {field} MP("Northern Mariana Islands")
+  {field} NO("Norway")
+  {field} PW("Palau")
+  {field} PA("Panama")
+  {field} PG("Papua New Guinea")
+  {field} PY("Paraguay")
+  {field} PE("Peru")
+  {field} PH("Philippines")
+  {field} PN("Pitcairn")
+  {field} PL("Poland")
+  {field} PT("Portugal")
+  {field} PR("Puerto Rico")
+  {field} RO("Romania")
+  {field} RU("Russian Federation")
+  {field} RW("Rwanda")
+  {field} BL("Saint Barth\u00e9lemy")
+  {field} SH("Saint Helena, Ascension and Tristan da Cunha")
+  {field} KN("Saint Kitts and Nevis")
+  {field} LC("Saint Lucia")
+  {field} MF("Saint Martin (French part)")
+  {field} PM("Saint Pierre and Miquelon")
+  {field} VC("Saint Vincent and the Grenadines")
+  {field} WS("Samoa")
+  {field} SM("San Marino")
+  {field} ST("Sao Tome and Principe")
+  {field} SN("Senegal")
+  {field} RS("Serbia")
+  {field} SC("Seychelles")
+  {field} SL("Sierra Leone")
+  {field} SG("Singapore")
+  {field} SX("Sint Maarten (Dutch part)")
+  {field} SK("Slovakia")
+  {field} SI("Slovenia")
+  {field} SB("Solomon Islands")
+  {field} SO("Somalia")
+  {field} ZA("South Africa")
+  {field} GS("South Georgia and the South Sandwich Islands")
+  {field} SS("South Sudan")
+  {field} ES("Spain")
+  {field} SD("Sudan")
+  {field} SR("Suriname")
+  {field} SJ("Svalbard and Jan Mayen")
+  {field} SE("Sweden")
+  {field} CH("Switzerland")
+  {field} SY("Syrian Arab Republic")
+  {field} TZ("Tanzania, United Republic of")
+  {field} TG("Togo")
+  {field} TK("Tokelau")
+  {field} TO("Tonga")
+  {field} TT("Trinidad and Tobago")
+  {field} TN("Tunisia")
+  {field} TR("T\u00fcrkiye")
+  {field} TC("Turks and Caicos Islands")
+  {field} TV("Tuvalu")
+  {field} UG("Uganda")
+  {field} UA("Ukraine")
+  {field} GB("United Kingdom of Great Britain and Northern Ireland")
+  {field} UM("United States Minor Outlying Islands")
+  {field} US("United States of America")
+  {field} UY("Uruguay")
+  {field} VU("Vanuatu")
+  {field} VE("Venezuela, Bolivarian Republic of")
+  {field} VN("Viet Nam")
+  {field} VG("Virgin Islands (British)")
+  {field} VI("Virgin Islands (U.S.)")
+  {field} WF("Wallis and Futuna")
+  {field} YE("Yemen")
+  {field} ZM("Zambia")
+  {field} ZW("Zimbabwe")
+  --
+  - {field} {final} displayName : String
+  --
+  - Country(displayName : String)
+  + getDisplayName() : String
+  + toString() : String
 }
 
-class StudentUserFactory {
-  + createStudentUser(username : String, password : String, countryCode : Country) : StudentTaskUser
-}
-
-UserFactory <|-- StudentUserFactory
-
-' `nextUniqueId` would be stored in persistent storage and loaded every time a user logs in.
-' The persistent storage should be updated whenever a new task is added.
-' The implementation of the persistent storage is not within the scope of the entities layer
-abstract class TaskFactory {
-  - nextTaskUniqueId : int
-  # generateNextTaskUniqueId() : int
-}
-
-' The `uniqueUserId` here is an immutable copy of the `uniqueUserId` for the `StudentUser` that owns this factory
-' The `uniqueUserId` would be passed to the `StudentTaskFactory` in the constructor of `StudentUser`.
-class StudentTaskFactory {
-  - {final} uniqueUserId : int
-  + createStudentTask(title : String, description : String, deadline : LocalDate,
-  estimatedHoursToCompleteTask : double, completionProgress : byte, difficultyLevel : DifficultyLevel) : StudentTask
-}
-
-TaskFactory <|-- StudentTaskFactory
-
-' The following StudentTaskUser is a continuation of the PlantUML diagram described above.
-StudentTaskFactory <--o StudentTaskUser
-
-class StudentTaskSortingStrategyFactory {
-  + createStrategy(strategyName : SortingStrategy) : Comparator<StudentTask>
-}
-
+note right of Country
+  All 210 constants are listed in their source declaration order.
+  Parenthesized strings are the constructor arguments stored as displayName.
+  The enum constant name is the ISO alpha-2 code.
+end note
 @enduml

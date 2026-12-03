@@ -16,13 +16,14 @@ participant "DataAccess" as dataAccess
 participant "CustomizeMonitoringOutputBoundary <<Interface>>" as customizeMonitoringOutputBoundary
 control "customizeMonitoringPresenter" as customizeMonitoringPresenter
 participant "MonitoringViewModel" as monitoringViewModel
+participant "MonitoringViewListener" as monitoringViewListener
 
 humanStudentUser -> monitoringView: Customize the Monitoring window algorithms
-monitoringView -> customizeMonitoringController: execute(RawCustomizeInputData)
+monitoringView -> customizeMonitoringController: execute(SortingStrategy, SortingStrategy)
 customizeMonitoringController -> customizeMonitoringInputBoundary: execute(CustomizedMonitoringInputData)
 customizeMonitoringInputBoundary -> customizeMonitoringInteractor: execute(CustomizedMonitoringInputData)
-customizeMonitoringInteractor -> sessionManagerBoundary: getCurrentUser()
-sessionManagerBoundary -> sessionManager: getCurrentUser()
+customizeMonitoringInteractor -> sessionManagerBoundary: getCurrentUserUniqueId()
+sessionManagerBoundary -> sessionManager: getCurrentUserUniqueId()
 customizeMonitoringInteractor <-- sessionManager
 customizeMonitoringInteractor -> dataAccessInterface: extractTasks()
 dataAccessInterface -> dataAccess: extractTasks()
@@ -35,6 +36,7 @@ customizeMonitoringOutputBoundary -> customizeMonitoringPresenter: prepareMonito
 customizeMonitoringPresenter -> monitoringViewModel: setState(CustomizeMonitoringState)
 customizeMonitoringPresenter <-- monitoringViewModel
 customizeMonitoringPresenter -> monitoringViewModel: notifyStateChanged()
-monitoringView <-- monitoringViewModel: changeStage()
+monitoringViewModel -> monitoringViewListener : changeStage()
+monitoringView <- monitoringViewListener: changeStage()
 
 @enduml

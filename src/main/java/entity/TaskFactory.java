@@ -11,12 +11,17 @@ package entity;
  * supply the saved counter when restoring a factory and save its updated
  * value whenever it changes.
  *
+ * <p>Use a counter memento for persisted changes. Save its proposed counter,
+ * commit it after the SQL commit, then publish the candidate task.
+ * Serialize operations on this factory; the memento covers only its counter.
+ *
  * <p>{@link Integer#MAX_VALUE} represents an exhausted counter and is never
  * allocated as a task ID.
  */
 public abstract class TaskFactory {
     /** Next task ID to allocate, or Integer.MAX_VALUE if allocation is exhausted. */
     private int nextTaskUniqueId;
+    private CounterMemento activeMemento;
 
     /**
      * Initializes the factory with the next task ID counter.
@@ -40,9 +45,9 @@ public abstract class TaskFactory {
     /**
      * Allocates the current task ID and increments the counter.
      *
-     * <p>The allocated ID is consumed immediately. If subsequent task
-     * construction or validation fails, the counter is not automatically
-     * rolled back, so gaps between allocated task IDs are possible.
+     * <p>Without a counter memento, the allocated ID is consumed immediately.
+     * If subsequent task construction or validation fails, the counter is not
+     * automatically rolled back, so gaps between allocated task IDs are possible.
      *
      * <p>If allocation is exhausted, this method throws without changing
      * the counter.
@@ -59,15 +64,61 @@ public abstract class TaskFactory {
     }
 
     /**
-     * Returns the current counter without allocating an ID or changing state.
+     * Returns the committed counter without allocating an ID or changing state.
      *
-     * <p>The persistence layer can save this value and supply it to the
-     * constructor when restoring the factory.
+     * <p>During a counter change, use the memento's proposed counter for saving.
      *
-     * @return the next task ID counter, or Integer.MAX_VALUE if exhausted
+     * @return the committed next task ID counter, or Integer.MAX_VALUE if exhausted
      */
     public int getNextTaskUniqueId() {
-        return nextTaskUniqueId;
+        return activeMemento == null ? nextTaskUniqueId : activeMemento.savedNextTaskUniqueId;
+    }
+
+    /** Opens a counter change that rolls back on close unless committed. */
+    public CounterMemento beginCounterChange() {
+        if (activeMemento != null) {
+            throw new IllegalStateException("A counter change is already active.");
+        }
+        activeMemento = new CounterMemento();
+        return activeMemento;
+    }
+
+    /** An opaque counter snapshot bound to this factory and one change scope. */
+    public final class CounterMemento implements AutoCloseable {
+        private final int savedNextTaskUniqueId = nextTaskUniqueId;
+        private boolean closed;
+
+        private CounterMemento() {
+        }
+
+        /** Returns the proposed counter to save with the candidate task. */
+        public int getProposedNextTaskUniqueId() {
+            ensureOpen();
+            return nextTaskUniqueId;
+        }
+
+        /** Publishes the proposed counter; call only after a successful SQL commit. */
+        public void commit() {
+            ensureOpen();
+            activeMemento = null;
+            closed = true;
+        }
+
+        /** Restores an uncommitted counter; repeated calls have no effect. */
+        @Override
+        public void close() {
+            if (!closed) {
+                nextTaskUniqueId = savedNextTaskUniqueId;
+                activeMemento = null;
+                closed = true;
+            }
+        }
+
+        private void ensureOpen() {
+            if (closed) {
+                throw new IllegalStateException("The counter memento is closed.");
+            }
+        }
     }
 
     /**

@@ -56,7 +56,7 @@ Group 03 - BA2200
 #### Delete tasks
 #### Monitoring View
 - Default method to view tasks
-  - Sort by due date.
+  - Select up to three incomplete, non-overdue tasks with the earliest due dates, then sort the selected tasks by due date, earliest first. Break ties by task title during both selection and sorting. Display all incomplete overdue tasks above them without counting overdue tasks toward the limit of three.
 - Additional selection and sorting algorithms
   - Top three tasks selected and sorted by hours per day.
     - The total number of days to work on the assignment would be the days from today to the due date, not including today and not including the due date.
@@ -96,6 +96,11 @@ Group 03 - BA2200
 - The task title must be a non-empty string when creating or editing a task. Empty titles must be rejected before saving.
 - The estimated number of hours required to complete the task must be a positive number.
 - There are exactly three levels of difficulty: "Easy", "Average", and "Difficult".
+#### AI comments
+- The AI comments should cover both the selected top three upcoming tasks and the overdue tasks displayed above them.
+- AI comments should be generated automatically when the Monitoring View opens and when its selection/order changes.
+- The Monitoring View should display the text message "Error: Could not retrieve comments from AI." if automatic AI comment generation fails.
+- AI comments should be generated when there are no incomplete tasks to display.
 #### MISC
 - We need the rough-ins for nice-to-have features.
 - The nice-to-have features are highly likely to be implemented. But the MVP features are selected to ensure a high project success rate.
@@ -105,6 +110,17 @@ Group 03 - BA2200
 - Public holiday warnings would be based on the selected country and not at a specific province/state level. 
 - Each authenticated user should have a private task list, i.e., all accounts would ***NOT*** share the same tasks. 
 - Task identifiers would be unique only within each user's account. However, by combining the unique IDs of the tasks and the unique IDs of the users, the combined unique ID pairs would be unique across the entire application.
+- In the monitoring view, overdue tasks should always be ordered by due date and then title, regardless of the selection and order algorithms selected for the non-overdue tasks.
+- In the Monitoring View, the suggested daily workload field display for incomplete tasks due today or earlier should be `OVERDUE`.
+- If the public holiday API fails and no cached data is available, the Monitoring View should display a pop-up message in the Monitoring View, saying "Unable to Retrieve Holiday Data." This should happen whenever the public holiday needs to be displayed in the Monitoring View, but the API retrieval fails. However, the task display and automatic AI comment generation still proceed.
+- There are no additional username or password validation rules.  
+- Monitoring View, including everything displayed there, would not be refreshed even if it is open at midnight.
+- For local storage failures:
+  - For storage retrievals, display an error message "WARNING: Local-storage failure. Unable to properly display information." All the views would be displayed as they were before the local storage retrievals happened.
+  - For storage writes, display an error message "WARNING: Local-storage failure. Unable to properly save information." All the views would be displayed as they were before the local storage writes happened.
+  - Failed local-storage writes must leave stored data, committed in-memory state (including ID counters), and views unchanged, except for the required warning. Use SQL transactions and publish in-memory changes only after a successful commit. Use a minimal Memento and follow SOLID and Clean Architecture.
+- Holiday caching would persist across application restarts.
+- For holiday data, "subsequent runs will not repeat requests" only applies to the same data already requested.  When a task requires holiday information for a country or year that has not been cached, new holiday data would be requested.
 
 ---
 
@@ -152,8 +168,8 @@ As a student, I want to be able to edit existing tasks, update their completion 
 As a student, I want to view my tasks in deadline order and receive warnings when tasks are overdue or due on a public holiday so that I can identify the deadlines and plan my work accordingly.
 
 ### Acceptance Criteria
-1. The system can display all saved tasks in the default Monitoring View.
-2. The system can sort tasks by due date, with the closest deadline listed first.
+1. In the default due-date mode, the Monitoring View displays all incomplete overdue tasks first, followed by up to three incomplete, non-overdue tasks with the earliest due dates. Overdue tasks do not count toward the limit of three. If fewer than three eligible upcoming tasks exist, all eligible upcoming tasks are displayed.
+2. The system selects the upcoming tasks by earliest due date and then sorts the selected tasks by due date, earliest first. Task title breaks ties during both selection and sorting.
 3. The system can identify overdue tasks that remain incomplete.
 4. The system can always display overdue tasks at the top.
 5. The system can apply the task-title tie-breaker when deadlines are equal.
@@ -216,16 +232,17 @@ As a student, I want to be able to have a suggested prioritization of today's ta
 ##### Main success scenario
 
 1. The user requests to create a new academic task.
-2. The system displays the task creation form specific to the user logged in.
-3. The user enters the task title, description, and deadline.
-4. The user optionally enters the estimated number of hours required to complete the task. If unspecified, the system defaults to 10 hours.
-5. The user optionally selects a difficulty level. If unspecified, the system defaults to Average.
-  - There would only be these three exact choices for the user to select for the difficulty level. i.e., the user cannot just type in a string. 
-6. The user submits the task information.
-7. The system validates the entered information.
-8. The system assigns the task a unique identifier and initializes its completion progress to 0%.
-9. The system saves the new task locally in persistent storage.
-10. The system confirms that the task has been successfully created.
+2. The system displays the task creation form specific to the logged-in user.
+  - The user enters the task title, description, and deadline.
+  - The user optionally enters the estimated number of hours required to complete the task. If unspecified, the system defaults to 10 hours.
+  - The user optionally selects a difficulty level. If unspecified, the system defaults to Average.
+    - There would only be these three exact choices for the user to select for the difficulty level. i.e., the user cannot just type in a string. 
+  - The user optionally enters the completion progress. If unspecified, the system defaults the completion progress to 0%.
+3. The user submits the task information.
+4. The system validates the entered information.
+5. The system assigns the task a unique identifier.
+6. The system saves the new task locally in persistent storage.
+7. The system confirms that the task has been successfully created. 
 
 ##### Extensions
 - If the estimated number of hours is not a positive number, or the completion rate percentage is not a number between 0 and 100 percent, inclusive, the system displays an error message and requests a valid value.
@@ -382,14 +399,14 @@ As a student, I want to be able to have a suggested prioritization of today's ta
 - The user opens the Monitoring View window, or the Monitoring View window is already open and the user requests to select and sort tasks by due date.
 
 #### Success outcome
-- The tasks are displayed by due date, with incomplete overdue tasks shown first and public holiday warnings displayed.
+- All incomplete overdue tasks are displayed first, followed by up to three incomplete, non-overdue tasks with the earliest deadlines, ordered by deadline and then task title. Overdue tasks do not count toward the limit of three. Applicable overdue warnings and public-holiday warnings are displayed.
 
 #### Main success scenario
 1. The user opens the Monitoring View window, or the Monitoring View window is already open and the user requests to select and sort tasks by due date.
 2. The system retrieves all the tasks stored inside the system.
     -  The tasks retrieved are specific to the logged-in user. 
 3. The system identifies all incomplete tasks whose deadlines have passed, including tasks due today, as overdue and displays them at the top separately.
-4. The system sorts the remaining incomplete tasks by deadline, with the closest deadline listed first.
+4. From the remaining incomplete, non-overdue tasks, the system selects up to three tasks with the earliest deadlines, breaking selection ties by task title. It then sorts the selected tasks by deadline, earliest first, followed by task title, and displays them below all incomplete overdue tasks. If fewer than three eligible upcoming tasks exist, all eligible upcoming tasks are selected and displayed.
 5. The system retrieves public holiday information from the Nager.Date Public Holiday API and checks whether the deadline of each task falls on a public holiday.
     - The initial result will be cached, and subsequent runs will not repeat requests to the API. 
     -  The holidays retrieved are country-specific to the user logged in. 
@@ -474,6 +491,385 @@ As a student, I want to be able to have a suggested prioritization of today's ta
   - The system pops up a window to let the user confirm the cancellation.
   - The user remains logged in, and the use case ends.
 
+### Story 5
+
+The following sub-cases supplement Stories 1–4 with the missing nice-to-have features and required scenarios.
+
+#### Sub Case 5A Name
+
+- Prioritize tasks by difficulty.
+
+##### Primary actor
+
+- The authenticated user viewing the Monitoring View.
+
+##### Preconditions
+
+- The Monitoring View is open.
+
+##### Trigger
+
+- The user chooses difficulty for both task selection and task ordering.
+
+##### Success outcome
+
+- All incomplete overdue tasks are displayed first, followed by up to three incomplete, non-overdue tasks selected and ordered by difficulty, with the default sorting by due date algorithm as a tiebreaker. 
+
+##### Main success scenario
+
+1. The system retrieves the logged-in user's tasks.
+2. The system separates incomplete overdue tasks from incomplete, non-overdue tasks.
+3. From the non-overdue tasks, the system selects up to three tasks by difficulty, with Difficult before Average and Average before Easy.
+4. Selection ties are broken by earlier deadline, followed by task title.
+5. The selected tasks are ordered using the same difficulty ranking and tiebreakers.
+6. All incomplete overdue tasks are displayed above the selected tasks, ordered by deadline and then title.
+7. The system applies the workload, holiday-warning, and automatic AI-comment behavior described below.
+
+##### Extensions
+
+- If fewer than three eligible upcoming tasks exist, all eligible upcoming tasks are selected.
+- Empty results and completed tasks are handled as described in Sub Case 5D.
+
+#### Sub Case 5B Name
+
+- Choose task selection and task ordering independently.
+
+##### Primary actor
+
+- The authenticated user viewing the Monitoring View.
+
+##### Preconditions
+
+- The Monitoring View is open.
+
+##### Trigger
+
+- The user chooses an algorithm for selecting upcoming tasks and an algorithm for ordering the selected tasks.
+
+##### Success outcome
+
+- The Monitoring View displays upcoming tasks selected using one chosen algorithm and ordered using the other chosen algorithm.
+
+##### Main success scenario
+
+1. The user independently chooses a selection algorithm and an ordering algorithm. Each choice supports:
+   - Due date.
+   - Difficulty.
+   - Suggested hours to work per day.
+2. The system retrieves the logged-in user's tasks and identifies the incomplete, non-overdue tasks.
+3. The system selects up to three eligible tasks using the selection algorithm.
+4. The system orders those selected tasks using the ordering algorithm.
+5. During both selection and ordering:
+   - Due date ranks earlier deadlines first.
+   - Difficulty ranks Difficult before Average and Average before Easy.
+   - Suggested hours per day ranks larger values first.
+   - Ties are broken by earlier deadline, followed by task title.
+6. The system displays all incomplete overdue tasks above the selected tasks. Overdue tasks remain ordered by deadline and then title, independently of both choices.
+7. The resulting display replaces the previous mode in the same Monitoring View.
+8. The system applies the workload, holiday-warning, and automatic AI-comment behavior described below.
+
+##### Extensions
+
+- The selection and ordering algorithms may be the same or different.
+- If fewer than three eligible upcoming tasks exist, all eligible upcoming tasks are selected.
+- Changing the ordering algorithm orders the tasks chosen by the selection algorithm; it does not substitute a different selection algorithm.
+
+#### Sub Case 5C Name
+
+- Automatically generate AI comments for the displayed tasks.
+
+##### Primary actor
+
+- The authenticated user viewing the Monitoring View.
+
+##### Trigger
+
+- The Monitoring View opens or reopens, or its task selection or ordering changes.
+
+##### Success outcome
+
+- An AI comment covering the displayed tasks is shown alongside them in the Monitoring View.
+
+##### Main success scenario
+
+1. The system determines the tasks and their display order.
+2. The system adds the displayed task list to the Markdown prompt template, preserving the display order.
+3. The list includes all displayed overdue tasks followed by the selected upcoming tasks.
+4. The system submits the resulting prompt to AI.
+5. The system retrieves the generated comment and displays it in the Monitoring View.
+
+##### Extensions
+
+- If only overdue tasks are displayed, the prompt includes those tasks.
+- If there are no incomplete tasks to display, the system still generates an AI comment using the empty task list.
+- If automatic AI comment generation fails, the Monitoring View displays the exact message:
+  - `Error: Could not retrieve comments from AI.`
+- Failure to retrieve holiday data does not prevent automatic AI comment generation.
+
+#### Sub Case 5D Name
+
+- Apply the complete Monitoring View rules and handle boundary cases.
+
+##### Primary actor
+
+- The authenticated user viewing the Monitoring View.
+
+##### Trigger
+
+- The user opens or reopens the Monitoring View, or requests a different selection or ordering mode.
+
+##### Success outcome
+
+- The Monitoring View consistently applies completion filtering, overdue classification, ranking, daily workload display, holiday warnings, and automatic AI comments.
+
+##### Main success scenario
+
+1. The system retrieves the logged-in user's task information for the requested display.
+2. Tasks with completion progress of 100% are excluded.
+3. All remaining tasks due today or earlier are classified as overdue.
+4. Every incomplete overdue task is displayed above the upcoming tasks, ordered by deadline and then title. These tasks do not count toward the upcoming-task limit of three.
+5. Up to three incomplete tasks due after today are selected and ordered using the requested algorithms. The default mode selects and orders by due date.
+6. The suggested daily workload field is displayed for every listed task, regardless of the selected mode:
+   - For an incomplete task due today or earlier, display `OVERDUE`.
+   - For an incomplete task due tomorrow, use positive infinity internally for workload ranking and display `URGENT`.
+   - For a task due later, calculate remaining hours as `estimated hours × (100 − completion percentage) / 100`.
+   - Calculate available working days as the number of calendar days that sit between today and the deadline, excluding both today and the deadline.
+   - Display the remaining hours divided by the available working days.
+7. The system checks applicable public-holiday warnings for every displayed task, including overdue tasks.
+8. The system automatically generates AI comments as described in Sub Case 5C.
+
+##### Extensions
+
+- If fewer than three eligible upcoming tasks exist, all eligible upcoming tasks are displayed.
+- If no eligible upcoming tasks exist but incomplete overdue tasks exist, only the overdue tasks are listed.
+- If no incomplete tasks exist, no tasks are listed, and automatic AI comment generation still occurs.
+- Reopening the Monitoring View uses the latest task information, including saved changes and deletions.
+- An open Monitoring View does not refresh merely because midnight occurs. Its displayed tasks, workload values, warnings, and AI comments remain unchanged at that boundary.
+
+#### Sub Case 5E Name
+
+- Apply the complete task validation rules during creation and editing.
+
+##### Primary actor
+
+- The authenticated user creating or editing a task.
+
+##### Trigger
+
+- The user submits a new task or changes to an existing task.
+
+##### Success outcome
+
+- Only valid task information is saved.
+
+##### Main success scenario
+
+1. The system applies the creation defaults from Story 1 where applicable.
+2. The system validates the task information:
+   - The title is neither null nor an empty string.
+   - The description is not null; an empty description is allowed.
+   - The deadline is present and valid. Today and past dates are allowed.
+   - Estimated hours are positive.
+   - Completion progress is an integer from 0 through 100, inclusive.
+   - Difficulty is one of Easy, Average, or Difficult and is not null.
+3. The task is associated with its owning user's identifier, which cannot be zero.
+4. Task creation and field updates enforce the entity validation requirements specified in `Entities.puml`.
+5. The system saves valid information using the existing creation or editing use case.
+6. Editing preserves the task's identifier and the owning user's identifier.
+
+##### Extensions
+
+- Invalid information is rejected before saving, and the system identifies the invalid fields.
+- A fractional completion percentage is rejected even if it is numerically between 0 and 100.
+- Rejected creation does not save a task.
+- Rejected editing leaves the saved task unchanged.
+
+#### Sub Case 5F Name
+
+- Mark a task as completed and reflect subsequent progress changes.
+
+##### Primary actor
+
+- The authenticated user managing an existing task.
+
+##### Preconditions
+
+- The task belongs to the logged-in user.
+
+##### Trigger
+
+- The user marks the task as completed or edits its completion percentage.
+
+##### Success outcome
+
+- The completion change is saved and is reflected when the Monitoring View is opened or reopened.
+
+##### Main success scenario
+
+1. The user selects an existing task.
+2. The user marks it as completed, setting its completion progress to 100%.
+3. The system saves the change while preserving the task's identifiers.
+4. The saved completion progress remains available after an application restart.
+5. When the Monitoring View is opened or reopened, the completed task is excluded, including when its deadline is today or in the past.
+
+##### Extensions
+
+- A task may also be created with an initial completion progress of 100%; it is saved but excluded from the Monitoring View.
+- Completion does not delete the task. The existing editing and deletion use cases remain applicable.
+- If the user later edits a completed task to a valid progress value below 100%, it becomes eligible for the Monitoring View again, subject to the overdue and selection rules.
+- Invalid progress and failed storage writes are handled by Sub Cases 5E and 5J.
+
+#### Sub Case 5G Name
+
+- Preserve private account data and task identifiers across sessions.
+
+##### Primary actor
+
+- The user signing up, logging in, or managing their tasks.
+
+##### Trigger
+
+- The user creates an account, logs in after a previous session, or creates a task.
+
+##### Success outcome
+
+- Each account retains its own tasks, country, and task identifier sequence across sessions and application restarts.
+
+##### Main success scenario
+
+1. During sign-up, the user supplies a username, password, and country.
+2. Country choices use ISO 3166-1 alpha-2 codes and include a comprehensive list rather than only the examples shown in `Entities.puml`.
+3. The system applies the documented duplicate-username check without introducing additional username or password validation rules.
+4. A successfully registered account receives a unique user identifier, and its next task identifier is initialized to 1.
+5. The account information is saved so that the account remains available for later login.
+6. On successful login, the system restores the user's country, owned tasks, and persisted next task identifier.
+7. Task creation uses that user's task factory and saves the updated next task identifier with the new task.
+8. Task identifiers are unique within the account. The owning user identifier and task identifier together identify a task across the application.
+9. Task creation, retrieval, editing, deletion, and monitoring operate on the logged-in user's tasks.
+10. After logging off and logging into another account, the application uses that account's data.
+
+##### Extensions
+
+- Different users may have tasks with the same task identifier.
+- Logging in or restarting the application does not reset an existing account's task identifier counter.
+- Failed writes leave identifier counters unchanged, as described in Sub Case 5J.
+- Failed account or task retrieval follows Sub Case 5I.
+
+#### Sub Case 5H Name
+
+- Reuse persistent holiday data and handle unavailable holiday information.
+
+##### Primary actor
+
+- The authenticated user viewing the Monitoring View.
+
+##### Trigger
+
+- The Monitoring View needs holiday information for a displayed task's deadline.
+
+##### Success outcome
+
+- Applicable country-level holiday warnings are displayed using cached or newly retrieved data.
+
+##### Main success scenario
+
+1. The system identifies the logged-in user's country and the years needed for the displayed task deadlines.
+2. For each required country and year, the system checks whether the holiday data has already been cached.
+3. Available cached data is reused without repeating the API request, including after an application restart.
+4. For required country or year data that has not been cached, the system requests the data from the Nager.Date Public Holiday API.
+5. Successful results are cached persistently. A successfully retrieved result with no holiday dates is also retained as retrieved data.
+6. The system checks each displayed task's deadline against the relevant country-level holiday dates and displays applicable warnings.
+7. The same holiday-warning functionality is available to all Monitoring View modes through the required abstract interface.
+
+##### Extensions
+
+- Holiday warnings use the selected country, without province-specific or state-specific selection.
+- When a required API retrieval fails, and no cached data is available for that country and year, the Monitoring View displays a pop-up containing the exact message:
+  - `Unable to Retrieve Holiday Data.`
+- This warning is displayed whenever required holiday information cannot be retrieved under that condition.
+- Task display and automatic AI comment generation still proceed after the API failure.
+- Local holiday-cache retrieval or write failures follow the local-storage rules in Sub Cases 5I and 5J.
+
+#### Sub Case 5I Name
+
+- Handle local-storage retrieval failures without changing the displayed views.
+
+##### Primary actor
+
+- The user performing an action that requires local data.
+
+##### Trigger
+
+- A local-storage retrieval fails during any applicable use case.
+
+##### Success outcome
+
+- The user receives the required warning, and all views retain their appearance from before the retrieval attempt, except for that warning.
+
+##### Main scenario
+
+1. The system attempts to retrieve locally stored information, such as account data, tasks, identifier counters, or cached holiday data.
+2. The retrieval fails.
+3. The system displays the exact error message:
+   - `WARNING: Local-storage failure. Unable to properly display information.`
+4. All views remain as they were before the retrieval attempt, except for the required warning.
+5. Partially retrieved information is not presented as a successful result.
+
+#### Sub Case 5J Name
+
+- Handle local-storage write failures without committing partial changes.
+
+##### Primary actor
+
+- The user performing an action that requires a local write.
+
+##### Trigger
+
+- A local-storage write fails during any applicable use case.
+
+##### Success outcome
+
+- Stored data, committed in-memory state, identifier counters, and views remain unchanged, except for the required warning.
+
+##### Main scenario
+
+1. The system prepares a change, such as account creation, task creation, task editing, task deletion, or a holiday-cache update.
+2. The related storage changes are performed within a SQL transaction.
+3. The write fails.
+4. The transaction is rolled back, leaving the previously stored data unchanged.
+5. The system does not publish the proposed in-memory changes. The previously committed state, including identifier counters, remains unchanged.
+6. The system displays the exact error message:
+   - `WARNING: Local-storage failure. Unable to properly save information.`
+7. All views remain as they were before the write attempt, except for the required warning.
+
+##### Implementation constraint
+
+- Use SQL transactions, publish in-memory changes only after a successful commit, and use a minimal Memento while following SOLID and Clean Architecture.
+
+#### Sub Case 5K Name
+
+- Navigate between the main application screens.
+
+##### Primary actor
+
+- The user navigating the application.
+
+##### Trigger
+
+- The user logs in successfully, opens a task or monitoring screen, or returns to the base screen.
+
+##### Success outcome
+
+- The navigation paths in the README's main UI flow chart are available.
+
+##### Main success scenario
+
+1. Successful login leads to the base screen.
+2. From the base screen, the user can open task creation, task editing, or the Monitoring View.
+3. The user can return to the base screen from each of those screens.
+4. Canceling task creation or editing follows the corresponding confirmation and discard behavior already specified in Stories 1 and 2.
+5. Logging off follows Subcase 4C and returns the user to the welcome screen after confirmation.
+
 ---
 
 ## Entities
@@ -535,3 +931,8 @@ graph TD
   base --> monitoring
   monitoring --> base
 ```
+
+## Future Bugfixes
+### Defer the following reference-date issue as a low-priority bug, following the business user's decision.
+- **Workload sorting uses an independently captured date.**
+- `SortingBySuggestedHoursToWorkPerDayStrategy.java:21` calls `LocalDate.now()` internally, whereas overdue classification and workload calculation accept a supplied date. When the required workload mode is integrated, an execution crossing midnight could classify a task as upcoming and then have the comparator reject it as overdue. Allow the comparator to receive the same reference date used throughout that monitoring execution.
