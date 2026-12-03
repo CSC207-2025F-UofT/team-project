@@ -1,30 +1,30 @@
 package interface_adapter.profile;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 /*
  * Adapted from the CSC207 ca-login example (LoggedIn* classes):
  * https://github.com/annie-yts/ca-login
- * Changes: renamed LoggedIn to Profile for Food Passport's profile screen.
+ * Changes: renamed LoggedIn to Profile for Food Passport's profile screen;
+ * replaced the change-password fields with the profile stats.
  */
 
 /**
- * The State information representing the logged-in user.
+ * The state of the Profile screen: the username and the stats, ready to display.
  */
 public class ProfileState {
     private String username = "";
-
-    private String password = "";
-    private String passwordError;
-
-    public ProfileState(ProfileState copy) {
-        username = copy.username;
-        password = copy.password;
-        passwordError = copy.passwordError;
-    }
-
-    // Because of the previous copy constructor, the default constructor must be explicit.
-    public ProfileState() {
-
-    }
+    private boolean hasStamps;
+    private String countriesLine = "";
+    private List<String> continentLines = new ArrayList<>();
+    private List<String> monthLines = new ArrayList<>();
+    private List<String> topRatedLines = new ArrayList<>();
+    private Map<String, List<String>> dishesByCountry = new LinkedHashMap<>();
+    private String error;
+    private String message;
 
     public String getUsername() {
         return username;
@@ -34,19 +34,67 @@ public class ProfileState {
         this.username = username;
     }
 
-    public void setPassword(String password) {
-        this.password = password;
+    public boolean hasStamps() {
+        return hasStamps;
     }
 
-    public String getPassword() {
-        return password;
+    public void setHasStamps(boolean hasStamps) {
+        this.hasStamps = hasStamps;
     }
 
-    public void setPasswordError(String passwordError) {
-        this.passwordError = passwordError;
+    public String getCountriesLine() {
+        return countriesLine;
     }
 
-    public String getPasswordError() {
-        return passwordError;
+    public void setCountriesLine(String countriesLine) {
+        this.countriesLine = countriesLine;
+    }
+
+    public List<String> getContinentLines() {
+        return continentLines;
+    }
+
+    public void setContinentLines(List<String> continentLines) {
+        this.continentLines = continentLines;
+    }
+
+    public List<String> getMonthLines() {
+        return monthLines;
+    }
+
+    public void setMonthLines(List<String> monthLines) {
+        this.monthLines = monthLines;
+    }
+
+    public List<String> getTopRatedLines() {
+        return topRatedLines;
+    }
+
+    public void setTopRatedLines(List<String> topRatedLines) {
+        this.topRatedLines = topRatedLines;
+    }
+
+    public Map<String, List<String>> getDishesByCountry() {
+        return dishesByCountry;
+    }
+
+    public void setDishesByCountry(Map<String, List<String>> dishesByCountry) {
+        this.dishesByCountry = dishesByCountry;
+    }
+
+    public String getError() {
+        return error;
+    }
+
+    public void setError(String error) {
+        this.error = error;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
     }
 }

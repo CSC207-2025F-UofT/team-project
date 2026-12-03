@@ -16,6 +16,7 @@ public final class CountryMapping {
     private final Map<String, String> areasByCode = new LinkedHashMap<>();
     private final Map<String, String> codesByName = new LinkedHashMap<>();
     private final Map<String, String> codesByArea = new LinkedHashMap<>();
+    private final Map<String, String> regionsByCode = new LinkedHashMap<>();
 
     public CountryMapping() {
         try (InputStream input = CountryMapping.class.getResourceAsStream("/country_mapping.json")) {
@@ -28,11 +29,13 @@ public final class CountryMapping {
                 String code = row.getString("countryCode");
                 String name = row.getString("name");
                 String area = row.getString("area");
+                String region = row.getString("region");
                 namesByCode.put(code, name);
                 areasByCode.put(code, area);
                 codesByName.put(name, code);
                 // Labels such as "Dominican" need an explicit country to disambiguate them.
                 codesByArea.merge(area, code, (existing, added) -> "");
+                regionsByCode.put(code, region);
             }
         }
         catch (IOException ex) {
@@ -42,6 +45,10 @@ public final class CountryMapping {
 
     public Map<String, String> getCountryNamesByCode() {
         return Collections.unmodifiableMap(namesByCode);
+    }
+
+    public Map<String, String> getRegionByCode() {
+        return Collections.unmodifiableMap(regionsByCode);
     }
 
     String areaFor(String countryCode) {
@@ -55,4 +62,6 @@ public final class CountryMapping {
         String code = codesByArea.getOrDefault(area, "");
         return code.isEmpty() ? null : code;
     }
+
+
 }

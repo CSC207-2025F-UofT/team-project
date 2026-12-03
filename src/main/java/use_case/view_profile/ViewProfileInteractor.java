@@ -1,4 +1,40 @@
 package use_case.view_profile;
 
-public class ViewProfileInteractor {
+import entities.Passport;
+import entities.User;
+
+/**
+ * The View Profile Interactor. Works out the stats shown on the Profile screen
+ * from the user's passport.
+ */
+public class ViewProfileInteractor implements ViewProfileInputBoundary {
+
+    private final ViewProfileUserDataAccessInterface userDataAccessObject;
+    private final ViewProfileDataAccessInterface passportDataAccessObject;
+    private final ViewProfileCountryDataAccessInterface countryDataAccessObject;
+    private final ViewProfileOutputBoundary presenter;
+
+    public ViewProfileInteractor(ViewProfileUserDataAccessInterface userDataAccessObject,
+                                 ViewProfileDataAccessInterface passportDataAccessObject,
+                                 ViewProfileCountryDataAccessInterface countryDataAccessObject,
+                                 ViewProfileOutputBoundary presenter) {
+        this.userDataAccessObject = userDataAccessObject;
+        this.passportDataAccessObject = passportDataAccessObject;
+        this.countryDataAccessObject = countryDataAccessObject;
+        this.presenter = presenter;
+    }
+
+    @Override
+    public void execute(ViewProfileInputData inputData) {
+        final User user = userDataAccessObject.get(inputData.getUsername());
+        if (user == null) {
+            presenter.prepareFailView("Could not find your account. Please log in again.");
+            return;
+        }
+
+        final Passport passport = passportDataAccessObject.getPassport(user.getUserId());
+        presenter.prepareSuccessView(ProfileStats.compute(user.getUserName(), passport,
+                countryDataAccessObject.getCountryNamesByCode(),
+                countryDataAccessObject.getRegionByCode()));
+    }
 }
