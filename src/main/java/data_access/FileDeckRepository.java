@@ -7,6 +7,7 @@ import use_case.add_card.AddCardDataAccessInterface;
 import use_case.add_deck.AddDeckDataAccessInterfaceException;
 import use_case.edit_card.EditCardDataAccessInterface;
 import use_case.edit_card.EditCardDataAccessException;
+import use_case.grant_editor.GrantEditorDataAccessInterface;
 
 import use_case.add_deck.AddDeckDataAccessInterface;
 import use_case.edit_deck.EditDeckDataAccessException;
@@ -28,7 +29,8 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
                                            EditCardDataAccessInterface,
                                            AddDeckDataAccessInterface,
                                            EditDeckDataAccessInterface,
-                                           DeckPermissionAccess {
+                                           DeckPermissionAccess,
+                                           GrantEditorDataAccessInterface {
     private final File jsonFile;
     private final Map<Integer, Deck> inmemoryDecks = new HashMap<>();
 
@@ -200,6 +202,46 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         inmemoryDecks.put(deck.getId(), deck);
 
         save();
+    }
+
+    @Override
+    public void grantEditor(int deckId,
+                            String editorUsername,
+                            String actingUsername) {
+        Deck deck = inmemoryDecks.get(deckId);
+
+        if (deck == null) {
+            throw new IllegalArgumentException("Deck does not exist.");
+        }
+
+        if (actingUsername == null
+                || !actingUsername.equals(deck.getOwner())) {
+            throw new DeckPermissionException(
+                    "Only the owner can grant editing access."
+            );
+        }
+
+        if (editorUsername == null || editorUsername.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Editor username cannot be blank."
+            );
+        }
+
+        // The owner already has access. Repeated grants are harmless.
+        if (editorUsername.equals(deck.getOwner())
+                || deck.getEditors().contains(editorUsername)) {
+            return;
+        }
+
+        deck.addEditors(editorUsername);
+
+        try {
+            save();
+        } catch (RuntimeException exception) {
+            // Undo this change in memory if saving fails.
+            deck.getEditors().remove(editorUsername);
+            throw exception;
+        }
     }
 
     // EditDeckDaoInterface methods
