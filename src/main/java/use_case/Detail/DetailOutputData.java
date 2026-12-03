@@ -1,4 +1,4 @@
-package use_case.MovieDetail;
+package use_case.Detail;
 
 import java.util.Collections;
 import java.util.List;
@@ -8,7 +8,7 @@ import java.util.List;
  * Holds the selected movie's details, streaming link, and lists of similar
  * movie attributes passed from the interactor to the presenter.
  */
-public class MovieDetailOutputData {
+public class DetailOutputData {
 
     private final int movieID;
     private final String name;
@@ -34,12 +34,12 @@ public class MovieDetailOutputData {
      * @param releaseDate the release date string of the movie
      * @param posterPath  the poster image path of the movie
      */
-    public MovieDetailOutputData(int movieID,
-                                 String name,
-                                 String description,
-                                 int rating,
-                                 String releaseDate,
-                                 String posterPath) {
+    public DetailOutputData(int movieID,
+                            String name,
+                            String description,
+                            int rating,
+                            String releaseDate,
+                            String posterPath) {
         this(
                 movieID,
                 name,
@@ -73,18 +73,18 @@ public class MovieDetailOutputData {
      * @param similarMovieReleaseDates   the list of similar movie release dates
      * @param similarMoviePosterPaths    the list of similar movie poster paths
      */
-    public MovieDetailOutputData(int movieID,
-                                 String name,
-                                 String description,
-                                 int rating,
-                                 String releaseDate,
-                                 String posterPath,
-                                 String netflixUrl,
-                                 List<String> similarMovieNames,
-                                 List<String> similarMovieDescriptions,
-                                 List<Integer> similarMovieRatings,
-                                 List<String> similarMovieReleaseDates,
-                                 List<String> similarMoviePosterPaths) {
+    public DetailOutputData(int movieID,
+                            String name,
+                            String description,
+                            int rating,
+                            String releaseDate,
+                            String posterPath,
+                            String netflixUrl,
+                            List<String> similarMovieNames,
+                            List<String> similarMovieDescriptions,
+                            List<Integer> similarMovieRatings,
+                            List<String> similarMovieReleaseDates,
+                            List<String> similarMoviePosterPaths) {
         this.movieID = movieID;
         this.name = name;
         this.description = description;

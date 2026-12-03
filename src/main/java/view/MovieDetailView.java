@@ -31,17 +31,17 @@ import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
-import interface_adapter.MovieDetail.MovieDetailController;
-import interface_adapter.MovieDetail.MovieDetailState;
-import interface_adapter.MovieDetail.MovieDetailViewModel;
+import interface_adapter.Detail.DetailController;
+import interface_adapter.Detail.DetailState;
+import interface_adapter.Detail.DetailViewModel;
 
 /**
  * The View for displaying movie details, poster, Netflix link, and similar movies.
  */
 public class MovieDetailView extends JPanel implements PropertyChangeListener {
 
-    private final MovieDetailViewModel viewModel;
-    private MovieDetailController controller;
+    private final DetailViewModel viewModel;
+    private DetailController controller;
 
     private final JLabel mainPosterLabel = new JLabel("No Poster", SwingConstants.CENTER);
     private final JLabel titleLabel = new JLabel("Title: ");
@@ -54,7 +54,7 @@ public class MovieDetailView extends JPanel implements PropertyChangeListener {
 
     private String currentNetflixUrl = "https://www.netflix.com";
 
-    public MovieDetailView(MovieDetailViewModel viewModel) {
+    public MovieDetailView(DetailViewModel viewModel) {
         this.viewModel = viewModel;
         this.viewModel.addPropertyChangeListener(this);
 
@@ -80,7 +80,7 @@ public class MovieDetailView extends JPanel implements PropertyChangeListener {
         refreshFromState(viewModel.getState());
     }
 
-    public void setController(MovieDetailController controller) {
+    public void setController(DetailController controller) {
         this.controller = controller;
     }
 
@@ -196,13 +196,13 @@ public class MovieDetailView extends JPanel implements PropertyChangeListener {
 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
-        MovieDetailState nextState = (evt != null && evt.getNewValue() instanceof MovieDetailState)
-                ? (MovieDetailState) evt.getNewValue()
+        DetailState nextState = (evt != null && evt.getNewValue() instanceof DetailState)
+                ? (DetailState) evt.getNewValue()
                 : viewModel.getState();
         SwingUtilities.invokeLater(() -> refreshFromState(nextState));
     }
 
-    private void refreshFromState(MovieDetailState state) {
+    private void refreshFromState(DetailState state) {
         if (state == null) {
             return;
         }

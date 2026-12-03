@@ -1,10 +1,10 @@
-package use_case.MovieDetail;
+package use_case.Detail;
 
 /**
  * Input data for the Movie Detail use case.
  * Encapsulates the target movie ID passed to the interactor.
  */
-public class MovieDetailInputData {
+public class DetailInputData {
 
     private final int movieID;
 
@@ -13,7 +13,7 @@ public class MovieDetailInputData {
      *
      * @param movieID the unique identifier of the movie to retrieve
      */
-    public MovieDetailInputData(int movieID) {
+    public DetailInputData(int movieID) {
         this.movieID = movieID;
     }
 

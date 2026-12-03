@@ -4,9 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import entities.Movie;
-import use_case.MovieDetail.MovieDetailDataAccessInterface;
+import use_case.Detail.DetailDataAccessInterface;
 
-public class MovieDetailDataAccessObject implements MovieDetailDataAccessInterface {
+public class MovieDetailDataAccessObject implements DetailDataAccessInterface {
 
     private final GetMovieData getMovieData;
 

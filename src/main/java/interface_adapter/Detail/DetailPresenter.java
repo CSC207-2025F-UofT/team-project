@@ -1,23 +1,23 @@
-package interface_adapter.MovieDetail;
+package interface_adapter.Detail;
 
 import interface_adapter.ViewManagerModel;
-import use_case.MovieDetail.MovieDetailOutputBoundary;
-import use_case.MovieDetail.MovieDetailOutputData;
+import use_case.Detail.DetailOutputBoundary;
+import use_case.Detail.DetailOutputData;
 
-public class MovieDetailPresenter implements MovieDetailOutputBoundary {
+public class DetailPresenter implements DetailOutputBoundary {
 
     private final ViewManagerModel viewManagerModel;
-    private final MovieDetailViewModel movieDetailViewModel;
+    private final DetailViewModel movieDetailViewModel;
 
-    public MovieDetailPresenter(ViewManagerModel viewManagerModel,
-                                MovieDetailViewModel movieDetailViewModel) {
+    public DetailPresenter(ViewManagerModel viewManagerModel,
+                           DetailViewModel movieDetailViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.movieDetailViewModel = movieDetailViewModel;
     }
 
     @Override
-    public void prepareSuccessView(MovieDetailOutputData outputData) {
-        MovieDetailState state = movieDetailViewModel.getState();
+    public void prepareSuccessView(DetailOutputData outputData) {
+        DetailState state = movieDetailViewModel.getState();
         state.setMovieID(outputData.getMovieID());
         state.setName(outputData.getName());
         state.setDescription(outputData.getDescription());
@@ -35,12 +35,12 @@ public class MovieDetailPresenter implements MovieDetailOutputBoundary {
         movieDetailViewModel.setState(state);
         movieDetailViewModel.notifyStateChanged();
 
-        viewManagerModel.setState(MovieDetailViewModel.VIEW_NAME);
+        viewManagerModel.setState(DetailViewModel.VIEW_NAME);
     }
 
     @Override
     public void prepareFailView(String errorMessage) {
-        MovieDetailState state = movieDetailViewModel.getState();
+        DetailState state = movieDetailViewModel.getState();
         state.setErrorMessage(errorMessage);
         movieDetailViewModel.setState(state);
         movieDetailViewModel.notifyStateChanged();

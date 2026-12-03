@@ -2,11 +2,11 @@ package MovieDetailInteractorTest;
 
 import entities.Movie;
 import org.junit.jupiter.api.Test;
-import use_case.MovieDetail.MovieDetailDataAccessInterface;
-import use_case.MovieDetail.MovieDetailInputData;
-import use_case.MovieDetail.MovieDetailInteractor;
-import use_case.MovieDetail.MovieDetailOutputBoundary;
-import use_case.MovieDetail.MovieDetailOutputData;
+import use_case.Detail.DetailDataAccessInterface;
+import use_case.Detail.DetailInputData;
+import use_case.Detail.DetailInteractor;
+import use_case.Detail.DetailOutputBoundary;
+import use_case.Detail.DetailOutputData;
 
 import java.util.Collections;
 import java.util.List;
@@ -21,8 +21,8 @@ public class MovieDetailInteractorTest {
         Movie movie = new Movie(
                 "Inception", 101, "Dream", "2010-07-16", 88, "/p.jpg");
 
-        MovieDetailDataAccessInterface dao =
-                new MovieDetailDataAccessInterface() {
+        DetailDataAccessInterface dao =
+                new DetailDataAccessInterface() {
                     @Override
                     public Movie getMovieById(int id) {
                         return movie;
@@ -39,10 +39,10 @@ public class MovieDetailInteractorTest {
                     }
                 };
 
-        MovieDetailOutputBoundary presenter =
-                new MovieDetailOutputBoundary() {
+        DetailOutputBoundary presenter =
+                new DetailOutputBoundary() {
                     @Override
-                    public void prepareSuccessView(MovieDetailOutputData data) {
+                    public void prepareSuccessView(DetailOutputData data) {
                         assertEquals(101, data.getMovieID());
                         assertEquals("Inception", data.getName());
                     }
@@ -53,15 +53,15 @@ public class MovieDetailInteractorTest {
                     }
                 };
 
-        MovieDetailInteractor interactor =
-                new MovieDetailInteractor(dao, presenter);
-        interactor.execute(new MovieDetailInputData(101));
+        DetailInteractor interactor =
+                new DetailInteractor(dao, presenter);
+        interactor.execute(new DetailInputData(101));
     }
 
     @Test
     void testMovieNotFound() {
-        MovieDetailDataAccessInterface dao =
-                new MovieDetailDataAccessInterface() {
+        DetailDataAccessInterface dao =
+                new DetailDataAccessInterface() {
                     @Override
                     public Movie getMovieById(int id) {
                         return null;
@@ -78,10 +78,10 @@ public class MovieDetailInteractorTest {
                     }
                 };
 
-        MovieDetailOutputBoundary presenter =
-                new MovieDetailOutputBoundary() {
+        DetailOutputBoundary presenter =
+                new DetailOutputBoundary() {
                     @Override
-                    public void prepareSuccessView(MovieDetailOutputData data) {
+                    public void prepareSuccessView(DetailOutputData data) {
                         fail("Should not succeed");
                     }
 
@@ -91,8 +91,8 @@ public class MovieDetailInteractorTest {
                     }
                 };
 
-        MovieDetailInteractor interactor =
-                new MovieDetailInteractor(dao, presenter);
-        interactor.execute(new MovieDetailInputData(999));
+        DetailInteractor interactor =
+                new DetailInteractor(dao, presenter);
+        interactor.execute(new DetailInputData(999));
     }
 }

@@ -31,8 +31,8 @@ import view.SearchPageView;
 import view.SearchedResultsPageView;
 import data_access.GetMovieData;
 import data_access.MovieDetailDataAccessObject;
-import interface_adapter.MovieDetail.*;
-import use_case.MovieDetail.*;
+import interface_adapter.Detail.*;
+import use_case.Detail.*;
 import view.MovieDetailView;
 import data_access.WatchlistDataAccessObject;
 import entities.WatchlistMovieFactory;
@@ -69,7 +69,7 @@ public class AppBuilder {
     private FavoritesPageView favoritesPage;
     private IntFunction<String> addFavorite;
     private SearchedResultsPageView resultView;
-    private MovieDetailController movieDetailController;
+    private DetailController movieDetailController;
     private ManageWatchlistController manageWatchlistController;
     private DisplayWatchlistController displayWatchlistController;
     private String watchlistReturnView = SearchBarViewModel.VIEW_NAME;
@@ -191,12 +191,12 @@ public class AppBuilder {
      * @return this builder for chaining additional configuration methods
      */
     public AppBuilder addMovieDetailUseCase(){
-        MovieDetailViewModel viewModel = new MovieDetailViewModel();
-        MovieDetailPresenter presenter = new MovieDetailPresenter(viewManagerModel, viewModel);
+        DetailViewModel viewModel = new DetailViewModel();
+        DetailPresenter presenter = new DetailPresenter(viewManagerModel, viewModel);
         GetMovieData api = new GetMovieData(System.getenv("TMDB_ACCESS_TOKEN"));
         movieDetails = new MovieDetailDataAccessObject(api);
-        MovieDetailInputBoundary interactor = new MovieDetailInteractor(movieDetails, presenter);
-        movieDetailController = new MovieDetailController(interactor);
+        DetailInputBoundary interactor = new DetailInteractor(movieDetails, presenter);
+        movieDetailController = new DetailController(interactor);
 
         if (resultView != null) {
             resultView.setMovieDetailController(movieDetailController);

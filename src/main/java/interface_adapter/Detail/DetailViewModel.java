@@ -1,4 +1,4 @@
-package interface_adapter.MovieDetail;
+package interface_adapter.Detail;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
@@ -6,17 +6,17 @@ import java.beans.PropertyChangeSupport;
 /**
  * The ViewModel for the Movie Detail View.
  */
-public class MovieDetailViewModel {
+public class DetailViewModel {
     public static final String VIEW_NAME = "movie detail";
 
-    private MovieDetailState state = new MovieDetailState();
+    private DetailState state = new DetailState();
     private final PropertyChangeSupport support = new PropertyChangeSupport(this);
 
-    public MovieDetailState getState() {
+    public DetailState getState() {
         return state;
     }
 
-    public void setState(MovieDetailState state) {
+    public void setState(DetailState state) {
         this.state = state;
     }
 

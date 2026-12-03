@@ -1,7 +1,7 @@
 package view;
 
 import interface_adapter.ManageWatchlist.ManageWatchlistController;
-import interface_adapter.MovieDetail.MovieDetailController;
+import interface_adapter.Detail.DetailController;
 import interface_adapter.CommentsAndRatings.CommentsAndRatingsController;
 import interface_adapter.Search.*;
 
@@ -33,7 +33,7 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
     private final JButton logout;
     private SearchController searchController = null;
     private CommentsAndRatingsController reviewsController = null;
-    private MovieDetailController movieDetailController = null;
+    private DetailController movieDetailController = null;
     private ManageWatchlistController manageWatchlistController = null;
     private String username = "";
 
@@ -314,7 +314,7 @@ public class SearchedResultsPageView extends JPanel implements ActionListener, S
         this.reviewsController = reviewsController;
     }
 
-    public void setMovieDetailController(MovieDetailController movieDetailController) {
+    public void setMovieDetailController(DetailController movieDetailController) {
         this.movieDetailController = movieDetailController;
     }
 

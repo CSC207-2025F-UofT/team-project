@@ -1,9 +1,9 @@
-package interface_adapter.MovieDetail;
+package interface_adapter.Detail;
 
 import java.util.Collections;
 import java.util.List;
 
-public class MovieDetailState {
+public class DetailState {
 
     private int movieID;
     private String name = "";
@@ -19,7 +19,7 @@ public class MovieDetailState {
     private List<String> similarMoviePosterPaths = Collections.emptyList();
     private String errorMessage;
 
-    public MovieDetailState() {
+    public DetailState() {
     }
 
     public int getMovieID() {

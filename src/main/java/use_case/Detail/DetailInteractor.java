@@ -1,4 +1,4 @@
-package use_case.MovieDetail;
+package use_case.Detail;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,10 +10,10 @@ import entities.Movie;
  * Retrieves movie information, Netflix URL, and similar movies from data
  * access and passes the formatted output to the presenter.
  */
-public class MovieDetailInteractor implements MovieDetailInputBoundary {
+public class DetailInteractor implements DetailInputBoundary {
 
-    private final MovieDetailDataAccessInterface movieDetailDataAccess;
-    private final MovieDetailOutputBoundary movieDetailPresenter;
+    private final DetailDataAccessInterface movieDetailDataAccess;
+    private final DetailOutputBoundary movieDetailPresenter;
 
     /**
      * Constructs a MovieDetailInteractor with the given data access and
@@ -22,9 +22,9 @@ public class MovieDetailInteractor implements MovieDetailInputBoundary {
      * @param movieDetailDataAccess the data access interface for movie details
      * @param movieDetailPresenter  the output boundary for presenting results
      */
-    public MovieDetailInteractor(
-            MovieDetailDataAccessInterface movieDetailDataAccess,
-            MovieDetailOutputBoundary movieDetailPresenter) {
+    public DetailInteractor(
+            DetailDataAccessInterface movieDetailDataAccess,
+            DetailOutputBoundary movieDetailPresenter) {
         this.movieDetailDataAccess = movieDetailDataAccess;
         this.movieDetailPresenter = movieDetailPresenter;
     }
@@ -35,7 +35,7 @@ public class MovieDetailInteractor implements MovieDetailInputBoundary {
      * @param movieDetailInputData the input data containing the target movie ID
      */
     @Override
-    public void execute(MovieDetailInputData movieDetailInputData) {
+    public void execute(DetailInputData movieDetailInputData) {
         int movieID = movieDetailInputData.getMovieID();
         Movie movie = movieDetailDataAccess.getMovieById(movieID);
 
@@ -67,7 +67,7 @@ public class MovieDetailInteractor implements MovieDetailInputBoundary {
             }
         }
 
-        MovieDetailOutputData outputData = new MovieDetailOutputData(
+        DetailOutputData outputData = new DetailOutputData(
                 movieID,
                 movie.getName(),
                 movie.getDescription(),

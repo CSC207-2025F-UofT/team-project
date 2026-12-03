@@ -1,4 +1,4 @@
-package use_case.MovieDetail;
+package use_case.Detail;
 
 import java.util.List;
 
@@ -9,7 +9,7 @@ import entities.Movie;
  * Defines methods for retrieving movie details, similar movies, and streaming
  * URLs from the data source.
  */
-public interface MovieDetailDataAccessInterface {
+public interface DetailDataAccessInterface {
 
     /**
      * Retrieves the movie entity matching the given ID.
