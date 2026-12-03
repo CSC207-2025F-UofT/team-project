@@ -6,33 +6,26 @@ import uses.signup.SignupOutputData;
 
 public class SignupPresenter implements SignupOutputBoundary {
     private final SignupViewModel signupViewModel;
-    private final LoginViewModel loginViewModel;
     private final ViewManagerModel viewManagerModel;
+    private final String nextViewName;
 
-    public SignupPresenter(SignupViewModel SignupViewModel, LoginViewModel LoginViewModel,
-                           ViewManagerModel ViewManagerModel) {
-        this.signupViewModel = SignupViewModel;
-        this.loginViewModel = LoginViewModel;
-        this.viewManagerModel = ViewManagerModel;
-    }
-
-    public ViewManagerModel getViewManagerModel() {
-        return viewManagerModel;
+    public SignupPresenter(SignupViewModel signupViewModel, ViewManagerModel viewManagerModel,
+                           String nextViewName) {
+        this.signupViewModel = signupViewModel;
+        this.viewManagerModel = viewManagerModel;
+        this.nextViewName = nextViewName;
     }
 
     @Override
     public void prepareSuccessView(SignupOutputData outputData) {
-        LoginState loginState = loginViewModel.getState();
-        loginState.setUsername(outputData.getUsername());
-        loginViewModel.firePropertyChanged();
-
-        viewManagerModel.setActiveView(loginViewModel.getViewName());
+        viewManagerModel.setActiveView(nextViewName);
         viewManagerModel.firePropertyChanged();
     }
 
     @Override
     public void prepareFailView(String errorMessage) {
-        SignupState signupState = signupViewModel.getState();
+        // A new state, so that errors from earlier attempts are not shown again.
+        SignupState signupState = new SignupState();
         if (errorMessage.contains("Username")) {
             signupState.setUsernameError(errorMessage);
         }
@@ -46,6 +39,7 @@ public class SignupPresenter implements SignupOutputBoundary {
             // General failures reuse the username error so the view still shows them.
             signupState.setUsernameError(errorMessage);
         }
+        signupViewModel.setState(signupState);
         signupViewModel.firePropertyChanged();
     }
 }

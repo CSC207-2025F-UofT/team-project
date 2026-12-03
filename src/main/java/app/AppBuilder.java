@@ -1,12 +1,21 @@
 package app;
 
+import adapters.ViewManagerModel;
 import adapters.browse.BrowseController;
 import adapters.browse.BrowsePresenter;
 import adapters.browse.BrowseViewModel;
+import adapters.signup.SignupController;
+import adapters.signup.SignupPresenter;
+import adapters.signup.SignupViewModel;
 import data.CosmosDataBase;
+import dataAccess.InMemoryDataAccessObject;
+import entity.UserFactory;
 import uses.browse.BrowseInteractor;
+import uses.signup.SignupInteractor;
 import view.BrowseView;
 import view.HomeView;
+import view.SignupView;
+import view.ViewManager;
 
 import javax.swing.JFrame;
 
@@ -25,12 +34,30 @@ public class AppBuilder {
         BrowseView browseView = new BrowseView(viewModel);
         browseView.setController(controller);
 
+        ViewManagerModel viewManagerModel = new ViewManagerModel();
+        SignupViewModel signupViewModel = new SignupViewModel();
+        SignupPresenter signupPresenter = new SignupPresenter(
+                signupViewModel, viewManagerModel, viewModel.getViewName());
+        SignupInteractor signupInteractor = new SignupInteractor(
+                new InMemoryDataAccessObject(), signupPresenter, new UserFactory());
+        SignupView signupView = new SignupView(
+                new SignupController(signupInteractor), signupViewModel);
+
+        ViewManager viewManager = new ViewManager(viewManagerModel);
+        // The first view added is the one shown at startup.
+        viewManager.addView(signupViewModel.getViewName(), signupView);
+        viewManager.addView(viewModel.getViewName(), new HomeView(browseView));
+        viewManagerModel.addPropertyChangeListener(event -> {
+            if (viewModel.getViewName().equals(event.getNewValue())) {
+                browseView.loadInitialBlock();
+            }
+        });
+
         JFrame frame = new JFrame("Fashion Discovery");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setSize(1100, 750);
-        frame.setContentPane(new HomeView(browseView));
+        frame.setContentPane(viewManager);
         frame.setLocationRelativeTo(null);
-        browseView.loadInitialBlock();
         return frame;
     }
 

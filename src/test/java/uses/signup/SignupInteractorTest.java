@@ -98,7 +98,7 @@ class SignupInteractorTest {
     }
 
     private void signUp(String username, String password) {
-        interactor.execute(new SignupInputData(username, password));
+        interactor.execute(new SignupInputData(username, password, password));
     }
 
     private void assertFailure(String message) {
