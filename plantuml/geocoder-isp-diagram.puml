@@ -1,0 +1,19 @@
+@startuml
+hide empty members
+
+interface GeocoderInterface {
+  + getLocation(description : String) : Location
+}
+
+interface ReverseGeocoderInterface {
+  + getLocationInfo(latitude : double, longitude : double) : LocationInfo
+}
+
+class NominatimGeocoder {
+  + getLocation(description : String) : Location
+  + getLocationInfo(latitude : double, longitude : double) : LocationInfo
+}
+
+GeocoderInterface <|.. NominatimGeocoder
+ReverseGeocoderInterface <|.. NominatimGeocoder
+@enduml
