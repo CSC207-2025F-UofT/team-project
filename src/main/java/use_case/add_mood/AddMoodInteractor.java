@@ -112,4 +112,8 @@ public class AddMoodInteractor implements AddMoodInputBoundary{
         this.moodDataAccessInterface.updateMood(username, date, mood);
         presenter.prepareSuccessView(new AddMoodOutputData(mood, date, username));
     }
+
+    public void switchToHomeScreen(){
+        presenter.switchToHomeScreen();
+    }
 }

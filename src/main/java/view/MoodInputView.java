@@ -25,12 +25,10 @@ public class MoodInputView extends JPanel implements ActionListener, MoodInputVi
     private final JButton submit;
     private final JButton cancel;
     private final String[] moods = {"Happy", "Sad", "Angry", "Anxious", "Calm", "Tired", "Excited"};   // for selection
-    private final ViewManagerModel viewManagerModel;
     private String username;
 
-    public MoodInputView(MoodInputViewModel moodInputViewModel, ViewManagerModel viewManagerModel) {
+    public MoodInputView(MoodInputViewModel moodInputViewModel) {
         this.viewModel = moodInputViewModel;
-        this.viewManagerModel = viewManagerModel;
 
 
         // Title and instructions
@@ -118,8 +116,7 @@ public class MoodInputView extends JPanel implements ActionListener, MoodInputVi
             this.controller.execute(this.username, addedDate, selectedMood);
 
         } else if (e.getSource().equals(cancel)) {
-            this.viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
-            this.viewManagerModel.notifyViewChanged();
+            this.controller.switchToHomeScreen();
         }
     }
 
