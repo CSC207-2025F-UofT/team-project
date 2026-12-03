@@ -8,7 +8,7 @@ import adapters.signup.SignupController;
 import adapters.signup.SignupPresenter;
 import adapters.signup.SignupViewModel;
 import data.CosmosDataBase;
-import data.InMemoryDataAccessObject;
+import data.CosmosUserDataBase;
 import entity.UserFactory;
 import uses.browse.BrowseInteractor;
 import uses.signup.SignupInteractor;
@@ -18,6 +18,7 @@ import view.SignupView;
 import view.ViewManager;
 
 import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
 
 public class AppBuilder {
     public JFrame build() {
@@ -34,12 +35,18 @@ public class AppBuilder {
         BrowseView browseView = new BrowseView(viewModel);
         browseView.setController(controller);
 
+        CosmosUserDataBase userDataBase = new CosmosUserDataBase(
+                requiredEnvironmentVariable("COSMOS_ENDPOINT"),
+                requiredEnvironmentVariable("COSMOS_KEY"),
+                requiredEnvironmentVariable("COSMOS_DATABASE"),
+                requiredEnvironmentVariable("COSMOS_USER_CONTAINER"));
+
         ViewManagerModel viewManagerModel = new ViewManagerModel();
         SignupViewModel signupViewModel = new SignupViewModel();
         SignupPresenter signupPresenter = new SignupPresenter(
                 signupViewModel, viewManagerModel, viewModel.getViewName());
         SignupInteractor signupInteractor = new SignupInteractor(
-                new InMemoryDataAccessObject(), signupPresenter, new UserFactory());
+                userDataBase, signupPresenter, new UserFactory());
         SignupView signupView = new SignupView(
                 new SignupController(signupInteractor), signupViewModel);
 
@@ -49,7 +56,7 @@ public class AppBuilder {
         viewManager.addView(viewModel.getViewName(), new HomeView(browseView));
         viewManagerModel.addPropertyChangeListener(event -> {
             if (viewModel.getViewName().equals(event.getNewValue())) {
-                browseView.loadInitialBlock();
+                SwingUtilities.invokeLater(browseView::loadInitialBlock);
             }
         });
 
