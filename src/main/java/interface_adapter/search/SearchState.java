@@ -21,10 +21,12 @@ public class SearchState {
     }
 
     public void setResult(List<Map<String, Object>> results) {
-        int size = titles.size();
-        if (authors.size() != size || coverIds.size() != size || openLibraryIds.size() != size) {
-            throw new IllegalArgumentException("Search result lists must have the same size.");
-        }
+        titles.clear();
+        authors.clear();
+        coverIds.clear();
+        openLibraryIds.clear();
+        isbns.clear();
+        publicationYears.clear();
         for (Map<String, Object> result : results) {
             titles.add((String) result.get("title"));
             authors.add((String) result.get("author"));
