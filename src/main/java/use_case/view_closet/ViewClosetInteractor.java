@@ -21,6 +21,18 @@ public class ViewClosetInteractor implements ViewClosetInputBoundary {
     @Override
     public void execute(ViewClosetInputData inputData) {
         List<ClothingItem> allItems = wardrobe.getAllItems();
+
+        int topCount = 0;
+        int bottomCount = 0;
+
+        for (ClothingItem item : allItems) {
+            if (item.getCategory() == Category.TOP) {
+                topCount ++;
+            } else if (item.getCategory() == Category.BOTTOM) {
+                bottomCount ++;
+            }
+        }
+
         List<ClothingItem> visibleItems = new ArrayList<>();
 
         for (ClothingItem item : allItems) {
@@ -43,6 +55,6 @@ public class ViewClosetInteractor implements ViewClosetInputBoundary {
             }
         } // end of loop
 
-        presenter.prepareSuccessView(new ViewClosetOutputData(visibleItems));
+        presenter.prepareSuccessView(new ViewClosetOutputData(visibleItems, allItems.size(), topCount, bottomCount));
     }
 }

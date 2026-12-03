@@ -16,6 +16,7 @@ public class ViewClosetPresenter implements ViewClosetOutputBoundary {
     public void prepareSuccessView(ViewClosetOutputData outputData) {
         ViewClosetState state = viewModel.getState();
         state.setItems(outputData.getItems());
+        state.setCounts(outputData.getTotalCount(), outputData.getTopCount(), outputData.getBottomCount());
         viewModel.setState(state);
         viewModel.firePropertyChanged();
     }
