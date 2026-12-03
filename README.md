@@ -194,7 +194,8 @@ Stars are per user, like progress, rather than stored on the shared quest: a sta
 
 **Lead:** Pauline Nguyen <br>
 **Primary actor:** App user <br>
-**Goal:** Save a journal entry containing a written reflection and optional photos, associated with a selected quest.
+***Goal** — Save a reflection associated with a side quest and reopen it later.  
+**MVP scope** — Open a quest's journal editor, write and save a text reflection, and reopen it after restarting the app.
 
 <details>
 <summary>Full use case</summary>
@@ -202,35 +203,34 @@ Stars are per user, like progress, rather than stored on the shared quest: a sta
 **Preconditions:**
 
 1. The user is logged in.
-2. The user has a quest available (quest has status of completed, in progress or cancelled) that they can journal about.
+2. At least one quest is listed in the Journal under Completed, In Progress, or Cancelled that they can journal about.
 
-**Trigger:** The user selects “Add Journal Entry” for a quest.
+**Trigger:** The user selects **View Entry** for a quest in the Journal.
 
-**Main success scenario:**
+**Main success scenario**
 
-1. The system displays a journal entry form showing the selected quest.
-2. The user enters a written reflection.
-3. The user optionally imports photos.
-4. The system displays the selected photos alongside the reflection.
-5. The user selects "Save".
-6. The system validates the entry.
-7. The system saves the entry with its associated user and quest.
-8. The system displays the saved entry and confirms that it was saved successfully.
+1. The system opens the journal editor for the selected quest. It displays the quest name and loads the saved entry if one exists. Otherwise, it opens an empty editor.
+2. The user writes or revises a reflection.
+3. The user clicks the back arrow. The system asks whether to save the changes.
+4. The user selects **Save**.
+5. The system saves the entry locally using the quest ID and returns the user to the Journal list.
+6. The user can select **View Entry** again to see the saved reflection, including after restarting the app.
 
-**Alternative flows and exceptions:**
+**Alternative flows and exceptions**
 
-1. Empty reflection: The system displays a validation message and allows the user to enter text.
-2. Camera unavailable or permission denied: The user can import an existing photo or continue without one.
-3. Save fails: The system displays an error, retains the entered content, and allows the user to retry.
-4. User cancels: The system asks whether to discard unsaved changes. If confirmed, it exits without creating an entry.
+- **1a. The saved entry cannot be read.** The system displays an error and keeps the user on the Journal list.
+- **3a. The user made no changes.** The system returns directly to the Journal list.
+- **4a. The user selects “Don't Save.”** The system discards the unsaved changes and returns to the Journal list.
+- **5a. The save fails.** The system displays an error and keeps the draft open so the user can retry.
 
-**Success postcondition:** The journal entry is saved and available for the user to revisit. <br>
-**Failure postcondition:** No new journal entry is saved.
+**Success postcondition** — One entry is stored locally for the selected quest. Saving a revision replaces that quest's previous entry.
 
-**Features that can be added later:**
+**Failure postcondition** — If the entry cannot be opened or saved, no new version is committed.
 
-1. Editing and deleting existing entries.
-2. Searching or filtering entries.
+**Implemented beyond the text MVP**
+
+- **Insert Photo** lets the user choose one image from disk and preview it in the editor. A readable image is saved with the reflection. An unreadable image produces an error and leaves the draft open.
+- **Spell Check** checks the draft using Canadian English and displays suggested replacements. The user can apply a suggestion or keep their wording. If the check fails, the user can still save the draft.
 
 </details>
 
