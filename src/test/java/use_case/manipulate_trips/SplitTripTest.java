@@ -1,5 +1,7 @@
 package use_case.manipulate_trips;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -7,11 +9,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import data_access.InMemoryDataAccessObject;
-import entity.Photo;
-import entity.Trip;
+
 import use_case.TripAccessException;
 
-import static org.junit.jupiter.api.Assertions.*;
+import entity.Photo;
+import entity.Trip;
 
 /** Tests ManipulateTripsInteractor.splitTrip(). */
 class SplitTripTest {
@@ -32,7 +34,7 @@ class SplitTripTest {
 
         Trip trip = new Trip("t", "Road Trip", null, null);
         for (Photo p : List.of(new Photo("p3", null, null, day(3)), new Photo("p1", null, null, day(1)),
-                new Photo("p4", null, null, day(4)), new Photo("p2", null, null, day(2)))) {
+            new Photo("p4", null, null, day(4)), new Photo("p2", null, null, day(2)))) {
             dao.writePhoto(p);
             trip.addPhoto(p);
         }
@@ -69,7 +71,7 @@ class SplitTripTest {
         assertEquals("t", presenter.split.getOriginalTrip().getTripId());
         assertEquals(2, presenter.split.getOriginalTrip().getPhotos().size());
         assertEquals("new-id", presenter.split.getNewTripId());
-        assertEquals("Second half", presenter.split.getNewTripName());   // trimmed
+        assertEquals("Second half", presenter.split.getNewTripName()); // trimmed
     }
 
     @Test
@@ -107,13 +109,16 @@ class SplitTripTest {
     @Test
     void writeErrorGoesToFailView() {
         InMemoryDataAccessObject readOnly = new InMemoryDataAccessObject() {
-            @Override public void writeTrips(List<Trip> trips) { throw new TripAccessException("read-only"); }
+            @Override
+            public void writeTrips(List<Trip> trips) {
+                throw new TripAccessException("read-only");
+            }
         };
         readOnly.writeTrip(dao.getTripById("t"));
         dao.getPhotos().forEach(readOnly::writePhoto);
 
         new ManipulateTripsInteractor(readOnly, readOnly, presenter, () -> "new-id")
-                .splitTrip(new SplitTripInputData("t", "p3", "X"));
+            .splitTrip(new SplitTripInputData("t", "p3", "X"));
 
         assertTrue(presenter.splitFailure.contains("read-only"));
     }

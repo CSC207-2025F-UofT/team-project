@@ -1,11 +1,15 @@
 package view;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.util.List;
 
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import view.components.ThumbnailCache;
 
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewNames;
@@ -15,9 +19,6 @@ import interface_adapter.manipulate_trips.ManipulateTripsController;
 import interface_adapter.manipulate_trips.PhotoTile;
 import interface_adapter.manipulate_trips.TripDetailsState;
 import interface_adapter.manipulate_trips.TripDetailsViewModel;
-import view.components.ThumbnailCache;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class TripDetailsViewTest {
     private TripDetailsViewModel viewModel;
@@ -28,8 +29,9 @@ class TripDetailsViewTest {
     void setUp() {
         viewModel = new TripDetailsViewModel();
         viewManagerModel = new ViewManagerModel();
-        view = new TripDetailsView(viewModel, viewManagerModel, new ThumbnailCache(64, 10,
-                new PhotoImageViewModel(), new LoadPhotoController(input -> { })));
+        view = new TripDetailsView(viewModel, viewManagerModel,
+            new ThumbnailCache(64, 10, new PhotoImageViewModel(), new LoadPhotoController(input -> {
+            })));
     }
 
     private void publish(TripDetailsState state) throws Exception {
@@ -68,7 +70,7 @@ class TripDetailsViewTest {
 
         state.setErrorMessage("boom");
         publish(state);
-        assertEquals("boom", view.getMessageLabel().getText());   // errors win over notices
+        assertEquals("boom", view.getMessageLabel().getText()); // errors win over notices
     }
 
     @Test

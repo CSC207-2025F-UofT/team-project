@@ -26,12 +26,12 @@ public class ViewManager implements PropertyChangeListener {
         cardPanel.add(view, viewName);
     }
 
-    /** The panel to place in the main window */
+    /** The panel to place in the main window. */
     public JPanel getCardPanel() {
         return cardPanel;
     }
 
-    @Override 
+    @Override
     public void propertyChange(PropertyChangeEvent evt) {
         String viewName = (String) evt.getNewValue();
         SwingThread.runOnEdt(() -> show(viewName));
@@ -40,7 +40,7 @@ public class ViewManager implements PropertyChangeListener {
     private void show(String viewName) {
         JComponent view = views.get(viewName);
         if (view == null) {
-            return;     // unknown name: ignore, dont crash the UI
+            return; // unknown name: ignore, dont crash the UI
         }
         cardLayout.show(cardPanel, viewName);
         if (view instanceof ActivatableView) {

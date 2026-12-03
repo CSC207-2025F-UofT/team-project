@@ -13,14 +13,53 @@ class CapturingPresenter implements ManipulateTripsOutputBoundary {
     TripDetailsOutputData rename;
     String renameFailure;
 
-    @Override public void prepareTripListView(ListTripsOutputData outputData) { tripList = outputData; }
-    @Override public void prepareTripListFailView(String errorMessage) { tripListFailure = errorMessage; }
-    @Override public void prepareTripDetailsView(TripDetailsOutputData outputData) { details = outputData; }
-    @Override public void prepareTripDetailsFailView(String errorMessage) { detailsFailure = errorMessage; }
-    @Override public void prepareSplitSuccessView(SplitTripOutputData outputData) { split = outputData; }
-    @Override public void prepareSplitFailView(String errorMessage) { splitFailure = errorMessage; }
-    @Override public void prepareMergeSuccessView(MergeTripsOutputData outputData) { merge = outputData; }
-    @Override public void prepareMergeFailView(String errorMessage) { mergeFailure = errorMessage; }
-    @Override public void prepareRenameSuccessView(TripDetailsOutputData outputData) {rename = outputData; }
-    @Override public void prepareRenameFailView(String errorMessage) { renameFailure = errorMessage; }
+    @Override
+    public void prepareTripListView(ListTripsOutputData outputData) {
+        tripList = outputData;
+    }
+
+    @Override
+    public void prepareTripListFailView(String errorMessage) {
+        tripListFailure = errorMessage;
+    }
+
+    @Override
+    public void prepareTripDetailsView(TripDetailsOutputData outputData) {
+        details = outputData;
+    }
+
+    @Override
+    public void prepareTripDetailsFailView(String errorMessage) {
+        detailsFailure = errorMessage;
+    }
+
+    @Override
+    public void prepareSplitSuccessView(SplitTripOutputData outputData) {
+        split = outputData;
+    }
+
+    @Override
+    public void prepareSplitFailView(String errorMessage) {
+        splitFailure = errorMessage;
+    }
+
+    @Override
+    public void prepareMergeSuccessView(MergeTripsOutputData outputData) {
+        merge = outputData;
+    }
+
+    @Override
+    public void prepareMergeFailView(String errorMessage) {
+        mergeFailure = errorMessage;
+    }
+
+    @Override
+    public void prepareRenameSuccessView(TripDetailsOutputData outputData) {
+        rename = outputData;
+    }
+
+    @Override
+    public void prepareRenameFailView(String errorMessage) {
+        renameFailure = errorMessage;
+    }
 }

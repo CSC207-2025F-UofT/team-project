@@ -1,5 +1,6 @@
 package data_access;
 
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -9,24 +10,22 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import use_case.PhotoAccessInterface;
+import use_case.TripAccessInterface;
+
 import entity.ImageType;
 import entity.Location;
 import entity.LocationInfo;
 import entity.Photo;
 import entity.Trip;
-import use_case.PhotoAccessInterface;
-import use_case.TripAccessInterface;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Behaviour every DAO must have. Each subclass runs all of these tests
- * against its own implementation.
+ * Behaviour every DAO must have. Each subclass runs all of these tests against its own implementation.
  */
 abstract class DataAccessContractTest<T extends TripAccessInterface & PhotoAccessInterface> {
     protected static final LocalDateTime T0 = LocalDateTime.of(2025, 1, 1, 12, 0);
-    protected static final LocationInfo MONTREAL =
-        new LocationInfo("Montreal", null, "Quebec", "Canada", "North America", "Mount Royal");
+    protected static final LocationInfo MONTREAL = new LocationInfo("Montreal", null, "Quebec", "Canada",
+        "North America", "Mount Royal");
 
     @TempDir
     protected Path tempDir;
@@ -143,8 +142,8 @@ abstract class DataAccessContractTest<T extends TripAccessInterface & PhotoAcces
 
     @Test
     void photoOrderIsPreserved() {
-        dao.writePhotos(List.of(
-            new Photo("a", null, null, T0), new Photo("b", null, null, T0), new Photo("c", null, null, T0)));
+        dao.writePhotos(
+            List.of(new Photo("a", null, null, T0), new Photo("b", null, null, T0), new Photo("c", null, null, T0)));
         dao.writeTrip(new Trip("t1", "Trip", T0, T0, List.of("c", "a", "b")));
 
         assertEquals(List.of("c", "a", "b"), dao.getTripById("t1").getPhotoIds());

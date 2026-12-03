@@ -1,13 +1,13 @@
 package interface_adapter.dashboard;
 
-import entity.LocationInfoType;
+import java.util.Optional;
+
 import use_case.dashboard.AnalyticsOptions;
 import use_case.dashboard.AnalyticsType;
 import use_case.dashboard.DashboardInputBoundary;
 import use_case.dashboard.DashboardInputDataCatalog;
 
-
-import java.util.Optional;
+import entity.LocationInfoType;
 
 /**
  * Controller for the dashboard use cases.
@@ -26,6 +26,7 @@ public class DashboardController {
             default -> analyticsUseCase.execute(new DashboardInputDataCatalog.GenericInputData(analyticsType));
         }
     }
+
     public void requestMostVisitedAnalytics(Optional<LocationInfoType> locationInfoType) {
         analyticsUseCase.execute(new DashboardInputDataCatalog.MostVisitedInputData(locationInfoType));
     }

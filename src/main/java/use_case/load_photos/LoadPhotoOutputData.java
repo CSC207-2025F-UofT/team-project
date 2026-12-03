@@ -9,8 +9,12 @@ public class LoadPhotoOutputData {
         this.imageBytes = imageBytes;
     }
 
-    public String getPhotoId() { return photoId; }
+    public String getPhotoId() {
+        return photoId;
+    }
 
     /** Encoded image bytes. READ-ONLY! */
-    public byte[] getImageBytes() { return imageBytes; }
+    public byte[] getImageBytes() {
+        return imageBytes;
+    }
 }

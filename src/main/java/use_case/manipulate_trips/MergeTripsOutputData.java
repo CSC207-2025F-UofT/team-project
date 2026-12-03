@@ -9,7 +9,12 @@ public class MergeTripsOutputData {
         this.mergedCount = mergedCount;
     }
 
-    public TripDetailsOutputData getMergedTrip() { return mergedTrip; }
+    public TripDetailsOutputData getMergedTrip() {
+        return mergedTrip;
+    }
+
     /** How many trips went into the merge (at least 2). */
-    public int getMergedCount() { return mergedCount; }
+    public int getMergedCount() {
+        return mergedCount;
+    }
 }

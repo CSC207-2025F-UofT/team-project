@@ -1,8 +1,8 @@
 package view.dashboard;
 
-import interface_adapter.dashboard.DashboardStateCatalog;
-
 import javax.swing.*;
+
+import interface_adapter.dashboard.DashboardStateCatalog;
 
 /**
  * Render a nested state recursively.

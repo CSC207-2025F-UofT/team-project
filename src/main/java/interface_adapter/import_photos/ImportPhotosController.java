@@ -15,14 +15,10 @@ public class ImportPhotosController {
 
     public void execute(String exLocation, int exDistance, File[] paths) {
         ImportPhotosInputData inputData = new ImportPhotosInputData(
-            exLocation, exDistance, 
-            Arrays.stream(paths).map(File::getAbsolutePath).toList()
+            exLocation, exDistance, Arrays.stream(paths).map(File::getAbsolutePath).toList()
         );
 
-        Thread worker = new Thread(
-            () -> interactor.execute(inputData),
-            "photo-import-worker"
-        );
+        Thread worker = new Thread(() -> interactor.execute(inputData), "photo-import-worker");
         worker.setDaemon(true);
         worker.start();
     }

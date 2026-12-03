@@ -10,7 +10,7 @@ public class MapState {
     private SelectedLocation selectedLocation;
     private String errorMessage;
 
-    public List<WaypointData> getWaypoints(){
+    public List<WaypointData> getWaypoints() {
         return waypoints;
     }
 

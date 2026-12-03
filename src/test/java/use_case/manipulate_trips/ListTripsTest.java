@@ -1,5 +1,7 @@
 package use_case.manipulate_trips;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,16 +11,15 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import entity.Location;
-import entity.LocationInfo;
-import entity.Photo;
-import entity.Trip;
 import use_case.PhotoAccessException;
 import use_case.PhotoAccessInterface;
 import use_case.TripAccessException;
 import use_case.TripAccessInterface;
 
-import static org.junit.jupiter.api.Assertions.*;
+import entity.Location;
+import entity.LocationInfo;
+import entity.Photo;
+import entity.Trip;
 
 /** Tests ManipulateTripsInteractor.listTrips(). */
 class ListTripsTest {
@@ -60,19 +61,51 @@ class ListTripsTest {
         }
 
         // Not used by List Trips.
-        @Override public Trip getTripById(String id) { throw new UnsupportedOperationException(); }
-        @Override public void writeTrip(Trip trip) { throw new UnsupportedOperationException(); }
-        @Override public void writeTrips(List<Trip> toWrite) { throw new UnsupportedOperationException(); }
-        @Override public void deleteTripById(String id) { throw new UnsupportedOperationException(); }
-        @Override public Photo getPhotoById(String id) { throw new UnsupportedOperationException(); }
-        @Override public List<Photo> getPhotos() { throw new UnsupportedOperationException(); }
-        @Override public void writePhoto(Photo photo) { throw new UnsupportedOperationException(); }
-        @Override public void writePhotos(List<Photo> toWrite) { throw new UnsupportedOperationException(); }
+        @Override
+        public Trip getTripById(String id) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void writeTrip(Trip trip) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void writeTrips(List<Trip> toWrite) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void deleteTripById(String id) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Photo getPhotoById(String id) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<Photo> getPhotos() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void writePhoto(Photo photo) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void writePhotos(List<Photo> toWrite) {
+            throw new UnsupportedOperationException();
+        }
     }
 
-    
-    private static final LocationInfo MONTREAL = new LocationInfo("Montreal", null, "Quebec", "Canada", "North America");
-    private static final LocationInfo QUEBEC = new LocationInfo("Quebec City", null, "Quebec", "Canada", "North America");
+    private static final LocationInfo MONTREAL = new LocationInfo("Montreal", null, "Quebec", "Canada",
+        "North America");
+    private static final LocationInfo QUEBEC = new LocationInfo("Quebec City", null, "Quebec", "Canada",
+        "North America");
 
     private FakeDataAccess dao;
     private CapturingPresenter presenter;
@@ -118,26 +151,22 @@ class ListTripsTest {
 
     @Test
     void summaryHasCountsCoverAndMostCommonLocation() {
-        dao.addTrip(new Trip("t", "Trip", null, null),
-                photo("late", day(3), QUEBEC),
-                photo("early", day(1), MONTREAL),
-                photo("mid", day(2), MONTREAL));
+        dao.addTrip(new Trip("t", "Trip", null, null), photo("late", day(3), QUEBEC), photo("early", day(1), MONTREAL),
+            photo("mid", day(2), MONTREAL));
 
         interactor.listTrips();
 
         TripSummary summary = presenter.tripList.getTrips().get(0);
         assertEquals(3, summary.getPhotoCount());
         assertEquals("Montreal, Canada", summary.getLocationLabel());
-        assertEquals("early", summary.getCoverPhotoId());   // earliest photo, not first added
+        assertEquals("early", summary.getCoverPhotoId()); // earliest photo, not first added
         assertEquals(day(1), summary.getStartTime());
         assertEquals(day(3), summary.getEndTime());
     }
 
     @Test
     void locationTieGoesToEarliestPhoto() {
-        dao.addTrip(new Trip("t", "Trip", null, null),
-                photo("a", day(1), QUEBEC),
-                photo("b", day(2), MONTREAL));
+        dao.addTrip(new Trip("t", "Trip", null, null), photo("a", day(1), QUEBEC), photo("b", day(2), MONTREAL));
 
         interactor.listTrips();
 

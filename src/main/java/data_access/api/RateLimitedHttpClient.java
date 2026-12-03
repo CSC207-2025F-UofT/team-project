@@ -42,9 +42,7 @@ public class RateLimitedHttpClient {
     private final long rateLimitInterval;
 
     public RateLimitedHttpClient(String processName, long rateLimitInterval) {
-        httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(10))
-            .build();
+        httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
         queue = new LinkedBlockingQueue<>();
 
@@ -80,9 +78,8 @@ public class RateLimitedHttpClient {
         worker.start();
     }
 
-    public <T> HttpResponse<T> sendRateLimited(
-        HttpRequest request, HttpResponse.BodyHandler<T> bodyHandler
-    ) throws IOException, InterruptedException {
+    public <T> HttpResponse<T> sendRateLimited(HttpRequest request, HttpResponse.BodyHandler<T> bodyHandler)
+        throws IOException, InterruptedException {
         HttpJob<T> job = new HttpJob<>(request, bodyHandler);
         queue.put(job);
 

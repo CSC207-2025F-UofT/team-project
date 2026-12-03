@@ -9,10 +9,10 @@ public interface ManipulateTripsInputBoundary {
     /** One trip with its photos in chronological order. */
     void viewTrip(ViewTripInputData inputData);
 
-    /** Rename chosen trip.*/
+    /** Rename chosen trip. */
     void renameTrip(RenameTripInputData inputData);
 
-    /**Moves a photo and every later photo of a trip into a new trip. */
+    /** Moves a photo and every later photo of a trip into a new trip. */
     void splitTrip(SplitTripInputData inputData);
 
     /** Combines two or more trips into the earliest trip. */

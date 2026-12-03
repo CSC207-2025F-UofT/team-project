@@ -1,17 +1,18 @@
 package data_access;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import use_case.TripAccessException;
+
 import entity.ImageType;
 import entity.Location;
 import entity.Photo;
 import entity.Trip;
-import use_case.TripAccessException;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class SqliteDataAccessObjectTest extends DataAccessContractTest<SqliteDataAccessObject> {
 
@@ -27,7 +28,7 @@ class SqliteDataAccessObjectTest extends DataAccessContractTest<SqliteDataAccess
         dao.writePhoto(photo);
         dao.writeTrip(trip);
 
-        SqliteDataAccessObject reopened = createDao(tempDir);   // same file, brand-new object
+        SqliteDataAccessObject reopened = createDao(tempDir); // same file, brand-new object
 
         assertTripEquals(trip, reopened.getTripById("t1"));
         assertPhotoEquals(photo, reopened.getPhotoById("p1"));
@@ -36,8 +37,7 @@ class SqliteDataAccessObjectTest extends DataAccessContractTest<SqliteDataAccess
 
     @Test
     void tripReferencingMissingPhotoIsRejected() {
-        assertThrows(TripAccessException.class,
-            () -> dao.writeTrip(new Trip("t1", "Trip", T0, T0, List.of("ghost"))));
+        assertThrows(TripAccessException.class, () -> dao.writeTrip(new Trip("t1", "Trip", T0, T0, List.of("ghost"))));
         assertNull(dao.getTripById("t1"));
     }
 

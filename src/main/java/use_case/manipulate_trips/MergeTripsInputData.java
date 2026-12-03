@@ -9,5 +9,7 @@ public class MergeTripsInputData {
         this.tripIds = List.copyOf(tripIds);
     }
 
-    public List<String> getTripIds() { return tripIds; }
+    public List<String> getTripIds() {
+        return tripIds;
+    }
 }

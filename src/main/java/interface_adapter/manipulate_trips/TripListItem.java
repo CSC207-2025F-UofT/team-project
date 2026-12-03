@@ -16,9 +16,23 @@ public class TripListItem {
         this.coverPhotoId = coverPhotoId;
     }
 
-    public String getTripId() { return tripId; }
-    public String getName() { return name; }
-    public String getDateRange() { return dateRange; }
-    public String getDetails() { return details; }
-    public String getCoverPhotoId() { return coverPhotoId; }
+    public String getTripId() {
+        return tripId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getDateRange() {
+        return dateRange;
+    }
+
+    public String getDetails() {
+        return details;
+    }
+
+    public String getCoverPhotoId() {
+        return coverPhotoId;
+    }
 }

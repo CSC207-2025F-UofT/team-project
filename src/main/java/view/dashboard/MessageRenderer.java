@@ -1,9 +1,10 @@
 package view.dashboard;
 
-import interface_adapter.dashboard.DashboardStateCatalog;
+import java.awt.*;
 
 import javax.swing.*;
-import java.awt.*;
+
+import interface_adapter.dashboard.DashboardStateCatalog;
 
 /**
  * Render a whole-screen message.

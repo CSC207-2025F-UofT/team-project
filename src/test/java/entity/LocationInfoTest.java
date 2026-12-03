@@ -1,11 +1,13 @@
 package entity;
 
-import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
 
 class LocationInfoTest {
     private final LocationInfo toronto = new LocationInfo("Toronto", null, "Ontario", "Canada", "North America");
-    private final LocationInfo markham = new LocationInfo("Markham", "York Region", "Ontario", "Canada", "North America");
+    private final LocationInfo markham = new LocationInfo("Markham", "York Region", "Ontario", "Canada",
+        "North America");
 
     @Test
     void presentInfoIsCorrect() {

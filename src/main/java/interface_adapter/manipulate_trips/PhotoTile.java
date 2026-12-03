@@ -10,7 +10,12 @@ public class PhotoTile {
         this.caption = caption;
     }
 
-    public String getPhotoId() { return photoId; }
+    public String getPhotoId() {
+        return photoId;
+    }
+
     /** "12 Nov · 10:00", or "No date". */
-    public String getCaption() { return caption; }
+    public String getCaption() {
+        return caption;
+    }
 }

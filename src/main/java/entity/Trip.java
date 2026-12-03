@@ -1,11 +1,11 @@
 package entity;
 
-import java.util.List;
-import java.util.Locale;
-import java.util.ArrayList;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.TextStyle;
-import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 public class Trip {
     private final String id;
@@ -27,9 +27,9 @@ public class Trip {
             String startMonth = start.getMonth().getDisplayName(TextStyle.SHORT, Locale.ENGLISH);
             String endMonth = end.getMonth().getDisplayName(TextStyle.SHORT, Locale.ENGLISH);
 
-            return start.getMonth() == end.getMonth() ?
-                startMonth + " " + start.getYear() :
-                startMonth + " - " + endMonth + " " + start.getYear();
+            return start.getMonth() == end.getMonth()
+                ? startMonth + " " + start.getYear()
+                : startMonth + " - " + endMonth + " " + start.getYear();
         }
 
         return start.getYear() + " - " + end.getYear();

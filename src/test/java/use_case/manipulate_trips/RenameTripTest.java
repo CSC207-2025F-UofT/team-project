@@ -1,5 +1,7 @@
 package use_case.manipulate_trips;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -7,11 +9,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import data_access.InMemoryDataAccessObject;
-import entity.Photo;
-import entity.Trip;
+
 import use_case.TripAccessException;
 
-import static org.junit.jupiter.api.Assertions.*;
+import entity.Photo;
+import entity.Trip;
 
 /** Tests ManipulateTripsInteractor.renameTrip(). */
 class RenameTripTest {
@@ -64,16 +66,17 @@ class RenameTripTest {
     void writeErrorGoesToFailView() {
         InMemoryDataAccessObject readOnly = new InMemoryDataAccessObject() {
             boolean locked;
-            @Override public void writeTrip(Trip trip) {
+            @Override
+            public void writeTrip(Trip trip) {
                 if (locked) throw new TripAccessException("read-only");
                 super.writeTrip(trip);
-                locked = true;   // the first write is the test setup; every later write fails
+                locked = true; // the first write is the test setup; every later write fails
             }
         };
         readOnly.writeTrip(new Trip("t", "Old Name", null, null));
 
         new ManipulateTripsInteractor(readOnly, readOnly, presenter, () -> "unused")
-                .renameTrip(new RenameTripInputData("t", "New Name"));
+            .renameTrip(new RenameTripInputData("t", "New Name"));
 
         assertTrue(presenter.renameFailure.contains("read-only"));
     }

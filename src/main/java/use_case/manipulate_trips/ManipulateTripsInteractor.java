@@ -13,54 +13,57 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import use_case.IdGeneratorInterface;
+import use_case.PhotoAccessException;
+import use_case.PhotoAccessInterface;
+import use_case.TripAccessException;
+import use_case.TripAccessInterface;
+
 import entity.LocationInfo;
 import entity.Photo;
 import entity.Trip;
 import entity.TripBuilder;
-import use_case.TripAccessInterface;
-import use_case.TripAccessException;
-import use_case.PhotoAccessInterface;
-import use_case.IdGeneratorInterface;
-import use_case.PhotoAccessException;
 
 /** Browsing and editing trips: list, view one, split, merge. */
 public class ManipulateTripsInteractor implements ManipulateTripsInputBoundary {
     static final String MISSING_NAME = "Enter a name for the new trip.";
     static final String MISSING_RENAME = "Enter a name for the trip";
     static final String PHOTO_NOT_IN_TRIP = "That photo isn't in this trip.";
-    static final String SPLIT_AT_FIRST = 
-            "Pick a photo after the first one. Splitting at the first photo would leave an empty trip.";
+    static final String SPLIT_AT_FIRST =
+        "Pick a photo after the first one. Splitting at the first photo would leave an empty trip.";
     static final String TOO_FEW_TRIPS = "Select at least two trips to merge.";
 
-    private static final Comparator<TripSummary> NEWEST_FIRST = Comparator.comparing(
-            TripSummary::getStartTime, Comparator.nullsLast(Comparator.<LocalDateTime>reverseOrder()));
-    private static final Comparator<Trip> TRIPS_NEWEST_FIRST = Comparator.comparing(
-            Trip::getStartTime, Comparator.nullsLast(Comparator.<LocalDateTime>reverseOrder()));
-    private static final Comparator<Trip> TRIPS_EARLIEST_FIRST = Comparator.comparing(
-            Trip::getStartTime, Comparator.nullsLast(Comparator.<LocalDateTime>naturalOrder()));
-    
+    private static final Comparator<TripSummary> NEWEST_FIRST = Comparator.comparing(TripSummary::getStartTime,
+        Comparator.nullsLast(Comparator.<LocalDateTime>reverseOrder()));
+    private static final Comparator<Trip> TRIPS_NEWEST_FIRST = Comparator.comparing(Trip::getStartTime,
+        Comparator.nullsLast(Comparator.<LocalDateTime>reverseOrder()));
+    private static final Comparator<Trip> TRIPS_EARLIEST_FIRST = Comparator.comparing(Trip::getStartTime,
+        Comparator.nullsLast(Comparator.<LocalDateTime>naturalOrder()));
+
     private final TripAccessInterface tripAccess;
     private final PhotoAccessInterface photoAccess;
     private final ManipulateTripsOutputBoundary presenter;
     private final IdGeneratorInterface idGenerator;
 
-    /** @param idGenerator makes a fresh unique id for each trip created by a split*/
+    /**
+     * @param idGenerator makes a fresh unique id for each trip created by a split
+     */
     public ManipulateTripsInteractor(TripAccessInterface tripAccess, PhotoAccessInterface photoAccess,
-                               ManipulateTripsOutputBoundary presenter, IdGeneratorInterface idGenerator) {
+        ManipulateTripsOutputBoundary presenter, IdGeneratorInterface idGenerator) {
         this.tripAccess = tripAccess;
         this.photoAccess = photoAccess;
         this.presenter = presenter;
         this.idGenerator = idGenerator;
     }
 
-    @Override 
+    @Override
     public void listTrips() {
         List<TripSummary> summaries = new ArrayList<>();
         try {
             for (Trip trip : tripAccess.getTrips()) {
                 summaries.add(summarize(trip));
             }
-        } catch (TripAccessException | PhotoAccessException e ) {
+        } catch (TripAccessException | PhotoAccessException e) {
             presenter.prepareTripListFailView("Couldn't load trips: " + e.getMessage());
             return;
         }
@@ -73,20 +76,17 @@ public class ManipulateTripsInteractor implements ManipulateTripsInputBoundary {
 
         String coverPhotoId = photos.isEmpty() ? null : photos.get(0).getId();
 
-        return new TripSummary(trip.getId(), trip.getName(), trip.getStartTime(), trip.getEndTime(), photos.size(), mostCommonLocation(photos), coverPhotoId);
+        return new TripSummary(trip.getId(), trip.getName(), trip.getStartTime(), trip.getEndTime(), photos.size(),
+            mostCommonLocation(photos), coverPhotoId);
     }
 
     /** The most frequent "City, Country" among the photos. Earliest photo wins for ties. */
     private static String mostCommonLocation(List<Photo> photos) {
-        Map<String, Long> counts = photos.stream()
-                .map(ManipulateTripsInteractor::labelOf)
-                .filter(label -> label != null)
-                .collect(Collectors.groupingBy(Function.identity(), LinkedHashMap::new, Collectors.counting()));
+        Map<String, Long> counts = photos.stream().map(ManipulateTripsInteractor::labelOf)
+            .filter(label -> label != null)
+            .collect(Collectors.groupingBy(Function.identity(), LinkedHashMap::new, Collectors.counting()));
 
-        return counts.entrySet().stream()
-                .max(Map.Entry.comparingByValue())
-                .map(Map.Entry::getKey)
-                .orElse(null);
+        return counts.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
     }
 
     private static String labelOf(Photo photo) {
@@ -94,15 +94,13 @@ public class ManipulateTripsInteractor implements ManipulateTripsInputBoundary {
             return null;
         }
         LocationInfo info = photo.getLocation().getInfo();
-        String label = Stream.of(info.getCity(), info.getCountry())
-                .filter(s -> s != null && !s.isBlank())
-                .collect(Collectors.joining(", "));
+        String label = Stream.of(info.getCity(), info.getCountry()).filter(s -> s != null && !s.isBlank())
+            .collect(Collectors.joining(", "));
         return label.isEmpty() ? null : label;
     }
 
-
     // Viewing Trips
-    @Override 
+    @Override
     public void viewTrip(ViewTripInputData inputData) {
         TripDetailsOutputData details;
         try {
@@ -121,7 +119,7 @@ public class ManipulateTripsInteractor implements ManipulateTripsInputBoundary {
     }
 
     // Renaming Trips
-    @Override 
+    @Override
     public void renameTrip(RenameTripInputData inputData) {
         String newName = inputData.getNewTripName() == null ? "New Trip" : inputData.getNewTripName().strip();
         if (newName.isEmpty()) {
@@ -154,22 +152,19 @@ public class ManipulateTripsInteractor implements ManipulateTripsInputBoundary {
         if (trip == null) return null;
 
         List<PhotoDetails> photos = chronological(photoAccess.getPhotosByTripId(tripId)).stream()
-                .map(photo -> new PhotoDetails(photo.getId(), photo.getTime()))
-                .collect(Collectors.toList());
+            .map(photo -> new PhotoDetails(photo.getId(), photo.getTime())).collect(Collectors.toList());
 
-        List<TripReference> otherTrips = tripAccess.getTrips().stream()
-                .filter(other -> !other.getId().equals(tripId))
-                .sorted(TRIPS_NEWEST_FIRST)
-                .map(other -> new TripReference(other.getId(), other.getName(),
-                        other.getStartTime(), other.getEndTime()))
-                .collect(Collectors.toList());
+        List<TripReference> otherTrips = tripAccess.getTrips().stream().filter(other -> !other.getId().equals(tripId))
+            .sorted(TRIPS_NEWEST_FIRST)
+            .map(other -> new TripReference(other.getId(), other.getName(), other.getStartTime(), other.getEndTime()))
+            .collect(Collectors.toList());
 
-        return new TripDetailsOutputData(trip.getId(), trip.getName(), trip.getStartTime(), trip.getEndTime(),
-                photos, otherTrips);
+        return new TripDetailsOutputData(trip.getId(), trip.getName(), trip.getStartTime(), trip.getEndTime(), photos,
+            otherTrips);
     }
 
     // Splitting trips
-    @Override 
+    @Override
     public void splitTrip(SplitTripInputData inputData) {
         String newName = inputData.getNewTripName() == null ? "" : inputData.getNewTripName().strip();
         if (newName.isEmpty()) {
@@ -232,9 +227,8 @@ public class ManipulateTripsInteractor implements ManipulateTripsInputBoundary {
         return -1;
     }
 
-
     // Merge Trips
-    @Override 
+    @Override
     public void mergeTrips(MergeTripsInputData inputData) {
         List<String> tripIds = new ArrayList<>(new LinkedHashSet<>(inputData.getTripIds())); // drop dupes
         tripIds.removeIf(Objects::isNull);

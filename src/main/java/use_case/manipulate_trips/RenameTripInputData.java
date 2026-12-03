@@ -9,6 +9,11 @@ public class RenameTripInputData {
         this.newTripName = newTripName;
     }
 
-    public String getTripId() { return tripId; }
-    public String getNewTripName() {return newTripName; }
+    public String getTripId() {
+        return tripId;
+    }
+
+    public String getNewTripName() {
+        return newTripName;
+    }
 }

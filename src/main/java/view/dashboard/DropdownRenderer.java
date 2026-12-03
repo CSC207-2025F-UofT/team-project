@@ -1,10 +1,11 @@
 package view.dashboard;
 
-import interface_adapter.dashboard.DashboardController;
-import interface_adapter.dashboard.DashboardStateCatalog;
+import java.awt.*;
 
 import javax.swing.*;
-import java.awt.*;
+
+import interface_adapter.dashboard.DashboardController;
+import interface_adapter.dashboard.DashboardStateCatalog;
 
 public class DropdownRenderer implements DashboardRenderer<DashboardStateCatalog.DropdownState> {
     private final DropdownEventHandler dropdownEventHandler;
@@ -23,7 +24,7 @@ public class DropdownRenderer implements DashboardRenderer<DashboardStateCatalog
 
         JButton button = new JButton("Go");
         button.addActionListener(e -> {
-            String selected = (String)dropdown.getSelectedItem();
+            String selected = (String) dropdown.getSelectedItem();
             dropdownEventHandler.handleEvent(state.actionId(), new DropdownEventPacket(selected));
         });
         dropdown.setMaximumSize(dropdown.getPreferredSize());

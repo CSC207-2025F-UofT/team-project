@@ -7,5 +7,7 @@ public class ViewTripInputData {
         this.tripId = tripId;
     }
 
-    public String getTripId() { return tripId; }
+    public String getTripId() {
+        return tripId;
+    }
 }

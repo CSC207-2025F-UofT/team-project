@@ -6,7 +6,10 @@ import use_case.map.output_data.TripOptionsOutputData;
 
 public interface MapOutputBoundary {
     void presentMap(MapOutputData data);
+
     void presentTripOptions(TripOptionsOutputData data);
+
     void presentLocationDetails(LocationDetailsOutputData data);
+
     void presentError(String message);
 }

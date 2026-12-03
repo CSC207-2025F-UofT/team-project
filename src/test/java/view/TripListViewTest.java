@@ -1,5 +1,7 @@
 package view;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.util.List;
 
 import javax.swing.SwingUtilities;
@@ -7,14 +9,13 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import view.components.ThumbnailCache;
+
+import interface_adapter.load_photos.LoadPhotoController;
+import interface_adapter.load_photos.PhotoImageViewModel;
 import interface_adapter.manipulate_trips.ManipulateTripsController;
 import interface_adapter.manipulate_trips.TripListItem;
 import interface_adapter.manipulate_trips.TripListViewModel;
-import interface_adapter.load_photos.LoadPhotoController;
-import interface_adapter.load_photos.PhotoImageViewModel;
-import view.components.ThumbnailCache;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class TripListViewTest {
     private TripListViewModel viewModel;
@@ -23,8 +24,9 @@ class TripListViewTest {
     @BeforeEach
     void setUp() {
         viewModel = new TripListViewModel();
-        view = new TripListView(viewModel, new ThumbnailCache(64, 10,
-                new PhotoImageViewModel(), new LoadPhotoController(input -> { })));
+        view = new TripListView(viewModel,
+            new ThumbnailCache(64, 10, new PhotoImageViewModel(), new LoadPhotoController(input -> {
+            })));
     }
 
     private void publish(List<TripListItem> items, String error) throws Exception {
@@ -59,7 +61,7 @@ class TripListViewTest {
         assertEquals("Couldn't load trips: boom", view.getMessageLabel().getText());
     }
 
-    @Test 
+    @Test
     void activationListsTrips() {
         RecordingTripsInteractor interactor = new RecordingTripsInteractor();
         view.setManipulateTripsController(new ManipulateTripsController(interactor));

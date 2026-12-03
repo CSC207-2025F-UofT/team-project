@@ -13,6 +13,7 @@ public class DashboardOutputData {
     DashboardOutputData(AnalyticsType analyticsType) {
         this(analyticsType, new ArrayList<>());
     }
+
     DashboardOutputData(AnalyticsType analyticsType, List<DashboardItem> dashboardItems) {
         this.analyticsType = analyticsType;
         this.dashboardItems = dashboardItems;
@@ -21,13 +22,12 @@ public class DashboardOutputData {
     public AnalyticsType getAnalyticsType() {
         return analyticsType;
     }
+
     public void addDashboardItem(DashboardItem dashboardItem) {
         this.dashboardItems.add(dashboardItem);
     }
+
     public List<DashboardItem> getDashboardItems() {
         return dashboardItems;
     }
 }
-
-
-

@@ -7,12 +7,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import entity.Photo;
-import entity.Trip;
 import use_case.PhotoAccessException;
 import use_case.PhotoAccessInterface;
 import use_case.TripAccessException;
 import use_case.TripAccessInterface;
+
+import entity.Photo;
+import entity.Trip;
 
 /**
  * Stores trips & photos in memory. Used for tests.
@@ -46,7 +47,11 @@ public class InMemoryDataAccessObject implements PhotoAccessInterface, TripAcces
         Trip trip = trips.get(tripId);
         if (trip == null) return List.of();
 
-        return trip.getPhotoIds().stream().map(photos::get).filter(Objects::nonNull).toList();
+        return trip.getPhotoIds()
+            .stream()
+            .map(photos::get)
+            .filter(Objects::nonNull)
+            .toList();
     }
 
     @Override
@@ -63,7 +68,7 @@ public class InMemoryDataAccessObject implements PhotoAccessInterface, TripAcces
         toWrite.forEach(this::writePhoto);
     }
 
-    @Override 
+    @Override
     public Trip getTripById(String id) {
         if (tripReadFailMode) throw new TripAccessException("Trip read failed");
 
@@ -77,14 +82,14 @@ public class InMemoryDataAccessObject implements PhotoAccessInterface, TripAcces
         return new ArrayList<>(trips.values());
     }
 
-    @Override 
+    @Override
     public void writeTrip(Trip trip) {
         if (tripWriteFailMode) throw new TripAccessException("Trip write failed");
 
         trips.put(trip.getId(), trip);
     }
 
-    @Override 
+    @Override
     public void writeTrips(List<Trip> toWrite) {
         if (tripWriteFailMode) throw new TripAccessException("Trip write failed");
 

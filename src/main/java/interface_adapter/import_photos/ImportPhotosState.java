@@ -1,7 +1,7 @@
 package interface_adapter.import_photos;
 
-import java.util.List;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 public class ImportPhotosState {
@@ -39,26 +39,83 @@ public class ImportPhotosState {
         stageErrors.put(stage, error);
     }
 
-    public int getImportSuccesses() { return importSuccesses; }
-    public void setImportSuccesses(int count) { importSuccesses = count; }
-    public List<String> getImportFailedPaths() { return importFailedPaths; }
-    public void setImportFailedPaths(List<String> paths) { importFailedPaths = paths; }
-    public int getImportTotal() { return importTotal; }
-    public void setImportTotal(int total) { importTotal = total; }
+    public int getImportSuccesses() {
+        return importSuccesses;
+    }
 
-    public int getGeocodeTotal() { return geocodeTotal; }
-    public void setGeocodeTotal(int total) { geocodeTotal = total; }
-    public int getGeocodeSuccesses() { return geocodeSuccesses; }
-    public void setGeocodeSuccesses(int count) { geocodeSuccesses = count; }
-    public int getGeocodeSkips() { return geocodeSkips; }
-    public void setGeocodeSkips(int count) { geocodeSkips = count; }
-    public int getGeocodeFails() { return geocodeFails; }
-    public void setGeocodeFails(int count) { geocodeFails = count; }
+    public void setImportSuccesses(int count) {
+        importSuccesses = count;
+    }
 
-    public List<String> getModifiedTripNames() { return modifiedTripNames; }
-    public void setModifiedTripNames(List<String> names) { modifiedTripNames = names; }
-    public List<String> getNewTripNames() { return newTripNames; }
-    public void setNewTripNames(List<String> names) { newTripNames = names; }
-    public int getSortedPhotoCount() { return sortedPhotoCount; }
-    public void setSortedPhotoCount(int count) { sortedPhotoCount = count; }
+    public List<String> getImportFailedPaths() {
+        return importFailedPaths;
+    }
+
+    public void setImportFailedPaths(List<String> paths) {
+        importFailedPaths = paths;
+    }
+
+    public int getImportTotal() {
+        return importTotal;
+    }
+
+    public void setImportTotal(int total) {
+        importTotal = total;
+    }
+
+    public int getGeocodeTotal() {
+        return geocodeTotal;
+    }
+
+    public void setGeocodeTotal(int total) {
+        geocodeTotal = total;
+    }
+
+    public int getGeocodeSuccesses() {
+        return geocodeSuccesses;
+    }
+
+    public void setGeocodeSuccesses(int count) {
+        geocodeSuccesses = count;
+    }
+
+    public int getGeocodeSkips() {
+        return geocodeSkips;
+    }
+
+    public void setGeocodeSkips(int count) {
+        geocodeSkips = count;
+    }
+
+    public int getGeocodeFails() {
+        return geocodeFails;
+    }
+
+    public void setGeocodeFails(int count) {
+        geocodeFails = count;
+    }
+
+    public List<String> getModifiedTripNames() {
+        return modifiedTripNames;
+    }
+
+    public void setModifiedTripNames(List<String> names) {
+        modifiedTripNames = names;
+    }
+
+    public List<String> getNewTripNames() {
+        return newTripNames;
+    }
+
+    public void setNewTripNames(List<String> names) {
+        newTripNames = names;
+    }
+
+    public int getSortedPhotoCount() {
+        return sortedPhotoCount;
+    }
+
+    public void setSortedPhotoCount(int count) {
+        sortedPhotoCount = count;
+    }
 }

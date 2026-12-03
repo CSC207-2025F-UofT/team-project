@@ -16,8 +16,19 @@ public class TripReference {
         this.endTime = endTime;
     }
 
-    public String getTripId() { return tripId; }
-    public String getName() { return name; }
-    public LocalDateTime getStartTime() { return startTime; }
-    public LocalDateTime getEndTime() { return endTime; }
+    public String getTripId() {
+        return tripId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public LocalDateTime getStartTime() {
+        return startTime;
+    }
+
+    public LocalDateTime getEndTime() {
+        return endTime;
+    }
 }

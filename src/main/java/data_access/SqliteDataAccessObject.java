@@ -17,15 +17,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import use_case.PhotoAccessException;
+import use_case.PhotoAccessInterface;
+import use_case.TripAccessException;
+import use_case.TripAccessInterface;
+
 import entity.ImageType;
 import entity.Location;
 import entity.LocationInfo;
 import entity.Photo;
 import entity.Trip;
-import use_case.PhotoAccessException;
-import use_case.PhotoAccessInterface;
-import use_case.TripAccessException;
-import use_case.TripAccessInterface;
 
 /** SQLite-based storage for trips & photos. Opens a fresh connection per call. */
 public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessInterface {
@@ -45,36 +46,37 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
             country    TEXT,
             continent  TEXT,
             landmark   TEXT
-        )""",
+        )
+        """,
         """
         CREATE TABLE IF NOT EXISTS trips (
             id         TEXT PRIMARY KEY,
             name       TEXT NOT NULL,
             start_time TEXT,
             end_time   TEXT
-        )""",
+        )
+        """,
         """
         CREATE TABLE IF NOT EXISTS trip_photos(
             trip_id  TEXT    NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
             photo_id TEXT    NOT NULL REFERENCES photos(id),
             position INTEGER NOT NULL,
             PRIMARY KEY (trip_id, position)
-        )""",
+        )
+        """,
         "CREATE INDEX IF NOT EXISTS idx_trip_photos_trip ON trip_photos(trip_id)"
     };
 
     // SQL
     private static final String SELECT_PHOTO = "SELECT * FROM photos WHERE id = ?";
     private static final String SELECT_ALL_PHOTOS = "SELECT * FROM photos ORDER BY rowid";
-    private static final String SELECT_PHOTOS_BY_TRIP = 
-        """
+    private static final String SELECT_PHOTOS_BY_TRIP = """
         SELECT p.* FROM trip_photos tp
         JOIN photos p ON p.id = tp.photo_id
         WHERE tp.trip_id = ?
         ORDER BY tp.position
         """;
-    private static final String UPSERT_PHOTO = 
-        """
+    private static final String UPSERT_PHOTO = """
         INSERT INTO photos (id, image_type, time, lat, lon, city, county, state, country, continent, landmark)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
@@ -91,25 +93,26 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
         """;
     private static final String SELECT_TRIP = "SELECT * FROM trips WHERE id = ?";
     private static final String SELECT_ALL_TRIPS = "SELECT * FROM trips ORDER BY rowid";
-    private static final String SELECT_TRIP_PHOTO_IDS = "SELECT photo_id FROM trip_photos WHERE trip_id = ? ORDER BY position";
-    private static final String SELECT_ALL_TRIP_PHOTO_IDS = "SELECT trip_id, photo_id FROM trip_photos ORDER BY trip_id, position";
-    private static final String UPSERT_TRIP = 
-        """
+    private static final String SELECT_TRIP_PHOTO_IDS =
+        "SELECT photo_id FROM trip_photos WHERE trip_id = ? ORDER BY position";
+    private static final String SELECT_ALL_TRIP_PHOTO_IDS =
+        "SELECT trip_id, photo_id FROM trip_photos ORDER BY trip_id, position";
+    private static final String UPSERT_TRIP = """
         INSERT INTO trips (id, name, start_time, end_time) VALUES (?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             name       = excluded.name,
             start_time = excluded.start_time,
-            end_time   = excluded.end_time 
+            end_time   = excluded.end_time
         """;
     private static final String CLEAR_TRIP_PHOTOS = "DELETE FROM trip_photos WHERE trip_id = ?";
-    private static final String INSERT_TRIP_PHOTO = "INSERT INTO trip_photos (trip_id, photo_id, position) VALUES (?, ?, ?)";
+    private static final String INSERT_TRIP_PHOTO =
+        "INSERT INTO trip_photos (trip_id, photo_id, position) VALUES (?, ?, ?)";
     private static final String DELETE_TRIP = "DELETE FROM trips WHERE id = ?";
 
     // time formatting
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
     private final String url;
-
 
     public SqliteDataAccessObject(String path) {
         this.url = "jdbc:sqlite:" + path;
@@ -124,7 +127,9 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
         try (Connection conn = connect(); Statement st = conn.createStatement()) {
             // WAL so reader's can keep reading during writes.
             st.execute("PRAGMA journal_mode = WAL");
-            for (String sql : SCHEMA) st.execute(sql);
+            for (String sql : SCHEMA) {
+                st.execute(sql);
+            }
         } catch (SQLException e) {
             throw new IllegalStateException("Could not initialize database at " + path, e);
         }
@@ -145,8 +150,7 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
     // Photos
     @Override
     public Photo getPhotoById(String id) {
-        try (Connection conn = connect();
-             PreparedStatement ps = conn.prepareStatement(SELECT_PHOTO)) {
+        try (Connection conn = connect(); PreparedStatement ps = conn.prepareStatement(SELECT_PHOTO)) {
             ps.setString(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? mapPhoto(rs) : null;
@@ -156,13 +160,15 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
         }
     }
 
-    @Override 
+    @Override
     public List<Photo> getPhotos() {
         try (Connection conn = connect();
-             PreparedStatement ps = conn.prepareStatement(SELECT_ALL_PHOTOS);
-             ResultSet rs = ps.executeQuery()) {
+            PreparedStatement ps = conn.prepareStatement(SELECT_ALL_PHOTOS);
+            ResultSet rs = ps.executeQuery()) {
             List<Photo> result = new ArrayList<>();
-            while (rs.next()) result.add(mapPhoto(rs));
+            while (rs.next()) {
+                result.add(mapPhoto(rs));
+            }
             return result;
         } catch (SQLException e) {
             throw new PhotoAccessException("Photo read failed", e);
@@ -171,14 +177,15 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
 
     @Override
     public List<Photo> getPhotosByTripId(String tripId) {
-        try (Connection conn = connect();
-             PreparedStatement ps = conn.prepareStatement(SELECT_PHOTOS_BY_TRIP)) {
+        try (Connection conn = connect(); PreparedStatement ps = conn.prepareStatement(SELECT_PHOTOS_BY_TRIP)) {
             ps.setString(1, tripId);
             try (ResultSet rs = ps.executeQuery()) {
                 List<Photo> result = new ArrayList<>();
-                while (rs.next()) result.add(mapPhoto(rs));
+                while (rs.next()) {
+                    result.add(mapPhoto(rs));
+                }
                 return result;
-            }  
+            }
         } catch (SQLException e) {
             throw new PhotoAccessException("Photo read failed", e);
         }
@@ -212,8 +219,7 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
     // Trips
     @Override
     public Trip getTripById(String id) {
-        try (Connection conn = connect();
-             PreparedStatement ps = conn.prepareStatement(SELECT_TRIP)) {
+        try (Connection conn = connect(); PreparedStatement ps = conn.prepareStatement(SELECT_TRIP)) {
             ps.setString(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return null;
@@ -224,21 +230,19 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
         }
     }
 
-    @Override 
+    @Override
     public List<Trip> getTrips() {
         try (Connection conn = connect()) {
             Map<String, List<String>> photoIdsByTrip = new HashMap<>();
             try (PreparedStatement ps = conn.prepareStatement(SELECT_ALL_TRIP_PHOTO_IDS);
-                 ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    photoIdsByTrip
-                        .computeIfAbsent(rs.getString("trip_id"), k -> new ArrayList<>())
+                    photoIdsByTrip.computeIfAbsent(rs.getString("trip_id"), k -> new ArrayList<>())
                         .add(rs.getString("photo_id"));
                 }
             }
             List<Trip> result = new ArrayList<>();
-            try (PreparedStatement ps = conn.prepareStatement(SELECT_ALL_TRIPS);
-                 ResultSet rs = ps.executeQuery()) {
+            try (PreparedStatement ps = conn.prepareStatement(SELECT_ALL_TRIPS); ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     String id = rs.getString("id");
                     result.add(mapTrip(rs, photoIdsByTrip.getOrDefault(id, List.of())));
@@ -260,9 +264,9 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
         try (Connection conn = connect()) {
             conn.setAutoCommit(false);
             try (PreparedStatement upsert = conn.prepareStatement(UPSERT_TRIP);
-                 PreparedStatement clear = conn.prepareStatement(CLEAR_TRIP_PHOTOS);
-                 PreparedStatement link = conn.prepareStatement(INSERT_TRIP_PHOTO)) {
-                
+                PreparedStatement clear = conn.prepareStatement(CLEAR_TRIP_PHOTOS);
+                PreparedStatement link = conn.prepareStatement(INSERT_TRIP_PHOTO)) {
+
                 for (Trip trip : trips) {
                     upsert.setString(1, trip.getId());
                     upsert.setString(2, trip.getName());
@@ -294,8 +298,7 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
 
     @Override
     public void deleteTripById(String id) {
-        try (Connection conn = connect();
-             PreparedStatement ps = conn.prepareStatement(DELETE_TRIP)) {
+        try (Connection conn = connect(); PreparedStatement ps = conn.prepareStatement(DELETE_TRIP)) {
             ps.setString(1, id);
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -343,20 +346,15 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
         String continent = rs.getString("continent");
         String landmark = rs.getString("landmark");
 
-        boolean allNull = city == null && county == null && state == null
-            && country == null && continent == null && landmark == null;
-        
+        boolean allNull = city == null && county == null && state == null && country == null && continent == null
+            && landmark == null;
+
         return allNull ? null : new LocationInfo(city, county, state, country, continent, landmark);
     }
 
     private static Trip mapTrip(ResultSet rs, List<String> photoIds) throws SQLException {
-        return new Trip(
-            rs.getString("id"),
-            rs.getString("name"),
-            parseTime(rs.getString("start_time")),
-            parseTime(rs.getString("end_time")),
-            photoIds
-        );
+        return new Trip(rs.getString("id"), rs.getString("name"), parseTime(rs.getString("start_time")),
+            parseTime(rs.getString("end_time")), photoIds);
     }
 
     private static List<String> loadPhotoIds(Connection conn, String tripId) throws SQLException {
@@ -364,7 +362,9 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
             ps.setString(1, tripId);
             try (ResultSet rs = ps.executeQuery()) {
                 List<String> ids = new ArrayList<>();
-                while (rs.next()) ids.add(rs.getString("photo_id"));
+                while (rs.next()) {
+                    ids.add(rs.getString("photo_id"));
+                }
                 return ids;
             }
         }

@@ -12,7 +12,12 @@ public class PhotoDetails {
         this.time = time;
     }
 
-    public String getPhotoId() { return photoId; }
+    public String getPhotoId() {
+        return photoId;
+    }
+
     /** Null if the photo has no timestamp. */
-    public LocalDateTime getTime() { return time; }
+    public LocalDateTime getTime() {
+        return time;
+    }
 }

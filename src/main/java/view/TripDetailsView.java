@@ -24,6 +24,9 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
 
+import view.components.PhotoTileRenderer;
+import view.components.ThumbnailCache;
+
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewNames;
 import interface_adapter.manipulate_trips.ManipulateTripsController;
@@ -31,12 +34,9 @@ import interface_adapter.manipulate_trips.MergeOption;
 import interface_adapter.manipulate_trips.PhotoTile;
 import interface_adapter.manipulate_trips.TripDetailsState;
 import interface_adapter.manipulate_trips.TripDetailsViewModel;
-import view.components.PhotoTileRenderer;
-import view.components.ThumbnailCache;
 
 /**
- * One trip: header, Split / Merge actions, and its photos in chronological order.
- * Not a nav tab.
+ * One trip: header, Split / Merge actions, and its photos in chronological order. Not a nav tab.
  */
 public class TripDetailsView extends JPanel implements PropertyChangeListener {
     static final String EMPTY_MESSAGE = "This trip has no photos.";
@@ -59,7 +59,7 @@ public class TripDetailsView extends JPanel implements PropertyChangeListener {
     private ManipulateTripsController controller;
 
     public TripDetailsView(TripDetailsViewModel viewModel, ViewManagerModel viewManagerModel,
-                           ThumbnailCache thumbnails) {
+        ThumbnailCache thumbnails) {
         super(new BorderLayout());
         this.viewModel = viewModel;
         this.viewManagerModel = viewManagerModel;
@@ -106,8 +106,8 @@ public class TripDetailsView extends JPanel implements PropertyChangeListener {
         JPanel header = new JPanel();
         header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
         header.setBorder(BorderFactory.createEmptyBorder(12, 12, 8, 12));
-        for (JComponent part : new JComponent[] {topRow, nameLabel, subtitleLabel, messageLabel}) {
-            part.setAlignmentX(LEFT_ALIGNMENT);   // BoxLayout needs every child aligned the same way
+        for (JComponent part : new JComponent[]{topRow, nameLabel, subtitleLabel, messageLabel}) {
+            part.setAlignmentX(LEFT_ALIGNMENT); // BoxLayout needs every child aligned the same way
             header.add(part);
             header.add(Box.createVerticalStrut(6));
         }
@@ -158,9 +158,9 @@ public class TripDetailsView extends JPanel implements PropertyChangeListener {
             return;
         }
         Object name = JOptionPane.showInputDialog(this,
-                "The selected photo and every photo after it will move to a new trip.\nName for the new trip:",
-                "Split trip", JOptionPane.PLAIN_MESSAGE, null, null, viewModel.getState().getSuggestedSplitName());
-        if (name != null) {   // null means the user cancelled
+            "The selected photo and every photo after it will move to a new trip.\nName for the new trip:",
+            "Split trip", JOptionPane.PLAIN_MESSAGE, null, null, viewModel.getState().getSuggestedSplitName());
+        if (name != null) { // null means the user cancelled
             requestSplit(selected.getPhotoId(), name.toString());
         }
     }
@@ -173,9 +173,9 @@ public class TripDetailsView extends JPanel implements PropertyChangeListener {
             return;
         }
         Object choice = JOptionPane.showInputDialog(this,
-                "Merge “" + viewModel.getState().getName() + "” with:\n"
-                        + "(The merged trip keeps the name of the earlier trip.)",
-                "Merge trips", JOptionPane.PLAIN_MESSAGE, null, options.toArray(), options.get(0));
+            "Merge “" + viewModel.getState().getName() + "” with:\n"
+                + "(The merged trip keeps the name of the earlier trip.)",
+            "Merge trips", JOptionPane.PLAIN_MESSAGE, null, options.toArray(), options.get(0));
         if (choice != null) {
             requestMerge(((MergeOption) choice).getTripId());
         }
@@ -187,8 +187,8 @@ public class TripDetailsView extends JPanel implements PropertyChangeListener {
         if (state.getTripId() == null) {
             return;
         }
-        Object name = JOptionPane.showInputDialog(this, "New name for this trip:",
-                "Rename trip", JOptionPane.PLAIN_MESSAGE, null, null, state.getName());
+        Object name = JOptionPane.showInputDialog(this, "New name for this trip:", "Rename trip",
+            JOptionPane.PLAIN_MESSAGE, null, null, state.getName());
         if (name != null && !name.toString().strip().equals(state.getName())) {
             requestRename(name.toString());
         }
@@ -214,9 +214,23 @@ public class TripDetailsView extends JPanel implements PropertyChangeListener {
     }
 
     // Package-private accessors for tests.
-    DefaultListModel<PhotoTile> getPhotoModel() { return photoModel; }
-    JLabel getNameLabel() { return nameLabel; }
-    JLabel getSubtitleLabel() { return subtitleLabel; }
-    JLabel getMessageLabel() { return messageLabel; }
-    JButton getBackButton() { return backButton; }
+    DefaultListModel<PhotoTile> getPhotoModel() {
+        return photoModel;
+    }
+
+    JLabel getNameLabel() {
+        return nameLabel;
+    }
+
+    JLabel getSubtitleLabel() {
+        return subtitleLabel;
+    }
+
+    JLabel getMessageLabel() {
+        return messageLabel;
+    }
+
+    JButton getBackButton() {
+        return backButton;
+    }
 }

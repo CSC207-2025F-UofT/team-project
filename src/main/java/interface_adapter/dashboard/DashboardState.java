@@ -12,9 +12,11 @@ public class DashboardState {
     public void addItemState(DashboardItemState itemState) {
         itemStates.add(itemState);
     }
+
     public List<DashboardItemState> getItemStates() {
         return this.itemStates;
     }
+
     public void removeAllStates() {
         this.itemStates.clear();
     }

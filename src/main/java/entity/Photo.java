@@ -1,8 +1,8 @@
 package entity;
 
-import java.util.Comparator;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 
 public class Photo implements Comparable<Photo> {
     private static final Comparator<Photo> BY_TIME =

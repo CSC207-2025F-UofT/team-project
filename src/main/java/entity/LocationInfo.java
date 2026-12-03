@@ -6,8 +6,11 @@ import java.util.stream.Stream;
 
 public class LocationInfo {
     private static final List<LocationInfoType> INFO_TYPE_ORDER = List.of(
-        LocationInfoType.CITY, LocationInfoType.COUNTY, LocationInfoType.STATE,
-        LocationInfoType.COUNTRY, LocationInfoType.CONTINENT
+        LocationInfoType.CITY,
+        LocationInfoType.COUNTY,
+        LocationInfoType.STATE,
+        LocationInfoType.COUNTRY,
+        LocationInfoType.CONTINENT
     );
 
     private final String city;
@@ -106,8 +109,7 @@ public class LocationInfo {
     }
 
     public String getDisplayString() {
-        return Stream.of(city, county, state, country)
-            .filter(s -> s != null && !s.isBlank())
+        return Stream.of(city, county, state, country).filter(s -> s != null && !s.isBlank())
             .collect(Collectors.joining(", "));
     }
 

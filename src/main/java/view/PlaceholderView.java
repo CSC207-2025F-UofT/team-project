@@ -7,7 +7,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
-/** Temporary screen used until real view for a feature exists */
+/** Temporary screen used until real view for a feature exists. */
 public class PlaceholderView extends JPanel implements ActivatableView {
     private final String title;
     private final JLabel label;
@@ -21,7 +21,7 @@ public class PlaceholderView extends JPanel implements ActivatableView {
         add(label, BorderLayout.CENTER);
     }
 
-    @Override 
+    @Override
     public void onActivated() {
         activations++;
         label.setText(title + " (shown " + activations + "x)");

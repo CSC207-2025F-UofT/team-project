@@ -3,9 +3,6 @@ package data_access.image;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -13,6 +10,9 @@ import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -22,20 +22,19 @@ import com.drew.metadata.Metadata;
 import com.drew.metadata.exif.ExifSubIFDDirectory;
 import com.drew.metadata.exif.GpsDirectory;
 
-import entity.Photo;
-import entity.ImageType;
-import entity.Location;
 import use_case.IdGeneratorInterface;
 import use_case.import_photos.ImageImportException;
 import use_case.import_photos.ImageImportProgressData;
 import use_case.import_photos.ImageImporterInterface;
 
+import entity.ImageType;
+import entity.Location;
+import entity.Photo;
+
 public class ImageImporter implements ImageImporterInterface {
     private static final List<DateTimeFormatter> FORMATTERS = List.of(
-        DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss"),
-        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"),
-        DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm"),
-        DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")
+        DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss"), DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"),
+        DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm"), DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")
     );
 
     private final ImageResolver resolver;
@@ -76,7 +75,8 @@ public class ImageImporter implements ImageImporterInterface {
                     try {
                         time = LocalDateTime.parse(dateTimeString, formatter);
                         break;
-                    } catch (DateTimeParseException e) {}
+                    } catch (DateTimeParseException e) {
+                    }
                 }
             }
 
@@ -120,8 +120,7 @@ public class ImageImporter implements ImageImporterInterface {
 
                 if (Files.isDirectory(path)) {
                     try (Stream<Path> pathStream = Files.walk(path)) {
-                        pathStream
-                            .filter(p -> Files.isRegularFile(p) && ImageResolver.isSupportedType(p))
+                        pathStream.filter(p -> Files.isRegularFile(p) && ImageResolver.isSupportedType(p))
                             .forEach(p -> imagePaths.add(p));
                     }
 
@@ -140,9 +139,7 @@ public class ImageImporter implements ImageImporterInterface {
             Optional<Photo> photo = getPhotoFromPath(imagePath);
             boolean successful = !photo.isEmpty() && saveImage(photo.get(), imagePath);
 
-            onImageProcessed.accept(
-                new ImageImportProgressData(imagePath.toString(), successful, imagePaths.size())
-            );
+            onImageProcessed.accept(new ImageImportProgressData(imagePath.toString(), successful, imagePaths.size()));
 
             if (successful) photos.add(photo.get());
         }

@@ -4,7 +4,6 @@ import interface_adapter.ViewModel;
 import interface_adapter.ViewNames;
 
 public class MapViewModel extends ViewModel<MapState> {
-
     public static final String WAYPOINTS_PROPERTY = "waypoints";
     public static final String TRIP_OPTIONS_PROPERTY = "tripOptions";
     public static final String SELECTED_TRIP_OPTION_PROPERTY = "selectedTripOption";
