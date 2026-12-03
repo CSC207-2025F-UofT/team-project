@@ -264,7 +264,7 @@ public class AppBuilder {
     }
 
     /**
-     * Wires the Display Watchlist and Manage Watchlist Use Cases
+     * Wires the watchlist display and Manage Watchlist Use Cases
      * @return this builder for chaining additional configuration methods
      */
     public AppBuilder addWatchlistUseCases() {
@@ -272,13 +272,13 @@ public class AppBuilder {
         file.getParentFile().mkdirs();
         WatchlistDataAccessObject dataAccess = new WatchlistDataAccessObject(file.getPath());
 
-        //display watchlist
-        DisplayWatchlistViewModel displayWatchlistViewModel = new DisplayWatchlistViewModel();
-        DisplayWatchlistOutputBoundary displayPresenter = new DisplayWatchlistPresenter(displayWatchlistViewModel);
-        DisplayWatchlistInputBoundary displayInteractor = new DisplayWatchlistInteractor(dataAccess, displayPresenter);
-        displayWatchlistController = new DisplayWatchlistController(displayInteractor);
+        //view watchlist
+        DisplayWatchlistViewModel watchlistViewModel = new DisplayWatchlistViewModel();
+        DisplayWatchlistOutputBoundary viewPresenter = new DisplayWatchlistPresenter(watchlistViewModel);
+        DisplayWatchlistInputBoundary viewInteractor = new DisplayWatchlistInteractor(dataAccess, viewPresenter);
+        displayWatchlistController = new DisplayWatchlistController(viewInteractor);
 
-        WatchlistPageView watchlistView = new WatchlistPageView(displayWatchlistViewModel);
+        WatchlistPageView watchlistView = new WatchlistPageView(watchlistViewModel);
         watchlistView.setDisplayWatchlistController(displayWatchlistController);
 
         //page + back button
