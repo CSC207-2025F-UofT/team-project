@@ -5,6 +5,7 @@ import interface_adapter.persistence.PersistenceController;
 import interface_adapter.persistence.PersistenceViewModel;
 import interface_adapter.talk_to_npc.TalkToNpcController;
 import interface_adapter.quit_game.QuitGameController;
+import interface_adapter.end_day.EndDayController;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -37,6 +38,7 @@ public class GameView extends JPanel {
     private final JPanel actionPanel = new JPanel(new FlowLayout());
     private final JButton talkButton = new JButton("Talk to the Shawarma Lady");
     private final JButton quitButton = new JButton("Quit Game");
+    private final JButton endDayButton = new JButton("End Day");
 
     public GameView(HudViewModel hudViewModel) {
         setLayout(new BorderLayout());
@@ -74,6 +76,7 @@ public class GameView extends JPanel {
             saveButton.setEnabled(!state.busy());
             loadButton.setEnabled(!state.busy());
             quitButton.setEnabled(!state.busy());
+            endDayButton.setEnabled(!state.busy());
             message.setText(state.message());
         });
     }
@@ -99,6 +102,11 @@ public class GameView extends JPanel {
         });
 
         actionPanel.add(quitButton);
+    }
+
+    public void addEndDay(EndDayController controller){
+        endDayButton.addActionListener(e -> controller.execute());
+        actionPanel.add(endDayButton);
     }
 
     public String getViewName() {

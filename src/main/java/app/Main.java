@@ -28,14 +28,16 @@ public class Main {
             JFrame application = new AppBuilder(connections)
                     .addGameView()
                     .addDialogueView()
+                    .addResultView()
                     .addNewGameUseCase()
-                    .addTalkToNpcUseCase()
                     .addLoginView()
                     .addSignupView()
                     .addLoginUseCase()
                     .addSignupUseCase()
                     .addLogoutUseCase()
                     .addPersistenceUseCases(new SqliteGameDataAccessObject(connections))
+                    .addTalkToNpcUseCase()
+                    .addEndDayUseCase()
                     .addQuitGameUseCase()
                     .build();
             application.setSize(700, 450);
