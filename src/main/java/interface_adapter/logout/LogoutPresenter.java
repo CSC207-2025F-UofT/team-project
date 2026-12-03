@@ -35,9 +35,9 @@ public class LogoutPresenter implements LogoutOutputBoundary {
     public LogoutPresenter(ViewManagerModel viewManagerModel,
                            HomeViewModel homeViewModel,
                            ProfileViewModel profileViewModel,
+                           AccountSettingsViewModel accountSettingsViewModel,
                            LoginViewModel loginViewModel,
-                           FindRestaurantsViewModel findRestaurantsViewModel,
-                           AccountSettingsViewModel accountSettingsViewModel) {
+                           FindRestaurantsViewModel findRestaurantsViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.homeViewModel = homeViewModel;
         this.profileViewModel = profileViewModel;
