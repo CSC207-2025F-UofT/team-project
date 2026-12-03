@@ -315,13 +315,9 @@ public final class FinanceTrackerView extends JFrame {
         for (String currency : currenciesNeeded) {
           if (isCancelled()) return labels;
           if ("CAD".equals(currency)) continue;
-          try {
-            currencyController.loadExchangeRates(currency, startDate, endDate);
-            if (currencyViewModel.isError()) continue;
-            ratesByCurrency.put(currency, currencyViewModel.getExchangeRates());
-          } catch (IOException exception) {
-            // Preserve the original transaction value if this currency cannot be fetched.
-          }
+          currencyController.loadExchangeRates(currency, startDate, endDate);
+          if (currencyViewModel.isError()) continue;
+          ratesByCurrency.put(currency, currencyViewModel.getExchangeRates());
         }
 
 
