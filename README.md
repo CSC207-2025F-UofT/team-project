@@ -327,9 +327,9 @@ User can view the activity type, budget, and location of the sidequest and decid
 
 **Features that can be added later:**
 
-1. The ability for the quest to be dynamic instead of static: It can be cancelled halfway through.
-2. A progress bar for the dynamic quest.
-3. The option to invite other users to complete a quest together when adding a quest.
+1. The option to invite other users to complete a quest together when adding a quest.
+
+*Done:* quests are now dynamic instead of static (they can be cancelled halfway through) and progress can be viewed, both through [Use Case 2](#use-case-2-progress).
 
 </details>
 
@@ -345,7 +345,7 @@ User can view the activity type, budget, and location of the sidequest and decid
 | Lucy | Sign Up, Log In |
 | Joon | **Recommend Quest** <br> **Precondition** <br> The user has completed the questionnaire, and their preference has been logged into the system. <br> **Trigger** <br> The user opens up the quest recommendation page. <br> **Main Scenario** <br> 1. The user opens up the system, and navigates to the quest recommendation page. <br> 2. The system displays a list of sidequests based on the user’s preference, from the sidequest that is closest to a certain limit. <br> 3. The user accepts certain sidequests, and the system logs the quest into the current quests. <br> **Alternate Scenario** <br> The user declines certain sidequests, and the recommendation engine removes the sidequest from the list and the UI. |
 | Serena | [Find a Nearby Side Quest on the Map](#serena) |
-| Issac | Create Side Quests |
+| Isaac | Create Side Quests |
 | Daniel | [Use Case 2.1: Accept Quest, Use Case 2.2: Complete Quest, Use Case 2.3: Cancel Quest, Use Case 2.4: View Progress, Use Case 2.5: Star Quest](#daniel) |
 
 ### Pauline
