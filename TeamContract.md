@@ -18,37 +18,46 @@ This contract sets out shared expectations and commitments for how our team will
 
 ### Communication
 
-* Which platform will you use for communication outside of class, when required for work on your course project? (Examples: Text message, Discord, WeChat, etc.)
+* Instagram will be the platform that we use for communication outside of class, when required for work on your course project.
 
-* Each teammate agrees to respond to messages in at most how long? 1 day? 2 days? Some other amount of time? 
+* Each teammate agrees to respond to messages in at most 1 day.
 
-* What things should a teammate notify you about? (Examples: if they think they won't be able to meet a deadline, if they have to miss lecture, etc.)
+* We need our teammates to notify us about the following events: 
+  * team project: deadline, tasks assigned to each team member;
+  * stage test: date and time, content covered
+  * team meeting: date and time, platform, preparation, summary(after)
 
-* Respectful and inclusive behaviour are necessary for smooth and productive communication. What are some respectful and inclusive behaviours you expect when communicating with each other during lectures, labs, or outside of class? (Examples: Actively listening to each team members ideas, giving everyone a chance to meaningfully contribute, etc.)
+* All members will follow respectful and inclusive behaviour.
 
 ---
 
-### [Other Categories of norms and expectations go here]
+### Participation & Responsibility
 
-* Based on your previous teamwork experiences, what other behaviours do you agree upon as a team?
-    - some examples of possible additional team norms and expectations are included in the sample team contract in case your team needs some help getting ideas for what else you want to include.
+* Active participation in group discussion during tutorials and classes is necessary.
+* Everyone will contribute ideas and engage in group work.
+* Each member will complete assigned tasks on time while meeting team's quality standards.
+* Members will review each other's work and approve pull request or suggest improvements.
 
 ---
 
 ## Decision Making
 
-* How will decisions about your team project be made? (Examples: By majority vote, by unanimous vote, etc.)
+* We will integrate opinions and reach consensus.
+* Whenever appropriate, we will seek advice from instructors and TAs for better decision.
+* If consensus cannot be reached, decisions will be made by majority vote.
 
 ---
 ## Conflict resolution
 
-* How will your team resolve conflicts? (Example: by listening to each other's side of the issue and attempting to reach a compromise. By consulting a TA or instructor as a team, if a resolution has not yet been reached.)
+* We will attempt to resolve conflicts by listening to each other's side of the issue.
+* If a compromise has not been reached, we will consult with the teaching team to resolve the issue.
 
 ---
 
 ## Accountability
 
-* Reliability and accountability are also important aspects of teamwork. What are the responsibilities of each team member? (Example: completing their share of the work in a timely manner, seeking assistance from teammates/TAs/instructors when required, etc.)
+* All members will finish their work on time, meeting the quality expectation.
+* Members will seek assistance from teammates or TAs/instructors whenever needed.
 
 ---
 
@@ -58,4 +67,12 @@ By signing below, we acknowledge that we have read, discussed, and agreed to the
 
 Team Member Signatures:
 
-(type names here)
+Carlosa Luo
+
+Yujeong Choi
+
+Lefei Mao
+
+Yixuan li
+
+Jingxi Zhang
