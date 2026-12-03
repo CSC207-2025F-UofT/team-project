@@ -76,7 +76,7 @@ public final class TtcDisruptionsPresenter implements TtcDisruptionsOutputBounda
             String title = shortTitle(row.title);
             String affectedText = row.affectedNames.isEmpty()
                     ? "" : "Affects: " + String.join(", ", row.affectedNames);
-            String who = advisory ? "General " : String.join(", ", row.affectedNames);
+            String who = advisory ? "General" : String.join(", ", row.affectedNames);
             String label = who + " - " + title;
             items.add(new AlertItem(row.alertId, label, title, row.description.orElse(""),
                     affectedText, timeText(row.periods), row.sourceUrl.orElse("")));
