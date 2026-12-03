@@ -4,6 +4,9 @@ import Entities.User;
 import Entities.UserProfile;
 import DataAccess.UserDataAccessInterface;
 
+import java.sql.SQLException;
+import java.util.Optional;
+
 public class SignUpInteractor implements SignUpInputBoundary {
     private final UserDataAccessInterface userDataAccessObject;
     private final SignUpOutputBoundary userPresenter;
@@ -20,7 +23,13 @@ public class SignUpInteractor implements SignUpInputBoundary {
 
     @Override
     public void execute(SignUpInputData signUpInputData) {
-        if (userDataAccessObject.findByUsername(signUpInputData.getUsername()) != null) {
+        Optional<User> foundUser;
+        try {
+            foundUser = userDataAccessObject.findByUsername(signUpInputData.getUsername());
+        } catch (SQLException e) {
+            foundUser = Optional.empty();
+        }
+        if (foundUser.isPresent()) {
             userPresenter.prepareFailView("Username already exists.");
         }
         else if ("".equals(signUpInputData.getUsername())) {
@@ -52,11 +61,16 @@ public class SignUpInteractor implements SignUpInputBoundary {
         }
         
         this.profile = UserProfile.UserProfileFactory(signUpInputData.getFirstName(),
-        signUpInputData.getLastName(), signUpInputData.getAge(), signUpInputData.getGender(),
-        signUpInputData.getOccupation(), signUpInputData.getBiography());
+                signUpInputData.getLastName(), signUpInputData.getAge(), signUpInputData.getGender(),
+                signUpInputData.getOccupation(), signUpInputData.getBiography(), signUpInputData.getContactUrl(),
+                signUpInputData.getProfilePictureUrl());
         this.user = User.UserFactory(signUpInputData.getUsername(), signUpInputData.getPassword(), 
         profile);
-        userDataAccessObject.create(user);
+        try {
+            userDataAccessObject.create(user);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
 
         final SignUpOutputData signUpOutputData = new SignUpOutputData(user.getUsername());
         userPresenter.prepareSuccessView(signUpOutputData);
