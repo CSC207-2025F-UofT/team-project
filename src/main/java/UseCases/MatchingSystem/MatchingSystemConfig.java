@@ -1,8 +1,17 @@
 package UseCases.MatchingSystem;
 
 public class MatchingSystemConfig {
-    private int limit = 10;
-    private boolean enforce_same_department = false;
+    private int limit;
+    private boolean enforceSameDepartment;
+
+    public MatchingSystemConfig(int limit, boolean enforceSameDepartment) {
+        this.limit = limit;
+        this.enforceSameDepartment = enforceSameDepartment;
+    }
+
+    public MatchingSystemConfig() {
+        this(10, false);
+    }
 
     public int getLimit() {
         return limit;
@@ -12,11 +21,11 @@ public class MatchingSystemConfig {
         this.limit = limit;
     }
 
-    public boolean isEnforce_same_department() {
-        return enforce_same_department;
+    public boolean isEnforceSameDepartment() {
+        return enforceSameDepartment;
     }
 
-    public void setEnforce_same_department(boolean enforce_same_department) {
-        this.enforce_same_department = enforce_same_department;
+    public void setEnforceSameDepartment(boolean enforceSameDepartment) {
+        this.enforceSameDepartment = enforceSameDepartment;
     }
 }

@@ -120,20 +120,18 @@ public class UserDataAccessObject implements UserDataAccessInterface {
                 "",
                 "");
         User user = User.UserFactory(result.getString("username"), result.getString("password"), profile);
-        user.setOrganizations(new Organization[] {
+        user.setOrganization(
                 Organization.OrganizationFactory(result.getString("organization_name"), "")
-        });
+            );
         return user;
     }
 
     private static String getOrganizationName(User user) {
-        Organization[] organizations = user.getOrganizations();
-        if (organizations == null || organizations.length != 1
-                || organizations[0] == null || organizations[0].getName() == null
-                || organizations[0].getName().isEmpty()) {
-            throw new IllegalArgumentException("Exactly one organization is required.");
+        Organization organization = user.getOrganization();
+        if (organization == null) {
+            throw new IllegalArgumentException("One organization is required.");
         }
-        return organizations[0].getName();
+        return organization.getName();
     }
 
     private static UserProfile validateUser(User user) {
