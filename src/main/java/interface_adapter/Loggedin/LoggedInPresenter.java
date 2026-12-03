@@ -7,17 +7,14 @@ import interface_adapter.add_mood.AddMoodState;
 import interface_adapter.add_mood.MoodInputViewModel;
 import interface_adapter.add_productivity.AddProductivityState;
 import interface_adapter.add_productivity.ProductivityInputViewModel;
-import interface_adapter.view_graph.ViewGraphState;
 import interface_adapter.view_graph.ViewGraphViewModel;
 import use_case.get_data.get_dataOutputBoundary;
 import use_case.get_data.get_dataOutputData;
-import view.ProductivityInputView;
-import view.TestSelectionView;
 
 /**
  * The Presenter for the get_data Use Case.
  */
-public class get_dataPresenter implements get_dataOutputBoundary {
+public class LoggedInPresenter implements get_dataOutputBoundary {
 
     private final ViewManagerModel viewManagerModel;
 
@@ -27,7 +24,7 @@ public class get_dataPresenter implements get_dataOutputBoundary {
     private final TestSelectionViewModel testSelectionViewModel;
     private final ViewGraphViewModel viewGraphViewModel;
 
-    public get_dataPresenter(ViewManagerModel viewManagerModel, LoggedinViewModel loggedinViewModel,
+    public LoggedInPresenter(ViewManagerModel viewManagerModel, LoggedinViewModel loggedinViewModel,
                              MoodInputViewModel moodInputViewModel,
                              ProductivityInputViewModel productivityInputViewModel,
                              TestSelectionViewModel testSelectionViewModel,

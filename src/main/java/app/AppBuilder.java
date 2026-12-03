@@ -12,9 +12,10 @@ import data_access.*;
 import interface_adapter.AttentionTest.*;
 import data_access.SupabaseCognitiveDataAccessObject;
 import data_access.SupabaseUserDataAccessObject;
+import interface_adapter.Loggedin.LoggedInPresenter;
 import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.Loggedin.get_dataController;
-import interface_adapter.Loggedin.get_dataPresenter;
+import interface_adapter.Loggedin.LoggedInPresenter;
 import interface_adapter.Login.LoginController;
 import interface_adapter.Login.LoginPresenter;
 import interface_adapter.Login.LoginViewModel;
@@ -164,7 +165,7 @@ public class AppBuilder {
     }
 
     public AppBuilder addGetDataUseCase() {
-        final get_dataOutputBoundary presenter = new get_dataPresenter(viewManagerModel, loggedinViewModel,
+        final get_dataOutputBoundary presenter = new LoggedInPresenter(viewManagerModel, loggedinViewModel,
                 moodInputViewModel, productivityInputViewModel, testSelectionViewModel, viewGraphViewModel);
         final get_dataInputBoundary interactor = new get_dataInteractor(cognitiveDataAccessObject, presenter);
         loggedinView.setGetDataController(new get_dataController(interactor));
