@@ -63,22 +63,17 @@ public final class BankOfCanadaDataAccess {
             .GET()
             .build();
 
-        HttpResponse<String> response = HTTP_CLIENT.send(
-            request, HttpResponse.BodyHandlers.ofString());
-        System.out.println(response.body());
-        if (response.statusCode() != 200) {
-            throw new IOException(
-                "Bank of Canada request failed: HTTP " + response.statusCode());
-        }
-
-        JSONObject json = new JSONObject(response.body());
-        JSONArray observations = json.optJSONArray("observations");
-        if (observations == null || observations.length() == 0) {
+      try {
+          HttpResponse<String> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+          if (response.statusCode() != 200) {
+            throw new IOException("HTTP " + response.statusCode());
+          }
+          JSONObject json = new JSONObject(response.body());
+          JSONArray observations = json.optJSONArray("observations");
+          if (observations == null || observations.length() == 0) {
             throw new IOException("No exchange-rate observations were returned for "
-                + currencyCode + ".");
-        }
-
-        for (int i = 0; i < observations.length(); i++) {
+                + currencyCode + ".");}
+          for (int i = 0; i < observations.length(); i++) {
             JSONObject observation = observations.getJSONObject(i);
             String dateText = observation.optString("d", "");
             JSONObject seriesData = observation.optJSONObject(series);
@@ -93,14 +88,31 @@ public final class BankOfCanadaDataAccess {
 
             String cacheKey = currencyCode + "|" + observationDate;
             BigDecimal cached = RATE_CACHE.putIfAbsent(cacheKey, rate);
-            rates.put(observationDate, cached == null ? rate : cached);
-        }
-
-        if (rates.isEmpty()) {
+            rates.put(observationDate, cached == null ? rate : cached);}
+          if (rates.isEmpty() || rates.firstKey().isAfter(startDate)) {
             throw new IOException("No valid exchange-rate observations were returned for "
                 + currencyCode + " between " + startDate + " and " + endDate + ".");
-        }
-        return rates;
+          }
+          return rates;
+
+        } catch (IOException e) {
+        System.out.println("CSV fallback: " + currencyCode);
+        BoCReader newCSV = new BoCReader("data/ExchangeRates.csv");
+          for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
+            if (newCSV.getRate(currencyCode, date) == null || newCSV.getRate(currencyCode, date).equals(BigDecimal.ZERO)) {
+            rates.put(date, dateSearch(newCSV, currencyCode, date));
+          } else {
+              rates.put(date, newCSV.getRate(currencyCode, date));
+            }
+        } return rates;}
+    }
+
+    private static BigDecimal dateSearch(BoCReader newCSV, String currencyCode, LocalDate date) throws IOException {
+      if (newCSV.getRate(currencyCode, date) != null && !newCSV.getRate(currencyCode, date).equals(BigDecimal.ZERO)) {
+        return newCSV.getRate(currencyCode, date);
+      } else {
+        return dateSearch(newCSV, currencyCode, date.minusDays(1));
+      }
     }
 
     private static void validateRequest(

@@ -47,7 +47,7 @@
         "balance": "6097.39",
         "name": "Main Chequing",
         "overdraftLimit": "720.00",
-        "currency": "BRL",
+        "currency": "CAD",
         "id": 1,
         "type": "CHEQUING",
         "expenses": [{
@@ -120,13 +120,34 @@
             "description": "test",
             "currency": "NOK",
             "id": 14
+          },
+          {
+            "date": "2025-12-24",
+            "amount": 230,
+            "description": "Present",
+            "currency": "NOK",
+            "id": 15
+          },
+          {
+            "date": "2026-12-03",
+            "amount": 33030,
+            "description": "TEST",
+            "currency": "SGD",
+            "id": 16
+          },
+          {
+            "date": "2025-12-24",
+            "amount": 232,
+            "description": "cHISTMAST",
+            "currency": "USD",
+            "id": 17
           }
         ],
         "createdAt": "2026-11-23T00:00:00",
-        "balance": "3429.82",
+        "balance": "36921.82",
         "name": "Main Chequing",
         "overdraftLimit": "956.25",
-        "currency": "NZD",
+        "currency": "SEK",
         "id": 2,
         "type": "CHEQUING",
         "expenses": [
@@ -223,7 +244,7 @@
         "balance": "-87555.50",
         "name": "Main Chequing",
         "overdraftLimit": "91305.50",
-        "currency": "CAD",
+        "currency": "CNY",
         "id": 4,
         "type": "CHEQUING",
         "expenses": [
