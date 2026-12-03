@@ -38,6 +38,12 @@ public final class ChangeCurrencyInteractor implements ChangeCurrencyInputBounda
                         null, null, inputData.getCurrencyCode(),
                         "Account currency updated successfully."));
                     break;
+                case LOAD_EXCHANGE_RATE_RANGE:
+                    presenter.present(new ChangeCurrencyOutputData(
+                        null, null, null, "",
+                        dataAccess.getCadPerUnitForRange(inputData.getCurrencyCode(),
+                            inputData.getStartDate(), inputData.getEndDate())));
+                    break;
                 default:
                     presenter.presentError("Unsupported currency action.");
             }
