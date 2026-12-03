@@ -37,6 +37,28 @@ public class MainPanel extends JPanel {
     private Consumer<TileButton> onDeckOpened;
 
     public void setOnNewFolderClicked(Runnable r) { this.onNewFolderClicked = r; }
+
+    private java.util.function.Consumer<Integer> onDeckDeleted;        // given the deck's id; may throw to refuse
+    private java.util.function.Consumer<TileButton> onFolderDeleted;   // given the folder's tile; may throw to refuse
+    public void setOnDeckDeleted(java.util.function.Consumer<Integer> c) { this.onDeckDeleted = c; }
+    public void setOnFolderDeleted(java.util.function.Consumer<TileButton> c) { this.onFolderDeleted = c; }
+
+    private DeckAccessHandler onAccessChanged;                         // saves a deck's new access; may throw to refuse
+    public void setOnAccessChanged(DeckAccessHandler h) { this.onAccessChanged = h; }
+
+    /** Saves a new access setting. Returns false (and tells the user) if it was refused, so the tile stays as it was. */
+    private boolean saveAccess(TileButton tile, boolean isPublic, String permission) {
+        if (onAccessChanged == null || tile.getDeckId() == null) return true;
+        try {
+            onAccessChanged.accessChanged(tile.getDeckId(), isPublic, permission);
+            return true;
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
+                    "Could not change access", JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+    }
+
     public void setOnMenuClicked(Consumer<String> c) { this.onMenuClicked = c; }
     public void setOnFolderOpened(Consumer<TileButton> c) { this.onFolderOpened = c; }
     public void setOnDeckOpened(Consumer<TileButton> c) { this.onDeckOpened = c; }
@@ -249,9 +271,11 @@ public class MainPanel extends JPanel {
                     String perm = DeckDialogs.showSetPermission(
                             SwingUtilities.getWindowAncestor(this), tile.getPermission());
                     if (perm == null) return;
+                    if (!saveAccess(tile, false, perm)) return;        // saved first; refused: tile stays as it was
                     tile.setAccess("Private");
                     tile.setPermission(perm);
                 } else {
+                    if (!saveAccess(tile, true, "")) return;
                     tile.setAccess("Public");
                     tile.setPermission("");
                 }
@@ -267,6 +291,17 @@ public class MainPanel extends JPanel {
                     "Delete \"" + tile.getText() + "\"? This can't be undone.",
                     "Delete " + noun, JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (answer == JOptionPane.YES_OPTION) {
+                try {                                          // delete from storage first
+                    if (isDeck) {
+                        if (onDeckDeleted != null && tile.getDeckId() != null) onDeckDeleted.accept(tile.getDeckId());
+                    } else if (onFolderDeleted != null) {
+                        onFolderDeleted.accept(tile);
+                    }
+                } catch (RuntimeException ex) {
+                    JOptionPane.showMessageDialog(this, ex.getMessage(),
+                            "Could not delete " + noun, JOptionPane.WARNING_MESSAGE);
+                    return;                                    // keep the tile: it was not deleted
+                }
                 tiles.remove(tile);
                 tileBox.remove(tile);
                 layoutTiles();
@@ -365,19 +400,19 @@ public class MainPanel extends JPanel {
         tile.setPermission(info.permission);
     }
 
-    /** Removes every tile (decks and folders), e.g. when a user logs in or out. */
-    public void clearTiles() {
-        for (TileButton t : tiles) tileBox.remove(t);
-        tiles.clear();
-        layoutTiles();
-    }
-
     /** Adds a tile for a deck that was loaded from storage. */
     public void addSavedDeck(int deckId, String name, boolean isPublic, String permission) {
         TileButton tile = addTile(name, true);
         tile.setDeckId(deckId);
         tile.setAccess(isPublic ? "Public" : "Private");
         tile.setPermission(permission);
+    }
+
+    /** Removes every tile (decks and folders), e.g. when a different user logs in or out. */
+    public void clearTiles() {
+        for (TileButton t : tiles) tileBox.remove(t);
+        tiles.clear();
+        layoutTiles();
     }
 
     private void applyTheme() {

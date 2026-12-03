@@ -154,6 +154,13 @@ public class FreeAccessDecksPanel extends JPanel {
         layoutTiles();
     }
 
+    /** Removes every tile, so the page can be rebuilt from the saved decks. */
+    public void clearDecks() {
+        for (TileButton t : tiles) tileBox.remove(t);
+        tiles.clear();
+        layoutTiles();
+    }
+
     public void removeDeck(String name) {
         for (TileButton t : new ArrayList<>(tiles)) {
             if (t.getText().equals(name)) {

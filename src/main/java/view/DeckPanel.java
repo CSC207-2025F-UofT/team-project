@@ -186,6 +186,14 @@ public class DeckPanel extends JPanel {
 
     /** Shows a deck. originView is where Back returns to (the home screen or a folder). */
     public void showDeck(int deckId, String name, List<CardSummary> deckCards, String originView) {
+        showDeck(deckId, name, deckCards, originView, true);
+    }
+
+    /**
+     * Shows a deck. canEdit is false for someone who may only look at the deck: the button then reads
+     * "View cards" (and is hidden when there is nothing to view).
+     */
+    public void showDeck(int deckId, String name, List<CardSummary> deckCards, String originView, boolean canEdit) {
         this.deckId = deckId;
         this.originView = originView == null ? HomeViewModel.VIEW_NAME : originView;
         setDeckName(name);
@@ -210,9 +218,10 @@ public class DeckPanel extends JPanel {
 
         boolean empty = cards.isEmpty();
         emptyLabel.setVisible(empty);
-        countLabel.setText(empty ? "Press Add card to add your first card"
+        countLabel.setText(empty ? (canEdit ? "Press Add card to add your first card" : "This deck has no cards yet")
                 : cards.size() + (cards.size() == 1 ? " card" : " cards"));
-        editButton.setText(empty ? "Add card" : "Edit cards");
+        editButton.setText(!canEdit ? "View cards" : empty ? "Add card" : "Edit cards");
+        editButton.setVisible(canEdit || !empty);
     }
 
     /** Keeps the name in step when the deck is renamed elsewhere. */
