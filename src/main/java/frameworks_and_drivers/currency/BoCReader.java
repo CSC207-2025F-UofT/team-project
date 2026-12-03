@@ -128,7 +128,7 @@ public class BoCReader {
   }
 
     if (toCurrency.equals("CAD")) {
-    numerator = BigDecimal.ONE;
+      denominator = BigDecimal.ONE;
   } else {
     denominator = this.getRate(toCurrency, date);
   }
