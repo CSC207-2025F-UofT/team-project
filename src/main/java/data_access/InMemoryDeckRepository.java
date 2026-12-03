@@ -87,6 +87,7 @@ public class InMemoryDeckRepository
         }
 
         snapshot.getEditors().addAll(stored.getEditors());
+        snapshot.getMembers().addAll(stored.getMembers());
 
         return Optional.of(snapshot);
     }
@@ -127,8 +128,9 @@ public class InMemoryDeckRepository
             return true;
         }
 
-        return deck.getEditors().stream()
-                .anyMatch(username::equals);
+        // editors and people who opened the deck with its permission code can edit cards
+        return deck.getEditors().contains(username)
+                || deck.getMembers().contains(username);
     }
 
     private void requireEditPermission(int deckId, String username) {

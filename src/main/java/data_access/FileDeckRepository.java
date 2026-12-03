@@ -469,8 +469,9 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
             return true;
         }
 
-        return deck.getEditors().stream()
-                .anyMatch(username::equals);
+        // editors and people who opened the deck with its permission code can edit cards
+        return deck.getEditors().contains(username)
+                || deck.getMembers().contains(username);
     }
 
     // helper method for managing permission to add and edit cards in a deck.
