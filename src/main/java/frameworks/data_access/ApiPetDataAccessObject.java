@@ -26,8 +26,9 @@ import use_case.PetDataAccessInterface;
  *   POST   /pets          body {pet}
  *   DELETE /pets/{petId}  -> 404 if not found
  *
- * {pet} = {"petId", "name", "breed", "gender", "vaccinated", "age", "weight", "imagePath"}
- * (same fields as the columns in pets.csv)
+ * {pet} = {"petId", "name", "breed", "gender", "vaccinated", "age", "weight", "imageData"}
+ * imageData = the picture itself as Base64 JPEG text (see PetImageCodec). A local file path
+ * would only work on the computer that picked the file, so the picture is uploaded instead.
  */
 public class ApiPetDataAccessObject implements PetDataAccessInterface {
     private static final String PETS_PATH = "/pets";
@@ -129,21 +130,28 @@ public class ApiPetDataAccessObject implements PetDataAccessInterface {
         obj.addProperty("vaccinated", pet.isVaccinated());
         obj.addProperty("age", pet.getAge());
         obj.addProperty("weight", pet.getWeight());
-        obj.addProperty("imagePath", pet.getImagePath());
+        final String imagePath = pet.getImagePath();
+        if (imagePath != null && !imagePath.isBlank() && new java.io.File(imagePath).isFile()) {
+            obj.addProperty("imageData", PetImageCodec.encode(imagePath));
+        }
         return obj;
     }
 
     private static Pet fromJson(JsonObject obj) {
+        final String petId = obj.get("petId").getAsString();
+        // The server sends the picture itself; save it locally so views can show it from a path.
+        final String imagePath = obj.has("imageData") && !obj.get("imageData").isJsonNull()
+                ? PetImageCodec.decodeToFile(obj.get("imageData").getAsString(), petId)
+                : "";
         return new Pet(
-                obj.get("petId").getAsString(),
+                petId,
                 obj.get("name").getAsString(),
                 obj.get("breed").getAsString(),
                 obj.get("gender").getAsString(),
                 obj.get("vaccinated").getAsBoolean(),
                 obj.get("age").getAsInt(),
                 obj.get("weight").getAsDouble(),
-                obj.has("imagePath") && !obj.get("imagePath").isJsonNull()
-                        ? obj.get("imagePath").getAsString() : "");
+                imagePath);
     }
 
     private static String encode(String value) {

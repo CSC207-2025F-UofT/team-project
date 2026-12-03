@@ -37,6 +37,9 @@ public class LambdaHandler implements RequestStreamHandler {
             System.getenv().getOrDefault(
                     "APPLICATIONS_TABLE", "Applications");
 
+    // DynamoDB items must be under 400 KB; keep the picture well below that.
+    private static final int MAX_IMAGE_CHARS = 300_000;
+
     private static final String APPLICATIONS_INDEX =
             "AdopterApplicationsIndex";
 
@@ -293,7 +296,8 @@ public class LambdaHandler implements RequestStreamHandler {
     // POST   /pets          body {pet}
     // DELETE /pets/{petId}  -> 404 if not found
     // {pet} = {"petId", "name", "breed", "gender", "vaccinated",
-    //          "age", "weight", "imagePath"}
+    //          "age", "weight", "imageData"}
+    // imageData = the picture as Base64 JPEG text
     // Matches frameworks.data_access.ApiPetDataAccessObject
     // ================================================
 
@@ -364,12 +368,13 @@ public class LambdaHandler implements RequestStreamHandler {
         item.put("age", numberValue(required(body, "age")));
         item.put("weight", numberValue(required(body, "weight")));
 
-        // imagePath is optional.
-        String imagePath = body.has("imagePath")
-                && !body.get("imagePath").isJsonNull()
-                ? body.get("imagePath").getAsString()
-                : "";
-        item.put("imagePath", stringValue(imagePath));
+        // The picture itself, as Base64 JPEG text (the app shrinks it first).
+        String imageData = required(body, "imageData");
+        if (imageData.length() > MAX_IMAGE_CHARS) {
+            throw new IllegalArgumentException(
+                    "Picture is too large. Please choose a smaller one.");
+        }
+        item.put("imageData", stringValue(imageData));
 
         try {
             DYNAMO.putItem(
