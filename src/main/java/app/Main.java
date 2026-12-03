@@ -29,12 +29,11 @@ import interface_adapter.admin_login.AdminLoginViewModel;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.navigation.NavigationController;
 import interface_adapter.role_select.RoleSelectViewModel;
+import use_case.AdopterDataAccessInterface;
 import use_case.PasswordHasher;
-import use_case.add_pet.AddPetDataAccessInterface;
+import use_case.PetDataAccessInterface;
 import use_case.add_pet.AddPetInteractor;
-import use_case.adopter_login.AdopterLoginDataAccessInterface;
 import use_case.adopter_login.AdopterLoginInteractor;
-import use_case.adopter_signup.AdopterSignupDataAccessInterface;
 import use_case.adopter_signup.AdopterSignupInteractor;
 import use_case.admin_login.AdminLoginInteractor;
 import frameworks.view.AddPetView;
@@ -75,20 +74,16 @@ public final class Main {
                 new FileAdminDataAccessObject(ADMIN_FILE, DEFAULT_ADMIN_PASSWORD, hasher);
 
         // Adopters and pets: AWS backend when USE_API is true, local CSV files otherwise.
-        final AdopterSignupDataAccessInterface signupDao;
-        final AdopterLoginDataAccessInterface loginDao;
-        final AddPetDataAccessInterface petDao;
+        // Main only sees the two interfaces, so the rest of the app never knows which one is used.
+        final AdopterDataAccessInterface adopterDao;
+        final PetDataAccessInterface petDao;
         if (USE_API) {
             final ApiClient apiClient = new ApiClient(API_BASE_URL);
-            final ApiAdopterDataAccessObject apiAdopterDao = new ApiAdopterDataAccessObject(apiClient);
-            signupDao = apiAdopterDao;
-            loginDao = apiAdopterDao;
+            adopterDao = new ApiAdopterDataAccessObject(apiClient);
             petDao = new ApiPetDataAccessObject(apiClient);
         }
         else {
-            final FileAdopterDataAccessObject fileAdopterDao = new FileAdopterDataAccessObject(ADOPTERS_FILE);
-            signupDao = fileAdopterDao;
-            loginDao = fileAdopterDao;
+            adopterDao = new FileAdopterDataAccessObject(ADOPTERS_FILE);
             petDao = new FilePetDataAccessObject(PETS_FILE);
         }
 
@@ -103,11 +98,11 @@ public final class Main {
 
         // Use cases: presenter -> interactor -> controller
         final AdopterSignupController signupController = new AdopterSignupController(
-                new AdopterSignupInteractor(signupDao,
+                new AdopterSignupInteractor(adopterDao,
                         new AdopterSignupPresenter(viewManagerModel, signupViewModel, loginViewModel),
                         hasher));
         final AdopterLoginController loginController = new AdopterLoginController(
-                new AdopterLoginInteractor(loginDao,
+                new AdopterLoginInteractor(adopterDao,
                         new AdopterLoginPresenter(viewManagerModel, loginViewModel, loggedInViewModel),
                         hasher));
         final AdminLoginController adminLoginController = new AdminLoginController(

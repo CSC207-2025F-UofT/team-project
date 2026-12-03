@@ -13,12 +13,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import entity.Pet;
-import use_case.add_pet.AddPetDataAccessInterface;
-import use_case.remove_pet.RemovePetDataAccessInterface;
+import use_case.PetDataAccessInterface;
 
 /**
  * Stores pets on the AWS backend instead of a CSV file.
- * Implements the same interfaces as FilePetDataAccessObject,
+ * Implements PetDataAccessInterface, just like FilePetDataAccessObject,
  * so the Add Pet and Remove Pet interactors don't change at all.
  *
  * Endpoints (change the paths here if the backend uses different ones):
@@ -30,7 +29,7 @@ import use_case.remove_pet.RemovePetDataAccessInterface;
  * {pet} = {"petId", "name", "breed", "gender", "vaccinated", "age", "weight", "imagePath"}
  * (same fields as the columns in pets.csv)
  */
-public class ApiPetDataAccessObject implements AddPetDataAccessInterface, RemovePetDataAccessInterface {
+public class ApiPetDataAccessObject implements PetDataAccessInterface {
     private static final String PETS_PATH = "/pets";
 
     private final ApiClient apiClient;
@@ -80,6 +79,7 @@ public class ApiPetDataAccessObject implements AddPetDataAccessInterface, Remove
     }
 
     /** Returns the pet with this id, or null if the server says it doesn't exist (404). */
+    @Override
     public Pet get(String petId) {
         try {
             return fromJson(JsonParser.parseString(
@@ -101,6 +101,7 @@ public class ApiPetDataAccessObject implements AddPetDataAccessInterface, Remove
     }
 
     /** Returns all pets. The pet gallery can use this. */
+    @Override
     public List<Pet> getAll() {
         try {
             final JsonArray array = JsonParser.parseString(apiClient.get(PETS_PATH)).getAsJsonArray();

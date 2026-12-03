@@ -97,6 +97,10 @@ public class LambdaHandler implements RequestStreamHandler {
             result = response(404,
                     Map.of("message", e.getMessage()));
         }
+        catch (ConflictException e) {
+            result = response(409,
+                    Map.of("message", e.getMessage()));
+        }
         catch (ConditionalCheckFailedException e) {
             result = response(409,
                     Map.of("message",
@@ -162,8 +166,256 @@ public class LambdaHandler implements RequestStreamHandler {
             return cancelApplication(id, username);
         }
 
+        // ---------- Adopters (used by signup + login) ----------
+
+        if (method.equals("POST")
+                && path.equals("/adopters")) {
+            return createAdopter(body);
+        }
+
+        // Must come AFTER the "/adopters/{username}/applications" check above.
+        if (method.equals("GET")
+                && path.matches("/adopters/[^/]+")) {
+
+            String username = decode(
+                    path.substring("/adopters/".length()));
+
+            return getAdopter(username);
+        }
+
+        // ---------- Pets (used by add pet, remove pet, gallery) ----------
+
+        if (method.equals("GET")
+                && path.equals("/pets")) {
+            return getAllPets();
+        }
+
+        if (method.equals("POST")
+                && path.equals("/pets")) {
+            return createPet(body);
+        }
+
+        if (method.equals("GET")
+                && path.matches("/pets/[^/]+")) {
+
+            String petId = decode(
+                    path.substring("/pets/".length()));
+
+            return getPet(petId);
+        }
+
+        if (method.equals("DELETE")
+                && path.matches("/pets/[^/]+")) {
+
+            String petId = decode(
+                    path.substring("/pets/".length()));
+
+            return deletePet(petId);
+        }
+
         return response(404,
                 Map.of("message", "Route not found."));
+    }
+
+    // ================================================
+    // ADOPTER ACCOUNTS
+    // POST /adopters             body {"username", "passwordHash"}
+    // GET  /adopters/{username}  -> {"username", "passwordHash"} or 404
+    // Matches frameworks.data_access.ApiAdopterDataAccessObject
+    // ================================================
+
+    private Map<String, Object> createAdopter(
+            JsonObject body
+    ) {
+
+        String username = required(body, "username");
+        String passwordHash = required(body, "passwordHash");
+
+        Map<String, AttributeValue> item = new HashMap<>();
+        item.put("username", stringValue(username));
+        item.put("passwordHash", stringValue(passwordHash));
+        item.put("role", stringValue("ADOPTER"));
+        item.put("createdAt", stringValue(Instant.now().toString()));
+
+        try {
+            DYNAMO.putItem(
+                    PutItemRequest.builder()
+                            .tableName(ACCOUNTS_TABLE)
+                            .item(item)
+                            .conditionExpression(
+                                    "attribute_not_exists(username)")
+                            .build()
+            );
+        }
+        catch (ConditionalCheckFailedException e) {
+            throw new ConflictException("Username already exists.");
+        }
+
+        return response(201, Map.of(
+                "success", true,
+                "username", username
+        ));
+    }
+
+    private Map<String, Object> getAdopter(
+            String username
+    ) {
+
+        if (username.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Adopter username is required.");
+        }
+
+        Map<String, AttributeValue> item = DYNAMO.getItem(
+                GetItemRequest.builder()
+                        .tableName(ACCOUNTS_TABLE)
+                        .key(Map.of(
+                                "username", stringValue(username)))
+                        .build()
+        ).item();
+
+        if (item == null || item.isEmpty()
+                || !item.containsKey("passwordHash")) {
+            throw new ResourceNotFoundException(
+                    "Adopter not found.");
+        }
+
+        return response(200, Map.of(
+                "username", item.get("username").s(),
+                "passwordHash", item.get("passwordHash").s()
+        ));
+    }
+
+    // ================================================
+    // PETS
+    // GET    /pets          -> [ {pet}, ... ]
+    // GET    /pets/{petId}  -> {pet} or 404
+    // POST   /pets          body {pet}
+    // DELETE /pets/{petId}  -> 404 if not found
+    // {pet} = {"petId", "name", "breed", "gender", "vaccinated",
+    //          "age", "weight", "imagePath"}
+    // Matches frameworks.data_access.ApiPetDataAccessObject
+    // ================================================
+
+    private Map<String, Object> getAllPets() {
+
+        List<Map<String, Object>> pets = new ArrayList<>();
+        Map<String, AttributeValue> startKey = null;
+
+        // A scan returns at most 1 MB per call, so keep going until done.
+        do {
+            ScanRequest.Builder request = ScanRequest.builder()
+                    .tableName(PETS_TABLE);
+
+            if (startKey != null) {
+                request.exclusiveStartKey(startKey);
+            }
+
+            ScanResponse page = DYNAMO.scan(request.build());
+
+            for (Map<String, AttributeValue> item : page.items()) {
+                pets.add(toSimpleMap(item));
+            }
+
+            startKey = page.hasLastEvaluatedKey()
+                    ? page.lastEvaluatedKey()
+                    : null;
+        } while (startKey != null && !startKey.isEmpty());
+
+        // Body is a JSON array, which is what ApiPetDataAccessObject.getAll() expects.
+        return response(200, pets);
+    }
+
+    private Map<String, Object> getPet(
+            String petId
+    ) {
+
+        Map<String, AttributeValue> item = DYNAMO.getItem(
+                GetItemRequest.builder()
+                        .tableName(PETS_TABLE)
+                        .key(Map.of(
+                                "petId", stringValue(petId)))
+                        .build()
+        ).item();
+
+        if (item == null || item.isEmpty()) {
+            throw new ResourceNotFoundException(
+                    "Pet not found.");
+        }
+
+        return response(200, toSimpleMap(item));
+    }
+
+    private Map<String, Object> createPet(
+            JsonObject body
+    ) {
+
+        String petId = required(body, "petId");
+
+        Map<String, AttributeValue> item = new HashMap<>();
+        item.put("petId", stringValue(petId));
+        item.put("name", stringValue(required(body, "name")));
+        item.put("breed", stringValue(required(body, "breed")));
+        item.put("gender", stringValue(required(body, "gender")));
+        item.put("vaccinated", AttributeValue.builder()
+                .bool(Boolean.parseBoolean(
+                        required(body, "vaccinated")))
+                .build());
+        item.put("age", numberValue(required(body, "age")));
+        item.put("weight", numberValue(required(body, "weight")));
+
+        // imagePath is optional.
+        String imagePath = body.has("imagePath")
+                && !body.get("imagePath").isJsonNull()
+                ? body.get("imagePath").getAsString()
+                : "";
+        item.put("imagePath", stringValue(imagePath));
+
+        try {
+            DYNAMO.putItem(
+                    PutItemRequest.builder()
+                            .tableName(PETS_TABLE)
+                            .item(item)
+                            .conditionExpression(
+                                    "attribute_not_exists(petId)")
+                            .build()
+            );
+        }
+        catch (ConditionalCheckFailedException e) {
+            throw new ConflictException(
+                    "A pet with this ID already exists.");
+        }
+
+        return response(201, Map.of(
+                "success", true,
+                "petId", petId
+        ));
+    }
+
+    private Map<String, Object> deletePet(
+            String petId
+    ) {
+
+        try {
+            DYNAMO.deleteItem(
+                    DeleteItemRequest.builder()
+                            .tableName(PETS_TABLE)
+                            .key(Map.of(
+                                    "petId", stringValue(petId)))
+                            .conditionExpression(
+                                    "attribute_exists(petId)")
+                            .build()
+            );
+        }
+        catch (ConditionalCheckFailedException e) {
+            throw new ResourceNotFoundException(
+                    "Pet not found.");
+        }
+
+        return response(200, Map.of(
+                "success", true,
+                "petId", petId
+        ));
     }
 
     // ================================================
@@ -375,6 +627,17 @@ public class LambdaHandler implements RequestStreamHandler {
         return AttributeValue.builder().s(value).build();
     }
 
+    private static AttributeValue numberValue(String value) {
+        try {
+            Double.parseDouble(value);
+        }
+        catch (NumberFormatException e) {
+            throw new IllegalArgumentException(
+                    "Not a number: " + value);
+        }
+        return AttributeValue.builder().n(value).build();
+    }
+
     private static String required(
             JsonObject body,
             String field
@@ -410,6 +673,9 @@ public class LambdaHandler implements RequestStreamHandler {
             else if (value.n() != null) {
                 result.put(key, value.n());
             }
+            else if (value.bool() != null) {
+                result.put(key, value.bool());
+            }
         });
 
         return result;
@@ -427,6 +693,14 @@ public class LambdaHandler implements RequestStreamHandler {
                 "body", GSON.toJson(body),
                 "isBase64Encoded", false
         );
+    }
+
+    private static class ConflictException
+            extends RuntimeException {
+
+        ConflictException(String message) {
+            super(message);
+        }
     }
 
     private static class ResourceNotFoundException
