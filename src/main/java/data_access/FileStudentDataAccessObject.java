@@ -3,8 +3,6 @@ package data_access;
 import entity.JobGroup;
 import entity.Student;
 import entity.StudentFactory;
-import use_case.add_course.AddCourseDataAccessInterface;
-import use_case.add_course.CourseValidator;
 import use_case.course_analysis.SkillDataAccessInterface;
 import use_case.job_match.JobMatchStudentDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
@@ -22,7 +20,6 @@ public class FileStudentDataAccessObject
         LogoutUserDataAccessInterface,
         SkillDataAccessInterface,
         CreateJobGroupDataAccessInterface,
-        AddCourseDataAccessInterface,
         JobMatchStudentDataAccessInterface {
 
   private static final String HEADER = "username,password";
@@ -151,7 +148,7 @@ public class FileStudentDataAccessObject
     this.save();
   }
 
-  @Override
+    @Override
   public Student get(String username) {
     return accounts.get(username);
   }

@@ -10,7 +10,6 @@ import view.JobFilterView;
 import data_access.FileStudentDataAccessObject;
 import data_access.InMemoryStudentDataAccessObject;
 import data_access.JobDataAccessObject;
-import data_access.TTBCourseValidator;
 import entity.StudentFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_course.AddCourseController;
@@ -266,8 +265,7 @@ public class AppBuilder {
 
     final AddCourseInputBoundary addCourseInteractor =
         new AddCourseInteractor(
-            userDataAccessObject,
-            new TTBCourseValidator(),
+            courseApiDataAccessObject,
             addCourseOutputBoundary,
             studentFactory);
 

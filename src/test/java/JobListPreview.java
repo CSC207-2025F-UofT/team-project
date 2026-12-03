@@ -1,5 +1,3 @@
-package app;
-
 import entity.Job;
 import interface_adapter.job_list.JobListState;
 import interface_adapter.job_list.JobListViewModel;

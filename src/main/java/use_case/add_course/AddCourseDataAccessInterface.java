@@ -26,4 +26,6 @@ public interface AddCourseDataAccessInterface {
    * @param student the student to save
    */
   void save(Student student);
+
+  String findFullCode(String code);
 }
