@@ -6,8 +6,7 @@ import javax.swing.*;
 /**
  * Starts the Flicksy application with its configured use cases
  */
-
-public class AppPreview {
+.
 public class Main {
 
     /**
