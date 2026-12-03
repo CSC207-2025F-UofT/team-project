@@ -132,10 +132,6 @@ public final class AppBuilder {
         window.addView("Incident Preferences", preferences);
         window.addView("TTC Subscriptions", transitSubscriptions);
         window.addView("Road Dashboard", createRoadDashboardView(window));
-        window.addView("TTC Disruptions",
-                placeholder("TTC disruptions are coming soon."));
-        window.addView("Road Dashboard",
-                placeholder("The road dashboard is coming soon."));
         window.addView("TTC Disruptions", ttcDisruptions);
         window.addView("Bookmarks", createBookmarksTab(bookmarks, bookmarkUpdates));
 
