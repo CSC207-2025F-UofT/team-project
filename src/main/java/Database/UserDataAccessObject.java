@@ -1,7 +1,6 @@
 package Database;
 
 import DataAccess.UserDataAccessInterface;
-import Entities.Department;
 import Entities.Organization;
 import Entities.User;
 import Entities.UserProfile;
@@ -18,11 +17,10 @@ public class UserDataAccessObject implements UserDataAccessInterface {
     public void create(User user) throws SQLException {
         UserProfile profile = validateUser(user);
         String organizationName = getOrganizationName(user);
-        String departmentName = getDepartmentName(user);
 
         String sql = "INSERT INTO public.users "
                 + "(username, password, organization_name, first_name, last_name, age, gender, occupation, "
-                + "biography, department) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "biography) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection connection = openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, user.getUsername());
@@ -34,7 +32,6 @@ public class UserDataAccessObject implements UserDataAccessInterface {
             statement.setString(7, profile.getGender());
             statement.setString(8, profile.getOccupation());
             statement.setString(9, profile.getBiography());
-            statement.setString(10, departmentName);
             if (statement.executeUpdate() != 1) {
                 throw new SQLException("Creating the user did not insert exactly one row.");
             }
@@ -46,13 +43,12 @@ public class UserDataAccessObject implements UserDataAccessInterface {
         UserProfile profile = validateUser(user);
         validateUsername(username);
         String organizationName = getOrganizationName(user);
-        String departmentName = getDepartmentName(user);
         if (!username.equals(user.getUsername())) {
             throw new IllegalArgumentException("Username cannot be changed.");
         }
 
         String sql = "UPDATE public.users SET password = ?, organization_name = ?, first_name = ?, "
-                + "last_name = ?, age = ?, gender = ?, occupation = ?, biography = ?, department = ? "
+                + "last_name = ?, age = ?, gender = ?, occupation = ?, biography = ?"
                 + "WHERE username = ?";
         try (Connection connection = openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -64,8 +60,7 @@ public class UserDataAccessObject implements UserDataAccessInterface {
             statement.setString(6, profile.getGender());
             statement.setString(7, profile.getOccupation());
             statement.setString(8, profile.getBiography());
-            statement.setString(9, departmentName);
-            statement.setString(10, username);
+            statement.setString(9, username);
             if (statement.executeUpdate() != 1) {
                 throw new SQLException("Updating the user did not update exactly one row.");
             }
@@ -76,7 +71,7 @@ public class UserDataAccessObject implements UserDataAccessInterface {
     public Optional<User> findByUsername(String username) throws SQLException {
         validateUsername(username);
         String sql = "SELECT username, password, organization_name, first_name, last_name, age, gender, "
-                + "occupation, biography, department "
+                + "occupation, biography"
                 + "FROM public.users WHERE username = ?";
         try (Connection connection = openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -128,10 +123,6 @@ public class UserDataAccessObject implements UserDataAccessInterface {
         user.setOrganizations(new Organization[] {
                 Organization.OrganizationFactory(result.getString("organization_name"), "")
         });
-        String departmentName = result.getString("department");
-        if (departmentName != null && !departmentName.isEmpty()) {
-            user.setDepartments(new Department[] {new Department(departmentName)});
-        }
         return user;
     }
 
@@ -143,18 +134,6 @@ public class UserDataAccessObject implements UserDataAccessInterface {
             throw new IllegalArgumentException("Exactly one organization is required.");
         }
         return organizations[0].getName();
-    }
-
-    private static String getDepartmentName(User user) {
-        Department[] departments = user.getDepartments();
-        if (departments == null || departments.length == 0) {
-            return "";
-        }
-        if (departments.length != 1 || departments[0] == null) {
-            throw new IllegalArgumentException("A user can have at most one department.");
-        }
-        String name = departments[0].getName();
-        return name == null ? "" : name;
     }
 
     private static UserProfile validateUser(User user) {
