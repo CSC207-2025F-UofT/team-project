@@ -41,6 +41,9 @@ As a cuber, I want to be able to view my past daily scramble solve times, so I c
 ### User Story 4
 As a cuber, I want to create an account and login so I can solve the daily scramble and track my solves (Adrian)
 
+### User Story 5
+As a cuber, I want to send a friend request so I can compare times with my friends (Adrian)
+
 ## Use Cases
 ### Use Case 1 (Tanish)
 Solve the daily scramble(s) and save it.
@@ -112,12 +115,11 @@ The system displays leaderboard for the selected date and cube type, showing the
     v. The user selects “view more” to see the next 10 cubers 
     vi. The system displays the next 10 results. The user can repeat this to view more results.
 
-
 ### Use Case 4 (Adrian)
-Create and account and login:
+Signup and login:
 
 #### Primary Actor
-The user (player) who wants to login
+The user who wants to login
 #### Preconditions
 - The user does not have a Cuble account, or;
 - The user is not logged in to their Cuble account
@@ -133,6 +135,27 @@ The user is created and saved in the database, or the user is now logged in and 
     iv. The user is prompted to login and enters their username and password
     v. The system obtains the users data from the database
     vi. The user is now logged in and can solve the daily scramble
+
+### Use Case 5 (Adrian)
+Send friend request and view friends times:
+
+#### Primary Actor
+The user who wants to send a friend request
+#### Preconditions
+- The user is logged in
+- The user is not already friends with the other user and there is no pending request between them
+#### Trigger
+The user searches for a username and asks the system to send a friend request to that user
+#### Success Outcome
+The request is recorded as pending and the other user can see the request
+
+#### Main Success Scenario:
+    i. The user asks to send a friend request
+    ii. The system checks that the two users are not friends and that there is no pending request
+    iii. The system records the pending friend request
+    iv. The system shows the user that the request is pending
+    v. The other user can now view and accept the request
+    vi. Both users can now view each others daily scramble times on the friends leaderboard
 ---
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case |
@@ -140,7 +163,7 @@ The user is created and saved in the database, or the user is now logged in and 
 | Tanish | Solve the daily scramble and save it |
 | Jiu | View the daily leaderboard |
 | Jae | View previous daily scramble solve times |
-| Adrian | Create an account and login |
+| Adrian | Signup and login, send friend request |
 ---
 ## Entities
 ### Cuber
