@@ -6,7 +6,6 @@ import interface_adapter.logged_in.ChangePasswordController;
 import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.logged_in.LoggedInViewModelListener;
-import interface_adapter.logout.LogoutController;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -23,11 +22,9 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     private final LoggedInViewModel loggedInViewModel;
     private final JLabel passwordErrorField = new JLabel();
     private ChangePasswordController changePasswordController = null;
-    private LogoutController logoutController;
 
     private final JLabel username;
 
-    private final JButton logOut;
     private final JButton returnToHome;
     private final ViewManagerModel viewManagerModel;
 
@@ -49,8 +46,6 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
         username = new JLabel();
 
         final JPanel buttons = new JPanel();
-        logOut = new JButton("Log Out");
-        buttons.add(logOut);
 
         changePassword = new JButton("Change Password");
         buttons.add(changePassword);
@@ -58,7 +53,6 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
         returnToHome = new JButton("Return");
         buttons.add(returnToHome);
 
-        logOut.addActionListener(this);
         returnToHome.addActionListener(this);
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -115,10 +109,7 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
      * @param evt the ActionEvent to react to
      */
     public void actionPerformed(ActionEvent evt) {
-        if (evt.getSource().equals(logOut)) {
-            logoutController.execute();
-        }
-        else if (evt.getSource().equals(returnToHome)) {
+        if (evt.getSource().equals(returnToHome)) {
             viewManagerModel.setState(HomeViewModel.VIEW_NAME);
             viewManagerModel.notifyViewChanged();
         }
@@ -127,10 +118,6 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
 
     public void setChangePasswordController(ChangePasswordController changePasswordController) {
         this.changePasswordController = changePasswordController;
-    }
-
-    public void setLogoutController(LogoutController logoutController) {
-        this.logoutController = logoutController;
     }
 
     /**

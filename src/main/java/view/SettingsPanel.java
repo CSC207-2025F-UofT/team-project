@@ -20,9 +20,9 @@ public class SettingsPanel extends JPanel {
 
     private final OutlinedLabel titleFlash;
     private final OutlinedLabel heading;
-    private final SettingsGroup[] groups = new SettingsGroup[4];
+    private final SettingsGroup[] groups = new SettingsGroup[3];
 
-    /** Hook for later: e.g. setRowAction(1, 1, ...) for SIGN OUT (group 1, bottom row). */
+    /** Hook for attaching an action to a settings row. */
     public void setRowAction(int group, int row, Runnable r) { groups[group].setAction(row, r); }
 
     private int sc(double v) { return (int) Math.round(v * s); }
@@ -57,10 +57,9 @@ public class SettingsPanel extends JPanel {
         styleAndFit(heading, 1.2, FontLoader.loadAdlam((float) (36f * s)), 1, 2);
         heading.setLocation((width - heading.getWidth()) / 2, sc(4));
 
-        // --- Four pill groups ---
+        // --- Three pill groups ---
         String[][] rows = {
                 {"PROFILE", "DARK MODE"},
-                {"ADD ACCOUNT", "SIGN OUT"},
                 {"MANAGE PERMISSIONS", "MANAGE DECKS"},
                 {"WRITE A REVIEW", "SUPPORT"}
         };
@@ -71,7 +70,7 @@ public class SettingsPanel extends JPanel {
         int y0 = (int) Math.round(height * 0.25);
         Font rowFont = FontLoader.loadAdlam((float) (groupH * 0.26)).deriveFont(Font.BOLD);
 
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < rows.length; i++) {
             groups[i] = new SettingsGroup(rows[i][0], rows[i][1], rowFont);
             groups[i].setBounds(x, y0 + i * (groupH + gap), groupW, groupH);
             add(groups[i]);

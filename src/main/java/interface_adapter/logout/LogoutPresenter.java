@@ -1,6 +1,7 @@
 package interface_adapter.logout;
 
 import interface_adapter.ViewManagerModel;
+import interface_adapter.accounts.AccountsViewModel;
 import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.login.LoginState;
@@ -27,22 +28,14 @@ public class LogoutPresenter implements LogoutOutputBoundary {
 
     @Override
     public void prepareSuccessView(LogoutOutputData response) {
-        // We need to switch to the login view, which should have
-        // an empty username and password.
-
-        // We also need to set the username in the LoggedInState to
-        // the empty string.
-
         final LoggedInState loggedInState = loggedInViewModel.getState();
         loggedInState.setUsername("");
         loggedInViewModel.notifyStateChanged();
 
-        final LoginState loginState = loginViewModel.getState();
-        loginState.setUsername(response.getUsername());
+        loginViewModel.setState(new LoginState());
         loginViewModel.notifyStateChanged();
 
-        // This code tells the View Manager to switch to the LoginView.
-        this.viewManagerModel.setState(LoginViewModel.VIEW_NAME);
+        this.viewManagerModel.setState(AccountsViewModel.VIEW_NAME);
         this.viewManagerModel.notifyViewChanged();
     }
 }

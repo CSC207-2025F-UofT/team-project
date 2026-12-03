@@ -101,6 +101,23 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
     }
 
     @Override
+    public boolean changeUsername(String oldUsername, User updatedUser) {
+        String newUsername = updatedUser.getUsername();
+        if (!accounts.containsKey(oldUsername)
+                || (accounts.containsKey(newUsername) && !oldUsername.equals(newUsername))) {
+            return false;
+        }
+
+        accounts.remove(oldUsername);
+        accounts.put(newUsername, updatedUser);
+        if (oldUsername.equals(currentUsername)) {
+            currentUsername = newUsername;
+        }
+        save();
+        return true;
+    }
+
+    @Override
     public void setCurrentUsername(String name) {
         currentUsername = name;
     }

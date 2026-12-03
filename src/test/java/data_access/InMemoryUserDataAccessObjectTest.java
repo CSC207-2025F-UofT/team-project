@@ -32,6 +32,20 @@ class InMemoryUserDataAccessObjectTest {
     }
 
     @Test
+    void changeUsername_updatesCurrentUserAndRejectsDuplicates() {
+        InMemoryUserDataAccessObject dao = new InMemoryUserDataAccessObject();
+        dao.save(new User("alice", "pw"));
+        dao.save(new User("bob", "pw2"));
+        dao.setCurrentUsername("alice");
+
+        assertFalse(dao.changeUsername("alice", new User("bob", "pw")));
+        assertTrue(dao.changeUsername("alice", new User("carol", "pw")));
+        assertNull(dao.get("alice"));
+        assertEquals("pw", dao.get("carol").getPassword());
+        assertEquals("carol", dao.getCurrentUsername());
+    }
+
+    @Test
     void currentUsername_canBeSetAndCleared() {
         InMemoryUserDataAccessObject dao = new InMemoryUserDataAccessObject();
         assertNull(dao.getCurrentUsername());
