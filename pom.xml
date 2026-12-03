@@ -88,7 +88,7 @@
                     </dependency>
                 </dependencies>
                 <configuration>
-                    <configLocation>config/checkstyle/checkstyle.xml</configLocation>
+                    <configLocation>config/checkstyle.xml</configLocation>
                     <consoleOutput>true</consoleOutput>
                     <failOnViolation>true</failOnViolation>
                     <violationSeverity>warning</violationSeverity>
@@ -111,7 +111,7 @@
                 <configuration>
                     <java>
                         <eclipse>
-                            <file>config/checkstyle/formatter.xml</file>
+                            <file>config/formatter.xml</file>
                         </eclipse>
                         <importOrder>
                             <order>java,javax,org,com,data_access,view,interface_adapter,use_case,entity,</order>
