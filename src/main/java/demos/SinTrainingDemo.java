@@ -18,10 +18,10 @@ public class SinTrainingDemo {
         int n = 64;
         float learningRate = 0.0005f;
 
-        Tensor A = Tensor.random(new int[]{m}, Device.CPU, true);
-        Tensor B = Tensor.random(new int[]{m}, Device.CPU, true);
-        Tensor C = Tensor.random(new int[]{m}, Device.CPU, true);
-        Tensor D = Tensor.zeroes(new int[]{m}, Device.CPU, true);
+        Tensor a = Tensor.random(new int[]{m}, Device.CPU, true);
+        Tensor b = Tensor.random(new int[]{m}, Device.CPU, true);
+        Tensor c = Tensor.random(new int[]{m}, Device.CPU, true);
+        Tensor d = Tensor.zeroes(new int[]{m}, Device.CPU, true);
 
         Tensor lr = Tensor.zeroes(new int[]{m}, Device.CPU, false);
         backend.fill_(lr, learningRate);
@@ -40,8 +40,8 @@ public class SinTrainingDemo {
                 Tensor input = new Tensor(new int[]{m}, values);
                 Tensor target = new Tensor(new int[]{1}, new float[]{y});
 
-                Tensor h = TensorOps.relu(TensorOps.add(TensorOps.multiply(A, input), B));
-                Tensor output = TensorOps.add(TensorOps.multiply(C, h), D);
+                Tensor h = TensorOps.relu(TensorOps.add(TensorOps.multiply(a, input), b));
+                Tensor output = TensorOps.add(TensorOps.multiply(c, h), d);
                 Tensor prediction = TensorOps.multiply(TensorOps.mean(output), sumScale);
 
                 Tensor error = TensorOps.subtract(prediction, target);
@@ -49,15 +49,15 @@ public class SinTrainingDemo {
 
                 loss.backward();
 
-                backend.subtract_(A, backend.multiply(lr, A.getGrad()));
-                backend.subtract_(B, backend.multiply(lr, B.getGrad()));
-                backend.subtract_(C, backend.multiply(lr, C.getGrad()));
-                backend.subtract_(D, backend.multiply(lr, D.getGrad()));
+                backend.subtract_(a, backend.multiply(lr, a.getGrad()));
+                backend.subtract_(b, backend.multiply(lr, b.getGrad()));
+                backend.subtract_(c, backend.multiply(lr, c.getGrad()));
+                backend.subtract_(d, backend.multiply(lr, d.getGrad()));
 
-                A.zeroGrad();
-                B.zeroGrad();
-                C.zeroGrad();
-                D.zeroGrad();
+                a.zeroGrad();
+                b.zeroGrad();
+                c.zeroGrad();
+                d.zeroGrad();
 
                 totalLoss += loss.get(new int[]{0});
             }
@@ -75,8 +75,8 @@ public class SinTrainingDemo {
             float[] values = new float[m];
             java.util.Arrays.fill(values, x);
             Tensor input = new Tensor(new int[]{m}, values);
-            Tensor h = TensorOps.relu(TensorOps.add(TensorOps.multiply(A, input), B));
-            Tensor output = TensorOps.add(TensorOps.multiply(C, h), D);
+            Tensor h = TensorOps.relu(TensorOps.add(TensorOps.multiply(a, input), b));
+            Tensor output = TensorOps.add(TensorOps.multiply(c, h), d);
             Tensor prediction = TensorOps.multiply(TensorOps.mean(output), sumScale);
             System.out.printf("x=%.2f | sin(x)=%.4f | predicted=%.4f%n", x, Math.sin(x), prediction.get(new int[]{0}));
         }

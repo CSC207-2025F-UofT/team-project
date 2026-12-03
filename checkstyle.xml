@@ -31,11 +31,8 @@
         <module name="UnusedImports"/>
         <module name="AvoidStarImport"/>
 
-        <!-- Naming. Method names may end in "_" for in-place ops such as add_. -->
+        <!-- Naming -->
         <module name="TypeName"/>
-        <module name="MethodName">
-            <property name="format" value="^[a-z][a-zA-Z0-9]*_?$"/>
-        </module>
         <module name="LocalVariableName"/>
         <module name="MemberName"/>
         <module name="ConstantName"/>

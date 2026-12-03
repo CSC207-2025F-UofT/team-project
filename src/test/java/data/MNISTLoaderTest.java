@@ -39,7 +39,9 @@ public class MNISTLoaderTest {
         writeLabels("t10k-labels-idx1-ubyte.gz", 7, 0);
     }
 
-    /** Image i is filled with the pixel value i * 10, so its index can be read back. */
+    /**
+     * Image i is filled with the pixel value i * 10, so its index can be read back.
+     */
     private void writeImages(String name, int count, int magicOffset, int rows, int cols)
             throws IOException {
         byte[] body = new byte[count * rows * cols];
@@ -49,7 +51,9 @@ public class MNISTLoaderTest {
         writeGzip(tmp.resolve(name), 2051 + magicOffset, new int[]{count, rows, cols}, body);
     }
 
-    /** Label of example i is i % 10. */
+    /**
+     * Label of example i is i % 10.
+     */
     private void writeLabels(String name, int count, int magicOffset) throws IOException {
         byte[] body = new byte[count];
         for (int i = 0; i < count; i++) {
@@ -74,7 +78,9 @@ public class MNISTLoaderTest {
         return new MNISTLoader(tmp, BAD_MIRROR, true, Device.CPU, new Random(seed));
     }
 
-    /** Recovers which example a batch row came from, from its pixel value. */
+    /**
+     * Recovers which example a batch row came from, from its pixel value.
+     */
     private static int exampleIndex(Tensor images, int row) {
         return Math.round(images.get(new int[]{row, 0, 0}) * 255f / 10f);
     }

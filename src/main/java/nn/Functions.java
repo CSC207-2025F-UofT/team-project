@@ -13,7 +13,9 @@ public class Functions {
     public static Tensor softmax(Tensor input) {
         float[] z = input.getStorage().toHostArray();
         float max = z[0];
-        for (float v : z) max = Math.max(max, v);
+        for (float v : z) {
+            max = Math.max(max, v);
+        }
 
         Tensor shift = TensorOps.broadcast(input.getShape(), new Tensor(max));
         Tensor exp = TensorOps.exp(TensorOps.subtract(input, shift));
@@ -24,7 +26,9 @@ public class Functions {
     public static Tensor log_softmax(Tensor z) {
         float[] v = z.getStorage().toHostArray();
         float max = v[0];
-        for (float x : v) max = Math.max(max, x);
+        for (float x : v) {
+            max = Math.max(max, x);
+        }
 
         Tensor shifted = TensorOps.subtract(z, TensorOps.broadcast(z.getShape(), new Tensor(max)));
         Tensor sum = TensorOps.dot(TensorOps.exp(shifted),

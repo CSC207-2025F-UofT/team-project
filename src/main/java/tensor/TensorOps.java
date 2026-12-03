@@ -1,6 +1,7 @@
 package tensor;
 
-import tensor.backend.*;
+import tensor.backend.BackendFactory;
+import tensor.backend.TensorBackend;
 
 import java.util.Arrays;
 
@@ -259,7 +260,8 @@ public class TensorOps {
             out.setRequiresGrad(true);
 
             out.setBackward(() -> {
-                Tensor gradA = backend.multiply(out.getGrad(), backend.divide(Tensor.ones(out.getShape(), out.getDevice(), true), a));
+                Tensor ones = Tensor.ones(out.getShape(), out.getDevice(), true);
+                Tensor gradA = backend.multiply(out.getGrad(), backend.divide(ones, a));
                 a.addGrad(gradA);
             }, a);
         }

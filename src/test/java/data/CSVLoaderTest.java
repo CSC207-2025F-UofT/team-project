@@ -23,7 +23,9 @@ public class CSVLoaderTest {
     @TempDir
     Path tmp;
 
-    /** Writes rows of "i,i+0.25,i+0.5" for data and "2i" for labels. */
+    /**
+     * Writes rows of "i,i+0.25,i+0.5" for data and "2i" for labels.
+     */
     private CSVLoader loader(int rows, int[] dataShape, int[] labelShape, long seed)
             throws IOException {
         StringBuilder data = new StringBuilder();

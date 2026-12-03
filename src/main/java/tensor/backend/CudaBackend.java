@@ -25,7 +25,8 @@ public class CudaBackend implements TensorBackend {
             JCudaDriver.cuModuleLoad(currModule, module.path());
             return currModule;
         });
-    } 
+    }
+
     private CUfunction function(KernelModule module, String kernelName) {
         return functions.computeIfAbsent(module.path() + ":" + kernelName, key -> {
             CUmodule currModule = module(module);
@@ -38,9 +39,9 @@ public class CudaBackend implements TensorBackend {
     private void launchKernel(KernelModule module, String kernelName, Pointer kernelParameters, int n) {
 
         JCudaDriver.cuLaunchKernel(function(module, kernelName),
-            (n + 255) / 256, 1, 1,
-            256, 1, 1,
-            0, null, kernelParameters, null);
+                (n + 255) / 256, 1, 1,
+                256, 1, 1,
+                0, null, kernelParameters, null);
 
         JCudaDriver.cuCtxSynchronize();
     }
@@ -53,27 +54,27 @@ public class CudaBackend implements TensorBackend {
             throw new IllegalArgumentException("shape mismatch :(");
         }
 
-        int M = as[0];
-        int K = as[1];
-        int N = bs[1];
+        int rows = as[0];
+        int inner = as[1];
+        int cols = bs[1];
 
         Tensor x = a.contiguous();
         Tensor y = b.contiguous();
-        Tensor c = Tensor.zeroes(new int[]{M, N}, Device.CUDA, a.requiresGrad() || b.requiresGrad());
+        Tensor c = Tensor.zeroes(new int[]{rows, cols}, Device.CUDA, a.requiresGrad() || b.requiresGrad());
 
         Pointer kernelParameters = Pointer.to(
-            Pointer.to(((CudaStorage) x.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) y.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) c.getStorage()).pointer()),
-            Pointer.to(new int[] {M}),
-            Pointer.to(new int[] {N}),
-            Pointer.to(new int[] {K})
+                Pointer.to(((CudaStorage) x.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) y.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) c.getStorage()).pointer()),
+                Pointer.to(new int[]{rows}),
+                Pointer.to(new int[]{cols}),
+                Pointer.to(new int[]{inner})
         );
 
         JCudaDriver.cuLaunchKernel(function(KernelModule.MATMUL, "tiled_register_matmul"),
-        (N + 127) / 128, (M + 127) / 128, 1,
-        16, 16, 1,
-        0, null, kernelParameters, null);
+                (cols + 127) / 128, (rows + 127) / 128, 1,
+                16, 16, 1,
+                0, null, kernelParameters, null);
 
         JCudaDriver.cuCtxSynchronize();
         return c;
@@ -84,10 +85,10 @@ public class CudaBackend implements TensorBackend {
         int n = c.getStorage().size();
 
         Pointer kernelParameters = Pointer.to(
-            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) c.getStorage()).pointer()),
-            Pointer.to(new int[] {n})
+                Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) c.getStorage()).pointer()),
+                Pointer.to(new int[]{n})
         );
 
         launchKernel(KernelModule.ELEMENTWISE, "add", kernelParameters, n);
@@ -99,10 +100,10 @@ public class CudaBackend implements TensorBackend {
         int n = c.getStorage().size();
 
         Pointer kernelParameters = Pointer.to(
-            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) c.getStorage()).pointer()),
-            Pointer.to(new int[] {n})
+                Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) c.getStorage()).pointer()),
+                Pointer.to(new int[]{n})
         );
 
         launchKernel(KernelModule.ELEMENTWISE, "subtract", kernelParameters, n);
@@ -114,10 +115,10 @@ public class CudaBackend implements TensorBackend {
         int n = c.getStorage().size();
 
         Pointer kernelParameters = Pointer.to(
-            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) c.getStorage()).pointer()),
-            Pointer.to(new int[] {n})
+                Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) c.getStorage()).pointer()),
+                Pointer.to(new int[]{n})
         );
 
         launchKernel(KernelModule.ELEMENTWISE, "divide", kernelParameters, n);
@@ -129,13 +130,13 @@ public class CudaBackend implements TensorBackend {
         CudaStorage total = new CudaStorage(1);
 
         Pointer kernelParameters = Pointer.to(
-            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
-            Pointer.to(total.pointer()),
-            Pointer.to(new int[] {n})
+                Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+                Pointer.to(total.pointer()),
+                Pointer.to(new int[]{n})
         );
 
         launchKernel(KernelModule.ELEMENTWISE, "sum", kernelParameters, n);
-        
+
         double result = total.get(0);
         total.close();
         return result;
@@ -143,13 +144,13 @@ public class CudaBackend implements TensorBackend {
 
     public Tensor dot(Tensor a, Tensor b) {
         int n = a.getStorage().size();
-        Tensor c = Tensor.zeroes(new int[] {1}, Device.CUDA, false);
+        Tensor c = Tensor.zeroes(new int[]{1}, Device.CUDA, false);
 
         Pointer kernelParameters = Pointer.to(
-            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) c.getStorage()).pointer()),
-            Pointer.to(new int[] {n})
+                Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) c.getStorage()).pointer()),
+                Pointer.to(new int[]{n})
         );
 
         launchKernel(KernelModule.ELEMENTWISE, "dot", kernelParameters, n);
@@ -160,9 +161,9 @@ public class CudaBackend implements TensorBackend {
         int n = a.getStorage().size();
 
         Pointer kernelParameters = Pointer.to(
-            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
-            Pointer.to(new int[] {n})
+                Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+                Pointer.to(new int[]{n})
         );
 
         launchKernel(KernelModule.ELEMENTWISE, "add_", kernelParameters, n);
@@ -172,9 +173,9 @@ public class CudaBackend implements TensorBackend {
         int n = a.getStorage().size();
 
         Pointer kernelParameters = Pointer.to(
-            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
-            Pointer.to(new int[] {n})
+                Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+                Pointer.to(new int[]{n})
         );
 
         launchKernel(KernelModule.ELEMENTWISE, "subtract_", kernelParameters, n);
@@ -185,9 +186,9 @@ public class CudaBackend implements TensorBackend {
         int n = b.getStorage().size();
 
         Pointer kernelParameters = Pointer.to(
-            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
-            Pointer.to(new int[] {n})
+                Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+                Pointer.to(new int[]{n})
         );
 
         launchKernel(KernelModule.ELEMENTWISE, "expKernel", kernelParameters, n);
@@ -199,9 +200,9 @@ public class CudaBackend implements TensorBackend {
         int n = b.getStorage().size();
 
         Pointer kernelParameters = Pointer.to(
-            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
-            Pointer.to(new int[] {n})
+                Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+                Pointer.to(new int[]{n})
         );
 
         launchKernel(KernelModule.ELEMENTWISE, "logKernel", kernelParameters, n);
@@ -213,10 +214,10 @@ public class CudaBackend implements TensorBackend {
         int n = c.getStorage().size();
 
         Pointer kernelParameters = Pointer.to(
-            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) c.getStorage()).pointer()),
-            Pointer.to(new int[] {n})
+                Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) c.getStorage()).pointer()),
+                Pointer.to(new int[]{n})
         );
 
         launchKernel(KernelModule.ELEMENTWISE, "multiply", kernelParameters, n);
@@ -228,9 +229,9 @@ public class CudaBackend implements TensorBackend {
         int n = b.getStorage().size();
 
         Pointer kernelParameters = Pointer.to(
-            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
-            Pointer.to(new int[] {n})
+                Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+                Pointer.to(new int[]{n})
         );
 
         launchKernel(KernelModule.ELEMENTWISE, "negate", kernelParameters, n);
@@ -242,9 +243,9 @@ public class CudaBackend implements TensorBackend {
         int n = b.getStorage().size();
 
         Pointer kernelParameters = Pointer.to(
-            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
-            Pointer.to(new int[] {n})
+                Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+                Pointer.to(new int[]{n})
         );
 
         launchKernel(KernelModule.ELEMENTWISE, "relu", kernelParameters, n);
@@ -256,10 +257,10 @@ public class CudaBackend implements TensorBackend {
         int n = b.getStorage().size();
 
         Pointer kernelParameters = Pointer.to(
-            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) gradOut.getStorage()).pointer()),
-            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
-            Pointer.to(new int[] {n})
+                Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) gradOut.getStorage()).pointer()),
+                Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+                Pointer.to(new int[]{n})
         );
 
         launchKernel(KernelModule.ELEMENTWISE, "reluBackward", kernelParameters, n);
