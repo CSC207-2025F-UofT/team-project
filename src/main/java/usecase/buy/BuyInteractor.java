@@ -172,8 +172,8 @@ public class BuyInteractor implements BuyInputBoundary {
 
     // 5. The cash check. Cash is never stored; it is calculated from the ledger.
     Instant now = clock.instant();
-    Trade trade = new Trade(
-        ticker, inputData.amount(), quote.price(), now, accountId, idGenerator.nextId());
+    Trade trade = new Trade(ticker, OrderSide.BUY, inputData.amount(), quote.price(), now,
+        accountId, idGenerator.nextId());
     Money totalCost = trade.total().add(COMMISSION);
     Money cash = LedgerBalance.balanceOf(
         LedgerAccount.CASH, dataAccess.findJournalEntries(accountId));

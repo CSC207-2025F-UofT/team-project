@@ -1,6 +1,7 @@
 package usecase.tradehistory;
 
 import entity.Money;
+import entity.OrderSide;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -28,13 +29,14 @@ public record TradeHistoryOutputData(List<Row> rows, boolean filtered) {
    *
    * @param id the trade's unique id
    * @param ticker the stock ticker
+   * @param side whether the shares were bought or sold
    * @param quantity the number of shares
    * @param pricePerShare the price of one share
    * @param total the quantity times the price
    * @param soldAt when the trade happened
    */
   public record Row(
-      String id, String ticker, long quantity, Money pricePerShare, Money total,
+      String id, String ticker, OrderSide side, long quantity, Money pricePerShare, Money total,
       Instant soldAt) {
   }
 }

@@ -46,16 +46,20 @@ public final class JournalEntryFactory {
    *
    * @param entryId unique id of the new entry
    * @param postedAt when the buy happened
-   * @param trade the trade that filled the buy order; its buyer is the account
+   * @param trade the trade that filled the buy order; its account is the entry's account
    * @param commission the fee charged for the trade; zero or more
    * @return a balanced entry with two lines, or three when there is a commission
    * @throws NullPointerException if any argument is null
-   * @throws IllegalArgumentException if {@code commission} is negative
+   * @throws IllegalArgumentException if {@code trade} is a sell or {@code commission} is
+   *     negative
    */
   public static JournalEntry forBuy(
       String entryId, Instant postedAt, Trade trade, Money commission) {
     Objects.requireNonNull(trade, "trade");
     Objects.requireNonNull(commission, "commission");
+    if (trade.side() != OrderSide.BUY) {
+      throw new IllegalArgumentException("Trade " + trade.id() + " is a sell, not a buy");
+    }
     if (commission.isNegative()) {
       throw new IllegalArgumentException("Commission can't be negative: " + commission);
     }
@@ -67,6 +71,6 @@ public final class JournalEntryFactory {
     }
     lines.add(new LedgerLine(LedgerAccount.CASH, EntrySide.CREDIT, sharesCost.add(commission)));
     String description = "Buy " + trade.quantity() + " " + trade.ticker();
-    return new JournalEntry(entryId, trade.buyerId(), description, postedAt, lines);
+    return new JournalEntry(entryId, trade.accountId(), description, postedAt, lines);
   }
 }

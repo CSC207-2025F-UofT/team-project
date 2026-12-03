@@ -11,6 +11,7 @@ import entity.LedgerAccount;
 import entity.LedgerLine;
 import entity.Money;
 import entity.Order;
+import entity.OrderSide;
 import entity.Trade;
 import entity.User;
 import java.time.Instant;
@@ -128,7 +129,7 @@ class InMemoryUserDataAccessObjectTradeHistoryTest {
 
   /** Saves a filled buy of 10 shares at $1.00 the way the buy use case does. */
   private void buy(String tradeId, String ticker, Instant at, String accountId) {
-    Trade trade = new Trade(ticker, 10, Money.of("1.00"), at, accountId, tradeId);
+    Trade trade = new Trade(ticker, OrderSide.BUY, 10, Money.of("1.00"), at, accountId, tradeId);
     Money cost = trade.total();
     JournalEntry entry = new JournalEntry(
         "entry-" + tradeId, accountId, "Buy 10 " + ticker, NOV_1, List.of(

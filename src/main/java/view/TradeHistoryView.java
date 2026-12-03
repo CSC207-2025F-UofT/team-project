@@ -31,7 +31,7 @@ import view.ui.Formatters;
  */
 public class TradeHistoryView extends JPanel {
 
-  private static final String[] COLUMNS = {"Date", "Ticker", "Qty", "Price", "Total"};
+  private static final String[] COLUMNS = {"Date", "Ticker", "Side", "Qty", "Price", "Total"};
   private static final String TABLE_CARD = "table";
   private static final String EMPTY_CARD = "empty";
   private static final int FIELD_WIDTH = 150;
@@ -42,7 +42,7 @@ public class TradeHistoryView extends JPanel {
   final JButton applyButton = Theme.primaryButton("Apply");
   final JLabel errorLabel = Theme.label(" ", 12, false, Theme.DOWN);
   final JLabel emptyLabel = Theme.small(TradeHistoryState.NO_TRADES);
-  final AppTable table = new AppTable(COLUMNS, 2, 3, 4);
+  final AppTable table = new AppTable(COLUMNS, 3, 4, 5);
 
   /** The latest background load, so tests can wait for it. */
   SwingWorker<Void, Void> lastLoad;
@@ -169,6 +169,7 @@ public class TradeHistoryView extends JPanel {
       table.addRow(
           row.soldAt(),
           row.ticker(),
+          row.side(),
           row.quantity(),
           Formatters.money(row.priceCents()),
           Formatters.money(row.totalCents()));

@@ -186,7 +186,8 @@ class AppBuilderTest {
     JTable table = all(card(ViewNames.TRADE_HISTORY), JTable.class).get(0);
     waitForRows(table, 1);
     assertEquals("AAPL", table.getValueAt(0, 1));
-    assertEquals(2L, table.getValueAt(0, 2));
+    assertEquals("Buy", table.getValueAt(0, 2));
+    assertEquals(2L, table.getValueAt(0, 3));
   }
 
   @Test
@@ -231,7 +232,8 @@ class AppBuilderTest {
     JTable table = all(card(ViewNames.TRADE_HISTORY), JTable.class).get(0);
     waitForRows(table, 1);
     assertEquals("AAPL", table.getValueAt(0, 1));
-    assertEquals(2L, table.getValueAt(0, 2));
+    assertEquals("Buy", table.getValueAt(0, 2));
+    assertEquals(2L, table.getValueAt(0, 3));
     builder.close();
   }
 

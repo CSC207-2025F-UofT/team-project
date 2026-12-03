@@ -191,7 +191,7 @@ public class InMemoryUserDataAccessObject
 
   /**
    * Finds an account's trades that match the filter. A trade belongs to the account named by
-   * its buyer id, which is what {@link #executeTrade} saves.
+   * its account id, which is what {@link #executeTrade} saves.
    *
    * @param filter the account, and the optional ticker and date limits
    * @return a copy of the matching trades, oldest first; an empty list if there are none
@@ -213,7 +213,7 @@ public class InMemoryUserDataAccessObject
    * is set, because it can't be placed in the range.
    */
   private static boolean matches(Trade trade, TradeHistoryFilter filter) {
-    if (!trade.buyerId().equals(filter.accountId())) {
+    if (!trade.accountId().equals(filter.accountId())) {
       return false;
     }
     if (filter.ticker() != null && !trade.ticker().equals(filter.ticker())) {

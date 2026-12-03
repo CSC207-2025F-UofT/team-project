@@ -223,7 +223,7 @@ class SqliteTradingDataAccessObjectTest {
   void executeTrade_unknownAccount_throwsAndSavesNothing() {
     // Inputs
     Order order = filledOrder("order-1", "acc-9", "AAPL", 10);
-    Trade trade = new Trade("AAPL", 10, Money.of("190.00"), NOW, "acc-9", "trade-1");
+    Trade trade = new Trade("AAPL", OrderSide.BUY, 10, Money.of("190.00"), NOW, "acc-9", "trade-1");
 
     // Action / Assertion
     assertThrows(DatabaseException.class,
@@ -239,10 +239,13 @@ class SqliteTradingDataAccessObjectTest {
     Trade right = trade("trade-1", "AAPL", 10, "190.00");
     Trade otherTicker = trade("trade-1", "MSFT", 10, "190.00");
     Trade otherQuantity = trade("trade-1", "AAPL", 11, "190.00");
-    Trade otherAccount = new Trade("AAPL", 10, Money.of("190.00"), NOW, "acc-2", "trade-1");
+    Trade otherAccount = new Trade(
+        "AAPL", OrderSide.BUY, 10, Money.of("190.00"), NOW, "acc-2", "trade-1");
+    Trade otherSide = new Trade(
+        "AAPL", OrderSide.SELL, 10, Money.of("190.00"), NOW, "acc-1", "trade-1");
 
     // Action / Assertion
-    for (Trade wrong : List.of(otherTicker, otherQuantity, otherAccount)) {
+    for (Trade wrong : List.of(otherTicker, otherQuantity, otherAccount, otherSide)) {
       assertThrows(IllegalArgumentException.class,
           () -> dataAccess.executeTrade(order, wrong, entry("entry-1", right)));
     }
@@ -271,7 +274,8 @@ class SqliteTradingDataAccessObjectTest {
   @Test
   void executeTrade_tradeWithoutTime_throwsAndSavesNothing() {
     // Inputs
-    Trade noTime = new Trade("AAPL", 10, Money.of("190.00"), null, "acc-1", "trade-1");
+    Trade noTime = new Trade(
+        "AAPL", OrderSide.BUY, 10, Money.of("190.00"), null, "acc-1", "trade-1");
 
     // Action / Assertion
     assertThrows(NullPointerException.class, () -> dataAccess.executeTrade(
@@ -393,7 +397,8 @@ class SqliteTradingDataAccessObjectTest {
   // Helpers
 
   private Trade buyAt(String number, String ticker, Instant when) {
-    Trade trade = new Trade(ticker, 1, Money.of("190.00"), when, "acc-1", "trade-" + number);
+    Trade trade = new Trade(
+        ticker, OrderSide.BUY, 1, Money.of("190.00"), when, "acc-1", "trade-" + number);
     dataAccess.executeTrade(
         filledOrder("order-" + number, ticker, 1), trade, entry("entry-" + number, trade));
     return trade;
@@ -422,7 +427,7 @@ class SqliteTradingDataAccessObjectTest {
   }
 
   private static Trade trade(String id, String ticker, long quantity, String price) {
-    return new Trade(ticker, quantity, Money.of(price), NOW, "acc-1", id);
+    return new Trade(ticker, OrderSide.BUY, quantity, Money.of(price), NOW, "acc-1", id);
   }
 
   private static JournalEntry entry(String id, Trade trade) {

@@ -119,7 +119,7 @@ public class TradeHistoryInteractor implements TradeHistoryInputBoundary {
 
   private static TradeHistoryOutputData.Row toRow(Trade trade) {
     return new TradeHistoryOutputData.Row(
-        trade.id(), trade.ticker(), trade.quantity(), trade.pricePerShare(), trade.total(),
-        trade.soldAt());
+        trade.id(), trade.ticker(), trade.side(), trade.quantity(), trade.pricePerShare(),
+        trade.total(), trade.soldAt());
   }
 }

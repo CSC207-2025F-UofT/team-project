@@ -139,10 +139,11 @@ public class SqliteTradingDataAccessObject
 
   /**
    * Refuses a trade or entry that doesn't belong to the order. The tables keep the account,
-   * ticker and quantity only once, with the order, so a difference would be lost silently.
+   * side, ticker and quantity only once, with the order, so a difference would be lost silently.
    */
   private static void requireSameTrade(Order order, Trade trade, JournalEntry journalEntry) {
-    boolean matches = trade.buyerId().equals(order.getAccountId())
+    boolean matches = trade.accountId().equals(order.getAccountId())
+        && trade.side() == order.getSide()
         && trade.ticker().equals(order.getTicker())
         && trade.quantity() == order.getAmount()
         && journalEntry.accountId().equals(order.getAccountId());

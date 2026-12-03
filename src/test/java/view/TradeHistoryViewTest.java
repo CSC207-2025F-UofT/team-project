@@ -49,16 +49,17 @@ class TradeHistoryViewTest {
   @Test
   void stateChange_withTrades_showsFormattedRows() throws Exception {
     viewModel.setState(new TradeHistoryState(List.of(
-        new TradeHistoryState.Row("AAPL", 10, 23_140, 231_400, "2026-11-01 10:30 UTC")),
+        new TradeHistoryState.Row("AAPL", "Sell", 10, 23_140, 231_400, "2026-11-01 10:30 UTC")),
         null, TradeHistoryState.NO_TRADES));
     flushSwingThread();
 
     assertEquals(1, view.table.getRowCount());
     assertEquals("2026-11-01 10:30 UTC", view.table.getValueAt(0, 0));
     assertEquals("AAPL", view.table.getValueAt(0, 1));
-    assertEquals(10L, view.table.getValueAt(0, 2));
-    assertEquals("$231.40", view.table.getValueAt(0, 3));
-    assertEquals("$2,314.00", view.table.getValueAt(0, 4));
+    assertEquals("Sell", view.table.getValueAt(0, 2));
+    assertEquals(10L, view.table.getValueAt(0, 3));
+    assertEquals("$231.40", view.table.getValueAt(0, 4));
+    assertEquals("$2,314.00", view.table.getValueAt(0, 5));
   }
 
   @Test
@@ -91,7 +92,7 @@ class TradeHistoryViewTest {
   @Test
   void logout_clearsTableErrorAndFilters() throws Exception {
     viewModel.setState(new TradeHistoryState(List.of(
-        new TradeHistoryState.Row("AAPL", 1, 100, 100, "")), "oops",
+        new TradeHistoryState.Row("AAPL", "Buy", 1, 100, 100, "")), "oops",
         TradeHistoryState.NO_MATCHES));
     view.tickerField.setText("AAPL");
     view.fromField.setText("2026-11-01");
