@@ -13,6 +13,7 @@ import usecase.confirmmove.ConfirmMoveInteractor;
 import usecase.startgame.StartGameInteractor;
 import usecase.playcard.PlayCardInputData;
 import usecase.playcard.PlayCardInteractor;
+import entity.SavedGameResult;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -209,12 +210,14 @@ class GamePresenterTest {
         assertNotNull(startedGame);
         assertEquals(1, refreshes.get());
         GameResult result = new GameResult("First", "Second", 100, 50, "First", LocalDateTime.now());
+        SavedGameResult saved = new SavedGameResult(result, List.of());
         original.presentSaveSuccess("slot");
         original.presentSaveFailure("slot", "Failure");
-        original.presentResultLoaded(result);
+        original.presentResultLoaded(saved);
         original.presentLoadFailure("missing", "Missing");
         original.presentStartFailure("Invalid names");
-        assertSame(result, original.getLastLoadedResult());
+        assertSame(saved, original.getLastLoadedResult());
+        assertSame(result, original.getLastLoadedResult().result());
         assertSame(startedGame, original.getCurrentGame());
         assertEquals(1, refreshes.get());
     }
