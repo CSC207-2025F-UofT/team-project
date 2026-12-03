@@ -46,58 +46,35 @@ class ExampleInteractorTest {
   }
 
   @Test
-  void placeOrder_validLimitBuy_savesOrderAndPresentsSuccess() {
-    interactor.execute(
-        new PlaceOrderInputData("acc-1", "AAPL", Side.BUY, OrderType.LIMIT, 10, 15_000L));
+  void placeOrder_validBuy_savesOrderAndPresentsSuccess() {
+    interactor.execute(new PlaceOrderInputData("acc-1", "AAPL", Side.BUY, 10));
 
     Order saved = dataAccess.orders.get("order-1");
     assertEquals("order-1", saved.id());
     assertEquals("acc-1", saved.accountId());
     assertEquals("AAPL", saved.ticker());
     assertEquals(Side.BUY, saved.side());
-    assertEquals(OrderType.LIMIT, saved.type());
     assertEquals(10, saved.quantity());
-    assertEquals(15_000L, saved.limitPriceCents());
     assertEquals(NOW, saved.placedAt());
     assertEquals(new PlaceOrderOutputData("order-1", NOW), presenter.success);
     assertNull(presenter.error);
   }
 
   @Test
-  void placeOrder_validMarketSell_savesOrderWithNoLimitPrice() {
-    interactor.execute(
-        new PlaceOrderInputData("acc-1", "MSFT", Side.SELL, OrderType.MARKET, 5, null));
+  void placeOrder_validSell_savesSellOrder() {
+    interactor.execute(new PlaceOrderInputData("acc-1", "MSFT", Side.SELL, 5));
 
     Order saved = dataAccess.orders.get("order-1");
     assertEquals(Side.SELL, saved.side());
-    assertEquals(OrderType.MARKET, saved.type());
     assertEquals(5, saved.quantity());
-    assertNull(saved.limitPriceCents());
     assertEquals(new PlaceOrderOutputData("order-1", NOW), presenter.success);
   }
 
   @Test
   void placeOrder_zeroQuantity_presentsErrorAndSavesNothing() {
-    interactor.execute(
-        new PlaceOrderInputData("acc-1", "AAPL", Side.BUY, OrderType.MARKET, 0, null));
+    interactor.execute(new PlaceOrderInputData("acc-1", "AAPL", Side.BUY, 0));
 
     assertFailedWith("Quantity must be greater than zero.");
-  }
-
-  @Test
-  void placeOrder_limitWithoutPrice_presentsErrorAndSavesNothing() {
-    interactor.execute(
-        new PlaceOrderInputData("acc-1", "AAPL", Side.BUY, OrderType.LIMIT, 10, null));
-
-    assertFailedWith("Limit orders need a limit price greater than zero.");
-  }
-
-  @Test
-  void placeOrder_marketWithLimitPrice_presentsErrorAndSavesNothing() {
-    interactor.execute(
-        new PlaceOrderInputData("acc-1", "AAPL", Side.BUY, OrderType.MARKET, 10, 15_000L));
-
-    assertFailedWith("Market orders must not have a limit price.");
   }
 
   private void assertFailedWith(String expectedError) {
@@ -113,29 +90,11 @@ class ExampleInteractorTest {
     SELL
   }
 
-  enum OrderType {
-    MARKET,
-    LIMIT
-  }
-
-  /** What the user asked for. {@code limitPriceCents} is null for market orders. */
-  record PlaceOrderInputData(
-      String accountId,
-      String ticker,
-      Side side,
-      OrderType type,
-      int quantity,
-      Long limitPriceCents) {}
+  /** What the user asked for. */
+  record PlaceOrderInputData(String accountId, String ticker, Side side, int quantity) {}
 
   record Order(
-      String id,
-      String accountId,
-      String ticker,
-      Side side,
-      OrderType type,
-      int quantity,
-      Long limitPriceCents,
-      Instant placedAt) {}
+      String id, String accountId, String ticker, Side side, int quantity, Instant placedAt) {}
 
   record PlaceOrderOutputData(String orderId, Instant placedAt) {}
 
@@ -175,9 +134,7 @@ class ExampleInteractorTest {
               input.accountId(),
               input.ticker(),
               input.side(),
-              input.type(),
               input.quantity(),
-              input.limitPriceCents(),
               clock.instant());
       dataAccess.save(order);
       presenter.prepareSuccessView(new PlaceOrderOutputData(order.id(), order.placedAt()));
@@ -187,13 +144,6 @@ class ExampleInteractorTest {
     private static String validate(PlaceOrderInputData input) {
       if (input.quantity() <= 0) {
         return "Quantity must be greater than zero.";
-      }
-      boolean hasLimitPrice = input.limitPriceCents() != null;
-      if (input.type() == OrderType.LIMIT && (!hasLimitPrice || input.limitPriceCents() <= 0)) {
-        return "Limit orders need a limit price greater than zero.";
-      }
-      if (input.type() == OrderType.MARKET && hasLimitPrice) {
-        return "Market orders must not have a limit price.";
       }
       return null;
     }

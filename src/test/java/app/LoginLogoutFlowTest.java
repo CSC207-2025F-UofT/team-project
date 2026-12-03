@@ -28,7 +28,6 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import usecase.login.AfterLoginStep;
 import usecase.login.LoginInteractor;
 import usecase.logout.LogoutInteractor;
 import usecase.shared.PasswordHasher;
@@ -69,8 +68,7 @@ class LoginLogoutFlowTest {
         users, new SignupPresenter(signupViewModel, loggedIn, viewManager), hasher, ids, clock,
         session));
     loginController = new LoginController(new LoginInteractor(
-        users, new LoginPresenter(loginViewModel, loggedIn, viewManager), hasher, session,
-        AfterLoginStep.NONE));
+        users, new LoginPresenter(loginViewModel, loggedIn, viewManager), hasher, session));
     List<ClearedOnLogout> screens = List.of(loggedIn, loginViewModel, signupViewModel);
     logoutController = new LogoutController(
         new LogoutInteractor(session, new LogoutPresenter(screens, viewManager)));

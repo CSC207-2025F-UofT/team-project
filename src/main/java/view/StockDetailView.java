@@ -45,9 +45,8 @@ import usecase.viewstock.ChartRange;
  * the Trade ticket. It asks the {@link ViewStockController} for data and redraws whenever
  * the {@link ViewStockViewModel} changes.
  *
- * <p>Left out until their user stories exist: the "Your position" panel (US-07), "Add to
- * watchlist" (US-09) and the stock's open orders (US-10). The sidebar and "Back to Search"
- * link belong to the app shell (SCRUM-23).
+ * <p>Left out until their user stories exist: the "Your position" panel (US-07) and "Add to
+ * watchlist" (US-09). The sidebar and "Back to Search" link belong to the app shell (SCRUM-23).
  */
 public class StockDetailView extends JPanel implements PropertyChangeListener {
 

@@ -13,7 +13,6 @@ import entity.LedgerBalance;
 import entity.Money;
 import entity.Order;
 import entity.OrderSide;
-import entity.OrderType;
 import entity.Trade;
 import entity.User;
 import java.nio.file.Path;
@@ -257,7 +256,6 @@ class SqliteTradingDataAccessObjectTest {
     // Inputs
     Order sell = pendingOrder("order-1", "acc-1", "AAPL", 10);
     sell.setSide(OrderSide.SELL);
-    sell.acceptOrder();
     sell.fillOrder();
     Order unfilled = pendingOrder("order-2", "acc-1", "AAPL", 10);
     Trade trade = trade("trade-1", "AAPL", 10, "190.00");
@@ -312,25 +310,10 @@ class SqliteTradingDataAccessObjectTest {
 
     // Assertion
     assertTrue(dataAccess.existsByOrderId("order-1"));
-    assertEquals(1, count("orders WHERE status = 'REJECTED' AND limit_price_cents IS NULL"));
+    assertEquals(1, count("orders WHERE status = 'REJECTED'"));
     assertEquals(0L, account().getTotalTicketHeld("AAPL"));
     assertEquals(0, count("trades"));
     assertEquals(Money.of("100000.00"), cash());
-  }
-
-  @Test
-  void saveRejectedOrder_limitOrder_savesItsLimitPrice() {
-    // Inputs
-    Order order = pendingOrder("order-1", "acc-1", "AAPL", 10);
-    order.setOrderType(OrderType.LIMIT);
-    order.setLimitPrice(Money.of("150.25"));
-    order.rejectOrder();
-
-    // Action
-    dataAccess.saveRejectedOrder(order);
-
-    // Assertion
-    assertEquals(1, count("orders WHERE type = 'LIMIT' AND limit_price_cents = 15025"));
   }
 
   @Test
@@ -452,7 +435,6 @@ class SqliteTradingDataAccessObjectTest {
 
   private static Order filledOrder(String id, String accountId, String ticker, long quantity) {
     Order order = pendingOrder(id, accountId, ticker, quantity);
-    order.acceptOrder();
     order.fillOrder();
     return order;
   }
@@ -466,7 +448,6 @@ class SqliteTradingDataAccessObjectTest {
   private static Order pendingOrder(String id, String accountId, String ticker, long quantity) {
     Order order = new Order(id, accountId, ticker);
     order.setSide(OrderSide.BUY);
-    order.setOrderType(OrderType.MARKET);
     order.setAmount(quantity);
     return order;
   }

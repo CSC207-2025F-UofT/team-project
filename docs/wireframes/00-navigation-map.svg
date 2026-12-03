@@ -64,35 +64,15 @@
   <rect x="676" y="324" width="100" height="4" rx="2" fill="#262A31"/>
   <path d="M790 330 L800 322 L810 325 L824 314" fill="none" stroke="#3DD68C" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
 
-  <!-- Screen 06 -->
+  <!-- Screen 08 -->
   <rect x="640" y="380" width="200" height="92" rx="12" fill="#16191E" stroke="#3A4049" stroke-width="1"/>
-  <text x="656" y="410" class="sb">06</text>
-  <text x="684" y="410" class="bb">Open orders</text>
-  <text x="656" y="432" class="s">US-10</text>
+  <text x="656" y="410" class="sb">08</text>
+  <text x="684" y="410" class="bb">Trade history</text>
+  <text x="656" y="432" class="s">US-08</text>
   <rect x="656" y="444" width="14" height="16" rx="2" fill="#1F2329"/>
   <rect x="676" y="446" width="60" height="4" rx="2" fill="#3A4049"/>
   <rect x="676" y="454" width="100" height="4" rx="2" fill="#262A31"/>
   <path d="M790 460 L800 452 L810 455 L824 444" fill="none" stroke="#3DD68C" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
-
-  <!-- Screen 08 -->
-  <rect x="640" y="510" width="200" height="92" rx="12" fill="#16191E" stroke="#3A4049" stroke-width="1"/>
-  <text x="656" y="540" class="sb">08</text>
-  <text x="684" y="540" class="bb">Trade history</text>
-  <text x="656" y="562" class="s">US-08</text>
-  <rect x="656" y="574" width="14" height="16" rx="2" fill="#1F2329"/>
-  <rect x="676" y="576" width="60" height="4" rx="2" fill="#3A4049"/>
-  <rect x="676" y="584" width="100" height="4" rx="2" fill="#262A31"/>
-  <path d="M790 590 L800 582 L810 585 L824 574" fill="none" stroke="#3DD68C" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
-
-  <!-- Screen 09 -->
-  <rect x="640" y="640" width="200" height="92" rx="12" fill="#16191E" stroke="#3A4049" stroke-width="1"/>
-  <text x="656" y="670" class="sb">09</text>
-  <text x="684" y="670" class="bb">Account statement</text>
-  <text x="656" y="692" class="s">US-11</text>
-  <rect x="656" y="704" width="14" height="16" rx="2" fill="#1F2329"/>
-  <rect x="676" y="706" width="60" height="4" rx="2" fill="#3A4049"/>
-  <rect x="676" y="714" width="100" height="4" rx="2" fill="#262A31"/>
-  <path d="M790 720 L800 712 L810 715 L824 704" fill="none" stroke="#3DD68C" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
 
   <!-- Screen 04 -->
   <rect x="960" y="120" width="200" height="92" rx="12" fill="#16191E" stroke="#3A4049" stroke-width="1"/>
@@ -108,25 +88,25 @@
   <rect x="960" y="380" width="200" height="92" rx="12" fill="#16191E" stroke="#3A4049" stroke-width="1"/>
   <text x="976" y="410" class="sb">05</text>
   <text x="1004" y="410" class="bb">Trade ticket</text>
-  <text x="976" y="432" class="s">US-05, US-06, US-10</text>
+  <text x="976" y="432" class="s">US-05, US-06</text>
   <rect x="976" y="444" width="14" height="16" rx="2" fill="#1F2329"/>
   <rect x="996" y="446" width="60" height="4" rx="2" fill="#3A4049"/>
   <rect x="996" y="454" width="100" height="4" rx="2" fill="#262A31"/>
   <path d="M1110 460 L1120 452 L1130 455 L1144 444" fill="none" stroke="#3DD68C" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
 
   <!-- Screen 10 -->
-  <rect x="960" y="640" width="200" height="92" rx="12" fill="#16191E" stroke="#3A4049" stroke-width="1"/>
-  <text x="976" y="670" class="sb">10</text>
-  <text x="1004" y="670" class="bb">Realized gains</text>
-  <text x="976" y="692" class="s">US-12</text>
-  <rect x="976" y="704" width="14" height="16" rx="2" fill="#1F2329"/>
-  <rect x="996" y="706" width="60" height="4" rx="2" fill="#3A4049"/>
-  <rect x="996" y="714" width="100" height="4" rx="2" fill="#262A31"/>
-  <path d="M1110 720 L1120 712 L1130 715 L1144 704" fill="none" stroke="#3DD68C" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="640" y="510" width="200" height="92" rx="12" fill="#16191E" stroke="#3A4049" stroke-width="1"/>
+  <text x="656" y="540" class="sb">10</text>
+  <text x="684" y="540" class="bb">Realized gains</text>
+  <text x="656" y="562" class="s">US-12</text>
+  <rect x="656" y="574" width="14" height="16" rx="2" fill="#1F2329"/>
+  <rect x="676" y="576" width="60" height="4" rx="2" fill="#3A4049"/>
+  <rect x="676" y="584" width="100" height="4" rx="2" fill="#262A31"/>
+  <path d="M790 590 L800 582 L810 585 L824 574" fill="none" stroke="#3DD68C" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
 
   <!-- Sidebar nav band -->
-  <rect x="556" y="120" width="28" height="612" rx="14" fill="#1F2329"/>
-  <text x="574" y="426" class="sb" text-anchor="middle" transform="rotate(-90 574 426)">SIDEBAR NAV (ON EVERY SCREEN AFTER LOGIN)</text>
+  <rect x="556" y="120" width="28" height="482" rx="14" fill="#1F2329"/>
+  <text x="574" y="361" class="sb" text-anchor="middle" transform="rotate(-90 574 361)">SIDEBAR NAV (ON EVERY SCREEN AFTER LOGIN)</text>
 
   <!-- Arrows -->
   <path d="M240 404 L298 404" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
@@ -139,24 +119,18 @@
   <path d="M584 296 L638 296" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
   <path d="M584 426 L638 426" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
   <path d="M584 556 L638 556" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
-  <path d="M584 686 L638 686" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
   <path d="M840 166 L958 166" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
   <text x="899" y="158" text-anchor="middle" class="m">pick a result</text>
   <path d="M840 286 C900 286 900 196 958 196" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
   <text x="846" y="276" class="m">click holding</text>
-  <path d="M840 546 C930 546 920 220 958 200" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
-  <text x="846" y="536" class="m">click trade</text>
+  <path d="M840 416 C930 416 920 220 958 200" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <text x="846" y="406" class="m">click trade</text>
   <path d="M400 370 C400 20 1060 20 1060 118" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
   <text x="700" y="40" text-anchor="middle" class="m">click watchlist row</text>
   <path d="M1040 212 L1040 378" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
   <text x="1048" y="300" class="m">Buy / Sell</text>
   <path d="M1080 378 L1080 214" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
   <text x="1088" y="330" class="m">filled → back</text>
-  <path d="M958 426 L842 426" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
-  <text x="900" y="418" text-anchor="middle" class="m">limit order placed</text>
-  <path d="M840 686 L958 686" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
-  <text x="899" y="678" text-anchor="middle" class="m">tab</text>
-  <path d="M958 706 L842 706" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
 
   <!-- Legend -->
   <rect x="960" y="520" width="280" height="92" rx="12" fill="#16191E"/>

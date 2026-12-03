@@ -6,6 +6,8 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Properties;
 
 /**
@@ -14,20 +16,40 @@ import java.util.Properties;
  * <p>{@code data.mode} picks the data sources {@link AppBuilder} wires in:
  *
  * <ul>
- *   <li>{@code fake} (default): fake stock gateway and in-memory DAOs. Needs no API keys and keeps
- *       nothing between runs.
- *   <li>{@code real}: the Finnhub / Twelve Data gateways and the SQLite DAOs.
+ *   <li>{@code fake} (default): recorded stock data and in-memory DAOs. Needs no API keys and
+ *       keeps nothing between runs.
+ *   <li>{@code real}: live stock data from Finnhub and Twelve Data, and the SQLite DAOs, which keep
+ *       users and trades in {@code data/papertrade.db}. Without both API keys, stock data comes
+ *       from the recorded data instead and the app says so when it starts.
  * </ul>
  *
  * <p>Set it in {@code config.properties} ({@code data.mode=real}) or on the command line ({@code
  * -Ddata.mode=real}). The command line wins.
  *
+ * <p>The API keys come from the {@code FINNHUB_API_KEY} and {@code TWELVEDATA_API_KEY}
+ * environment variables, or else from {@code finnhub.api.key} and {@code twelvedata.api.key} in
+ * {@code config.properties}. {@link #toString()} never shows them.
+ *
  * @param dataMode which data sources to use
+ * @param finnhubKey the Finnhub API key; empty if not set
+ * @param twelveDataKey the Twelve Data API key; empty if not set
  */
-public record AppConfig(DataMode dataMode) {
+public record AppConfig(DataMode dataMode, String finnhubKey, String twelveDataKey) {
 
-  /** The setting's key, in both {@code config.properties} and system properties. */
+  /** The data mode's key, in both {@code config.properties} and system properties. */
   public static final String DATA_MODE_KEY = "data.mode";
+
+  /** The Finnhub key's name in {@code config.properties}. */
+  public static final String FINNHUB_KEY = "finnhub.api.key";
+
+  /** The Twelve Data key's name in {@code config.properties}. */
+  public static final String TWELVE_DATA_KEY = "twelvedata.api.key";
+
+  /** The environment variable that overrides {@link #FINNHUB_KEY}. */
+  public static final String FINNHUB_ENV = "FINNHUB_API_KEY";
+
+  /** The environment variable that overrides {@link #TWELVE_DATA_KEY}. */
+  public static final String TWELVE_DATA_ENV = "TWELVEDATA_API_KEY";
 
   private static final Path CONFIG_FILE = Path.of("config.properties");
 
@@ -38,8 +60,45 @@ public record AppConfig(DataMode dataMode) {
   }
 
   /**
+   * Creates the settings, trimming the keys.
+   *
+   * @throws NullPointerException if any argument is null
+   */
+  public AppConfig {
+    Objects.requireNonNull(dataMode, "dataMode");
+    finnhubKey = Objects.requireNonNull(finnhubKey, "finnhubKey").trim();
+    twelveDataKey = Objects.requireNonNull(twelveDataKey, "twelveDataKey").trim();
+  }
+
+  /**
+   * Creates settings with no API keys, for fake data and tests.
+   *
+   * @param dataMode which data sources to use
+   */
+  public AppConfig(DataMode dataMode) {
+    this(dataMode, "", "");
+  }
+
+  /**
+   * Returns whether both API keys are set.
+   *
+   * @return true if neither key is empty
+   */
+  public boolean hasApiKeys() {
+    return !finnhubKey.isEmpty() && !twelveDataKey.isEmpty();
+  }
+
+  /** Shows the data mode and whether each key is set, never the keys themselves. */
+  @Override
+  public String toString() {
+    return "AppConfig[dataMode=" + dataMode
+        + ", finnhubKey=" + (finnhubKey.isEmpty() ? "not set" : "set")
+        + ", twelveDataKey=" + (twelveDataKey.isEmpty() ? "not set" : "set") + "]";
+  }
+
+  /**
    * Reads {@code config.properties} from the working directory, if present, then applies any
-   * {@code -Ddata.mode} override.
+   * {@code -Ddata.mode} override and the API key environment variables.
    *
    * @return the settings to start the app with
    */
@@ -52,24 +111,39 @@ public record AppConfig(DataMode dataMode) {
         throw new UncheckedIOException("Could not read " + CONFIG_FILE.toAbsolutePath(), e);
       }
     }
-    return from(file, System.getProperty(DATA_MODE_KEY));
+    return from(file, System.getProperty(DATA_MODE_KEY), System.getenv());
   }
 
   /**
-   * Builds settings from the config file's properties and an optional override.
+   * Builds settings from the config file's properties and the overrides.
    *
    * @param file properties read from {@code config.properties} (may be empty)
    * @param override the {@code -Ddata.mode} value, or null if not given
+   * @param env the environment variables
    * @return the settings
    * @throws IllegalArgumentException if the mode is not {@code fake} or {@code real}
    */
-  static AppConfig from(Properties file, String override) {
+  static AppConfig from(Properties file, String override, Map<String, String> env) {
     String value = override != null ? override : file.getProperty(DATA_MODE_KEY, "fake");
+    DataMode mode;
     try {
-      return new AppConfig(DataMode.valueOf(value.trim().toUpperCase(Locale.ROOT)));
+      mode = DataMode.valueOf(value.trim().toUpperCase(Locale.ROOT));
     } catch (IllegalArgumentException e) {
       throw new IllegalArgumentException(
           DATA_MODE_KEY + " must be 'fake' or 'real', but was '" + value + "'", e);
     }
+    String finnhub = key(env, FINNHUB_ENV, file, FINNHUB_KEY);
+    String twelveData = key(env, TWELVE_DATA_ENV, file, TWELVE_DATA_KEY);
+    return new AppConfig(mode, finnhub, twelveData);
+  }
+
+  /** Returns the environment variable if it is set and not blank, else the file's value. */
+  private static String key(
+      Map<String, String> env, String variable, Properties file, String property) {
+    String fromEnv = env.get(variable);
+    if (fromEnv != null && !fromEnv.isBlank()) {
+      return fromEnv;
+    }
+    return file.getProperty(property, "");
   }
 }

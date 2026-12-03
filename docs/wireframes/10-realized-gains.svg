@@ -31,20 +31,16 @@
   <text x="32" y="116" class="b">Dashboard</text>
   <text x="32" y="160" class="b">Search</text>
   <text x="32" y="204" class="b">Portfolio</text>
-  <text x="32" y="248" class="b">Orders</text>
-  <text x="32" y="292" class="b">History</text>
-  <rect x="16" y="311" width="184" height="38" rx="8" fill="#1F2329"/>
-  <text x="32" y="336" class="bb">Statements</text>
-  <text x="32" y="380" class="b">Account</text>
+  <text x="32" y="248" class="b">History</text>
+  <rect x="16" y="267" width="184" height="38" rx="8" fill="#1F2329"/>
+  <text x="32" y="292" class="bb">Realized gains</text>
+  <text x="32" y="336" class="b">Account</text>
   <circle cx="40" cy="712" r="16" fill="#1F2329"/>
   <text x="40" y="716" text-anchor="middle" class="sb">JL</text>
   <text x="66" y="708" class="bb">jordan.lee</text>
   <text x="66" y="726" class="s">Log out</text>
   <text x="24" y="776" class="m">Wireframe 10 · US-12</text>
-  <text x="256" y="76" class="h1">Statements</text>
-  <text x="256" y="120" class="b">Account statement</text>
-  <text x="424" y="120" class="bb">Realized gains</text>
-  <rect x="424" y="130" width="112" height="2" rx="1" fill="#ECEEF1"/>
+  <text x="256" y="76" class="h1">Realized gains</text>
   <rect x="1080" y="96" width="160" height="36" rx="8" fill="#1A1D22" stroke="#3A4049" stroke-width="1"/>
   <text x="1092" y="119.0" class="b">All time</text>
   <path d="M1218 112.0 L1223 117.0 L1228 112.0" fill="none" stroke="#9AA1AB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>

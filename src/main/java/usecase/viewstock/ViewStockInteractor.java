@@ -41,8 +41,8 @@ public class ViewStockInteractor implements ViewStockInputBoundary {
    * @param stockDataGateway where the quote, profile and history come from
    * @param presenter receives the result
    * @param clock decides which day "today" is. The app should pass a clock in the
-   *     {@code America/New_York} zone, the zone of the US market's trading days, and in
-   *     offline mode a clock fixed to the fake's last recorded day
+   *     {@code America/New_York} zone, the zone of the US market's trading days, and in fake
+   *     data mode a clock fixed to the fake's last recorded day
    * @throws NullPointerException if any argument is null
    */
   public ViewStockInteractor(

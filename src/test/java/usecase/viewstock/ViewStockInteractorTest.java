@@ -26,7 +26,7 @@ class ViewStockInteractorTest {
 
   private static final ZoneId NEW_YORK = ZoneId.of("America/New_York");
 
-  /** The fake's last recorded day, as offline mode will use it. */
+  /** The fake's last recorded day, as fake data mode uses it. */
   private static final LocalDate TODAY = FakeStockDataGateway.LAST_RECORDED_DAY;
 
   private FakeStockDataGateway fake;

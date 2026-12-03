@@ -3,18 +3,16 @@ package entity;
 /**
  * A buy or sell order for a single ticker.
  *
- * <p>An order starts out {@link OrderStatus#PENDING}, and its details (side, amount, type,
- * limit price) can only be changed while it is still pending. Once the order has been sent,
- * the setters leave it unchanged.
+ * <p>An order starts out {@link OrderStatus#PENDING}, and its side and amount can only be changed
+ * while it is still pending. It is then either filled or rejected, after which the setters leave
+ * it unchanged.
  */
 public class Order {
     private final String id;
     private final String accountId;
     private final String ticker;
-    private OrderType type;
     private OrderSide side;
     private long amount;
-    private Money limitPrice;
     private OrderStatus status;
 
     /**
@@ -66,77 +64,6 @@ public class Order {
     }
 
     /**
-     * Sets whether this is a market or limit order.
-     *
-     * @param type the order type
-     * @return true if the type was set, false if the order is no longer pending
-     */
-    public boolean setOrderType(OrderType type){
-        if (status != OrderStatus.PENDING){
-            return false;
-        }
-        this.type = type;
-        return true;
-    }
-
-    /**
-     * Sets the price limit for a limit order. Does nothing if the order is no longer pending.
-     *
-     * @param limitPrice the limit price, must be greater than 0
-     * @throws OrderException if the order type hasn't been set, the order is a MARKET order,
-     *     or limitPrice is 0 or less
-     */
-    public void setLimitPrice(Money limitPrice) throws OrderException{
-        if (status != OrderStatus.PENDING){
-            return; // already sent, leave the order unchanged
-        }
-        if (type == null){
-            throw new OrderException(OrderException.Reason.MISSING_ORDER_TYPE, "Order " + id +
-                    " is missing a order type.");
-        }
-        else if (type == OrderType.MARKET){
-            throw new OrderException(OrderException.Reason.LIMIT_PRICE_NOT_ALLOWED, "Order " + id +
-                    " with type MARKET cannot be assigned a limit price.");
-        }
-        else if (limitPrice == null || limitPrice.isZeroOrLess()){
-            throw new OrderException(OrderException.Reason.INVALID_LIMIT_PRICE, "Order " + id +
-                    " must have a limit price greater than 0.");
-        }
-        else {
-            this.limitPrice = limitPrice;
-        }
-    }
-
-    /**
-     * Accepts this order, moving it from PENDING to OPEN.
-     *
-     * @throws OrderException if the order isn't pending, or is missing its side, amount,
-     *     type, or (for a LIMIT order) limit price
-     */
-    public void acceptOrder() throws OrderException{
-        if (status != OrderStatus.PENDING){
-            throw illegalTransition("accept");
-        }
-        if (side == null){
-            throw new OrderException(OrderException.Reason.MISSING_SIDE, "Order " + id +
-                    " is missing a side.");
-        }
-        if (amount <= 0){
-            throw new OrderException(OrderException.Reason.INVALID_QUANTITY, "Order " + id +
-                    " is missing an amount.");
-        }
-        if (type == null){
-            throw new OrderException(OrderException.Reason.MISSING_ORDER_TYPE, "Order " + id +
-                    " is missing a order type.");
-        }
-        if (type == OrderType.LIMIT && (limitPrice == null || limitPrice.isZeroOrLess())){
-            throw new OrderException(OrderException.Reason.MISSING_LIMIT_PRICE, "Order " + id +
-                    " with type LIMIT is missing a limit price.");
-        }
-        this.status = OrderStatus.OPEN;
-    }
-
-    /**
      * Rejects this order, moving it from PENDING to REJECTED.
      *
      * @throws OrderException if the order isn't pending
@@ -149,44 +76,35 @@ public class Order {
     }
 
     /**
-     * Cancels this order. Both pending and open orders can be canceled.
+     * Fills this order, moving it from PENDING to FILLED. Partial fills are currently undefined.
      *
-     * @throws OrderException if the order is already filled, canceled, or rejected
-     */
-    public void cancelOrder() throws OrderException{
-        if (status != OrderStatus.PENDING && status != OrderStatus.OPEN){
-            throw illegalTransition("cancel");
-        }
-        this.status = OrderStatus.CANCELED;
-    }
-
-    /**
-     * Fills this order, moving it from OPEN to FILLED. Partial fills are currently undefined.
-     *
-     * @throws OrderException if the order isn't open
+     * @throws OrderException if the order isn't pending, or is missing its side or amount
      */
     public void fillOrder() throws OrderException{
-        if (status != OrderStatus.OPEN){
+        if (status != OrderStatus.PENDING){
             throw illegalTransition("fill");
         }
-
+        if (side == null){
+            throw new OrderException(OrderException.Reason.MISSING_SIDE, "Order " + id +
+                    " is missing a side.");
+        }
+        if (amount <= 0){
+            throw new OrderException(OrderException.Reason.INVALID_QUANTITY, "Order " + id +
+                    " is missing an amount.");
+        }
         this.status = OrderStatus.FILLED;
     }
 
     /**
-     * Builds the exception for an action that isn't allowed from the current status.
+     * Builds the exception for an order that is no longer pending.
      *
      * @param action the attempted action, used in the message
      * @return the exception to throw
      */
     private OrderException illegalTransition(String action){
-        OrderException.Reason reason = switch (status){
-            case PENDING -> OrderException.Reason.NOT_OPEN;
-            case OPEN -> OrderException.Reason.ALREADY_OPEN;
-            case FILLED -> OrderException.Reason.ALREADY_FILLED;
-            case CANCELED -> OrderException.Reason.ALREADY_CANCELED;
-            case REJECTED -> OrderException.Reason.ALREADY_REJECTED;
-        };
+        OrderException.Reason reason = status == OrderStatus.FILLED
+                ? OrderException.Reason.ALREADY_FILLED
+                : OrderException.Reason.ALREADY_REJECTED;
         return new OrderException(reason, "Cannot " + action + " order " + id +
                 ": status is " + status + ".");
     }
@@ -219,15 +137,6 @@ public class Order {
     }
 
     /**
-     * Returns whether this is a market or limit order.
-     *
-     * @return the order type, or null if it hasn't been set
-     */
-    public OrderType getType(){
-        return this.type;
-    }
-
-    /**
      * Returns whether this order buys or sells.
      *
      * @return the order side, or null if it hasn't been set
@@ -243,15 +152,6 @@ public class Order {
      */
     public long getAmount(){
         return this.amount;
-    }
-
-    /**
-     * Returns the price limit for a limit order.
-     *
-     * @return the limit price, or 0 if it hasn't been set
-     */
-    public Money getLimitPrice(){
-        return this.limitPrice;
     }
 
     /**

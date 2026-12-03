@@ -2,9 +2,12 @@ package app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import dataaccess.FakeStockDataGateway;
+import dataaccess.RealStockDataGateway;
 import interfaceadapter.ViewNames;
 import java.awt.Component;
 import java.awt.Container;
@@ -39,7 +42,6 @@ class AppBuilderTest {
           ViewNames.TRADE_TICKET,
           ViewNames.PORTFOLIO,
           ViewNames.TRADE_HISTORY,
-          ViewNames.ACCOUNT_STATEMENT,
           ViewNames.REALIZED_GAINS);
 
   private static final String PASSWORD = "hunter222";
@@ -275,6 +277,35 @@ class AppBuilderTest {
     assertFalse(Files.exists(file));
   }
 
+  // ---- Stock data source ----
+
+  @Test
+  void realModeWithKeys_usesTheLiveServices(@TempDir Path folder) {
+    AppBuilder app = new AppBuilder(
+        new AppConfig(AppConfig.DataMode.REAL, "fh", "td"), folder.resolve("papertrade.db"));
+
+    assertInstanceOf(RealStockDataGateway.class, app.getStockData());
+    app.close();
+  }
+
+  @Test
+  void realModeWithoutKeys_usesTheRecordedData(@TempDir Path folder) {
+    AppBuilder app = new AppBuilder(
+        new AppConfig(AppConfig.DataMode.REAL, "fh", ""), folder.resolve("papertrade.db"));
+
+    assertInstanceOf(FakeStockDataGateway.class, app.getStockData());
+    app.close();
+  }
+
+  @Test
+  void fakeModeWithKeys_usesTheRecordedData(@TempDir Path folder) {
+    AppBuilder app = new AppBuilder(
+        new AppConfig(AppConfig.DataMode.FAKE, "fh", "td"), folder.resolve("papertrade.db"));
+
+    assertInstanceOf(FakeStockDataGateway.class, app.getStockData());
+    app.close();
+  }
+
   // ---- Helpers ----
 
   private static AppBuilder withEveryFeature(AppBuilder builder) {
@@ -286,7 +317,6 @@ class AppBuilderTest {
         .addTradeTicketView()
         .addPortfolioView()
         .addTradeHistoryView()
-        .addAccountStatementView()
         .addRealizedGainsView()
         .addSearchUseCase()
         .addViewStockUseCase()

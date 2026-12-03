@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
   <title>02 Dashboard</title>
-  <desc>Wireframe 02 (US-09): portfolio value, chart, buying power, and the holdings + watchlist panel.</desc>
+  <desc>Wireframe 02 (US-09): portfolio value, buying power, and the holdings + watchlist panel.</desc>
   <defs>
     <style>
     .h1 { font-size: 28px; font-weight: 700; fill: #ECEEF1; }
@@ -32,10 +32,9 @@
   <text x="32" y="116" class="bb">Dashboard</text>
   <text x="32" y="160" class="b">Search</text>
   <text x="32" y="204" class="b">Portfolio</text>
-  <text x="32" y="248" class="b">Orders</text>
-  <text x="32" y="292" class="b">History</text>
-  <text x="32" y="336" class="b">Statements</text>
-  <text x="32" y="380" class="b">Account</text>
+  <text x="32" y="248" class="b">History</text>
+  <text x="32" y="292" class="b">Realized gains</text>
+  <text x="32" y="336" class="b">Account</text>
   <circle cx="40" cy="712" r="16" fill="#1F2329"/>
   <text x="40" y="716" text-anchor="middle" class="sb">JL</text>
   <text x="66" y="708" class="bb">jordan.lee</text>
@@ -47,31 +46,14 @@
   <text x="256" y="120" class="hero">$10,190.45</text>
   <text x="256" y="152" class="b" xml:space="preserve" style="white-space:pre"><tspan class="bb up">+$80.83 (+0.80%)</tspan><tspan class="s"> Today</tspan></text>
 
-  <!-- Main line chart (JFreeChart, no gridlines or axes) -->
-  <line x1="256" y1="391.1" x2="920" y2="391.1" stroke="#3A4049" stroke-width="1" stroke-dasharray="2 5"/>
-  <path d="M256.0,376.1 L261.6,373.8 L267.2,366.7 L272.7,356.0 L278.3,346.9 L283.9,334.8 L289.5,317.5 L295.1,305.1 L300.6,288.1 L306.2,264.5 L311.8,250.0 L317.4,233.5 L323.0,221.4 L328.5,214.4 L334.1,214.8 L339.7,221.3 L345.3,237.7 L350.9,257.2 L356.4,276.0 L362.0,293.6 L367.6,306.5 L373.2,311.9 L378.8,315.9 L384.3,319.2 L389.9,320.6 L395.5,316.9 L401.1,317.5 L406.7,313.8 L412.2,319.1 L417.8,327.9 L423.4,350.6 L429.0,376.0 L434.6,394.4 L440.1,413.6 L445.7,426.6 L451.3,427.8 L456.9,423.8 L462.5,422.8 L468.0,409.0 L473.6,394.0 L479.2,381.7 L484.8,370.6 L490.4,364.6 L495.9,365.7 L501.5,371.9 L507.1,380.7 L512.7,381.7 L518.3,388.7 L523.8,396.1 L529.4,407.9 L535.0,425.8 L540.6,439.8 L546.2,456.3 L551.7,468.9 L557.3,479.6 L562.9,472.7 L568.5,484.0 L574.1,479.0 L579.6,476.0 L585.2,471.3 L590.8,477.6 L596.4,471.5 L601.9,475.8 L607.5,477.1 L613.1,475.9 L618.7,463.0 L624.3,464.3 L629.8,453.2 L635.4,437.2 L641.0,425.1 L646.6,420.3 L652.2,406.3 L657.7,391.8 L663.3,380.7 L668.9,368.4 L674.5,358.6 L680.1,347.6 L685.6,345.1 L691.2,347.7 L696.8,339.7 L702.4,339.5 L708.0,355.4 L713.5,371.0 L719.1,383.2 L724.7,403.3 L730.3,415.4 L735.9,411.2 L741.4,404.9 L747.0,393.4 L752.6,385.6 L758.2,378.7 L763.8,362.0 L769.3,344.3 L774.9,335.8 L780.5,314.3 L786.1,287.4 L791.7,272.3 L797.2,265.3 L802.8,252.3 L808.4,254.1 L814.0,264.5 L819.6,278.3 L825.1,288.9 L830.7,295.7 L836.3,300.6 L841.9,307.4 L847.5,304.9 L853.0,299.8 L858.6,295.9 L864.2,284.2 L869.8,266.6 L875.4,252.8 L880.9,239.5 L886.5,235.5 L892.1,234.0 L897.7,225.3 L903.3,215.1 L908.8,205.8 L914.4,195.0 L920.0,184.0" fill="none" stroke="#3DD68C" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <circle cx="920.0" cy="184.0" r="5" fill="#3DD68C"/>
-
-  <!-- Chart range toggles -->
-  <rect x="256" y="509" width="48" height="28" rx="14" fill="#3DD68C" fill-opacity="0.16"/>
-  <text x="280" y="528" text-anchor="middle" class="sb up">1D</text>
-  <text x="340" y="528" text-anchor="middle" class="sb">1W</text>
-  <text x="400" y="528" text-anchor="middle" class="sb">1M</text>
-  <text x="460" y="528" text-anchor="middle" class="sb">3M</text>
-  <text x="520" y="528" text-anchor="middle" class="sb">1Y</text>
-  <text x="580" y="528" text-anchor="middle" class="sb">ALL</text>
-  <line x1="256" y1="560" x2="920" y2="560" stroke="#262A31" stroke-width="1"/>
 
   <!-- Summary rows -->
-  <text x="256" y="596" class="b">Buying power</text>
-  <text x="920" y="596" text-anchor="end" class="bb">$671.75</text>
-  <text x="256" y="616" class="s">Cash $941.75 · $270.00 held for open buy orders</text>
-  <line x1="256" y1="640" x2="920" y2="640" stroke="#262A31" stroke-width="1"/>
-  <text x="256" y="676" class="b">Open orders</text>
-  <text x="920" y="676" text-anchor="end" class="bb">3 open  ›</text>
-  <line x1="256" y1="700" x2="920" y2="700" stroke="#262A31" stroke-width="1"/>
-  <text x="256" y="736" class="b">Last trade</text>
-  <text x="920" y="736" text-anchor="end" class="bb">Sold 2 TSLA · Oct 24  ›</text>
+  <line x1="256" y1="192" x2="920" y2="192" stroke="#262A31" stroke-width="1"/>
+  <text x="256" y="228" class="b">Buying power</text>
+  <text x="920" y="228" text-anchor="end" class="bb">$941.75</text>
+  <line x1="256" y1="252" x2="920" y2="252" stroke="#262A31" stroke-width="1"/>
+  <text x="256" y="288" class="b">Last trade</text>
+  <text x="920" y="288" text-anchor="end" class="bb">Sold 2 TSLA · Oct 24  ›</text>
 
   <!-- Right panel: holdings + watchlist (US-09) -->
   <rect x="976" y="24" width="280" height="752" rx="12" fill="#16191E"/>

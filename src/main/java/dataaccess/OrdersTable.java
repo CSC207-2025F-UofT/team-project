@@ -1,12 +1,10 @@
 package dataaccess;
 
-import entity.Money;
 import entity.Order;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Types;
 import usecase.buy.DuplicateOrderException;
 
 /** The SQL for the {@code orders} table. The caller provides the connection. */
@@ -23,23 +21,16 @@ final class OrdersTable {
   void insert(Connection connection, Order order) throws SQLException {
     String sql =
         "INSERT INTO orders "
-            + "(id, account_id, ticker, side, type, quantity, limit_price_cents, status) "
-            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+            + "(id, account_id, ticker, side, quantity, status) "
+            + "VALUES (?, ?, ?, ?, ?, ?) "
             + "ON CONFLICT (id) DO NOTHING";
     try (PreparedStatement statement = connection.prepareStatement(sql)) {
       statement.setString(1, order.getId());
       statement.setString(2, order.getAccountId());
       statement.setString(3, order.getTicker());
       statement.setString(4, order.getSide().name());
-      statement.setString(5, order.getType().name());
-      statement.setLong(6, order.getAmount());
-      Money limitPrice = order.getLimitPrice();
-      if (limitPrice == null) {
-        statement.setNull(7, Types.INTEGER);
-      } else {
-        statement.setLong(7, limitPrice.toCents());
-      }
-      statement.setString(8, order.getStatus().name());
+      statement.setLong(5, order.getAmount());
+      statement.setString(6, order.getStatus().name());
       if (statement.executeUpdate() == 0) {
         throw new DuplicateOrderException(order.getId());
       }

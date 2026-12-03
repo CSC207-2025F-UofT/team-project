@@ -31,17 +31,14 @@ CREATE TABLE IF NOT EXISTS positions (
   PRIMARY KEY (account_id, ticker)
 ) STRICT;
 
--- The primary key is what blocks a repeated order id. Market orders have no limit price.
+-- The primary key is what blocks a repeated order id. Every order is a market order.
 CREATE TABLE IF NOT EXISTS orders (
-  id                TEXT    NOT NULL PRIMARY KEY,
-  account_id        TEXT    NOT NULL REFERENCES accounts (id),
-  ticker            TEXT    NOT NULL,
-  side              TEXT    NOT NULL CHECK (side IN ('BUY', 'SELL')),
-  type              TEXT    NOT NULL CHECK (type IN ('MARKET', 'LIMIT')),
-  quantity          INTEGER NOT NULL CHECK (quantity > 0),
-  limit_price_cents INTEGER CHECK (limit_price_cents > 0),
-  status            TEXT    NOT NULL
-    CHECK (status IN ('PENDING', 'OPEN', 'FILLED', 'CANCELED', 'REJECTED'))
+  id         TEXT    NOT NULL PRIMARY KEY,
+  account_id TEXT    NOT NULL REFERENCES accounts (id),
+  ticker     TEXT    NOT NULL,
+  side       TEXT    NOT NULL CHECK (side IN ('BUY', 'SELL')),
+  quantity   INTEGER NOT NULL CHECK (quantity > 0),
+  status     TEXT    NOT NULL CHECK (status IN ('PENDING', 'FILLED', 'REJECTED'))
 ) STRICT;
 
 -- UNIQUE: an order is filled by one trade at most. The account, ticker, quantity and side are

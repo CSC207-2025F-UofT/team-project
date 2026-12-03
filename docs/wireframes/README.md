@@ -8,16 +8,14 @@ Style rules used everywhere: one sans-serif font, a big "hero" number at the top
 |---|---|---|---|---|
 | 00 | [Navigation map](00-navigation-map.svg) | all | whole team | Every screen and the click that moves you between them. |
 | 01 | [Login / Sign up](01-login.svg) | US-01, US-02 | Efren Medina Arias | Log-in card and sign-up card, with a "username taken" error. |
-| 02 | [Dashboard](02-dashboard.svg) | US-09 | Lifeable | Total value, today's change, chart, buying power, and the holdings + watchlist panel. |
+| 02 | [Dashboard](02-dashboard.svg) | US-09 | Lifeable | Total value, today's change, buying power, last trade, and the holdings + watchlist panel. |
 | 03 | [Search](03-search.svg) | US-03 | Lifeable | Search field, results with price and "+ Watchlist", plus loading, no-match and offline states. |
 | 04 | [Stock detail](04-stock-detail.svg) | US-04 | Andrei Mazin | Price, chart with range toggles, key stats, your position, Buy/Sell buttons. |
-| 05 | [Trade ticket](05-trade-ticket.svg) | US-05, US-06, US-10 | Efren Medina Arias (buy), Abdulhadi Alnowailaty (sell), Andrei Mazin (limit) | Buy market, sell market, buy limit, and the review/confirm step. |
-| 06 | [Open orders](06-open-orders.svg) | US-10 | Andrei Mazin, Abdulhadi Alnowailaty | Open limit orders with Cancel, the cancel dialog, and the automatic-fill notice. |
+| 05 | [Trade ticket](05-trade-ticket.svg) | US-05, US-06 | Efren Medina Arias (buy), Abdulhadi Alnowailaty (sell) | Buy, sell, and the review/confirm step. |
 | 07 | [Portfolio](07-portfolio.svg) | US-07 | Abdulhadi Alnowailaty | Total value, summary cards, holdings with signed P/L, allocation bar. |
 | 08 | [Trade history](08-trade-history.svg) | US-08 | Abdulhadi Alnowailaty | Filterable, paged list of filled trades. |
-| 09 | [Account statement](09-account-statement.svg) | US-11 | Andrei Mazin | Opening/closing balance and every ledger entry with a running balance. |
-| 10 | [Realized gains](10-realized-gains.svg) | US-12 | Efren Medina Arias | Gains and losses from completed sales, with a per-symbol bar chart. |
+| 10 | [Realized gains](10-realized-gains.svg) | US-12 | Abdulhadi Alnowailaty | Gains and losses from completed sales, with a per-symbol bar chart. |
 
-Owners come from the Jira assignee of each user story. All numbers are placeholder data, but they add up across screens (the portfolio, statement, history and realized gains all describe the same account).
+There is no 06 or 09: those screens (open orders and the account statement) were dropped from the project. Owners come from the Jira assignee of each user story. All numbers are placeholder data, but they add up across screens (the portfolio, history and realized gains all describe the same account).
 
 To review: open the SVGs here on GitHub (they render inline) and leave comments on the PR.

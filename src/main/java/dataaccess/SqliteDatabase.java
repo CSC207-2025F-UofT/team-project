@@ -28,7 +28,7 @@ public final class SqliteDatabase implements AutoCloseable {
    * Which version of the tables this code needs. Raise it after changing an existing table in
    * {@code schema.sql}.
    */
-  static final int SCHEMA_VERSION = 1;
+  static final int SCHEMA_VERSION = 2;
 
   private static final String SCHEMA = "/schema.sql";
 

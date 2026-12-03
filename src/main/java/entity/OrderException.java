@@ -9,16 +9,9 @@ public class OrderException extends RuntimeException{
     /** Cases that could cause a failure with order **/
     public enum Reason {
         ALREADY_FILLED,
-        ALREADY_CANCELED,
         ALREADY_REJECTED,
-        ALREADY_OPEN,
-        NOT_OPEN,
-        MISSING_LIMIT_PRICE,
         INVALID_QUANTITY,
-        MISSING_ORDER_TYPE,
-        MISSING_SIDE,
-        LIMIT_PRICE_NOT_ALLOWED,
-        INVALID_LIMIT_PRICE
+        MISSING_SIDE
     }
 
     private final Reason reason;

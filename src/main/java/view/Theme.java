@@ -77,7 +77,7 @@ public final class Theme {
     return label(text, 44, true, TEXT);
   }
 
-  /** Page title, e.g. "Statements" (28px bold). */
+  /** Page title, e.g. "Portfolio" (28px bold). */
   public static JLabel h1(String text) {
     return label(text, 28, true, TEXT);
   }
