@@ -25,10 +25,6 @@ public class GenerateOutfitController {
         this.closetData = data;
     }
 
-    public void execute(String top, String bottom, String style, String layered) {
-//        algorithmInput.setPreferences(top, bottom, style, layered);
-    }
-
     public List<String> getAvailableTops() {return this.availableTops;}
     public List<String> getAvailableBottoms() {return this.availableBottoms;}
     public List<String> getAvailableStyles() {return this.availableStyles;}

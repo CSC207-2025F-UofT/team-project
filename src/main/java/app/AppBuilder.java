@@ -118,9 +118,11 @@ public class AppBuilder {
     public AppBuilder addGenerateOutfitView() {
         GenerateOutfitController controller =
                 new GenerateOutfitController(viewManagerModel, closetData);
+//        AlgorithmController algorithmController = new AlgorithmController();
 
         GenerateOutfitView generateOutfitView = new GenerateOutfitView();
         generateOutfitView.setController(controller);
+//        generateOutfitView.setAlgorithmController(algorithmController);
         cardPanel.add(generateOutfitView.GeneratePage(), ViewNames.QUESTIONNAIRE);
         windowSizes.put(ViewNames.QUESTIONNAIRE, new Dimension(465, 610));
         return this;
