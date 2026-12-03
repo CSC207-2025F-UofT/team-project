@@ -373,11 +373,17 @@ public final class FinderView extends JPanel {
   }
 
   private void render(SearchJobsState state) {
-    // Starting a new query clears the table; subsequent batches only append rows.
-    rows = state.getRows();
-    if (rows.isEmpty()) {
+    // Preview rows arrive as boards finish. The final result restores directory order.
+    List<SearchJobsState.Row> next = state.getRows();
+    String selection = null;
+    if (!hasSamePrefix(next)) {
+      int selected = table.getSelectedRow();
+      if (selected >= 0) {
+        selection = rows.get(table.convertRowIndexToModel(selected)).getId();
+      }
       model.setRowCount(0);
     }
+    rows = next;
     for (int index = model.getRowCount(); index < rows.size(); index++) {
       SearchJobsState.Row row = rows.get(index);
       if (source != Source.BOARDS) {
@@ -385,6 +391,15 @@ public final class FinderView extends JPanel {
             new Object[] {row.getTitle(), row.getCompany(), row.getLocation(), source.label});
       } else {
         model.addRow(new Object[] {row.getTitle(), row.getCompany(), row.getLocation()});
+      }
+    }
+    if (selection != null) {
+      for (int index = 0; index < rows.size(); index++) {
+        if (selection.equals(rows.get(index).getId())) {
+          int viewIndex = table.convertRowIndexToView(index);
+          table.setRowSelectionInterval(viewIndex, viewIndex);
+          break;
+        }
       }
     }
     query.setEnabled(!state.isLoading());
@@ -403,6 +418,18 @@ public final class FinderView extends JPanel {
     warning.setVisible(!state.getWarning().isEmpty());
     loading = state.isLoading();
     updateSelection();
+  }
+
+  private boolean hasSamePrefix(List<SearchJobsState.Row> next) {
+    if (next.size() < rows.size()) {
+      return false;
+    }
+    for (int index = 0; index < rows.size(); index++) {
+      if (!rows.get(index).getId().equals(next.get(index).getId())) {
+        return false;
+      }
+    }
+    return true;
   }
 
   private void updateSelection() {

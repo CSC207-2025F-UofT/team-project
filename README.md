@@ -127,6 +127,7 @@ Primary actor: A user looking for internship opportunities.
 
 - **Empty search.** Both tabs ask for at least one of keywords, company, or location before requesting postings.
 - **No matches.** A successful search can return zero matching internships. Matches indicate keyword relevance. Students review the posting for eligibility.
+- **Greenhouse directory search.** Finder shows matches and the number of boards checked while the search runs. It fetches up to four boards at once. Finder and Recommendations share successful board results for 15 minutes within the running app. Changing keywords or location reuses those postings. Failed boards are tried again on the next search.
 - **Greenhouse board unavailable.** If some requested boards fail, Finder displays matches from the others and identifies the unavailable boards. If all fail, it displays an error.
 - **Jooble request fails.** An initial failure displays an error. If a later page fails, Finder keeps the rows already found and shows a warning. **Load more** retries that page.
 - **Browser fails to open.** The selected listing URL remains available to copy.

@@ -2,7 +2,7 @@
 
 Owner: Yuheng Liu
 
-Status: Implemented on `feature/finder`, based on main `c833a73`.
+Implementation reference for the UML diagrams: the `feature/finder` branch.
 The scope is manual internship search. Profile, resumes, saved applications and
 analytics remain separate team features.
 
@@ -11,32 +11,27 @@ canonical entity, API signatures, failure semantics and remaining integration wo
 
 ## Architecture and source dependencies
 
-The arrows below describe source dependencies, not runtime call order.
+### Search boundaries and presentation
 
-```mermaid
-classDiagram
-direction TB
-FinderView --> SearchJobsController
-FinderView --> SearchJobsViewModel
-FinderView --> LinkOpener
-DesktopLinkOpener ..|> LinkOpener
-SearchJobsController --> SearchJobsInputBoundary
-SearchJobsController --> SearchJobsViewModel
-SearchJobsInteractor ..|> SearchJobsInputBoundary
-SearchJobsInteractor --> JobSearchSource
-BoardKeywordSearch ..|> JobSearchSource
-BoardKeywordSearch --> JobSource
-PagedJobSearchSource --|> JobSearchSource
-JoobleJobSearch ..|> PagedJobSearchSource
-SearchJobsInteractor --> SearchJobsOutputBoundary
-SearchJobsInteractor --> InternshipClassifier
-SearchJobsInteractor --> JobPosting
-GreenhouseJobSource ..|> JobSource
-GreenhouseJobSource --> JobPosting
-SearchJobsPresenter ..|> SearchJobsOutputBoundary
-SearchJobsPresenter --> SearchJobsViewModel
-SearchJobsViewModel *-- SearchJobsState
-```
+`FinderView` submits criteria through the controller and observes the view model.
+`SearchJobsInteractor` implements the input boundary and depends on the output
+boundary and job search port. Each live Finder tab has its own controller, view model and posting lookup.
+The output decorator stores the complete results before forwarding them to the
+presenter. Green boxes in the class diagrams denote interfaces.
+
+![Finder class diagram showing the view, search boundaries, presenter, output decorator and view model](finder-uml/finder-classes.svg)
+
+[Edit the class diagram in PlantUML](finder-uml/finder-classes.puml)
+
+### Job sources and pagination
+
+Both providers produce `JobPosting` objects. Greenhouse uses `BoardKeywordSearch`
+to search the retrieved postings. Jooble supports numbered pages, so its
+interactor keeps at most one active `PagedInternshipSearch`.
+
+![Retrieval class diagram showing the Greenhouse and Jooble contracts, implementations and shared entity](finder-uml/finder-sources.svg)
+
+[Edit the retrieval diagram in PlantUML](finder-uml/finder-sources.puml)
 
 Input Boundary, Output Boundary, input/output data and the job-source contract
 belong to `use_case`. The Interactor imports only entities, use-case types and
@@ -45,7 +40,7 @@ standard Java utility classes. HTTP, JSON, HTML parsing and Swing remain outside
 | Package | Types and responsibilities |
 | --- | --- |
 | `entity` | Immutable `JobPosting` and `WorkArrangement`; no storage or UI dependency. |
-| `use_case.port` | `JobSource`, `JobSearchSource`, `PagedJobSearchSource`, `JobFetchResult`, `JobSourceException`, `SourceFailure`. |
+| `use_case.port` | `JobSource`, `CompanyBoardSource`, `JobSearchSource`, `PagedJobSearchSource`, `JobFetchResult`, `JobSourceException`, `SourceFailure`. |
 | `use_case.common` | Pure shared `InternshipClassifier`. |
 | `use_case.search_jobs` | Input Boundary/Data, Interactor, Output Boundary/Data. |
 | `interface_adapter.search_jobs` | Controller, Presenter, observable ViewModel and immutable State/Row. |
@@ -55,42 +50,40 @@ standard Java utility classes. HTTP, JSON, HTML parsing and Swing remain outside
 
 ## Runtime sequence
 
-```mermaid
-sequenceDiagram
-participant V as FinderView
-participant C as SearchJobsController
-participant I as SearchJobsInteractor
-participant D as JobSearchSource
-participant P as SearchJobsPresenter
-participant M as SearchJobsViewModel
-V->>C: submit search criteria on EDT
-C->>M: publish loading state, retain rows for Load more
-C->>I: execute(input), on worker via InputBoundary
-alt All search fields are blank
-    I->>P: prepareFailView(validation message)
-else Provider supports pagination
-    loop Until the next batch is filled, pages are exhausted, or an error occurs
-        I->>D: fetchPage(criteria, pageNumber)
-        D-->>I: page of job snapshots and raw total, or error
-        I->>I: deduplicate IDs and classify titles
-    end
-    I->>P: present matches or a retrieval error
-else Single retrieval
-    I->>D: search(criteria)
-    alt No source succeeded or interrupted
-        D-->>I: JobSourceException
-        I->>P: prepareFailView(retry message)
-    else At least one source succeeded
-        D-->>I: JobFetchResult
-        I->>I: classify internship titles
-        I->>P: prepareSuccessView(outputData)
-    end
-end
-Note over I,P: Calls through SearchJobsOutputBoundary
-P->>M: publish immutable state on UI executor
-M-->>V: PropertyChangeListener notification
-V->>V: render rows, status and warnings
-```
+### Greenhouse search
+
+Selecting one employer retrieves that board. Selecting **All companies** retrieves
+up to four boards concurrently. Each successful board, including an empty one,
+can be reused by Finder and Recommendations for 15 minutes in the same process.
+The first matching board appears immediately. Later progress updates include
+the number of boards checked. The final list follows directory order and
+preserves the selected posting when rows move. Failed boards are reported and
+retried on the next search.
+
+![Greenhouse sequence from user input through board retrieval, local filtering and output](finder-uml/greenhouse-search.svg)
+
+[Edit the Greenhouse sequence in PlantUML](finder-uml/greenhouse-search.puml)
+
+### Jooble search and Load more
+
+A new search starts at page 1. **Load more** resumes the same session and reveals
+up to ten additional matches. The session requests another page only when it
+needs more qualifying jobs. A failed later page remains eligible for retry.
+
+![Jooble sequence showing the session shared by Search and Load more](finder-uml/jooble-pagination.svg)
+
+[Edit the Jooble sequence in PlantUML](finder-uml/jooble-pagination.puml)
+
+### Display results and save a selection
+
+After either search succeeds, the decorator indexes the original postings and the
+presenter updates the visible rows. When the user clicks **Save to Shortlist**,
+the selected row's stable ID identifies the original posting, even after sorting.
+The saved profile supplies the user ID for the handoff to UC8.
+
+![Sequence from successful search output to screen update and the UC8 shortlist handoff](finder-uml/finder-shortlist.svg)
+
+[Edit the results and shortlist sequence in PlantUML](finder-uml/finder-shortlist.puml)
 
 The controller disables duplicate searches while one is running. Blocking HTTP
 never runs on the event-dispatch thread. The presenter uses an injected UI
@@ -171,6 +164,26 @@ Tests assert behaviour rather than pixel equality.
 
 `Main --check-api` is a separate, explicit live-service smoke check. Normal tests
 do not call the internet. `--demo` uses fictional listings and labels them as such.
+
+### Greenhouse directory timing, 2026-12-03
+
+One live run per version used JDK 11, the same 500 configured boards, and a
+headless Swing Finder wired to the controller, presenter and real HTTP client.
+The first-row time ends when the table model receives a matching row. The
+completion time ends at the final UI state. Request counts come from the Java
+HTTP client log. Each cold run started in a fresh JVM.
+
+| Scenario | First row | Completion | HTTP requests | Matching rows |
+| --- | ---: | ---: | ---: | ---: |
+| Previous sequential search, `AI` (dc3176e) | 69.645 s | 69.645 s | 500 | 1,225 |
+| Concurrent search, `AI` | 0.277 s | 29.345 s | 500 | 1,225 |
+| Same session, new keyword `software` | 0.006 s | 0.524 s | 0 | 1,230 |
+| Same session, recommendation retrieval and ranking | — | 0.066 s | 0 | 80 |
+
+Both cold runs received 500 successful HTTP responses. The recommendation
+measurement covers the shared job source and the real matcher with the skill
+`Java` and preferred role `software`. It excludes profile loading and screen
+rendering. Live network conditions and postings can change between runs.
 
 ### Verified on 2026-11-16
 

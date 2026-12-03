@@ -2,12 +2,14 @@ package use_case.search_jobs;
 
 import entity.JobPosting;
 import java.util.Arrays;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import use_case.port.BoardProgress;
 import use_case.port.CompanyBoardSource;
 import use_case.port.JobFetchResult;
 import use_case.port.JobSearchSource;
@@ -31,31 +33,63 @@ final class BoardKeywordSearch implements JobSearchSource {
 
   @Override
   public JobFetchResult search(SearchJobsInputData input) throws JobSourceException {
-    JobFetchResult fetched = fetch(input.getBoard());
-    Stream<JobPosting> matches = fetched.getJobs().stream();
-    String location = input.getLocation().toLowerCase(Locale.ROOT);
-    if (!location.isEmpty()) {
-      matches =
-          matches.filter(job -> job.getLocation().toLowerCase(Locale.ROOT).contains(location));
+    return search(input, (jobs, completed, total) -> {});
+  }
+
+  @Override
+  public JobFetchResult search(SearchJobsInputData input, BoardProgress progress)
+      throws JobSourceException {
+    Predicate<JobPosting> matches = criteria(input);
+    if (input.getBoard() != null) {
+      if (!(boards instanceof CompanyBoardSource)) {
+        throw new JobSourceException("This source does not support company selection.");
+      }
+      return filter(((CompanyBoardSource) boards).fetchCompany(input.getBoard()), matches);
     }
-    String query = input.getQuery().toLowerCase(Locale.ROOT);
-    if (!query.isEmpty()) {
-      List<Predicate<String>> terms =
-          Arrays.stream(query.split("(?U)\\s+"))
-              .map(BoardKeywordSearch::keyword)
-              .collect(Collectors.toList());
-      matches =
-          matches.filter(
-              job -> {
-                String title = job.getTitle().toLowerCase(Locale.ROOT);
-                String description = job.getDescriptionText().toLowerCase(Locale.ROOT);
-                return terms.stream().allMatch(term -> term.test(title) || term.test(description));
+    // The final result can contain the same immutable postings in a different board order.
+    Map<JobPosting, Boolean> checked = new IdentityHashMap<>();
+    Predicate<JobPosting> cachedMatch = job -> checked.computeIfAbsent(job, matches::test);
+    JobFetchResult result;
+    try {
+      result =
+          boards.fetch(
+              (jobs, completed, total) -> {
+                List<JobPosting> batch =
+                    jobs.stream().filter(cachedMatch).collect(Collectors.toList());
+                progress.onBoard(batch, completed, total);
               });
+    } catch (JobSourceException exception) {
+      throw new JobSourceException("Search could not be completed. Please try again.");
     }
+    return filter(result, cachedMatch);
+  }
+
+  private static JobFetchResult filter(JobFetchResult result, Predicate<JobPosting> matches) {
     return new JobFetchResult(
-        matches.collect(Collectors.toList()),
-        fetched.getSuccessfulSources(),
-        fetched.getFailures());
+        result.getJobs().stream().filter(matches).collect(Collectors.toList()),
+        result.getSuccessfulSources(),
+        result.getFailures());
+  }
+
+  private static Predicate<JobPosting> criteria(SearchJobsInputData input) {
+    String location = input.getLocation().toLowerCase(Locale.ROOT);
+    String query = input.getQuery().toLowerCase(Locale.ROOT);
+    List<Predicate<String>> terms =
+        Arrays.stream(query.split("(?U)\\s+"))
+            .filter(term -> !term.isEmpty())
+            .map(BoardKeywordSearch::keyword)
+            .collect(Collectors.toList());
+    return job -> {
+      if (!location.isEmpty() && !job.getLocation().toLowerCase(Locale.ROOT).contains(location)) {
+        return false;
+      }
+      if (terms.isEmpty()) {
+        return true;
+      }
+      String title = job.getTitle().toLowerCase(Locale.ROOT);
+      String description = job.getDescriptionText().toLowerCase(Locale.ROOT);
+      return terms.stream().allMatch(term -> term.test(title) || term.test(description));
+    };
   }
 
   private static Predicate<String> keyword(String term) {
@@ -66,19 +100,5 @@ final class BoardKeywordSearch implements JobSearchSource {
       return Pattern.compile("(?U)\\b" + Pattern.quote(term) + "\\b").asPredicate();
     }
     return text -> text.contains(term);
-  }
-
-  private JobFetchResult fetch(String board) throws JobSourceException {
-    if (board != null) {
-      if (boards instanceof CompanyBoardSource) {
-        return ((CompanyBoardSource) boards).fetchCompany(board);
-      }
-      throw new JobSourceException("This source does not support company selection.");
-    }
-    try {
-      return boards.fetch();
-    } catch (JobSourceException exception) {
-      throw new JobSourceException("Search could not be completed. Please try again.");
-    }
   }
 }

@@ -18,6 +18,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -234,6 +236,91 @@ class GreenhouseJobSourceTest {
     } finally {
       Thread.interrupted();
     }
+  }
+
+  @Test
+  void directoryAndSelectedBoardReuseSuccessesAndRetryFailuresUntilExpiry() throws Exception {
+    AtomicInteger good = new AtomicInteger();
+    AtomicInteger flaky = new AtomicInteger();
+    server.createContext(
+        "/boards/",
+        exchange -> {
+          boolean isGood = exchange.getRequestURI().getPath().contains("/good/");
+          int status = 200;
+          if (isGood) {
+            good.incrementAndGet();
+          } else if (flaky.incrementAndGet() == 1) {
+            status = 503;
+          }
+          byte[] body = "{\"jobs\":[]}".getBytes(StandardCharsets.UTF_8);
+          exchange.sendResponseHeaders(status, body.length);
+          try (java.io.OutputStream output = exchange.getResponseBody()) {
+            output.write(body);
+          }
+        });
+    AtomicLong clock = new AtomicLong();
+    GreenhouseJobSource source =
+        new GreenhouseJobSource(
+            HttpClient.newHttpClient(),
+            base,
+            List.of(new JobBoard("good", "Good"), new JobBoard("flaky", "Flaky")),
+            Duration.ofSeconds(2),
+            clock::get);
+    source.fetchCompany("good");
+    assertEquals(List.of("flaky"), source.fetch().getFailedBoards());
+    clock.addAndGet(Duration.ofMinutes(5).toNanos());
+    assertEquals(2, source.fetch().getSuccessCount());
+    source.fetchCompany("https://job-boards.greenhouse.io/good/");
+    assertEquals(1, good.get());
+    assertEquals(2, flaky.get());
+    clock.addAndGet(Duration.ofMinutes(10).toNanos());
+    source.fetch();
+    assertEquals(2, good.get());
+    assertEquals(2, flaky.get());
+  }
+
+  @Test
+  void capsParallelRequestsAndReportsFastBoardsBeforeTheSlowFirstBoard() throws Exception {
+    AtomicInteger active = new AtomicInteger();
+    AtomicInteger peak = new AtomicInteger();
+    CountDownLatch firstFour = new CountDownLatch(4);
+    server.createContext(
+        "/boards/",
+        exchange -> {
+          peak.accumulateAndGet(active.incrementAndGet(), Math::max);
+          firstFour.countDown();
+          try {
+            if (!firstFour.await(5, TimeUnit.SECONDS)) {
+              return;
+            }
+            if (exchange.getRequestURI().getPath().contains("/a/")) {
+              releaseSlowResponse.await(5, TimeUnit.SECONDS);
+            }
+            byte[] body = "{\"jobs\":[]}".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+          } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+          } finally {
+            active.decrementAndGet();
+            exchange.close();
+          }
+        });
+    List<String> tokens = List.of("a", "b", "c", "d", "e", "f");
+    AtomicInteger completed = new AtomicInteger();
+    JobFetchResult result =
+        source(Duration.ofSeconds(8), tokens.toArray(new String[0]))
+            .fetch(
+                (jobs, checked, total) -> {
+                  assertEquals(completed.incrementAndGet(), checked);
+                  assertEquals(tokens.size(), total);
+                  if (checked == 1) {
+                    releaseSlowResponse.countDown();
+                  }
+                });
+    assertEquals(4, peak.get());
+    assertEquals(tokens.size(), completed.get());
+    assertEquals(tokens, result.getSuccessfulSources());
   }
 
   private GreenhouseJobSource source(Duration timeout, String... tokens) {

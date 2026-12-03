@@ -29,6 +29,7 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.imageio.ImageIO;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -39,6 +40,7 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
+import use_case.port.BoardProgress;
 import use_case.port.CompanyBoardSource;
 import use_case.port.JobFetchResult;
 import use_case.port.JobSource;
@@ -643,6 +645,71 @@ class FinderViewTest {
           button(view, "Search").doClick();
 
           assertFalse(save.isEnabled());
+          return null;
+        });
+  }
+
+  @Test
+  void boardPreviewFiltersRowsAndKeepsTheSelectedPostingWhenFinalOrderChanges() throws Exception {
+    onEdt(
+        () -> {
+          AtomicReference<FinderView> screen = new AtomicReference<>();
+          List<String> saved = new ArrayList<>();
+          JobPosting first =
+              new JobPosting.Builder("greenhouse", "a", "1")
+                  .title("Software Intern")
+                  .company("A")
+                  .applicationUrl("https://example.com/a")
+                  .build();
+          JobPosting fast =
+              new JobPosting.Builder("greenhouse", "b", "2")
+                  .title("Software Co-op")
+                  .company("B")
+                  .applicationUrl("https://example.com/b")
+                  .build();
+          JobPosting unrelated =
+              new JobPosting.Builder("greenhouse", "b", "3")
+                  .title("Software Lead")
+                  .company("B")
+                  .applicationUrl("https://example.com/c")
+                  .build();
+          JobSource source =
+              new JobSource() {
+                @Override
+                public JobFetchResult fetch() {
+                  return new JobFetchResult(
+                      List.of(first, fast, unrelated), List.of("a", "b"), List.of());
+                }
+
+                @Override
+                public JobFetchResult fetch(BoardProgress progress) {
+                  progress.onBoard(List.of(fast, unrelated), 1, 2);
+                  FinderView view = screen.get();
+                  JTable table = components(view, JTable.class).get(0);
+                  assertEquals(1, table.getRowCount());
+                  assertTrue(text(view).contains("Checked 1/2"));
+                  assertFalse(button(view, "Search").isEnabled());
+                  table.getRowSorter().toggleSortOrder(0);
+                  table.setRowSelectionInterval(0, 0);
+                  assertFalse(button(view, "Save to Shortlist").isEnabled());
+                  progress.onBoard(List.of(first), 2, 2);
+                  return fetch();
+                }
+              };
+          SearchResultPostingLookup lookup = new SearchResultPostingLookup();
+          FinderView view =
+              FinderApplication.createView(
+                  source, Runnable::run, Runnable::run, url -> {}, "Boards", lookup, saved::add);
+          screen.set(view);
+          fieldWithLabel(view, "Keywords (optional)").setText("software");
+          button(view, "Search").doClick();
+          JTable table = components(view, JTable.class).get(0);
+          assertEquals(2, table.getRowCount());
+          assertEquals(first.getTitle(), table.getModel().getValueAt(0, 0));
+          assertEquals("B", table.getValueAt(table.getSelectedRow(), 1));
+          button(view, "Save to Shortlist").doClick();
+          assertEquals(List.of(fast.getStableId()), saved);
+          assertEquals(fast, lookup.findById(saved.get(0)).orElseThrow());
           return null;
         });
   }
