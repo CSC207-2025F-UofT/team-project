@@ -14,7 +14,6 @@ public class Main {
                     .addProductivityInputView()
                     .addSignupUseCase()
                     .addLoginUseCase()
-                    .addGetDataUseCase()
                     .addMoodInputUseCase()
                     .addProductivityUseCase()
                     .addMemoryTestView()
@@ -23,6 +22,9 @@ public class Main {
                     .addAttentionTestUseCase()
                     .addTestSelectionView()
                     .addTestSelectionUseCase()
+
+                    // must be last
+                    .addGetDataUseCase()
                     .build();
 
             application.pack();
