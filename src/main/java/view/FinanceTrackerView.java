@@ -20,13 +20,9 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.NavigableMap;
-import java.util.Set;
 
 /** Swing-only presentation. It renders View Model state and forwards user actions to the Controller. */
 public final class FinanceTrackerView extends JFrame {
@@ -42,9 +38,8 @@ public final class FinanceTrackerView extends JFrame {
   private final JLabel balance = new JLabel();
   private boolean updatingUsers;
   private final MultiUserManager manager;
-  // Identity keys avoid collisions when different accounts reuse transaction IDs.
-  private final Map<Transaction, String> transactionDisplayText = new IdentityHashMap<>();
-  private SwingWorker<Map<Transaction, String>, Void> currencyDisplayWorker;
+  private final Map<Integer, String> transactionDisplayText = new HashMap<>();
+  private SwingWorker<Map<Integer, String>, Void> currencyDisplayWorker;
   private String[] cachedCurrencyList;
   private CurrencySymbolDataAccess cachedCurrencySymbols;
 
@@ -245,7 +240,7 @@ public final class FinanceTrackerView extends JFrame {
    */
   private ListCellRenderer<? super Transaction> transactionRenderer() {
     return (list, transaction, index, selected, focus) -> {
-      String display = transactionDisplayText.get(transaction);
+      String display = transactionDisplayText.get(transaction.getId());
       if (display == null) {
         display = transaction.getDate() + " | " + transaction.getDescription()
             + " | " + transaction.getCurrency() + " "
@@ -278,40 +273,11 @@ public final class FinanceTrackerView extends JFrame {
     transactions.addAll(viewModel.getIncome());
     transactions.addAll(viewModel.getExpenses());
 
-    currencyDisplayWorker = new SwingWorker<Map<Transaction, String>, Void>() {
+    currencyDisplayWorker = new SwingWorker<Map<Integer, String>, Void>() {
       @Override
-      protected Map<Transaction, String> doInBackground() throws Exception {
-        Map<Transaction, String> labels = new IdentityHashMap<>();
+      protected Map<Integer, String> doInBackground() throws Exception {
+        Map<Integer, String> labels = new HashMap<>();
         String displayCurrency = getDefaultCurrencyFor(selectedAccountLabel);
-
-        if (transactions.isEmpty()) return labels;
-
-        // Fetch one observation range per distinct currency, not two HTTP
-        // requests for every transaction. Bank of Canada rates are daily.
-        LocalDate startDate = transactions.stream().map(Transaction::getDate)
-            .min(LocalDate::compareTo).orElseThrow(IllegalStateException::new);
-        LocalDate endDate = transactions.stream().map(Transaction::getDate)
-            .max(LocalDate::compareTo).orElseThrow(IllegalStateException::new);
-        Set<String> currenciesNeeded = new HashSet<>();
-        currenciesNeeded.add(displayCurrency);
-        for (Transaction transaction : transactions) {
-          String code = transaction.getCurrency();
-          currenciesNeeded.add(code == null || code.isBlank() ? displayCurrency : code);
-        }
-
-        Map<String, NavigableMap<LocalDate, BigDecimal>> ratesByCurrency = new HashMap<>();
-        for (String currency : currenciesNeeded) {
-          if (isCancelled()) return labels;
-          if ("CAD".equals(currency)) continue;
-          try {
-            ratesByCurrency.put(currency,
-                BankOfCanadaDataAccess.getCadPerUnitForRange(currency, startDate, endDate));
-          } catch (IOException exception) {
-            // Preserve the original transaction value if this currency cannot be fetched.
-          }
-        }
-
-
         for (Transaction transaction : transactions) {
           if (isCancelled()) return labels;
           String sourceCurrency = transaction.getCurrency();
@@ -324,22 +290,19 @@ public final class FinanceTrackerView extends JFrame {
           try {
             BigDecimal converted = transaction.getAmount();
             if (!sourceCurrency.equals(displayCurrency)) {
-              BigDecimal sourceCadRate = "CAD".equals(sourceCurrency)
-                  ? BigDecimal.ONE : BankOfCanadaDataAccess.getRateForDate(
-                      ratesByCurrency.get(sourceCurrency), transaction.getDate());
-              BigDecimal targetCadRate = "CAD".equals(displayCurrency)
-                  ? BigDecimal.ONE : BankOfCanadaDataAccess.getRateForDate(
-                      ratesByCurrency.get(displayCurrency), transaction.getDate());
-              converted = transaction.getAmount()
-                  .multiply(sourceCadRate)
-                  .divide(targetCadRate, 10, java.math.RoundingMode.HALF_UP)
-                  .setScale(2, java.math.RoundingMode.HALF_UP);
+              float value = getConvertedBalance(transaction.getAmount().floatValue(),
+                  sourceCurrency, displayCurrency, transaction.getDate());
+              converted = BigDecimal.valueOf(value).setScale(2, java.math.RoundingMode.HALF_UP);
             }
-            labels.put(transaction, transaction.getDate() + " | "
+            labels.put(transaction.getId(), transaction.getDate() + " | "
                 + transaction.getDescription() + " | " + original + " | "
                 + getSymbol(displayCurrency) + converted.toPlainString());
-          } catch (IOException | ArithmeticException exception) {
-            labels.put(transaction, transaction.getDate() + " | "
+          } catch (IOException | InterruptedException exception) {
+            if (exception instanceof InterruptedException) {
+              Thread.currentThread().interrupt();
+              return labels;
+            }
+            labels.put(transaction.getId(), transaction.getDate() + " | "
                 + transaction.getDescription() + " | " + original
                 + " | Conversion unavailable");
           }
@@ -380,6 +343,7 @@ public final class FinanceTrackerView extends JFrame {
     return currency;
   }
 
+  private void loadSelectedUser() {
   private void loadSelectedUser() throws IOException, InterruptedException {
     Object selected = users.getSelectedItem();
     if (selected == null) return;
