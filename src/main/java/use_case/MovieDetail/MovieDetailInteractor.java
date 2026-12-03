@@ -5,29 +5,49 @@ import java.util.List;
 
 import entities.Movie;
 
+/**
+ * Interactor for the Movie Detail use case.
+ * Retrieves movie information, Netflix URL, and similar movies from data
+ * access and passes the formatted output to the presenter.
+ */
 public class MovieDetailInteractor implements MovieDetailInputBoundary {
 
     private final MovieDetailDataAccessInterface movieDetailDataAccess;
     private final MovieDetailOutputBoundary movieDetailPresenter;
 
-    public MovieDetailInteractor(MovieDetailDataAccessInterface movieDetailDataAccess,
-                                 MovieDetailOutputBoundary movieDetailPresenter) {
+    /**
+     * Constructs a MovieDetailInteractor with the given data access and
+     * presenter.
+     *
+     * @param movieDetailDataAccess the data access interface for movie details
+     * @param movieDetailPresenter  the output boundary for presenting results
+     */
+    public MovieDetailInteractor(
+            MovieDetailDataAccessInterface movieDetailDataAccess,
+            MovieDetailOutputBoundary movieDetailPresenter) {
         this.movieDetailDataAccess = movieDetailDataAccess;
         this.movieDetailPresenter = movieDetailPresenter;
     }
 
+    /**
+     * Executes the Movie Detail use case for the specified movie ID.
+     *
+     * @param movieDetailInputData the input data containing the target movie ID
+     */
     @Override
     public void execute(MovieDetailInputData movieDetailInputData) {
         int movieID = movieDetailInputData.getMovieID();
         Movie movie = movieDetailDataAccess.getMovieById(movieID);
 
         if (movie == null) {
-            movieDetailPresenter.prepareFailView("Movie not found for ID: " + movieID);
+            movieDetailPresenter.prepareFailView(
+                    "Movie not found for ID: " + movieID);
             return;
         }
 
         String netflixUrl = movieDetailDataAccess.getNetflixUrl(movieID);
-        List<Movie> similarMovies = movieDetailDataAccess.getSimilarMovies(movieID);
+        List<Movie> similarMovies =
+                movieDetailDataAccess.getSimilarMovies(movieID);
 
         List<String> similarMovieNames = new ArrayList<>();
         List<String> similarMovieDescriptions = new ArrayList<>();
