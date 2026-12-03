@@ -1,249 +1,284 @@
 {
-    "nextUserId": 5,
-    "profiles": [
-        {
-            "createdAt": "2026-11-23T00:00:00",
-            "name": "Gary",
-            "id": 1,
-            "accounts": [{
-                "income": [
-                    {
-                        "date": "2026-11-01",
-                        "amount": 2800,
-                        "description": "Part-time job",
-                        "currency": "CAD",
-                        "id": 1
-                    },
-                    {
-                        "date": "2026-11-12",
-                        "amount": 350,
-                        "description": "Freelance design",
-                        "currency": "CAD",
-                        "id": 2
-                    },
-                    {
-                        "date": "2026-11-30",
-                        "amount": 340,
-                        "description": "Tacos",
-                        "currency": "MXN",
-                        "id": 10
-                    },
-                    {
-                        "date": "2026-12-02",
-                        "amount": 25.39,
-                        "description": "STUFF I DID NOT BUY",
-                        "currency": "NZD",
-                        "id": 11
-                    },
-                    {
-                        "date": "2026-12-02",
-                        "amount": 3302,
-                        "description": "STUFF I DID BUY",
-                        "currency": "SGD",
-                        "id": 12
-                    }
-                ],
-                "createdAt": "2026-11-23T00:00:00",
-                "balance": "6097.39",
-                "name": "Main Chequing",
-                "overdraftLimit": "720.00",
-                "currency": "NZD",
-                "id": 1,
-                "type": "CHEQUING",
-                "expenses": [{
-                    "date": "2026-11-03",
-                    "amount": 720,
-                    "description": "Rent",
-                    "currency": "CAD",
-                    "id": 3
-                }]
-            }]
-        },
-        {
-            "createdAt": "2026-11-23T00:00:00",
-            "name": "Binweng",
-            "id": 2,
-            "accounts": [{
-                "income": [
-                    {
-                        "date": "2026-11-01",
-                        "amount": 3200,
-                        "description": "Monthly salary",
-                        "currency": "CAD",
-                        "id": 1
-                    },
-                    {
-                        "date": "2026-11-08",
-                        "amount": 180,
-                        "description": "Tutoring",
-                        "currency": "CAD",
-                        "id": 2
-                    },
-                    {
-                        "date": "2026-11-22",
-                        "amount": 312,
-                        "description": "Tutoring",
-                        "currency": "CAD",
-                        "id": 3
-                    },
-                    {
-                        "date": "2026-11-30",
-                        "amount": 500,
-                        "description": "Test Entry",
-                        "currency": "CAD",
-                        "id": 7
-                    },
-                    {
-                        "date": "2026-11-30",
-                        "amount": 32.4,
-                        "description": "Tesr",
-                        "currency": "NOK",
-                        "id": 8
-                    },
-                    {
-                        "date": "2026-11-30",
-                        "amount": 32.67,
-                        "description": "Textbooks",
-                        "currency": "SGD",
-                        "id": 9
-                    }
-                ],
-                "createdAt": "2026-11-23T00:00:00",
-                "balance": "-129.18",
-                "name": "Main Chequing",
-                "overdraftLimit": "956.25",
-                "currency": "TRY",
-                "id": 2,
-                "type": "CHEQUING",
-                "expenses": [
-                    {
-                        "date": "2026-11-02",
-                        "amount": 850,
-                        "description": "Rent",
-                        "currency": "CAD",
-                        "id": 3
-                    },
-                    {
-                        "date": "2026-11-05",
-                        "amount": 64.25,
-                        "description": "Groceries",
-                        "currency": "CAD",
-                        "id": 4
-                    },
-                    {
-                        "date": "2026-11-10",
-                        "amount": 42,
-                        "description": "Transit pass",
-                        "currency": "CAD",
-                        "id": 5
-                    },
-                    {
-                        "date": "2026-11-29",
-                        "amount": 3430,
-                        "description": "Test Non-CAD",
-                        "currency": "TWD",
-                        "id": 6
-                    }
-                ]
-            }]
-        },
-        {
-            "createdAt": "2026-11-23T00:00:00",
-            "name": "Meshac",
-            "id": 3,
-            "accounts": [{
-                "income": [
-                    {
-                        "date": "2026-11-01",
-                        "amount": 2400,
-                        "description": "Employment income",
-                        "currency": "CAD",
-                        "id": 1
-                    },
-                    {
-                        "date": "2026-11-09",
-                        "amount": 125,
-                        "description": "Side project",
-                        "currency": "CAD",
-                        "id": 2
-                    }
-                ],
-                "createdAt": "2026-11-23T00:00:00",
-                "balance": "1625.00",
-                "name": "Main Chequing",
-                "overdraftLimit": "900.00",
-                "currency": "CAD",
-                "id": 3,
-                "type": "CHEQUING",
-                "expenses": [{
-                    "date": "2026-11-02",
-                    "amount": 900,
-                    "description": "Rent",
-                    "currency": "CAD",
-                    "id": 3
-                }]
-            }]
-        },
-        {
-            "createdAt": "2026-11-23T00:00:00",
-            "name": "Will",
-            "id": 4,
-            "accounts": [{
-                "income": [
-                    {
-                        "date": "2026-11-01",
-                        "amount": 3500,
-                        "description": "Full-time salary",
-                        "currency": "CAD",
-                        "id": 1
-                    },
-                    {
-                        "date": "2026-11-10",
-                        "amount": 250,
-                        "description": "Freelance work",
-                        "currency": "CAD",
-                        "id": 2
-                    }
-                ],
-                "createdAt": "2026-11-23T00:00:00",
-                "balance": "-87555.50",
-                "name": "Main Chequing",
-                "overdraftLimit": "91305.50",
-                "currency": "CAD",
-                "id": 4,
-                "type": "CHEQUING",
-                "expenses": [
-                    {
-                        "date": "2026-11-02",
-                        "amount": 1100,
-                        "description": "Rent",
-                        "currency": "CAD",
-                        "id": 1
-                    },
-                    {
-                        "date": "2026-11-06",
-                        "amount": 120.5,
-                        "description": "Groceries",
-                        "currency": "CAD",
-                        "id": 2
-                    },
-                    {
-                        "date": "2026-11-12",
-                        "amount": 85,
-                        "description": "Internet bill",
-                        "currency": "CAD",
-                        "id": 3
-                    },
-                    {
-                        "date": "2026-11-17",
-                        "amount": 90000,
-                        "description": "Big Booty Bitches Inc.",
-                        "currency": "CAD",
-                        "id": 4
-                    }
-                ]
-            }]
-        }
-    ],
-    "nextAccountId": 5
+  "nextUserId": 5,
+  "profiles": [
+    {
+      "createdAt": "2026-11-23T00:00:00",
+      "name": "Gary",
+      "id": 1,
+      "accounts": [{
+        "income": [
+          {
+            "date": "2026-11-01",
+            "amount": 2800,
+            "description": "Part-time job",
+            "currency": "CAD",
+            "id": 1
+          },
+          {
+            "date": "2026-11-12",
+            "amount": 350,
+            "description": "Freelance design",
+            "currency": "CAD",
+            "id": 2
+          },
+          {
+            "date": "2026-11-30",
+            "amount": 340,
+            "description": "Tacos",
+            "currency": "MXN",
+            "id": 10
+          },
+          {
+            "date": "2026-12-02",
+            "amount": 25.39,
+            "description": "STUFF I DID NOT BUY",
+            "currency": "NZD",
+            "id": 11
+          },
+          {
+            "date": "2026-12-02",
+            "amount": 3302,
+            "description": "STUFF I DID BUY",
+            "currency": "SGD",
+            "id": 12
+          }
+        ],
+        "createdAt": "2026-11-23T00:00:00",
+        "balance": "6097.39",
+        "name": "Main Chequing",
+        "overdraftLimit": "720.00",
+        "currency": "CAD",
+        "id": 1,
+        "type": "CHEQUING",
+        "expenses": [{
+          "date": "2026-11-03",
+          "amount": 720,
+          "description": "Rent",
+          "currency": "CAD",
+          "id": 3
+        }]
+      }]
+    },
+    {
+      "createdAt": "2026-11-23T00:00:00",
+      "name": "Binweng",
+      "id": 2,
+      "accounts": [{
+        "income": [
+          {
+            "date": "2026-11-01",
+            "amount": 3200,
+            "description": "Monthly salary",
+            "currency": "CAD",
+            "id": 1
+          },
+          {
+            "date": "2026-11-08",
+            "amount": 180,
+            "description": "Tutoring",
+            "currency": "CAD",
+            "id": 2
+          },
+          {
+            "date": "2026-11-22",
+            "amount": 312,
+            "description": "Tutoring",
+            "currency": "CAD",
+            "id": 3
+          },
+          {
+            "date": "2026-11-30",
+            "amount": 500,
+            "description": "Test Entry",
+            "currency": "CAD",
+            "id": 7
+          },
+          {
+            "date": "2026-11-30",
+            "amount": 32.4,
+            "description": "Tesr",
+            "currency": "NOK",
+            "id": 8
+          },
+          {
+            "date": "2026-11-30",
+            "amount": 32.67,
+            "description": "Textbooks",
+            "currency": "SGD",
+            "id": 9
+          },
+          {
+            "date": "2026-12-03",
+            "amount": 329,
+            "description": "TRAVEL",
+            "currency": "TWD",
+            "id": 13
+          },
+          {
+            "date": "2026-11-28",
+            "amount": 3230,
+            "description": "test",
+            "currency": "NOK",
+            "id": 14
+          },
+          {
+            "date": "2025-12-24",
+            "amount": 230,
+            "description": "Present",
+            "currency": "NOK",
+            "id": 15
+          },
+          {
+            "date": "2026-12-03",
+            "amount": 33030,
+            "description": "TEST",
+            "currency": "SGD",
+            "id": 16
+          },
+          {
+            "date": "2025-12-24",
+            "amount": 232,
+            "description": "cHISTMAST",
+            "currency": "USD",
+            "id": 17
+          }
+        ],
+        "createdAt": "2026-11-23T00:00:00",
+        "balance": "36921.82",
+        "name": "Main Chequing",
+        "overdraftLimit": "956.25",
+        "currency": "SEK",
+        "id": 2,
+        "type": "CHEQUING",
+        "expenses": [
+          {
+            "date": "2026-11-02",
+            "amount": 850,
+            "description": "Rent",
+            "currency": "CAD",
+            "id": 3
+          },
+          {
+            "date": "2026-11-05",
+            "amount": 64.25,
+            "description": "Groceries",
+            "currency": "CAD",
+            "id": 4
+          },
+          {
+            "date": "2026-11-10",
+            "amount": 42,
+            "description": "Transit pass",
+            "currency": "CAD",
+            "id": 5
+          },
+          {
+            "date": "2026-11-29",
+            "amount": 3430,
+            "description": "Test Non-CAD",
+            "currency": "TWD",
+            "id": 6
+          }
+        ]
+      }]
+    },
+    {
+      "createdAt": "2026-11-23T00:00:00",
+      "name": "Meshac",
+      "id": 3,
+      "accounts": [{
+        "income": [
+          {
+            "date": "2026-11-01",
+            "amount": 2400,
+            "description": "Employment income",
+            "currency": "CAD",
+            "id": 1
+          },
+          {
+            "date": "2026-11-09",
+            "amount": 125,
+            "description": "Side project",
+            "currency": "CAD",
+            "id": 2
+          }
+        ],
+        "createdAt": "2026-11-23T00:00:00",
+        "balance": "1625.00",
+        "name": "Main Chequing",
+        "overdraftLimit": "900.00",
+        "currency": "CAD",
+        "id": 3,
+        "type": "CHEQUING",
+        "expenses": [{
+          "date": "2026-11-02",
+          "amount": 900,
+          "description": "Rent",
+          "currency": "CAD",
+          "id": 3
+        }]
+      }]
+    },
+    {
+      "createdAt": "2026-11-23T00:00:00",
+      "name": "Will",
+      "id": 4,
+      "accounts": [{
+        "income": [
+          {
+            "date": "2026-11-01",
+            "amount": 3500,
+            "description": "Full-time salary",
+            "currency": "CAD",
+            "id": 1
+          },
+          {
+            "date": "2026-11-10",
+            "amount": 250,
+            "description": "Freelance work",
+            "currency": "CAD",
+            "id": 2
+          }
+        ],
+        "createdAt": "2026-11-23T00:00:00",
+        "balance": "-87555.50",
+        "name": "Main Chequing",
+        "overdraftLimit": "91305.50",
+        "currency": "CNY",
+        "id": 4,
+        "type": "CHEQUING",
+        "expenses": [
+          {
+            "date": "2026-11-02",
+            "amount": 1100,
+            "description": "Rent",
+            "currency": "CAD",
+            "id": 1
+          },
+          {
+            "date": "2026-11-06",
+            "amount": 120.5,
+            "description": "Groceries",
+            "currency": "CAD",
+            "id": 2
+          },
+          {
+            "date": "2026-11-12",
+            "amount": 85,
+            "description": "Internet bill",
+            "currency": "CAD",
+            "id": 3
+          },
+          {
+            "date": "2026-11-17",
+            "amount": 90000,
+            "description": "Big Booty Bitches Inc.",
+            "currency": "CAD",
+            "id": 4
+          }
+        ]
+      }]
+    }
+  ],
+  "nextAccountId": 5
 }

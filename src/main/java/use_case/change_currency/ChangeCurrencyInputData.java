@@ -45,7 +45,7 @@ public final class ChangeCurrencyInputData {
     public static ChangeCurrencyInputData loadExchangeRates(
             String currencyCode, LocalDate startDate, LocalDate endDate) {
         return new ChangeCurrencyInputData(
-            Action.LOAD_EXCHANGE_RATE_RANGE, null, currencyCode, startDate, endDate);
+            Action.LOAD_EXCHANGE_RATE_RANGE, null, currencyCode, startDate.minusDays(7), endDate);
     }
 
     public Action getAction() { return action; }
