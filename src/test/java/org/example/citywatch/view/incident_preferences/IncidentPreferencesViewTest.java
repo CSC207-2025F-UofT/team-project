@@ -14,9 +14,10 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JRadioButton;
 import javax.swing.JTextArea;
-import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
 import org.example.citywatch.data_access.profile.FileProfileRepository;
@@ -49,6 +50,10 @@ class IncidentPreferencesViewTest {
             assertEquals(RankingPreset.values().length,
                     screen.rankingChoices().getItemCount());
             screen.assertExplanation(RankingPreset.RECOMMENDED.getDescription());
+            assertTrue(screen.restrictionMode("All restriction types").isSelected());
+            assertFalse(screen.restrictionType("Construction").isEnabled());
+            assertFalse(screen.restrictionType("Hazard").isEnabled());
+            assertFalse(screen.restrictionType("Road closed").isEnabled());
             assertTrue(screen.saveButton.isEnabled());
         });
     }
@@ -82,8 +87,8 @@ class IncidentPreferencesViewTest {
 
         onEventThread(() -> {
             screen.assertSelected("Custom");
-            screen.control(JTextField.class, field -> true)
-                    .setText("CONSTRUCTION");
+            screen.restrictionMode("Specific restriction types").doClick(0);
+            screen.restrictionType("Construction").doClick(0);
             JComboBox<?> ageChoices = screen.control(JComboBox.class,
                     box -> box.getItemCount() > 0
                             && "Any time".equals(box.getItemAt(0).toString()));
@@ -98,7 +103,11 @@ class IncidentPreferencesViewTest {
         assertEquals(Optional.of(Duration.ofHours(24)), stored.getMaximumAge());
 
         Screen reopened = openScreen();
-        onEventThread(() -> reopened.assertSelected("Custom"));
+        onEventThread(() -> {
+            reopened.assertSelected("Custom");
+            assertTrue(reopened.restrictionMode("Specific restriction types").isSelected());
+            assertTrue(reopened.restrictionType("Construction").isSelected());
+        });
     }
 
     static Stream<RankingWeights> customWeights() {
@@ -127,6 +136,40 @@ class IncidentPreferencesViewTest {
             assertEquals(RankingPreset.values().length,
                     reopened.rankingChoices().getItemCount());
         });
+    }
+
+    @Test
+    void preservesPreviouslySavedTypeUntilUserSelectsAll() throws Exception {
+        UserPreferences defaults = UserPreferences.defaults();
+        UserPreferences preferences = new UserPreferences(
+                Set.of("legacy-Type"),
+                defaults.getMaximumAge(),
+                defaults.getIncludeUnknownTimes(),
+                defaults.getRankingWeights());
+        new FileProfileRepository(profileFile()).save(
+                UserProfile.empty("local").withPreferences(preferences));
+
+        Screen screen = openScreen();
+        onEventThread(() -> {
+            assertTrue(screen.restrictionMode("Specific restriction types").isSelected());
+            assertTrue(screen.restrictionType("Previously saved type (legacy-Type)").isSelected());
+            screen.restrictionType("Construction").doClick(0);
+        });
+        screen.perform(() -> screen.saveButton.doClick(0));
+        assertEquals(Set.of("CONSTRUCTION", "legacy-Type"),
+                storedPreferences().getCategories());
+
+        Screen reopened = openScreen();
+        onEventThread(() -> {
+            assertTrue(reopened.restrictionType("Previously saved type (legacy-Type)").isSelected());
+            reopened.restrictionMode("All restriction types").doClick(0);
+        });
+        reopened.perform(() -> reopened.saveButton.doClick(0));
+        assertTrue(storedPreferences().getCategories().isEmpty());
+
+        Screen reopenedWithAll = openScreen();
+        onEventThread(() ->
+                assertTrue(reopenedWithAll.restrictionMode("All restriction types").isSelected()));
     }
 
     private Screen openScreen() throws Exception {
@@ -218,6 +261,14 @@ class IncidentPreferencesViewTest {
             T found = findControl(view, type, matches);
             assertNotNull(found, "Missing control: " + type.getSimpleName());
             return found;
+        }
+
+        private JRadioButton restrictionMode(String label) {
+            return control(JRadioButton.class, button -> label.equals(button.getText()));
+        }
+
+        private JCheckBox restrictionType(String label) {
+            return control(JCheckBox.class, box -> label.equals(box.getText()));
         }
 
         private JComboBox<?> rankingChoices() {

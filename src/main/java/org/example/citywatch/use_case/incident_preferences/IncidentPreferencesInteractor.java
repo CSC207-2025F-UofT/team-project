@@ -1,6 +1,5 @@
 package org.example.citywatch.use_case.incident_preferences;
 
-import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 
@@ -78,7 +77,15 @@ public final class IncidentPreferencesInteractor
                     "Choose a recency setting.");
         }
 
-        Set<String> categories = parseCategories(input.categories);
+        if (input.specificCategories == null) {
+            throw new IllegalArgumentException("Choose a restriction type option.");
+        }
+
+        Set<String> categories = input.specificCategories.orElseGet(Set::of);
+        if (input.specificCategories.isPresent() && categories.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Select at least one restriction type or choose All restriction types.");
+        }
 
         double proximity = parseWeight(
                 input.proximityWeight, "Proximity weight");
@@ -105,34 +112,6 @@ public final class IncidentPreferencesInteractor
                         proximity, recency, category, severity));
     }
 
-    private static Set<String> parseCategories(String text) {
-        if (text == null) {
-            throw new IllegalArgumentException(
-                    "Enter category identifiers, or leave the field empty "
-                            + "to include all categories.");
-        }
-
-        if (text.isBlank()) {
-            return Set.of();
-        }
-
-        Set<String> categories = new LinkedHashSet<>();
-
-        for (String value : text.split(",", -1)) {
-            String category = value.strip();
-
-            if (category.isEmpty()) {
-                throw new IllegalArgumentException(
-                        "Separate categories with commas without leaving "
-                                + "empty entries.");
-            }
-
-            // Preserve exact source identifiers, including case.
-            categories.add(category);
-        }
-
-        return Set.copyOf(categories);
-    }
 
     private static double parseWeight(String text, String field) {
         if (text == null || text.isBlank()) {
