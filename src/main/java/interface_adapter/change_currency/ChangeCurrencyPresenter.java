@@ -17,6 +17,9 @@ public final class ChangeCurrencyPresenter implements ChangeCurrencyOutputBounda
             viewModel.setCurrencyCodes(outputData.getCurrencyCodes());
         }
         if (outputData.getSymbol() != null) viewModel.setSymbol(outputData.getSymbol());
+        if (!outputData.getExchangeRates().isEmpty()) {
+            viewModel.setExchangeRates(outputData.getExchangeRates());
+        }
         if (outputData.getAccountCurrency() != null) {
             viewModel.setAccountCurrency(outputData.getAccountCurrency());
         }
