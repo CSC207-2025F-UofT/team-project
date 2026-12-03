@@ -8,6 +8,8 @@ import use_case.add_card.AddCardDataAccessInterface;
 import use_case.add_deck.AddDeckDataAccessInterfaceException;
 import use_case.edit_card.EditCardDataAccessInterface;
 import use_case.edit_card.EditCardDataAccessException;
+import use_case.delete_card.DeleteCardDataAccessException;
+import use_case.delete_card.DeleteCardDataAccessInterface;
 
 import use_case.add_deck.AddDeckDataAccessInterface;
 import use_case.edit_deck.EditDeckDataAccessException;
@@ -27,6 +29,7 @@ import java.util.*;
  */
 public class FileDeckRepository implements AddCardDataAccessInterface,
                                            EditCardDataAccessInterface,
+                                           DeleteCardDataAccessInterface,
                                            AddDeckDataAccessInterface,
                                            EditDeckDataAccessInterface,
                                            DeckPermissionAccess {
@@ -477,5 +480,22 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         return Optional.empty();
     }
 
+    // DeleteCardDaoInterface methods
+    @Override
+    public void deleteCard(int deckId, int cardId, String actingUsername) {
+        requireEditPermission(deckId, actingUsername);
+        Deck deck = inmemoryDecks.get(deckId);
+
+        if (deck == null) {
+            throw new DeleteCardDataAccessException("Deck with id " + deckId + " not found");
+        }
+
+        boolean removed = deck.getCards().removeIf(card -> card.getId() == cardId);
+        if (!removed) {
+            throw new DeleteCardDataAccessException("Card with id " + cardId + " not found in deck");
+        }
+
+        save();
+    }
 
 }

@@ -16,6 +16,9 @@ import interface_adapter.add_deck.AddDeckViewModel;
 import interface_adapter.add_deck.AddDeckPresenter;
 import interface_adapter.add_deck.AddDeckController;
 import interface_adapter.chatbot.ChatbotViewModel;
+import interface_adapter.delete_card.DeleteCardController;
+import interface_adapter.delete_card.DeleteCardPresenter;
+import interface_adapter.delete_card.DeleteCardViewModel;
 import interface_adapter.edit_card.EditCardController;
 import interface_adapter.edit_card.EditCardPresenter;
 import interface_adapter.edit_card.EditCardViewModel;
@@ -48,6 +51,8 @@ import interface_adapter.add_card.AddCardViewModel;
 import use_case.change_password.ChangePasswordInputBoundary;
 import use_case.change_password.ChangePasswordInteractor;
 import use_case.change_password.ChangePasswordOutputBoundary;
+import use_case.delete_card.DeleteCardInputBoundary;
+import use_case.delete_card.DeleteCardInteractor;
 import use_case.edit_card.EditCardInputBoundary;
 import use_case.edit_card.EditCardInteractor;
 import use_case.login.LoginInputBoundary;
@@ -418,6 +423,25 @@ public class AppBuilder {
             temporaryWiring.setOnDeckOpened(this::openDeck);
         }
 
+        return this;
+    }
+
+    public AppBuilder addDeleteCardUseCase() {
+        if (editCardView == null) {
+            throw new IllegalStateException(
+                    "Call addEditCardFeature() before addDeleteCardUseCase()."
+            );
+        }
+
+        CurrentUserAccess session = userDataAccessObject::getCurrentUsername;
+
+        DeleteCardViewModel model = new DeleteCardViewModel();
+        DeleteCardPresenter presenter = new DeleteCardPresenter(model);
+        DeleteCardInputBoundary interactor =
+                new DeleteCardInteractor(deckRepository, presenter, session, deckRepository);
+
+        // the Delete button on the card editor
+        editCardView.setDeleteCardController(new DeleteCardController(interactor), model);
         return this;
     }
 

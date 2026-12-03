@@ -33,6 +33,7 @@ public class Main {
                 .addEditDeckFeature()
                 .addEditCardFeature()
                 .addCardUseCase()
+                .addDeleteCardUseCase()
                 .addAddDeckUseCase()
                 
 
