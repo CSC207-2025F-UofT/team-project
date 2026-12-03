@@ -8,70 +8,60 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
+/** Loads currency symbols once; lookup operations never reread the JSON file. */
 public class CurrencySymbolDataAccess implements CurrencySymbolDataAccessInterface {
-  private String source = "data/Currencies.json";
-  private String[] symbolList;
-  private JSONArray symbolListJSON;
-  private ArrayList<String> symbolArray;
-  private CurrencyListDataAccess currencies;
+  private final String source;
+  private final String[] symbolList;
+  private final JSONArray symbolListJSON;
+  private final ArrayList<String> symbolArray;
+  private final String[] currencyList;
+  private final Map<String, String> symbolsByCode = new LinkedHashMap<>();
 
   public CurrencySymbolDataAccess(String source) throws IOException {
     this.source = source;
-    this.currencies = new CurrencyListDataAccess(source);
     String contents = Files.readString(Path.of(this.source));
-
     JSONObject symbolMapping = new JSONObject(contents);
-    String[] currencyList = this.currencies.getCurrencyList(this.source);
-
-    String[] symbolList = new String[currencyList.length];
-    ArrayList<String> symbolArray = new ArrayList<>();
-    JSONArray symbolListJSON = new JSONArray();
+    this.currencyList = symbolMapping.keySet().toArray(new String[0]);
+    this.symbolList = new String[currencyList.length];
+    this.symbolListJSON = new JSONArray();
+    this.symbolArray = new ArrayList<>();
 
     for (int i = 0; i < currencyList.length; i++) {
-      symbolList[i] = symbolMapping.get(currencyList[i]).toString();
-      symbolArray.add(i, symbolMapping.get(currencyList[i]).toString());
-      symbolListJSON.put(symbolMapping.get(currencyList[i]).toString());
+      String code = currencyList[i];
+      String symbol = symbolMapping.getString(code);
+      symbolsByCode.put(code, symbol);
+      symbolList[i] = symbol;
+      symbolListJSON.put(symbol);
+      symbolArray.add(symbol);
     }
-
-    this.symbolListJSON = symbolListJSON;
-    this.symbolArray = symbolArray;
-    this.symbolList = symbolList;
   }
 
   @Override
-  public String[] getSymbolList(String source) throws IOException {
-    CurrencySymbolDataAccess thisData = new CurrencySymbolDataAccess(source);
-    return this.symbolList;
+  public String[] getSymbolList(String source) {
+    return symbolList.clone();
   }
 
   @Override
-  public JSONArray getSymbolJSONList(String source) throws IOException {
-    CurrencySymbolDataAccess thisData = new CurrencySymbolDataAccess(source);
-    return this.symbolListJSON;
+  public JSONArray getSymbolJSONList(String source) {
+    return new JSONArray(symbolListJSON.toString());
   }
 
   @Override
-  public ArrayList<String> getSymbolArray(String source) throws IOException {
-    CurrencySymbolDataAccess thisData = new CurrencySymbolDataAccess(source);
-    return this.symbolArray;
+  public ArrayList<String> getSymbolArray(String source) {
+    return new ArrayList<>(symbolArray);
   }
 
   @Override
   public CurrencyListDataAccess getCurrencies(String source) throws IOException {
-    CurrencySymbolDataAccess thisData = new CurrencySymbolDataAccess(source);
-    return this.currencies;
+    // Retained for compatibility with the original use-case interface.
+    return new CurrencyListDataAccess(this.source);
   }
 
   @Override
-  public String getSymbol(String source, String currency) throws IOException {
-    CurrencySymbolDataAccess thisData = new CurrencySymbolDataAccess(source);
-    for (int i = 0; i < thisData.getSymbolList(source).length; i++) {
-      if (thisData.getCurrencies(source).getCurrencyList(source)[i].equals(currency)) {
-        return thisData.getSymbolList(source)[i];
-      } else {
-        i = i;
-      }
-    }
-    return "Symbol not Found!";}
+  public String getSymbol(String source, String currency) {
+    return symbolsByCode.getOrDefault(currency, "Symbol not Found!");
+  }
 }
