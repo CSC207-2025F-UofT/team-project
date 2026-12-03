@@ -1,6 +1,7 @@
 package app;
 
 import data_access.InMemoryDataAccessObject;
+import data_access.DatabaseDataAccessObject;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.game_running.*;
 import interface_adapter.game_summary.GameSummaryViewModel;
@@ -53,7 +54,7 @@ public class AppBuilder {
     final ViewManagerModel viewManagerModel = new ViewManagerModel();
     ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
 
-    final InMemoryDataAccessObject dataAccessObject = new InMemoryDataAccessObject();
+    final DatabaseDataAccessObject dataAccessObject = new DatabaseDataAccessObject();
 
     // add your stuff here :)
     private GameRunningView gameRunningView;
