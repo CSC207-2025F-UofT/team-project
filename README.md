@@ -365,7 +365,7 @@ Implemented by `data_access.InMemoryGameStateDataAccessObject`. Interactors get 
 
 - `interface_adapter.ViewModel<T>`: base class with `getViewName()`, `getState()/setState(T)`, `firePropertyChanged()` / `firePropertyChanged(String)` and `addPropertyChangeListener(...)`. The default property name is `"state"`.
 - `ViewManagerModel`: its state is the card name on screen. To switch screens, call `setState(viewName); firePropertyChanged();`.
-- `interface_adapter.hud.HudViewModel` / `HudState`: `day, totalDays, energy, sanity, academicSurvival, money`. **Every presenter whose use case changes stats updates this view model**, and `view.StatsPanel` redraws itself. Later stories add fields here (time blocks in Story 8, location in Story 5).
+- `interface_adapter.hud.HudViewModel` / `HudState`: `day, totalDays, energy, sanity, academicSurvival, money`. **Every presenter whose use case changes stats updates this view model**, and `view.StatsPanel` redraws itself. Later stories add fields here (time blocks in Story 8). The current location is shown by the map (Story 5), not the HUD.
 - `view.GameView` (card `"game"`) holds the `StatsPanel` at the top; later stories fill its centre.
 - `view.StartView` (card `"start"`) is a **temporary** New Game button. Story 1's `TitleView` replaces it and calls the same `NewGameController.execute()`.
 - `app.AppBuilder`: each story adds its own `addXView()` and `addXUseCase()` methods and chains them in `Main`. Add views before the use cases that need them.
@@ -428,6 +428,33 @@ Anything that goes wrong (no game, game already over, unknown character or optio
 - `view.DialogueView` (card `"dialogue"`) shows the `StatsPanel`, the speech and one button per option, then a Back button after a choice.
 - `view.GameView` now has a **temporary** "Talk to the Shawarma Lady" button (`GameView.SHAWARMA_LADY_ID`). Story 7 replaces it with whoever is at the player's building.
 - `TalkToNpcPresenter` updates `HudViewModel` after a choice by copying the current `HudState` and replacing the four stats, so the day is kept.
+
+### Moving around campus (Story 5)
+
+**Entity: `entity.Location`**: `id, name, description, openDays, closedInBadWeather, npcIds, pickupItemIds`. `isOpenOn(day)` is true on the open days (an empty set means every day). `closedReason(day)` returns a message for the player, e.g. "Exam Hall is closed today. It is only open on Days 3 and 6.", or `null` when open. `closedInBadWeather` is read now and used by Story 9; `npcIds` and `pickupItemIds` are there for Stories 7 and 6. `GameState.travelEnergyCost()` is what a walk costs (5, `BASE_TRAVEL_ENERGY`); Story 9 scales it by the weather there, in one place.
+
+**Content: `src/main/resources/locations.json`**: the five buildings, in map order. Location ids for other stories to use: `residence`, `robarts`, `bahen`, `food_trucks`, `exam_hall`.
+
+```json
+{ "locations": [
+  { "id": "exam_hall", "name": "Exam Hall", "description": "What the player reads on arrival.",
+    "openDays": [3, 6], "closedInBadWeather": false, "npcIds": [], "pickupItemIds": [] }
+] }
+```
+
+**Data access:** `use_case.LocationDataAccessInterface` (`getLocation(id)`, `getAllLocations()`) is shared by every use case that needs buildings; `data_access.JsonLocationDataAccessObject` implements it.
+
+**Use case: `use_case/navigate/`**: `NavigateInputBoundary` has two methods.
+
+- `execute(NavigateInputData(locationId))`: refuses, at no cost, when there is no game in progress, the building is unknown, the player is already there, it is closed today, or Energy is below the travel cost (`prepareFailView(message)`). Otherwise it applies an `Outcome` (Energy −cost, `moveTo(locationId)`) and presents the arrival (`prepareSuccessView(NavigateOutputData)`). Walking does not use a time block. Walking with exactly enough Energy drops it to 0 and loses the game; that loss is autosaved.
+- `showMap()`: presents every building with today's closures and where the player is (`prepareMapView(MapOutputData)`).
+
+**Screens**
+
+- `interface_adapter.navigate.MapViewModel` / `MapState` (fires `"state"` to redraw, `"error"` for a refused walk) and `view.MapView`, which fills the centre of `GameView`. Closed buildings are greyed out but clickable, so the player is told why. The map asks `showMap()` again whenever the HUD changes (new game, load, new day, a walk).
+- `interface_adapter.navigate.LocationViewModel` / `LocationState` and `view.LocationView` (card `"location"`): the building's name, description and "Back to map". **Stories 6, 7 and 12 add their buttons here** (pick up, talk, play).
+- `NavigatePresenter` updates `HudViewModel` after a walk, and shows the result screen if the walk lost the game.
+- `AppBuilder.addNavigateUseCase()` builds all of this; call it after `addPersistenceUseCases()` so the autosave is available.
 
 ## API Usage
 

@@ -65,6 +65,14 @@ import view.TitleView;
 import view.SavedGamesDialog;
 import view.ViewManager;
 import view.ResultView;
+import view.LocationView;
+import view.MapView;
+import data_access.JsonLocationDataAccessObject;
+import interface_adapter.navigate.LocationViewModel;
+import interface_adapter.navigate.MapViewModel;
+import interface_adapter.navigate.NavigateController;
+import interface_adapter.navigate.NavigatePresenter;
+import use_case.navigate.NavigateInteractor;
 
 import java.awt.CardLayout;
 import javax.swing.JFrame;
@@ -295,6 +303,31 @@ public class AppBuilder {
         EndDayInputBoundary interactor = new EndDayInteractor(gameStateDataAccessObject, presenter, autoSave);
         EndDayController controller = new EndDayController(interactor);
         gameView.addEndDay(controller);
+        return this;
+    }
+
+    /**
+     * Adds the campus map, the location screen and the Navigate use case
+     * (Story 5). Requires addGameView() and addResultView(); call it after
+     * addPersistenceUseCases() so a walk that loses the game is autosaved.
+     */
+    public AppBuilder addNavigateUseCase() {
+        MapViewModel mapViewModel = new MapViewModel();
+        LocationViewModel locationViewModel = new LocationViewModel();
+        MapView mapView = new MapView(mapViewModel, hudViewModel);
+        LocationView locationView = new LocationView(locationViewModel, hudViewModel);
+        cardPanel.add(locationView, locationView.getViewName());
+        gameView.addMap(mapView);
+        locationView.addBackAction(() -> {
+            viewManagerModel.setState(gameView.getViewName());
+            viewManagerModel.firePropertyChanged();
+        });
+
+        NavigatePresenter presenter = new NavigatePresenter(hudViewModel, mapViewModel,
+                locationViewModel, resultViewModel, viewManagerModel);
+        NavigateInteractor interactor = new NavigateInteractor(gameStateDataAccessObject,
+                new JsonLocationDataAccessObject("locations.json"), presenter, autoSave);
+        mapView.setNavigateController(new NavigateController(interactor));
         return this;
     }
 
