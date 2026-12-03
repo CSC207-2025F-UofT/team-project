@@ -37,6 +37,9 @@ import interface_adapter.game.GameViewModel;
 import interface_adapter.submit_guess.SubmitGuessController;
 import interface_adapter.start_round.StartRoundController;
 
+/**
+ * view for the game use case
+ */
 public class GameView extends JPanel implements PropertyChangeListener {
     private final GameViewModel viewModel;
     private final SubmitGuessController submitGuessController;

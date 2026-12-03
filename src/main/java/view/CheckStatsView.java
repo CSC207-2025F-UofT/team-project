@@ -23,6 +23,9 @@ import interface_adapter.check_stats.CheckStatsState;
 import interface_adapter.check_stats.CheckStatsViewModel;
 import interface_adapter.check_stats.CheckStatsViewModelListener;
 
+/**
+ * View for the check stats use case
+ */
 public class CheckStatsView extends JPanel implements CheckStatsViewModelListener {
     private final CheckStatsViewModel checkStatsViewModel;
     private CheckStatsController checkStatsController;
