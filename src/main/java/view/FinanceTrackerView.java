@@ -316,8 +316,9 @@ public final class FinanceTrackerView extends JFrame {
           if (isCancelled()) return labels;
           if ("CAD".equals(currency)) continue;
           try {
-            ratesByCurrency.put(currency,
-                BankOfCanadaDataAccess.getCadPerUnitForRange(currency, startDate, endDate));
+            currencyController.loadExchangeRates(currency, startDate, endDate);
+            if (currencyViewModel.isError()) continue;
+            ratesByCurrency.put(currency, currencyViewModel.getExchangeRates());
           } catch (IOException exception) {
             // Preserve the original transaction value if this currency cannot be fetched.
           }
@@ -337,11 +338,9 @@ public final class FinanceTrackerView extends JFrame {
             BigDecimal converted = transaction.getAmount();
             if (!sourceCurrency.equals(displayCurrency)) {
               BigDecimal sourceCadRate = "CAD".equals(sourceCurrency)
-                  ? BigDecimal.ONE : BankOfCanadaDataAccess.getRateForDate(
-                      ratesByCurrency.get(sourceCurrency), transaction.getDate());
+                  ? BigDecimal.ONE : getRateForDate(ratesByCurrency.get(sourceCurrency), transaction.getDate());
               BigDecimal targetCadRate = "CAD".equals(displayCurrency)
-                  ? BigDecimal.ONE : BankOfCanadaDataAccess.getRateForDate(
-                      ratesByCurrency.get(displayCurrency), transaction.getDate());
+                  ? BigDecimal.ONE : getRateForDate(ratesByCurrency.get(displayCurrency), transaction.getDate());
               converted = transaction.getAmount()
                   .multiply(sourceCadRate)
                   .divide(targetCadRate, 10, java.math.RoundingMode.HALF_UP)
@@ -488,6 +487,14 @@ public final class FinanceTrackerView extends JFrame {
   private void showError(String message) {
     JOptionPane.showMessageDialog(this, message, "Finance Tracker",
         JOptionPane.ERROR_MESSAGE);
+  }
+
+  private BigDecimal getRateForDate(
+      NavigableMap<LocalDate, BigDecimal> rates, LocalDate date) throws IOException {
+    if (rates == null) throw new IOException("Exchange-rate data is unavailable.");
+    Map.Entry<LocalDate, BigDecimal> observation = rates.floorEntry(date);
+    if (observation == null) throw new IOException("No exchange-rate observation is available for " + date);
+    return observation.getValue();
   }
 
   private String getDefaultCurrency() throws IOException {
