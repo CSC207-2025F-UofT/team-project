@@ -79,6 +79,16 @@ public class InMemoryDataAccessObject implements AddQuestionDataAccessInterface,
         return this.gameRecord.get(this.gameRecord.size() - 1);
     }
 
+    // SRP example here
+    @Override
+    public RoundRecord getCurrentRound() {
+        if (this.gameRecord.isEmpty()) {
+            return null;
+        }
+        // return the latest round record in the game record.
+        return this.gameRecord.get(this.gameRecord.size() - 1);
+    }
+
     @Override
     public void setCurrentRoundRecord(RoundRecord roundRecord) {
         this.gameRecord.add(roundRecord);

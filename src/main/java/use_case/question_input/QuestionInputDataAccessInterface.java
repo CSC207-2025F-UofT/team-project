@@ -4,4 +4,5 @@ import entity.*;
 
 public interface QuestionInputDataAccessInterface {
     Board getCurrentBoard();
+    RoundRecord getCurrentRound();
 }
