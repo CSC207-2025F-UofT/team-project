@@ -18,7 +18,6 @@ import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dialog;
 import java.awt.Dimension;
@@ -34,7 +33,6 @@ import java.util.function.Supplier;
  * Dragging a question changes its position in the study set.
  */
 public class ViewFlashcardsView extends JPanel implements PropertyChangeListener {
-  private static final Color DRAG_COLOR = new Color(200, 220, 255);
   private final ViewFlashcardsViewModel viewModel;
   private final Component parent;
   private final DefaultListModel<ViewFlashcardsState.Item> listModel = new DefaultListModel<>();
@@ -76,12 +74,8 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
       @Override
       public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                                                     boolean isSelected, boolean cellHasFocus) {
-        super.getListCellRendererComponent(list, "\u2630  " + value, index, isSelected, cellHasFocus);
-        if (index == drag.getDraggedIndex()) {
-          setBackground(DRAG_COLOR);
-          setForeground(Color.BLACK);
-        }
-        return this;
+        return super.getListCellRendererComponent(list, "\u2630  " + value, index, isSelected,
+            cellHasFocus);
       }
     });
 
@@ -101,7 +95,7 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
     southPanel.add(buttons, BorderLayout.SOUTH);
 
     add(hintLabel, BorderLayout.NORTH);
-    add(new JScrollPane(questionList), BorderLayout.CENTER);
+    add(new JScrollPane(drag.getComponent()), BorderLayout.CENTER);
     add(southPanel, BorderLayout.SOUTH);
   }
 
