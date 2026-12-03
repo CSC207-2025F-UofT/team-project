@@ -1,5 +1,8 @@
 package interface_adapter.check_stats;
 
+/**
+ * The State information for the CheckStats View model.
+ */
 public class CheckStatsState {
     private String title = "";
     private String points = "";
