@@ -23,6 +23,11 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
     }
 
     @Override
+    public List<String> getAvailableAreas(){
+        return recipeDAO.getAreas();
+    }
+
+    @Override
     public void execute(FilterRecipeInputData inputData) {
         if (inputData == null) {
             outputBoundary.prepareFailView("No filter information provided");
@@ -34,16 +39,30 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
         }
         category = category.trim();
 
-        DietaryPreference preference =
-                inputData.getDietaryPreference();
+        String area = inputData.getArea();
+        if (area == null){
+            area = "";
+        }
+        area = area.trim();
 
-        if (category.isEmpty() && preference == DietaryPreference.ANY) {
-            outputBoundary.prepareFailView("Please select a category or dietary preference");
+        DietaryPreference preference = inputData.getDietaryPreference();
+        if (preference == null){
+            preference = DietaryPreference.ANY;
+        }
+
+        if (category.isEmpty() && area.isEmpty() && preference == DietaryPreference.ANY) {
+            outputBoundary.prepareFailView("Please select at least one filter");
+            return;
+        }
+
+        String categoryName = category.toLowerCase(Locale.ROOT);
+        if (preference != DietaryPreference.ANY && Arrays.asList("beef", "chicken", "pork", "lamb", "goat", "seafood").contains(categoryName)) {
+            outputBoundary.prepareFailView("No recipes match the selected filters");
             return;
         }
 
         try {
-            List<Recipe> candidates = findCandidateRecipes(category, preference);
+            List<Recipe> candidates = findCandidateRecipes(category, area, preference);
             List<FilterRecipeOutputData.Match> matches = new ArrayList<>();
             Set<String> seenIDs = new HashSet<>();
 
@@ -56,11 +75,17 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
                     continue;
                 }
                 Recipe recipe = candidate;
-                if (preference != DietaryPreference.ANY) {
+                if (preference != DietaryPreference.ANY || (category.isEmpty() && !area.isEmpty())) {
                     recipe = recipeDAO.getRecipeByID(id);
-                    if (recipe == null || !matchesDiet(recipe, preference)) {
-                        continue;
-                    }
+                }
+                if (recipe == null) {
+                    continue;
+                }
+                if (!area.isEmpty() && (recipe.getArea() != null) && !recipe.getArea().isEmpty() && !area.equalsIgnoreCase(recipe.getArea())) {
+                    continue;
+                }
+                if (preference != DietaryPreference.ANY && !matchesDiet(recipe, preference)) {
+                    continue;
                 }
                 matches.add(new FilterRecipeOutputData.Match(recipe.getID(), recipe.getName(), recipe.getImageUrl(), recipe.getCategory()));
             }
@@ -73,10 +98,32 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
             outputBoundary.prepareFailView("Filtered recipes could not be loaded, please try again:(");
         }
     }
-    private List<Recipe> findCandidateRecipes(String category, DietaryPreference preference){
+    private List<Recipe> findCandidateRecipes(String category, String area, DietaryPreference preference){
+        if (!category.isEmpty() && !area.isEmpty()){
+            List<Recipe> categoryRecipes = nonNullList(recipeDAO.filterByCategory(category));
+            List<Recipe> areaRecipes = nonNullList(recipeDAO.filterByArea(area));
+            Set<String> areaIDs = new HashSet<>();
+            for (Recipe recipe: areaRecipes){
+                if (recipe != null && recipe.getID() != null){
+                    areaIDs.add(recipe.getID());
+                }
+            }
+            List<Recipe> matches = new ArrayList<>();
+            for (Recipe recipe: categoryRecipes){
+                if (recipe != null && areaIDs.contains(recipe.getID())){
+                    matches.add(recipe);
+                }
+            }
+            return matches;
+        }
+
         if (!category.isEmpty()){
             return nonNullList(recipeDAO.filterByCategory(category));
         }
+        if (!area.isEmpty()){
+            return nonNullList(recipeDAO.filterByArea(area));
+        }
+
         List<Recipe> candidates = new ArrayList<>();
         if (preference == DietaryPreference.VEGETARIAN){
             candidates.addAll(nonNullList(recipeDAO.filterByCategory("Vegetarian")));

@@ -126,6 +126,16 @@ public class SearchRecipeInteractorTest {
         }
 
         @Override
+        public List<Recipe> filterByArea(String area){
+            return new ArrayList<>();
+        }
+
+        @Override
+        public List<String> getAreas(){
+            return new ArrayList<>();
+        }
+
+        @Override
         public Recipe getRecipeByID(String id) {
             return null;
         }

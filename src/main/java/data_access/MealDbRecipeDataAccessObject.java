@@ -70,6 +70,31 @@ public class MealDbRecipeDataAccessObject implements RecipeDataAccessInterface {
         return matches.get(0);
     }
 
+    @Override
+    public List<Recipe> filterByArea(String area){
+        if (area == null || area.trim().isEmpty()){
+            return new ArrayList<>();
+        }
+        String path = "filter.php?a=" + encode(area.trim());
+        return parseRecipes(request(path), null);
+    }
+
+    @Override
+    public List<String> getAreas(){
+        JSONArray data = request("list.php?a=list").optJSONArray("meals");
+        List<String> areas = new ArrayList<>();
+        if (data == null){
+            return areas;
+        }
+        for (int i = 0; i < data.length(); i ++){
+            String area = data.getJSONObject(i).optString("strArea", "").trim();
+            if (!area.isEmpty()){
+                areas.add(area);
+            }
+        }
+        return areas;
+    }
+
     //helper methods
     private String encode(String value){
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
