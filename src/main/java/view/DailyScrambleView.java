@@ -13,7 +13,7 @@ import java.awt.event.ActionEvent;
 
 /**
  * The Daily Scramble screen: choose a challenge, see today's scramble,
- * hold SPACE for 2 seconds to start the timer, and press SPACE again to stop it.
+ * hold SPACE for at least 2 seconds, then release to start the timer, and press SPACE again to stop it.
  */
 public class DailyScrambleView extends JPanel implements DailyScrambleViewModelListener {
 
@@ -23,7 +23,7 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
     private static final int DISPLAY_REFRESH_MILLIS = 10;
 
     private static final String SELECT_PROMPT = "Select a challenge to see today's scramble.";
-    private static final String HOLD_PROMPT = "Hold SPACE for 2 seconds to start the timer.";
+    private static final String HOLD_PROMPT = "Hold SPACE for 2 seconds, then release to start the timer";
 
     /** For stopwatch cycle*/
     private enum TimerPhase {
@@ -31,6 +31,8 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
         IDLE,
         /** SPACE is held but 2 seconds have not passed yet. */
         HOLDING,
+        /** SPACE has been held for 2 seconds, and the timer is ready to start (when SPACE is released)*/
+        ARMED,
         /** The timer is running*/
         RUNNING,
         /** Solve finished, already solved, or error: the timer cannot be started. */
@@ -133,7 +135,7 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
         add(messageLabel);
 
         // Timers, from javax.swing.Timer
-        holdTimer = new Timer(HOLD_MILLIS, e -> startSolve());
+        holdTimer = new Timer(HOLD_MILLIS, e -> armTimer());
         holdTimer.setRepeats(false);
         displayTimer = new Timer(DISPLAY_REFRESH_MILLIS, e -> timerLabel.setText(formatElapsed(elapsedMillis())));
 
@@ -240,16 +242,30 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
             puzzleDropdown.setEnabled(true);
         }
 
+        else if (phase == TimerPhase.ARMED){
+            startSolve();
+        }
+
     }
 
     /** Called by holdTimer, once SPACE has been held for HOLD_MILLIS. */
-    private void startSolve() {
+    private void armTimer() {
         if (phase != TimerPhase.HOLDING) {
+            return;
+        }
+        phase = TimerPhase.ARMED;
+        timerLabel.setForeground(new Color(0, 150, 0));
+        messageLabel.setText("Release SPACE to start!");
+    }
+
+    /** Called when SPACE is released while ARMED*/
+    private void startSolve() {
+        if (phase != TimerPhase.ARMED) {
             return;
         }
         phase = TimerPhase.RUNNING;
         startNanos = System.nanoTime();
-        timerLabel.setForeground(new Color(0, 150, 0));
+        timerLabel.setForeground(defaultTextColor);
         messageLabel.setText("Solving... press SPACE to stop.");
         displayTimer.start();
     }
