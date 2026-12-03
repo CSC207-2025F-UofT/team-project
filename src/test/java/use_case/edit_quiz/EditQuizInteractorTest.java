@@ -299,10 +299,24 @@ public class EditQuizInteractorTest {
         interactor.undo();
         assertEquals(List.of("Q1 edited", "Q2"), presenter.editor.getQuestionTexts());
         assertTrue(presenter.editor.canUndo());
+        assertTrue(presenter.editor.hasUnsavedChanges());
 
         interactor.undo();
         assertEquals(List.of("Q1", "Q2"), presenter.editor.getQuestionTexts());
         assertFalse(presenter.editor.canUndo());
+        assertFalse(presenter.editor.hasUnsavedChanges());
+    }
+
+
+    /** Undo a saved change makes the draft different from the saved quiz again. */
+    @Test
+    void testUndoAfterSaveHasUnsavedChanges() {
+        interactor.updateQuestion(validUpdate());
+        interactor.save();
+        interactor.undo();
+
+        assertEquals(List.of("Q1", "Q2"), presenter.editor.getQuestionTexts());
+        assertTrue(presenter.editor.hasUnsavedChanges());
     }
 
     /** Undo with no earlier change shows an error. */

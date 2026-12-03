@@ -20,20 +20,21 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
     private final EditQuizOutputBoundary presenter;
     private final QuizDraft draft;
     private final EditHistory history = new EditHistory();
-    private boolean unsavedChanges;
+    private Quiz savedQuiz;
 
     public EditQuizInteractor(EditQuizDataAccessInterface quizDataAccess,
                               EditQuizOutputBoundary presenter) {
         this.quizDataAccess = quizDataAccess;
         this.presenter = presenter;
         this.draft = new QuizDraft(quizDataAccess.getQuiz());
+        this.savedQuiz = draft.snapshot();
     }
 
     @Override
     public void loadQuiz() {
         draft.restore(quizDataAccess.getQuiz());
         history.clear();
-        unsavedChanges = false;
+        savedQuiz = draft.snapshot();
         presenter.prepareEditorView(buildOutput());
     }
 
@@ -47,7 +48,6 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
         }
         history.push(draft.snapshot());
         draft.replaceQuestion(inputData.getQuestionIndex(), toQuestion(inputData));
-        unsavedChanges = true;
         presenter.prepareEditorView(buildOutput());
     }
 
@@ -58,7 +58,6 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
         draft.insertQuestion(questionIndex + 1, new Question("New question", List.of(
                 new AnswerOption("Option 1", Map.of()),
                 new AnswerOption("Option 2", Map.of()))));
-        unsavedChanges = true;
         presenter.prepareEditorView(buildOutput());
     }
 
@@ -71,7 +70,6 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
         }
         history.push(draft.snapshot());
         draft.removeQuestion(questionIndex);
-        unsavedChanges = true;
         presenter.prepareEditorView(buildOutput());
     }
 
@@ -82,14 +80,13 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
             throw new IllegalStateException("There is nothing to undo.");
         }
         draft.restore(history.pop());
-        unsavedChanges = true;
         presenter.prepareEditorView(buildOutput());
     }
 
     @Override
     public void save() {
         quizDataAccess.saveQuiz(draft.snapshot());
-        unsavedChanges = false;
+        savedQuiz = draft.snapshot();
         presenter.prepareSavedView(buildOutput());
     }
 
@@ -164,6 +161,13 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
         return new Question(input.getQuestionText().trim(), options);
     }
 
+    /**
+     * The draft has unsaved changes when it is not the saved Quiz object.
+     */
+    private boolean hasUnsavedChanges() {
+        return draft.snapshot() != savedQuiz;
+    }
+
     /** Turns the draft into plain text and numbers. */
     private EditQuizOutputData buildOutput() {
         Quiz quiz = draft.snapshot();
@@ -193,6 +197,6 @@ public class EditQuizInteractor implements EditQuizInputBoundary {
         }
 
         return new EditQuizOutputData(quiz.getTitle(), libraryNames, questionTexts,
-                optionTexts, weights, Question.MIN_OPTIONS, Question.MAX_OPTIONS, history.canUndo(), unsavedChanges);
+                optionTexts, weights, Question.MIN_OPTIONS, Question.MAX_OPTIONS, history.canUndo(), hasUnsavedChanges());
     }
 }
