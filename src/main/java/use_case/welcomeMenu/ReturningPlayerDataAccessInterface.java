@@ -2,6 +2,9 @@ package use_case.welcomeMenu;
 
 import entity.Player;
 
+/**
+ * DAO for returning the player
+ */
 public interface ReturningPlayerDataAccessInterface {
     /**
      * Checks if the given username exists.

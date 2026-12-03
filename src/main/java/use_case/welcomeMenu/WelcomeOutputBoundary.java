@@ -1,15 +1,12 @@
 package use_case.welcomeMenu;
 
+/**
+ * output boundary for the welcome use case
+ */
 public interface WelcomeOutputBoundary {
     /**
      * Prepares the success view for the start round Use Case.
      */
     void prepareSuccessView();
 
-
-//
-//    /**
-//     * Switches to the view for the stats Use Case.
-//     */
-//    void switchToStatsView();
 }
