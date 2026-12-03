@@ -9,11 +9,9 @@ import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 
 /** The View for when the user is logging into the program. */
-public class LoginView extends JPanel implements ActionListener, LoginViewModelListener {
+public class LoginView extends JPanel implements LoginViewModelListener {
 
   private final LoginViewModel loginViewModel;
 
@@ -24,7 +22,7 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
 
   private LoginController loginController = null;
 
-  public LoginView(LoginViewModel loginViewModel) {
+  public LoginView(LoginViewModel loginViewModel, Runnable showSignupView) {
 
     this.loginViewModel = loginViewModel;
     this.loginViewModel.addListener(this);
@@ -40,15 +38,15 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
     final JPanel buttons = new JPanel();
     final JButton logIn = new JButton("log in");
     buttons.add(logIn);
-    final JButton cancel = new JButton("cancel");
-    buttons.add(cancel);
+    final JButton goBack = new JButton("go back");
+    buttons.add(goBack);
 
     logIn.addActionListener(evt -> {
       final LoginState currentState = loginViewModel.getState();
       loginController.execute(currentState.getUsername(), currentState.getPassword());
     });
 
-    cancel.addActionListener(this);
+    goBack.addActionListener(evt -> showSignupView.run());
 
     usernameInputField
         .getDocument()
@@ -111,15 +109,6 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
     this.add(loginErrorField);
     this.add(passwordInfo);
     this.add(buttons);
-  }
-
-  /**
-   * React to a button click that results in evt.
-   *
-   * @param evt the ActionEvent to react to
-   */
-  public void actionPerformed(ActionEvent evt) {
-    System.out.println("Click " + evt.getActionCommand());
   }
 
   @Override

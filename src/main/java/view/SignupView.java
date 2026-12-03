@@ -21,10 +21,6 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
   private final JPasswordField repeatPasswordInputField = new JPasswordField(15);
   private SignupController signupController = null;
 
-  private final JButton signUp;
-  private final JButton cancel;
-  private final JButton toLogin;
-
   public SignupView(SignupViewModel signupViewModel) {
     this.signupViewModel = signupViewModel;
     signupViewModel.addListener(this);
@@ -41,36 +37,20 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
             new JLabel(SignupViewModel.REPEAT_PASSWORD_LABEL), repeatPasswordInputField);
 
     final JPanel buttons = new JPanel();
-    toLogin = new JButton(SignupViewModel.TO_LOGIN_BUTTON_LABEL);
+    final JButton toLogin = new JButton(SignupViewModel.TO_LOGIN_BUTTON_LABEL);
     buttons.add(toLogin);
-    signUp = new JButton(SignupViewModel.SIGNUP_BUTTON_LABEL);
+    final JButton signUp = new JButton(SignupViewModel.SIGNUP_BUTTON_LABEL);
     buttons.add(signUp);
-    cancel = new JButton(SignupViewModel.CANCEL_BUTTON_LABEL);
-    buttons.add(cancel);
 
     signUp.addActionListener(
-        // This creates an anonymous subclass of ActionListener and instantiates it.
-        new ActionListener() {
-          public void actionPerformed(ActionEvent evt) {
-            if (evt.getSource().equals(signUp)) {
-              final SignupState currentState = signupViewModel.getState();
-
-              signupController.execute(
-                  currentState.getUsername(),
-                  currentState.getPassword(),
-                  currentState.getRepeatPassword());
-            }
-          }
+        evt -> {
+          final SignupState currentState = signupViewModel.getState();
+          signupController.execute(
+              currentState.getUsername(),
+              currentState.getPassword(),
+              currentState.getRepeatPassword());
         });
-
-    toLogin.addActionListener(
-        new ActionListener() {
-          public void actionPerformed(ActionEvent evt) {
-            signupController.switchToLoginView();
-          }
-        });
-
-    cancel.addActionListener(this);
+    toLogin.addActionListener(evt -> signupController.switchToLoginView());
 
     addUsernameListener();
     addPasswordListener();
@@ -174,7 +154,7 @@ public class SignupView extends JPanel implements ActionListener, SignupViewMode
 
   @Override
   public void actionPerformed(ActionEvent evt) {
-    JOptionPane.showMessageDialog(this, "Cancel not implemented yet.");
+//    JOptionPane.showMessageDialog(this, "Cancel not implemented yet.");
   }
 
   @Override
