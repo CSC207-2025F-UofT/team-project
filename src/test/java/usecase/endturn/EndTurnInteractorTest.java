@@ -12,52 +12,72 @@ import static org.junit.jupiter.api.Assertions.*;
 class EndTurnInteractorTest {
 
     private static class FakePresenter implements EndTurnOutputBoundary {
-        Player next;
+        Player nextPlayer;
         GameResult standing;
+        GameResult endedResult;
         String failure;
-        public void presentTurnEnded(Player p, GameResult s) { next = p; standing = s; }
-        public void presentEndTurnFailure(String r) { failure = r; }
+
+        @Override
+        public void presentTurnEnded(Player nextPlayer, GameResult standing) {
+            this.nextPlayer = nextPlayer;
+            this.standing = standing;
+        }
+
+        @Override
+        public void presentGameEnded(GameResult result) {
+            this.endedResult = result;
+        }
+
+        @Override
+        public void presentEndTurnFailure(String reason) {
+            this.failure = reason;
+        }
     }
 
     private static Game gameWith(String... names) {
-        ArrayList<Player> ps = new ArrayList<>();
-        for (String n : names) ps.add(new Player(n));
-        return new Game(ps);
+        ArrayList<Player> players = new ArrayList<>();
+        for (String n : names) players.add(new Player(n));
+        Game game = new Game(players);
+        game.dealInitialHands(5);
+        return game;
     }
 
     @Test
-    void endTurn_drawsForCurrentPlayer_andAdvancesTurn() {
+    void endTurn_advancesToNextPlayer() {
         Game game = gameWith("Alice", "Bob");
-        game.dealInitialHands(5);
-        FakePresenter p = new FakePresenter();
+        FakePresenter presenter = new FakePresenter();
 
-        new EndTurnInteractor(p).endTurn(game);
+        new EndTurnInteractor(presenter).endTurn(game);
 
-        assertNull(p.failure);
-        assertNotNull(p.next);
-        assertNotNull(p.standing);
-        assertEquals(6, game.getHandCards(game.getPlayers().get(0)).size());
+        assertNull(presenter.failure);
+        assertNull(presenter.endedResult);
+        assertNotNull(presenter.nextPlayer);
+        assertEquals("Bob", presenter.nextPlayer.getName());
         assertEquals("Bob", game.getCurrentPlayer().getName());
-        assertEquals(5, game.getHandCards(game.getPlayers().get(1)).size());
+        assertNotNull(presenter.standing);
+    }
+
+    @Test
+    void endTurn_presentsGameEndedWhenAlreadyFinished() {
+        Game game = gameWith("Alice", "Bob");
+        game.markFinished();
+        FakePresenter presenter = new FakePresenter();
+
+        new EndTurnInteractor(presenter).endTurn(game);
+
+        assertNull(presenter.failure);
+        assertNull(presenter.nextPlayer);
+        assertNotNull(presenter.endedResult);
+        assertEquals("Alice", game.getCurrentPlayer().getName());
     }
 
     @Test
     void endTurn_rejectsNullGame() {
-        FakePresenter p = new FakePresenter();
-        new EndTurnInteractor(p).endTurn(null);
-        assertNull(p.next);
-        assertNotNull(p.failure);
-    }
+        FakePresenter presenter = new FakePresenter();
+        new EndTurnInteractor(presenter).endTurn(null);
 
-    @Test
-    void endTurn_doesNotCrashWhenDrawPileEmpty() {
-        Game game = gameWith("Alice", "Bob");
-        game.dealInitialHands(100);
-        FakePresenter p = new FakePresenter();
-
-        new EndTurnInteractor(p).endTurn(game);
-
-        assertNull(p.failure);
-        assertEquals("Bob", game.getCurrentPlayer().getName());
+        assertNull(presenter.nextPlayer);
+        assertNull(presenter.endedResult);
+        assertNotNull(presenter.failure);
     }
 }

@@ -3,6 +3,7 @@ package adapters.presenter;
 import entity.Game;
 import entity.GameResult;
 import entity.Player;
+import entity.SavedGameResult;
 import entity.card.Card;
 import entity.card.CharacterCard;
 import entity.card.SpellCard;
@@ -22,18 +23,20 @@ import usecase.loadgame.LoadGameOutputBoundary;
 import usecase.savegame.SaveGameOutputBoundary;
 import usecase.startgame.StartGameOutputBoundary;
 import usecase.endturn.EndTurnOutputBoundary;
+import java.util.function.Consumer;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.IdentityHashMap;
 import java.util.Objects;
 
+
 public class GamePresenter implements StartGameOutputBoundary, SaveGameOutputBoundary, LoadGameOutputBoundary,
-ConfirmMoveOutputBoundary, PlayCardOutputBoundary, EndGameOutputBoundary,
-HostGameOutputBoundary, JoinGameOutputBoundary, EndTurnOutputBoundary {
+        ConfirmMoveOutputBoundary, PlayCardOutputBoundary, EndGameOutputBoundary,
+        HostGameOutputBoundary, JoinGameOutputBoundary, EndTurnOutputBoundary {
 
     private Game currentGame;
-    private GameResult lastLoadedResult;
+    private SavedGameResult lastLoadedResult;
     private Runnable onGameChanged;
     private final ViewState<GameViewModel> gameState;
     private final Player localPlayer;
@@ -52,7 +55,7 @@ HostGameOutputBoundary, JoinGameOutputBoundary, EndTurnOutputBoundary {
 
     public void setOnGameChanged(Runnable callback) { this.onGameChanged = callback; }
     public Game getCurrentGame() { return currentGame; }
-    public GameResult getLastLoadedResult() { return lastLoadedResult; }
+    public SavedGameResult getLastLoadedResult() { return lastLoadedResult; }
 
     @Override
     public void presentGameStarted(Game game) {
@@ -145,8 +148,9 @@ HostGameOutputBoundary, JoinGameOutputBoundary, EndTurnOutputBoundary {
     }
 
     @Override
-    public void presentResultLoaded(GameResult result) {
-        this.lastLoadedResult = result;
+    public void presentResultLoaded(SavedGameResult saved) {
+        this.lastLoadedResult = saved;
+        GameResult result = saved.result();
         System.out.println("[Presenter] Loaded result: "
                 + result.getPlayer1Name() + " " + result.getPlayer1Score()
                 + " vs "
@@ -154,6 +158,29 @@ HostGameOutputBoundary, JoinGameOutputBoundary, EndTurnOutputBoundary {
                 + " | winner = "
                 + (result.isDraw() ? "DRAW" : result.getWinnerName())
                 + " | endedAt = " + result.getEndedAt());
+        System.out.println("[Presenter] Final board:");
+        for (int y = 0; y < 6; y++) {
+            StringBuilder row = new StringBuilder();
+            for (int x = 0; x < 6; x++) {
+                int tileX = x;
+                int tileY = y;
+                var tile = saved.tiles().stream()
+                        .filter(t -> t.x() == tileX && t.y() == tileY)
+                        .findFirst().orElse(null);
+                String cell = ".";
+                if (tile != null && tile.characterName() != null) {
+                    cell = tile.characterName() + "(" + tile.characterOwnerName()
+                            + ", HP " + tile.characterHp() + ")";
+                } else if (tile != null && tile.sorceryName() != null) {
+                    cell = tile.sorceryName();
+                }
+                if (tile != null && !tile.spellNames().isEmpty()) {
+                    cell += tile.spellNames().toString();
+                }
+                row.append(String.format("%-24s", cell));
+            }
+            System.out.println(row);
+        }
     }
 
     @Override
@@ -172,10 +199,16 @@ HostGameOutputBoundary, JoinGameOutputBoundary, EndTurnOutputBoundary {
     public void presentRoomCreated(String roomCode, String hostName) {
         System.out.println("[Host] Room " + roomCode + " created by " + hostName);
     }
+    private Consumer<String> onOpponentJoined;
+
+    public void setOnOpponentJoined(Consumer<String> callback) { this.onOpponentJoined = callback; }
 
     @Override
     public void presentOpponentJoined(String opponentName) {
         System.out.println("[Host] Opponent joined: " + opponentName);
+        if (onOpponentJoined != null) {
+            onOpponentJoined.accept(opponentName);
+        }
     }
 
     @Override
@@ -219,6 +252,7 @@ HostGameOutputBoundary, JoinGameOutputBoundary, EndTurnOutputBoundary {
                 + standing.getPlayer1Name() + " " + standing.getPlayer1Score()
                 + " vs "
                 + standing.getPlayer2Name() + " " + standing.getPlayer2Score());
+        publishGame("Now " + nextPlayer.getName() + "'s turn.");
         refresh();
     }
 
@@ -226,5 +260,4 @@ HostGameOutputBoundary, JoinGameOutputBoundary, EndTurnOutputBoundary {
     public void presentEndTurnFailure(String reason) {
         System.err.println("[EndTurn] Failed: " + reason);
     }
-
 }

@@ -9,17 +9,16 @@ class JoinGameInteractorTest {
     private static class FakeDataAccess implements JoinGameDataAccess {
         String joinedName;
         String joinedRoom;
-        Exception toThrow;
+        String hostNameToReturn = "Alice";
+        RuntimeException toThrow;
 
         @Override
-        public void joinRoom(String guestName, String roomCode) throws Exception {
+        public String joinRoom(String guestName, String roomCode) {
             if (toThrow != null) throw toThrow;
             this.joinedName = guestName;
             this.joinedRoom = roomCode;
+            return hostNameToReturn;
         }
-
-        @Override
-        public void close() { /* nothing */ }
     }
 
     private static class FakePresenter implements JoinGameOutputBoundary {
@@ -49,10 +48,11 @@ class JoinGameInteractorTest {
         new JoinGameInteractor(dataAccess, presenter)
                 .joinGame("  Bob  ", "  H7K2  ");
 
-        assertEquals("Bob",  dataAccess.joinedName);
+        assertEquals("Bob", dataAccess.joinedName);
         assertEquals("H7K2", dataAccess.joinedRoom);
         assertEquals("H7K2", presenter.joinedRoom);
-        assertEquals("Bob",  presenter.guestName);
+        assertEquals("Alice", presenter.hostName);
+        assertEquals("Bob", presenter.guestName);
         assertNull(presenter.failure);
     }
 
@@ -87,7 +87,7 @@ class JoinGameInteractorTest {
     @Test
     void joinGame_reportsDataAccessFailure() {
         FakeDataAccess dataAccess = new FakeDataAccess();
-        dataAccess.toThrow = new Exception("Room not found");
+        dataAccess.toThrow = new RuntimeException("Room not found");
 
         FakePresenter presenter = new FakePresenter();
         new JoinGameInteractor(dataAccess, presenter).joinGame("Bob", "XXXX");

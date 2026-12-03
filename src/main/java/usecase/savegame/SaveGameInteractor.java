@@ -2,6 +2,13 @@ package usecase.savegame;
 
 import entity.Game;
 import entity.GameResult;
+import entity.SavedGameResult;
+import entity.SavedGameResult.TileSnapshot;
+import entity.card.Card;
+import entity.card.CharacterCard;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class SaveGameInteractor implements SaveGameInputBoundary {
     private final SaveGameDataAccess dataAccess;
@@ -15,21 +22,51 @@ public class SaveGameInteractor implements SaveGameInputBoundary {
 
     @Override
     public void saveGame(Game game, String slotName) {
-        if (game == null) {
-            presenter.presentSaveFailure(slotName, "No active game to save.");
-            return;
-        }
         if (slotName == null || slotName.isBlank()) {
             presenter.presentSaveFailure(slotName, "Save name cannot be empty.");
+            return;
+        }
+        String slot = slotName.trim();
+        if (game == null) {
+            presenter.presentSaveFailure(slot, "No active game to save.");
             return;
         }
 
         try {
             GameResult result = game.finish();
-            dataAccess.save(result, slotName);
-            presenter.presentSaveSuccess(slotName);
+            SavedGameResult saved = new SavedGameResult(result, snapshotBoard(game));
+            dataAccess.save(saved, slot);
+            presenter.presentSaveSuccess(slot);
         } catch (Exception e) {
-            presenter.presentSaveFailure(slotName, e.getMessage());
+            String message = e.getMessage();
+            presenter.presentSaveFailure(slot, message != null ? message : "Could not save game.");
         }
+    }
+
+    private List<TileSnapshot> snapshotBoard(Game game) {
+        List<TileSnapshot> tiles = new ArrayList<>();
+        synchronized (game) {
+            for (int y = 0; y < 6; y++) {
+                for (int x = 0; x < 6; x++) {
+                    var tile = game.getBoard().getTile(x, y);
+                    CharacterCard character = tile.getCharacterCard();
+                    Card sorcery = tile.getSorceryCard();
+                    List<String> spells = tile.getSpells() == null ? List.of()
+                            : tile.getSpells().stream()
+                            .filter(spell -> spell != null)
+                            .map(Card::getName)
+                            .toList();
+                    tiles.add(new TileSnapshot(
+                            x, y,
+                            character == null ? null : character.getName(),
+                            character == null || character.getOwner() == null
+                                    ? null : character.getOwner().getName(),
+                            character == null ? null : character.getHP(),
+                            sorcery == null ? null : sorcery.getName(),
+                            spells));
+                }
+            }
+        }
+        return tiles;
     }
 }

@@ -28,6 +28,7 @@ public class Game {
     private PendingCast pendingCast;
     private boolean ordinaryCardPlayAllowed = true;
     private boolean ordinaryCardPlayAllowedByPhase = true;
+    private boolean finished;
 
     /// Initializes a new Game
     /// @param playerNames An ArrayList of the names of the players that will be playing this game
@@ -61,8 +62,10 @@ public class Game {
         }
     }
 
-    public GameResult finish() {
-        List<Player> players = new ArrayList<>(drawPiles.keySet());
+    public synchronized GameResult finish() {
+        if (players.size() != 2 || players.get(0) == players.get(1)) {
+            throw new IllegalStateException("Game result requires two distinct players.");
+        }
         Player p1 = players.get(0);
         Player p2 = players.get(1);
 
@@ -80,11 +83,32 @@ public class Game {
                 winnerName, LocalDateTime.now()
         );
     }
+
+    /** TODO: Confirm the winning score with the team. */
+    private static final int WIN_SCORE = 1000;
+
+    public synchronized boolean isGameOver() {
+        if (finished) {
+            return true;
+        }
+        if (players.size() != 2) {
+            return false;
+        }
+        int p1Score = board.calculateScore(players.get(0));
+        int p2Score = board.calculateScore(players.get(1));
+        return p1Score >= WIN_SCORE || p2Score >= WIN_SCORE;
+    }
+    public synchronized void markFinished() {
+        finished = true;
+    }
     /// Ends the current turn
     /// Ends the current turn: the current player draws one card, then
     /// beginNextTurn() resets the new player's character actions and advances turn.
     /// Win-condition checking is delegated to the EndTurnInteractor, which calls finish().
     public synchronized void endTurn() {
+        if (finished) {
+            throw new IllegalStateException("Game has already ended.");
+        }
         Player current = getCurrentPlayer();
         if (current == null) {
             throw new IllegalStateException("There are no players in this game.");
@@ -411,7 +435,4 @@ public class Game {
     public synchronized void clearPendingCast() {
         setPendingCast(null);
     }
-
-    ///
-
 }

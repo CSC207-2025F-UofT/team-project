@@ -1,11 +1,8 @@
 package usecase.savegame;
 
-import entity.GameResult;
-
-import java.io.IOException;
-
+import entity.SavedGameResult;
 
 public interface SaveGameDataAccess {
-    void save(GameResult result, String slotName) throws IOException;
-    GameResult load(String slotName) throws IOException, ClassNotFoundException;
+    void save(SavedGameResult saved, String slotName);
+    SavedGameResult load(String slotName);
 }

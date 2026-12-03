@@ -1,8 +1,8 @@
 package usecase.loadgame;
 
-import entity.GameResult;
+import entity.SavedGameResult;
 
 public interface LoadGameOutputBoundary {
-    void presentResultLoaded(GameResult result);
+    void presentResultLoaded(SavedGameResult saved);
     void presentLoadFailure(String slotName, String reason);
 }

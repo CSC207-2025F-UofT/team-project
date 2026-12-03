@@ -21,12 +21,18 @@ public class JoinGameInteractor implements JoinGameInputBoundary {
             presenter.presentJoinFailure("Room code is required.");
             return;
         }
+        String guestName = nickname.trim();
+        String code = roomCode.trim();
         try {
-            dataAccess.joinRoom(nickname.trim(), roomCode.trim());
-            // 注意：hostName 由实现返回。下面这版假设 dataAccess 能拿到。
-            presenter.presentJoinedRoom(roomCode.trim(), "Host", nickname.trim());
+            String hostName = dataAccess.joinRoom(guestName, code);
+            if (hostName == null || hostName.isBlank()) {
+                presenter.presentJoinFailure("Joined room but host name was missing.");
+                return;
+            }
+            presenter.presentJoinedRoom(code, hostName.trim(), guestName);
         } catch (Exception e) {
-            presenter.presentJoinFailure(e.getMessage());
+            String message = e.getMessage();
+            presenter.presentJoinFailure(message != null ? message : "Could not join room.");
         }
     }
 }

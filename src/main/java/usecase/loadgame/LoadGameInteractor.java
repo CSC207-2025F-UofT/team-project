@@ -1,6 +1,6 @@
 package usecase.loadgame;
 
-import entity.GameResult;
+import entity.SavedGameResult;
 import usecase.savegame.SaveGameDataAccess;
 
 public class LoadGameInteractor implements LoadGameInputBoundary {
@@ -19,11 +19,17 @@ public class LoadGameInteractor implements LoadGameInputBoundary {
             presenter.presentLoadFailure(slotName, "Load name cannot be empty.");
             return;
         }
+        String slot = slotName.trim();
         try {
-            GameResult result = dataAccess.load(slotName);
-            presenter.presentResultLoaded(result);
+            SavedGameResult saved = dataAccess.load(slot);
+            if (saved == null) {
+                presenter.presentLoadFailure(slot, "No saved result found for this name.");
+                return;
+            }
+            presenter.presentResultLoaded(saved);
         } catch (Exception e) {
-            presenter.presentLoadFailure(slotName, e.getMessage());
+            String message = e.getMessage();
+            presenter.presentLoadFailure(slot, message != null ? message : "Could not load game.");
         }
     }
 }

@@ -28,13 +28,18 @@ public class StartGameInteractor implements StartGameInputBoundary {
             return;
         }
 
-        ArrayList<Player> players = new ArrayList<>();
-        players.add(new Player(n1));
-        players.add(new Player(n2));
+        try {
+            ArrayList<Player> players = new ArrayList<>();
+            players.add(new Player(n1));
+            players.add(new Player(n2));
 
-        Game game = new Game(players);
-        game.dealInitialHands(INITIAL_HAND_SIZE);
+            Game game = new Game(players);
+            game.dealInitialHands(INITIAL_HAND_SIZE);
 
-        presenter.presentGameStarted(game);
+            presenter.presentGameStarted(game);
+        } catch (Exception e) {
+            String message = e.getMessage();
+            presenter.presentStartFailure(message != null ? message : "Could not start game.");
+        }
     }
 }

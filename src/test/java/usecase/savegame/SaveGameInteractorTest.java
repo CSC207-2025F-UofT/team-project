@@ -1,11 +1,10 @@
 package usecase.savegame;
 
 import entity.Game;
-import entity.GameResult;
 import entity.Player;
+import entity.SavedGameResult;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -15,21 +14,19 @@ import static org.junit.jupiter.api.Assertions.*;
 class SaveGameInteractorTest {
 
     private static class InMemoryDataAccess implements SaveGameDataAccess {
-        final Map<String, GameResult> saved = new HashMap<>();
-        Exception toThrowOnSave;
+        final Map<String, SavedGameResult> saved = new HashMap<>();
+        RuntimeException toThrowOnSave;
 
         @Override
-        public void save(GameResult result, String slotName) throws IOException {
+        public void save(SavedGameResult savedResult, String slotName) {
             if (toThrowOnSave != null) {
-                throw (toThrowOnSave instanceof IOException)
-                        ? (IOException) toThrowOnSave
-                        : new IOException(toThrowOnSave);
+                throw toThrowOnSave;
             }
-            saved.put(slotName, result);
+            saved.put(slotName, savedResult);
         }
 
         @Override
-        public GameResult load(String slotName) {
+        public SavedGameResult load(String slotName) {
             return saved.get(slotName);
         }
     }
@@ -58,7 +55,7 @@ class SaveGameInteractorTest {
     }
 
     @Test
-    void saveGame_persistsGameResult() {
+    void saveGame_persistsSavedGameResult() {
         InMemoryDataAccess dataAccess = new InMemoryDataAccess();
         FakePresenter presenter = new FakePresenter();
 
@@ -69,11 +66,25 @@ class SaveGameInteractorTest {
         assertNull(presenter.failureReason);
         assertTrue(dataAccess.saved.containsKey("slot1"));
 
-        GameResult r = dataAccess.saved.get("slot1");
-        assertEquals(0, r.getPlayer1Score());
-        assertEquals(0, r.getPlayer2Score());
-        assertTrue(r.isDraw());
-        assertNotNull(r.getEndedAt());
+        SavedGameResult saved = dataAccess.saved.get("slot1");
+        assertNotNull(saved.result());
+        assertEquals(0, saved.result().getPlayer1Score());
+        assertEquals(0, saved.result().getPlayer2Score());
+        assertTrue(saved.result().isDraw());
+        assertNotNull(saved.result().getEndedAt());
+        assertNotNull(saved.tiles());
+    }
+
+    @Test
+    void saveGame_trimsSlotName() {
+        InMemoryDataAccess dataAccess = new InMemoryDataAccess();
+        FakePresenter presenter = new FakePresenter();
+
+        new SaveGameInteractor(dataAccess, presenter)
+                .saveGame(gameWith("Alice", "Bob"), "  slot1  ");
+
+        assertEquals("slot1", presenter.successSlot);
+        assertTrue(dataAccess.saved.containsKey("slot1"));
     }
 
     @Test
@@ -117,7 +128,7 @@ class SaveGameInteractorTest {
     @Test
     void saveGame_reportsDataAccessFailure() {
         InMemoryDataAccess dataAccess = new InMemoryDataAccess();
-        dataAccess.toThrowOnSave = new IOException("Disk full");
+        dataAccess.toThrowOnSave = new RuntimeException("Disk full");
 
         FakePresenter presenter = new FakePresenter();
         new SaveGameInteractor(dataAccess, presenter)

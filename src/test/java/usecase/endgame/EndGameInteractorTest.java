@@ -41,15 +41,14 @@ class EndGameInteractorTest {
 
         assertNull(presenter.failure);
         assertNotNull(presenter.result);
+        assertTrue(game.isGameOver());
 
         GameResult r = presenter.result;
-        // 空棋盘上双方 0 分，所以是平局
         assertEquals(0, r.getPlayer1Score());
         assertEquals(0, r.getPlayer2Score());
         assertTrue(r.isDraw());
         assertNotNull(r.getEndedAt());
 
-        // 两个名字都在（不依赖先后）
         var names = java.util.Set.of(r.getPlayer1Name(), r.getPlayer2Name());
         assertEquals(java.util.Set.of("Alice", "Bob"), names);
     }
@@ -65,7 +64,6 @@ class EndGameInteractorTest {
 
     @Test
     void endGame_reportsFailureWhenFinishThrows() {
-        // finish() 里 players.get(0)/get(1) 对空 Game 会 IndexOutOfBounds
         Game malformed = new Game(new ArrayList<>());
         FakePresenter presenter = new FakePresenter();
 

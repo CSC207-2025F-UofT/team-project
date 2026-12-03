@@ -1,9 +1,18 @@
 package app;
 
+import adapters.controller.AppMenuActions;
 import adapters.controller.CastController;
 import adapters.controller.ConfirmMoveController;
+import adapters.controller.EndGameController;
+import adapters.controller.EndTurnController;
+import adapters.controller.HostGameController;
+import adapters.controller.JoinGameController;
+import adapters.controller.MenuActions;
 import adapters.controller.PlayCardController;
+import adapters.controller.SaveLoadController;
+import adapters.controller.StartGameController;
 import adapters.data.MatchSnapshot;
+import adapters.dataaccess.FileSaveGameDataAccess;
 import adapters.presenter.CastPresenter;
 import adapters.presenter.GamePresenter;
 import adapters.presenter.MatchPresenter;
@@ -17,6 +26,7 @@ import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.net.URI;
+import java.nio.file.Path;
 import java.util.Objects;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
@@ -26,7 +36,17 @@ import networking.client.GameClient;
 import networking.protocol.MessageCodec;
 import networking.protocol.MessageType;
 import usecase.confirmmove.ConfirmMoveInteractor;
+import usecase.endgame.EndGameInteractor;
+import usecase.endturn.EndTurnInteractor;
+import usecase.hostgame.HostGameDataAccess;
+import usecase.hostgame.HostGameInteractor;
+import usecase.joingame.JoinGameDataAccess;
+import usecase.joingame.JoinGameInteractor;
+import usecase.loadgame.LoadGameInteractor;
 import usecase.playcard.PlayCardInteractor;
+import usecase.savegame.SaveGameDataAccess;
+import usecase.savegame.SaveGameInteractor;
+import usecase.startgame.StartGameInteractor;
 import view.GameView;
 import usecase.castspell.CastOutputData;
 
@@ -122,4 +142,49 @@ public final class ClientAppBuilder {
 
     /** The presenter refresh hook invalidates selections after external local game changes. */
     public record LocalGame(GameView view, GamePresenter presenter, ViewState<GameViewModel> state) { }
+
+    /**
+     * Local match with menu actions wired: End Turn, End Game, Save/Load ending.
+     * Host/Join data access is supplied by the caller; locally they are only
+     * exercised with test doubles until the server grows a create-room protocol.
+     */
+    public LocalMenuGame buildLocalMenuGame(Game game, Player localPlayer, ViewState<GameViewModel> state,
+                                            Path saveDirectory,
+                                            HostGameDataAccess hostDataAccess,
+                                            JoinGameDataAccess joinDataAccess,
+                                            Runnable onShowRules, Runnable onQuit) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            throw new IllegalStateException("Build the local game on the Swing event dispatch thread.");
+        }
+        Objects.requireNonNull(game);
+        Objects.requireNonNull(saveDirectory);
+        GamePresenter presenter = new GamePresenter(state, localPlayer);
+        ConfirmMoveController controller = new ConfirmMoveController(new ConfirmMoveInteractor(game, localPlayer, presenter));
+        PlayCardController playController = new PlayCardController(new PlayCardInteractor(game, localPlayer, presenter));
+        GameView view = new GameView(controller, playController);
+        state.addPropertyChangeListener(view);
+
+        SaveGameDataAccess saveDataAccess = new FileSaveGameDataAccess(saveDirectory);
+        SaveLoadController saveLoadController = new SaveLoadController(
+                new SaveGameInteractor(saveDataAccess, presenter),
+                new LoadGameInteractor(saveDataAccess, presenter));
+        saveLoadController.setCurrentGame(game);
+
+        MenuActions menuActions = new AppMenuActions(
+                new HostGameController(new HostGameInteractor(hostDataAccess, presenter)),
+                new JoinGameController(new JoinGameInteractor(joinDataAccess, presenter)),
+                new StartGameController(new StartGameInteractor(presenter)),
+                new EndTurnController(new EndTurnInteractor(presenter)),
+                new EndGameController(new EndGameInteractor(presenter)),
+                saveLoadController,
+                presenter,
+                onShowRules,
+                onQuit);
+        view.bindMenuActions(menuActions);
+        presenter.presentGameStarted(game);
+        return new LocalMenuGame(view, presenter, state, menuActions);
+    }
+
+    public record LocalMenuGame(GameView view, GamePresenter presenter,
+                                ViewState<GameViewModel> state, MenuActions menuActions) { }
 }

@@ -1,7 +1,6 @@
 package usecase.joingame;
 
 public interface JoinGameDataAccess {
-    void joinRoom(String guestName, String roomCode) throws Exception;
-
-    void close();
+    /** Joins the room and returns the host's nickname. */
+    String joinRoom(String nickname, String roomCode);
 }

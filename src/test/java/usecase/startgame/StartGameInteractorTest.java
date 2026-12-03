@@ -10,7 +10,11 @@ class StartGameInteractorTest {
     private static class RecordingPresenter implements StartGameOutputBoundary {
         Game started;
         String failure;
+
+        @Override
         public void presentGameStarted(Game game) { this.started = game; }
+
+        @Override
         public void presentStartFailure(String reason) { this.failure = reason; }
     }
 
@@ -21,6 +25,8 @@ class StartGameInteractorTest {
 
         assertNull(p.failure);
         assertNotNull(p.started);
+        assertEquals("Alice", p.started.getPlayers().get(0).getName());
+        assertEquals("Bob", p.started.getPlayers().get(1).getName());
     }
 
     @Test

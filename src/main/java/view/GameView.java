@@ -39,6 +39,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import adapters.controller.MenuActions;
+import javax.swing.JOptionPane;
 
 /** Swing match screen. Create and update it on the Swing event dispatch thread. */
 public final class GameView extends JPanel implements PropertyChangeListener {
@@ -55,6 +57,11 @@ public final class GameView extends JPanel implements PropertyChangeListener {
             inspect(new TileInspection(position, spellIndex)), this::selectBoardTile);
     private final ConfirmMoveController moveController;
     private final PlayCardController playController;
+    private MenuActions menuActions;
+    private final JButton endTurnButton = GameViewStyle.button("End Turn");
+    private final JButton endGameButton = GameViewStyle.button("End Game");
+    private final JButton saveButton = GameViewStyle.button("Save");
+    private final JButton loadButton = GameViewStyle.button("Load");
     private final JButton confirmMove = GameViewStyle.movementButton("Confirm Move", true);
     private final JButton cancelMove = GameViewStyle.movementButton("Cancel Move", false);
     private final JLabel moveFeedback = GameViewStyle.label("");
@@ -115,6 +122,42 @@ public final class GameView extends JPanel implements PropertyChangeListener {
                 moveFeedback.setText(action + " canceled.");
             }
         });
+        endTurnButton.setName("end-turn");
+        endGameButton.setName("end-game");
+        saveButton.setName("save-game");
+        loadButton.setName("load-game");
+        endTurnButton.setEnabled(false);
+        endGameButton.setEnabled(false);
+        saveButton.setEnabled(false);
+        loadButton.setEnabled(false);
+        endTurnButton.addActionListener(event -> {
+            if (menuActions != null && !submittingAction) {
+                clearSelection();
+                menuActions.endTurn();
+            }
+        });
+        endGameButton.addActionListener(event -> {
+            if (menuActions != null && !submittingAction) {
+                clearSelection();
+                menuActions.endGame();
+            }
+        });
+        saveButton.addActionListener(event -> {
+            if (menuActions != null && !submittingAction) {
+                String slot = JOptionPane.showInputDialog(this, "Save name:");
+                if (slot != null && !slot.isBlank()) {
+                    menuActions.saveGame(slot.trim());
+                }
+            }
+        });
+        loadButton.addActionListener(event -> {
+            if (menuActions != null && !submittingAction) {
+                String slot = JOptionPane.showInputDialog(this, "Load name:");
+                if (slot != null && !slot.isBlank()) {
+                    menuActions.loadSave(slot.trim());
+                }
+            }
+        });
         setBackground(GameViewStyle.BACKGROUND);
         int padding = GameViewStyle.PAGE_PADDING;
         setBorder(BorderFactory.createEmptyBorder(padding, padding, padding, padding));
@@ -136,6 +179,14 @@ public final class GameView extends JPanel implements PropertyChangeListener {
             controller.selectCharacter(position.x, position.y);
             if (spellIndex >= 0) controller.selectSpell(spellIndex);
         });
+    }
+
+    public void bindMenuActions(MenuActions menuActions) {
+        this.menuActions = menuActions;
+        endTurnButton.setEnabled(menuActions != null);
+        endGameButton.setEnabled(menuActions != null);
+        saveButton.setEnabled(menuActions != null);
+        loadButton.setEnabled(menuActions != null);
     }
 
     public void renderCastControls(CastControlsViewModel snapshot) {
@@ -517,6 +568,17 @@ public final class GameView extends JPanel implements PropertyChangeListener {
         movement.add(Box.createVerticalStrut(GameViewStyle.CARD_GAP));
         movement.add(cancelMove);
         actions.add(movement, BorderLayout.NORTH);
+        JPanel menu = new JPanel();
+        menu.setOpaque(false);
+        menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
+        menu.add(endTurnButton);
+        menu.add(Box.createVerticalStrut(GameViewStyle.CARD_GAP));
+        menu.add(endGameButton);
+        menu.add(Box.createVerticalStrut(GameViewStyle.CARD_GAP));
+        menu.add(saveButton);
+        menu.add(Box.createVerticalStrut(GameViewStyle.CARD_GAP));
+        menu.add(loadButton);
+        actions.add(menu, BorderLayout.CENTER);
         actions.add(pass, BorderLayout.SOUTH);
         footer.add(actions, BorderLayout.EAST);
         footer.add(moveFeedback, BorderLayout.NORTH);

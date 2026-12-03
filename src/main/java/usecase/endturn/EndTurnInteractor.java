@@ -18,11 +18,16 @@ public class EndTurnInteractor implements EndTurnInputBoundary {
             return;
         }
         try {
+            if (game.isGameOver()) {
+                presenter.presentGameEnded(game.finish());
+                return;
+            }
             game.endTurn();
             GameResult standing = game.finish();
-            presenter.presentTurnEnded(game.getCurrentPlayer(), standing);   // ← 调用点在这
+            presenter.presentTurnEnded(game.getCurrentPlayer(), standing);
         } catch (Exception e) {
-            presenter.presentEndTurnFailure(e.getMessage());
+            String message = e.getMessage();
+            presenter.presentEndTurnFailure(message != null ? message : "Could not end turn.");
         }
     }
 }
