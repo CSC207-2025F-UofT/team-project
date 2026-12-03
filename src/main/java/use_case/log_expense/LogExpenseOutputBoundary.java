@@ -26,4 +26,13 @@ public interface LogExpenseOutputBoundary {
    * @param outputData the selected trip, its expenses, and the trips the user can switch to
    */
   void prepareTripSelectedView(LogExpenseSelectTripOutputData outputData);
+
+  /**
+   * Prepares an empty Log Expense screen when it is opened but no trip can be shown, for example
+   * because the user has no trips yet.
+   *
+   * @param username the signed-in user, or blank if nobody is signed in
+   * @param errorMessage a user-facing message explaining why no trip is shown
+   */
+  void prepareNoTripView(String username, String errorMessage);
 }

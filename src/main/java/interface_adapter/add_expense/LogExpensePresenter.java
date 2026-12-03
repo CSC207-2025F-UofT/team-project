@@ -1,11 +1,11 @@
 package interface_adapter.add_expense;
 
-import entity.Expense;
 import interface_adapter.add_expense.AddExpenseState.ExpenseRow;
 import interface_adapter.add_expense.AddExpenseState.TripOption;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
+import use_case.log_expense.LogExpenseItem;
 import use_case.log_expense.LogExpenseOutputBoundary;
 import use_case.log_expense.LogExpenseOutputData;
 import use_case.log_expense.LogExpenseSelectTripOutputData;
@@ -62,13 +62,36 @@ public class LogExpensePresenter implements LogExpenseOutputBoundary {
     for (LogExpenseTripOption option : outputData.getTripOptions()) {
       options.add(new TripOption(option.getId(), option.getName()));
     }
+    state.setUsername(outputData.getUsername());
     state.setTripOptions(options);
+    state.setCategoryOptions(outputData.getCategories());
     state.setTripId(outputData.getTripId());
     state.setTripName(outputData.getTripName());
     state.setHomeCurrency(outputData.getHomeCurrency());
     state.setExpenses(formatExpenses(outputData.getExpenses(), outputData.getHomeCurrency()));
     state.setStatusMessage("");
     state.setError(false);
+    state.setClearForm(false);
+    addExpenseViewModel.notifyStateChanged();
+  }
+
+  /**
+   * Clears the screen for {@code username} and shows why no trip can be displayed, so nothing from
+   * a previously shown trip is left on screen.
+   *
+   * @param username the signed-in user
+   * @param errorMessage the reason no trip is shown
+   */
+  @Override
+  public void prepareNoTripView(String username, String errorMessage) {
+    final AddExpenseState state = addExpenseViewModel.getState();
+    state.setUsername(username);
+    state.setTripOptions(List.of());
+    state.setTripId("");
+    state.setTripName("");
+    state.setExpenses(List.of());
+    state.setStatusMessage(errorMessage);
+    state.setError(true);
     state.setClearForm(false);
     addExpenseViewModel.notifyStateChanged();
   }
@@ -89,7 +112,7 @@ public class LogExpensePresenter implements LogExpenseOutputBoundary {
   }
 
   /**
-   * Converts {@link Expense} entities into {@link ExpenseRow} display rows. Foreign-currency
+   * Converts {@link LogExpenseItem} values into {@link ExpenseRow} display rows. Foreign-currency
    * expenses include the original amount and currency in parentheses (e.g., {@code Taxi (9,000
    * JPY)}).
    *
@@ -97,11 +120,12 @@ public class LogExpensePresenter implements LogExpenseOutputBoundary {
    * @param homeCurrency the trip's home currency code
    * @return formatted rows ready for display in {@link view.AddExpenseView}
    */
-  public static List<ExpenseRow> formatExpenses(List<Expense> expenses, String homeCurrency) {
+  public static List<ExpenseRow> formatExpenses(
+      List<LogExpenseItem> expenses, String homeCurrency) {
     final DecimalFormat moneyFormat = new DecimalFormat("#,##0.00");
     final DecimalFormat wholeOrDecimal = new DecimalFormat("#,##0.##");
     final List<ExpenseRow> rows = new ArrayList<>();
-    for (Expense expense : expenses) {
+    for (LogExpenseItem expense : expenses) {
       final String desc;
       if (!expense.getCurrency().equalsIgnoreCase(homeCurrency)) {
         desc =
