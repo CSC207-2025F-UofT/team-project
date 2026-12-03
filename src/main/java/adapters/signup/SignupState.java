@@ -3,7 +3,7 @@ package adapters.signup;
 /**
  * The state for the Signup View Model.
  */
-public class SignUpState {
+public class SignupState {
     private String username = "";
     private String usernameError;
     private String password = "";

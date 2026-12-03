@@ -1,47 +1,155 @@
 package view;
 
+import adapters.ViewManagerModel;
 import adapters.signup.SignupController;
+import adapters.signup.SignupState;
 import adapters.signup.SignupViewModel;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
+import java.awt.event.KeyListener;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 
 /**
  * The View for the Signup Use Case.
  */
-public class SignupView extends JFrame {
-    private final SignupController controller;
-    private final SignupViewModel viewModel;
+public class SignupView extends JFrame implements PropertyChangeListener {
+    public final String viewName = "Sign Up";
 
-    private final JTextField emailField = new JTextField(15);
-    private final JPasswordField passwordField = new JPasswordField(15);
-    private final JButton signupButton = new JButton("Sign Up");
-    private final JLabel statusLabel = new JLabel(" ");
+    private final SignupViewModel signupViewModel;
+    private final LoginViewModel loginViewModel;
+    private final JTextField usernameInputField = new JTextField(15);
+    private final JPasswordField passwordInputField = new JPasswordField(15);
+    private final JPasswordField repeatPasswordInputField = new JPasswordField(15);
+    private final SignupController signupController;
+    private final ViewManagerModel viewManagerModel;
+    private final JButton Signup;
+    private final JButton Login;
 
-    public SignupView(SignupController controller, SignupViewModel viewModel) {
-        this.controller = controller;
-        this.viewModel = viewModel;
-        setupUI();
+
+    public SignupView(SignupController controller, SignupViewModel signupViewModel, LoginViewModel loginViewModel, ViewManagerModel viewManagerModel) {
+        this.signupController = controller;
+        this.signupViewModel = signupViewModel;
+        this.loginViewModel = loginViewModel;
+        this.viewManagerModel = viewManagerModel;
+        this.signupViewModel.addPropertyChangeListener(this);
+        this.setLayout(new GridBagLayout());
+        JLabel title = new JLabel(SignupViewModel.TITLE_LABEL);
+        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JPanel main = new JPanel();
+        main.setLayout(new BoxLayout(main, BoxLayout.Y_AXIS));
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.weightx = 1;
+        constraints.weighty = 1;
+        constraints.fill = GridBagConstraints.BOTH;
+        constraints.gridx = GridBagConstraints.RELATIVE;
+        constraints.gridy = GridBagConstraints.RELATIVE;
+        constraints.anchor = GridBagConstraints.CENTER;
+
+        JPanel usernameInput = new JPanel();
+        usernameInput.add(new JLabel(SignupViewModel.USERNAME_LABEL));
+        usernameInput.add(usernameInputField);
+
+        JPanel passwordInput = new JPanel();
+        passwordInput.add(new JLabel(SignupViewModel.PASSWORD_LABEL));
+        passwordInput.add(passwordInputField);
+
+        JPanel buttons = new JPanel();
+        Signup = new JButton(SignupViewModel.Signup_BUTTON_LABEL);
+        buttons.add(Signup);
+        Login = new JButton(SignupViewModel.Login_BUTTON_LABEL);
+        buttons.add(Login);
+        Login.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        if (evt.getSource().equals(Login)) {
+                            LoginState loginState = SignupView.this.loginViewModel.getState();
+                            if(loginState.getUsernameError() != null)
+                            {
+                                loginState.setUsernameError(null);
+                            }
+                            SignupView.this.loginViewModel.setState(loginState);
+                            SignupView.this.loginViewModel.firePropertyChanged();
+                            SignupView.this.viewManagerModel.setActiveView(SignupView.this.loginViewModel.getViewName());
+                            SignupView.this.viewManagerModel.firePropertyChanged();
+                        }
+                    }}
+        );
+        Signup.addActionListener(e ->
+                {
+                    if (e.getSource().equals(Signup)) {
+                        SignupState currentState = signupViewModel.getState();
+                        if(currentState.getUsername().isEmpty() || currentState.getPassword().isEmpty() || currentState.getRepeatPassword().isEmpty())
+                        {
+                            JOptionPane.showMessageDialog(this,"Please fill in all fields.");
+                        }
+                        else {
+                            signupController.execute(currentState.getUsername(), currentState.getPassword());
+
+                        }
+                    }
+                }
+        );
+        usernameInputField.addKeyListener(
+                new KeyListener() {
+                    @Override
+                    public void keyTyped(KeyEvent e) {
+                        SignupState currentState = SignupView.this.signupViewModel.getState();
+                        String text = usernameInputField.getText() + e.getKeyChar();
+                        currentState.setUsername(text);
+                        SignupView.this.signupViewModel.setState(currentState);
+                    }
+
+                    @Override
+                    public void keyPressed(KeyEvent e) {
+                    }
+
+                    @Override
+                    public void keyReleased(KeyEvent e) {
+                    }
+                });
+
+        passwordInputField.addKeyListener(
+                new KeyListener() {
+                    @Override
+                    public void keyTyped(KeyEvent e) {
+                        SignupState currentState = SignupView.this.signupViewModel.getState();
+                        currentState.setPassword(passwordInputField.getText() + e.getKeyChar());
+                        SignupView.this.signupViewModel.setState(currentState);
+                    }
+
+                    @Override
+                    public void keyPressed(KeyEvent e) {
+
+                    }
+
+                    @Override
+                    public void keyReleased(KeyEvent e) {
+
+                    }
+                }
+        );
+
+        main.add(title);
+        main.add(usernameInput);
+        main.add(passwordInput);
+        main.add(buttons);
+        this.add(main);
     }
 
-    private void setupUI() {
-        setTitle("Sign Up");
-        setLayout(new GridLayout(3, 2, 5, 5));
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
-        add(new JLabel("Email:")); add(emailField);
-        add(new JLabel("Password:")); add(passwordField);
-        add(signupButton); add(statusLabel);
 
-        signupButton.addActionListener(e -> {
-            // View talks to Controller
-            controller.execute(emailField.getText(), new String(passwordField.getPassword()));
-            updateViewFromViewModel(); // Update UI based on presenter's changes
-        });
-        pack();
-    }
-
-    private void updateViewFromViewModel() {
-        // View reads from ViewModel
-        statusLabel.setText(viewModel.getStatusMessage());
-    }
-}
+    @Override
+    public void propertyChange(PropertyChangeEvent evt) {
+        SignupState state = (SignupState) evt.getNewValue();
+        if (state.getUsernameError() != null) {
+            JOptionPane.showMessageDialog(this, state.getUsernameError());
+        }
+        usernameInputField.setText("");
+        passwordInputField.setText("");
+        repeatPasswordInputField.setText("");
+    } }
