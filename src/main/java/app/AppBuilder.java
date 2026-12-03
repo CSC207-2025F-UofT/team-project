@@ -156,7 +156,7 @@ public class AppBuilder {
 
     public AppBuilder addViewGraphView() {
         viewGraphViewModel = new ViewGraphViewModel();
-        viewGraphView = new UserViewGraphView(viewGraphViewModel, loggedinViewModel, viewManagerModel);
+        viewGraphView = new UserViewGraphView(viewGraphViewModel, viewManagerModel);
         cardPanel.add(viewGraphView, ViewGraphViewModel.VIEW_NAME);
         return this;
     }

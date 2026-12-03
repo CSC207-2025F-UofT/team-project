@@ -25,14 +25,11 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
     private ViewGraphController viewGraphController;
     private final ViewGraphViewModel viewGraphViewModel;
     private final ViewManagerModel viewManagerModel;
-    private final LoggedinViewModel loggedinViewModel;
 
     JLabel testLabel = new JLabel("to test");
 
-    public UserViewGraphView(ViewGraphViewModel viewGraphViewModel,
-                             LoggedinViewModel loggedinViewModel, ViewManagerModel viewManagerModel) {
+    public UserViewGraphView(ViewGraphViewModel viewGraphViewModel, ViewManagerModel viewManagerModel) {
         this.viewGraphViewModel = viewGraphViewModel;
-        this.loggedinViewModel = loggedinViewModel;
         this.viewManagerModel = viewManagerModel;
         this.viewGraphViewModel.addListener(this);
 
@@ -78,8 +75,7 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
                     public void actionPerformed(ActionEvent evt) {
 
                         String typeChoice = "mood";
-                        String username = loggedinViewModel.getState().getUsername();
-
+                        String username = viewGraphViewModel.getState().getUsername();
 
                         viewGraphController.execute(username, typeChoice);
                     }
@@ -91,8 +87,7 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
                     public void actionPerformed(ActionEvent e) {
 
                         String typeChoice = "score";
-                        String username = loggedinViewModel.getState().getUsername();
-
+                        String username = viewGraphViewModel.getState().getUsername();
 
                         viewGraphController.execute(username, typeChoice);
                     }
@@ -168,8 +163,7 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
         if (evt.getSource().equals(returnButton)) {
             graphFrame.setVisible(false);
 
-            this.viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
-            this.viewManagerModel.notifyViewChanged();
+            this.viewGraphController.returnToHome();
         }
     };
 

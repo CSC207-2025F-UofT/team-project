@@ -137,4 +137,8 @@ public class ViewGraphInteractor implements ViewGraphInputBoundry {
 
         return 0;
     }
+
+    public void returnToHome() {
+        presenter.returnToHome();
+    }
 }

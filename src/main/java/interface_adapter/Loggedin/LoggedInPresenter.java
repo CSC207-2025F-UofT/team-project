@@ -62,6 +62,7 @@ public class LoggedInPresenter implements get_dataOutputBoundary {
         // carry username over to new view
         viewGraphState.setUsername(loggedinViewModel.getState().getUsername());
         viewGraphState.setMessage("Graph Status here");
+        viewGraphState.setNotNeedGraph();
 
         viewGraphViewModel.notifyStateChanged();
 
