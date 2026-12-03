@@ -5,24 +5,24 @@ import use_case.job_filter.JobFilterOutputBoundary;
 import use_case.job_filter.JobFilterOutputData;
 
 public class JobFilterPresenter implements JobFilterOutputBoundary {
-    private final JobFilterViewModel viewModel;
+  private final JobFilterViewModel viewModel;
 
-    public JobFilterPresenter(JobFilterViewModel viewModel) {
-        this.viewModel = viewModel;
-    }
+  public JobFilterPresenter(JobFilterViewModel viewModel) {
+    this.viewModel = viewModel;
+  }
 
-    @Override
-    public void prepareSuccessView(JobFilterOutputData outputData) {
-        publish(new JobFilterState(outputData.getJobs(), null));
-    }
+  @Override
+  public void prepareSuccessView(JobFilterOutputData outputData) {
+    publish(new JobFilterState(outputData.getJobs(), null));
+  }
 
-    @Override
-    public void prepareFailView(String errorMessage) {
-        publish(new JobFilterState(List.of(), errorMessage));
-    }
+  @Override
+  public void prepareFailView(String errorMessage) {
+    publish(new JobFilterState(List.of(), errorMessage));
+  }
 
-    private void publish(JobFilterState state) {
-        viewModel.setState(state);
-        viewModel.notifyStateChanged();
-    }
+  private void publish(JobFilterState state) {
+    viewModel.setState(state);
+    viewModel.notifyStateChanged();
+  }
 }

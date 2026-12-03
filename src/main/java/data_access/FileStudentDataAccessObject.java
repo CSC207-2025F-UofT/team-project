@@ -15,136 +15,165 @@ import use_case.job_grouping.CreateJobGroupDataAccessInterface;
 import java.io.*;
 import java.util.*;
 
-/**
- * DAO for student data implemented using a File to persist the data.
- */
-public class FileStudentDataAccessObject implements SignupUserDataAccessInterface,
-                                                 LoginUserDataAccessInterface,
-                                                 LogoutUserDataAccessInterface,
-                                                 SkillDataAccessInterface,
-                                                 CreateJobGroupDataAccessInterface,
-                                                 AddCourseDataAccessInterface,
-                                                 JobMatchStudentDataAccessInterface {
+/** DAO for student data implemented using a File to persist the data. */
+public class FileStudentDataAccessObject
+    implements SignupUserDataAccessInterface,
+        LoginUserDataAccessInterface,
+        LogoutUserDataAccessInterface,
+        SkillDataAccessInterface,
+        CreateJobGroupDataAccessInterface,
+        AddCourseDataAccessInterface,
+        JobMatchStudentDataAccessInterface {
 
+  private static final String HEADER = "username,password";
 
-    private static final String HEADER = "username,password";
+  private final File csvFile;
+  private final Map<String, Integer> headers = new LinkedHashMap<>();
+  private final Map<String, Student> accounts = new HashMap<>();
 
-    private final File csvFile;
-    private final Map<String, Integer> headers = new LinkedHashMap<>();
-    private final Map<String, Student> accounts = new HashMap<>();
+  private String currentUsername;
 
-    private String currentUsername;
+  /**
+   * Construct this DAO for saving to and reading from a local file.
+   *
+   * @param csvPath the path of the file to save to
+   * @param studentFactory factory for creating user objects
+   * @throws RuntimeException if there is an IOException when accessing the file
+   */
+  public FileStudentDataAccessObject(String csvPath, StudentFactory studentFactory) {
 
-    /**
-     * Construct this DAO for saving to and reading from a local file.
-     * @param csvPath the path of the file to save to
-     * @param studentFactory factory for creating user objects
-     * @throws RuntimeException if there is an IOException when accessing the file
-     */
-    public FileStudentDataAccessObject(String csvPath, StudentFactory studentFactory) {
+    csvFile = new File(csvPath);
+    headers.put("username", 0);
+    headers.put("password", 1);
+    headers.put("courses", 2);
+    headers.put("skills", 3);
+    headers.put("jobs", 4);
 
-        csvFile = new File(csvPath);
-        headers.put("username", 0);
-        headers.put("password", 1);
-        headers.put("courses", 2);
-        headers.put("skills", 3);
-        headers.put("jobs", 4);
+    if (csvFile.length() == 0) {
+      save();
+    } else {
 
-        if (csvFile.length() == 0) {
-            save();
+      try (BufferedReader reader = new BufferedReader(new FileReader(csvFile))) {
+        final String header = reader.readLine();
+
+        if (header == null || !header.startsWith(HEADER)) {
+          throw new RuntimeException(
+              String.format("header should start with%n: %s%n but was:%n%s", HEADER, header));
         }
-        else {
 
-            try (BufferedReader reader = new BufferedReader(new FileReader(csvFile))) {
-                final String header = reader.readLine();
+        String row;
+        while ((row = reader.readLine()) != null) {
+          if (row.isBlank()) {
+            continue;
+          }
+          // -1 keeps trailing empty columns (e.g. a student with no job groups).
+          final String[] col = row.split(",", -1);
+          final String username = column(col, "username");
+          final String password = column(col, "password");
+          final ArrayList<String> courses = splitList(column(col, "courses"));
+          final ArrayList<String> skills = splitList(column(col, "skills"));
 
-                if (!header.equals(HEADER)) {
-                    throw new RuntimeException(String.format("header should be%n: %s%n but was:%n%s", HEADER, header));
-                }
+          final ArrayList<JobGroup> jobGroups = new ArrayList<>();
+          for (final String name : splitList(column(col, "jobs"))) {
+            jobGroups.add(new JobGroup(name, new ArrayList<>()));
+          }
 
-                String row;
-                while ((row = reader.readLine()) != null) {
-                    final String[] col = row.split(",");
-                    final String username = String.valueOf(col[headers.get("username")]);
-                    final String password = String.valueOf(col[headers.get("password")]);
-
-                    final String[] courseCodes = String.valueOf(col[headers.get("courses")]).split(";");
-
-                    final ArrayList<String> courses = new ArrayList<>(Arrays.asList(courseCodes));
-
-                    final String[] skillsNames = String.valueOf(col[headers.get("skills")]).split(";");
-                    final ArrayList<String> skills = new ArrayList<>(Arrays.asList(skillsNames));
-
-                    final String[] jobsNames = String.valueOf(col[headers.get("jobs")]).split(";");
-                    final ArrayList<JobGroup> jobGroups = new ArrayList<>();
-                    for (final String name : jobsNames) {
-                        jobGroups.add(new JobGroup(name.trim(), new ArrayList<>()));
-                    }
-
-                    final Student student = studentFactory.create(username, password, courses, skills, jobGroups);
-                    accounts.put(username, student);
-                }
-            }
-            catch (IOException ex) {
-                throw new RuntimeException(ex);
-            }
+          final Student student =
+              studentFactory.create(username, password, courses, skills, jobGroups);
+          accounts.put(username, student);
         }
+      } catch (IOException ex) {
+        throw new RuntimeException(ex);
+      }
     }
+  }
 
-    private void save() {
-        final BufferedWriter writer;
-        try {
-            writer = new BufferedWriter(new FileWriter(csvFile));
-            writer.write(String.join(",", headers.keySet()));
-            writer.newLine();
-
-            for (Student student : accounts.values()) {
-                final String line = String.format("%s,%s,%s,%s,%s",
-                        student.getName(), student.getPassword(),
-                        String.join(";", student.getCourses()),
-                        String.join(";", student.getSkills()),
-                        String.join(";", student.getJobGroups().stream().map(Object::toString).toList()));
-                writer.write(line);
-                writer.newLine();
-            }
-
-            writer.close();
-
-        }
-        catch (IOException ex) {
-            throw new RuntimeException(ex);
-        }
+  /**
+   * Returns the named column of a row, or "" if the row is too short (older files have fewer
+   * columns).
+   */
+  private String column(String[] col, String name) {
+    final int index = headers.get(name);
+    if (index < col.length) {
+      return col[index].trim();
     }
+    return "";
+  }
 
-    @Override
-    public void save(Student student) {
-        accounts.put(student.getName(),student);
-        this.save();
+  /**
+   * Splits a ';'-separated field into a list, ignoring blanks. Also accepts the older "[A, B]"
+   * format.
+   */
+  private static ArrayList<String> splitList(String field) {
+    String cleaned = field.trim();
+    if (cleaned.startsWith("[") && cleaned.endsWith("]")) {
+      cleaned = cleaned.substring(1, cleaned.length() - 1);
     }
+    final ArrayList<String> result = new ArrayList<>();
+    for (String item : cleaned.split("[;,]")) {
+      if (!item.isBlank()) {
+        result.add(item.trim());
+      }
+    }
+    return result;
+  }
 
-    @Override
-    public Student get(String username) {
-        return accounts.get(username);
-    }
+  private void save() {
+    final BufferedWriter writer;
+    try {
+      writer = new BufferedWriter(new FileWriter(csvFile));
+      writer.write(String.join(",", headers.keySet()));
+      writer.newLine();
 
-    @Override
-    public void setCurrentUsername(String name) {
-        currentUsername = name;
-    }
+      for (Student student : accounts.values()) {
+        final String line =
+            String.format(
+                "%s,%s,%s,%s,%s",
+                student.getName(),
+                student.getPassword(),
+                String.join(";", student.getCourses()),
+                String.join(";", student.getSkills()),
+                String.join(";", student.getJobGroups().stream().map(JobGroup::getName).toList()));
+        writer.write(line);
+        writer.newLine();
+      }
 
-    @Override
-    public String getCurrentUsername() {
-        return currentUsername;
-    }
+      writer.close();
 
-    @Override
-    public boolean existsByName(String identifier) {
-        return accounts.containsKey(identifier);
+    } catch (IOException ex) {
+      throw new RuntimeException(ex);
     }
+  }
 
-    @Override
-    public void changeSkills(Student student) {
-        accounts.put(student.getName(), student);
-        save();
-    }
+  @Override
+  public void save(Student student) {
+    accounts.put(student.getName(), student);
+    this.save();
+  }
+
+  @Override
+  public Student get(String username) {
+    return accounts.get(username);
+  }
+
+  @Override
+  public void setCurrentUsername(String name) {
+    currentUsername = name;
+  }
+
+  @Override
+  public String getCurrentUsername() {
+    return currentUsername;
+  }
+
+  @Override
+  public boolean existsByName(String identifier) {
+    return accounts.containsKey(identifier);
+  }
+
+  @Override
+  public void changeSkills(Student student) {
+    accounts.put(student.getName(), student);
+    save();
+  }
 }
