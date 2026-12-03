@@ -1,12 +1,11 @@
 package UseCases.MatchingSystem;
 
+import UseCases.Core.MatchedCandidate;
 import UseCases.Core.UserContainer;
 
-import java.util.HashSet;
-
 public interface MatchingSystemInterface {
-    public UserContainer[] suggest(UserContainer source, HashSet<String> seen, MatchingSystemConfig config);
-    default public UserContainer[] suggest(UserContainer source, HashSet<String> seen) {
-        return suggest(source, seen, new MatchingSystemConfig());
+    public MatchedCandidate[] suggest(UserContainer source, MatchingSystemConfig config);
+    default public MatchedCandidate[] suggest(UserContainer source) {
+        return suggest(source, new MatchingSystemConfig());
     }
 }

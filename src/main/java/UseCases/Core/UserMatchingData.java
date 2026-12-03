@@ -25,4 +25,8 @@ public class UserMatchingData {
     public void setSeenOthers(HashSet<String> seenOthers) {
         this.seenOthers = seenOthers;
     }
+
+    public void addSeenOthers(String seenUsername) {
+        seenOthers.add(seenUsername);
+    }
 }

@@ -52,4 +52,8 @@ public class UseCaseManager {
     public UserContainer getUserContainer(String username) {
         return userContainers.get(username);
     }
+
+    public UserContainer getUserContainer() {
+        return getUserContainer(currentUser.getUsername());
+    }
 }
