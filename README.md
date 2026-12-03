@@ -54,7 +54,7 @@ Side Quest App focused on Productivity & Entertainment
 
 * **User Story 1**: As a user, I want to set up my personal info (username, profile picture) and check out my current level so that I can visually personalize my account page.
 * **User Story 2**: As a user, I want to start side quests, then complete, cancel, or star them right from my home page and see my finished quests in a history, earning XP when I complete one, so that I can track my progress and feel accomplished as it grows.
-* **User Story 3** — As user, I want to save a written reflection and/or an optional photo for a side quest so that I can revisit what I did and remember what I learned or enjoyed at any progress level.
+* **User Story 3**: As user, I want to save a written reflection and/or an optional photo for a side quest so that I can revisit what I did and remember what I learned or enjoyed at any progress level.
 * **User Story 4**: As a user, I want to be able to see nearby side quests.
 * **User Story 5**: As a user, I want to receive a list of recommended side quests so that I can choose side quests I am interested in.
 * **User Story 6**: As a user, I want to be able to log a side quest I completed as an entry in the app for other people to see, as well as browse a collection of default side quests to complete.
