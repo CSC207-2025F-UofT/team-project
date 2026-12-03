@@ -49,7 +49,7 @@ public class FilterRecipeInteractorTest {
             categories.put(category, Arrays.asList(recipes));
         }
         private void putArea(String area, Recipe... recipes){
-            categories.put(area, Arrays.asList(recipes));
+            areas.put(area, Arrays.asList(recipes));
         }
 
 

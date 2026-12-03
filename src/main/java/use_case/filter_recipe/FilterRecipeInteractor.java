@@ -101,7 +101,7 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
     private List<Recipe> findCandidateRecipes(String category, String area, DietaryPreference preference){
         if (!category.isEmpty() && !area.isEmpty()){
             List<Recipe> categoryRecipes = nonNullList(recipeDAO.filterByCategory(category));
-            List<Recipe> areaRecipes = nonNullList(recipeDAO.filterByCategory(area));
+            List<Recipe> areaRecipes = nonNullList(recipeDAO.filterByArea(area));
             Set<String> areaIDs = new HashSet<>();
             for (Recipe recipe: areaRecipes){
                 if (recipe != null && recipe.getID() != null){
@@ -117,11 +117,11 @@ public class FilterRecipeInteractor implements FilterRecipeInputBoundary {
             return matches;
         }
 
-        if (category.isEmpty()){
+        if (!category.isEmpty()){
             return nonNullList(recipeDAO.filterByCategory(category));
         }
         if (!area.isEmpty()){
-            return nonNullList(recipeDAO.filterByCategory(area));
+            return nonNullList(recipeDAO.filterByArea(area));
         }
 
         List<Recipe> candidates = new ArrayList<>();
