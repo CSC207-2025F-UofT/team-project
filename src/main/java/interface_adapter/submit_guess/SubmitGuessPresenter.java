@@ -1,5 +1,6 @@
 package interface_adapter.submit_guess;
 
+import entity.GuessResult;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.finish_round.FinishRoundController;
 import interface_adapter.welcomeMenu.WelcomeViewModel;
@@ -10,6 +11,7 @@ import interface_adapter.game.GameState;
 import interface_adapter.game.GameViewModel;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public class SubmitGuessPresenter implements SubmitGuessOutputBoundary {
   private final ViewManagerModel managerModel;
@@ -51,13 +53,17 @@ public class SubmitGuessPresenter implements SubmitGuessOutputBoundary {
     if (!outputData.getImageURL().isEmpty()) {
       game.addImageURL(outputData.getImageURL());
     }
+    game.setGuessResults(outputData.getPreviouslyGuessed());
     game.setAttemptsLeft(outputData.getGuessesRemaining());
     game.setMessage(outputData.isCorrectGuess() ? "Correct!" : "Not quite, zooming out...");
     gameViewModel.firePropertyChanged();
 
-    boolean roundOver = outputData.isCorrectGuess() || outputData.getGuessesRemaining() == 0;
+    if (outputData.isRoundOver()) {
+      List<String> guessNames = new ArrayList<>();
+      for (GuessResult result : outputData.getPreviouslyGuessed()) {
+        guessNames.add(result.getName());
+      }
 
-    if (roundOver) {
       finishRoundController.execute(welcomeViewModel.getState().getUsername(),
               outputData.getRound());
     }

@@ -27,7 +27,7 @@ As a player, I want to receive a confirmation when I guess the correct answer, s
 ### User Story 3
 As a player, I want the game to get easier with every wrong answer that I make, so that I have more information to base my guesses off of.
 ### User Story 4
-As a player, I want cityGuesser to know my name so that I can be personally called by my name.
+As a player, I want Birdle to know my name so that I can be personally called by my name.
 ### User Story 5
 As a player, I want to see how well I am doing at the game by being able to see how many points I have and how many guesses I usually make.
 

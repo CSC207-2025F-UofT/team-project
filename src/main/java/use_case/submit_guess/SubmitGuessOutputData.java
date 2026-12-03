@@ -1,21 +1,24 @@
 package use_case.submit_guess;
 
 import entity.Round;
+import entity.GuessResult;
 
-import java.util.LinkedHashSet;
+import java.util.List;
 
 public class SubmitGuessOutputData {
 
-  private final LinkedHashSet<String> previouslyGuessed;
+  private final List<GuessResult> previouslyGuessed;
   private final boolean correctGuess;
   private final int guessesRemaining;
   private final int zoomStep;
   private final String imageURL;
   private final String correctCityName;
+  private final boolean roundOver;
   private final Round round;
 
-  public SubmitGuessOutputData(boolean correctGuess, LinkedHashSet<String> previouslyGuessed,
-                               int guessesRemaining, int zoomStep, String imageURL, String correctCityName, Round round) {
+  public SubmitGuessOutputData(boolean correctGuess, List<GuessResult> previouslyGuessed,
+                               int guessesRemaining, int zoomStep, String imageURL,
+                               String correctCityName, Round round) {
     this.previouslyGuessed = previouslyGuessed;
     this.correctGuess = correctGuess;
     this.guessesRemaining = guessesRemaining;
@@ -23,13 +26,14 @@ public class SubmitGuessOutputData {
     this.imageURL = imageURL;
     this.correctCityName = correctCityName;
     this.round = round;
+    this.roundOver = round.isOver();
   }
 
   public boolean isCorrectGuess() {
     return correctGuess;
   }
 
-  public LinkedHashSet<String> getPreviouslyGuessed() {
+  public List<GuessResult> getPreviouslyGuessed() {
     return this.previouslyGuessed;
   }
 
@@ -42,4 +46,6 @@ public class SubmitGuessOutputData {
   public String getCorrectCityName() { return this.correctCityName; }
 
   public Round getRound(){return round;}
+
+  public boolean isRoundOver() { return this.roundOver; }
 }

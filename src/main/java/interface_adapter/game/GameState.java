@@ -1,5 +1,7 @@
 package interface_adapter.game;
 
+import entity.GuessResult;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,6 +13,17 @@ public class GameState {
 
     private final List<String> imageURLs = new ArrayList<>();
     private int selectedImage;
+    private final List<GuessResult> guessResults = new ArrayList<>();
+
+    public List<GuessResult> getGuessResults() {
+        return guessResults;
+    }
+
+    public void setGuessResults(List<GuessResult> results) {
+        List<GuessResult> copy = new ArrayList<>(results);
+        guessResults.clear();
+        guessResults.addAll(copy);
+    }
 
     public String getImageURL() {
         return imageURLs.isEmpty() ? "" : imageURLs.get(selectedImage);

@@ -96,7 +96,7 @@ public class Main {
 
             // Use case 3: submit guess
             final SubmitGuessPresenter guessPresenter =
-                    new SubmitGuessPresenter(viewManagerModel, submitGuessViewModel, gameViewModel, finishRoundController, welcomeViewModel);
+                    new SubmitGuessPresenter(viewManagerModel, submitGuessViewModel,gameViewModel, finishRoundController, welcomeViewModel);
             final SubmitGuessInteractor guessInteractor = new SubmitGuessInteractor(gameDAO, guessPresenter, imageProvider);
             final SubmitGuessController submitGuessController = new SubmitGuessController(guessInteractor);
 
@@ -145,7 +145,7 @@ public class Main {
             viewManagerModel.setState(newPlayerView.getViewName());
             viewManagerModel.notifyViewChanged();
 
-            final JFrame frame = new JFrame("CityGuesser");
+            final JFrame frame = new JFrame("Birdle");
             frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
             frame.setContentPane(views);
             frame.pack();

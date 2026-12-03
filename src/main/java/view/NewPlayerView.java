@@ -32,7 +32,7 @@ public class NewPlayerView extends JPanel implements NewPlayerViewModelListener{
         this.newPlayerViewModel.addListener(this);
 
         final JPanel welcomePanel = new JPanel();
-        welcomePanel.add(new JLabel("Welcome to CityGuesser"));
+        welcomePanel.add(new JLabel("Welcome to Birdle"));
 
         final JPanel usernamePanel = new JPanel();
         usernamePanel.add(new JLabel("Username:"));
