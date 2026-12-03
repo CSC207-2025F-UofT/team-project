@@ -38,19 +38,8 @@ public class EndDayPresenter implements EndDayOutputBoundary {
         hudViewModel.firePropertyChanged();
 
         if (outputData.getStatus() != GameStatus.IN_PROGRESS){
-            ResultState resultState = new ResultState();
-
-            boolean won = outputData.getStatus() == GameStatus.WON;
-            resultState.setWon(won);
-
-            if (won){
-                resultState.setMessage("You survived the week at UofT!");
-            }else if (outputData.getEnergy() == 0 || outputData.getSanity() == 0 || outputData.getAcademicSurvival() == 0){
-                resultState.setMessage("One of your stats has reached 0");
-            }else{
-                resultState.setMessage("Your Academic Survival is below 60.");
-            }
-
+            ResultState resultState = ResultState.forFinishedGame(outputData.getStatus(),
+                    outputData.getEnergy(), outputData.getSanity(), outputData.getAcademicSurvival());
             resultViewModel.setState(resultState);
             resultViewModel.firePropertyChanged();
             viewManagerModel.setState(resultViewModel.getViewName());

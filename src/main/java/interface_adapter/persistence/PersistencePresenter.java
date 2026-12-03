@@ -71,18 +71,8 @@ public final class PersistencePresenter implements SaveGameOutputBoundary, LoadG
             if (output.status() == GameStatus.IN_PROGRESS) {
                 views.setState(gameViewName);
             } else {
-                ResultState resultState = new ResultState();
-
-                boolean won = output.status() == GameStatus.WON;
-                resultState.setWon(won);
-
-                if (won) {
-                    resultState.setMessage("You survived the week at UofT!");
-                } else if (output.energy() == 0 || output.sanity() == 0 || output.academicSurvival() == 0){
-                    resultState.setMessage("One of your stats has reached 0.");
-                } else {
-                    resultState.setMessage("Your Academic Survival is below 60");
-                }
+                ResultState resultState = ResultState.forFinishedGame(output.status(),
+                        output.energy(), output.sanity(), output.academicSurvival());
                 resultViewModel.setState(resultState);
                 resultViewModel.firePropertyChanged();
                 views.setState(resultViewModel.getViewName());

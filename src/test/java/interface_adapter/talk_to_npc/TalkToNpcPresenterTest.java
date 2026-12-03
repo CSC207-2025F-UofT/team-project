@@ -1,5 +1,6 @@
 package interface_adapter.talk_to_npc;
 
+import interface_adapter.result.ResultState;
 import interface_adapter.result.ResultViewModel;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.hud.HudState;
@@ -145,7 +146,7 @@ class TalkToNpcPresenterTest {
                 1, 3, "residence", GameStatus.LOST));
 
         assertFalse(resultViewModel.getState().isWon());
-        assertEquals(TalkToNpcPresenter.GAME_OVER_TEXT, resultViewModel.getState().getMessage());
+        assertEquals(ResultState.STAT_ZERO_TEXT, resultViewModel.getState().getMessage());
         assertEquals(resultViewModel.getViewName(), viewManagerModel.getState());
     }
 

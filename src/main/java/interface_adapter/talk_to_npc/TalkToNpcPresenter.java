@@ -1,6 +1,5 @@
 package interface_adapter.talk_to_npc;
 
-import entity.GameStatus;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.hud.HudState;
 import interface_adapter.hud.HudViewModel;
@@ -15,10 +14,6 @@ import use_case.talk_to_npc.TalkToNpcOutputBoundary;
  * refreshes the stats panel after a response, and switches screens.
  */
 public class TalkToNpcPresenter implements TalkToNpcOutputBoundary {
-
-    /** Added to the result when a response makes the player lose. */
-    public static final String GAME_OVER_TEXT =
-            "That was the last straw. One of your stats has hit 0, and your semester is over.";
 
     private final DialogueViewModel dialogueViewModel;
     private final HudViewModel hudViewModel;
@@ -71,19 +66,8 @@ public class TalkToNpcPresenter implements TalkToNpcOutputBoundary {
         hudViewModel.firePropertyChanged();
 
         if (outputData.isGameOver()) {
-            ResultState resultState = new ResultState();
-
-            boolean won = outputData.getStatus() == GameStatus.WON;
-            resultState.setWon(won);
-
-            if (won){
-                resultState.setMessage("You survived the week at UofT!");
-            }else if (outputData.getEnergy() == 0 || outputData.getSanity() == 0 || outputData.getAcademicSurvival() == 0){
-               resultState.setMessage(GAME_OVER_TEXT);
-            }else{
-                resultState.setMessage("Your Academic Survival is below 60.");
-            }
-
+            ResultState resultState = ResultState.forFinishedGame(outputData.getStatus(),
+                    outputData.getEnergy(), outputData.getSanity(), outputData.getAcademicSurvival());
             resultViewModel.setState(resultState);
             resultViewModel.firePropertyChanged();
             viewManagerModel.setState(resultViewModel.getViewName());
