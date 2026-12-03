@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class get_dataPresenterTest {
 
     private LoggedinViewModel viewModel;
-    private get_dataPresenter presenter;
+    private LoggedInPresenter presenter;
     private int notifications;
 
 //    @BeforeEach

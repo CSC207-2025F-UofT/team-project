@@ -1,16 +1,18 @@
 package use_case.view_graph;
 import entities.CognitiveData;
 
+import use_case.get_data.get_dataDataAccessInterface;
+
 import java.util.*;
 
 /**
  * The ViewGraph use case interactor
  */
 public class ViewGraphInteractor implements ViewGraphInputBoundry {
-    private final ViewGraphDataAccessInterface dataBaseAccess;
+    private final get_dataDataAccessInterface dataBaseAccess;
     private final ViewGraphOutputBoundry presenter;
 
-    public ViewGraphInteractor(ViewGraphDataAccessInterface dBAccess, ViewGraphOutputBoundry presenter) {
+    public ViewGraphInteractor(get_dataDataAccessInterface dBAccess, ViewGraphOutputBoundry presenter) {
         this.dataBaseAccess = dBAccess;
         this.presenter = presenter;
     }
@@ -22,17 +24,24 @@ public class ViewGraphInteractor implements ViewGraphInputBoundry {
      */
     @Override
     public void execute(ViewGraphInputData inputData) {
-        // get an array of CognitiveData from the storage for the current user
-        CognitiveData[] cognitiveData = this.dataBaseAccess.getData(inputData.getUsername());
-        String choice = inputData.getTypeSelected();
+        try {
+            // get an array of CognitiveData from the storage for the current user
+            List<CognitiveData> cognitiveData = this.dataBaseAccess.fetchByUsername(inputData.getUsername());
 
-        // set the x and y axis titles
-        String xName = inputData.getTypeSelected();
-        String yName = "Productivity";
+            // no graphs to display if no data present
+            if (cognitiveData.isEmpty()) {
+                presenter.prepareFailView("No data");
+                return;
+            }
 
-        // user selects mood scenario
-        switch (choice) {
-            case "mood":
+            String choice = inputData.getTypeSelected();
+
+            // set the x and y axis titles
+            String xName = inputData.getTypeSelected();
+            String yName = "Productivity";
+
+            // user selects mood scenario
+            if (choice.equals("mood")) {
                 List<String> xBarValues = new ArrayList<String>();
                 // accumulate the moods on the x-axis
                 for (CognitiveData data : cognitiveData) {
@@ -54,8 +63,7 @@ public class ViewGraphInteractor implements ViewGraphInputBoundry {
 
                 // pass output data to presenter
                 this.presenter.prepareSuccessView(outputBarData);
-
-            case "score":
+            } else if (choice.equals("score")) {
                 List<Double> xLineValues = new ArrayList<Double>();
                 // accumulate the scores on the x-axis
                 for (CognitiveData data : cognitiveData) {
@@ -78,6 +86,9 @@ public class ViewGraphInteractor implements ViewGraphInputBoundry {
 
                 // pass output data to presenter
                 this.presenter.prepareSuccessView(outputLineData);
+            }
+        } catch (RuntimeException ex) {
+            presenter.prepareFailView(ex.getMessage());
         }
     }
 
@@ -87,7 +98,7 @@ public class ViewGraphInteractor implements ViewGraphInputBoundry {
      * @param cognitiveData array of all this user's CognitiveData
      * @return the average productivity rating of the mood.
      */
-    private double getAverageProductivityMood(String mood, CognitiveData[] cognitiveData) {
+    private double getAverageProductivityMood(String mood, List<CognitiveData> cognitiveData) {
         int amountForMood = 0;
         double sum = 0;
         for (CognitiveData data : cognitiveData) {
@@ -110,7 +121,7 @@ public class ViewGraphInteractor implements ViewGraphInputBoundry {
      * @param cognitiveData array of all this user's CognitiveData
      * @return the average productivity rating of the mood.
      */
-    private double getAverageProductivityScore(double score, CognitiveData[] cognitiveData) {
+    private double getAverageProductivityScore(double score, List<CognitiveData> cognitiveData) {
         int amountForMood = 0;
         double sum = 0;
         for (CognitiveData data : cognitiveData) {
@@ -125,5 +136,9 @@ public class ViewGraphInteractor implements ViewGraphInputBoundry {
         }
 
         return 0;
+    }
+
+    public void returnToHome() {
+        presenter.returnToHome();
     }
 }
