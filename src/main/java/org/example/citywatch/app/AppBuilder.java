@@ -66,6 +66,11 @@ import org.example.citywatch.view.incident_preferences.IncidentPreferencesView;
 import org.example.citywatch.view.saved_locations.SavedLocationsView;
 import org.example.citywatch.view.transit_subscriptions.TransitSubscriptionsView;
 import org.example.citywatch.view.ttc_disruptions.TtcDisruptionsView;
+import org.example.citywatch.interface_adapter.road_restriction_details.RoadRestrictionDetailsController;
+import org.example.citywatch.interface_adapter.road_restriction_details.RoadRestrictionDetailsPresenter;
+import org.example.citywatch.interface_adapter.road_restriction_details.RoadRestrictionDetailsViewModel;
+import org.example.citywatch.use_case.road_restriction_details.RoadRestrictionDetailsInteractor;
+import org.example.citywatch.view.road_restriction_details.RoadRestrictionDetailsView;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -239,26 +244,23 @@ public final class AppBuilder {
                 profileRepository, incidentCache, filter, new RoadRestrictionRanker(),
                 Clock.systemUTC(), presenter);
 
-        // Give the view a single action to call when the user opens a result.
+        // Open the full details dialog for the dashboard row the user selected.
         return new RoadDashboardView(new RoadDashboardController(interactor), viewModel,
-                refreshController, refreshViewModel, match -> showRoadPreview(window, match));
+                refreshController, refreshViewModel, match -> showRoadDetails(window, match));
     }
 
-    private static void showRoadPreview(JFrame window, NearbyRoadRestrictionMatch match) {
-        // This callback receives the key, location, and distance needed by issue #11.
-        // For now, show those details in a simple preview.
-        var incident = match.getIncident();
-        String text = incident.getKey() + "\n"
-                + Math.round(match.getDistanceMetres()) + " m from "
-                + match.getMatchedLocation().getLabel() + "\n\n"
-                + incident.getDescription().orElse("Description unavailable.");
+    private void showRoadDetails(JFrame window, NearbyRoadRestrictionMatch match) {
+        // Create a fresh details screen for this selection. Reuse the app's
+        // cache, profile repository, and existing Bookmarks controller.
+        RoadRestrictionDetailsViewModel viewModel = new RoadRestrictionDetailsViewModel();
+        RoadRestrictionDetailsPresenter presenter =
+                new RoadRestrictionDetailsPresenter(viewModel, ZoneId.systemDefault());
+        RoadRestrictionDetailsInteractor interactor =
+                new RoadRestrictionDetailsInteractor(incidentCache, profileRepository, presenter);
+        RoadRestrictionDetailsController controller =
+                new RoadRestrictionDetailsController(interactor, bookmarksController);
 
-        JTextArea preview = new JTextArea(text, 5, 40);
-        preview.setEditable(false);
-        preview.setLineWrap(true);
-        preview.setWrapStyleWord(true);
-        JOptionPane.showMessageDialog(window, new javax.swing.JScrollPane(preview),
-                incident.getTitle(), JOptionPane.INFORMATION_MESSAGE);
+        new RoadRestrictionDetailsView(controller, viewModel).showDialog(window, match);
     }
 
     //PLACEHOLDER
