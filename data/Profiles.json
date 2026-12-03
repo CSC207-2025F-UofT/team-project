@@ -147,7 +147,7 @@
         "balance": "36921.82",
         "name": "Main Chequing",
         "overdraftLimit": "956.25",
-        "currency": "SEK",
+        "currency": "SGD",
         "id": 2,
         "type": "CHEQUING",
         "expenses": [

@@ -96,7 +96,6 @@ public final class BankOfCanadaDataAccess {
           return rates;
 
         } catch (IOException e) {
-        System.out.println("CSV fallback: " + currencyCode);
         BoCReader newCSV = new BoCReader("data/ExchangeRates.csv");
           for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
             if (newCSV.getRate(currencyCode, date) == null || newCSV.getRate(currencyCode, date).equals(BigDecimal.ZERO)) {
