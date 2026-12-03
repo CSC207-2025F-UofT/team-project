@@ -5,6 +5,7 @@ import interface_adapter.view_flashcards.ViewFlashcardsState;
 import interface_adapter.view_flashcards.ViewFlashcardsViewModel;
 
 import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -17,6 +18,7 @@ import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dialog;
 import java.awt.Dimension;
@@ -28,10 +30,11 @@ import java.util.function.Supplier;
 
 /**
  * A pop-up window listing the questions in the open study set. Clicking a
- * question shows that flashcard's question and answer, Edit opens it for editing,
- * and Move Up / Move Down change its position in the study set.
+ * question shows that flashcard's question and answer, and Edit opens it for editing.
+ * Dragging a question, or Move Up / Move Down, changes its position in the study set.
  */
 public class ViewFlashcardsView extends JPanel implements PropertyChangeListener {
+  private static final Color DRAG_COLOR = new Color(200, 220, 255);
   private final ViewFlashcardsViewModel viewModel;
   private final Component parent;
   private final DefaultListModel<ViewFlashcardsState.Item> listModel = new DefaultListModel<>();
@@ -42,6 +45,7 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
   private final JButton editButton = new JButton("Edit");
   private final JButton moveUpButton = new JButton("Move Up");
   private final JButton moveDownButton = new JButton("Move Down");
+  private final DragToReorder<ViewFlashcardsState.Item> drag;
   private ReorderFlashcardsController reorderController;
   private JDialog dialog;
   private final JPanel buttons = new JPanel();
@@ -67,6 +71,21 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
 
     questionList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
     questionList.addListSelectionListener(e -> showSelectedCard());
+    questionList.setToolTipText("Drag a question to change its position");
+    drag = DragToReorder.install(questionList, listModel,      // Use Case 10: rearrange
+        (from, to) -> reorderController.execute(currentStudySetId.get(), from, to));
+    questionList.setCellRenderer(new DefaultListCellRenderer() {
+      @Override
+      public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                    boolean isSelected, boolean cellHasFocus) {
+        super.getListCellRendererComponent(list, "\u2630  " + value, index, isSelected, cellHasFocus);
+        if (index == drag.getDraggedIndex()) {
+          setBackground(DRAG_COLOR);
+          setForeground(Color.BLACK);
+        }
+        return this;
+      }
+    });
 
     editButton.addActionListener(e -> {
       final ViewFlashcardsState.Item selected = questionList.getSelectedValue();
@@ -74,11 +93,11 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
       dialog.setVisible(false);
       onEdit.accept(selected, index);
     });
-    moveUpButton.addActionListener(e -> {      // extension 3b: change the order
+    moveUpButton.addActionListener(e -> {      // Use Case 10: rearrange one place
       final int index = questionList.getSelectedIndex();
       reorderController.execute(currentStudySetId.get(), index, index - 1);
     });
-    moveDownButton.addActionListener(e -> {    // extension 3b: change the order
+    moveDownButton.addActionListener(e -> {    // Use Case 10: rearrange one place
       final int index = questionList.getSelectedIndex();
       reorderController.execute(currentStudySetId.get(), index, index + 1);
     });
@@ -99,7 +118,7 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
   }
 
   /**
-   * Sets the controller that handles the Move Up and Move Down buttons.
+   * Sets the controller that handles dragging and the Move Up and Move Down buttons.
    *
    * @param reorderController the controller to call when the user moves a flashcard
    */
@@ -119,16 +138,14 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
     if (state.getErrorMessage() != null) {
       JOptionPane.showMessageDialog(parent, state.getErrorMessage(), "Error",
           JOptionPane.ERROR_MESSAGE);
+      showCards(state);   // undoes a drag that could not be saved
       return;
     }
 
-    listModel.clear();
-    for (ViewFlashcardsState.Item item : state.getCards()) {
-      listModel.addElement(item);
-    }
+    showCards(state);
     hintLabel.setText(state.getCards().isEmpty()
         ? "This study set has no flashcards yet."
-        : "Click a question to see its flashcard. Move it up or down, or Edit to change it.");
+        : "Click a question to see its flashcard. Drag it to move it, or Edit to change it.");
     if (state.getSelectedIndex() >= 0) {
       questionList.setSelectedIndex(state.getSelectedIndex());
       questionList.ensureIndexIsVisible(state.getSelectedIndex());
@@ -139,6 +156,18 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
     // When the pop-up is already open (after a move), it just shows the new order.
     if (dialog == null || !dialog.isVisible()) {
       SwingUtilities.invokeLater(() -> showDialog(state.getStudySetName()));
+    }
+  }
+
+  /**
+   * Puts the flashcards from the state into the list, in the state's order.
+   *
+   * @param state the state holding the flashcards to list
+   */
+  private void showCards(ViewFlashcardsState state) {
+    listModel.clear();
+    for (ViewFlashcardsState.Item item : state.getCards()) {
+      listModel.addElement(item);
     }
   }
 
