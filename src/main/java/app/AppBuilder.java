@@ -3,16 +3,15 @@ package app;
 import data_access.UserDataAccessObject;
 import data_access.FavoriteDataAccessObject;
 import data_access.FavoritePosterDataAccessObject;
-import interface_adapter.Favorite.FavoritesPageController;
-import interface_adapter.Favorite.FavoritesPagePresenter;
-import use_case.Favorite.RemoveFavoriteInteractor;
-import use_case.Favorite.ViewFavoritesInteractor;
+import entities.Movie;
 import interface_adapter.Favorite.FavoriteController;
 import interface_adapter.Favorite.FavoritePresenter;
 import interface_adapter.Favorite.FavoriteViewModel;
 import use_case.Favorite.FavoriteInteractor;
 import view.FavoritesPageView;
 import java.nio.file.Path;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntFunction;
 import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
@@ -38,9 +37,9 @@ import view.MovieDetailView;
 import data_access.WatchlistDataAccessObject;
 import entities.WatchlistMovieFactory;
 import interface_adapter.ManageWatchlist.*;
-import interface_adapter.ViewWatchlist.*;
+import interface_adapter.DisplayWatchlist.*;
 import use_case.ManageWatchlist.*;
-import use_case.ViewWatchlist.*;
+import use_case.DisplayWatchlist.*;
 import view.WatchlistPageView;
 import interface_adapter.Logout.*;
 import use_case.Logout.*;
@@ -65,14 +64,14 @@ public class AppBuilder {
     private final UserDataAccessObject userDataAccess = new UserDataAccessObject();
     private final UserFactory userFactory = new UserFactory();
     private static final String FAVORITES_CARD = "favorites";
-    private final FavoritesPagePresenter galleryPresenter = new FavoritesPagePresenter();
+    private final Map<Integer, FavoritesPageView.MovieInfo> favoriteMovies = new ConcurrentHashMap<>();
     private MovieDetailDataAccessObject movieDetails;
     private FavoritesPageView favoritesPage;
     private IntFunction<String> addFavorite;
     private SearchedResultsPageView resultView;
     private MovieDetailController movieDetailController;
     private ManageWatchlistController manageWatchlistController;
-    private ViewWatchlistController viewWatchlistController;
+    private DisplayWatchlistController displayWatchlistController;
     private String watchlistReturnView = SearchBarViewModel.VIEW_NAME;
     private LogoutController logoutController;
     private CommentsAndRatingsController reviewsController;
@@ -165,7 +164,7 @@ public class AppBuilder {
                         views.remove(resultView);
                     }
                     for (String[] movie : searchedViewModel.getState().getOutputMovieData()) {
-                        galleryPresenter.rememberSearchResult(Integer.parseInt(movie[3]), movie[0], movie[2]);
+                        favoriteMovies.put(Integer.parseInt(movie[3]), new FavoritesPageView.MovieInfo(movie[0], movie[2]));
                     }
                     resultView = new SearchedResultsPageView(searchedViewModel, addFavorite);
                     resultView.onLogout(()->logoutController.execute());
@@ -236,9 +235,17 @@ public class AppBuilder {
         };
         FavoritePosterDataAccessObject favoritePosters = new FavoritePosterDataAccessObject(
                 System.getenv("TMDB_ACCESS_TOKEN"));
-        favoritesPage = new FavoritesPageView(new FavoritesPageController(
-                new ViewFavoritesInteractor(favorites, favoritePosters::getMovieById),
-                new RemoveFavoriteInteractor(favorites), galleryPresenter));
+        favoritesPage = new FavoritesPageView(favorites::getFavoriteMovieIds,
+                id -> {
+                    Movie movie = favoritePosters.getMovieById(id);
+                    if (movie == null) {
+                        return favoriteMovies.get(id);
+                    }
+                    FavoritesPageView.MovieInfo fresh = new FavoritesPageView.MovieInfo(
+                            movie.getName(), movie.getPosterPath());
+                    favoriteMovies.put(id, fresh);
+                    return fresh;
+                }, favorites::removeFavorite);
         views.add(favoritesPage, FAVORITES_CARD);
         return this;
     }
@@ -266,13 +273,13 @@ public class AppBuilder {
         WatchlistDataAccessObject dataAccess = new WatchlistDataAccessObject(file.getPath());
 
         //view watchlist
-        WatchlistViewModel watchlistViewModel = new WatchlistViewModel();
-        ViewWatchlistOutputBoundary viewPresenter = new ViewWatchlistPresenter(watchlistViewModel);
-        ViewWatchlistInputBoundary viewInteractor = new ViewWatchlistInteractor(dataAccess, viewPresenter);
-        viewWatchlistController = new ViewWatchlistController(viewInteractor);
+        DisplayWatchlistViewModel watchlistViewModel = new DisplayWatchlistViewModel();
+        DisplayWatchlistOutputBoundary viewPresenter = new DisplayWatchlistPresenter(watchlistViewModel);
+        DisplayWatchlistInputBoundary viewInteractor = new DisplayWatchlistInteractor(dataAccess, viewPresenter);
+        displayWatchlistController = new DisplayWatchlistController(viewInteractor);
 
         WatchlistPageView watchlistView = new WatchlistPageView(watchlistViewModel);
-        watchlistView.setViewWatchlistController(viewWatchlistController);
+        watchlistView.setDisplayWatchlistController(displayWatchlistController);
 
         //page + back button
         JButton backButton = new JButton("Back");
@@ -280,7 +287,7 @@ public class AppBuilder {
         JPanel watchlistPage = new JPanel(new BorderLayout());
         watchlistPage.add(backButton, BorderLayout.NORTH);
         watchlistPage.add(watchlistView, BorderLayout.CENTER);
-        views.add(watchlistPage, WatchlistViewModel.VIEW_NAME);
+        views.add(watchlistPage, DisplayWatchlistViewModel.VIEW_NAME);
 
         //manage watchlist (add + remove)
         ManageWatchlistViewModel manageViewModel = new ManageWatchlistViewModel();
@@ -299,12 +306,12 @@ public class AppBuilder {
 
     //open watchlist page for the logged-in user
     private void openWatchlist(String returnView) {
-        if (viewWatchlistController == null) {
+        if (displayWatchlistController == null) {
             return;
         }
         watchlistReturnView = returnView;
-        viewWatchlistController.execute(loggedInViewModel.getState().getUsername());
-        cardLayout.show(views, WatchlistViewModel.VIEW_NAME);
+        displayWatchlistController.execute(loggedInViewModel.getState().getUsername());
+        cardLayout.show(views, DisplayWatchlistViewModel.VIEW_NAME);
     }
 
     /**
