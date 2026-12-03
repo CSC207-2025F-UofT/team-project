@@ -100,7 +100,6 @@ public final class TtcDisruptionsView extends JPanel {
         // Right column: details + bookmark
         detailArea.setEditable(false);
         detailArea.setContentType("text/html");
-        detailArea.setEditable(false);
         JPanel right = new JPanel(new BorderLayout(0, 6));
         right.add(new JLabel("Details"), BorderLayout.NORTH);
         right.add(new JScrollPane(detailArea), BorderLayout.CENTER);
@@ -203,14 +202,15 @@ public final class TtcDisruptionsView extends JPanel {
     private void showDetail() {
         Optional<AlertItem> item = selected();
         if (item.isEmpty()) {
-            detailArea.setText("Select an alert to see its details.");
+            detailArea.setText(html("Select an alert to see its details."));
         } else {
             AlertItem alert = item.get();
             StringBuilder text = new StringBuilder();
+            text.append("<b>").append(html(alert.title)).append("</b<br><br>");
             if (!alert.affectedText.isEmpty()) {
-                text.append("<b>").append(html(alert.title)).append("</b><br><br>");
+                text.append(html(alert.affectedText)).append("<br><br>");
             }
-            text.append("<b>When</b>: ").append(alert.timeText).append("</b><br><br>");
+            text.append("<b>When</b>: ").append(alert.timeText).append("<br><br>");
             if (!alert.description.isEmpty()) {
                 text.append(alert.description).append("</b><br><br>");
             }
@@ -218,7 +218,8 @@ public final class TtcDisruptionsView extends JPanel {
             if (!alert.sourceUrl.isEmpty()) {
                 text.append(" (").append(alert.sourceUrl).append(")");
             }
-            detailArea.setText(text.toString());
+            detailArea.setText("<html><body style='font-family: sans-serif; font-size: 11pt'>"
+                    + text + "</body></html>");
             detailArea.setCaretPosition(0);
         }
         updateControls();

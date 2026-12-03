@@ -32,7 +32,7 @@ public class TtcDisruptionsViewModel {
     }
 
     public String getEmptyText(){
-        return statusText;
+        return emptyText;
     }
 
     public String getError(){

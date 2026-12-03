@@ -85,21 +85,23 @@ public final class TtcDisruptionsPresenter implements TtcDisruptionsOutputBounda
     }
 
     /**
-     * Trim the title.
-     * Title wihtout the service name since the label inserts it.
-     *      (e.g. "Line 1 Yonge-University: There is no subway service" -> "There is no subway service")
-     * Title without the dash infront of the bus titles.
-     *      (e.g. "- Route change due to construction" -> "Route change due to construction")
+     * The title without the service name (that TTC puts in front), since the label include it.
+     * TTC titles look like "Line 1 Yonge-University: ..." (subway) or "88 South Leaside – ..." (buses with en dash).
+     * When one alert covers several routes, don't list the name: "– Route change ...".
      */
     static String shortTitle(String title) {
-        String text = title;
-        int colon = text.indexOf(": ");
-        if (colon >= 0) {
-            text = text.substring(colon + 2);   // keep only what comes after colon
+        String text = title.trim();
+        int cutIndex = -1;
+        for (String separator : new String[] {": ", "– "}) {
+            int index = text.indexOf(separator);
+
+            // split the text at the first separator because separator may appear in the later sentence that is not the title.
+            if (index >= 0 && (cutIndex < 0 || index < cutIndex)) {
+                cutIndex = index;
+            }
         }
-        text = text.trim();
-        if (text.startsWith("–")) {     // Note: this is an en dash "–" not the hyphen "-"
-            text = text.substring(1).trim();
+        if (cutIndex >= 0 ) {
+            text = text.substring(cutIndex + 2).trim();
         }
         return text.isEmpty() ? title : text;
     }
