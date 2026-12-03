@@ -136,13 +136,13 @@ public class AppBuilder {
 
     public AppBuilder addMoodInputView() {
         moodInputViewModel = new MoodInputViewModel();
-        moodInputView = new MoodInputView(moodInputViewModel, loggedinViewModel, viewManagerModel);
+        moodInputView = new MoodInputView(moodInputViewModel, viewManagerModel);
         cardPanel.add(moodInputView, MoodInputViewModel.VIEW_NAME);
         return this;
     }
     public AppBuilder addProductivityInputView() {
         productivityInputViewModel = new ProductivityInputViewModel();
-        productivityInputView = new ProductivityInputView(productivityInputViewModel, loggedinViewModel,
+        productivityInputView = new ProductivityInputView(productivityInputViewModel,
                 viewManagerModel);
         cardPanel.add(productivityInputView, ProductivityInputViewModel.VIEW_NAME);
         return this;
