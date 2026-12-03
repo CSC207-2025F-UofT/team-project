@@ -6,6 +6,7 @@ import java.io.IOException;
 
 import data_access.ApiSearchDataAccessObject;
 import data_access.FileBookshelfDataAccessObject;
+import data_access.InMemoryBookDataAccessObject;
 import entity.BookFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_book.AddBookController;
@@ -14,7 +15,6 @@ import interface_adapter.add_book.AddBookViewModel;
 import interface_adapter.book_details.BookViewModel;
 import interface_adapter.rate_review.RateReviewController;
 import interface_adapter.rate_review.RateReviewPresenter;
-import interface_adapter.rate_review.ShelvedBookState;
 import interface_adapter.remove_book.RemoveBookViewModel;
 import interface_adapter.sort_bookshelf.SortBookshelfViewModel;
 import interface_adapter.remove_book.RemoveBookController;
@@ -28,7 +28,6 @@ import interface_adapter.sort_bookshelf.SortBookshelfPresenter;
 import use_case.add_book.AddBookInputBoundary;
 import use_case.add_book.AddBookInteractor;
 import use_case.add_book.AddBookOutputBoundary;
-import use_case.add_book.BookSearchDataAccessInterface;
 import use_case.rate_review.RateReviewInputBoundary;
 import use_case.rate_review.RateReviewInteractor;
 import use_case.rate_review.RateReviewOutputBoundary;
@@ -72,7 +71,7 @@ public class AppBuilder {
     private ShelvedBookView shelvedBookView;
     private ShelvedBookViewModel shelvedBookViewModel;
     private BookDetailsView bookDetailsView;
-    private BookSearchDataAccessInterface bookSearchDataAccessObject;
+    private InMemoryBookDataAccessObject inMemoryBookDataAccessObject;
 
     private final BookViewModel bookViewModel = new BookViewModel();
     private final AddBookViewModel addBookViewModel = new AddBookViewModel();
@@ -154,7 +153,7 @@ public class AppBuilder {
     public AppBuilder addAddBookUseCase() {
         final AddBookOutputBoundary addBookOutputBoundary = new AddBookPresenter(addBookViewModel);
         final AddBookInputBoundary addBookInteractor = new AddBookInteractor(
-                bookDataAccessObject, addBookOutputBoundary, bookSearchDataAccessObject);
+                bookDataAccessObject, addBookOutputBoundary, inMemoryBookDataAccessObject);
 
         final AddBookController addBookController = new AddBookController(addBookInteractor);
 //        searchView.setAddBookController(addBookController);
@@ -174,7 +173,7 @@ public class AppBuilder {
 
         final RemoveBookController removeBookController = new RemoveBookController(removeBookInteractor);
         shelvedBookView.setRemoveBookController(removeBookController);
-//        bookshelfView.setRemoveBookController(removeBookController);
+        shelvedBookView.setRemoveBookViewModel(removeBookViewModel);
         return this;
     }
 
@@ -194,7 +193,7 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Sort Bookshelf Use Case to the application.
+     * Adds the Rate and Review Use Case to the application.
      * @return this builder
      */
     public AppBuilder addRateReviewUseCase() {
