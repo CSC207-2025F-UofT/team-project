@@ -8,21 +8,17 @@ import java.math.BigDecimal;
 /** Converts raw UI values into the Create Account use case's Input Data. */
 public final class CreateAccountController {
     private final CreateAccountInputBoundary inputBoundary;
+    public CreateAccountController(CreateAccountInputBoundary inputBoundary) { this.inputBoundary = inputBoundary; }
 
-    public CreateAccountController(CreateAccountInputBoundary inputBoundary) {
-        this.inputBoundary = inputBoundary;
-    }
+    public void execute(int userProfileId, String accountName, AccountType accountType,
+                        String initialBalance, String currencyCode) {
+        if (initialBalance == null || initialBalance.isBlank()) throw new IllegalArgumentException("Enter an initial balance.");
+        final BigDecimal balance;
+        try { balance = new BigDecimal(initialBalance.trim()); }
+        catch (NumberFormatException exception) { throw new IllegalArgumentException("Enter a valid initial balance."); }
 
-    public void execute(int userProfileId, String accountName,
-                        AccountType accountType, String initialBalance,
-                        String currencyCode) {
-        CreateAccountInputData inputData = new CreateAccountInputData(
-            userProfileId,
-            accountName == null ? null : accountName.trim(),
-            accountType,
-            new BigDecimal(initialBalance),
-            currencyCode == null ? null : currencyCode.trim().toUpperCase()
-        );
-        inputBoundary.execute(inputData);
+        inputBoundary.execute(new CreateAccountInputData(userProfileId,
+            accountName == null ? null : accountName.trim(), accountType, balance,
+            currencyCode == null ? null : currencyCode.trim().toUpperCase()));
     }
 }

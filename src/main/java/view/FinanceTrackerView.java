@@ -1,15 +1,13 @@
 package view;
 
-import app.SignUpApp;
 import entity.Transaction;
 import entity.TransactionType;
 import interface_adapter.transactions.TransactionDashboardController;
 import interface_adapter.transactions.TransactionDashboardViewModel;
-import interface_adapter.login.LoginViewModel;
 import interface_adapter.change_currency.ChangeCurrencyController;
 import interface_adapter.change_currency.ChangeCurrencyViewModel;
-import app.LoginApp;
-import app.MultiUserManager;
+import app.CreateAccountApp;
+import interface_adapter.create_account.CreateAccountViewModel;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
@@ -30,7 +28,7 @@ import java.util.Set;
 public final class FinanceTrackerView extends JFrame {
   private final TransactionDashboardController controller;
   private final TransactionDashboardViewModel viewModel;
-  private final JComboBox<String> users = new JComboBox<>();
+  private final JComboBox<String> accounts = new JComboBox<>();
   private final DefaultListModel<Transaction> incomeRows = new DefaultListModel<>();
   private final DefaultListModel<Transaction> expenseRows = new DefaultListModel<>();
   private final JList<Transaction> incomeList = new JList<>(incomeRows);
@@ -38,8 +36,9 @@ public final class FinanceTrackerView extends JFrame {
   private final JLabel incomeTotal = new JLabel();
   private final JLabel expenseTotal = new JLabel();
   private final JLabel balance = new JLabel();
-  private boolean updatingUsers;
-  private final MultiUserManager manager;
+  private boolean updatingAccounts;
+  private final int userProfileId;
+  private final String profileName;
   private final ChangeCurrencyController currencyController;
   private final ChangeCurrencyViewModel currencyViewModel;
   // Identity keys avoid collisions when different accounts reuse transaction IDs.
@@ -47,36 +46,25 @@ public final class FinanceTrackerView extends JFrame {
   private SwingWorker<ArrayList<Object>, Void> currencyDisplayWorker;
 
   public FinanceTrackerView(TransactionDashboardController controller,
-                            TransactionDashboardViewModel viewModel, MultiUserManager manager,
-                            ChangeCurrencyController currencyController,
+                            TransactionDashboardViewModel viewModel, int userProfileId,
+                            String profileName, ChangeCurrencyController currencyController,
                             ChangeCurrencyViewModel currencyViewModel) {
     this.controller = controller;
     this.viewModel = viewModel;
-    this.manager = manager;
+    this.userProfileId = userProfileId;
+    this.profileName = profileName;
     this.currencyController = currencyController;
     this.currencyViewModel = currencyViewModel;
     buildWindow();
-    controller.loadUsers();
+    controller.loadAccounts(userProfileId);
     try {
       refresh();
-    } catch (IOException | InterruptedException e) {
-      if (e instanceof InterruptedException) {
-        Thread.currentThread().interrupt();
-      }
-      throw new RuntimeException(e);
+      if (accounts.getItemCount() > 0) accounts.setSelectedIndex(0);
+    } catch (IOException | InterruptedException exception) {
+      if (exception instanceof InterruptedException) Thread.currentThread().interrupt();
+      throw new RuntimeException(exception);
     }
     if (viewModel.isError()) showMessage();
-    if (users.getItemCount() > 0) {
-      users.setSelectedIndex(0);
-      try {
-        loadSelectedUser();
-      } catch (IOException | InterruptedException e) {
-        if (e instanceof InterruptedException) {
-          Thread.currentThread().interrupt();
-        }
-        throw new RuntimeException(e);
-      }
-    }
     setVisible(true);
   }
 
@@ -105,10 +93,10 @@ public final class FinanceTrackerView extends JFrame {
 
     JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
     actions.setOpaque(false);
-    users.addActionListener(event -> {
-      if (!updatingUsers) {
+    accounts.addActionListener(event -> {
+      if (!updatingAccounts) {
         try {
-          loadSelectedUser();
+          loadSelectedAccount();
         } catch (IOException e) {
           throw new RuntimeException(e);
         } catch (InterruptedException e) {
@@ -117,7 +105,10 @@ public final class FinanceTrackerView extends JFrame {
       }
     });
     actions.add(new JLabel("Account:"));
-    actions.add(users);
+    actions.add(accounts);
+    JButton addAccount = new JButton("Add Account");
+    addAccount.addActionListener(event -> showCreateAccountDialog());
+    actions.add(addAccount);
     JButton add = new JButton("Add Transaction");
     add.addActionListener(event -> {
       try {
@@ -141,25 +132,7 @@ public final class FinanceTrackerView extends JFrame {
     });
     actions.add(changeCurrency);
 
-    JButton login = new JButton("Login");
-    login.addActionListener(e -> {
-      LoginViewModel model = LoginApp.open();
-      if (model.isSuccessful()) {
-        manager.login(model.getId());
-        controller.loadUsers();
-        try {
-          refresh();
-        } catch (IOException ex) {
-          throw new RuntimeException(ex);
-        } catch (InterruptedException ex) {
-          throw new RuntimeException(ex);
-        }
-      }
-    });
-    actions.add(login);
-    JButton signUp = new JButton("Sign Up");
-    signUp.addActionListener(event -> SignUpApp.open());
-    actions.add(signUp);
+
 
     // addPlaceholderButton(actions, "Change Currency");
 
@@ -189,7 +162,29 @@ public final class FinanceTrackerView extends JFrame {
     setContentPane(root);
   }
 
+  private void showCreateAccountDialog() {
+    String[] currencies = getCurrencyList();
+    if (currencies.length == 0) {
+      showError("The currency list is unavailable. Please try again.");
+      return;
+    }
+    CreateAccountViewModel result = CreateAccountApp.open(this, userProfileId, currencies);
+    if (!result.isSuccessful()) return;
+    controller.loadAccounts(userProfileId);
+    try {
+      refresh();
+      accounts.setSelectedItem(profileName + " — " + result.getAccountName());
+    } catch (IOException | InterruptedException exception) {
+      if (exception instanceof InterruptedException) Thread.currentThread().interrupt();
+      showError("The account was created, but the dashboard could not refresh: " + exception.getMessage());
+    }
+  }
+
   private void showCurrencyDialog() throws IOException, InterruptedException {
+    if (accounts.getSelectedItem() == null) {
+      showError("Create or select an account first.");
+      return;
+    }
     String defaultCurrency = getDefaultCurrency();
     JComboBox<String> currencies = new JComboBox<>(getCurrencyList());
     currencies.setSelectedItem(defaultCurrency);
@@ -204,12 +199,12 @@ public final class FinanceTrackerView extends JFrame {
     String currencyCode = selectedCurrency.toString();
     if (currencyCode.equals(defaultCurrency)) return;
 
-    currencyController.updateAccountCurrency(selectedUser(), currencyCode);
+    currencyController.updateAccountCurrency(userProfileId, selectedAccount(), currencyCode);
     if (currencyViewModel.isError()) {
       showError(currencyViewModel.getMessage());
       return;
     }
-    loadSelectedUser();
+    loadSelectedAccount();
   }
 
   private void addPlaceholderButton(JPanel actions, String feature) {
@@ -278,8 +273,11 @@ public final class FinanceTrackerView extends JFrame {
     }
     transactionDisplayText.clear();
 
-    Object selected = users.getSelectedItem();
+    Object selected = accounts.getSelectedItem();
     if (selected == null) {
+      incomeTotal.setText("Income: —");
+      expenseTotal.setText("Expenses: —");
+      balance.setText("Balance: —");
       incomeList.repaint();
       expenseList.repaint();
       return;
@@ -297,7 +295,12 @@ public final class FinanceTrackerView extends JFrame {
         Map<Transaction, String> labels = new IdentityHashMap<>();
         String displayCurrency = getDefaultCurrencyFor(selectedAccountLabel);
 
-        if (transactions.isEmpty()) return labelTotals;
+        if (transactions.isEmpty()) {
+          labelTotals.add(labels);
+          labelTotals.add(BigDecimal.ZERO);
+          labelTotals.add(BigDecimal.ZERO);
+          return labelTotals;
+        }
 
         // Fetch one observation range per distinct currency, not two HTTP
         // requests for every transaction. Bank of Canada rates are daily.
@@ -408,22 +411,26 @@ public final class FinanceTrackerView extends JFrame {
   }
 
   private String getDefaultCurrencyFor(String selectedAccountLabel) throws IOException {
-    currencyController.loadAccountCurrency(selectedAccountLabel);
+    currencyController.loadAccountCurrency(userProfileId, selectedAccountLabel);
     if (currencyViewModel.isError()) {
       throw new IOException(currencyViewModel.getMessage());
     }
     return currencyViewModel.getAccountCurrency();
   }
 
-  private void loadSelectedUser() throws IOException, InterruptedException {
-    Object selected = users.getSelectedItem();
+  private void loadSelectedAccount() throws IOException, InterruptedException {
+    Object selected = accounts.getSelectedItem();
     if (selected == null) return;
-    controller.loadUser(selected.toString());
+    controller.loadAccount(userProfileId, selected.toString());
     refresh();
     if (viewModel.isError()) showMessage();
   }
 
   private void showAddDialog() throws IOException {
+    if (accounts.getSelectedItem() == null) {
+      showError("Create or select an account first.");
+      return;
+    }
     JComboBox<String> type = new JComboBox<>(new String[]{"Income", "Expense"});
     JTextField amount = new JTextField();
     JTextField description = new JTextField();
@@ -453,7 +460,7 @@ public final class FinanceTrackerView extends JFrame {
 
       String selectedCurrency = currencies.getSelectedItem().toString();
 
-      controller.addTransaction(selectedUser(), transactionType,
+      controller.addTransaction(userProfileId, selectedAccount(), transactionType,
           new BigDecimal(amount.getText().trim()), description.getText().trim(),
           LocalDate.parse(date.getText().trim()), selectedCurrency);
       refresh();
@@ -468,6 +475,10 @@ public final class FinanceTrackerView extends JFrame {
   }
 
   private void deleteSelected(TransactionType type, JList<Transaction> list) throws IOException, InterruptedException {
+    if (accounts.getSelectedItem() == null) {
+      showError("Select an account first.");
+      return;
+    }
     Transaction selected = list.getSelectedValue();
     if (selected == null) {
       showError("Select a transaction first.");
@@ -477,24 +488,24 @@ public final class FinanceTrackerView extends JFrame {
         "Delete " + selected.getDescription() + "?", "Confirm deletion",
         JOptionPane.YES_NO_OPTION);
     if (answer != JOptionPane.YES_OPTION) return;
-    controller.deleteTransaction(selectedUser(), type, selected.getId());
+    controller.deleteTransaction(userProfileId, selectedAccount(), type, selected.getId());
     refresh();
     showMessage();
   }
 
-  private String selectedUser() {
-    Object selected = users.getSelectedItem();
-    if (selected == null) throw new IllegalStateException("Select a user profile.");
+  private String selectedAccount() {
+    Object selected = accounts.getSelectedItem();
+    if (selected == null) throw new IllegalStateException("Select an account first.");
     return selected.toString();
   }
 
   private void refresh() throws IOException, InterruptedException {
-    String selected = (String) users.getSelectedItem();
-    updatingUsers = true;
-    users.removeAllItems();
-    for (String user : viewModel.getUsers()) users.addItem(user);
-    if (selected != null) users.setSelectedItem(selected);
-    updatingUsers = false;
+    String selected = (String) accounts.getSelectedItem();
+    updatingAccounts = true;
+    accounts.removeAllItems();
+    for (String account : viewModel.getAccounts()) accounts.addItem(account);
+    if (selected != null) accounts.setSelectedItem(selected);
+    updatingAccounts = false;
 
     incomeRows.clear();
     for (Transaction transaction : viewModel.getIncome()) incomeRows.addElement(transaction);
@@ -531,7 +542,7 @@ public final class FinanceTrackerView extends JFrame {
   }
 
   private String getDefaultCurrency() throws IOException {
-    return getDefaultCurrencyFor(selectedUser());
+    return getDefaultCurrencyFor(selectedAccount());
   }
 
   private String[] getCurrencyList() {

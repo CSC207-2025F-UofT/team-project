@@ -79,6 +79,16 @@ public final class JsonAccountDataAccess implements AccountDataAccessInterface {
 
     @Override
     public void saveAccount(Account account, UserProfile updatedProfile) {
+        if (account == null || updatedProfile == null) {
+            throw new IllegalArgumentException("Account and owning profile are required.");
+        }
+        if (account.getOwnerProfileId() != updatedProfile.getId()) {
+            throw new IllegalArgumentException("The account does not belong to this profile.");
+        }
+        if (updatedProfile.getAccounts().stream()
+                .noneMatch(existing -> existing.getAccountID() == account.getAccountID())) {
+            throw new IllegalArgumentException("The new account must be attached to its owning profile.");
+        }
         JSONObject data = read();
         JSONArray profiles = data.getJSONArray("profiles");
         boolean found = false;
@@ -86,6 +96,15 @@ public final class JsonAccountDataAccess implements AccountDataAccessInterface {
             JSONObject profile = profiles.getJSONObject(i);
             if (profile.getInt("id") == updatedProfile.getId()) {
                 JSONArray oldAccounts = profile.optJSONArray("accounts");
+                if (oldAccounts != null) {
+                    for (int j = 0; j < oldAccounts.length(); j++) {
+                        JSONObject old = oldAccounts.getJSONObject(j);
+                        if (old.getInt("id") != account.getAccountID()
+                                && old.optString("name").equalsIgnoreCase(account.getAccountName())) {
+                            throw new IllegalArgumentException("You already have an account with that name.");
+                        }
+                    }
+                }
                 JSONArray accounts = new JSONArray();
                 for (Account a : updatedProfile.getAccounts()) {
                     JSONObject row = new JSONObject()

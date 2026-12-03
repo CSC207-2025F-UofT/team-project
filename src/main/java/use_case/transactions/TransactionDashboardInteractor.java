@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 
-/** Coordinates dashboard actions and calculations without knowing about Swing or JSON. */
+/** Coordinates authenticated dashboard actions without knowing about Swing or JSON. */
 public final class TransactionDashboardInteractor implements TransactionDashboardInputBoundary {
     private final TransactionDataAccessInterface dataAccess;
     private final TransactionDashboardOutputBoundary presenter;
@@ -20,26 +20,27 @@ public final class TransactionDashboardInteractor implements TransactionDashboar
     @Override
     public void execute(TransactionDashboardInputData input) {
         try {
+            int profileId = input.getUserProfileId();
+            String account = input.getAccountSelection();
             switch (input.getAction()) {
-                case LOAD_USERS:
-                    presenter.present(new TransactionDashboardOutputData(dataAccess.getUserNames(),
-                        Collections.emptyList(), Collections.emptyList(), BigDecimal.ZERO, BigDecimal.ZERO, ""));
+                case LOAD_ACCOUNTS:
+                    presenter.present(new TransactionDashboardOutputData(
+                        dataAccess.getAccountNames(profileId), Collections.emptyList(),
+                        Collections.emptyList(), BigDecimal.ZERO, BigDecimal.ZERO, ""));
                     break;
-                case LOAD_USER:
-                    presentUser(input.getUserName(), "");
+                case LOAD_ACCOUNT:
+                    presentAccount(profileId, account, "");
                     break;
                 case ADD_TRANSACTION:
                     Transaction transaction = new Transaction(0, input.getType(), input.getAmount(),
                         input.getDescription(), input.getDate(), input.getCurrency());
-                    dataAccess.addTransaction(input.getUserName(), transaction);
-                    presentUser(input.getUserName(), "Transaction added successfully.");
+                    dataAccess.addTransaction(profileId, account, transaction);
+                    presentAccount(profileId, account, "Transaction added successfully.");
                     break;
                 case DELETE_TRANSACTION:
-                    if (dataAccess.deleteTransaction(input.getUserName(), input.getType(), input.getTransactionId())) {
-                        presentUser(input.getUserName(), "Transaction deleted successfully.");
-                    } else {
-                        presenter.presentError("Transaction could not be found.");
-                    }
+                    if (dataAccess.deleteTransaction(profileId, account, input.getType(), input.getTransactionId())) {
+                        presentAccount(profileId, account, "Transaction deleted successfully.");
+                    } else presenter.presentError("Transaction could not be found.");
                     break;
                 default:
                     presenter.presentError("Unsupported dashboard action.");
@@ -49,9 +50,9 @@ public final class TransactionDashboardInteractor implements TransactionDashboar
         }
     }
 
-    private void presentUser(String userName, String message) throws IOException {
-        List<Transaction> income = dataAccess.getTransactions(userName, TransactionType.INCOME);
-        List<Transaction> expenses = dataAccess.getTransactions(userName, TransactionType.EXPENSE);
+    private void presentAccount(int profileId, String selection, String message) throws IOException {
+        List<Transaction> income = dataAccess.getTransactions(profileId, selection, TransactionType.INCOME);
+        List<Transaction> expenses = dataAccess.getTransactions(profileId, selection, TransactionType.EXPENSE);
         presenter.present(new TransactionDashboardOutputData(null, income, expenses,
             total(income), total(expenses), message));
     }
