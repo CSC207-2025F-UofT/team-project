@@ -9,7 +9,8 @@ import java.util.*;
 
 public class BasicMatching implements MatchingSystemInterface {
     @Override
-    public UserContainer[] suggest(UserContainer source, HashSet<String> seen, MatchingSystemConfig config) {
+    public UserContainer[] suggest(UserContainer source, MatchingSystemConfig config) {
+        HashSet<String> seen = source.getUserMatchingData().getSeenOthers();
         UserContainer[] result = new UserContainer[0];
         PriorityQueue<MatchedCandidate> winners = new PriorityQueue<>(
                 Comparator.comparingInt(MatchedCandidate::getScore)
