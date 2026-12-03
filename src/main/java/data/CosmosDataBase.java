@@ -4,32 +4,31 @@ import com.azure.cosmos.CosmosClientBuilder;
 import com.azure.cosmos.CosmosContainer;
 import com.azure.cosmos.models.CosmosQueryRequestOptions;
 import com.azure.cosmos.models.FeedResponse;
-import com.azure.cosmos.models.SqlParameter;
 import com.azure.cosmos.models.SqlQuerySpec;
 import com.fasterxml.jackson.databind.JsonNode;
 import entity.Product;
 import entity.ProductFactory;
-import uses.ProductsDataBase;
+import uses.browse.BrowseFilters;
+import uses.browse.BrowseDataAccessInterface;
+import uses.browse.ProductBlock;
 
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Reads products from an Azure Cosmos DB (NoSQL) container, one page at a time.
  * Raw documents are converted to {@link Product}s by {@link ProductFactory}.
- * TODO: use ProductQueryBuilder to build queries using a given InputData object, rather than exposing ProductQuery to the use case.
  */
-public class CosmosDataBase implements ProductsDataBase {
+public class CosmosDataBase implements BrowseDataAccessInterface {
     private static final int DEFAULT_PAGE_SIZE = 20;
 
     private final CosmosContainer container;
     private final ProductFactory productFactory;
-    private final int pageSize;
 
     private SqlQuerySpec lastQuery;
     private String nextPageToken;
+    private int activePageSize;
 
     /**
      * Connects to the given Cosmos DB container. Don't hardcode the key; read it from an
@@ -69,60 +68,77 @@ public class CosmosDataBase implements ProductsDataBase {
         }
         this.container = container;
         this.productFactory = new ProductFactory();
-        this.pageSize = pageSize;
+        this.activePageSize = pageSize;
     }
 
-    /**
-     * Starts a new paginated query and returns its first page.
-     * @param productQuery the parameterized product query
-     * @return the first page, or an empty array if no products match
-     */
     @Override
-    public Product[] getProducts(ProductQuery productQuery) {
-        lastQuery = toQuerySpec(productQuery);
+    public synchronized ProductBlock loadFirstBlock(int blockSize, BrowseFilters filters) {
+        if (blockSize <= 0) {
+            throw new IllegalArgumentException("Block size must be positive");
+        }
+        activePageSize = blockSize;
+        lastQuery = buildQuery(filters);
         nextPageToken = null;
-        return fetchPage(null);
+        Product[] products = fetchPage(null);
+        return toProductBlock(products);
     }
 
-    /**
-     * Returns the next page for the last query supplied to {@link #getProducts(ProductQuery)}.
-     * @return the next page, or an empty array after the result set is exhausted
-     * @throws IllegalStateException if no query has been started
-     */
     @Override
-    public Product[] nextProducts() {
+    public synchronized ProductBlock loadNextBlock() {
         if (lastQuery == null) {
-            throw new IllegalStateException("Call getProducts(...) before nextProducts()");
+            throw new IllegalStateException("Call loadFirstBlock(...) first");
         }
         if (nextPageToken == null) {
-            return new Product[0];
+            return new ProductBlock(new ArrayList<>(), false);
         }
-        return fetchPage(nextPageToken);
+        Product[] products = fetchPage(nextPageToken);
+        return toProductBlock(products);
+    }
+
+    static SqlQuerySpec buildQuery(BrowseFilters filters) {
+        ProductQueryBuilder builder = new ProductQueryBuilder().first();
+        if (!filters.getCategory().isEmpty()) {
+            builder.whereContainsText("category.title", filters.getCategory());
+        }
+        if (!filters.getGender().isEmpty()) {
+            builder.whereEquals("gender", filters.getGender());
+        }
+        if (filters.getMinPrice() != null || filters.getMaxPrice() != null) {
+            builder.whereArrayElementRange(
+                    "offers", "price.price", filters.getMinPrice(), filters.getMaxPrice());
+        }
+        return builder.build();
     }
 
     private Product[] fetchPage(String continuationToken) {
         Iterator<FeedResponse<JsonNode>> pages = container
                 .queryItems(lastQuery, new CosmosQueryRequestOptions(), JsonNode.class)
-                .iterableByPage(continuationToken, pageSize)
+                .iterableByPage(continuationToken, activePageSize)
                 .iterator();
 
         // Cross-partition queries can return empty pages that still have more results after them.
         while (pages.hasNext()) {
             FeedResponse<JsonNode> page = pages.next();
-            nextPageToken = page.getContinuationToken();
-            if (!page.getResults().isEmpty() || nextPageToken == null) {
-                return page.getResults().stream().map(productFactory).toArray(Product[]::new);
+            String pageContinuationToken = page.getContinuationToken();
+            if (!page.getResults().isEmpty() || pageContinuationToken == null) {
+                Product[] products = page.getResults().stream()
+                        .map(productFactory)
+                        .toArray(Product[]::new);
+                nextPageToken = pageContinuationToken;
+                return products;
             }
         }
         nextPageToken = null;
         return new Product[0];
     }
 
-    private static SqlQuerySpec toQuerySpec(ProductQuery productQuery) {
-        List<SqlParameter> parameters = new ArrayList<>();
-        for (Map.Entry<String, Object> entry : productQuery.getParameters().entrySet()) {
-            parameters.add(new SqlParameter(entry.getKey(), entry.getValue()));
+    private ProductBlock toProductBlock(Product[] products) {
+        List<Product> nonNullProducts = new ArrayList<>();
+        for (Product product : products) {
+            if (product != null) {
+                nonNullProducts.add(product);
+            }
         }
-        return new SqlQuerySpec(productQuery.getQueryText(), parameters);
+        return new ProductBlock(nonNullProducts, nextPageToken != null);
     }
 }
