@@ -7,7 +7,7 @@ public interface LogInputOutputBoundary {
     /**
      * Prepares the success view for the Log Input Use Case.
      */
-    void prepareSuccessView();
+    void prepareSuccessView(LogInputOutputData outputData);
 
     /**
      * Prepares the failure view for the Log Input Use Case.

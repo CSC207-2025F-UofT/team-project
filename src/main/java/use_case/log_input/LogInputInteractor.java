@@ -49,6 +49,7 @@ public class LogInputInteractor implements LogInputInputBoundary {
         GuessRecord guessRecord = new GuessRecord(teamName, question, guess, correct, points);
         roundRecord.addGuess(guessRecord);
 
-        logInputPresenter.prepareSuccessView();
+        LogInputOutputData logInputOutputData = new LogInputOutputData(roundRecord.getRoundNumber(), teamName, question, guess, points, correct);
+        logInputPresenter.prepareSuccessView(logInputOutputData);
     }
 }
