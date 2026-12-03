@@ -41,8 +41,6 @@ import interface_adapter.DisplayWatchlist.*;
 import use_case.ManageWatchlist.*;
 import use_case.DisplayWatchlist.*;
 import view.WatchlistPageView;
-import use_case.DisplayWatchlist.*;
-import view.WatchlistPageView;
 import interface_adapter.Logout.*;
 import use_case.Logout.*;
 import data_access.CommentsAndRatingsDataAccessObject;
