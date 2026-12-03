@@ -10,6 +10,8 @@ public final class MealGeneratorViewModel {
     private List<Ingredient> ingredients = List.of();
     private String tableTitle = "Generated portions";
     private String status = "";
+    private String recipeTitle = "";
+    private String missingIngredients = "";
     private List<Row> rows = List.of();
 
     public List<Ingredient> getIngredients() {
@@ -28,6 +30,14 @@ public final class MealGeneratorViewModel {
         return status;
     }
 
+    public String getRecipeTitle() {
+        return recipeTitle;
+    }
+
+    public String getMissingIngredients() {
+        return missingIngredients;
+    }
+
     public List<Row> getRows() {
         return rows;
     }
@@ -36,10 +46,15 @@ public final class MealGeneratorViewModel {
         changes.addPropertyChangeListener("result", listener);
     }
 
-    void setResult(String title, String status, List<Row> rows) {
-        tableTitle = title;
+    void setResult(String tableTitle, String status, String recipeTitle,
+                   String missingIngredients, List<Row> rows) {
+        this.tableTitle = tableTitle;
         this.status = status;
+        this.recipeTitle = recipeTitle;
+        this.missingIngredients = missingIngredients;
         this.rows = List.copyOf(rows);
+
+        // Notify the view after all result fields have been updated.
         changes.firePropertyChange("result", null, this);
     }
 
