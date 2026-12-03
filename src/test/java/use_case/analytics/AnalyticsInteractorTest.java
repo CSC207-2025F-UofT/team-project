@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Test analytics use case generate the correct outputs and invoke failure view in either scenario.
  */
-class AnalyticsUseCaseTest {
+class AnalyticsInteractorTest {
 
     private CapturingPresenter presenter;
     private InMemoryDataAccessObject dataAccess;
@@ -95,7 +95,7 @@ class AnalyticsUseCaseTest {
             dataAccess.getTripById("2").addPhoto(dataAccess.getPhotoById("a2"));
             dataAccess.getTripById("2").addPhoto(dataAccess.getPhotoById("b1"));
 
-            AnalyticsUseCase useCase = new AnalyticsUseCase(dataAccess, dataAccess, presenter);
+            AnalyticsInteractor useCase = new AnalyticsInteractor(dataAccess, dataAccess, presenter);
             DashboardInputDataCatalog.MostVisitedInputData inputData = new DashboardInputDataCatalog.MostVisitedInputData(
                     Optional.of(LocationInfoType.CITY)
             );
@@ -176,7 +176,7 @@ class AnalyticsUseCaseTest {
     class MostVisitedCityFailureTests {
         @Test
         void accessFailureAndInvokedFailureView() {
-            AnalyticsUseCase useCase = new AnalyticsUseCase(failureDataAccess, failureDataAccess, presenter);
+            AnalyticsInteractor useCase = new AnalyticsInteractor(failureDataAccess, failureDataAccess, presenter);
             DashboardInputDataCatalog.MostVisitedInputData inputData = new DashboardInputDataCatalog.MostVisitedInputData(
                     Optional.of(LocationInfoType.CITY)
             );
@@ -191,7 +191,7 @@ class AnalyticsUseCaseTest {
                     new Trip("1", "to-city-A", LocalDateTime.of(2026, 10, 1, 1, 1), LocalDateTime.of(2026, 10, 7, 2, 1)),
                     new Trip("2", "to-city-A-B", LocalDateTime.of(2026, 11, 1, 1, 1), LocalDateTime.of(2026, 10, 7, 2, 1))
             ));
-            AnalyticsUseCase useCase = new AnalyticsUseCase(dataAccess, dataAccess, presenter);
+            AnalyticsInteractor useCase = new AnalyticsInteractor(dataAccess, dataAccess, presenter);
             DashboardInputDataCatalog.MostVisitedInputData inputData = new DashboardInputDataCatalog.MostVisitedInputData(
                     Optional.of(LocationInfoType.CITY)
             );
@@ -221,7 +221,7 @@ class AnalyticsUseCaseTest {
                     )
             ));
 
-            AnalyticsUseCase useCase = new AnalyticsUseCase(dataAccess, dataAccess, presenter);
+            AnalyticsInteractor useCase = new AnalyticsInteractor(dataAccess, dataAccess, presenter);
             DashboardInputDataCatalog.MostVisitedInputData inputData = new DashboardInputDataCatalog.MostVisitedInputData(
                     Optional.of(LocationInfoType.CITY)
             );
@@ -264,7 +264,7 @@ class AnalyticsUseCaseTest {
             dataAccess.getTripById("1").addPhoto(dataAccess.getPhotoById("2"));
             dataAccess.getTripById("2").addPhoto(dataAccess.getPhotoById("3"));
 
-            AnalyticsUseCase useCase = new AnalyticsUseCase(dataAccess, dataAccess, presenter);
+            AnalyticsInteractor useCase = new AnalyticsInteractor(dataAccess, dataAccess, presenter);
             DashboardInputDataCatalog.PhotoActivityInputData inputData = new DashboardInputDataCatalog.PhotoActivityInputData(
                     Optional.of(AnalyticsOptions.TimeGrouping.MONTH)
             );
@@ -337,7 +337,7 @@ class AnalyticsUseCaseTest {
             dataAccess.getTripById("1").addPhoto(dataAccess.getPhotoById("2"));
             dataAccess.getTripById("2").addPhoto(dataAccess.getPhotoById("3"));
 
-            AnalyticsUseCase useCase = new AnalyticsUseCase(failureDataAccess, failureDataAccess, presenter);
+            AnalyticsInteractor useCase = new AnalyticsInteractor(failureDataAccess, failureDataAccess, presenter);
             DashboardInputDataCatalog.PhotoActivityInputData inputData = new DashboardInputDataCatalog.PhotoActivityInputData(
                     Optional.of(AnalyticsOptions.TimeGrouping.MONTH)
             );
@@ -354,7 +354,7 @@ class AnalyticsUseCaseTest {
                     new Trip("2", "2", LocalDateTime.of(2026, 11, 1, 1, 1), LocalDateTime.of(2026, 10, 7, 2, 1))
             ));
 
-            AnalyticsUseCase useCase = new AnalyticsUseCase(dataAccess, dataAccess, presenter);
+            AnalyticsInteractor useCase = new AnalyticsInteractor(dataAccess, dataAccess, presenter);
             DashboardInputDataCatalog.PhotoActivityInputData inputData = new DashboardInputDataCatalog.PhotoActivityInputData(
                     Optional.of(AnalyticsOptions.TimeGrouping.MONTH)
             );
