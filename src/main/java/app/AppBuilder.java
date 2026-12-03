@@ -245,7 +245,7 @@ public class AppBuilder {
                             movie.getName(), movie.getPosterPath());
                     favoriteMovies.put(id, fresh);
                     return fresh;
-                }, favorites::removeFavorite);
+                }, favorites::removeWithUndo);
         views.add(favoritesPage, FAVORITES_CARD);
         return this;
     }
