@@ -85,6 +85,10 @@ public class SignupView extends JPanel implements PropertyChangeListener {
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
         SignupState state = (SignupState) evt.getNewValue();
+        SwingUtilities.invokeLater(() -> showState(state));
+    }
+
+    private void showState(SignupState state) {
         if (state.getUsernameError() != null) {
             JOptionPane.showMessageDialog(this, state.getUsernameError());
         }

@@ -4,6 +4,7 @@ import adapters.ViewManagerModel;
 
 import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import java.awt.CardLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
@@ -26,6 +27,7 @@ public final class ViewManager extends JPanel implements PropertyChangeListener 
 
     @Override
     public void propertyChange(PropertyChangeEvent event) {
-        cardLayout.show(this, (String) event.getNewValue());
+        String viewName = (String) event.getNewValue();
+        SwingUtilities.invokeLater(() -> cardLayout.show(this, viewName));
     }
 }
