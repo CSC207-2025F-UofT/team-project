@@ -11,8 +11,7 @@ public interface DashboardRenderer<T extends DashboardItemState> {
     /**
      * Render a component on the dashboard.
      *
-     * @param itemState
-     *            dashboard item with data
+     * @param itemState dashboard item with data
      * @return component on the dashboard
      */
     JComponent render(T itemState);

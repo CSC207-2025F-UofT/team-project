@@ -1,10 +1,9 @@
 package interface_adapter.manipulate_trips;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
 import interface_adapter.ViewManagerModel;
