@@ -3,7 +3,7 @@ package use_case.finish_round;
 import entity.Player;
 
 /**
- * DAO for the finish round use case
+ * DAO interface for the finish round use case
  */
 public interface FinishRoundDataAccessInterface {
     /**

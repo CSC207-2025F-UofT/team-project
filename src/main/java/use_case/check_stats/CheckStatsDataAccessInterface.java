@@ -3,7 +3,7 @@ package use_case.check_stats;
 import entity.Player;
 
 /**
- * DAO for the Check stats use case
+ * DAO interface for the Check stats use case
  */
 public interface CheckStatsDataAccessInterface {
     /**

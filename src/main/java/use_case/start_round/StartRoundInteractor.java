@@ -4,6 +4,9 @@ import entity.AnswerCity;
 import entity.Round;
 import use_case.MapImageProvider;
 
+/**
+ * Interactor for the start round use case
+ */
 public class StartRoundInteractor implements StartRoundInputBoundary {
     private final StartRoundDataAccessInterface dataAccess;
     private final StartRoundOutputBoundary presenter;

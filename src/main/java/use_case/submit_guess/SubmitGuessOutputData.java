@@ -5,6 +5,9 @@ import entity.GuessResult;
 
 import java.util.List;
 
+/**
+ * output data for the submit guess use case
+ */
 public class SubmitGuessOutputData {
 
   private final List<GuessResult> previouslyGuessed;

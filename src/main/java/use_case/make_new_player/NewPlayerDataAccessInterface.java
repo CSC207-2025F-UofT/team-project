@@ -3,7 +3,7 @@ package use_case.make_new_player;
 import entity.Player;
 
 /**
- * DAO for the new player use case
+ * DAO interface for the new player use case
  */
 public interface NewPlayerDataAccessInterface {
     /**
