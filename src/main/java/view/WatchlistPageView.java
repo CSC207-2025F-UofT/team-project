@@ -1,10 +1,10 @@
 package view;
 
 import interface_adapter.ManageWatchlist.ManageWatchlistController;
-import interface_adapter.ViewWatchlist.ViewWatchlistController;
-import interface_adapter.ViewWatchlist.WatchlistState;
-import interface_adapter.ViewWatchlist.WatchlistViewModel;
-import interface_adapter.ViewWatchlist.WatchlistViewModelListener;
+import interface_adapter.DisplayWatchlist.DisplayWatchlistController;
+import interface_adapter.DisplayWatchlist.WatchlistState;
+import interface_adapter.DisplayWatchlist.DisplayWatchlistViewModel;
+import interface_adapter.DisplayWatchlist.WatchlistViewModelListener;
 
 import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
@@ -29,24 +29,24 @@ import java.net.URI;
 /**
  * The watchlist page: shows every movie the user saved as a card (poster + title).
  * It listens to the WatchlistViewModel, so it redraws itself whenever the
- * View Watchlist presenter (after a Manage Watchlist remove, via loadWatchlist) updates the state.
+ * Display Watchlist presenter (after a Manage Watchlist remove, via loadWatchlist) updates the state.
  */
 public class WatchlistPageView extends JPanel implements WatchlistViewModelListener {
     private static final int POSTER_WIDTH = 120;
     private static final int POSTER_HEIGHT = 180;
     private static final int COLUMNS = 4;
 
-    private final WatchlistViewModel watchlistViewModel;
-    private ViewWatchlistController viewWatchlistController;
+    private final DisplayWatchlistViewModel displayWatchlistViewModel;
+    private DisplayWatchlistController displayWatchlistController;
     private ManageWatchlistController manageWatchlistController;
 
     private final JLabel titleLabel = new JLabel("My Watchlist");
     private final JLabel messageLabel = new JLabel(" ");
     private final JPanel moviesPanel = new JPanel(new GridLayout(0, COLUMNS, 12, 12));
 
-    public WatchlistPageView(WatchlistViewModel watchlistViewModel) {
-        this.watchlistViewModel = watchlistViewModel;
-        this.watchlistViewModel.addListener(this);
+    public WatchlistPageView(DisplayWatchlistViewModel displayWatchlistViewModel) {
+        this.displayWatchlistViewModel = displayWatchlistViewModel;
+        this.displayWatchlistViewModel.addListener(this);
 
         this.setBackground(new Color(240, 249, 250));
 
@@ -81,15 +81,15 @@ public class WatchlistPageView extends JPanel implements WatchlistViewModelListe
         messageLabel.setForeground(Color.DARK_GRAY);
         add(messageLabel, BorderLayout.SOUTH);
 
-        render(watchlistViewModel.getState());
+        render(displayWatchlistViewModel.getState());
     }
 
     public String getViewName() {
-        return watchlistViewModel.getViewName();
+        return displayWatchlistViewModel.getViewName();
     }
 
-    public void setViewWatchlistController(ViewWatchlistController viewWatchlistController) {
-        this.viewWatchlistController = viewWatchlistController;
+    public void setDisplayWatchlistController(DisplayWatchlistController displayWatchlistController) {
+        this.displayWatchlistController = displayWatchlistController;
     }
 
     public void setManageWatchlistController(ManageWatchlistController manageWatchlistController) {
@@ -97,11 +97,11 @@ public class WatchlistPageView extends JPanel implements WatchlistViewModelListe
     }
 
     /**
-     * Asks the View Watchlist use case to (re)load the current user's watchlist.
+     * Asks the Display Watchlist use case to (re)load the current user's watchlist.
      */
     public void loadWatchlist() {
-        if (viewWatchlistController != null) {
-            viewWatchlistController.execute(watchlistViewModel.getState().getUsername());
+        if (displayWatchlistController != null) {
+            displayWatchlistController.execute(displayWatchlistViewModel.getState().getUsername());
         }
     }
 
@@ -157,7 +157,7 @@ public class WatchlistPageView extends JPanel implements WatchlistViewModelListe
         final JButton removeButton = new JButton("Remove");
         removeButton.addActionListener(event -> {
             if (manageWatchlistController != null) {
-                manageWatchlistController.remove(watchlistViewModel.getState().getUsername(),
+                manageWatchlistController.remove(displayWatchlistViewModel.getState().getUsername(),
                         item.getMovieId(), item.getTitle(), item.getPosterUrl());
                 loadWatchlist();
             }
