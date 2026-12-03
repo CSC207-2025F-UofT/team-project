@@ -1,6 +1,7 @@
 package app;
 
 import frameworks_and_drivers.persistence.JsonTransactionDataAccess;
+import frameworks_and_drivers.currency.JsonCurrencyService;
 import interface_adapter.transactions.TransactionDashboardController;
 import interface_adapter.transactions.TransactionDashboardPresenter;
 import interface_adapter.transactions.TransactionDashboardViewModel;
@@ -8,6 +9,7 @@ import use_case.transactions.TransactionDashboardInputBoundary;
 import use_case.transactions.TransactionDashboardInteractor;
 import use_case.transactions.TransactionDashboardOutputBoundary;
 import use_case.transactions.TransactionDataAccessInterface;
+import use_case.currency.CurrencyService;
 import view.FinanceTrackerView;
 
 import javax.swing.SwingUtilities;
@@ -30,8 +32,10 @@ public final class FinanceTracker {
         TransactionDashboardController dashboardController =
             new TransactionDashboardController(dashboardInteractor);
         MultiUserManager manager = new MultiUserManager();
+        CurrencyService currencyService = new JsonCurrencyService(
+            Path.of("data/Profiles.json"), Path.of("data/Currencies.json"));
 
-        new FinanceTrackerView(dashboardController, dashboardModel, manager);
+        new FinanceTrackerView(dashboardController, dashboardModel, manager, currencyService);
     }
 
   public static void main(String[] args) {
