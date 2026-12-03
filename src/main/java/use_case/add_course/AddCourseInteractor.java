@@ -2,6 +2,7 @@ package use_case.add_course;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import entity.Student;
 import entity.StudentFactory;
@@ -10,17 +11,14 @@ import entity.StudentFactory;
 public class AddCourseInteractor implements AddCourseInputBoundary {
 
   private final AddCourseDataAccessInterface studentDataAccessObject;
-  private final CourseValidator courseValidator;
   private final AddCourseOutputBoundary addCoursePresenter;
   private final StudentFactory studentFactory;
 
   public AddCourseInteractor(
-      AddCourseDataAccessInterface studentDataAccessObject,
-      CourseValidator courseValidator,
-      AddCourseOutputBoundary addCoursePresenter,
-      StudentFactory studentFactory) {
+          AddCourseDataAccessInterface studentDataAccessObject,
+          AddCourseOutputBoundary addCoursePresenter,
+          StudentFactory studentFactory) {
     this.studentDataAccessObject = studentDataAccessObject;
-    this.courseValidator = courseValidator;
     this.addCoursePresenter = addCoursePresenter;
     this.studentFactory = studentFactory;
   }
@@ -39,15 +37,20 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
     final List<String> rejectedCourses = new ArrayList<>();
 
     for (String rawCode : addCourseInputData.getRawCourseCodes()) {
-      final String code = CourseCodeFormat.normalize(rawCode);
+      if (rawCode == null) {rawCode = "";}
+      final String code = rawCode.replaceAll("\\s+", "").toUpperCase();
       if (code.isEmpty()) {
         continue;
       }
-      if (!CourseCodeFormat.isValidFormat(code)) {
+      Pattern COURSE_CODE = Pattern.compile("^[A-Z]{3}\\d{3}([HY]\\d)?$");
+      boolean validity = COURSE_CODE.matcher(code).matches();
+
+      if (!validity) {
         rejectedCourses.add(code + " (invalid format)");
         continue;
       }
-      final String fullCode = courseValidator.findFullCode(code);
+
+      final String fullCode = studentDataAccessObject.findFullCode(code);
       if (fullCode == null) {
         rejectedCourses.add(code + " (not found)");
       } else if (currentCourses.contains(fullCode) || addedCourses.contains(fullCode)) {

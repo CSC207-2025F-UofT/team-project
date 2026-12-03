@@ -6,6 +6,7 @@ import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
 import use_case.job_grouping.CreateJobGroupDataAccessInterface;
 import use_case.course_analysis.AnalysisDataAccessInterface;
+import use_case.add_course.AddCourseDataAccessInterface;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,7 +40,8 @@ public class InMemoryStudentDataAccessObject
         LoginUserDataAccessInterface,
         LogoutUserDataAccessInterface,
         CreateJobGroupDataAccessInterface,
-        AnalysisDataAccessInterface {
+        AnalysisDataAccessInterface,
+        AddCourseDataAccessInterface {
 
   private final Map<String, Student> users = new HashMap<>();
 
@@ -167,4 +169,40 @@ public class InMemoryStudentDataAccessObject
       return null;
     }
   }
+
+  @Override
+  public String findFullCode(String courseCode) {
+    if (courseCode.endsWith("H1") || courseCode.endsWith("Y1")) {
+      if (courseExists(courseCode)) {
+        return courseCode;
+      } else {
+        return null;
+      }
+    }
+    String halfYearCode = courseCode + "H1";
+    if (courseExists(halfYearCode)) {
+      return halfYearCode;
+    }
+    String fullYearCode = courseCode + "Y1";
+    if (courseExists(fullYearCode)) {
+      return fullYearCode;
+    }
+    return null;
+  }
+
+  private boolean courseExists(String fullCode) {
+    String BASE_URL =
+            "https://api.easi.utoronto.ca/ttb/getCoursesByCodeAndSectionCode/";
+    try {
+      HttpClient client = HttpClient.newHttpClient();
+      HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + fullCode)).build();
+      HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+      int statusCode = response.statusCode();
+      return statusCode == 200;
+    } catch (Exception e) {
+      return false;
+    }
+  }
 }
+
