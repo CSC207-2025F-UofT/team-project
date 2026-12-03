@@ -60,7 +60,7 @@ public class SignUpInteractor implements SignUpInputBoundary {
             userPresenter.prepareFailView("Occupation is required.");
         }
         
-        this.profile = UserProfile.UserProfileFactory(signUpInputData.getFirstName(),
+        this.profile = UserProfile.UserProfileFactory(signUpInputData.getUsername(), signUpInputData.getFirstName(),
                 signUpInputData.getLastName(), signUpInputData.getAge(), signUpInputData.getGender(),
                 signUpInputData.getOccupation(), signUpInputData.getBiography(), signUpInputData.getContactUrl(),
                 signUpInputData.getProfilePictureUrl());

@@ -57,6 +57,7 @@ public class UserProfileDataAccessObject implements UserProfileDataAccessInterfa
                     throw new SQLException("A user profile row has no age, but age is required.");
                 }
                 return Optional.of(UserProfile.UserProfileFactory(
+                        results.getString("username"),
                         results.getString("first_name"),
                         results.getString("last_name"),
                         age,
