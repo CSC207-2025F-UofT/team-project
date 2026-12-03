@@ -46,27 +46,19 @@ class WeatherStudyRoomIT {
             JFrame first = waitFor(WeatherStudyRoomIT::findFrame);
             waitFor(() -> find(first, MusicDock.class, null));
             JDialog welcome = waitFor(() -> findDialog("Welcome"));
-            waitFor(() -> status(welcome).startsWith("Search for a city") ? Boolean.TRUE : null);
+            int defaultBackdrop = onEdt(() -> outdoorPixel(first));
             onEdt(() -> {
                 find(welcome, JTextField.class, "welcome-name").setText("Test user");
-                find(welcome, JButton.class, "welcome-save-name").doClick(0);
+                find(welcome, JTextField.class, "welcome-city").setText("Toronto");
+                find(welcome, JButton.class, "welcome-search").doClick(0);
                 return null;
             });
             waitFor(() -> {
-                Path saved = home.resolve(".lofi-companion/companion.properties");
-                return Files.exists(saved) && "Test user".equals(new CompanionFileStore(saved).load().getUserName())
-                        ? Boolean.TRUE : null;
+                JComboBox<?> matches = find(welcome, JComboBox.class, "welcome-choices");
+                return matches.isVisible() && matches.getItemCount() > 0 ? Boolean.TRUE : null;
             });
-            int defaultBackdrop = onEdt(() -> outdoorPixel(first));
             onEdt(() -> {
-                JTextField input = find(welcome, JTextField.class, "weather-city");
-                input.setText("Toronto");
-                input.postActionEvent();
-                return null;
-            });
-            waitFor(() -> status(welcome).startsWith("Choose a result") ? Boolean.TRUE : null);
-            onEdt(() -> {
-                JComboBox<?> matches = find(welcome, JComboBox.class, "weather-choices");
+                JComboBox<?> matches = find(welcome, JComboBox.class, "welcome-choices");
                 boolean found = false;
                 for (int index = 0; index < matches.getItemCount(); index++) {
                     if (matches.getItemAt(index).toString().contains("Toronto, Ontario, Canada")) {
@@ -76,18 +68,16 @@ class WeatherStudyRoomIT {
                     }
                 }
                 assertTrue(found, "Toronto, Ontario should appear as a selectable result");
-                find(welcome, JButton.class, "weather-apply").doClick(0);
-                return null;
-            });
-            String liveStatus = waitFor(() -> status(welcome).startsWith("Toronto, Ontario, Canada —")
-                    ? status(welcome) : null);
-            assertTrue(Files.isRegularFile(home.resolve(".lofi-companion/weather-city.properties")));
-            waitFor(() -> find(welcome, JButton.class, "welcome-continue").isEnabled() ? Boolean.TRUE : null);
-            onEdt(() -> {
                 find(welcome, JButton.class, "welcome-continue").doClick(0);
                 return null;
             });
+            waitFor(() -> !welcome.isShowing() ? Boolean.TRUE : null);
+            assertTrue(Files.isRegularFile(home.resolve(".lofi-companion/weather-city.properties")));
+            assertEquals("Test user", new CompanionFileStore(home.resolve(".lofi-companion/companion.properties"))
+                    .load().getUserName());
             JDialog settings = openSettings(first);
+            String liveStatus = waitFor(() -> status(settings).startsWith("Toronto, Ontario, Canada —")
+                    ? status(settings) : null);
             onEdt(() -> {
                 assertTrue(liveStatus.contains("Unknown conditions") || liveStatus.contains("Cloudy")
                         || liveStatus.contains("Fog") || defaultBackdrop != outdoorPixel(first),

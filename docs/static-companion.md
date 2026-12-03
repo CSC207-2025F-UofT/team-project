@@ -48,7 +48,7 @@ Use Java 11 and Maven. Run `mvn test`. If Maven's local cache is not writable, a
 
 Run the Maven Wrapper Checkstyle goal described in the main README. The configured rules check all Java source and test files, including imports, braces and statement layout.
 
-The latest headless Java 11 verification executed 125 tests with no failures, errors or skips, and Checkstyle reported zero violations. Desktop and live weather tests remain opt-in.
+The latest headless Java 11 verification executed 128 tests with no failures, errors or skips, and Checkstyle reported zero violations. Desktop and live weather tests remain opt-in.
 
 The controller queues user-name changes, interaction and completion operations on one worker. Accepted actions run sequentially, and a successful save precedes the next action. Closing the window calls `shutdown()`, which permits already queued operations to finish without blocking the EDT. Shutdown does not guarantee completion after a process crash or forced termination, and a failure after the window closes cannot be seen in the disposed window. The UI does not wait for saves before closing. The store requires atomic replacement; if it is unsupported, saving fails without deliberately replacing the original file.
 

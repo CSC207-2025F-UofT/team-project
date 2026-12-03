@@ -71,9 +71,6 @@ public final class LoFiCompanionApp {
             if (settingsFeedback[0] != null) {
                 settingsFeedback[0].setText(model.message);
             }
-            if (welcome[0] != null) {
-                welcome[0].display(model);
-            }
         }));
         scene.setController(companion);
         FocusTimerService focus = new FocusTimerService(data.focusStore, data.history,
@@ -156,13 +153,15 @@ public final class LoFiCompanionApp {
         if (needsName || data.needsCity) {
             JDialog dialog = new JDialog(frame, "Welcome", true);
             dialog.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
-            welcome[0] = new WelcomeSetup(needsName, data.needsCity, companion, weather.getPanel(), () -> {
-                weather.getPanel().onCityConfirmed(() -> { });
-                dialog.dispose();
-                welcome[0] = null;
-            });
+            welcome[0] = new WelcomeSetup(data.companion.getState().getUserName(), data.hasCity,
+                    companion, weather.getController(), weather.getModel(), weather.getPanel(), () -> {
+                        welcome[0].close();
+                        dialog.dispose();
+                        welcome[0] = null;
+                    });
             dialog.setContentPane(welcome[0]);
-            dialog.pack();
+            dialog.setSize(1100, 700);
+            dialog.setMinimumSize(new Dimension(760, 600));
             dialog.setLocationRelativeTo(frame);
             SwingUtilities.invokeLater(() -> dialog.setVisible(true));
         }
@@ -186,6 +185,7 @@ public final class LoFiCompanionApp {
         private final TaskService tasks;
         private boolean companionUnavailable;
         private boolean needsCity;
+        private boolean hasCity;
         private FocusSessionRepository focusStore;
         private List<FocusSession> history = List.of();
 
@@ -193,8 +193,9 @@ public final class LoFiCompanionApp {
             companion = loadCompanion(directory.resolve("companion.properties"));
             tasks = loadTasks(directory.resolve("tasks.json"));
             try {
-                needsCity = new PropertiesWeatherCityStore(directory.resolve("weather-city.properties"))
-                        .load().isEmpty();
+                hasCity = new PropertiesWeatherCityStore(directory.resolve("weather-city.properties"))
+                        .load().isPresent();
+                needsCity = !hasCity;
             } catch (IOException | SecurityException failure) {
                 warnings.add("Saved city could not be read; use Settings to review it.");
             }

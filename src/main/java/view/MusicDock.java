@@ -48,7 +48,7 @@ public final class MusicDock extends JPanel implements AutoCloseable {
         labels.setOpaque(false);
         labels.setLayout(new BoxLayout(labels, BoxLayout.Y_AXIS));
         track.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
-        track.setForeground(new Color(54, 49, 55));
+        track.setForeground(new Color(93, 65, 53));
         status.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
         status.setForeground(new Color(90, 72, 72));
         labels.add(track);
@@ -144,6 +144,8 @@ public final class MusicDock extends JPanel implements AutoCloseable {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setColor(new Color(255, 251, 244, 245));
         g.fillRoundRect(0, 0, getWidth(), getHeight(), 24, 24);
+        g.setColor(new Color(157, 124, 105));
+        g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 24, 24);
         g.dispose();
         super.paintComponent(graphics);
     }

@@ -92,6 +92,10 @@ public final class WeatherPanel extends JPanel implements AutoCloseable {
         cityConfirmed = action;
     }
 
+    public boolean isBusy() {
+        return busy;
+    }
+
     public void restoreSavedCity() {
         startWork("Checking for a saved city…");
         controller.restore();
@@ -132,6 +136,12 @@ public final class WeatherPanel extends JPanel implements AutoCloseable {
 
     private JButton sourceLink(String label, URI uri) {
         JButton link = new JButton(label);
+        link.setFont(link.getFont().deriveFont(10f));
+        link.setForeground(new java.awt.Color(105, 75, 58));
+        link.setBorder(BorderFactory.createEmptyBorder(1, 3, 1, 3));
+        link.setBorderPainted(false);
+        link.setContentAreaFilled(false);
+        link.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
         link.setToolTipText(uri.toString());
         link.addActionListener(event -> openSource(uri));
         return link;

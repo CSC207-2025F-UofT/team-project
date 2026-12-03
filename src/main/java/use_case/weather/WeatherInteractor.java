@@ -53,7 +53,7 @@ public final class WeatherInteractor implements WeatherInputBoundary {
         Optional<WeatherCity> city;
         try {
             city = store.load();
-        } catch (IOException failure) {
+        } catch (IOException | SecurityException failure) {
             output.showFailure("The saved city could not be read. Choose a city again.");
             return;
         }
@@ -75,7 +75,7 @@ public final class WeatherInteractor implements WeatherInputBoundary {
         if (saveChoice) {
             try {
                 store.save(city);
-            } catch (IOException failure) {
+            } catch (IOException | SecurityException failure) {
                 output.showFailure("The selected city could not be saved. Your previous choice was kept.");
                 return;
             }

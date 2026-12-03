@@ -168,7 +168,7 @@ No API key is needed for this project's non-commercial use of the [free endpoint
 
 ## Build and run
 
-On first use, save your own display name and search for a city. Select a matching city and confirm it, or choose **Set city later** if the network is unavailable. Settings provides name and city changes after setup. Saved names and city preferences are restored on later launches. Weather is fetched again asynchronously; failures are shown and use the cloudy room.
+On first use, enter your display name and search for a city. Select a matching result and choose **Enter study room** to save both, or choose **Set city later** to save your name and continue without changing the saved city. Settings provides name and city changes after setup. Saved names and city preferences are restored on later launches. Weather is fetched again asynchronously; failures are shown and use the cloudy room.
 
 The room backgrounds and Luna artwork were supplied by the team and created with AI assistance. The skyline is decorative and does not identify the selected city. See [asset details](docs/art-assets.md).
 
