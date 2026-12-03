@@ -2,8 +2,6 @@ package interface_adapter.submit_guess;
 
 import interface_adapter.ViewManagerModel;
 import interface_adapter.finish_round.FinishRoundController;
-import interface_adapter.finish_round.FinishRoundState;
-import interface_adapter.finish_round.FinishRoundViewModel;
 import interface_adapter.welcomeMenu.WelcomeViewModel;
 import use_case.submit_guess.SubmitGuessOutputBoundary;
 import use_case.submit_guess.SubmitGuessOutputData;
@@ -16,8 +14,6 @@ import java.util.ArrayList;
 public class SubmitGuessPresenter implements SubmitGuessOutputBoundary {
   private final ViewManagerModel managerModel;
   private final SubmitGuessViewModel viewModel;
-//  private final ResultsViewModel resultsViewModel;
-//  private final FinishRoundViewModel finishRoundViewModel;
   private final GameViewModel gameViewModel;
   private final FinishRoundController finishRoundController;
   private final WelcomeViewModel welcomeViewModel;
@@ -27,7 +23,6 @@ public class SubmitGuessPresenter implements SubmitGuessOutputBoundary {
                               WelcomeViewModel welcomeViewModel) {
     this.managerModel = managerModel;
     this.viewModel = viewModel;
-//    this.finishRoundViewModel = finishRoundViewModel;
     this.gameViewModel = gameViewModel;
     this.finishRoundController = finishRoundController;
     this.welcomeViewModel = welcomeViewModel;
@@ -65,24 +60,6 @@ public class SubmitGuessPresenter implements SubmitGuessOutputBoundary {
     if (roundOver) {
       finishRoundController.execute(welcomeViewModel.getState().getUsername(),
               outputData.getRound());
-
-//      FinishRoundState results = finishRoundViewModel.getState();
-//      results.setUsername(state.getUsername());
-//      results.setWon(outputData.isCorrectGuess());
-//      results.
-//
-//      ResultsState results = resultsViewModel.getState();
-//      results.setGuessesUsed(outputData.getPreviouslyGuessed().size());
-//      results.setGuesses(new ArrayList<>(outputData.getPreviouslyGuessed()));
-//
-//      results.setCorrectCity(outputData.getCorrectCityName());
-//
-//      resultsViewModel.notifyStateChanged();
-//
-//      finishRoundViewModel.notifyStateChanged();
-//
-//      managerModel.setState(ResultsViewModel.VIEW_NAME);
-//      managerModel.notifyViewChanged();
     }
   }
 }

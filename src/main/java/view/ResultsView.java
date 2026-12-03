@@ -14,8 +14,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
-//import interface_adapter.submit_guess.ResultsState;
-//import interface_adapter.submit_guess.ResultsViewModel;
 import interface_adapter.submit_guess.SubmitGuessViewModelListener;
 
 //public class ResultsView extends JPanel implements SubmitGuessViewModelListener {

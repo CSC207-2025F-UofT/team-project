@@ -30,17 +30,14 @@ public class FinishRoundInteractor implements FinishRoundInputBoundary{
             throw new IllegalArgumentException("Player not found");
         }
 
-        // TODO: calculate points using NormalScoring entity
         int pointsChange = scoring.pointsFor(round);
 
-        // TODO: update Player entity
         if (round.getStatus() == RoundStatus.WON){
             player.recordWin(pointsChange, round.attemptsUsed());
         } else {
             player.recordLoss(pointsChange);
         }
 
-        // TODO: save results -> DAO
         boolean saved = true;
         try {
             dataAccess.save(player);
@@ -48,7 +45,6 @@ public class FinishRoundInteractor implements FinishRoundInputBoundary{
             saved = false;
         }
 
-        // TODO: output data -> presenter
         FinishRoundOutputData outputData = new FinishRoundOutputData(player.getName(),
                 pointsChange, player.getPoints(), round.getStatus() == RoundStatus.WON,
                 player.getCurrentStreak(), saved);

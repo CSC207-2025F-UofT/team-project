@@ -52,7 +52,6 @@ public class Main {
             final NewPlayerViewModel newPlayerViewModel = new NewPlayerViewModel();
             final WelcomeViewModel welcomeViewModel = new WelcomeViewModel();
             final SubmitGuessViewModel submitGuessViewModel = new SubmitGuessViewModel();
-            // final ResultsViewModel resultsViewModel = new ResultsViewModel();
             final FinishRoundViewModel finishRoundViewModel = new FinishRoundViewModel();
             final GameViewModel gameViewModel = new GameViewModel();
             final CheckStatsViewModel checkStatsViewModel = new CheckStatsViewModel();
@@ -122,10 +121,7 @@ public class Main {
             newPlayerView.setNewPlayerController(new NewPlayerController(newPlayerInteractor));
             final WelcomeController welcomeController = new WelcomeController(welcomeInteractor);
             welcomeView.setWelcomeController(welcomeController);
-//            resultsView.setPlayAgainAction(() -> welcomeController.startGame());
-//            resultsView.setViewStatsAction(() ->
-//                    checkStatsController.execute(welcomeViewModel.getState().getUsername()));
-//
+
             finishRoundView.setStartRoundController(startRoundController);
             finishRoundView.setCheckStatsController(checkStatsController);
 
@@ -141,7 +137,6 @@ public class Main {
             views.add(welcomeView, welcomeView.getViewName());
             views.add(gameView, GameViewModel.VIEW_NAME);
             views.add(submitGuessView, SubmitGuessViewModel.VIEW_NAME);
-//            views.add(resultsView, ResultsViewModel.VIEW_NAME);
             views.add(finishRoundView, FinishRoundViewModel.VIEW_NAME);
             views.add(checkStatsView, checkStatsView.getViewName());
 
