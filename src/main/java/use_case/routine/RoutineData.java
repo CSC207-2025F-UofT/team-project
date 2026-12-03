@@ -1,4 +1,4 @@
-package use_case.routine.get;
+package use_case.routine;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -1,5 +1,7 @@
 package use_case.routine.get;
 
+import use_case.routine.RoutineData;
+
 import java.util.List;
 import java.util.ArrayList;
 
@@ -10,12 +12,7 @@ public class GetRoutinesOutputData {
         this.routines = new ArrayList<>(routines);
     }
 
-    public List<String> getRoutines() {
-        List<String> routineNames = new ArrayList<String>();
-
-        for (RoutineData routine : routines) {
-            routineNames.add(routine.getName());
-        }
-        return routineNames;
+    public List<RoutineData> getRoutines() {
+        return new ArrayList<>(routines);
     }
 }
