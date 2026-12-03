@@ -26,11 +26,11 @@ entertainment
 ### User Story 4:
 #### As a user of the movie finder I want to add favourites so that I can easily find and keep track of the movies I like.
 ### User Story 5:
-#### As a user of the movie finder, I want to views movie posters so that I can visually identify films.
+#### As a user of the movie finder, I want to view movie posters so that I can visually identify films.
 ### User Story 6:
 #### As a user of the movie finder I want to see past comments or movie ratings so that I can look at other's opinion about the movie and also the overall rating of a movie.
 ### User Story 7:
-#### As a user of the movie finder I want to have a watchlist page so that I can views my watchlist later.
+#### As a user of the movie finder I want to have a watchlist page so that I can view my watchlist later.
 ### User Story 9:
 #### As a user [type of user] I want to be able to log in/log out so that I can [some benefit]
 
@@ -69,7 +69,7 @@ ii. The system does not display any movie details.
 ### Use Case 2
 Use Case:View movie details
 
-Primary actor:User who wants to views the details of a searched movie
+Primary actor:User who wants to view the details of a searched movie
 
 Preconditions:
 
@@ -150,7 +150,7 @@ Primary actor: User viewing search results or movie details
 
 Preconditions:
 The user is logged in.
-The user has searched for a movie or selected a movie to views.
+The user has searched for a movie or selected a movie to view.
 
 Trigger: The system loads the search results or the user opens a movie's details page.
 
@@ -174,11 +174,11 @@ Primary actor: User who wants to read movie reviews and individual reviewer rati
 
 Precondition: 
 The user is logged in
-The user has searched for a movie and can views its poster
+The user has searched for a movie and can view its poster
 
 Trigger: User clicks on the movie poster
 
-Success Outcome: The user can views the available comments and individual rating of the selected movie.
+Success Outcome: The user can view the available comments and individual rating of the selected movie.
 
 Main success scenario:
 User clicks on the movie poster
@@ -236,6 +236,7 @@ The system displays "No poster" in place of the image and still shows the title.
 ### Entity 1: Movie
 ### Entity 2: User 
 ### Entity 3: Watchlist Movie
+
 ---
 ## API Usage
 **API Name: TMDB API
@@ -246,6 +247,7 @@ a movie title, any information about the movie (title, release year, description
 ---
 ## Design Diagrams
 ### UML Class Diagram
+
 ### Sequence Diagrams
 ---
 ## How to Run

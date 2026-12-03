@@ -1,6 +1,5 @@
 package use_case.Search;
 
-import entities.Movie;
 import java.util.List;
 
 /**
@@ -12,5 +11,5 @@ public interface SearchMovieDataAccessInterface {
      * Asks for the corresponding get movie method.
      * @param movieTitle the movie title
      */
-    List<Movie> getMovie(String movieTitle);
+    List<String[]> getMovie(String movieTitle);
 }

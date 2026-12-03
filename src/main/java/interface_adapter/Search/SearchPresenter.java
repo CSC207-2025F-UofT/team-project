@@ -48,12 +48,15 @@ public class SearchPresenter implements SearchOutputBoundary {
      */
     @Override
     public void prepareFailView(String error) {
-        final SearchState searchState = searchBarViewModel.getState();
-        searchState.setTitleError(error);
-        searchBarViewModel.notifyStateChanged();
 
-        final SearchState searchedState = searchedViewModel.getState();
-        searchedState.setTitleError(error);
-        searchedViewModel.notifyStateChanged();
+        if (SearchBarViewModel.VIEW_NAME.equals(viewManagerModel.getCurrentViewName())){
+            final SearchState searchState = searchBarViewModel.getState();
+            searchState.setTitleError(error);
+            searchBarViewModel.notifyStateChanged();
+        } else{
+            final SearchState searchedState = searchedViewModel.getState();
+            searchedState.setTitleError(error);
+            searchedViewModel.notifyStateChanged();
+        }
     }
 }

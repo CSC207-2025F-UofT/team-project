@@ -1,9 +1,11 @@
 
-package views;
+package app;
 
 import interface_adapter.Search.SearchBarViewModel;
 import interface_adapter.Search.SearchedViewModel;
 import interface_adapter.Search.SearchState;
+import view.SearchPageView;
+import view.SearchedResultsPageView;
 
 import javax.swing.*;
 import java.awt.*;

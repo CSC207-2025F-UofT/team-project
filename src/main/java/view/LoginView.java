@@ -1,5 +1,5 @@
 
-package views;
+package view;
 
 import interface_adapter.Login.*;
 import interface_adapter.Signup.SignupViewModel;

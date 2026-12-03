@@ -1,4 +1,4 @@
-package views;
+package view;
 
 import interface_adapter.ManageWatchlist.ManageWatchlistController;
 import interface_adapter.Favorite.FavoriteController;
@@ -134,6 +134,8 @@ public class SearchPageView extends JPanel implements ActionListener, SearchView
         this.add(searchErrorField);
         this.add(buttons);
         this.add(Box.createVerticalGlue());
+
+        stateChanged();
 
     }
 
