@@ -1,6 +1,7 @@
 package data_access;
 
 import entity.JournalEntry;
+import entity.Location;
 import entity.Photo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -42,6 +43,21 @@ class FileJournalDataAccessObjectTest {
         journal.save(new JournalEntry("trip", DAY, "New."));
 
         assertEquals("New.", new FileJournalDataAccessObject(tempDir.resolve("journal.json")).get("trip", DAY).getText());
+    }
+
+    @Test
+    void locationSurvivesReopeningTheFile() {
+        Path file = tempDir.resolve("journal.json");
+        JournalEntry tagged = new JournalEntry("trip", DAY, "Up the tower.");
+        tagged.setLocation(new Location("CN Tower, Toronto", 43.6425637, -79.3870872));
+        FileJournalDataAccessObject journal = new FileJournalDataAccessObject(file);
+        journal.save(tagged);
+        journal.save(new JournalEntry("trip", DAY.plusDays(1), "No location."));
+
+        FileJournalDataAccessObject reopened = new FileJournalDataAccessObject(file);
+
+        assertEquals(new Location("CN Tower, Toronto", 43.6425637, -79.3870872), reopened.get("trip", DAY).getLocation());
+        assertNull(reopened.get("trip", DAY.plusDays(1)).getLocation());
     }
 
     @Test

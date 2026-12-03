@@ -2,14 +2,18 @@ package app;
 
 import data_access.FileJournalDataAccessObject;
 import data_access.FilePhotoStorage;
+import data_access.GeoapifyMapService;
 import data_access.HtmlJournalExporter;
 import interface_adapter.export_journal.ExportJournalController;
 import interface_adapter.export_journal.ExportJournalPresenter;
 import interface_adapter.export_journal.ExportJournalViewModel;
+import interface_adapter.search_location.SearchLocationController;
+import interface_adapter.search_location.SearchLocationPresenter;
 import interface_adapter.write_journal_entry.WriteJournalEntryController;
 import interface_adapter.write_journal_entry.WriteJournalEntryPresenter;
 import interface_adapter.write_journal_entry.WriteJournalEntryViewModel;
 import use_case.export_journal.ExportJournalInteractor;
+import use_case.search_location.SearchLocationInteractor;
 import use_case.write_journal_entry.WriteJournalEntryInteractor;
 import view.ExportJournalView;
 import view.WriteJournalEntryView;
@@ -48,7 +52,12 @@ public class Main {
         WriteJournalEntryInteractor interactor =
                 new WriteJournalEntryInteractor(journalDataAccess, photoStorage, presenter);
         WriteJournalEntryController controller = new WriteJournalEntryController(interactor);
-        WriteJournalEntryView view = new WriteJournalEntryView(viewModel, controller);
+
+        // The Location field lives in the journal view, so the search presenter updates the same view model.
+        GeoapifyMapService mapService = new GeoapifyMapService(ApiKeys.get(ApiKeys.GEOAPIFY));
+        SearchLocationController searchLocationController = new SearchLocationController(
+                new SearchLocationInteractor(mapService, new SearchLocationPresenter(viewModel)));
+        WriteJournalEntryView view = new WriteJournalEntryView(viewModel, controller, searchLocationController);
 
         // Export reads the same journal storage, so it sees entries saved in this session.
         ExportJournalViewModel exportViewModel = new ExportJournalViewModel();

@@ -1,6 +1,7 @@
 package data_access;
 
 import entity.JournalEntry;
+import entity.Location;
 import entity.Photo;
 import use_case.export_journal.JournalExporter;
 
@@ -55,6 +56,11 @@ public class HtmlJournalExporter implements JournalExporter {
         for (JournalEntry entry : entries) {
             body.append("<article>\n");
             body.append("  <h2>").append(escape(entry.getDate().format(DATE_FORMAT))).append("</h2>\n");
+            Location location = entry.getLocation();
+            if (location != null) {
+                body.append("  <p class=\"place\"><a href=\"").append(mapLink(location)).append("\">")
+                        .append(escape(location.getName())).append("</a></p>\n");
+            }
             body.append("  <p>").append(escape(entry.getText()).replace("\n", "<br>\n")).append("</p>\n");
 
             List<Photo> photos = entry.getPhotos();
@@ -89,7 +95,8 @@ public class HtmlJournalExporter implements JournalExporter {
                 + " color: #222; line-height: 1.6; }\n"
                 + "  article { border-top: 1px solid #ddd; padding: 16px 0; }\n"
                 + "  img { max-width: 100%; max-height: 360px; margin: 8px 8px 0 0; border-radius: 4px; }\n"
-                + "  .trip { color: #666; }\n"
+                + "  .trip, .place { color: #666; }\n"
+                + "  .place a { color: inherit; }\n"
                 + "</style>\n"
                 + "</head>\n"
                 + "<body>\n"
@@ -98,6 +105,15 @@ public class HtmlJournalExporter implements JournalExporter {
                 + body
                 + "</body>\n"
                 + "</html>\n";
+    }
+
+    /**
+     * Returns a link that opens the location on OpenStreetMap, with "&" already escaped for HTML.
+     */
+    private static String mapLink(Location location) {
+        String lat = String.format(Locale.ROOT, "%.6f", location.getLatitude());
+        String lon = String.format(Locale.ROOT, "%.6f", location.getLongitude());
+        return "https://www.openstreetmap.org/?mlat=" + lat + "&amp;mlon=" + lon + "#map=16/" + lat + "/" + lon;
     }
 
     /**

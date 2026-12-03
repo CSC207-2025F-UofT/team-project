@@ -42,3 +42,6 @@ data/
 
 ### Local reference notes ###
 docs/course-project.md
+
+### API keys (see README: Running the Project) ###
+.env

@@ -126,6 +126,32 @@ class WriteJournalEntryInteractorTest {
         assertFalse(journal.existsByTripAndDate(TRIP, DAY));
     }
 
+    @Test
+    void savesLocation() {
+        new WriteJournalEntryInteractor(journal, fakeStorage, presenter).execute(new WriteJournalEntryInputData(
+                TRIP, DAY, "Up the tower.", Collections.emptyList(), "CN Tower, Toronto", 43.64, -79.39));
+
+        assertNull(presenter.error);
+        assertEquals("CN Tower, Toronto", journal.get(TRIP, DAY).getLocation().getName());
+        assertEquals(-79.39, journal.get(TRIP, DAY).getLocation().getLongitude());
+    }
+
+    @Test
+    void savesWithoutLocationWhenNoneGiven() {
+        run(fakeStorage, TRIP, DAY, "Home day.", Collections.emptyList());
+
+        assertNull(journal.get(TRIP, DAY).getLocation());
+    }
+
+    @Test
+    void rejectsLocationWithImpossibleCoordinates() {
+        new WriteJournalEntryInteractor(journal, fakeStorage, presenter).execute(new WriteJournalEntryInputData(
+                TRIP, DAY, "Text.", Collections.emptyList(), "Nowhere", 123.0, 0.0));
+
+        assertEquals("That location is not valid. Search for it again.", presenter.error);
+        assertFalse(journal.existsByTripAndDate(TRIP, DAY));
+    }
+
     /** Records what the interactor sent to the presenter. */
     private static class RecordingPresenter implements WriteJournalEntryOutputBoundary {
         private WriteJournalEntryOutputData output;

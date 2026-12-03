@@ -16,6 +16,7 @@ public class JournalEntry {
     private final LocalDate date;
     private String text;
     private final List<Photo> photos = new ArrayList<>();
+    private Location location;
 
     /**
      * Creates a journal entry with no photos.
@@ -94,5 +95,21 @@ public class JournalEntry {
      */
     public void removePhoto(Photo photo) {
         photos.remove(photo);
+    }
+
+    /**
+     * Returns where this entry happened.
+     * @return the location, or null if the entry has none
+     */
+    public Location getLocation() {
+        return location;
+    }
+
+    /**
+     * Tags this entry with where it happened, replacing any earlier location.
+     * @param location the location, or null to remove it
+     */
+    public void setLocation(Location location) {
+        this.location = location;
     }
 }

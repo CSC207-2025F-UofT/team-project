@@ -1,6 +1,7 @@
 package data_access;
 
 import entity.JournalEntry;
+import entity.Location;
 import entity.Photo;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -23,8 +24,10 @@ import java.util.Map;
  *
  * <p>File format:
  * <pre>
- * {"entries": [{"tripId": "...", "date": "2026-07-01", "text": "...", "photos": ["path", ...]}]}
+ * {"entries": [{"tripId": "...", "date": "2026-07-01", "text": "...", "photos": ["path", ...],
+ *               "location": {"name": "...", "latitude": 43.64, "longitude": -79.38}}]}
  * </pre>
+ * The {@code location} field is left out for entries without one.
  */
 public class FileJournalDataAccessObject implements WriteJournalEntryDataAccessInterface,
         ExportJournalDataAccessInterface {
@@ -116,11 +119,19 @@ public class FileJournalDataAccessObject implements WriteJournalEntryDataAccessI
         for (Photo photo : entry.getPhotos()) {
             photos.put(photo.getFilePath());
         }
-        return new JSONObject()
+        JSONObject json = new JSONObject()
                 .put("tripId", entry.getTripId())
                 .put("date", entry.getDate().toString())
                 .put("text", entry.getText())
                 .put("photos", photos);
+        Location location = entry.getLocation();
+        if (location != null) {
+            json.put("location", new JSONObject()
+                    .put("name", location.getName())
+                    .put("latitude", location.getLatitude())
+                    .put("longitude", location.getLongitude()));
+        }
+        return json;
     }
 
     private static JournalEntry fromJson(JSONObject json) {
@@ -133,6 +144,11 @@ public class FileJournalDataAccessObject implements WriteJournalEntryDataAccessI
             for (int i = 0; i < photos.length(); i++) {
                 entry.addPhoto(new Photo(photos.getString(i)));
             }
+        }
+        JSONObject location = json.optJSONObject("location");
+        if (location != null) {
+            entry.setLocation(new Location(
+                    location.getString("name"), location.getDouble("latitude"), location.getDouble("longitude")));
         }
         return entry;
     }

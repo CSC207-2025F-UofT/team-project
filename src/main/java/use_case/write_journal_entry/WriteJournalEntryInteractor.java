@@ -1,6 +1,7 @@
 package use_case.write_journal_entry;
 
 import entity.JournalEntry;
+import entity.Location;
 import entity.Photo;
 
 import java.io.IOException;
@@ -57,6 +58,10 @@ public class WriteJournalEntryInteractor implements WriteJournalEntryInputBounda
         for (String path : storedPaths) {
             entry.addPhoto(new Photo(path));
         }
+        if (inputData.hasLocation()) {
+            entry.setLocation(new Location(
+                    inputData.getLocationName(), inputData.getLatitude(), inputData.getLongitude()));
+        }
 
         boolean updatedExisting = journalDataAccess.existsByTripAndDate(entry.getTripId(), entry.getDate());
         journalDataAccess.save(entry);
@@ -88,7 +93,14 @@ public class WriteJournalEntryInteractor implements WriteJournalEntryInputBounda
                 return fileName(path) + " is not a supported image (jpg, jpeg, png, gif).";
             }
         }
+        if (inputData.hasLocation() && !isValidCoordinate(inputData.getLatitude(), inputData.getLongitude())) {
+            return "That location is not valid. Search for it again.";
+        }
         return null;
+    }
+
+    private static boolean isValidCoordinate(double latitude, double longitude) {
+        return latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
     }
 
     private static boolean isSupportedImage(String path) {

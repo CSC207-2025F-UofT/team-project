@@ -102,10 +102,13 @@ One story per team member.
   5. The system saves the location with the entry and confirms with "Saved your entry for <date>."
 - **Alternative flows:**
   - The Location field is empty when the user clicks Find: show "Type a place to search for."
-  - The place cannot be found: show "Could not find <place>." and keep the entry without a location.
+  - The place cannot be found: show "Could not find <place>." The entry's location does not change.
   - The map service cannot be reached: show "Could not reach the map service." The entry can still be saved without a location.
+  - The place is found but its map cannot be drawn: tag the entry anyway and show "Map preview unavailable."
+  - No Geoapify API key is set: show "Location search is unavailable: no Geoapify API key is set." The rest of the journal still works.
   - The entry already has a location: the new one replaces it. The user can also click Remove location to clear it.
-- **Postcondition:** The entry stores the place name and coordinates. Reopening the entry shows the place and its map, even after restarting the app.
+- **Postcondition:** The entry stores the place name and coordinates, even after restarting the app, and the place appears in the exported journal (Use Case 3) with a link to OpenStreetMap.
+- **Status:** Implemented, with unit tests, including one that calls the real Geoapify API when a key is set. Not yet done: showing a saved entry's location again when it is reopened, because the journal view does not load saved entries yet.
 
 ### Use Case 3 — Export a Trip's Journal (later)
 
@@ -127,7 +130,7 @@ One story per team member.
   - The file cannot be written: show "Could not export to <file>."
 - **Postcondition:** An HTML file and a photos folder exist at the chosen location and open in a web browser. The saved journal in the app is unchanged.
 - **Design note:** The interactor depends on a `JournalExporter` interface, and the HTML exporter is one implementation, so another format (such as PDF) can be added later without changing the interactor.
-- **Status:** Implemented, with unit tests. The Export journal… button sits below the journal view. Not yet done: the export uses the placeholder trip id until the Trip entity exists, and entry locations are added once Use Case 2 is built.
+- **Status:** Implemented, with unit tests. The Export journal… button sits below the journal view. Each entry's location (Use Case 2) is included with a link to OpenStreetMap. Not yet done: the export uses the placeholder trip id until the Trip entity exists.
 
 _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 
@@ -383,7 +386,7 @@ The Geoapify Static Maps API will be used to display maps of travel destinations
 - Provide geographical context for travel planning.
 - Look up a place name typed into a journal entry (Geocoding API) and show it on a map with a marker.
 
-**Integration Status:** Planned — Not yet tested.
+**Integration Status:** Called successfully. Use Case 2 uses the Geocoding API to look up places and the Static Maps API to draw them. Requires an API key (see Running the Project).
 
 ### 2. Open-Meteo Weather API
 
@@ -444,6 +447,21 @@ The `data/` directory is created automatically at runtime and is excluded from G
 ### Prerequisites
 - Java Development Kit (JDK) 11 or newer
 - Apache Maven
+
+### Geoapify API key
+
+Location search (Use Case 2) needs a free Geoapify API key from https://myprojects.geoapify.com. Never commit the key. Set it in one of two ways:
+
+- **Environment variable** (Windows PowerShell), then restart your editor:
+  ```powershell
+  setx GEOAPIFY_API_KEY "your-key"
+  ```
+- **`.env` file** in the project folder (already in `.gitignore`):
+  ```
+  GEOAPIFY_API_KEY=your-key
+  ```
+
+Without a key the app still runs; only location search is turned off.
 
 ### Running the Application
 

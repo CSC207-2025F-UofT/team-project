@@ -1,6 +1,7 @@
 package data_access;
 
 import entity.JournalEntry;
+import entity.Location;
 import entity.Photo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -43,6 +44,19 @@ class HtmlJournalExporterTest {
         String page = read(html);
         assertTrue(page.contains("Wednesday, July 1, 2026"));
         assertTrue(page.indexOf("Arrived in Tokyo.") < page.indexOf("Climbed Tokyo Tower."));
+    }
+
+    @Test
+    void showsLocationWithMapLink() throws IOException {
+        JournalEntry entry = new JournalEntry("trip", DAY_ONE, "Up the tower.");
+        entry.setLocation(new Location("CN Tower & Co, Toronto", 43.6425637, -79.3870872));
+        Path html = tempDir.resolve("journal.html");
+
+        exporter.export("trip", List.of(entry), html.toString());
+
+        String page = read(html);
+        assertTrue(page.contains("CN Tower &amp; Co, Toronto</a>"));
+        assertTrue(page.contains("https://www.openstreetmap.org/?mlat=43.642564&amp;mlon=-79.387087"));
     }
 
     @Test

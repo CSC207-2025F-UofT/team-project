@@ -14,6 +14,11 @@ public class WriteJournalEntryState {
     private List<String> photoPaths = new ArrayList<>();
     private String errorMessage;
     private String statusMessage;
+    private String locationName;
+    private Double latitude;
+    private Double longitude;
+    private byte[] mapImage;
+    private String locationError;
 
     public String getTripId() {
         return tripId;
@@ -69,5 +74,61 @@ public class WriteJournalEntryState {
 
     public void setStatusMessage(String statusMessage) {
         this.statusMessage = statusMessage;
+    }
+
+    /**
+     * Returns the name of the place the entry is tagged with.
+     * @return the place's name, or null if the entry has no location
+     */
+    public String getLocationName() {
+        return locationName;
+    }
+
+    public Double getLatitude() {
+        return latitude;
+    }
+
+    public Double getLongitude() {
+        return longitude;
+    }
+
+    /**
+     * Tags the entry with a place and its map preview.
+     * @param name the place's full name
+     * @param latitude the place's latitude
+     * @param longitude the place's longitude
+     * @param mapImage a map of the place (PNG bytes), or null if there is no preview
+     */
+    public void setLocation(String name, double latitude, double longitude, byte[] mapImage) {
+        this.locationName = name;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.mapImage = mapImage == null ? null : mapImage.clone();
+    }
+
+    /**
+     * Removes the entry's location and map preview.
+     */
+    public void clearLocation() {
+        locationName = null;
+        latitude = null;
+        longitude = null;
+        mapImage = null;
+    }
+
+    /**
+     * Returns the map preview of the entry's location.
+     * @return PNG bytes, or null if there is no preview
+     */
+    public byte[] getMapImage() {
+        return mapImage == null ? null : mapImage.clone();
+    }
+
+    public String getLocationError() {
+        return locationError;
+    }
+
+    public void setLocationError(String locationError) {
+        this.locationError = locationError;
     }
 }

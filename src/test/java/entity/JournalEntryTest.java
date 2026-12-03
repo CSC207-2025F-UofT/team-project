@@ -6,6 +6,7 @@ import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -49,6 +50,19 @@ class JournalEntryTest {
         assertThrows(IllegalArgumentException.class, () -> new JournalEntry("trip", DAY, " "));
         JournalEntry entry = new JournalEntry("trip", DAY, "Text.");
         assertThrows(IllegalArgumentException.class, () -> entry.setText(""));
+    }
+
+    @Test
+    void locationIsOptionalAndReplaceable() {
+        JournalEntry entry = new JournalEntry("trip", DAY, "Text.");
+        assertNull(entry.getLocation());
+
+        entry.setLocation(new Location("Old place", 1, 2));
+        entry.setLocation(new Location("CN Tower", 43.64, -79.39));
+        assertEquals("CN Tower", entry.getLocation().getName());
+
+        entry.setLocation(null);
+        assertNull(entry.getLocation());
     }
 
     @Test
