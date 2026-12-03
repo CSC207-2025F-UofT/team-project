@@ -62,6 +62,8 @@ public class LogExpensePresenter implements LogExpenseOutputBoundary {
     for (LogExpenseTripOption option : outputData.getTripOptions()) {
       options.add(new TripOption(option.getId(), option.getName()));
     }
+    // A different user opening the screen must not see what the previous user typed.
+    final boolean differentUser = !outputData.getUsername().equals(state.getUsername());
     state.setUsername(outputData.getUsername());
     state.setTripOptions(options);
     state.setCategoryOptions(outputData.getCategories());
@@ -71,7 +73,7 @@ public class LogExpensePresenter implements LogExpenseOutputBoundary {
     state.setExpenses(formatExpenses(outputData.getExpenses(), outputData.getHomeCurrency()));
     state.setStatusMessage("");
     state.setError(false);
-    state.setClearForm(false);
+    state.setClearForm(differentUser);
     addExpenseViewModel.notifyStateChanged();
   }
 
@@ -92,7 +94,7 @@ public class LogExpensePresenter implements LogExpenseOutputBoundary {
     state.setExpenses(List.of());
     state.setStatusMessage(errorMessage);
     state.setError(true);
-    state.setClearForm(false);
+    state.setClearForm(true);
     addExpenseViewModel.notifyStateChanged();
   }
 

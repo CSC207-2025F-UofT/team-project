@@ -81,6 +81,28 @@ class LogExpensePresenterTest {
     assertTrue(state.getTripOptions().isEmpty());
     assertEquals("No trip found. Create a trip first.", state.getStatusMessage());
     assertTrue(state.isError());
+    assertTrue(state.isClearForm());
+  }
+
+  @Test
+  void switchingUserClearsFormButSwitchingTripDoesNotTest() {
+    presenter.prepareTripSelectedView(tripView("jadyn", "t1"));
+    presenter.prepareTripSelectedView(tripView("jadyn", "t2"));
+    assertFalse(viewModel.getState().isClearForm());
+
+    presenter.prepareTripSelectedView(tripView("emily", "t1"));
+    assertTrue(viewModel.getState().isClearForm());
+  }
+
+  private static LogExpenseSelectTripOutputData tripView(String username, String tripId) {
+    return new LogExpenseSelectTripOutputData(
+        username,
+        List.of(new LogExpenseTripOption(tripId, "Trip")),
+        List.of("Food"),
+        tripId,
+        "Trip",
+        "CAD",
+        List.of());
   }
 
   @Test
