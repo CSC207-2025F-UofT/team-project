@@ -1,8 +1,8 @@
 package interfaceadapter.viewstock;
 
 /**
- * Opens the Trade ticket (wireframe 05) for a stock, from the Stock detail screen's Buy and Sell
- * buttons.
+ * Opens the Trade ticket (wireframe 05) for a stock, from the Stock detail screen's Buy and
+ * Sell buttons.
  *
  * <p>The Trade ticket belongs to US-05 and US-06 and doesn't exist yet, so the Stock
  * detail screen only knows this interface. Once the ticket exists, the app wires in a version

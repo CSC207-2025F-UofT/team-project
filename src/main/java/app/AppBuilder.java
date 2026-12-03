@@ -22,12 +22,18 @@ import interfaceadapter.login.LoginViewModel;
 import interfaceadapter.logout.LogoutController;
 import interfaceadapter.logout.LogoutPresenter;
 import interfaceadapter.navigation.NavigationController;
+import interfaceadapter.search.SearchController;
+import interfaceadapter.search.SearchPresenter;
+import interfaceadapter.search.SearchViewModel;
 import interfaceadapter.signup.SignupController;
 import interfaceadapter.signup.SignupPresenter;
 import interfaceadapter.signup.SignupViewModel;
 import interfaceadapter.tradehistory.TradeHistoryController;
 import interfaceadapter.tradehistory.TradeHistoryPresenter;
 import interfaceadapter.tradehistory.TradeHistoryViewModel;
+import interfaceadapter.viewstock.ViewStockController;
+import interfaceadapter.viewstock.ViewStockPresenter;
+import interfaceadapter.viewstock.ViewStockViewModel;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
@@ -35,7 +41,10 @@ import java.awt.event.WindowEvent;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -44,18 +53,24 @@ import usecase.buy.BuyInteractor;
 import usecase.login.LoginInteractor;
 import usecase.login.LoginUserDataAccessInterface;
 import usecase.logout.LogoutInteractor;
+import usecase.search.SearchInputBoundary;
+import usecase.search.SearchInteractor;
+import usecase.search.SearchOutputBoundary;
 import usecase.shared.PasswordHasher;
 import usecase.shared.StockDataGateway;
 import usecase.signup.SignupInteractor;
 import usecase.signup.SignupUserDataAccessInterface;
 import usecase.tradehistory.TradeHistoryDataAccessInterface;
 import usecase.tradehistory.TradeHistoryInteractor;
+import usecase.viewstock.ViewStockInteractor;
 import view.DashboardView;
 import view.LoginView;
 import view.NavLink;
 import view.PlaceholderView;
+import view.SearchView;
 import view.ShellView;
 import view.SidebarItem;
+import view.StockDetailView;
 import view.Theme;
 import view.TradeHistoryView;
 import view.TradeTicketView;
@@ -97,6 +112,9 @@ public class AppBuilder {
   private final NavigationController navigation = new NavigationController(viewManagerModel);
   private final AppConfig config;
 
+  private final SearchViewModel searchViewModel = new SearchViewModel();
+  private SearchView searchView;
+
   // ---- Data stores, picked by the constructor ----
 
   private final SignupUserDataAccessInterface signupDataAccess;
@@ -132,6 +150,25 @@ public class AppBuilder {
   private final BuyViewModel buyViewModel = new BuyViewModel();
 
   private TradeTicketView tradeTicketView;
+
+  // ---- Stock detail (US-04) ----
+
+  /**
+   * Runs the Stock detail screen's use case calls off the Swing event thread. One daemon thread,
+   * so requests run in order and it never keeps the app open.
+   */
+  // TODO: Decide whether or not to use this if api is too slow
+  private final ExecutorService useCaseExecutor =
+      Executors.newSingleThreadExecutor(
+          task -> {
+            Thread thread = new Thread(task, "use-case");
+            thread.setDaemon(true);
+            return thread;
+          });
+
+  private final ViewStockViewModel viewStockViewModel = new ViewStockViewModel();
+
+  private StockDetailView stockDetailView;
 
   // ---- Trade history (US-08) ----
 
@@ -240,7 +277,7 @@ public class AppBuilder {
     List<ClearedOnLogout> screensToClear =
         List.of(
             loggedInViewModel, loginViewModel, signupViewModel, buyViewModel,
-            tradeHistoryViewModel);
+            tradeHistoryViewModel, searchViewModel, viewStockViewModel);
     LogoutPresenter presenter = new LogoutPresenter(screensToClear, viewManagerModel);
     logoutController = new LogoutController(new LogoutInteractor(sessionHolder, presenter));
     return this;
@@ -271,39 +308,87 @@ public class AppBuilder {
 
   /** Adds the stock search screen. */
   public AppBuilder addSearchView() {
-    return addScreen(
-        ViewNames.SEARCH,
-        SidebarItem.SEARCH,
-        new PlaceholderView(
-            "Search",
-            "US-03",
-            "03-search.svg",
-            navigation,
-            List.of(new NavLink("Pick a result", ViewNames.STOCK_DETAIL, true))));
+    searchView = new SearchView(searchViewModel, this::openStock);
+    return addScreen(ViewNames.SEARCH, SidebarItem.SEARCH, searchView);
+  }
+
+  /** Connects the search screen to the search use case. Call after {@link #addSearchView()}. */
+  public AppBuilder addSearchUseCase() {
+    SearchOutputBoundary presenter = new SearchPresenter(searchViewModel);
+    SearchInputBoundary interactor = new SearchInteractor(stockDataGateway(), presenter);
+    searchView.setSearchController(new SearchController(interactor));
+    return this;
   }
 
   // ---- 04 Stock detail (US-04) ----
 
-  /** Adds the stock detail screen. */
+  /**
+   * Adds the stock detail screen. Its Buy button opens the trade ticket with the ticker filled
+   * in; Sell order do too, until their own tickets give the ticket those modes.
+   */
   public AppBuilder addStockDetailView() {
-    return addScreen(
-        ViewNames.STOCK_DETAIL,
-        SidebarItem.SEARCH,
-        new PlaceholderView(
-            "Stock detail",
-            "US-04",
-            "04-stock-detail.svg",
-            navigation,
-            List.of(
-                new NavLink("Buy", ViewNames.TRADE_TICKET, true),
-                new NavLink("Sell", ViewNames.TRADE_TICKET))));
+    // TODO: Consider using thread obj on line 154 if api calls take too long
+    stockDetailView = new StockDetailView(viewStockViewModel, Runnable::run);
+    stockDetailView.setTradeTicketOpener(
+        (ticker, action) -> {
+          if (tradeTicketView != null) {
+            tradeTicketView.setTicker(ticker);
+          }
+          navigation.navigateTo(ViewNames.TRADE_TICKET);
+        });
+    return addScreen(ViewNames.STOCK_DETAIL, SidebarItem.SEARCH, stockDetailView);
+  }
+
+  /**
+   * Connects the stock detail screen to the view-stock use case. Call after {@link
+   * #addStockDetailView()}.
+   *
+   * @return this builder
+   * @throws IllegalStateException if the stock detail screen hasn't been added
+   */
+  public AppBuilder addViewStockUseCase() {
+    if (stockDetailView == null) {
+      throw new IllegalStateException(
+          "Call addStockDetailView() before addViewStockUseCase()");
+    }
+    ViewStockInteractor interactor =
+        new ViewStockInteractor(
+            stockDataGateway(), new ViewStockPresenter(viewStockViewModel), chartClock());
+    stockDetailView.setViewStockController(new ViewStockController(interactor));
+    return this;
+  }
+
+  /**
+   * Loads a stock into the stock detail screen and switches to it, for a clicked search result.
+   *
+   * @param ticker the stock's ticker
+   */
+  private void openStock(String ticker) {
+    if (stockDetailView != null) {
+      stockDetailView.open(ticker);
+    }
+    navigation.navigateTo(ViewNames.STOCK_DETAIL);
+  }
+
+  /**
+   * The clock the chart's ranges count back from. The fake's recorded history stops at {@link
+   * FakeStockDataGateway#LAST_RECORDED_DAY}, so "today" is that day, or the 1M, 6M and 1Y
+   * charts would come back partly or entirely empty (see the README). Both data modes use the
+   * fake for now, so both use this clock.
+   */
+  private Clock chartClock() {
+    // TODO(SCRUM-31): use Clock.systemDefaultZone() in REAL mode once the live gateways exist.
+    return Clock.fixed(
+        FakeStockDataGateway.LAST_RECORDED_DAY.atStartOfDay(ZoneOffset.UTC).toInstant(),
+        ZoneOffset.UTC);
   }
 
   // ---- 05 Trade ticket (US-05, US-06) ----
 
   /**
-   * Adds the trade ticket. It buys at the market price (US-05); selling (US-06) is added to it
-   * by its own ticket. Each time the ticket is opened it gets a new order id.
+   * Adds the trade ticket. It buys at the market price (US-05); selling (US-06)
+   * are added to it by their own tickets. Each time the ticket is opened it
+   * gets a new order id.
    */
   public AppBuilder addTradeTicketView() {
     tradeTicketView = new TradeTicketView(buyViewModel, navigation);
@@ -328,7 +413,7 @@ public class AppBuilder {
     }
     BuyPresenter presenter = new BuyPresenter(buyViewModel);
     BuyInteractor interactor = new BuyInteractor(
-        buyDataAccess, presenter, stockData, sessionHolder, new UuidIdGenerator(),
+        buyDataAccess, presenter, stockDataGateway(), sessionHolder, new UuidIdGenerator(),
         Clock.systemUTC());
     tradeTicketView.setBuyController(new BuyController(interactor));
     return this;
@@ -447,6 +532,27 @@ public class AppBuilder {
   }
 
   // ---- Helpers ----
+
+  /**
+   * The stock data gateway every feature shares, created on first use: the recorded fake in fake
+   * mode, the real data services in real mode.
+   */
+  private StockDataGateway stockDataGateway() {
+    return this.stockData;
+    /**
+    if (this.stockData == null) {
+      if (config.dataMode() == AppConfig.DataMode.REAL) {
+        // TODO: change to live gateway once implmented
+        this.stockData = new FakeStockDataGateway();
+      }
+      else{
+        this.stockDataGateway = new FakeStockDataGateway();
+      }
+
+    }
+    return this.stockDataGateway;
+     **/
+  }
 
   /**
    * Adds a screen that appears after login, with the sidebar around it.

@@ -1,5 +1,6 @@
 package interfaceadapter.viewstock;
 
+import interfaceadapter.ClearedOnLogout;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.Objects;
@@ -14,7 +15,7 @@ import java.util.Objects;
  * <p>When the app shell from SCRUM-23 adds a shared {@code ViewModel} base class, this class
  * should extend it instead of managing its own listeners.
  */
-public class ViewStockViewModel {
+public class ViewStockViewModel implements ClearedOnLogout {
 
   /** The name of the Stock detail screen, used to switch to it. Matches the app shell's. */
   public static final String VIEW_NAME = "stock detail";
@@ -48,6 +49,12 @@ public class ViewStockViewModel {
   public void setState(ViewStockState newState) {
     state = Objects.requireNonNull(newState, "newState");
     support.firePropertyChange(STATE_PROPERTY, null, newState);
+  }
+
+  /** Empties the screen, so the next user doesn't see the last stock opened. */
+  @Override
+  public void clearUserData() {
+    setState(ViewStockState.EMPTY);
   }
 
   /**
