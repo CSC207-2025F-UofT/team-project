@@ -9,4 +9,9 @@ public interface JobSource {
    * @throws JobSourceException if no board succeeded or retrieval was interrupted
    */
   JobFetchResult fetch() throws JobSourceException;
+
+  /** Retrieves jobs and optionally reports completed boards during a directory search. */
+  default JobFetchResult fetch(BoardProgress progress) throws JobSourceException {
+    return fetch();
+  }
 }

@@ -40,12 +40,8 @@ As a user, I want to save internship postings that I may apply to into a shortli
 work on them later.
 
 ### User Story 7
-As a user, I want to sort my shortlist of internship postings by due date so that I can identify which internship 
-postings have the earliest deadlines and prioritize them accordingly.
-
-### User Story 8
-As a user, I want to sort my shortlist of internship postings by relevancy so that I can identify which internship 
-postings are most useful to my career development and prioritize them accordingly.
+As a user, I want to remove internship postings from my shortlist so that I can keep my shortlist updated and focus on 
+opportunities I am still interested in.
 
 ---
 ## Use Cases
@@ -111,22 +107,23 @@ Primary actor: A user looking for internship opportunities.
 
 **Preconditions.** Finder is open. Live searches need an internet connection. **Company boards** works without credentials. **Jooble Canada** requires a Canada-issued `JOOBLE_API_KEY`.
 
-**Trigger.** The student presses **Search** or Enter after entering keywords.
+**Trigger.** The student presses **Search** or Enter after entering search criteria.
 
 **Success outcome.** The student can review matching internships and open a listing.
 
 **Main success scenario**
 
-1. Choose **Company boards** or **Jooble Canada** and enter at least one keyword.
-2. On **Company boards**, choose all configured boards, one employer, or a Greenhouse board supplied by token or URL. On **Jooble Canada**, optionally fill in **Company**, **Location**, or both.
+1. Choose **Company boards** or **Jooble Canada**.
+2. Enter keywords, a company, a location, or any combination of the three. On **Company boards**, select a directory entry to search that employer’s internships.
 3. Finder retrieves postings from the selected source and keeps titles containing an internship indicator such as `intern`, `internship`, or `co-op`. Matching ignores case and respects word boundaries, so `Software Engineering Intern` qualifies and `Internal Tools Engineer` does not.
 4. Finder shows the number of matches displayed, with each posting’s title, company, and location. A missing location appears as **Not specified**. Jooble shows up to 10 matching internships on the first search. **Load more** appends up to 10 more.
 5. Select a row to see its copyable URL. **Open application page** opens that listing in the browser. Applying takes place on the external site. On the Jooble tab, the **Source** link opens Jooble Canada’s homepage.
 
 **Extensions**
 
-- **Blank keywords.** Finder prompts for a keyword before making any network request, even when Company or Location is filled in.
+- **Empty search.** Both tabs ask for at least one of keywords, company, or location before requesting postings.
 - **No matches.** A successful search can return zero matching internships. Matches indicate keyword relevance. Students review the posting for eligibility.
+- **Greenhouse directory search.** Finder shows matches and the number of boards checked while the search runs. It fetches up to four boards at once. Finder and Recommendations share successful board results for 15 minutes within the running app. Changing keywords or location reuses those postings. Failed boards are tried again on the next search.
 - **Greenhouse board unavailable.** If some requested boards fail, Finder displays matches from the others and identifies the unavailable boards. If all fail, it displays an error.
 - **Jooble request fails.** An initial failure displays an error. If a later page fails, Finder keeps the rows already found and shows a warning. **Load more** retries that page.
 - **Browser fails to open.** The selected listing URL remains available to copy.
@@ -231,7 +228,7 @@ MVP: Yes
 Primary actor: User
 
 Preconditions:
-- The application is running and the user is logged in.
+- The application is running.
 - The user is viewing the job display page for a specific job.
 
 Trigger: The user clicks the “Save to Shortlist” button for the currently displayed internship posting.
@@ -247,7 +244,7 @@ Main Success Scenario:
 4. The system adds the internship posting to the user's shortlist.
 5. The system saves the updated shortlist.
 6. The system confirms that the internship posting was successfully added.
-7. The user can later view the saved internship posting from the shortlist on the home page.
+7. The user can later view the saved internship posting from the Shortlist tab.
 
 Extensions:
 
@@ -262,103 +259,6 @@ Extensions:
 5a. The shortlist cannot be saved because of a system or data-storage error.
 - The system informs the user that the internship posting could not be saved.
 - The user's existing shortlist remains unchanged.
-
-### Use Case 9: Sort Shortlist by Due Date
-
-Owner: Rui Zhou
-
-MVP: No
-
-Primary actor: User
-
-Preconditions:
-- The application is running and the user is logged in.
-- The user is viewing their shortlist.
-- The user has access to their shortlist.
-
-Trigger: The user clicks the button to sort the shortlist by due date.
-
-Success outcome:
-- The internship postings in the shortlist are displayed in order according to their due dates, allowing the user to identify 
-the internship postings with the closest deadlines.
-
-Main Success Scenario:
-1. The user requests to sort the shortlist by due date.
-2. The system retrieves the internship postings currently saved in the user's shortlist.
-3. The system retrieves the due date associated with each internship posting.
-4. The system orders the internship postings by due date, with the earliest due dates appearing first.
-5. The system displays the newly sorted shortlist to the user.
-
-Extensions:
-
-2a. The shortlist is empty.
-- The system informs the user that there are no internship postings to sort.
-- The shortlist remains unchanged.
-
-3a. One or more internship postings do not have a due date.
-- The system still sorts all internship postings that have known due dates.
-- Internship postings without a due date are displayed after internship postings with known due dates.
-
-3b. Due-date information cannot be retrieved for one or more internship postings.
-- The system sorts internship postings with available due-date information and places internship postings with 
-unavailable due dates at the bottom of the shortlist.
-
-4a. Multiple internship postings have the same due date.
-- Internship postings with the same due date are grouped together.
-- The system preserves their existing relative order.
-
-### Use Case 10: Sort Shortlist by Relevancy
-
-Owner: Rui Zhou 
-
-MVP: No
-
-Primary actor: User
-
-Preconditions:
-- The application is running and the user is logged in.
-- The user is viewing their shortlist.
-
-Trigger: The user clicks the button to sort their shortlist by relevancy.
-
-Success outcome: 
-- The internship postings in the shortlist are displayed in descending order of relevancy based on the user's 
-preferred career fields, allowing the user to identify internship postings that best match their career interests.
-
-Main Success Scenario:
-1. The user selects the option to sort by relevancy.
-2. The system retrieves the user's preferred career fields from their profile.
-3. The system retrieves the user’s shortlist.
-4. The system identifies keywords in each shortlisted internship posting's job title that match the user's preferred 
-fields or their associated synonyms.
-5. The system calculates a relevancy score for each internship posting based on the number of distinct preferred fields 
-matched.
-6. The system sorts the internship postings in descending order of relevancy score.
-7. The system displays the sorted shortlist to the user.
-
-Extensions:
-
-2a. The shortlist is empty.
-- The system informs the user that there are no internship postings to sort.
-- The shortlist remains unchanged. 
-
-2b. The user has not specified any preferred career fields.
-- The system informs the user that preferred career fields must be specified to sort internship postings by relevancy.
-- The shortlist remains in its existing order.
-
-4a. No keywords match any of the user's preferred fields.
-- The system assigns a relevancy score of zero to every internship posting.
-- The system preserves the existing order of the shortlist.
-
-5a. Multiple internship postings have the same relevancy score.
-- The system preserves their existing relative order.
-
-Postconditions:
-- The shortlisted internship postings are displayed in descending order of relevancy based on the user's preferred 
-career fields.
-- Internship postings with equal relevancy scores retain their existing relative order.
-- No internship postings are added to or removed from the shortlist.
-- The user's saved internship postings remain unchanged; only their displayed order is affected.
 
 ### Use Case 11: View Shortlist
 
@@ -402,6 +302,54 @@ Extensions:
 - The system informs the user that the application page could not be opened. 
 - The saved posting remains in the shortlist.
 
+### Use Case 12: Remove an Internship Posting from the Shortlist
+
+Owner: Rui Zhou
+
+MVP: No
+
+Primary actor: User
+
+Preconditions:
+- The application is running. 
+- The user has a saved profile. 
+- The user is viewing their shortlist.
+
+Trigger: The user selects an internship posting in the Shortlist tab and clicks the "Remove from Shortlist" button.
+
+Success outcome:
+- The selected internship posting is removed from the user's shortlist. 
+- The removal is saved persistently, so the posting does not reappear in future sessions. 
+- The Shortlist tab reflects the updated shortlist.
+
+Main Success Scenario:
+1. The user selects an internship posting from their shortlist. 
+2. The user requests to remove the selected posting. 
+3. The system identifies the user and the selected internship posting. 
+4. The system checks whether the posting exists in the user's shortlist. 
+5. The system removes the posting from the user's shortlist. 
+6. The system saves the updated shortlist. 
+7. The system confirms that the posting was successfully removed. 
+8. The system updates the Shortlist tab to display the remaining saved postings.
+
+Extensions:
+
+2a. No internship posting is selected.
+- The "Remove from Shortlist" button remains disabled.
+- The shortlist remains unchanged.
+
+3a. The user does not have a saved profile. 
+- The system informs the user that a profile is required. 
+- No shortlist is modified.
+
+4a. The selected posting is no longer in the shortlist.
+- The system informs the user that the posting could not be found. 
+- The shortlist remains unchanged.
+
+6a. The shortlist cannot be updated because of a system or data-storage error.
+- The system informs the user that the posting could not be removed. 
+- The previously saved shortlist remains unchanged.
+
 ---
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case |
@@ -413,27 +361,33 @@ Extensions:
 |Yuheng Liu| UC4: Search Internship Opportunities |
 ---
 ## Entities
-
 - **`JobPosting`** is the shared snapshot of a listing. It holds the title, employer, location, description text, and application URL. `getWorkArrangement()` returns `REMOTE`, `HYBRID`, `ONSITE`, or `UNKNOWN` (the default). `getStableId()` combines the source, board, and external posting ID so Finder can skip a posting it has already shown.
 - **`User`** represents a student and has fields for their user ID, name, and email.
 - **`Resume`** represents one version of a student's resume, identified by an ID and described by a name and date.
 - **`Application`** represents a student's application to a specific `JobPosting`. Its fields link that posting to the `Resume` version used and hold the application's status and priority.
 - **`QualificationProfile`** stores the student’s program, expected graduation year, skills, and internship preferences for UC5–UC7. [Profile design](docs/design/profile.md)
+- **`Shortlist`** represents a user's collection of saved internship postings for UC8, UC11, and UC12. It stores the user's ID and a list of `JobPosting` objects. It supports adding, removing, checking for duplicates, and retrieving saved postings using their stable IDs.
 
-A `JobPosting` can appear in many searches. An `Application` records a student’s application to one such posting with a particular resume. The Finder screen only retrieves and opens listings.
+A `JobPosting` can appear in many searches. An `Application` records a student’s application to one such posting with a particular resume. A `Shortlist` belongs to one user and stores postings they may apply to later. Adding or removing a posting from the shortlist does not create or modify an `Application`. The Finder screen only retrieves and opens listings.
 
 ---
 ## API Usage
 | Finder tab | Where listings come from | How the search works |
 | --- | --- | --- |
-| **Company boards** | The public Greenhouse boards selected by the student | Finder downloads each board’s postings and checks every keyword against the combined title and full description, ignoring case. |
-| **Jooble Canada** | Employers indexed by Jooble in Canada | Jooble searches job titles and descriptions using the entered keywords and location. Finder applies the optional employer filter to the returned company names. |
+| **Company boards** | The public Greenhouse boards selected by the student | Finder checks every keyword against the title and description. One- and two-character alphanumeric keywords match whole words. Searching for `AI` also finds `GenAI` and `artificial intelligence`. The optional location matches part of the displayed location. Both searches ignore case. |
+| **Jooble Canada** | Employers indexed by Jooble in Canada | Jooble searches by job keywords, employer name, or location. Finder checks the employer name on returned listings when a company is specified. |
 
 ### Greenhouse Job Board API
 
-Finder sends `GET https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true`. The response supplies the full posting description in `content` and the employer’s posting URL in `absolute_url`. The default boards are Cloudflare and Figma. A student can also search another public Greenhouse board directly, even if its postings do not appear in Jooble’s results. A live check of the packaged app retrieved postings from both default boards. [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html#list-jobs) · [Verification](docs/design/finder.md#verified-on-2026-11-16)
+Finder loads its [directory of 500 employers](src/main/resources/boards.properties) and asks Greenhouse for current openings. Selecting a company requests one board. Searching by keywords or location with the Company field empty checks all configured boards in sequence. Profile recommendations also check all configured boards. Setting the location to Canada filters the returned postings by their location text.
 
-Recommendations match postings from the configured Greenhouse boards to saved qualifications on the student’s device. The packaged app retrieved both default boards during the profile integration check on 2026-11-22.
+The directory prioritizes employers with evidence of Canadian internships, or both Canadian hiring and internship hiring. Additional international employers had an internship or co-op title on their public board when checked on November 30, 2026. Openings and locations change over time.
+
+Candidates came from [Simplify internships](https://github.com/SimplifyJobs/Summer2027-Internships), [Simplify early-career listings](https://github.com/SimplifyJobs/New-Grad-Positions), [Canadian internship listings](https://github.com/Francklin9999/canada-internship), [Deriverge’s Canadian employers](https://deriverge.com/tools/companies-using-greenhouse/canada/), the [StoreSignal ATS job boards directory](https://github.com/storesignalhq/ats-job-boards) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), and [Headcount Labs’ internship snapshot](https://huggingface.co/datasets/HeadcountLabs/internships) ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)). Board identifiers were selected, checked against Greenhouse, deduplicated and mapped to employer display names.
+
+Finder requests `GET https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true`. The response includes the full description in `content` and the original posting URL in `absolute_url`. [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html#list-jobs)
+
+If an employer lists only a work arrangement such as `In-Office`, Finder checks the posting's location metadata for the city. For onsite and hybrid roles it can also use the attached offices' locations. When a city is available, the result shows both, for example `London, UK (In-Office)`.
 
 ### Jooble REST API
 
@@ -443,9 +397,9 @@ Finder sends one POST per requested page to `https://ca.jooble.org/api/{key}`. F
 {"keywords": "software", "location": "Toronto", "companysearch": false, "page": 1}
 ```
 
-Finder sends the student’s keywords after trimming and normalizing whitespace. An empty location defaults to `Canada`. For this example, Finder keeps internships whose returned `company` contains `Amazon`, ignoring case. Leaving Company blank includes all matching employers. Finder uses Jooble’s `snippet` for the description and `link` for the listing URL. [Jooble REST API](https://help.jooble.org/en/support/solutions/articles/60001448238-rest-api-documentation)
+When job keywords are present, Finder sends them with `companysearch: false`. In this example it then keeps internships whose employer name contains `Amazon`, ignoring case. With only a company (or a company and a location), Finder sends the company name as `keywords` with `companysearch: true`. With only a location, Finder sends an empty `keywords` string. A blank location defaults to `Canada` after input validation. Finder uses Jooble’s `snippet` for the description and `link` for the listing URL. [Jooble REST API](https://help.jooble.org/en/support/solutions/articles/60001448238-rest-api-documentation)
 
-A live Finder search for `software intern` returned Canadian internship listings from Jooble.
+A live check on November 30, 2026 confirmed that Jooble Canada accepts both an employer-name search for Tenstorrent and a Toronto search with an empty keyword string.
 
 **Search** starts at page 1, even if the fields are unchanged. Finder reads pages in order and skips duplicate posting IDs until it has 10 matching internships or runs out of results. The final batch can contain fewer than 10.
 
@@ -496,8 +450,8 @@ java -jar target/TeamProject-1.0-SNAPSHOT.jar
 
 In IntelliJ, import `pom.xml`, select JDK 11 for the project SDK and Maven runner, and run `app.Main`. On macOS with multiple JDKs, run `export JAVA_HOME="$(/usr/libexec/java_home -v 11)"` in the terminal before building. Check the selected JDK with `mvn -version`.
 
-- **Try a company board.** Select **Company boards**, choose **All configured companies** or one employer, enter `software`, and press **Search**. For another board, select **Other Greenhouse board** and enter a token or hosted board URL such as `https://job-boards.greenhouse.io/figma`.
-- **Try Jooble Canada.** Set `JOOBLE_API_KEY` in the local environment of the `app.Main` run configuration (or the launching shell), then restart Finder. Enter `software` under **Keywords**, optionally add `Amazon` under **Company** and `Toronto` under **Location**, and press **Search**. Without a key, the Jooble tab displays setup instructions and **Company boards** remains available.
+- **Try a company board.** Open **Company boards**, type `tens` under **Company**, leave **Keywords** empty, and press **Search** to see Tenstorrent’s internships. Add `software` to narrow the results. Choose from the matching names when several companies match. For an unlisted company, **Search on Jooble** carries the keywords, company and location into a new Jooble search. Without a key, **Jooble setup** opens the configuration instructions.
+- **Try Jooble Canada.** Set `JOOBLE_API_KEY` in the local environment of the `app.Main` run configuration (or the launching shell), then restart Finder. Jooble opens by default when configured. Try `Tenstorrent` under **Company** with both other fields empty, or try `Toronto` under **Location** alone. Press **Search**. Without a key, the Jooble tab displays setup instructions and **Company boards** remains available.
 
 To try Finder offline, launch it with its bundled fictional listings.
 

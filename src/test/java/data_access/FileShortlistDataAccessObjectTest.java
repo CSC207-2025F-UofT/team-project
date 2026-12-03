@@ -185,4 +185,220 @@ class FileShortlistDataAccessObjectTest {
     Assertions.assertEquals(
         100L, saved.stream().map(JobPosting::getStableId).distinct().count());
   }
+
+  @Test
+  void testRemoveAndReload() {
+    Path file = temporaryDirectory.resolve("shortlists.json");
+    FileShortlistDataAccessObject dao =
+        new FileShortlistDataAccessObject(file);
+
+    JobPosting first = createPosting("101", "Software Intern");
+    JobPosting second = createPosting("102", "Data Intern");
+
+    dao.saveIfAbsent("user1", first);
+    dao.saveIfAbsent("user1", second);
+
+    JobPosting removed =
+        dao.removeIfPresent("user1", first.getStableId()).orElseThrow();
+
+    Assertions.assertEquals(first.getStableId(), removed.getStableId());
+    Assertions.assertEquals(first.getTitle(), removed.getTitle());
+
+    FileShortlistDataAccessObject reopened =
+        new FileShortlistDataAccessObject(file);
+
+    List<JobPosting> remaining = reopened.getSavedPostings("user1");
+
+    Assertions.assertEquals(1, remaining.size());
+    Assertions.assertEquals(
+        second.getStableId(), remaining.get(0).getStableId());
+  }
+
+  @Test
+  void testRemoveMissingPosting() throws IOException {
+    Path file = temporaryDirectory.resolve("shortlists.json");
+    FileShortlistDataAccessObject dao =
+        new FileShortlistDataAccessObject(file);
+
+    JobPosting posting = createPosting("101", "Software Intern");
+    dao.saveIfAbsent("user1", posting);
+
+    String originalContent = Files.readString(file, StandardCharsets.UTF_8);
+
+    Assertions.assertTrue(
+        dao.removeIfPresent("user1", "unknown").isEmpty());
+
+    Assertions.assertEquals(
+        originalContent, Files.readString(file, StandardCharsets.UTF_8));
+    Assertions.assertEquals(1, dao.getSavedPostings("user1").size());
+
+    Assertions.assertTrue(
+        dao.removeIfPresent("unknown-user", posting.getStableId()).isEmpty());
+    Assertions.assertEquals(1, dao.getSavedPostings("user1").size());
+  }
+
+  @Test
+  void testRemovePreservesOtherUsers() {
+    Path file = temporaryDirectory.resolve("shortlists.json");
+    FileShortlistDataAccessObject dao =
+        new FileShortlistDataAccessObject(file);
+
+    JobPosting first = createPosting("101", "Software Intern");
+    JobPosting second = createPosting("102", "Data Intern");
+
+    dao.saveIfAbsent("user1", first);
+    dao.saveIfAbsent("user2", second);
+
+    Assertions.assertTrue(
+        dao.removeIfPresent("user1", first.getStableId()).isPresent());
+
+    FileShortlistDataAccessObject reopened =
+        new FileShortlistDataAccessObject(file);
+
+    Assertions.assertTrue(reopened.getSavedPostings("user1").isEmpty());
+    Assertions.assertEquals(1, reopened.getSavedPostings("user2").size());
+    Assertions.assertEquals(
+        second.getStableId(),
+        reopened.getSavedPostings("user2").get(0).getStableId());
+  }
+
+  @Test
+  void testRemoveAlreadyRemovedPosting() {
+    Path file = temporaryDirectory.resolve("shortlists.json");
+    FileShortlistDataAccessObject dao =
+        new FileShortlistDataAccessObject(file);
+
+    JobPosting posting = createPosting("101", "Software Intern");
+
+    dao.saveIfAbsent("user1", posting);
+
+    Assertions.assertTrue(
+        dao.removeIfPresent("user1", posting.getStableId()).isPresent());
+    Assertions.assertTrue(
+        dao.removeIfPresent("user1", posting.getStableId()).isEmpty());
+    Assertions.assertTrue(dao.getSavedPostings("user1").isEmpty());
+  }
+
+  @Test
+  void testRemoveFromCorruptedFile() throws IOException {
+    Path file = temporaryDirectory.resolve("shortlists.json");
+    String corruptedContent = "{invalid json";
+    Files.writeString(file, corruptedContent, StandardCharsets.UTF_8);
+
+    FileShortlistDataAccessObject dao =
+        new FileShortlistDataAccessObject(file);
+
+    Assertions.assertThrows(
+        IllegalStateException.class,
+        () -> dao.removeIfPresent("user1", "posting1"));
+
+    Assertions.assertEquals(
+        corruptedContent, Files.readString(file, StandardCharsets.UTF_8));
+  }
+
+  @Test
+  void testRemoveFromInvalidStorageDestination() throws IOException {
+    Path blockingFile = temporaryDirectory.resolve("blocking-file");
+    Files.writeString(blockingFile, "original", StandardCharsets.UTF_8);
+
+    Path invalidPath = blockingFile.resolve("shortlists.json");
+    FileShortlistDataAccessObject dao =
+        new FileShortlistDataAccessObject(invalidPath);
+
+    Assertions.assertThrows(
+        IllegalStateException.class,
+        () -> dao.removeIfPresent("user1", "posting1"));
+
+    Assertions.assertEquals(
+        "original", Files.readString(blockingFile, StandardCharsets.UTF_8));
+  }
+
+  @Test
+  void testRemoveNullArguments() {
+    Path file = temporaryDirectory.resolve("shortlists.json");
+    FileShortlistDataAccessObject dao =
+        new FileShortlistDataAccessObject(file);
+
+    Assertions.assertThrows(
+        NullPointerException.class,
+        () -> dao.removeIfPresent(null, "posting1"));
+
+    Assertions.assertThrows(
+        NullPointerException.class,
+        () -> dao.removeIfPresent("user1", null));
+  }
+
+  @Test
+  void testConcurrentSaveAndRemoveAcrossDaoInstances() throws Exception {
+    Path file = temporaryDirectory.resolve("shortlists.json");
+
+    FileShortlistDataAccessObject first =
+        new FileShortlistDataAccessObject(file);
+    FileShortlistDataAccessObject second =
+        new FileShortlistDataAccessObject(file);
+
+    for (int i = 0; i < 12; i++) {
+      first.saveIfAbsent(
+          "user1", createPosting("old-" + i, "Old Internship"));
+    }
+
+    CountDownLatch ready = new CountDownLatch(2);
+    CountDownLatch start = new CountDownLatch(1);
+    ExecutorService executor = Executors.newFixedThreadPool(2);
+
+    try {
+      Future<?> removeTask = executor.submit(() -> {
+        ready.countDown();
+        start.await();
+
+        for (int i = 0; i < 12; i++) {
+          JobPosting posting = createPosting("old-" + i, "Old Internship");
+          Assertions.assertTrue(
+              first.removeIfPresent(
+                  "user1", posting.getStableId()).isPresent());
+        }
+        return null;
+      });
+
+      final Future<?> saveTask = executor.submit(() -> {
+        ready.countDown();
+        start.await();
+
+        for (int i = 0; i < 12; i++) {
+          Assertions.assertTrue(
+              second.saveIfAbsent(
+                  "user1", createPosting("new-" + i, "New Internship")));
+        }
+        return null;
+      });
+
+      Assertions.assertTrue(ready.await(5, TimeUnit.SECONDS));
+      start.countDown();
+
+      removeTask.get(20, TimeUnit.SECONDS);
+      saveTask.get(20, TimeUnit.SECONDS);
+    } finally {
+      start.countDown();
+      executor.shutdownNow();
+    }
+
+    FileShortlistDataAccessObject reopened =
+        new FileShortlistDataAccessObject(file);
+
+    List<JobPosting> saved = reopened.getSavedPostings("user1");
+
+    Assertions.assertEquals(12, saved.size());
+
+    for (int i = 0; i < 12; i++) {
+      JobPosting oldPosting = createPosting("old-" + i, "Old Internship");
+      JobPosting newPosting = createPosting("new-" + i, "New Internship");
+
+      Assertions.assertFalse(
+          saved.stream().anyMatch(
+              posting -> posting.getStableId().equals(oldPosting.getStableId())));
+      Assertions.assertTrue(
+          saved.stream().anyMatch(
+              posting -> posting.getStableId().equals(newPosting.getStableId())));
+    }
+  }
 }

@@ -28,6 +28,7 @@ class DependencyRuleTest {
             boolean allowed =
                 dependency.startsWith("java.lang.")
                     || dependency.startsWith("java.util.")
+                    || dependency.startsWith("java.time.")
                     || dependency.startsWith("entity.")
                     || ("use_case".equals(layer) && dependency.startsWith("use_case."));
             assertTrue(allowed, source + " imports outer-layer dependency " + dependency);
