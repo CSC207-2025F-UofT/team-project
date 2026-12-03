@@ -247,7 +247,7 @@ public class AppBuilder {
      */
     public AppBuilder addLogoutUseCase() {
         final LogoutOutputBoundary logoutOutputBoundary = new LogoutPresenter(viewManagerModel, homeViewModel,
-                profileViewModel, accountSettingsViewModel, loginViewModel);
+                profileViewModel, loginViewModel, findRestaurantsViewModel, accountSettingsViewModel);
 
         final LogoutInputBoundary logoutInteractor =
                 new LogoutInteractor(userDataAccessObject, logoutOutputBoundary);
