@@ -21,6 +21,7 @@ import javax.swing.SwingConstants;
 
 import interface_adapter.ViewNames;
 import interface_adapter.view_closet.ViewClosetController;
+import interface_adapter.view_closet.ViewClosetState;
 import use_case.view_closet.ViewClosetFilter;
 
 import entity.ClothingItem;
@@ -74,6 +75,9 @@ public class ClosetView extends JPanel {
         final JPanel gridWrapper = new JPanel(new BorderLayout());
         gridWrapper.add(itemsPanel, BorderLayout.NORTH);
 
+        emptyMessage.setVisible(false);
+        gridWrapper.add(emptyMessage, BorderLayout.CENTER);
+
         final JScrollPane scrollPane = new JScrollPane(gridWrapper);
         scrollPane.setPreferredSize(new Dimension(600, 350));
         add(scrollPane, BorderLayout.CENTER);
@@ -91,7 +95,20 @@ public class ClosetView extends JPanel {
 
         viewModel.addPropertyChangeListener(event -> {
             if ("state".equals(event.getPropertyName())) {
-                updateGrid(viewModel.getState().getItems());
+                final ViewClosetState state = viewModel.getState();
+                updateGrid(state.getItems());
+
+                if (state.getTotalCount() == 0) {
+                    emptyMessage.setText("Your closet is empty!");
+                } else if (state.getItems().isEmpty()) {
+                    emptyMessage.setText("There are no clothing items in this category. Click *Add Item* to add one!");
+                }
+
+                emptyMessage.setVisible(state.getItems().isEmpty());
+
+                allButton.setText("All (" + state.getTotalCount() + ")");
+                topsButton.setText("Tops (" + state.getTopCount() + ")");
+                bottomsButton.setText("Bottoms (" + state.getBottomCount() + ")");
             }
         });
     }
@@ -113,6 +130,8 @@ public class ClosetView extends JPanel {
         itemsPanel.repaint();
     }
 
+    private final JLabel emptyMessage = new JLabel("", SwingConstants.CENTER);
+
     private JPanel createItemCard(String name, String category, String colour, String imagePath) {
         JPanel card = new JPanel(new BorderLayout(5, 5));
         card.setBorder(BorderFactory.createCompoundBorder(
@@ -124,18 +143,28 @@ public class ClosetView extends JPanel {
 
         if (imagePath != null && !imagePath.isBlank()) {
             final ImageIcon photo = new ImageIcon(imagePath);
+            final int originalWidth = photo.getIconWidth();
+            final int originalHeight = photo.getIconHeight();
 
-            if (photo.getIconWidth() > 0 && photo.getIconHeight() > 0) {
-                photoLabel.setIcon(photo);
+            if (originalWidth > 0 && originalHeight > 0) {
+                final double scale = Math.min(1.0,
+                        Math.min(140.0 / originalWidth, 130.0 / originalHeight));
+                final int width = Math.max(1, (int) Math.round(originalWidth * scale));
+                final int height = Math.max(1, (int) Math.round(originalHeight * scale));
+
+                final Image itemThumbnail = photo.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH);
+                photoLabel.setIcon(new ImageIcon(itemThumbnail));
                 photoLabel.setText(null);
             }
         }
 
         card.add(photoLabel, BorderLayout.CENTER);
-
+        card.add(new JLabel(name, SwingConstants.CENTER), BorderLayout.SOUTH);
         card.setPreferredSize(new Dimension(170, 200));
+
         return card;
     }
+
 
     public void setViewClosetController(ViewClosetController controller) {
         this.viewClosetController = controller;
