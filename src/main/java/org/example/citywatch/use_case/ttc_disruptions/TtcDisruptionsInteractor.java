@@ -1,4 +1,51 @@
 package org.example.citywatch.use_case.ttc_disruptions;
 
-public class TtcDisruptionsInteractor {
+import org.example.citywatch.entity.Incident;
+import org.example.citywatch.entity.IncidentSource;
+import org.example.citywatch.entity.TransitSubscription;
+import org.example.citywatch.entity.UserProfile;
+import org.example.citywatch.use_case.gateway.DataAccessException;
+import org.example.citywatch.use_case.gateway.IncidentCache;
+import org.example.citywatch.use_case.gateway.IncidentSnapshot;
+import org.example.citywatch.use_case.gateway.ProfileRepository;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+public class TtcDisruptionsInteractor implements TtcDisruptionsInputBoundary {
+
+    private final IncidentCache cache;
+    private final ProfileRepository profiles;
+    private final TtcAlertMatcher matcher;
+    private final TtcDisruptionsOutputBoundary output;
+
+    public TtcDisruptionsInteractor(IncidentCache cache, ProfileRepository profiles, TtcAlertMatcher matcher, TtcDisruptionsOutputBoundary output) {
+        this.cache = cache;
+        this.profiles = profiles;
+        this.matcher = matcher;
+        this.output = output;
+    }
+
+    @Override
+    public void load() {
+        TtcDisruptionsOutputData data;
+        try {
+            Optional<IncidentSnapshot> snapshot = cache.getLatestSnapshot(IncidentSource.TTC);
+            List<Incident> alerts = snapshot.map(IncidentSnapshot::getIncidents).orElse(List.of());
+            Optional<Instant> retrievedAt = snapshot.map(IncidentSnapshot::getRetrievedAt);
+
+            Set<TransitSubscription> subscriptionSet = profiles.load()
+                    .map(UserProfile::getTransitSubscriptions)
+                    .orElse(Set.of());
+
+            TtcAlertMatcher.Result result = matcher.match(alerts, subscriptionSet);
+            data = new TtcDisruptionsOutputData(retrievedAt, !subscriptionSet.isEmpty(), result);
+        } catch (DataAccessException e) {
+            output.presentError(e.getMessage());
+            return;
+        }
+        output.presentDisruptions(data);
+    }
 }
