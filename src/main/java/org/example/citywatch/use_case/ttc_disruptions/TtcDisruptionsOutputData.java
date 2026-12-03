@@ -50,11 +50,13 @@ public final class TtcDisruptionsOutputData {
         public final Optional<String> description;
         public final List<String> affectedNames;    // Display names of the affected subscriptions
         public final List<PeriodRow> periods;
+        public final Optional<String> sourceUrl;
 
         AlertRow(Incident alert, Iterable<TransitSubscription> affectedSubscriptions) {
             this.alertId = alert.getKey().getSourceRecordId();
             this.title = alert.getTitle();
             this.description = alert.getDescription();
+            this.sourceUrl = alert.getSourceUrl();
 
             List<String> names = new ArrayList<>();
             for (TransitSubscription subscription : affectedSubscriptions) {
