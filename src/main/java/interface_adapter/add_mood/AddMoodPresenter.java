@@ -49,6 +49,11 @@ public class AddMoodPresenter implements AddMoodOutputBoundary {
         moodState.setMessage("You have successfully added " + mood + " as your overall mood on " + date.toString());
         this.viewModel.notifyStateChanged();
 
+        switchToHomeScreen();
+    }
+
+    @Override
+    public void switchToHomeScreen() {
         this.viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
         this.viewManagerModel.notifyViewChanged();
     }

@@ -14,4 +14,9 @@ public class AddProductivityController {
         AddProductivityInputData inputData = new AddProductivityInputData(username, date, rating);
         myInteractor.execute(inputData);
     }
+
+    // Return to home screen
+    public void switchToHomeScreen(){
+        myInteractor.switchToHomeScreen();
+    }
 }
