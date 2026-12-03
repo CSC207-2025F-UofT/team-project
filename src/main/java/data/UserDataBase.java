@@ -1,4 +1,4 @@
-package dataAccess;
+package data;
 import entity.User;
 
 public interface UserDataBase {

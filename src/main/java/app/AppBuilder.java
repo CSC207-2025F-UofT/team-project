@@ -8,7 +8,7 @@ import adapters.signup.SignupController;
 import adapters.signup.SignupPresenter;
 import adapters.signup.SignupViewModel;
 import data.CosmosDataBase;
-import dataAccess.InMemoryDataAccessObject;
+import data.InMemoryDataAccessObject;
 import entity.UserFactory;
 import uses.browse.BrowseInteractor;
 import uses.signup.SignupInteractor;

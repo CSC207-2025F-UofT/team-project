@@ -1,4 +1,4 @@
-package dataAccess;
+package data;
 
 import entity.User;
 import uses.signup.SignupDataAccessInterface;
