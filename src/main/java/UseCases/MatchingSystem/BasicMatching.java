@@ -55,7 +55,15 @@ public class BasicMatching implements MatchingSystemInterface {
     }
 
     private Integer calcScore(UserContainer source, UserContainer other) {
-        return 0;
+        int matches = 0;
+        HashMap<String, Object> sourceData = source.getUserQuestionnaireData().getData();
+        HashMap<String, Object> otherData = other.getUserQuestionnaireData().getData();
+        for (String key : sourceData.keySet()) {
+            if (sourceData.get(key).equals(otherData.get(key))) {
+                matches += 1;
+            }
+        }
+        return matches;
     }
 
     private UserContainer[] transformWinners(PriorityQueue<Candidate> winners) {
