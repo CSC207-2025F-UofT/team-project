@@ -47,7 +47,7 @@ public class AddQuestionInteractorTest {
 
             @Override
             public void prepareSuccessView(AddQuestionOutputData outputData) {
-                fail("Use case failure is unexpected");
+                fail("Use case success is unexpected.");
             }
 
             @Override
@@ -128,6 +128,7 @@ public class AddQuestionInteractorTest {
         AddQuestionOutputBoundary firstPresenter = new AddQuestionOutputBoundary() {
             @Override
             public void prepareSuccessView(AddQuestionOutputData outputData) {
+                assertEquals("Name a fruit", outputData.getQuestionText());
             }
 
             @Override
