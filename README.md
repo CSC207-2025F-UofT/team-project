@@ -324,7 +324,6 @@ On the study-set home page, one Undo/Redo pair follows the order of name-field t
 6. The system saves the new position in the study set and shows the new order with the moved flashcard still selected. The new order is used when the user reviews the study set.
 
 **Extensions:**
-- 3a. The user prefers buttons to dragging: the user selects a flashcard and chooses "Move Up" or "Move Down". The system moves it one place (continue at step 6). "Move Up" is disabled for the first flashcard and "Move Down" for the last.
 - 5a. The user releases the flashcard at its original position: the order is unchanged.
 - 6a. The study set can no longer be found: the system shows an error message and the list returns to its previous order.
 - 6b. The user wants to undo the move: the user selects "Undo", which puts the flashcard back in its previous position (see Use Case 9).

@@ -31,7 +31,7 @@ import java.util.function.Supplier;
 /**
  * A pop-up window listing the questions in the open study set. Clicking a
  * question shows that flashcard's question and answer, and Edit opens it for editing.
- * Dragging a question, or Move Up / Move Down, changes its position in the study set.
+ * Dragging a question changes its position in the study set.
  */
 public class ViewFlashcardsView extends JPanel implements PropertyChangeListener {
   private static final Color DRAG_COLOR = new Color(200, 220, 255);
@@ -43,8 +43,6 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
   private final JTextArea questionArea = createCardArea();
   private final JTextArea answerArea = createCardArea();
   private final JButton editButton = new JButton("Edit");
-  private final JButton moveUpButton = new JButton("Move Up");
-  private final JButton moveDownButton = new JButton("Move Down");
   private final DragToReorder<ViewFlashcardsState.Item> drag;
   private ReorderFlashcardsController reorderController;
   private JDialog dialog;
@@ -93,20 +91,10 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
       dialog.setVisible(false);
       onEdit.accept(selected, index);
     });
-    moveUpButton.addActionListener(e -> {      // Use Case 10: rearrange one place
-      final int index = questionList.getSelectedIndex();
-      reorderController.execute(currentStudySetId.get(), index, index - 1);
-    });
-    moveDownButton.addActionListener(e -> {    // Use Case 10: rearrange one place
-      final int index = questionList.getSelectedIndex();
-      reorderController.execute(currentStudySetId.get(), index, index + 1);
-    });
 
     final JPanel cardPanel = new JPanel(new GridLayout(2, 1, 0, 6));
     cardPanel.add(labelled("Question", questionArea));
     cardPanel.add(labelled("Answer", answerArea));
-    buttons.add(moveUpButton);
-    buttons.add(moveDownButton);
     buttons.add(editButton);
     final JPanel southPanel = new JPanel(new BorderLayout());
     southPanel.add(cardPanel, BorderLayout.CENTER);
@@ -118,7 +106,7 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
   }
 
   /**
-   * Sets the controller that handles dragging and the Move Up and Move Down buttons.
+   * Sets the controller that handles dragging a flashcard to a new position.
    *
    * @param reorderController the controller to call when the user moves a flashcard
    */
@@ -173,8 +161,7 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
 
   /**
    * Shows the question and answer of the selected flashcard, or nothing if no
-   * flashcard is selected. Edit is only enabled while a flashcard is selected, and
-   * Move Up / Move Down only when the flashcard can move that way.
+   * flashcard is selected. Edit is only enabled while a flashcard is selected.
    */
   private void showSelectedCard() {
     if (historyButtons != null) { historyButtons.refresh(); }
@@ -182,9 +169,6 @@ public class ViewFlashcardsView extends JPanel implements PropertyChangeListener
     questionArea.setText(selected == null ? "" : selected.getQuestion());
     answerArea.setText(selected == null ? "" : selected.getAnswer());
     editButton.setEnabled(selected != null);
-    final int index = questionList.getSelectedIndex();
-    moveUpButton.setEnabled(index > 0);
-    moveDownButton.setEnabled(index >= 0 && index < listModel.size() - 1);
   }
 
   /**
