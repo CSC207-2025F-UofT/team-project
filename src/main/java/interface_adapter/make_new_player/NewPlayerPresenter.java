@@ -6,6 +6,9 @@ import interface_adapter.welcomeMenu.WelcomeViewModel;
 import use_case.make_new_player.NewPlayerOutputBoundary;
 import use_case.make_new_player.NewPlayerOutputData;
 
+/**
+ * Presenter for the new make new player use case
+ */
 public class NewPlayerPresenter implements NewPlayerOutputBoundary{
     private final NewPlayerViewModel newPlayerViewModel;
     private final WelcomeViewModel welcomeViewModel;
