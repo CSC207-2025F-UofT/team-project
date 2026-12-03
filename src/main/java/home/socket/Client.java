@@ -1,5 +1,7 @@
 package home.socket;
 
+import server.Message;
+import server.MessageCodec;
 import server.test.FakeClient;
 
 import java.io.*;
@@ -27,10 +29,10 @@ public class Client {
         }
     }
 
-    public void sendMessage(String message) {
+    public void sendMessage(Message message) {
         try {
             if (socket.isConnected()) {
-                bufferedWriter.write(message);
+                bufferedWriter.write(MessageCodec.encodeMessage(message));
                 bufferedWriter.newLine();
                 bufferedWriter.flush();
             } else {
@@ -41,30 +43,15 @@ public class Client {
         }
     }
 
-    public void sendMessages() {
-        try {
-            Scanner scanner = new Scanner(System.in);
-            String message;
-            while (socket.isConnected()) {
-                message = scanner.nextLine();
-                bufferedWriter.write(message);
-                bufferedWriter.newLine();
-                bufferedWriter.flush();
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    }
-
     public void listenForMessages() {
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    String message;
                     while(socket.isConnected()) {
-                        message = bufferedReader.readLine();
-                        System.out.println(message);
+                        String line = bufferedReader.readLine();
+                        Message message = MessageCodec.decodeMessage(line);
+                        System.out.println(message.getType().name() + " " + message.getPayload());
                     }
                 } catch (IOException e) {
                     e.printStackTrace();

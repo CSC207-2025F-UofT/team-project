@@ -50,6 +50,7 @@ public class ClientHandler implements Runnable{
             this.bufferedReader = new BufferedReader(new InputStreamReader(socket.getInputStream()));
             this.bufferedWriter = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream()));
             this.username = bufferedReader.readLine();
+            this.status = "HOME";
         } catch (IOException e) {
             closeEverything();
         }

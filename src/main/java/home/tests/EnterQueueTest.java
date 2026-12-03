@@ -14,16 +14,27 @@ public class EnterQueueTest {
     public static void main(String[] args) throws IOException {
 
         // Note: must run server separately either on its file or as a separate thread
+
+        // Create two game instances
+        EnterQueueController c1 = createGame();
+        EnterQueueController c2 = createGame();
+
+        // Queue for match
+        c1.execute();
+        c2.execute();
+
+    }
+
+    private static EnterQueueController createGame() throws IOException{
         Socket socket = new Socket("localhost", 5000);
         Client client = new Client(socket, "michael");
+
         client.listenForMessages();
 
         EnterQueueSocketInteractor socketInteractor = new EnterQueueSocketInteractor(client);
 
         EnterQueueInteractor interactor = new EnterQueueInteractor(socketInteractor);
-        EnterQueueController controller = new EnterQueueController(interactor);
+        return new EnterQueueController(interactor);
 
-
-        controller.execute();
     }
 }

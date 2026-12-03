@@ -4,6 +4,11 @@ public class Message {
     private final MessageType type;
     private final String payload;
 
+    public Message(MessageType type) {
+        this.type = type;
+        this.payload = "";
+    }
+
     public Message(MessageType type, String payload) {
         this.type = type;
         this.payload = payload;

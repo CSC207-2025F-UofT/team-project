@@ -1,6 +1,8 @@
 package home.use_case.queue;
 
 import home.socket.Client;
+import server.Message;
+import server.MessageType;
 
 public class EnterQueueSocketInteractor implements EnterQueueSocketBoundary {
     private final Client client;
@@ -10,6 +12,6 @@ public class EnterQueueSocketInteractor implements EnterQueueSocketBoundary {
     }
 
     public void enterQueue() {
-        client.sendMessage("Yo join the queue");
+        client.sendMessage(new Message(MessageType.QUEUE));
     }
 }
