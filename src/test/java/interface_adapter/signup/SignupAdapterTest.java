@@ -30,10 +30,10 @@ class SignupAdapterTest {
     }
 
     @Test
-    void presenter_success_prefillsLoginUsernameAndNavigatesHome() {
+    void presenter_success_prefillsLoginUsernameAndNavigatesToLogin() {
         presenter.prepareSuccessView(new SignupOutputData("alice"));
         assertEquals("alice", loginVm.getState().getUsername());
-        assertEquals(HomeViewModel.VIEW_NAME, viewManager.getCurrentViewName());
+        assertEquals(LoginViewModel.VIEW_NAME, viewManager.getCurrentViewName());
         assertEquals(1, viewChanges);
     }
 
@@ -57,7 +57,8 @@ class SignupAdapterTest {
         SignupController c = new SignupController(new SignupInteractor(dao, presenter, new UserFactory()));
         c.execute("alice", "pw", "pw");
         assertTrue(dao.existsByName("alice"));
-        assertEquals(HomeViewModel.VIEW_NAME, viewManager.getCurrentViewName());
+        assertEquals("alice", loginVm.getState().getUsername());
+        assertEquals(LoginViewModel.VIEW_NAME, viewManager.getCurrentViewName());
     }
 
     @Test
