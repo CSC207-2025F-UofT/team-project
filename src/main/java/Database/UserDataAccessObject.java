@@ -20,7 +20,7 @@ public class UserDataAccessObject implements UserDataAccessInterface {
 
         String sql = "INSERT INTO public.users "
                 + "(username, password, organization_name, first_name, last_name, age, gender, occupation, "
-                + "biography) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "biography, contact_url, profile_picture_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection connection = openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, user.getUsername());
@@ -32,6 +32,8 @@ public class UserDataAccessObject implements UserDataAccessInterface {
             statement.setString(7, profile.getGender());
             statement.setString(8, profile.getOccupation());
             statement.setString(9, profile.getBiography());
+            statement.setString(10, profile.getContactUrl());
+            statement.setString(11, profile.getProfilePictureUrl());
             if (statement.executeUpdate() != 1) {
                 throw new SQLException("Creating the user did not insert exactly one row.");
             }
@@ -48,7 +50,8 @@ public class UserDataAccessObject implements UserDataAccessInterface {
         }
 
         String sql = "UPDATE public.users SET password = ?, organization_name = ?, first_name = ?, "
-                + "last_name = ?, age = ?, gender = ?, occupation = ?, biography = ?"
+                + "last_name = ?, age = ?, gender = ?, occupation = ?, biography = ?, contact_url = ?,"
+                + "profile_picture_url = ?" 
                 + "WHERE username = ?";
         try (Connection connection = openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -60,7 +63,9 @@ public class UserDataAccessObject implements UserDataAccessInterface {
             statement.setString(6, profile.getGender());
             statement.setString(7, profile.getOccupation());
             statement.setString(8, profile.getBiography());
-            statement.setString(9, username);
+            statement.setString(9, profile.getContactUrl());
+            statement.setString(10, profile.getProfilePictureUrl());
+            statement.setString(11, username);
             if (statement.executeUpdate() != 1) {
                 throw new SQLException("Updating the user did not update exactly one row.");
             }
@@ -71,9 +76,9 @@ public class UserDataAccessObject implements UserDataAccessInterface {
     public Optional<User> findByUsername(String username) throws SQLException {
         validateUsername(username);
         String sql = "SELECT username, password, organization_name, first_name, last_name, age, gender, "
-                + "occupation, biography"
+                + "occupation, biography, contact_url, profile_picture_url"
                 + "FROM public.users WHERE username = ?";
-        try (Connection connection = openConnection();
+        try (Connection connection = openConnection();      
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, username);
             try (ResultSet results = statement.executeQuery()) {
@@ -117,12 +122,12 @@ public class UserDataAccessObject implements UserDataAccessInterface {
                 result.getString("gender"),
                 result.getString("occupation"),
                 result.getString("biography"),
-                "",
-                "");
+                result.getString("contact_url"),
+                result.getString("profile_picture_url"));
         User user = User.UserFactory(result.getString("username"), result.getString("password"), profile);
         user.setOrganization(
                 Organization.OrganizationFactory(result.getString("organization_name"), "")
-            );
+        );
         return user;
     }
 
