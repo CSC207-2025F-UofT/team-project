@@ -10,8 +10,17 @@ public class PetGalleryView extends JPanel {
     private Role currentRole = Role.VISITOR; // default value
 
     // filter dropdown menu on the top
-    private final JComboBox<String> filterDropdown = new JComboBox<>(
-            new String[]{"Search Filter", "Breed", "Size", "Age", "Gender"});
+    // private final JComboBox<String> filterDropdown = new JComboBox<>(
+    // new String[]{"Search Filter", "Breed", "Size", "Age", "Gender"});
+    // I modified GUI to have 4 dropdowns for each filter category (Breed, Size, Age, Gender)
+    private final JComboBox<String> breedFilterDropdown = new JComboBox<>(
+            new String[]{"Breed", ""}); // options should change based on all pets' breeds in the Pets database (this will be modified later)
+    private final JComboBox<String> sizeFilterDropdown = new JComboBox<>(
+            new String[]{"Size","Small", "Medium", "Large"}); // size based on weight
+    private final JComboBox<String> ageFilterDropdown = new JComboBox<>(
+            new String[]{"Age", "Puppy", "Adult", "Senior"});
+    private final JComboBox<String> genderFilterDropdown = new JComboBox<>(
+            new String[]{"Gender", "Female", "Male"});
     private final JButton addPetButton = new JButton("+ Add pet"); // for admin
     private final JButton portalButton = new JButton("login/signup"); // for visitors
 
@@ -51,13 +60,16 @@ public class PetGalleryView extends JPanel {
         // search filter on the left top corner
         JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         leftPanel.setBackground(Color.WHITE);
-        filterDropdown.setPreferredSize(new Dimension(145, 30));
 
         addPetButton.setPreferredSize(new Dimension(105, 30));
-        addPetButton.setVisible(false); // ths button is hid when user is Visitor or Adopter
+        addPetButton.setVisible(false); // this button is hid when user is Visitor or Adopter
 
-        leftPanel.add(filterDropdown);
+        // leftPanel.add(filterDropdown);
         leftPanel.add(addPetButton);
+        leftPanel.add(breedFilterDropdown);
+        leftPanel.add(sizeFilterDropdown);
+        leftPanel.add(ageFilterDropdown);
+        leftPanel.add(genderFilterDropdown);
 
         // portal button on the right top corner
         JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));

@@ -30,15 +30,18 @@ public class CancelApplicationInteractor {
         }
 
         try {
+            // retrieve the application
             AdoptionApplication application =
                     dao.getApplication(applicationID);
-
+                    
+            // check whether the application exists
             if (application == null) {
                 presenter.prepareFailView(
                         "Application not found.");
                 return;
             }
-
+            
+            // verify ownership
             if (!application.getAdopter().getUsername()
                     .equals(username)) {
 
@@ -46,24 +49,32 @@ public class CancelApplicationInteractor {
                         "You cannot remove another adopter's application.");
                 return;
             }
-
+            
+            // check application status
             if (application.getStatus()
                     != ApplicationStatus.PENDING) {
 
                 presenter.prepareFailView(
-                        "Only pending applications can be removed.");
+                        "Only pending applications can be cancelled.");
                 return;
             }
-
-            dao.delete(applicationID, username);
+            
+            // delete application
+            dao.delete(applicationID);
 
             presenter.prepareSuccessView(
                     new CancelApplicationOutputData(applicationID));
+                    
+            // prepare output data
+            final CancelApplicationOutputData outputData =
+                new CancelApplicationOutputData(
+                        application.getApplicationID()
+                );
 
         }
         catch (RuntimeException e) {
             presenter.prepareFailView(
-                    "Unable to remove application.");
+                    "Unable to cancel application.");
         }
     }
 }

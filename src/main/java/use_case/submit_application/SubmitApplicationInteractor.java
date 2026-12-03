@@ -1,5 +1,12 @@
-
 package use_case.submit_application;
+
+import entity.Adopter;
+import entity.Applicant;
+import entity.AdoptionApplication;
+import entity.ApplicationStatus;
+
+import java.time.LocalDate;
+import java.util.UUID;
 
 public class SubmitApplicationInteractor
         implements SubmitApplicationInputBoundary {
@@ -18,21 +25,22 @@ public class SubmitApplicationInteractor
     @Override
     public void execute(SubmitApplicationInputData inputData) {
 
+        // Validate input data
         if (inputData == null) {
-            presenter.prepareFailView(
-                    "Application information is missing.");
+            fail("Application information is missing.");
             return;
         }
 
-        String username = clean(inputData.getAdopterUsername());
-        String petID = clean(inputData.getPetID());
-        String firstName = clean(inputData.getFirstName());
-        String lastName = clean(inputData.getLastName());
-        String address = clean(inputData.getAddress());
-        String email = clean(inputData.getEmail());
-        String phone = clean(inputData.getPhone());
-        String reason = clean(inputData.getReason());
+        final String username = clean(inputData.getAdopterUsername());
+        final String petID = clean(inputData.getPetID());
+        final String firstName = clean(inputData.getFirstName());
+        final String lastName = clean(inputData.getLastName());
+        final String address = clean(inputData.getAddress());
+        final String email = clean(inputData.getEmail());
+        final String phone = clean(inputData.getPhone());
+        final String reason = clean(inputData.getReason());
 
+        // Validate required fields
         if (username.isEmpty()) {
             fail("You must log in before submitting an application.");
             return;
@@ -67,7 +75,7 @@ public class SubmitApplicationInteractor
             fail("Please enter a valid email address.");
             return;
         }
-
+      
         if (phone.isEmpty()) {
             fail("Phone number is required.");
             return;
@@ -78,35 +86,59 @@ public class SubmitApplicationInteractor
             return;
         }
 
-        SubmitApplicationInputData cleanedData =
-                new SubmitApplicationInputData(
-                        username,
-                        petID,
-                        firstName,
-                        lastName,
-                        address,
-                        email,
-                        phone,
-                        reason
-                );
-
         try {
-            SubmitApplicationOutputData outputData =
-                    dataAccess.submit(cleanedData);
+            // Check whether the adopter exists
+            final Adopter adopter =
+                    dataAccess.getAdopter(username);
 
-            if (outputData == null) {
-                fail("The server returned an empty response.");
+            if (adopter == null) {
+                fail("Adopter not found.");
                 return;
             }
+
+            // Check whether the pet exists
+            if (!dataAccess.petExists(petID)) {
+                fail("Pet ID does not exist.");
+                return;
+            }
+
+            // Create applicant
+            final Applicant applicant = new Applicant(
+                    firstName,
+                    lastName,
+                    address,
+                    email,
+                    phone
+            );
+
+            // Create adoption application
+            final AdoptionApplication application =
+                    new AdoptionApplication(
+                            UUID.randomUUID().toString(),
+                            petID,
+                            adopter,
+                            applicant,
+                            LocalDate.now(),
+                            reason,
+                            ApplicationStatus.PENDING
+                    );
+
+            // Save application
+            dataAccess.save(application);
+
+            // Prepare output data
+            final SubmitApplicationOutputData outputData =
+                    new SubmitApplicationOutputData(
+                            application.getApplicationID(),
+                            application.getPetID(),
+                            application.getDate(),
+                            application.getStatus()
+                    );
 
             presenter.prepareSuccessView(outputData);
 
         } catch (RuntimeException e) {
-            presenter.prepareFailView(
-                    e.getMessage() == null
-                            ? "Unable to submit application."
-                            : e.getMessage()
-            );
+            fail("Unable to submit application.");
         }
     }
 
@@ -118,3 +150,4 @@ public class SubmitApplicationInteractor
         presenter.prepareFailView(message);
     }
 }
+
