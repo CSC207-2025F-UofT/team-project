@@ -9,6 +9,7 @@ import java.awt.*;
 import java.net.URL;
 import java.util.concurrent.*;
 import java.util.function.*;
+import java.util.List;
 
 public class FilterView extends JPanel {
     private static final String[] CATEGORY_OPTIONS = {"Any Category", "Beef", "Breakfast",
@@ -19,6 +20,7 @@ public class FilterView extends JPanel {
     private final FilterRecipeViewModel viewModel;
     private final JComboBox<String> categoryBox = new JComboBox<>(CATEGORY_OPTIONS);
     private final JComboBox<DietaryPreference> preferenceBox = new JComboBox<>(DietaryPreference.values());
+    private final JComboBox<String> areaBox = new JComboBox<>(new String[]{"Any Area"});
     private final JButton filterButton = new JButton("Apply Filters");
     private final JButton clearButton = new JButton("Clear");
     private final JLabel messageLabel = new JLabel("Choose a category or dietary preference");
@@ -34,11 +36,13 @@ public class FilterView extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         categoryBox.setEditable(true);
         preferenceBox.setSelectedItem(DietaryPreference.ANY);
-        JPanel controls = new JPanel(new GridLayout(2, 3, 8, 8));
+        JPanel controls = new JPanel(new GridLayout(2, 4, 8, 8));
         controls.add(new JLabel("Category"));
+        controls.add(new JLabel("Country / Area"));
         controls.add(new JLabel("Dietary Preference"));
         controls.add(new JLabel(""));
         controls.add(categoryBox);
+        controls.add(areaBox);
         controls.add(preferenceBox);
 
         JPanel buttons = new JPanel(new GridLayout(1, 2, 4, 0));
@@ -66,12 +70,30 @@ public class FilterView extends JPanel {
         add (new JScrollPane(resultList), BorderLayout.CENTER);
 
         filterButton.addActionListener(event -> applyFilters());
-        clearButton.addActionListener(event -> cleraFilters());
+        clearButton.addActionListener(event -> clearFilters());
         viewModel.addPropertyChangeListener(event -> {
             if ("state".equals(event.getPropertyName())){
                 SwingUtilities.invokeLater(this::updateView);
             }
         });
+        SwingWorker<List<String>, Void> areaWorker = new SwingWorker<List<String>, Void>() {
+            @Override
+            protected List<String> doInBackground() {
+                return controller.getAvailableAreas();
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    for (String area : get()) {
+                        areaBox.addItem(area);
+                    }
+                } catch (Exception ex) {
+                    messageLabel.setText("Could not load available areas.");
+                }
+            }
+        };
+        areaWorker.execute();
     }
     public void setOnRecipeSelected(Consumer<String> onRecipeSelected){
         this.onRecipeSelected = onRecipeSelected;
@@ -149,10 +171,20 @@ public class FilterView extends JPanel {
         clearButton.setEnabled(false);
         messageLabel.setText("Filtering recipes, this could take some time:)");
 
+        Object selectedArea = areaBox.getSelectedItem();
+        String area = "";
+        if (selectedArea != null){
+            area = selectedArea.toString().trim();
+        }
+        if("Any Area".equalsIgnoreCase(area)){
+            area = "";
+        }
+        final String chosenArea = area;
+
         SwingWorker<Void, Void> worker = new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground(){
-                controller.execute(chosenCategory, chosenPreference);
+                controller.execute(chosenCategory, chosenArea, chosenPreference);
                 return null;
             }
             @Override
@@ -175,11 +207,12 @@ public class FilterView extends JPanel {
         worker.execute();
     }
 
-    private void cleraFilters(){
+    private void clearFilters(){
         if (isBusy){
             return;
         }
         categoryBox.setSelectedItem("Any Category");
+        areaBox.setSelectedItem("Any Area");
         preferenceBox.setSelectedItem(DietaryPreference.ANY);
         viewModel.setState(new FilterRecipeState());
         viewModel.firePropertyChanged();
