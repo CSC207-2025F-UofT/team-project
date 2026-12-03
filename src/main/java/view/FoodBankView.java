@@ -3,6 +3,8 @@ package view;
 import entity.FoodItem;
 import entity.NutritionTotals;
 
+import interface_adapter.edit_food.EditFoodController;
+import interface_adapter.edit_food.EditFoodViewModel;
 import interface_adapter.search_food.SearchFoodController;
 import interface_adapter.search_food.SearchFoodViewModel;
 import interface_adapter.view_food_bank.ViewFoodBankController;
@@ -28,6 +30,7 @@ import javax.swing.table.DefaultTableModel;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.Window;
 import java.awt.event.InputEvent;
 import java.awt.event.MouseEvent;
 import java.util.List;
@@ -36,29 +39,44 @@ import java.util.List;
  * Swing view for the Food Bank Management feature.
  *
  * <p>Provides a unified interface for viewing, searching,
- * adding, editing, and deleting foods.
+ * adding, editing, and eventually deleting foods.</p>
  *
- * <p>Currently integrates the View Food Bank and Search Food
- * use cases. Add Food uses the existing manual-entry view,
- * while Edit Food, Delete Food, and external API lookup
- * will be connected in future development.
+ * <p>Integrates the View Food Bank, Search Food, and
+ * Edit Food use cases. Add Food uses the existing
+ * manual-entry view.</p>
  *
  * <p>The food table displays nutritional information per
  * 100 grams. Each entry retains its unique food identifier
- * in a hidden table-model column.
+ * in a hidden table-model column.</p>
  *
  * <p>When no food is selected, the Add Food button is shown.
  * When a food is selected, Edit and Delete replace Add Food.
- * Clicking the selected row again clears the selection.
+ * Delete Food remains disabled until implemented.</p>
  *
- * <p>Search requests are delegated to SearchFoodController.
- * This view does not directly access the food repository
- * or implement food-search business logic.
+ * <p>Search requests are delegated to SearchFoodController,
+ * while edits are delegated to EditFoodController through
+ * EditFoodDialog. This view does not directly modify
+ * food entities or access the repository.</p>
  */
 public class FoodBankView extends JPanel {
 
     /** Index of the hidden food ID column. */
     private static final int FOOD_ID_COLUMN = 5;
+
+    /** Index of the food name column. */
+    private static final int FOOD_NAME_COLUMN = 0;
+
+    /** Index of the calorie column. */
+    private static final int CALORIES_COLUMN = 1;
+
+    /** Index of the protein column. */
+    private static final int PROTEIN_COLUMN = 2;
+
+    /** Index of the carbohydrate column. */
+    private static final int CARBS_COLUMN = 3;
+
+    /** Index of the fat column. */
+    private static final int FAT_COLUMN = 4;
 
     /** Controller for retrieving all saved foods. */
     private final ViewFoodBankController viewController;
@@ -71,6 +89,12 @@ public class FoodBankView extends JPanel {
 
     /** View model containing search results. */
     private final SearchFoodViewModel searchViewModel;
+
+    /** Controller for editing an existing food. */
+    private final EditFoodController editController;
+
+    /** View model containing Edit Food results. */
+    private final EditFoodViewModel editViewModel;
 
     /** Table model storing displayed food information. */
     private final DefaultTableModel tableModel;
@@ -90,7 +114,7 @@ public class FoodBankView extends JPanel {
     /** Menu item for navigating to manual food entry. */
     private final JMenuItem manualAddItem;
 
-    /** Button reserved for editing a selected food. */
+    /** Button for editing a selected food. */
     private final JButton editButton;
 
     /** Button reserved for deleting a selected food. */
@@ -118,18 +142,24 @@ public class FoodBankView extends JPanel {
      * @param viewViewModel view model for View Food Bank
      * @param searchController controller for Search Food
      * @param searchViewModel view model for Search Food
+     * @param editController controller for Edit Food
+     * @param editViewModel view model for Edit Food
      * @throws IllegalArgumentException if a dependency is null
      */
     public FoodBankView(
             ViewFoodBankController viewController,
             ViewFoodBankViewModel viewViewModel,
             SearchFoodController searchController,
-            SearchFoodViewModel searchViewModel) {
+            SearchFoodViewModel searchViewModel,
+            EditFoodController editController,
+            EditFoodViewModel editViewModel) {
 
         if (viewController == null
                 || viewViewModel == null
                 || searchController == null
-                || searchViewModel == null) {
+                || searchViewModel == null
+                || editController == null
+                || editViewModel == null) {
 
             throw new IllegalArgumentException(
                     "Food Bank view dependencies cannot be null.");
@@ -139,6 +169,8 @@ public class FoodBankView extends JPanel {
         this.viewViewModel = viewViewModel;
         this.searchController = searchController;
         this.searchViewModel = searchViewModel;
+        this.editController = editController;
+        this.editViewModel = editViewModel;
 
         String[] columns = {
                 "Food Name",
@@ -182,11 +214,10 @@ public class FoodBankView extends JPanel {
      *
      * <p>Clicking an unselected row uses JTable's normal
      * selection handling. Clicking an already-selected row
-     * clears the selection before JTable processes the event.
+     * clears the selection before JTable processes the event.</p>
      *
-     * <p>Switching from one row to another therefore requires
-     * only one click and does not temporarily clear the
-     * selection.
+     * <p>Switching from one row to another requires only
+     * one click and does not temporarily clear the selection.</p>
      *
      * @return configured food table
      */
@@ -314,7 +345,7 @@ public class FoodBankView extends JPanel {
         foodTable.setRowHeight(32);
         foodTable.setFillsViewportHeight(true);
 
-        // Keep UUIDs in the model but hide them from users.
+        // Keep food IDs in the model but hide them from users.
         foodTable.removeColumn(
                 foodTable.getColumnModel().getColumn(
                         FOOD_ID_COLUMN));
@@ -352,12 +383,14 @@ public class FoodBankView extends JPanel {
         editButton.setVisible(false);
         deleteButton.setVisible(false);
 
-        // Enable these after implementing their use cases.
+        // Edit is enabled when a food is selected.
         editButton.setEnabled(false);
+
+        // Delete Food will be implemented separately.
         deleteButton.setEnabled(false);
 
         editButton.setToolTipText(
-                "Edit Food is not implemented yet.");
+                "Edit the selected food's information.");
 
         deleteButton.setToolTipText(
                 "Delete Food is not implemented yet.");
@@ -376,10 +409,10 @@ public class FoodBankView extends JPanel {
      * Creates the Add Food button and popup menu.
      *
      * <p>Manual Entry navigates to the existing Add Food
-     * screen through an application-provided callback.
+     * screen through an application-provided callback.</p>
      *
      * <p>External nutrition database lookup remains disabled
-     * until its use case is implemented.
+     * until its use case is implemented.</p>
      *
      * @return configured Add Food button
      */
@@ -418,7 +451,8 @@ public class FoodBankView extends JPanel {
 
     /**
      * Registers listeners for View Food Bank results,
-     * Search Food results, text changes, and row selection.
+     * Search Food results, text changes, row selection,
+     * and the Edit Food action.
      */
     private void registerListeners() {
 
@@ -470,6 +504,10 @@ public class FoodBankView extends JPanel {
         foodTable.getSelectionModel()
                 .addListSelectionListener(
                         this::handleSelectionChanged);
+
+        // Open the Edit Food popup for the selected row.
+        editButton.addActionListener(event ->
+                openEditFoodDialog());
     }
 
     /**
@@ -490,12 +528,100 @@ public class FoodBankView extends JPanel {
      * Requests matching foods using the current search query.
      *
      * <p>The controller delegates filtering and sorting to
-     * the Search Food interactor.
+     * the Search Food interactor.</p>
      *
-     * <p>An empty query retrieves all saved foods.
+     * <p>An empty query retrieves all saved foods.</p>
      */
     private void performSearch() {
         searchController.execute(searchField.getText());
+    }
+
+    /**
+     * Opens an Edit Food dialog with the selected row's
+     * existing nutritional information.
+     *
+     * <p>Values are read from the displayed table rather
+     * than from a DAO or entity. The dialog submits
+     * updates through the Edit Food controller.</p>
+     *
+     * <p>After a successful edit, the Food Bank is refreshed
+     * without clearing the current search query.</p>
+     */
+    private void openEditFoodDialog() {
+        int viewRow = foodTable.getSelectedRow();
+
+        if (viewRow < 0) {
+            return;
+        }
+
+        int modelRow =
+                foodTable.convertRowIndexToModel(viewRow);
+
+        String foodId =
+                getFoodIdAtViewRow(viewRow);
+
+        if (foodId == null) {
+            return;
+        }
+
+        String name = tableModel.getValueAt(
+                modelRow, FOOD_NAME_COLUMN).toString();
+
+        double calories = getNumericValue(
+                modelRow, CALORIES_COLUMN);
+
+        double protein = getNumericValue(
+                modelRow, PROTEIN_COLUMN);
+
+        double carbs = getNumericValue(
+                modelRow, CARBS_COLUMN);
+
+        double fat = getNumericValue(
+                modelRow, FAT_COLUMN);
+
+        Window owner =
+                SwingUtilities.getWindowAncestor(this);
+
+        EditFoodDialog dialog = new EditFoodDialog(
+                owner,
+                editController,
+                editViewModel,
+                foodId,
+                name,
+                calories,
+                protein,
+                carbs,
+                fat);
+
+        dialog.setVisible(true);
+
+        if (dialog.isSaved()) {
+            // Refresh re-applies the active search query.
+            // The table's existing refresh logic restores
+            // selection if the edited food remains visible.
+            refreshFoodBank();
+        }
+    }
+
+    /**
+     * Returns a nutritional value from the table model.
+     *
+     * <p>The table stores nutritional values as numbers.
+     * This method converts them to double values for
+     * initializing the Edit Food dialog.</p>
+     *
+     * @param modelRow row index in the table model
+     * @param column column containing the nutritional value
+     * @return nutritional value as a double
+     */
+    private double getNumericValue(
+            int modelRow,
+            int column) {
+
+        Number value = (Number) tableModel.getValueAt(
+                modelRow, column);
+
+        return value.doubleValue();
     }
 
     /**
@@ -503,10 +629,10 @@ public class FoodBankView extends JPanel {
      * retrieves the latest stored foods.
      *
      * <p>If a search query is active, the query is reapplied
-     * to the updated repository contents.
+     * to the updated repository contents.</p>
      *
      * <p>When no query is active, the complete Food Bank
-     * results are displayed directly.
+     * results are displayed directly.</p>
      */
     private void updateFoodBankView() {
         if (!viewViewModel.isSuccess()) {
@@ -564,7 +690,7 @@ public class FoodBankView extends JPanel {
      * Updates the table using the latest Search Food results.
      *
      * <p>Preserves the selected food if it remains present
-     * in the filtered results.
+     * in the filtered results.</p>
      */
     private void updateSearchView() {
         if (!searchViewModel.isSuccess()) {
@@ -607,7 +733,7 @@ public class FoodBankView extends JPanel {
      * Appends one food entry to the displayed table.
      *
      * <p>The supplied values are presentation data only.
-     * No food entities or repository records are modified.
+     * No food entities or repository records are modified.</p>
      *
      * @param id unique food identifier
      * @param name food name
@@ -640,7 +766,7 @@ public class FoodBankView extends JPanel {
      * Displays a retrieval or search failure.
      *
      * <p>Clears stale food results and selection before
-     * showing the error message.
+     * showing the error message.</p>
      *
      * @param errorMessage message describing the failure
      */
@@ -666,7 +792,7 @@ public class FoodBankView extends JPanel {
      *
      * <p>Selection events generated while rebuilding
      * the table are ignored. The action buttons are
-     * updated after the table has been repopulated.
+     * updated after the table has been repopulated.</p>
      *
      * @param event table selection event
      */
@@ -685,17 +811,20 @@ public class FoodBankView extends JPanel {
      * Updates the context-sensitive action buttons.
      *
      * <p>Shows Add Food when nothing is selected and
-     * Edit/Delete when a food is selected.
+     * Edit/Delete when a food is selected.</p>
      */
     private void updateActionButtons() {
-        boolean hasSelection = getSelectedFoodId() != null;
+        boolean hasSelection =
+                getSelectedFoodId() != null;
 
         addButton.setVisible(!hasSelection);
         editButton.setVisible(hasSelection);
         deleteButton.setVisible(hasSelection);
 
-        // These are enabled when their use cases are connected.
-        editButton.setEnabled(false);
+        // Edit Food is now available for selected foods.
+        editButton.setEnabled(hasSelection);
+
+        // Delete Food will be implemented separately.
         deleteButton.setEnabled(false);
 
         buttonPanel.revalidate();
@@ -708,7 +837,8 @@ public class FoodBankView extends JPanel {
     private void updateInformationLabel() {
         int visibleFoods = foodTable.getRowCount();
 
-        boolean hasSelection = getSelectedFoodId() != null;
+        boolean hasSelection =
+                getSelectedFoodId() != null;
 
         String selectionMessage;
 
@@ -729,7 +859,7 @@ public class FoodBankView extends JPanel {
      * Registers the application's manual food-entry callback.
      *
      * <p>The application's main window supplies the callback
-     * that navigates to its existing Add Food tab.
+     * that navigates to its existing Add Food tab.</p>
      *
      * @param action callback for displaying manual food entry
      * @throws IllegalArgumentException if the action is null
@@ -750,20 +880,22 @@ public class FoodBankView extends JPanel {
      * @return selected food ID, or null if no food is selected
      */
     public String getSelectedFoodId() {
-        return getFoodIdAtViewRow(foodTable.getSelectedRow());
+        return getFoodIdAtViewRow(
+                foodTable.getSelectedRow());
     }
 
     /**
      * Retrieves the food identifier associated with a view row.
      *
      * <p>The displayed row is converted to a model row so
-     * identifiers remain correct if the table is reordered.
+     * identifiers remain correct if the table is reordered.</p>
      *
      * @param viewRow row index in the displayed table
      * @return food ID, or null if the row is invalid
      */
     private String getFoodIdAtViewRow(int viewRow) {
-        if (viewRow < 0 || viewRow >= foodTable.getRowCount()) {
+        if (viewRow < 0
+                || viewRow >= foodTable.getRowCount()) {
             return null;
         }
 
@@ -771,7 +903,8 @@ public class FoodBankView extends JPanel {
                 foodTable.convertRowIndexToModel(viewRow);
 
         Object identifier =
-                tableModel.getValueAt(modelRow, FOOD_ID_COLUMN);
+                tableModel.getValueAt(
+                        modelRow, FOOD_ID_COLUMN);
 
         return identifier == null
                 ? null
@@ -781,9 +914,11 @@ public class FoodBankView extends JPanel {
     /**
      * Requests the latest food bank data.
      *
-     * <p>Called by the application's tab-change listener.
-     * The View Food Bank result listener reapplies any
-     * active search query after retrieval.
+     * <p>Called by the application's tab-change listener
+     * and after successfully editing a food.</p>
+     *
+     * <p>The View Food Bank result listener reapplies
+     * any active search query after retrieval.</p>
      */
     public void refreshFoodBank() {
         viewController.execute();
@@ -793,7 +928,7 @@ public class FoodBankView extends JPanel {
      * Restores a selected food using its unique identifier.
      *
      * <p>If the food is absent from the current results,
-     * the table remains without a selection.
+     * the table remains without a selection.</p>
      *
      * @param foodId identifier of the previously selected food
      */
@@ -802,9 +937,13 @@ public class FoodBankView extends JPanel {
             return;
         }
 
-        for (int row = 0; row < tableModel.getRowCount(); row++) {
+        for (int row = 0;
+             row < tableModel.getRowCount();
+             row++) {
+
             Object identifier =
-                    tableModel.getValueAt(row, FOOD_ID_COLUMN);
+                    tableModel.getValueAt(
+                            row, FOOD_ID_COLUMN);
 
             if (foodId.equals(identifier)) {
                 int viewRow =
