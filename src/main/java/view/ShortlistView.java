@@ -148,6 +148,7 @@ public final class ShortlistView extends JPanel {
 
           try {
             links.open(applicationUrl);
+            updateStatus(viewModel.getState());
           } catch (IOException | RuntimeException exception) {
             status.setText(
                 "Could not open the browser. Copy the application URL instead.");
@@ -207,6 +208,13 @@ public final class ShortlistView extends JPanel {
           });
     }
 
+    updateStatus(state);
+
+    refresh.setEnabled(!loading);
+    updateSelection();
+  }
+
+  private void updateStatus(ViewShortlistState state) {
     if (!state.getMessage().isEmpty()) {
       status.setText(state.getMessage());
     } else if (displayed.isEmpty()) {
@@ -220,9 +228,6 @@ public final class ShortlistView extends JPanel {
 
     status.setForeground(
         state.isError() ? new Color(160, 30, 30) : getForeground());
-
-    refresh.setEnabled(!loading);
-    updateSelection();
   }
 
   private void updateSelection() {
