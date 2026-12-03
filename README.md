@@ -45,6 +45,8 @@ One story per team member.
 | User story | Owner |
 | --- | --- |
 | As a traveller, I want to write a journal entry for each day of my trip and attach up to 3 photos, so I can remember what I did. | Jeff Tian |
+| **Journal Location Map:** As a traveller, I want to tag a journal entry with the place I visited and see it on a map, so I can remember where each memory happened. | Jeff Tian |
+| **Export Trip Journal:** As a traveller, I want to export my trip's journal with its photos to a file, so I can keep it or share it outside the app. | Jeff Tian |
 
 | **Weather Forecast:** As a traveler, I want to check the weather forecast for my destination, so that I can prepare for expected weather conditions. | Miki Wakabayashi Zheng |
 | **Currency Conversion:** As a traveler, I want to convert Canadian dollars into my destination's local currency, so that I can estimate expenses during my trip. | Miki Wakabayashi Zheng |
@@ -64,7 +66,7 @@ One story per team member.
 
 ## Use cases
 
-### Write daily journal entry (MVP)
+### Use Case 1 — Write Daily Journal Entry (MVP)
 
 **Lead:** Jeff Tian
 
@@ -84,9 +86,51 @@ One story per team member.
 - **Postcondition:** The entry and its photos are saved and are still there after restarting the app.
 - **Not yet done:** checking that the date falls within the trip (needs the Trip entity), and selecting a real trip (uses a placeholder trip id for now).
 
+### Use Case 2 — Tag a Journal Entry with a Location (later)
+
+**Lead:** Jeff Tian
+
+**Related User Story:** Journal Location Map
+
+- **Actor:** Traveller
+- **Precondition:** A trip exists, and the user is writing or editing a journal entry.
+- **Main flow:**
+  1. The user types a place name (for example "CN Tower, Toronto") into the Location field and clicks Find.
+  2. The system looks up the place with the Geoapify Geocoding API and gets its full name and coordinates.
+  3. The system shows the full place name and a map preview with a marker, using the Geoapify Static Maps API.
+  4. The user clicks Save.
+  5. The system saves the location with the entry and confirms with "Saved your entry for <date>."
+- **Alternative flows:**
+  - The Location field is empty when the user clicks Find: show "Type a place to search for."
+  - The place cannot be found: show "Could not find <place>." and keep the entry without a location.
+  - The map service cannot be reached: show "Could not reach the map service." The entry can still be saved without a location.
+  - The entry already has a location: the new one replaces it. The user can also click Remove location to clear it.
+- **Postcondition:** The entry stores the place name and coordinates. Reopening the entry shows the place and its map, even after restarting the app.
+
+### Use Case 3 — Export a Trip's Journal (later)
+
+**Lead:** Jeff Tian
+
+**Related User Story:** Export Trip Journal
+
+- **Actor:** Traveller
+- **Precondition:** A trip exists.
+- **Main flow:**
+  1. The user opens the trip's journal and clicks Export.
+  2. The user picks where to save the file.
+  3. The system writes an HTML file with every entry for the trip in date order, including each entry's text, location and photos. The photos are copied into a folder next to the file.
+  4. The system confirms with "Exported <n> entries to <file>."
+- **Alternative flows:**
+  - The trip has no journal entries: show "This trip has no journal entries to export."
+  - The chosen file already exists: ask the user whether to replace it.
+  - A photo file is missing from app storage: export the rest and show "Exported <n> entries. <m> photos were missing and left out."
+  - The file cannot be written: show "Could not export to <file>."
+- **Postcondition:** An HTML file and a photos folder exist at the chosen location and open in a web browser. The saved journal in the app is unchanged.
+- **Design note:** The interactor depends on a `JournalExporter` interface, and the HTML exporter is one implementation, so another format (such as PDF) can be added later without changing the interactor.
+
 _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 
-### Use Case 1 — View Weather Forecast
+### Use Case 4 — View Weather Forecast
 **Owner:** Miki Wakabayashi Zheng
 
 **Related User Story:** Weather Forecast
@@ -102,7 +146,7 @@ _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 **Alternative Flow:**
 - If the weather information is unavailable or the API request fails, the system displays an appropriate error message.
 
-### Use Case 2 — Convert Currency
+### Use Case 5 — Convert Currency
 **Owner:** Miki Wakabayashi Zheng
 
 **Related User Story:** Currency Conversion
@@ -119,7 +163,7 @@ _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 - If the user enters an invalid amount, the system requests a valid input.
 - If the exchange rate is unavailable, the system displays an error message.
 
-### Use Case 3 — View Saved Trips and Memories
+### Use Case 6 — View Saved Trips and Memories
 **Owner:** Miki Wakabayashi Zheng
 
 **Related User Story:** Saved Trips and Memories
@@ -137,7 +181,7 @@ _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 - If the user has no saved trips, the system displays an appropriate message.
 - If a selected trip contains no journal entries, the system displays the trip information with an empty journal section.
 
-### Use Case 4 — Update Packing Progress
+### Use Case 7 — Update Packing Progress
 **Owner:** Miki Wakabayashi Zheng
 
 **Related User Story:** Packing Progress
@@ -155,7 +199,7 @@ _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 - If the packing checklist is empty, the system displays a message indicating that no items have been added yet.
 
 
-### Use Case 5 — Create and Manage Trips
+### Use Case 8 — Create and Manage Trips
 **Owner:** Weiqi Shen
 
 **Related User Story:** Trip Creation and Management
@@ -175,7 +219,7 @@ _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 - If the end date is earlier than the start date, the system displays an error message.
 - If the user has no existing trips, the system displays an empty trip list with an option to create a new trip.
 
-### Use Case 6 — Manage Packing Checklist
+### Use Case 9 — Manage Packing Checklist
 **Owner:** Weiqi Shen
 
 **Related User Story:** Packing Checklist Management
@@ -196,7 +240,7 @@ _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 - If the checklist has no items, the system displays an empty checklist.
 - If the selected item no longer exists, the system displays an appropriate error message.
 
-### Use Case 7 — Schedule Travel Activities
+### Use Case 10 — Schedule Travel Activities
 **Owner:** Weiqi Shen
 
 **Related User Story:** Activity Scheduling
@@ -216,7 +260,7 @@ _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 - If the scheduled date falls outside the trip's travel dates, the system asks the user to select a valid date.
 - If the new activity overlaps with an existing activity, the system warns the user about the scheduling conflict.
 
-### Use Case 8 — Account Registration (MVP)
+### Use Case 11 — Account Registration (MVP)
 
 **Lead:** Andrew Shen
 
@@ -244,7 +288,7 @@ _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 
 **Postcondition:** A new user account is created and can be used to log into the application.
 
-### Use Case 9 — Account Login (MVP)
+### Use Case 12 — Account Login (MVP)
 
 **Lead:** Andrew Shen
 
@@ -271,7 +315,7 @@ _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 
 **Postcondition:** The user is authenticated and can access the travel information associated with their account.
 
-### Use Case 10 — Access Personalized Dashboard (MVP)
+### Use Case 13 — Access Personalized Dashboard (MVP)
 
 **Lead:** Andrew Shen
 
@@ -299,8 +343,9 @@ _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 
 ## Entities
 
-- **JournalEntry:** `tripId`, `date`, `text`, `photos` (at most 3). Methods: `addPhoto`, `removePhoto`, `canAddPhoto`, `setText` (rejects blank text).
+- **JournalEntry:** `tripId`, `date`, `text`, `photos` (at most 3), `location` (optional). Methods: `addPhoto`, `removePhoto`, `canAddPhoto`, `setText` (rejects blank text).
 - **Photo:** `filePath`.
+- **Location:** `name`, `latitude`, `longitude`. Methods: `getName`, `getLatitude`, `getLongitude`.
 - _To be added: Trip and the other entities._
 
 - **User:** `userId`, `username`, `passwordHash`. Methods: `getUserId`, `getUsername`.
@@ -311,7 +356,7 @@ _Teammates: add your use cases here, marked MVP or later, with the lead's name._
 
 - **PackingItem:** `itemId`, `tripId`, `name`, `isPacked`. Methods: `setName`, `markAsPacked`, `markAsUnpacked`, `isPacked`.
 
-- **JournalEntry:** `tripId`, `date`, `text`, `photos` (at most 3). Methods: `addPhoto`, `removePhoto`, `canAddPhoto`, `setText` (rejects blank text).
+- **JournalEntry:** `tripId`, `date`, `text`, `photos` (at most 3), `location` (optional). Methods: `addPhoto`, `removePhoto`, `canAddPhoto`, `setText` (rejects blank text).
 
 - **Photo:** `filePath`. Methods: `getFilePath`.
 
@@ -325,7 +370,7 @@ Our application plans to integrate three external APIs to provide map visualizat
 
 ### 1. Geoapify Static Maps API
 
-**Documentation:** https://apidocs.geoapify.com/docs/maps/static/
+**Documentation:** https://apidocs.geoapify.com/docs/maps/static/ (Static Maps) and https://apidocs.geoapify.com/docs/geocoding/ (Geocoding)
 
 **How it is used in the program:**
 
@@ -335,6 +380,7 @@ The Geoapify Static Maps API will be used to display maps of travel destinations
 - Display a map of the selected trip destination.
 - Mark planned activity locations on the map.
 - Provide geographical context for travel planning.
+- Look up a place name typed into a journal entry (Geocoding API) and show it on a map with a marker.
 
 **Integration Status:** Planned — Not yet tested.
 
