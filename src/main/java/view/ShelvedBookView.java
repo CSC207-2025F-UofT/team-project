@@ -181,7 +181,7 @@ public class ShelvedBookView extends JPanel implements ShelvedBookViewModelListe
         } else {
             JOptionPane.showMessageDialog(this, state.getMessage());
             if (viewManagerModel != null) {
-                viewManagerModel.setState("bookshelf");
+                viewManagerModel.setState( SortBookshelfViewModel.VIEW_NAME);
                 viewManagerModel.notifyViewChanged();
             }
         }

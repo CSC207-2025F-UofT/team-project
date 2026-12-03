@@ -132,7 +132,7 @@ public class SearchView extends JPanel implements ActionListener, SearchViewMode
                         publicationYears.get(index),
                         coverIds.get(index)
                 );
-            viewManagerModel.setState("BookDetailsView");
+            viewManagerModel.setState(BookViewModel.VIEW_NAME);
             viewManagerModel.notifyViewChanged();
             });
             resultsPanel.add(button);
@@ -141,4 +141,5 @@ public class SearchView extends JPanel implements ActionListener, SearchViewMode
         resultsPanel.revalidate();
         resultsPanel.repaint();
     }
+
 }
