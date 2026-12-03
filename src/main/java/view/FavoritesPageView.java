@@ -10,7 +10,9 @@ import java.net.URL;
 import java.net.URLConnection;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
-import java.util.function.BiPredicate;
+import java.util.Optional;
+import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 
@@ -137,20 +139,23 @@ public final class FavoritesPageView extends JPanel {
     private final JLabel status = new JLabel();
     private final Function<String, List<Integer>> loadIds;
     private final IntFunction<MovieInfo> loadMovie;
-    private final BiPredicate<String, Integer> removeMovie;
+    private final BiFunction<String, Integer, Optional<BooleanSupplier>> removeMovie;
+    private final JButton undo = new JButton("Undo");
+    private BooleanSupplier pendingUndo;
     /** Active gallery load, cancelled when the page closes or reopens. */
     private SwingWorker<Void, Row> worker;
     /** Returns to the page from which this gallery was opened. */
     private Runnable goBack;
+    private String activeUsername;
 
     /**
      * Creates the gallery using account-scoped actions supplied by the app builder.
      * @param loadIds reads saved IDs in display order
      * @param loadMovie resolves movie metadata for one ID
-     * @param removeMovie removes one movie from the specified account
+     * @param removeMovie removes one movie and returns an opaque restore action
      */
     public FavoritesPageView(Function<String, List<Integer>> loadIds, IntFunction<MovieInfo> loadMovie,
-                             BiPredicate<String, Integer> removeMovie) {
+                             BiFunction<String, Integer, Optional<BooleanSupplier>> removeMovie) {
         super(new BorderLayout(8, 8));
         this.loadIds = loadIds;
         this.loadMovie = loadMovie;
@@ -168,6 +173,7 @@ public final class FavoritesPageView extends JPanel {
         JButton back = new JButton("Back");
         back.addActionListener(event -> {
             cancelLoad();
+            clearUndo();
             goBack.run();
         });
         header.add(heading, BorderLayout.WEST);
@@ -187,7 +193,14 @@ public final class FavoritesPageView extends JPanel {
         status.setForeground(INK);
         add(header, BorderLayout.NORTH);
         add(scroll, BorderLayout.CENTER);
-        add(status, BorderLayout.SOUTH);
+        JPanel footer = new JPanel(new BorderLayout(8, 0));
+        footer.setOpaque(false);
+        undo.setToolTipText("Undo the last removal");
+        undo.setEnabled(false);
+        undo.addActionListener(event -> undoRemoval());
+        footer.add(status, BorderLayout.CENTER);
+        footer.add(undo, BorderLayout.EAST);
+        add(footer, BorderLayout.SOUTH);
     }
 
     /**
@@ -198,6 +211,8 @@ public final class FavoritesPageView extends JPanel {
      */
     public void open(String username, Runnable goBack) {
         cancelLoad();
+        clearUndo();
+        activeUsername = username;
         this.goBack = goBack;
         rows.removeAll();
         rows.revalidate();
@@ -272,10 +287,13 @@ public final class FavoritesPageView extends JPanel {
         remove.getAccessibleContext().setAccessibleName("Remove " + movie.title + " from favorites");
         remove.addActionListener(event -> {
             try {
-                if (!removeMovie.test(username, movie.id)) {
+                Optional<BooleanSupplier> restore = removeMovie.apply(username, movie.id);
+                if (restore.isEmpty()) {
                     open(username, goBack);
                     return;
                 }
+                pendingUndo = restore.get();
+                undo.setEnabled(true);
                 rows.remove(row);
                 rows.revalidate();
                 rows.repaint();
@@ -289,6 +307,25 @@ public final class FavoritesPageView extends JPanel {
         actions.add(remove);
         row.add(actions, BorderLayout.SOUTH);
         rows.add(row);
+    }
+
+    /** Restores the last removed entry and reloads the saved order and posters. */
+    private void undoRemoval() {
+        if (pendingUndo == null) {
+            return;
+        }
+        try {
+            pendingUndo.getAsBoolean();
+            open(activeUsername, goBack);
+        } catch (RuntimeException error) {
+            status.setText("Could not restore this favorite. Please try Undo again.");
+        }
+    }
+
+    /** Discards the previous page visit's restore action. */
+    private void clearUndo() {
+        pendingUndo = null;
+        undo.setEnabled(false);
     }
 
     /** Updates the status label after cards have been added or removed. */
