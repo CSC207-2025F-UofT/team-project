@@ -10,23 +10,26 @@ import entity.StudentFactory;
 /** The Interactor for the Add Course Use Case. */
 public class AddCourseInteractor implements AddCourseInputBoundary {
 
-  private final AddCourseDataAccessInterface studentDataAccessObject;
+  private final FileCourseDataAccessInterface fileDataAccessObject;
+  private final MemoryCourseDataAccessInterface memoryDataAccessObject;
   private final AddCourseOutputBoundary addCoursePresenter;
   private final StudentFactory studentFactory;
 
   public AddCourseInteractor(
-          AddCourseDataAccessInterface studentDataAccessObject,
+          FileCourseDataAccessInterface fileDataAccessObject,
+          MemoryCourseDataAccessInterface memoryDataAccessObject,
           AddCourseOutputBoundary addCoursePresenter,
           StudentFactory studentFactory) {
-    this.studentDataAccessObject = studentDataAccessObject;
+    this.fileDataAccessObject = fileDataAccessObject;
+    this.memoryDataAccessObject = memoryDataAccessObject;
     this.addCoursePresenter = addCoursePresenter;
     this.studentFactory = studentFactory;
   }
 
   @Override
   public void execute(AddCourseInputData addCourseInputData) {
-    final String username = studentDataAccessObject.getCurrentUsername();
-    final Student student = studentDataAccessObject.get(username);
+    final String username = fileDataAccessObject.getCurrentUsername();
+    final Student student = fileDataAccessObject.get(username);
     if (student == null) {
       addCoursePresenter.prepareFailView("Please log in first.");
       return;
@@ -50,7 +53,7 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
         continue;
       }
 
-      final String fullCode = studentDataAccessObject.findFullCode(code);
+      final String fullCode = memoryDataAccessObject.findFullCode(code);
       if (fullCode == null) {
         rejectedCourses.add(code + " (not found)");
       } else if (currentCourses.contains(fullCode) || addedCourses.contains(fullCode)) {
@@ -80,7 +83,7 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
             allCourses,
             student.getSkills(),
             student.getJobGroups());
-    studentDataAccessObject.save(updatedStudent);
+    fileDataAccessObject.save(updatedStudent);
 
     addCoursePresenter.prepareSuccessView(
         new AddCourseOutputData(addedCourses, rejectedCourses, allCourses));

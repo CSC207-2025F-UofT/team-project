@@ -6,7 +6,7 @@ import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
 import use_case.job_grouping.CreateJobGroupDataAccessInterface;
 import use_case.course_analysis.AnalysisDataAccessInterface;
-import use_case.add_course.AddCourseDataAccessInterface;
+import use_case.add_course.MemoryCourseDataAccessInterface;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,7 +41,7 @@ public class InMemoryStudentDataAccessObject
         LogoutUserDataAccessInterface,
         CreateJobGroupDataAccessInterface,
         AnalysisDataAccessInterface,
-        AddCourseDataAccessInterface {
+        MemoryCourseDataAccessInterface {
 
   private final Map<String, Student> users = new HashMap<>();
 
@@ -201,6 +201,7 @@ public class InMemoryStudentDataAccessObject
       int statusCode = response.statusCode();
       return statusCode == 200;
     } catch (Exception e) {
+      e.printStackTrace();
       return false;
     }
   }
