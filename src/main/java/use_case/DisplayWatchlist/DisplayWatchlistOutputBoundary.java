@@ -1,15 +1,15 @@
-package use_case.ViewWatchlist;
+package use_case.DisplayWatchlist;
 
 /**
- * Output boundary for the View Watchlist use case.
+ * Output boundary for the Display Watchlist use case.
  */
-public interface ViewWatchlistOutputBoundary {
+public interface DisplayWatchlistOutputBoundary {
 
     /**
      * Called when the watchlist was loaded successfully.
      * @param outputData the username and the movies in their watchlist
      */
-    void prepareSuccessView(ViewWatchlistOutputData outputData);
+    void prepareSuccessView(DisplayWatchlistOutputData outputData);
 
     /**
      * Called when the watchlist could not be loaded (e.g. no user is logged in).

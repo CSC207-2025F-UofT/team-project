@@ -1,13 +1,13 @@
-package use_case.ViewWatchlist;
+package use_case.DisplayWatchlist;
 
 /**
- * Input data for the View Watchlist use case.
+ * Input data for the Display Watchlist use case.
  */
-public class ViewWatchlistInputData {
+public class DisplayWatchlistInputData {
 
     private final String username;
 
-    public ViewWatchlistInputData(String username) {
+    public DisplayWatchlistInputData(String username) {
         this.username = username;
     }
 

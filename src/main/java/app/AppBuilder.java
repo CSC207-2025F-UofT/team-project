@@ -37,9 +37,9 @@ import view.MovieDetailView;
 import data_access.WatchlistDataAccessObject;
 import entities.WatchlistMovieFactory;
 import interface_adapter.ManageWatchlist.*;
-import interface_adapter.ViewWatchlist.*;
+import interface_adapter.DisplayWatchlist.*;
 import use_case.ManageWatchlist.*;
-import use_case.ViewWatchlist.*;
+import use_case.DisplayWatchlist.*;
 import view.WatchlistPageView;
 import interface_adapter.Logout.*;
 import use_case.Logout.*;
@@ -71,7 +71,7 @@ public class AppBuilder {
     private SearchedResultsPageView resultView;
     private MovieDetailController movieDetailController;
     private ManageWatchlistController manageWatchlistController;
-    private ViewWatchlistController viewWatchlistController;
+    private DisplayWatchlistController displayWatchlistController;
     private String watchlistReturnView = SearchBarViewModel.VIEW_NAME;
     private LogoutController logoutController;
     private CommentsAndRatingsController reviewsController;
@@ -264,7 +264,7 @@ public class AppBuilder {
     }
 
     /**
-     * Wires the watchlist display and Manage Watchlist Use Cases
+     * Wires the Display Watchlist and Manage Watchlist Use Cases
      * @return this builder for chaining additional configuration methods
      */
     public AppBuilder addWatchlistUseCases() {
@@ -272,14 +272,14 @@ public class AppBuilder {
         file.getParentFile().mkdirs();
         WatchlistDataAccessObject dataAccess = new WatchlistDataAccessObject(file.getPath());
 
-        //view watchlist
-        WatchlistViewModel watchlistViewModel = new WatchlistViewModel();
-        ViewWatchlistOutputBoundary viewPresenter = new ViewWatchlistPresenter(watchlistViewModel);
-        ViewWatchlistInputBoundary viewInteractor = new ViewWatchlistInteractor(dataAccess, viewPresenter);
-        viewWatchlistController = new ViewWatchlistController(viewInteractor);
+        //display watchlist
+        DisplayWatchlistViewModel displayWatchlistViewModel = new DisplayWatchlistViewModel();
+        DisplayWatchlistOutputBoundary displayPresenter = new DisplayWatchlistPresenter(displayWatchlistViewModel);
+        DisplayWatchlistInputBoundary displayInteractor = new DisplayWatchlistInteractor(dataAccess, displayPresenter);
+        displayWatchlistController = new DisplayWatchlistController(displayInteractor);
 
-        WatchlistPageView watchlistView = new WatchlistPageView(watchlistViewModel);
-        watchlistView.setViewWatchlistController(viewWatchlistController);
+        WatchlistPageView watchlistView = new WatchlistPageView(displayWatchlistViewModel);
+        watchlistView.setDisplayWatchlistController(displayWatchlistController);
 
         //page + back button
         JButton backButton = new JButton("Back");
@@ -287,7 +287,7 @@ public class AppBuilder {
         JPanel watchlistPage = new JPanel(new BorderLayout());
         watchlistPage.add(backButton, BorderLayout.NORTH);
         watchlistPage.add(watchlistView, BorderLayout.CENTER);
-        views.add(watchlistPage, WatchlistViewModel.VIEW_NAME);
+        views.add(watchlistPage, DisplayWatchlistViewModel.VIEW_NAME);
 
         //manage watchlist (add + remove)
         ManageWatchlistViewModel manageViewModel = new ManageWatchlistViewModel();
@@ -306,12 +306,12 @@ public class AppBuilder {
 
     //open watchlist page for the logged-in user
     private void openWatchlist(String returnView) {
-        if (viewWatchlistController == null) {
+        if (displayWatchlistController == null) {
             return;
         }
         watchlistReturnView = returnView;
-        viewWatchlistController.execute(loggedInViewModel.getState().getUsername());
-        cardLayout.show(views, WatchlistViewModel.VIEW_NAME);
+        displayWatchlistController.execute(loggedInViewModel.getState().getUsername());
+        cardLayout.show(views, DisplayWatchlistViewModel.VIEW_NAME);
     }
 
     /**
