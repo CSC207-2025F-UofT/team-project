@@ -28,44 +28,6 @@ public class NearbyRoadRestrictionFilter {
         this.profileRepository = profileRepository;
     }
 
-    public List<NearbyRoadRestrictionMatch> findMatches(Optional<String> selectedLocationId, Optional<String> selectedCategory, Instant now)
-        throws DataAccessException {
-        // Profile Holds user's saved locations and preferences
-        // Latest Snapshot contains restrictions currently listed by Toronto
-        Optional<UserProfile> profile = profileRepository.load();
-        Optional<IncidentSnapshot> snapshot = cache.getLatestSnapshot(IncidentSource.TORONTO_ROAD);
-
-        // Returns Empty list if there is no profile or road snapshot - nothing to match
-        if (profile.isEmpty() || snapshot.isEmpty()) {
-            return List.of();
-        }
-
-
-        // If user selected a certain location then check that location only
-        // otherwise check all saved locations if nothing was picked
-        List<SavedLocation> locations = new ArrayList<>();
-        for (SavedLocation location : profile.get().getSavedLocations()) {
-            if (selectedLocationId.isEmpty() || selectedLocationId.get().equals(location.getId())) {
-                locations.add(location);
-            }
-        }
-
-        // Only save reports for selected category and the saved prefernces
-        // Narrows downs the reports for which we have to check distance for
-        UserPreferences preferences = profile.get().getPreferences();
-        List<Incident> reports = new ArrayList<>();
-
-        for (Incident incident : snapshot.get().getIncidents()) {
-            if (matchesPrefernces(incident, selectedCategory, preferences, now)){
-                reports.add(incident);
-            }
-        }
-
-        // Distance filter just checks each eligible locations radius and
-        // returns one match per report -- closest qualifying location
-        return filterByDistance(reports, locations);
-    }
-
     private static boolean matchesPrefernces(Incident incident, Optional<String> selectedCategory, UserPreferences preferences, Instant now) {
         Optional<String> category = incident.getCategory();
 
@@ -92,6 +54,44 @@ public class NearbyRoadRestrictionFilter {
         Duration age = Duration.between(timestamp.get(), now);
         return preferences.getMaximumAge().map(maximumAge -> age.compareTo(maximumAge) <= 0).orElse(true);
 
+    }
+
+    public List<NearbyRoadRestrictionMatch> findMatches(
+            Optional<String> selectedLocationId, Optional<String> selectedCategory, Instant now)
+            throws DataAccessException {
+        // This entry point loads the data for callers that only supply filters.
+        Optional<UserProfile> profile = profileRepository.load();
+        Optional<IncidentSnapshot> snapshot = cache.getLatestSnapshot(IncidentSource.TORONTO_ROAD);
+
+        if (profile.isEmpty() || snapshot.isEmpty()) {
+            return List.of();
+        }
+
+        return findMatches(profile.get(), snapshot.get(), selectedLocationId, selectedCategory, now);
+    }
+
+    // The dashboard already has the profile and snapshot, so it can pass them here.
+    List<NearbyRoadRestrictionMatch> findMatches(
+            UserProfile profile, IncidentSnapshot snapshot, Optional<String> selectedLocationId,
+            Optional<String> selectedCategory, Instant now) {
+        // When a location is selected, only that location's radius is eligible.
+        List<SavedLocation> locations = new ArrayList<>();
+        for (SavedLocation location : profile.getSavedLocations()) {
+            if (selectedLocationId.isEmpty() || selectedLocationId.get().equals(location.getId())) {
+                locations.add(location);
+            }
+        }
+
+        // Apply the category and recency preferences before calculating distances.
+        UserPreferences preferences = profile.getPreferences();
+        List<Incident> reports = new ArrayList<>();
+        for (Incident incident : snapshot.getIncidents()) {
+            if (matchesPrefernces(incident, selectedCategory, preferences, now)) {
+                reports.add(incident);
+            }
+        }
+
+        return filterByDistance(reports, locations);
     }
 
 
