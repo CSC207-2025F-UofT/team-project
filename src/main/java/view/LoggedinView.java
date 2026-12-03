@@ -92,19 +92,21 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
      * @param evt the ActionEvent to react to
      */
     @Override
-    public void actionPerformed(ActionEvent evt) {
-        if (evt.getSource().equals(loadData)) {
-            getDataController.execute(loggedinViewModel.getState().getUsername());
-        }else if (evt.getSource().equals(addMood)) {
-            getDataController.switchToMoodInputView();
+        public void actionPerformed(ActionEvent evt) {
+            if (evt.getSource().equals(loadData)) {
+                getDataController.execute(loggedinViewModel.getState().getUsername());
+            }else if (evt.getSource().equals(addMood)) {
+                getDataController.switchToMoodInputView();
 
-        } else if (evt.getSource().equals(addProductivity)){
-            getDataController.switchToProductivityInputView();
+            } else if (evt.getSource().equals(addProductivity)){
+                getDataController.switchToProductivityInputView();
 
-        } else if (evt.getSource().equals(takeTest)){
-            getDataController.switchToTestSelectionView();
+            } else if (evt.getSource().equals(takeTest)){
+                getDataController.switchToTestSelectionView();
+            } else if (evt.getSource().equals(viewGraphs)) {
+                getDataController.switchToUserViewGraphView();
+            }
         }
-    }
 
     @Override
     public void stateChanged() {
