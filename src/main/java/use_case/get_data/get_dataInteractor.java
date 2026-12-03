@@ -24,4 +24,13 @@ public class get_dataInteractor implements get_dataInputBoundary {
     public void switchToUserViewGraphView() {
         presenter.switchToUserViewGraphView();
     }
+    public void switchToTestSelectionView() {
+        presenter.switchToTestSelectionView();
+    }
+    public void switchToProductivityInputView() {
+        presenter.switchToProductivityInputView();
+    }
+    public void switchToMoodInputView() {
+        presenter.switchToMoodInputView();
+    }
 }

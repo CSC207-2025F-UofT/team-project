@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 import org.json.JSONArray;
@@ -16,12 +15,16 @@ import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
+import use_case.MemoryTest.CognitiveTestDataAccessInterface;
+import use_case.TestSelection.TestSelectionDataAccessInterface;
 import use_case.add_mood.MoodDataAccessInterface;
 import use_case.add_productivity.ProductivityDataAccessInterface;
 import use_case.get_data.get_dataDataAccessInterface;
 
+
 public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInterface,
-        MoodDataAccessInterface, ProductivityDataAccessInterface {
+        MoodDataAccessInterface, ProductivityDataAccessInterface, CognitiveTestDataAccessInterface,
+        TestSelectionDataAccessInterface {
     private static final String BASE_URL =
             "https://lycetkmgbgkdgcbxhezw.supabase.co/rest/v1/CogSci";
     /** The two cognitive test types a row can hold. */
@@ -54,12 +57,14 @@ public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInte
     @Override
     public void updateProductivity(String username, LocalDate date, Double productivity) {
         // TODO: Thanika maybe is doing this?
+        System.out.println("hello, update productivity is being called");
 
     }
 
     @Override
     public void updateMood(String username, LocalDate date, String mood) {
         // TODO: Thankia is maybe doing this too?
+        System.out.println("updateMood is running");
 
     }
 
@@ -118,5 +123,15 @@ public class SupabaseCognitiveDataAccessObject implements get_dataDataAccessInte
         }
         throw new JSONException("Unknown test type '" + raw + "' in column '" + TEST_TYPE_COLUMN
                 + "' (expected " + ATTENTION + " or " + MEMORY + ")");
+    }
+
+    @Override
+    public void saveUserAttemptTest(String username, boolean doneTest, String testType, double score) {
+
+    }
+
+    @Override
+    public boolean hasUserDoneTest(String username) {
+        return false;
     }
 }

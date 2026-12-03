@@ -13,12 +13,20 @@ public class Main {
                     .addMoodInputView()
                     .addProductivityInputView()
                     .addViewGraphView()
+                    .addViewGraphUseCase()
                     .addSignupUseCase()
                     .addLoginUseCase()
-                    .addGetDataUseCase()
                     .addMoodInputUseCase()
                     .addProductivityUseCase()
-                    .addViewGraphUseCase()
+                    .addMemoryTestView()
+                    .addMemoryTestUseCase()
+                    .addAttentionTestView()
+                    .addAttentionTestUseCase()
+                    .addTestSelectionView()
+                    .addTestSelectionUseCase()
+
+                    // must be last
+                    .addGetDataUseCase()
                     .build();
 
             application.pack();

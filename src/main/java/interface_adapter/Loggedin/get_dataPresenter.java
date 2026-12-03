@@ -1,10 +1,7 @@
 package interface_adapter.Loggedin;
 
-import ViewManager.ViewManagerModel;
-import ViewManager.ViewManagerModelListener;
 import use_case.get_data.get_dataOutputBoundary;
 import use_case.get_data.get_dataOutputData;
-import view.LoggedinView;
 
 /**
  * The Presenter for the get_data Use Case.
@@ -12,11 +9,9 @@ import view.LoggedinView;
 public class get_dataPresenter implements get_dataOutputBoundary {
 
     private final LoggedinViewModel loggedinViewModel;
-    private final ViewManagerModel viewManagerModel;
 
-    public get_dataPresenter(LoggedinViewModel loggedinViewModel, ViewManagerModel viewManagerModel) {
+    public get_dataPresenter(LoggedinViewModel loggedinViewModel) {
         this.loggedinViewModel = loggedinViewModel;
-        this.viewManagerModel = viewManagerModel;
     }
 
     @Override
@@ -37,7 +32,7 @@ public class get_dataPresenter implements get_dataOutputBoundary {
 
     @Override
     public void switchToUserViewGraphView() {
-        viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
-        viewManagerModel.notifyViewChanged();
+        // TODO: no graph view exists yet. Once one does, switch to it with a
+        // ViewManagerModel here, as SignupPresenter does for the login view.
     }
 }
