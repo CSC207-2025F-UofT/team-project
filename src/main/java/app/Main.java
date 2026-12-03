@@ -15,6 +15,7 @@ import interface_adapter.view_history.ViewHistoryViewModel;
 import use_case.save_result.SaveResultInteractor;
 import use_case.take_quiz.TakeQuizInteractor;
 import use_case.view_history.ViewHistoryInteractor;
+import view.HomeView;
 import view.SaveResultView;
 import view.TakeQuizView;
 
@@ -54,29 +55,45 @@ public class Main {
             ViewHistoryInteractor viewHistoryInteractor = new ViewHistoryInteractor(viewHistoryPresenter, resultDAO);
             ViewHistoryController viewHistoryController = new ViewHistoryController(viewHistoryInteractor);
 
-            // One shared view for both use cases
+            // One shared strip for both use cases, shown under the quiz result
             SaveResultView saveResultView = new SaveResultView(saveResultViewModel, saveResultController,
                     viewHistoryViewModel, viewHistoryController);
+            takeQuizView.addBelowResult(saveResultView);
+
+            HomeView homeView = new HomeView();
 
             // Screens: one card per view, switched by name
             CardLayout cardLayout = new CardLayout();
             JPanel views = new JPanel(cardLayout);
+            views.add(homeView, HomeView.VIEW_NAME);
             views.add(takeQuizView, TakeQuizViewModel.VIEW_NAME);
-            views.add(saveResultView, SaveResultViewModel.VIEW_NAME);
 
-            // Take quiz -> Save result: pass on the answers and matched library, then switch screens
-            takeQuizView.addContinueListener(e -> {
-                saveResultView.setResult(takeQuizViewModel.getChosenIndices(),
-                        Library.valueOf(takeQuizViewModel.getMatchedLibraryId()));
-                cardLayout.show(views, SaveResultViewModel.VIEW_NAME);
+            // Home -> Take quiz: remember the name, start from the first question
+            homeView.setOnStart(name -> {
+                saveResultView.setUsername(name);
+                takeQuizController.execute(List.of());
+                cardLayout.show(views, TakeQuizViewModel.VIEW_NAME);
             });
 
-            // Load the first question
+
+            // Save my result -> save the answers and matched library under the home page name
+            takeQuizView.addContinueListener(e -> saveResultView.save(takeQuizViewModel.getChosenIndices(),
+                    Library.valueOf(takeQuizViewModel.getMatchedLibraryId())));
+
+            // Retake -> clear the old save message and past results, back to the home page for a new name
+            takeQuizView.addRetakeListener(e -> {
+                saveResultView.reset();
+                homeView.clear();
+                cardLayout.show(views, HomeView.VIEW_NAME);
+            });
+
+            // Load the first question so the quiz screen has its size before the window is packed
             takeQuizController.execute(List.of());
 
             JFrame frame = new JFrame("Which UofT library will you meet the love of your life?");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             frame.add(views);
+            frame.setResizable(false);   // fixed size, so the centred layouts stay as designed
             frame.pack();
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
