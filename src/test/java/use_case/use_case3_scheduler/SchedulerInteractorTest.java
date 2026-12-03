@@ -3,6 +3,9 @@ package use_case.use_case3_scheduler;
 import entity.Event;
 import entity.Schedule;
 import entity.Task;
+import entity.TimeBlock;
+import entity.FocusBlock;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.EventDataAccessInterface;
@@ -57,8 +60,9 @@ class SchedulerInteractorTest {
         }
 
         @Override
+        // Modified according to the modification made on generateSchedule()
         public boolean deleteTask(String id) {
-            return false;
+            return tasks.removeIf(task -> task.getId().equals(id));
         }
 
         @Override
@@ -249,20 +253,52 @@ class SchedulerInteractorTest {
         runExpectingFailure(input, "The end of the working day must be after the start.");
     }
 
-    @Test
 
-    // Checks fails with no tasks to do
+    // Test 7 and 8 are modified according to the modification made on generateSchedule(), the old
+    // tests are kept but commented out
+//    @Test
+//    // Checks fails with no tasks to do
+//    void test7() {
+//        runExpectingFailure(defaultInput(1), "No unfinished tasks to schedule.");
+//    }
+    @Test
+        // Checks that with no tasks to do, an events-only schedule is still saved
     void test7() {
-        runExpectingFailure(defaultInput(1), "No unfinished tasks to schedule.");
+        SchedulerOutputData output = runExpectingSuccess(defaultInput(1));
+
+        assertTrue(output.getBlocks().isEmpty());
+        assertTrue(output.getUnscheduledTaskTitles().isEmpty());
+        assertEquals("No unfinished tasks to schedule. Showing your events only.",
+                output.getStatusMessage());
+        assertNotNull(dataAccess.getSchedule(), "An empty schedule must still be saved");
+        assertTrue(dataAccess.getSchedule().getTimeBlocks().isEmpty());
     }
 
+//    @Test
+//
+//    // Checks fails with all completed tasks
+//    void test8() {
+//        addTask("t1", "Done already", 60, "YES");
+//
+//        runExpectingFailure(defaultInput(1), "No unfinished tasks to schedule.");
+//    }
+
     @Test
 
-    // Checks fails with all completed tasks
+        // Checks that with only completed tasks, the schedule keeps the events and has no focus blocks
     void test8() {
         addTask("t1", "Done already", 60, "YES");
+        addEvent("Lecture", at(1, 10, 0), at(1, 11, 0));
 
-        runExpectingFailure(defaultInput(1), "No unfinished tasks to schedule.");
+        SchedulerOutputData output = runExpectingSuccess(defaultInput(1));
+
+        assertTrue(focusBlocks(output).isEmpty());
+        List<SchedulerBlockData> events = eventBlocks(output);
+        assertEquals(1, events.size());
+        assertEquals("Lecture", events.get(0).getTitle());
+        assertEquals("No unfinished tasks to schedule. Showing your events only.",
+                output.getStatusMessage());
+        assertEquals(1, dataAccess.getSchedule().getTimeBlocks().size());
     }
 
     @Test
@@ -526,5 +562,27 @@ class SchedulerInteractorTest {
                         + " 2 overlapping or out-of-range events were kept free but not shown.",
                 output.getStatusMessage());
     }
+
+
+    @Test
+    // Newly inserted according to the modification of generateSchedule()
+    // Checks that deleting the last task and generating again replaces the old focus blocks
+    void testg() {
+        addTask("t1", "Essay", 120, "NO");
+        addEvent("Lecture", at(1, 10, 0), at(1, 11, 0));
+        runExpectingSuccess(defaultInput(1));
+        assertEquals(4, dataAccess.getSchedule().getTimeBlocks().size()); // 3 focus blocks + lecture
+
+        dataAccess.deleteTask("t1");
+        presenter = new RecordingPresenter();
+        interactor = new SchedulerInteractor(dataAccess, dataAccess, dataAccess, presenter);
+        SchedulerOutputData output = runExpectingSuccess(defaultInput(1));
+
+        assertTrue(focusBlocks(output).isEmpty());
+        List<TimeBlock> saved = dataAccess.getSchedule().getTimeBlocks();
+        assertEquals(1, saved.size());                // only the lecture is left
+        assertFalse(saved.get(0) instanceof FocusBlock);
+    }
+
 }
 
