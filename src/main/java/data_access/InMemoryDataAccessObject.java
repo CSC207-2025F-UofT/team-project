@@ -1,9 +1,11 @@
 package data_access;
 
 
+import entity.Schedule;
 import entity.Task;
 import entity.Event;
 import use_case.EventDataAccessInterface;
+import use_case.ScheduleDataAccessInterface;
 import use_case.TaskDataAccessInterface;
 
 import java.util.ArrayList;
@@ -12,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 // this will be the shared storage to store all the entities
-public class InMemoryDataAccessObject implements TaskDataAccessInterface, EventDataAccessInterface { // will implement other DAI later on
+public class InMemoryDataAccessObject implements TaskDataAccessInterface, EventDataAccessInterface, ScheduleDataAccessInterface { // will implement other DAI later on
 
 
     // Use case 1 DAO
@@ -71,5 +73,17 @@ public class InMemoryDataAccessObject implements TaskDataAccessInterface, EventD
         }
         events.clear();
         return true; // All events deleted successfully
+    }
+
+    private Schedule schedule;
+
+    @Override
+    public Schedule getSchedule() {
+        return schedule;
+    }
+
+    @Override
+    public void saveSchedule(Schedule schedule) {
+        this.schedule = schedule;
     }
 }

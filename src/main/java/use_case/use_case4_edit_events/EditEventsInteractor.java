@@ -4,6 +4,7 @@ import entity.Event;
 import entity.FocusBlock;
 import entity.Schedule;
 import entity.TimeBlock;
+import use_case.ScheduleDataAccessInterface;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -18,9 +19,9 @@ public class EditEventsInteractor implements EditEventsInputBoundary {
     private static final String TIME_REQUIRED = "Start time and weekday are required";
 
     private final EditEventsOutputBoundary presenter;
-    private final EventDataAccessInterface eventStorage;
+    private final ScheduleDataAccessInterface eventStorage;
 
-    public EditEventsInteractor(EditEventsOutputBoundary presenter, EventDataAccessInterface eventStorage) {
+    public EditEventsInteractor(EditEventsOutputBoundary presenter, ScheduleDataAccessInterface eventStorage) {
         this.presenter = presenter;
         this.eventStorage = eventStorage;
     }

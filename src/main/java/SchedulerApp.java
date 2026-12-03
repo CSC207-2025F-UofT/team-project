@@ -2,7 +2,6 @@
 // Temporary class for use case 3 testing purposes: the generator next to use case 4's calendar
 
 import data_access.InMemoryDataAccessObject;
-import data_access.InMemoryScheduleDataAccessObject;
 import entity.Event;
 import entity.Task;
 import interface_adapters.ViewModel;
@@ -30,22 +29,21 @@ public class SchedulerApp {
 
             // 1. Storage (outermost layer)
             //    tasks + imported events (UC1/UC2), and the one schedule shared by UC3 and UC4
-            InMemoryDataAccessObject taskAndEventStorage = new InMemoryDataAccessObject();
-            addSampleData(taskAndEventStorage);
-            InMemoryScheduleDataAccessObject scheduleStorage = new InMemoryScheduleDataAccessObject();
+            InMemoryDataAccessObject storage = new InMemoryDataAccessObject();
+            addSampleData(storage);
 
             // 2. Use case 3: presenter -> interactor -> controller -> view
             ViewModel<SchedulerState> schedulerViewModel = new ViewModel<>(SchedulerState.empty());
             SchedulerPresenter schedulerPresenter = new SchedulerPresenter(schedulerViewModel);
             SchedulerInteractor schedulerInteractor = new SchedulerInteractor(
-                    taskAndEventStorage, taskAndEventStorage, scheduleStorage, schedulerPresenter);
+                    storage, storage, storage, schedulerPresenter);
             SchedulerController schedulerController = new SchedulerController(schedulerInteractor);
             SchedulerView schedulerView = new SchedulerView(schedulerViewModel, schedulerController);
 
             // 3. Use case 4: the same wiring as CalenderApp, but reading the shared schedule
             ViewModel<CalenderState> calendarViewModel = new ViewModel<>(CalenderState.empty());
             Presenter calendarPresenter = new Presenter(calendarViewModel);
-            EditEventsInteractor calendarInteractor = new EditEventsInteractor(calendarPresenter, scheduleStorage);
+            EditEventsInteractor calendarInteractor = new EditEventsInteractor(calendarPresenter, storage);
             Controller calendarController = new Controller(calendarInteractor);
             CalenderWeekView calendarView = new CalenderWeekView(calendarViewModel, calendarController);
 
