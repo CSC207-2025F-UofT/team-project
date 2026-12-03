@@ -32,7 +32,27 @@ public final class MealGeneratorPresenter implements MealGeneratorOutputBoundary
     }
 
     @Override
-    public void prepareRecipeFailure(String message) {
+    public void prepareRecipeFailure(RecipeFailureReason reason) {
+        String message;
+        switch (reason) {
+            case INVALID_REQUEST:
+                message = "Recipe search information is required.";
+                break;
+            case INVALID_INGREDIENT_SELECTION:
+                message = "Select at least one valid ingredient.";
+                break;
+            case INVALID_TARGET:
+                message = "Enter a positive, finite calorie target.";
+                break;
+            case STALE_FOOD_SELECTION:
+                message = "A selected ingredient is no longer in your Food Bank. "
+                        + "Refresh the ingredient list and try again.";
+                break;
+            case SEARCH_FAILED:
+            default:
+                message = "No recipe could be loaded. Try different ingredients or try again later.";
+                break;
+        }
         publishResult("Generated portions", "Could not generate a meal. " + message, List.of());
     }
 
@@ -52,9 +72,17 @@ public final class MealGeneratorPresenter implements MealGeneratorOutputBoundary
 
         List<MealGeneratorViewModel.Row> rows = new ArrayList<>();
         for (MealGeneratorOutputData.Row row : result.rows) {
-            String amount = row.grams == null
-                    ? (row.originalMeasure.isBlank() ? "—" : row.originalMeasure)
-                    : format(row.grams) + " g";
+            String amount;
+            if (row.grams != null) {
+                amount = format(row.grams) + " g";
+            } else if (row.originalMeasure.isBlank()) {
+                amount = "—";
+            } else {
+                amount = row.originalMeasure;
+                if (result.calories != null) {
+                    amount += " (original)";
+                }
+            }
             String calories = row.calories == null ? "—" : format(row.calories);
             rows.add(new MealGeneratorViewModel.Row(row.ingredient, amount, calories));
         }

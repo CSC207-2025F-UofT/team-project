@@ -44,10 +44,25 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Verifies recipe generation, EDT updates, and use of generated portions in meal plans. */
+/**
+ * Verifies that Meal Generator uses saved Food Bank items to generate
+ * recipe portions that can be added to an existing meal plan.
+ *
+ * <p>The tests cover portion scaling, missing ingredient warnings,
+ * and fallback to original portions when nutrition data is incomplete.
+ * They also verify that successful and failed search results are
+ * published on the Swing event dispatch thread.
+ */
 class MealGeneratorIntegrationTest {
     private final MealGeneratorViewModel viewModel = new MealGeneratorViewModel();
 
+    /**
+     * Verifies that a portion generated from a saved Food Bank item
+     * can be added to an existing meal plan.
+     *
+     * <p>The test copies the generated weight into the meal planning
+     * form, as a user would.
+     */
     @Test
     void generatesFromSavedFoodAndUsesThePortionInAMealPlan() throws Exception {
         AppBuilder app = new AppBuilder();
@@ -159,6 +174,13 @@ class MealGeneratorIntegrationTest {
         assertEquals("—", viewModel.getRows().get(1).calories);
     }
 
+    /**
+     * Verifies that success and failure are both published on the Swing
+     * event dispatch thread.
+     *
+     * <p>The second search returns no matches so the test can check
+     * that a failed search clears the previous result.
+     */
     @Test
     void publishesSuccessfulAndFailedSearchResultsOnEdt() throws Exception {
         AtomicInteger updates = new AtomicInteger();
@@ -195,6 +217,10 @@ class MealGeneratorIntegrationTest {
                 foodBank, new MealGeneratorPresenter(viewModel, uiExecutor), search));
     }
 
+    /**
+     * Runs a recipe search and waits for queued updates on the Swing
+     * event dispatch thread before the test checks the view model.
+     */
     private static void searchAndWait(MealGeneratorController controller, double target, RecipeCuisine cuisine)
             throws Exception {
         controller.searchRecipes(List.of("salmon"), target, cuisine);
@@ -261,6 +287,12 @@ class MealGeneratorIntegrationTest {
         find(view, JLabel.class, label -> text.equals(label.getText()));
     }
 
+    /**
+     * Clicks Generate and waits for the search to finish.
+     *
+     * <p>The view re-enables the Generate button after applying the result,
+     * so the test uses that event to detect completion.
+     */
     private static void clickAndWait(MealGeneratorView view, String label) throws Exception {
         CountDownLatch requestFinished = new CountDownLatch(1);
         AtomicBoolean renderedOnEdt = new AtomicBoolean();

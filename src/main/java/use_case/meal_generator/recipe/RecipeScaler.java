@@ -111,9 +111,7 @@ final class RecipeScaler {
             if (kcal != null) {
                 scaledMainTotal += kcal;
             }
-            String measure = grams == null && !row.originalMeasure.isBlank()
-                    ? row.originalMeasure + " (original)" : "";
-            scaledRows.add(new Row(row.ingredient, grams, kcal, measure));
+            scaledRows.add(new Row(row.ingredient, grams, kcal, row.originalMeasure));
         }
         return Double.isFinite(scaledMainTotal) && scaledMainTotal > 0
                 ? result(source, title, missing, scaledRows, scaledMainTotal)

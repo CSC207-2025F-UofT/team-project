@@ -1,6 +1,7 @@
 package use_case.meal_generator.generate;
 
 import use_case.meal_generator.RecipeCuisine;
+import use_case.meal_generator.generate.MealGeneratorOutputBoundary.RecipeFailureReason;
 
 import entity.FoodItem;
 import entity.NutritionTotals;
@@ -13,7 +14,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Verifies ingredient ordering, food ID resolution, and request validation. */
 class MealGeneratorInteractorTest {
@@ -72,7 +72,7 @@ class MealGeneratorInteractorTest {
 
         for (double target : new double[]{0, -1, Double.NaN, Double.POSITIVE_INFINITY}) {
             interactor.execute(new MealGeneratorInputData(List.of("salmon"), target, RecipeCuisine.ANY));
-            assertTrue(presenter.failure.contains("positive, finite calorie target"));
+            assertEquals(RecipeFailureReason.INVALID_TARGET, presenter.failure);
         }
 
         assertEquals(0, requests.get());
@@ -84,11 +84,11 @@ class MealGeneratorInteractorTest {
         MealGeneratorInteractor interactor = countingInteractor(requests);
 
         interactor.execute(new MealGeneratorInputData(List.of(), 200, RecipeCuisine.ANY));
-        assertTrue(presenter.failure.contains("Select at least one valid ingredient"));
+        assertEquals(RecipeFailureReason.INVALID_INGREDIENT_SELECTION, presenter.failure);
 
         interactor.execute(new MealGeneratorInputData(
                 List.of("salmon", "missing-id"), 200, RecipeCuisine.ANY));
-        assertTrue(presenter.failure.contains("no longer in your Food Bank"));
+        assertEquals(RecipeFailureReason.STALE_FOOD_SELECTION, presenter.failure);
         assertEquals(0, requests.get());
     }
 
@@ -102,7 +102,7 @@ class MealGeneratorInteractorTest {
         interactor.execute(new MealGeneratorInputData(List.of("salmon"), 200, RecipeCuisine.ANY));
 
         assertNull(presenter.result);
-        assertEquals("Recipe search is temporarily unavailable.", presenter.failure);
+        assertEquals(RecipeFailureReason.SEARCH_FAILED, presenter.failure);
     }
 
     private MealGeneratorInteractor countingInteractor(AtomicInteger requests) {
@@ -115,7 +115,7 @@ class MealGeneratorInteractorTest {
     private static final class RecordingPresenter implements MealGeneratorOutputBoundary {
         private List<MealGeneratorOption> choices = List.of();
         private MealGeneratorOutputData result;
-        private String failure;
+        private RecipeFailureReason failure;
 
         @Override
         public void prepareIngredientChoices(MealGeneratorOptionsOutputData choices) {
@@ -128,8 +128,7 @@ class MealGeneratorInteractorTest {
         }
 
         @Override
-        public void prepareRecipeFailure(String message) {
-            failure = message;
+        public void prepareRecipeFailure(RecipeFailureReason reason) {
+            this.failure = reason;
         }
-    }
 }

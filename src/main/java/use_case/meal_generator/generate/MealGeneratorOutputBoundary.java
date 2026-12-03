@@ -6,5 +6,13 @@ public interface MealGeneratorOutputBoundary {
 
     void prepareRecipeView(MealGeneratorOutputData result);
 
-    void prepareRecipeFailure(String message);
+    void prepareRecipeFailure(RecipeFailureReason reason);
+
+    enum RecipeFailureReason {
+        INVALID_REQUEST,
+        INVALID_INGREDIENT_SELECTION,
+        INVALID_TARGET,
+        STALE_FOOD_SELECTION,
+        SEARCH_FAILED
+    }
 }

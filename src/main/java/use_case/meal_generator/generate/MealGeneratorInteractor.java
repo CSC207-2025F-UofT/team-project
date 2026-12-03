@@ -3,6 +3,7 @@ package use_case.meal_generator.generate;
 import use_case.meal_generator.RecipeSearch;
 
 import entity.FoodItem;
+import use_case.meal_generator.generate.MealGeneratorOutputBoundary.RecipeFailureReason;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -37,19 +38,19 @@ public final class MealGeneratorInteractor implements MealGeneratorInputBoundary
     @Override
     public void execute(MealGeneratorInputData inputData) throws InterruptedException {
         if (inputData == null || inputData.getCuisine() == null) {
-            outputBoundary.prepareRecipeFailure("Recipe search information is required.");
+            outputBoundary.prepareRecipeFailure(RecipeFailureReason.INVALID_REQUEST);
             return;
         }
 
         List<String> foodIds = inputData.getFoodIds();
         if (foodIds == null || foodIds.isEmpty() || foodIds.stream().anyMatch(id -> id == null || id.isBlank())) {
-            outputBoundary.prepareRecipeFailure("Select at least one valid ingredient.");
+            outputBoundary.prepareRecipeFailure(RecipeFailureReason.INVALID_INGREDIENT_SELECTION);
             return;
         }
 
         double target = inputData.getTargetCalories();
         if (!Double.isFinite(target) || target <= 0) {
-            outputBoundary.prepareRecipeFailure("Enter a positive, finite calorie target.");
+            outputBoundary.prepareRecipeFailure(RecipeFailureReason.INVALID_TARGET);
             return;
         }
 
@@ -57,8 +58,7 @@ public final class MealGeneratorInteractor implements MealGeneratorInputBoundary
         for (String foodId : foodIds) {
             FoodItem food = foodBank.getFoodById(foodId);
             if (food == null) {
-                outputBoundary.prepareRecipeFailure("A selected ingredient is no longer in your Food Bank. "
-                        + "Refresh the ingredient list and try again.");
+                outputBoundary.prepareRecipeFailure(RecipeFailureReason.STALE_FOOD_SELECTION);
                 return;
             }
             ingredients.add(food);
@@ -69,8 +69,7 @@ public final class MealGeneratorInteractor implements MealGeneratorInputBoundary
             result = recipeSearch.search(ingredients, target, inputData.getCuisine());
         } catch (IOException exception) {
             String message = exception.getMessage();
-            outputBoundary.prepareRecipeFailure(message == null || message.isBlank()
-                    ? "Recipe search is temporarily unavailable." : message);
+            outputBoundary.prepareRecipeFailure(RecipeFailureReason.SEARCH_FAILED);
             return;
         }
         outputBoundary.prepareRecipeView(result);
