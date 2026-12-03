@@ -65,7 +65,7 @@ public class SubmitGuessPresenter implements SubmitGuessOutputBoundary {
       }
 
       finishRoundController.execute(welcomeViewModel.getState().getUsername(),
-              outputData.getRound());
+              outputData.getRound(), outputData.getCorrectCityName());
     }
   }
 }

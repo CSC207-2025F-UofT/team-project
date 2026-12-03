@@ -12,8 +12,8 @@ public class FinishRoundController {
         this.finishRoundUseCaseInteractor = finishRoundUseCaseInteractor;
     }
 
-    public void execute(String username, Round round){
-        final FinishRoundInputData finishRoundInputData = new FinishRoundInputData(username, round);
+    public void execute(String username, Round round, String correctAnswer){
+        final FinishRoundInputData finishRoundInputData = new FinishRoundInputData(username, round, correctAnswer);
         finishRoundUseCaseInteractor.execute(finishRoundInputData);
     }
 }

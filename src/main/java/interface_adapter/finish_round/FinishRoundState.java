@@ -7,6 +7,7 @@ public class FinishRoundState {
     private int totalPoints;
     private int currentStreak;
     private String saveWarning;
+    private String correctAnswer = "";
 
     public String getUsername() {return username;}
     public void setUsername(String value) {username = value;}
@@ -25,4 +26,7 @@ public class FinishRoundState {
 
     public String getSaveWarning() {return saveWarning;}
     public void setSaveWarning(String value) {saveWarning = value;}
+
+    public String getCorrectAnswer() {return correctAnswer;}
+    public void setCorrectAnswer(String value) { correctAnswer = value;}
 }

@@ -47,7 +47,7 @@ public class FinishRoundInteractor implements FinishRoundInputBoundary{
 
         FinishRoundOutputData outputData = new FinishRoundOutputData(player.getName(),
                 pointsChange, player.getPoints(), round.getStatus() == RoundStatus.WON,
-                player.getCurrentStreak(), saved);
+                player.getCurrentStreak(), saved, inputData.getCorrectAnswer());
         presenter.prepareSuccessView(outputData);
     }
 }
