@@ -20,6 +20,9 @@ import java.util.UUID;
 public class SchedulerInteractor implements SchedulerInputBoundary {
     // A focus block will be 20 minutes of length at minimum, unless a task has less than 20min left.
     static final int MIN_BLOCK_MINUTES = 20;
+    // Status shown when there is nothing to place: the schedule still holds the events.
+    static final String NO_TASKS_MESSAGE = "No unfinished tasks to schedule. Showing your events only.";
+
 
     // DAO
     private final TaskDataAccessInterface taskDataAccess;
@@ -64,101 +67,126 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
             return;
         }
 
-        // Step 2: unfinished tasks, in to-do list order
-        List<Task> tasksToPlace = new ArrayList<>();
-        for (Task task : taskDataAccess.getAllTasks()) {
-            if (!task.getCompleted().equals("YES")) {
-                tasksToPlace.add(task);
-            }
-        }
-        if (tasksToPlace.isEmpty()) {
-            presenter.prepareFailView("No unfinished tasks to schedule.");
-            return;
-        }
+        // Step 2: unfinished tasks, in to-do list order (may be empty)
+        List<Task> tasksToPlace = getUnfinishedTasks();
 
         try {
             // Step 3: the schedule covers whole days
             LocalDateTime rangeStart = input.getStartDate().atStartOfDay();
             LocalDateTime rangeEnd = input.getStartDate().plusDays(input.getNumberOfDays()).atStartOfDay();
-
-            // Create a new schedule
             Schedule schedule = new Schedule(UUID.randomUUID().toString(), rangeStart, rangeEnd);
 
             // Step 4: events are busy time; add them to the schedule when the entity allows it
             List<Event> busyEvents = new ArrayList<>();
-            int skippedEvents = 0;
-            for (Event event : eventDataAccess.getAllEvents()) {
-                if (!event.overlaps(rangeStart, rangeEnd)) {
-                    continue; // completely outside the planning range
-                }
-                busyEvents.add(event);
-                try {
-                    schedule.addTimeBlock(event);
-                } catch (IllegalArgumentException e) {
-                    // Overlaps another event or sticks out of the range: still busy, just not stored.
-                    skippedEvents++;
-                }
-            }
+            int skippedEvents = addEventsToSchedule(schedule, busyEvents);
 
-            // Step 5: free gaps for every day
-            List<Gap> gaps = buildGaps(input, busyEvents);
-
-            // Step 6: place focus blocks
+            // Steps 5 and 6: only when there is something to place
             List<String> unscheduled = new ArrayList<>();
-            int blocksPlaced = 0;
-            long minutesPlaced = 0;
-            for (Task task : tasksToPlace) {
-                int remaining = task.getEstimatedMinutes();
-                for (Gap gap : gaps) {
-                    // A gap may hold several blocks of the same task, separated by breaks
-                    while (remaining > 0) {
-                        int length = (int) Math.min(Math.min(input.getFocusLength(), remaining),
-                                gap.lengthMinutes());
-                        if (length <= 0 || length < Math.min(MIN_BLOCK_MINUTES, remaining)) {
-                            break; // too small, try the next gap
-                        }
-                        LocalDateTime blockStart = gap.start;
-                        LocalDateTime blockEnd = blockStart.plusMinutes(length);
-
-                        // Insert a new FocusBlock in that gap
-                        FocusBlock block = new FocusBlock(UUID.randomUUID().toString(), task.getId(),
-                                task.getTitle(), task.getDescription(), blockStart, blockEnd);
-                        schedule.addTimeBlock(block);
-
-                        gap.start = blockEnd.plusMinutes(input.getBreakLength());
-
-                        // Adjust the values of the variables
-                        remaining -= length;
-                        blocksPlaced++;
-                        minutesPlaced += length;
+            if (!tasksToPlace.isEmpty()) {
+                List<Gap> gaps = buildGaps(input, busyEvents);
+                for (Task task : tasksToPlace) {
+                    int remaining = placeTask(task, gaps, schedule, input);
+                    if (remaining > 0) {
+                        unscheduled.add(task.getTitle() + " (" + remaining + " min left)");
                     }
-                    if (remaining == 0) {
-                        break;
-                    }
-                }
-
-                // Handle the case when the task remains incompleted
-                if (remaining > 0) {
-                    unscheduled.add(task.getTitle() + " (" + remaining + " min left)");
                 }
             }
 
-            // Step 7: save, convert, present
+            // Step 7: save (this replaces the previous schedule, so old focus blocks disappear),
+            // convert, present
             scheduleDataAccess.saveSchedule(schedule);
 
             List<SchedulerBlockData> blockData = new ArrayList<>();
+            int blocksPlaced = 0;
+            long minutesPlaced = 0;
             for (TimeBlock block : schedule.getTimeBlocks()) {
                 blockData.add(toBlockData(block));
+                if (block instanceof FocusBlock) {
+                    blocksPlaced++;
+                    minutesPlaced += block.getDurationMinutes();
+                }
             }
 
-            String status = buildStatusMessage(blocksPlaced, minutesPlaced, input.getNumberOfDays(),
-                    unscheduled.size(), skippedEvents);
+            String status;
+            if (tasksToPlace.isEmpty()) {
+                status = NO_TASKS_MESSAGE + skippedEventsSuffix(skippedEvents);
+            } else {
+                status = buildStatusMessage(blocksPlaced, minutesPlaced, input.getNumberOfDays(),
+                        unscheduled.size(), skippedEvents);
+            }
             presenter.prepareSuccessView(new SchedulerOutputData(blockData, unscheduled, status));
 
         } catch (IllegalArgumentException e) {
             // Should not happen with valid input, but never let an entity exception reach the UI
             presenter.prepareFailView("Could not generate schedule: " + e.getMessage());
         }
+    }
+
+    // Step 2 helper: every task that is not marked "YES", keeping the to-do list order.
+    private List<Task> getUnfinishedTasks() {
+        List<Task> unfinished = new ArrayList<>();
+        for (Task task : taskDataAccess.getAllTasks()) {
+            if (!task.getCompleted().equals("YES")) {
+                unfinished.add(task);
+            }
+        }
+        return unfinished;
+    }
+
+    // Step 4 helper: puts every event that overlaps the schedule's range into busyEvents,
+    // and adds it to the schedule when the entity accepts it.
+    // Returns how many events were busy but could not be stored (overlapping or sticking out of the range).
+    private int addEventsToSchedule(Schedule schedule, List<Event> busyEvents) {
+        int skipped = 0;
+        for (Event event : eventDataAccess.getAllEvents()) {
+            if (!event.overlaps(schedule.getStart(), schedule.getEnd())) {
+                continue; // completely outside the planning range
+            }
+            busyEvents.add(event);
+            try {
+                schedule.addTimeBlock(event);
+            } catch (IllegalArgumentException e) {
+                skipped++; // still busy, just not stored
+            }
+        }
+        return skipped;
+    }
+
+    // Step 6 helper: fills the earliest gaps with focus blocks for one task.
+    // Gaps shrink as blocks are placed. Returns the minutes of the task that did not fit (0 if all fit).
+    private int placeTask(Task task, List<Gap> gaps, Schedule schedule, SchedulerInputData input) {
+        int remaining = task.getEstimatedMinutes();
+        for (Gap gap : gaps) {
+            // A gap may hold several blocks of the same task, separated by breaks
+            while (remaining > 0) {
+                int length = (int) Math.min(Math.min(input.getFocusLength(), remaining),
+                        gap.lengthMinutes());
+                if (length <= 0 || length < Math.min(MIN_BLOCK_MINUTES, remaining)) {
+                    break; // too small, try the next gap
+                }
+                LocalDateTime blockStart = gap.start;
+                LocalDateTime blockEnd = blockStart.plusMinutes(length);
+                FocusBlock block = new FocusBlock(UUID.randomUUID().toString(), task.getId(),
+                        task.getTitle(), task.getDescription(), blockStart, blockEnd);
+                schedule.addTimeBlock(block);
+
+                gap.start = blockEnd.plusMinutes(input.getBreakLength());
+                remaining -= length;
+            }
+            if (remaining == 0) {
+                break;
+            }
+        }
+        return remaining;
+    }
+
+    // " 2 overlapping or out-of-range events were kept free but not shown." or "" if none.
+    private String skippedEventsSuffix(int skippedEvents) {
+        if (skippedEvents == 0) {
+            return "";
+        }
+        return " " + skippedEvents + " overlapping or out-of-range event"
+                + (skippedEvents == 1 ? " was" : "s were") + " kept free but not shown.";
     }
 
     // Returns an error message, or null if the input is valid. Used to validate the input to generatedSchedule()
@@ -258,11 +286,16 @@ public class SchedulerInteractor implements SchedulerInputBoundary {
             message.append(" ").append(unscheduledCount).append(" task")
                     .append(unscheduledCount == 1 ? " does" : "s do").append(" not fully fit.");
         }
-        if (skippedEvents > 0) {
-            message.append(" ").append(skippedEvents).append(" overlapping or out-of-range event")
-                    .append(skippedEvents == 1 ? " was" : "s were")
-                    .append(" kept free but not shown.");
-        }
+
+        // Modified accordingly with the modification of generateSchedule()
+//        if (skippedEvents > 0) {
+//            message.append(" ").append(skippedEvents).append(" overlapping or out-of-range event")
+//                    .append(skippedEvents == 1 ? " was" : "s were")
+//                    .append(" kept free but not shown.");
+//        }
+
+        message.append(skippedEventsSuffix(skippedEvents));
+
         return message.toString();
     }
 
