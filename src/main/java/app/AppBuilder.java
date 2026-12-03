@@ -15,7 +15,6 @@ import interface_adapter.add_book.AddBookViewModel;
 import interface_adapter.book_details.BookViewModel;
 import interface_adapter.rate_review.RateReviewController;
 import interface_adapter.rate_review.RateReviewPresenter;
-import interface_adapter.rate_review.ShelvedBookState;
 import interface_adapter.remove_book.RemoveBookViewModel;
 import interface_adapter.sort_bookshelf.SortBookshelfViewModel;
 import interface_adapter.remove_book.RemoveBookController;
