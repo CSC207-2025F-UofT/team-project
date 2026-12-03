@@ -1,15 +1,15 @@
-package interface_adapter.MoviePoster;
+package interface_adapter.Poster;
 
-import use_case.MoviePoster.MoviePosterInputBoundary;
-import use_case.MoviePoster.MoviePosterInputData;
+import use_case.Poster.PosterInputBoundary;
+import use_case.Poster.PosterInputData;
 
 /**
  * Controller for the View Movie Poster Use Case.
  */
-public class MoviePosterController {
-    private final MoviePosterInputBoundary posterInteractor;
+public class PosterController {
+    private final PosterInputBoundary posterInteractor;
 
-    public MoviePosterController(MoviePosterInputBoundary posterInteractor) {
+    public PosterController(PosterInputBoundary posterInteractor) {
         this.posterInteractor = posterInteractor;
     }
 
@@ -19,7 +19,7 @@ public class MoviePosterController {
      * @param posterPath the full poster URL from Movie.getPosterPath()
      */
     public void execute(String movieTitle, String posterPath) {
-        MoviePosterInputData inputData = new MoviePosterInputData(movieTitle, posterPath);
+        PosterInputData inputData = new PosterInputData(movieTitle, posterPath);
         posterInteractor.execute(inputData);
     }
 }

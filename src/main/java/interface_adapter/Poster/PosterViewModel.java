@@ -1,4 +1,4 @@
-package interface_adapter.MoviePoster;
+package interface_adapter.Poster;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
@@ -6,16 +6,16 @@ import java.beans.PropertyChangeSupport;
 /**
  * ViewModel for displaying movie posters.
  */
-public class MoviePosterViewModel {
+public class PosterViewModel {
     public static final String POSTER_UPDATED_PROPERTY = "posterUpdated";
-    private MoviePosterState state = new MoviePosterState();
+    private PosterState state = new PosterState();
     private final PropertyChangeSupport support = new PropertyChangeSupport(this);
 
-    public MoviePosterState getState() {
+    public PosterState getState() {
         return state;
     }
 
-    public void setState(MoviePosterState state) {
+    public void setState(PosterState state) {
         this.state = state;
     }
 

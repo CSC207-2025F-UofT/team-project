@@ -1,13 +1,13 @@
-package use_case.MoviePoster;
+package use_case.Poster;
 
 /**
  * Input Data for the View Movie Poster Use Case.
  */
-public class MoviePosterInputData {
+public class PosterInputData {
     private final String movieTitle;
     private final String posterPath;
 
-    public MoviePosterInputData(String movieTitle, String posterPath) {
+    public PosterInputData(String movieTitle, String posterPath) {
         this.movieTitle = movieTitle;
         this.posterPath = posterPath;
     }

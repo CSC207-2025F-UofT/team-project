@@ -1,16 +1,16 @@
-package interface_adapter.MoviePoster;
+package interface_adapter.Poster;
 
 import java.awt.image.BufferedImage;
 
 /**
  * The state for the Movie Poster ViewModel.
  */
-public class MoviePosterState {
+public class PosterState {
     private String movieTitle = "";
     private BufferedImage posterImage = null;
     private boolean isPlaceholder = false;
 
-    public MoviePosterState() {}
+    public PosterState() {}
 
     public String getMovieTitle() {
         return movieTitle;

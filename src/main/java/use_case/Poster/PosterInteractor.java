@@ -1,4 +1,4 @@
-package use_case.MoviePoster;
+package use_case.Poster;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -6,25 +6,25 @@ import java.io.IOException;
 /**
  * Interactor for the View Movie Poster Use Case.
  */
-public class MoviePosterInteractor implements MoviePosterInputBoundary {
-    private final MoviePosterDataAccessInterface posterDataAccessObject;
-    private final MoviePosterOutputBoundary posterPresenter;
+public class PosterInteractor implements PosterInputBoundary {
+    private final PosterDataAccessInterface posterDataAccessObject;
+    private final PosterOutputBoundary posterPresenter;
 
-    public MoviePosterInteractor(MoviePosterDataAccessInterface posterDataAccessObject,
-                                 MoviePosterOutputBoundary posterPresenter) {
+    public PosterInteractor(PosterDataAccessInterface posterDataAccessObject,
+                            PosterOutputBoundary posterPresenter) {
         this.posterDataAccessObject = posterDataAccessObject;
         this.posterPresenter = posterPresenter;
     }
 
     @Override
-    public void execute(MoviePosterInputData inputData) {
+    public void execute(PosterInputData inputData) {
         String posterUrl = inputData.getPosterPath();
         String title = inputData.getMovieTitle();
 
         // Extension 2a: Check for missing or invalid TMDB poster URL
         if (isInvalidPosterUrl(posterUrl)) {
             BufferedImage placeholder = posterDataAccessObject.getDefaultPlaceholderImage();
-            posterPresenter.preparePosterView(new MoviePosterOutputData(title, placeholder, true));
+            posterPresenter.preparePosterView(new PosterOutputData(title, placeholder, true));
             return;
         }
 
@@ -33,11 +33,11 @@ public class MoviePosterInteractor implements MoviePosterInputBoundary {
             if (image == null) {
                 throw new IOException("Decoded image is null");
             }
-            posterPresenter.preparePosterView(new MoviePosterOutputData(title, image, false));
+            posterPresenter.preparePosterView(new PosterOutputData(title, image, false));
         } catch (IOException e) {
             // Extension 2a: Fallback to placeholder if network/decoding fails
             BufferedImage placeholder = posterDataAccessObject.getDefaultPlaceholderImage();
-            posterPresenter.preparePosterView(new MoviePosterOutputData(title, placeholder, true));
+            posterPresenter.preparePosterView(new PosterOutputData(title, placeholder, true));
         }
     }
 
