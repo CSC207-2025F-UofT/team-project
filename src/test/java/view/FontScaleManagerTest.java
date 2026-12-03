@@ -1,5 +1,6 @@
 package view;
 
+import interface_adapter.search_paper.SearchPaperViewModel;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JButton;
@@ -9,6 +10,8 @@ import javax.swing.JMenuBar;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Font;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -103,5 +106,65 @@ class FontScaleManagerTest {
         } finally {
             manager.resetDefaultFontSize(root);
         }
+    }
+
+    @Test
+    void searchScreenReachesSameSizesWhetherZoomIsSetBeforeOrAfterItIsCreated() {
+        FontScaleManager.installSystemLookAndFeel();
+        FontScaleManager manager = new FontScaleManager();
+        try {
+            // Path 1: build the screen, then zoom (what happens when the user zooms on an open screen).
+            SearchPaperView createdFirst = new SearchPaperView(new SearchPaperViewModel());
+            JLabel titleFirst = findLabel(createdFirst, SearchPaperViewModel.TITLE_LABEL);
+            JLabel sourceFirst = findLabel(createdFirst, "Source: ");
+            JTable tableFirst = createdFirst.getResultsTable();
+            assertEquals(20f, titleFirst.getFont().getSize2D(), 0.05f);
+            assertEquals(28, tableFirst.getRowHeight());
+            float sourceBaseSize = sourceFirst.getFont().getSize2D();
+
+            manager.setScale(1.5, createdFirst);
+            assertEquals(30f, titleFirst.getFont().getSize2D(), 0.05f);
+            assertEquals(42, tableFirst.getRowHeight());
+            float sourceZoomedSize = sourceFirst.getFont().getSize2D();
+            assertEquals(sourceBaseSize * 1.5f, sourceZoomedSize, 0.05f);
+
+            manager.resetDefaultFontSize(createdFirst);
+            assertEquals(20f, titleFirst.getFont().getSize2D(), 0.05f);
+            assertEquals(28, tableFirst.getRowHeight());
+            assertEquals(sourceBaseSize, sourceFirst.getFont().getSize2D(), 0.05f);
+
+            // Path 2: zoom first, then build the screen (what happens after login while zoomed).
+            manager.setScale(1.5, new JPanel());
+            SearchPaperView createdAfter = new SearchPaperView(new SearchPaperViewModel());
+            manager.applyCurrentScale(createdAfter);
+            JLabel titleAfter = findLabel(createdAfter, SearchPaperViewModel.TITLE_LABEL);
+            JLabel sourceAfter = findLabel(createdAfter, "Source: ");
+            JTable tableAfter = createdAfter.getResultsTable();
+            assertEquals(30f, titleAfter.getFont().getSize2D(), 0.05f);
+            assertEquals(42, tableAfter.getRowHeight());
+            assertEquals(sourceZoomedSize, sourceAfter.getFont().getSize2D(), 0.05f);
+
+            manager.resetDefaultFontSize(createdAfter);
+            assertEquals(20f, titleAfter.getFont().getSize2D(), 0.05f);
+            assertEquals(28, tableAfter.getRowHeight());
+            assertEquals(sourceBaseSize, sourceAfter.getFont().getSize2D(), 0.05f);
+        } finally {
+            manager.resetDefaultFontSize(new JPanel());
+        }
+    }
+
+    private static JLabel findLabel(Container root, String text) {
+        for (Component child : root.getComponents()) {
+            if (child instanceof JLabel && text.equals(((JLabel) child).getText())) {
+                return (JLabel) child;
+            }
+            if (child instanceof Container) {
+                JLabel found = findLabel((Container) child, text);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 }

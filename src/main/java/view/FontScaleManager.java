@@ -1,5 +1,6 @@
 package view;
 
+import javax.swing.JComponent;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
@@ -191,8 +192,7 @@ public class FontScaleManager {
         if (font != null) {
             Float baseSize = baseFontSizes.get(component);
             if (baseSize == null) {
-                // Controls created while scaled already inherit (base * previousScale) from UIManager.
-                baseSize = (float) (font.getSize2D() / previousScale);
+                baseSize = unscaledBaseFontSize(component, font, previousScale);
                 baseFontSizes.put(component, baseSize);
             }
             float targetSize = Math.max(8f, (float) (baseSize * targetScale));
@@ -203,7 +203,9 @@ public class FontScaleManager {
             JTable table = (JTable) component;
             Integer baseHeight = baseTableRowHeights.get(table);
             if (baseHeight == null) {
-                baseHeight = (int) Math.round(table.getRowHeight() / previousScale);
+                // UIManager never scales row heights, so a table's current height is already unscaled
+                // (this keeps an explicit setRowHeight(28) at 28 even if the table is built while zoomed).
+                baseHeight = table.getRowHeight();
                 baseTableRowHeights.put(table, baseHeight);
             }
             table.setRowHeight(Math.max(18, (int) Math.round(baseHeight * targetScale)));
@@ -239,6 +241,34 @@ public class FontScaleManager {
 
         component.revalidate();
         component.repaint();
+    }
+
+    /**
+     * Returns the unscaled font size of a component first seen at {@code previousScale}.
+     * A component whose font still equals its look-and-feel default at that scale got the size from
+     * the (already scaled) UIManager default, so we recover the unscaled default size. Any other size
+     * was set explicitly by the view (for example a 20 pt title) and is already unscaled.
+     *
+     * <p>Views that only change the style of a default font must keep its exact size, for example
+     * {@code font.deriveFont(Font.BOLD, font.getSize2D())}; {@code deriveFont(Font.BOLD)} rounds a size such as
+     * 19.5 pt to 20 pt, which cannot be told apart from an explicit 20 pt font.
+     */
+    private float unscaledBaseFontSize(Component component, Font font, double previousScale) {
+        float currentSize = font.getSize2D();
+        if (Math.abs(previousScale - DEFAULT_SCALE) <= 1e-6 || !(component instanceof JComponent)) {
+            return currentSize;
+        }
+        String uiClassId = ((JComponent) component).getUIClassID();
+        if (uiClassId == null || !uiClassId.endsWith("UI")) {
+            return currentSize;
+        }
+        Font unscaledDefault = baseUiDefaultFonts.get(
+                uiClassId.substring(0, uiClassId.length() - 2) + ".font");
+        if (unscaledDefault != null
+                && Math.abs(currentSize - unscaledDefault.getSize2D() * previousScale) < 0.05f) {
+            return unscaledDefault.getSize2D();
+        }
+        return currentSize;
     }
 
     private void applyToUiDefaults(double scale) {

@@ -353,7 +353,9 @@ public class SearchPaperView extends JPanel implements PropertyChangeListener {
         row.setAlignmentX(LEFT_ALIGNMENT);
         row.setBorder(new EmptyBorder(2, 0, 2, 0));
         JLabel keyLabel = new JLabel(labelText);
-        keyLabel.setFont(keyLabel.getFont().deriveFont(Font.BOLD));
+        // Keep the exact (possibly fractional) size: deriveFont(int) would round it, and
+        // FontScaleManager relies on the size to tell default-derived fonts from explicit ones.
+        keyLabel.setFont(keyLabel.getFont().deriveFont(Font.BOLD, keyLabel.getFont().getSize2D()));
         row.add(keyLabel, BorderLayout.WEST);
         row.add(valueLabel, BorderLayout.CENTER);
         return row;
