@@ -39,6 +39,7 @@ public class FilterRecipeInteractorTest {
 
     private static class FakeRecipeDAO implements RecipeDataAccessInterface{
         private final Map<String, List<Recipe>> categories = new HashMap<String, List<Recipe>>();
+        private final Map<String, List<Recipe>> areas = new HashMap<>();
         private final Map<String, Recipe> details = new HashMap<>();
         private final List<String> categoriesRequested = new ArrayList<>();
         private int detailLookupCount;
@@ -47,6 +48,10 @@ public class FilterRecipeInteractorTest {
         private void putCategory(String category, Recipe... recipes){
             categories.put(category, Arrays.asList(recipes));
         }
+        private void putArea(String area, Recipe... recipes){
+            categories.put(area, Arrays.asList(recipes));
+        }
+
 
         private void putDetails(Recipe recipe){
             details.put(recipe.getID(), recipe);
@@ -69,6 +74,19 @@ public class FilterRecipeInteractorTest {
         @Override
         public List<String> getCategories(){
             return new ArrayList<>(categories.keySet());
+        }
+
+        @Override
+        public List<Recipe> filterByArea(String area){
+            if (failRequests){
+                throw new IllegalStateException("Simulated API Failure");
+            }
+            return areas.getOrDefault(area, new ArrayList<>());
+        }
+
+        @Override
+        public List<String> getAreas(){
+            return new ArrayList<>(areas.keySet());
         }
 
         @Override
