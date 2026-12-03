@@ -5,7 +5,6 @@ import adapters.viewmodel.ViewState;
 import entity.Game;
 import entity.GameResult;
 import entity.Player;
-import entity.SavedGameResult;
 import entity.card.CharacterCard;
 import entity.card.SpellCard;
 import org.junit.jupiter.api.Test;
@@ -210,14 +209,12 @@ class GamePresenterTest {
         assertNotNull(startedGame);
         assertEquals(1, refreshes.get());
         GameResult result = new GameResult("First", "Second", 100, 50, "First", LocalDateTime.now());
-        SavedGameResult saved = new SavedGameResult(result, List.of());
         original.presentSaveSuccess("slot");
         original.presentSaveFailure("slot", "Failure");
-        original.presentResultLoaded(saved);
+        original.presentResultLoaded(result);
         original.presentLoadFailure("missing", "Missing");
         original.presentStartFailure("Invalid names");
-        assertSame(saved, original.getLastLoadedResult());
-        assertSame(result, original.getLastLoadedResult().result());
+        assertSame(result, original.getLastLoadedResult());
         assertSame(startedGame, original.getCurrentGame());
         assertEquals(1, refreshes.get());
     }

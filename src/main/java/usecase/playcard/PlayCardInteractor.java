@@ -25,21 +25,24 @@ public class PlayCardInteractor implements PlayCardInputBoundary {
 
     @Override
     public void playCard(PlayCardInputData inputData) {
-        String failure = null;
+        String failure;
         PlayCardOutputData outputData = null;
         synchronized (game) {
-            try {
-                Card card = selectCard(inputData);
-                if (card instanceof SpellCard) {
-                    game.equipSpellFromHand(actingPlayer, card, inputData.destinationX(), inputData.destinationY());
-                } else {
-                    game.placeCharacterFromHand(actingPlayer, card, inputData.destinationX(), inputData.destinationY());
+            failure = validateSelection(inputData);
+            if (failure == null) {
+                Card card = game.getHandCards(actingPlayer).get(inputData.handIndex());
+                try {
+                    if (card instanceof SpellCard) {
+                        game.equipSpellFromHand(actingPlayer, card, inputData.destinationX(), inputData.destinationY());
+                    } else {
+                        game.placeCharacterFromHand(actingPlayer, card, inputData.destinationX(), inputData.destinationY());
+                    }
+                    outputData = new PlayCardOutputData(inputData.handIndex(), inputData.destinationX(),
+                            inputData.destinationY(), card.getName(), card instanceof SpellCard);
+                } catch (IllegalMoveException | IllegalArgumentException | IllegalStateException rejected) {
+                    failure = rejected.getMessage() == null || rejected.getMessage().isBlank()
+                            ? "The card could not be played." : rejected.getMessage();
                 }
-                outputData = new PlayCardOutputData(inputData.handIndex(), inputData.destinationX(),
-                        inputData.destinationY(), card.getName(), card instanceof SpellCard);
-            } catch (IllegalMoveException | IllegalArgumentException | IllegalStateException rejected) {
-                failure = rejected.getMessage() == null || rejected.getMessage().isBlank()
-                        ? "The card could not be played." : rejected.getMessage();
             }
         }
         if (outputData != null) {
@@ -65,20 +68,24 @@ public class PlayCardInteractor implements PlayCardInputBoundary {
         }
     }
 
-    private Card selectCard(PlayCardInputData inputData) {
+    private String validateSelection(PlayCardInputData inputData) {
         if (inputData == null) {
-            throw new IllegalMoveException("A play request is required.");
+            return "A play request is required.";
         }
         if (!game.getBoard().isInBounds(inputData.destinationX(), inputData.destinationY())) {
-            throw new IllegalMoveException("Destination must be within the board.");
+            return "Destination must be within the board.";
         }
-        if (game.getCurrentPlayer() != actingPlayer) {
-            throw new IllegalMoveException("Only the current player can play a card.");
+        if (game.getCurrentPlayer() == null || game.getCurrentPlayer() != actingPlayer) {
+            return "Only the current player can play a card.";
         }
         List<Card> hand = game.getHandCards(actingPlayer);
         if (inputData.handIndex() < 0 || inputData.handIndex() >= hand.size()) {
-            throw new IllegalMoveException("The selected card is not in your hand.");
+            return "The selected card is not in your hand.";
         }
-        return hand.get(inputData.handIndex());
+        Card selectedCard = hand.get(inputData.handIndex());
+        if (selectedCard.getOwner() != actingPlayer) {
+            return "You can only play your own card.";
+        }
+        return null;
     }
 }

@@ -18,7 +18,7 @@ public final class CastDemoMain {
 
     public static void main(String[] args) throws InterruptedException {
         ServerAppBuilder builder = new ServerAppBuilder();
-        builder.addMatch("MAIN", CastDemoGame.create());
+        builder.addMatch("MAIN", CastDemoGame.createResponseDemo());
         GameServer server = builder.build(0);
         server.start();
         if (!server.awaitStarted(5, TimeUnit.SECONDS)) {
