@@ -3,6 +3,7 @@ package app;
 import data_access.CompanionFileStore;
 import data_access.FocusSessionFileRepository;
 import data_access.TaskFileStore;
+import data_access.weather.PropertiesWeatherCityStore;
 import entity.FocusSession;
 import interface_adapter.companion.CompanionController;
 import interface_adapter.companion.CompanionPresenter;
@@ -23,7 +24,9 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JTabbedPane;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import use_case.companion.CompanionService;
 import use_case.focus.FocusSessionRepository;
@@ -31,6 +34,7 @@ import use_case.focus.FocusTimerService;
 import use_case.task.TaskService;
 import view.CompanionPanel;
 import view.FocusHudPanel;
+import view.WelcomeSetup;
 
 /** Shared Swing application; each device and local store can fail independently. */
 public final class LoFiCompanionApp {
@@ -60,7 +64,17 @@ public final class LoFiCompanionApp {
 
     private static void show(Path home, InitialData data, MusicAssembly.AudioLoader audioLoader) {
         CompanionPanel scene = new CompanionPanel();
-        CompanionController companion = new CompanionController(data.companion, new CompanionPresenter(scene::display));
+        WelcomeSetup[] welcome = new WelcomeSetup[1];
+        JLabel[] settingsFeedback = new JLabel[1];
+        CompanionController companion = new CompanionController(data.companion, new CompanionPresenter(model -> {
+            scene.display(model);
+            if (settingsFeedback[0] != null) {
+                settingsFeedback[0].setText(model.message);
+            }
+            if (welcome[0] != null) {
+                welcome[0].display(model);
+            }
+        }));
         scene.setController(companion);
         FocusTimerService focus = new FocusTimerService(data.focusStore, data.history,
                 session -> companion.completedSession(session.getId()));
@@ -72,13 +86,6 @@ public final class LoFiCompanionApp {
         MusicAssembly music = new MusicAssembly(home.resolve(".lofi-playlist.txt"),
                 scene::setMusicOverlay, audioLoader, true);
         WeatherAssembly weather = new WeatherAssembly(home, scene);
-        JPanel room = new JPanel(new BorderLayout());
-        room.add(weather.getPanel(), BorderLayout.NORTH);
-        room.add(scene, BorderLayout.CENTER);
-        JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Study room", room);
-        tabs.addTab("Tasks", tasks.panel());
-
         JFrame frame = new JFrame("Lo-Fi Companion");
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
@@ -104,8 +111,34 @@ public final class LoFiCompanionApp {
                 companion.close();
             }
         });
+        JButton tasksButton = new JButton("Tasks");
+        tasksButton.setName("open-tasks");
+        tasksButton.addActionListener(event -> JOptionPane.showMessageDialog(frame, tasks.panel(),
+                "Tasks", JOptionPane.PLAIN_MESSAGE));
+        JButton settingsButton = new JButton("Settings");
+        settingsButton.setName("open-settings");
+        settingsButton.addActionListener(event -> {
+            JPanel settings = new JPanel(new BorderLayout(8, 8));
+            JPanel nameSettings = new JPanel();
+            JTextField userName = new JTextField(16);
+            userName.getAccessibleContext().setAccessibleName("Your name");
+            JButton saveName = new JButton("Save your name");
+            saveName.addActionListener(action -> companion.setUserName(userName.getText()));
+            JLabel nameLabel = new JLabel("Your name");
+            nameLabel.setLabelFor(userName);
+            nameSettings.add(nameLabel);
+            nameSettings.add(userName);
+            nameSettings.add(saveName);
+            settingsFeedback[0] = new JLabel(" ");
+            settings.add(nameSettings, BorderLayout.NORTH);
+            settings.add(weather.getPanel(), BorderLayout.CENTER);
+            settings.add(settingsFeedback[0], BorderLayout.SOUTH);
+            JOptionPane.showMessageDialog(frame, settings, "Settings", JOptionPane.PLAIN_MESSAGE);
+            settingsFeedback[0] = null;
+        });
+        scene.setBottomActions(tasksButton, settingsButton);
         JPanel content = new JPanel(new BorderLayout());
-        content.add(tabs, BorderLayout.CENTER);
+        content.add(scene, BorderLayout.CENTER);
         if (!data.warnings.isEmpty()) {
             content.add(warningsPanel(data.warnings), BorderLayout.SOUTH);
         }
@@ -119,6 +152,20 @@ public final class LoFiCompanionApp {
         FocusRewards.recover(focus, companion, false);
         weather.getPanel().restoreSavedCity();
         tasks.panel().load();
+        boolean needsName = data.companion.getState().getUserName() == null && !data.companionUnavailable;
+        if (needsName || data.needsCity) {
+            JDialog dialog = new JDialog(frame, "Welcome", true);
+            dialog.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
+            welcome[0] = new WelcomeSetup(needsName, data.needsCity, companion, weather.getPanel(), () -> {
+                weather.getPanel().onCityConfirmed(() -> { });
+                dialog.dispose();
+                welcome[0] = null;
+            });
+            dialog.setContentPane(welcome[0]);
+            dialog.pack();
+            dialog.setLocationRelativeTo(frame);
+            SwingUtilities.invokeLater(() -> dialog.setVisible(true));
+        }
     }
 
     private static JPanel warningsPanel(List<String> messages) {
@@ -137,12 +184,20 @@ public final class LoFiCompanionApp {
         private final List<String> warnings = new ArrayList<>();
         private final CompanionService companion;
         private final TaskService tasks;
+        private boolean companionUnavailable;
+        private boolean needsCity;
         private FocusSessionRepository focusStore;
         private List<FocusSession> history = List.of();
 
         InitialData(Path directory) {
             companion = loadCompanion(directory.resolve("companion.properties"));
             tasks = loadTasks(directory.resolve("tasks.json"));
+            try {
+                needsCity = new PropertiesWeatherCityStore(directory.resolve("weather-city.properties"))
+                        .load().isEmpty();
+            } catch (IOException | SecurityException failure) {
+                warnings.add("Saved city could not be read; use Settings to review it.");
+            }
             FocusSessionRepository store = new FocusSessionFileRepository(directory.resolve("focus_sessions.txt"));
             try {
                 history = store.loadSessions();
@@ -158,6 +213,7 @@ public final class LoFiCompanionApp {
                 return new CompanionService(new CompanionFileStore(file), random);
             } catch (IOException | IllegalArgumentException | SecurityException failure) {
                 warnings.add("Luna's saved data could not be opened. Changes are disabled; the file was kept.");
+                companionUnavailable = true;
                 return CompanionService.readOnly(random);
             }
         }

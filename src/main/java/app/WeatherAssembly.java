@@ -25,11 +25,13 @@ final class WeatherAssembly implements AutoCloseable {
 
     WeatherAssembly(Path home, CompanionPanel scene) {
         WeatherViewModel model = new WeatherViewModel();
+        model.addListener(event -> scene.setWeatherStatus(model.getState().getStatus()));
         WeatherPresenter presenter = new WeatherPresenter(model, SwingUtilities::invokeLater);
         PropertiesWeatherCityStore store = new PropertiesWeatherCityStore(
                 home.resolve(".lofi-companion/weather-city.properties"));
         WeatherInteractor interactor = new WeatherInteractor(new OpenMeteoWeatherGateway(), store, presenter);
         WeatherBackgrounds backgrounds = new WeatherBackgrounds();
+        scene.setSceneBackground(backgrounds.imageFor(use_case.weather.WeatherScene.DEFAULT));
         panel = new WeatherPanel(new WeatherController(interactor, worker), model,
                 weather -> scene.setSceneBackground(backgrounds.imageFor(weather)));
     }

@@ -36,6 +36,7 @@ public final class WeatherPanel extends JPanel implements AutoCloseable {
     private final JButton useCity = new JButton("Use City");
     private final JLabel status = new JLabel();
     private boolean busy;
+    private Runnable cityConfirmed = () -> { };
 
     public WeatherPanel(WeatherController controller, WeatherViewModel model, Consumer<WeatherScene> displayScene) {
         super(new BorderLayout(4, 2));
@@ -87,6 +88,10 @@ public final class WeatherPanel extends JPanel implements AutoCloseable {
         render(model.getState());
     }
 
+    public void onCityConfirmed(Runnable action) {
+        cityConfirmed = action;
+    }
+
     public void restoreSavedCity() {
         startWork("Checking for a saved city…");
         controller.restore();
@@ -112,6 +117,7 @@ public final class WeatherPanel extends JPanel implements AutoCloseable {
         }
         if (!state.getSelectedCityName().isEmpty()) {
             query.setText(state.getSelectedCityName());
+            cityConfirmed.run();
         }
         setStatus(state.getStatus());
         state.getScene().ifPresent(displayScene);

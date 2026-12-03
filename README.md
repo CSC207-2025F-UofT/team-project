@@ -2,7 +2,7 @@
 
 [English](README.md) | [中文](README.zh-CN.md)
 
-Lo-Fi Companion is a single-user Java Swing study room built by the CSC207 team: Baoer Yuan, Yizhen He, Junwei Xu, and Zhe Qian. The shared window combines a focus HUD and session history, Luna, a local WAV dock, and city-based weather scenery. Tasks are available in a shared-window tab, with local persistence; a separate task demo still works with its own file. See the [weather PR's engineering review and CA mapping](docs/csc207-review.md) for the historical project review.
+Lo-Fi Companion is a single-user Java Swing study room built by the CSC207 team: Baoer Yuan, Yizhen He, Junwei Xu, and Zhe Qian. The shared window combines a focus HUD and session history, Luna, a local WAV dock, and city-based weather scenery. Tasks are available from the shared-window Tasks button, with local persistence; a separate task demo still works with its own file. See the [weather PR's engineering review and CA mapping](docs/csc207-review.md) for the historical project review.
 
 ## User stories and ownership
 
@@ -21,7 +21,7 @@ The owners above identify team responsibilities, not PR approval or completed co
 ### T1 — Maintain tasks (Baoer Yuan)
 
 - **Primary actor:** Student.
-- **Preconditions:** Open the Tasks tab in `app.LoFiCompanionApp` or the standalone `app.TaskDemo`.
+- **Preconditions:** Open Tasks in `app.LoFiCompanionApp` or the standalone `app.TaskDemo`.
 - **Trigger:** The student adds a title or uses an existing row's Edit, Delete or completion checkbox.
 - **Main success scenario:**
   1. The student chooses an action and enters a title when needed.
@@ -70,7 +70,7 @@ The owners above identify team responsibilities, not PR approval or completed co
 
 - **Primary actor:** Student.
 - **Preconditions:** Luna and its current progress are visible; a display name is optional.
-- **Trigger:** The student selects Interact.
+- **Trigger:** The student clicks Luna or focuses Luna and presses Space.
 - **Main success scenario:**
   1. Read the current companion stage.
   2. Select an unlocked line.
@@ -118,7 +118,7 @@ The owners above identify team responsibilities, not PR approval or completed co
 
 - **Primary actor:** Student.
 - **Preconditions:** The shared Swing room is open; a network is needed for a successful lookup.
-- **Trigger:** Enter a city and press Enter or Find City.
+- **Trigger:** Open Settings, enter a city and press Enter or Find City.
 - **Main success scenario:**
   1. Search for a city.
   2. Choose a result by its place/region/country label and select Use City.
@@ -168,7 +168,20 @@ No API key is needed for this project's non-commercial use of the [free endpoint
 
 ## Build and run
 
-- Production code and tests use **Java 11**. The official Maven Wrapper pins Maven 3.9.16 and verifies its distribution. In IntelliJ, import `pom.xml` and run `app.LoFiCompanionApp`; the `Tasks` tab uses the shared save, while `app.TaskDemo` uses `~/.lofi-companion/tasks-demo.json`.
+On first use, save your own display name and search for a city. Select a matching city and confirm it, or choose **Set city later** if the network is unavailable. Settings provides name and city changes after setup. Saved names and city preferences are restored on later launches. Weather is fetched again asynchronously; failures are shown and use the cloudy room.
+
+The room backgrounds and Luna artwork were supplied by the team and created with AI assistance. The skyline is decorative and does not identify the selected city. See [asset details](docs/art-assets.md).
+
+On macOS or Linux, start the shared window with Java 11 and the runtime dependency classpath:
+
+```sh
+export JAVA_HOME=$(/usr/libexec/java_home -v 11)
+sh ./mvnw -B -ntp package -DskipTests dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/runtime-classpath.txt
+"$JAVA_HOME/bin/java" -cp "target/classes:$(cat target/runtime-classpath.txt)" app.LoFiCompanionApp
+```
+
+
+- Production code and tests use **Java 11**. The official Maven Wrapper pins Maven 3.9.16 and verifies its distribution. In IntelliJ, import `pom.xml` and run `app.LoFiCompanionApp`; the `Tasks` button opens the shared save, while `app.TaskDemo` uses `~/.lofi-companion/tasks-demo.json`.
 - On Windows run `.\mvnw.cmd -B -ntp -Djava.awt.headless=true verify checkstyle:check`. On macOS/Linux run `sh ./mvnw -B -ntp -Djava.awt.headless=true verify checkstyle:check`. This packages the project, runs the regular tests, and checks all Java source and test files. The PR workflow runs this headless command using Java 11.
 - For the opt-in desktop and live checks, run `.\mvnw.cmd -B -ntp "-Djava.awt.headless=false" "-Dtest=StudyRoomHardeningIT,WeatherStudyRoomIT,OpenMeteoWeatherIT" test` on Windows, or use `sh ./mvnw` in place of `.\mvnw.cmd` on macOS/Linux. The weather tests contact the live API; the hardening test uses a simulated audio-device failure and disposable files.
 - In the shared room, add, edit and complete a task, then reopen. A store that cannot be read is reported and left untouched; tasks and focus run temporarily in memory, while Luna remains available for dialogue without writing to its saved file. A failed audio device disables only the music dock.

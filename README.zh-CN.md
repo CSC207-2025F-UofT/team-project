@@ -2,7 +2,7 @@
 
 [English（含完整用例规格）](README.md) | [中文](README.zh-CN.md)
 
-CSC207 小组：Baoer Yuan、Yizhen He、Junwei Xu、Zhe Qian。Lo-Fi Companion 是单用户 Java Swing 学习房间：共享窗口已有专注计时、专注历史、Luna、本地 WAV 音乐和天气场景。待办已接入主窗口的 Tasks 标签页，可本地保存和跨重启恢复。
+CSC207 小组：Baoer Yuan、Yizhen He、Junwei Xu、Zhe Qian。Lo-Fi Companion 是单用户 Java Swing 学习房间：共享窗口已有专注计时、专注历史、Luna、本地 WAV 音乐和天气场景。待办已接入主窗口的 Tasks 按钮，可本地保存和跨重启恢复。
 
 ## 用户故事与分工
 
@@ -18,7 +18,7 @@ CSC207 小组：Baoer Yuan、Yizhen He、Junwei Xu、Zhe Qian。Lo-Fi Companion 
 
 ## 天气怎么用
 
-1. 在共享窗口输入城市名，按 Enter 或 **Find City**。
+1. 打开 **Settings**，输入城市名，按 Enter 或 **Find City**。
 2. 按城市、地区和国家选中结果，点击 **Use City**。当前天气查询和城市保存都成功后，才显示新天气、背景并记住城市。
 3. 下次打开会读取已保存的城市和坐标并重新查询，不展示上次缓存的天气。无保存值、找不到城市、服务失败或保存失败时使用默认房间；已有保存值不会因为失败而被覆盖。候选尚未确认时，房间和保存值不变。
 4. 晴、多云（含雾）、雨（含雷暴）、雪有静态背景；未知天气代码显示文字并用默认房间。天气文字不依赖用户辨认颜色。
@@ -41,6 +41,19 @@ API：真实调用 [Open-Meteo 城市搜索](https://open-meteo.com/en/docs/geoc
 | 已选城市及坐标（不缓存天气） | `~/.lofi-companion/weather-city.properties` |
 
 ## 运行与范围
+
+首次使用时，先保存自己的显示名称，再搜索并确认城市；网络不可用时可以选择稍后设置城市。之后可在 Settings 修改名字和城市。重开时恢复已保存的信息并异步获取当前天气，查询失败时显示提示并使用多云背景。点击 Luna 或用键盘聚焦后按空格可互动。
+
+房间背景和 Luna 图片由团队提供并使用 AI 辅助生成，窗外城市图案仅作装饰，不代表所选城市的真实地标。[素材说明](docs/art-assets.md)。
+
+macOS/Linux 使用 Java 11 启动共享窗口：
+
+```sh
+export JAVA_HOME=$(/usr/libexec/java_home -v 11)
+sh ./mvnw -B -ntp package -DskipTests dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/runtime-classpath.txt
+"$JAVA_HOME/bin/java" -cp "target/classes:$(cat target/runtime-classpath.txt)" app.LoFiCompanionApp
+```
+
 
 - 工程代码和测试使用 Java 11。Windows 运行 `.\mvnw.cmd -B -ntp -Djava.awt.headless=true verify checkstyle:check`，macOS/Linux 运行 `sh ./mvnw -B -ntp -Djava.awt.headless=true verify checkstyle:check`。IntelliJ 导入 `pom.xml`，运行 `app.LoFiCompanionApp`。桌面与联网测试另行运行，见[英文运行说明](README.md#build-and-run)。
 - 读不到待办、专注历史或 Luna 的存档时，会提示并保留原文件；天气和其他可用功能不受影响。课件或旧方案中提到的 Spotify、共用 JSON 不是当前实现。首版不含流媒体、未结束计时恢复、动态背景、天气预报、账号、云同步或多用户。
