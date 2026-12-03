@@ -23,6 +23,7 @@ import javax.swing.SwingWorker;
 import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesController;
 import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesViewModel;
 import org.example.citywatch.use_case.incident_preferences.IncidentPreferencesOutputData;
+import org.example.citywatch.entity.UserPreferences;
 
 public final class IncidentPreferencesView extends JPanel {
     private final IncidentPreferencesController controller;
@@ -37,6 +38,7 @@ public final class IncidentPreferencesView extends JPanel {
 
     private final JButton saveButton = new JButton("Save preferences");
     private final JButton reloadButton = new JButton("Reload");
+    private final JButton restoreDefaultsButton = new JButton("Restore defaults");
     private final JTextArea statusArea = new JTextArea(3, 40);
 
     private boolean loaded;
@@ -91,6 +93,7 @@ public final class IncidentPreferencesView extends JPanel {
         JPanel buttons = new JPanel();
         buttons.add(saveButton);
         buttons.add(reloadButton);
+        buttons.add(restoreDefaultsButton);
 
         statusArea.setEditable(false);
         statusArea.setFocusable(false);
@@ -105,6 +108,8 @@ public final class IncidentPreferencesView extends JPanel {
 
         saveButton.addActionListener(event -> savePreferences());
         reloadButton.addActionListener(event -> loadPreferences());
+        restoreDefaultsButton.addActionListener(event ->
+                populate(new IncidentPreferencesOutputData(UserPreferences.defaults(), false)));
 
         viewModel.addPropertyChangeListener(event -> {
             if ("preferences".equals(event.getPropertyName())) {
@@ -222,6 +227,7 @@ public final class IncidentPreferencesView extends JPanel {
         rankingChoices.setEnabled(editable);
 
         saveButton.setEnabled(editable);
+        restoreDefaultsButton.setEnabled(editable);
         reloadButton.setEnabled(!busy);
     }
 
