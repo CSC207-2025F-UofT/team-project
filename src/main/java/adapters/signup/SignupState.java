@@ -27,14 +27,6 @@ public class SignupState {
         return passwordError;
     }
 
-    public String getRepeatPassword() {
-        return repeatPassword;
-    }
-
-    public String getRepeatPasswordError() {
-        return repeatPasswordError;
-    }
-
     public void setUsername(String username) {
         this.username = username;
     }
@@ -49,14 +41,6 @@ public class SignupState {
 
     public void setPasswordError(String passwordError) {
         this.passwordError = passwordError;
-    }
-
-    public void setRepeatPassword(String repeatPassword) {
-        this.repeatPassword = repeatPassword;
-    }
-
-    public void setRepeatPasswordError(String repeatPasswordError) {
-        this.repeatPasswordError = repeatPasswordError;
     }
 
     @Override

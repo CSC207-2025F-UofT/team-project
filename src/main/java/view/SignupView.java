@@ -69,9 +69,11 @@ public class SignupView extends JFrame implements PropertyChangeListener {
                     public void actionPerformed(ActionEvent evt) {
                         if (evt.getSource().equals(Login)) {
                             LoginState loginState = SignupView.this.loginViewModel.getState();
-                            if(loginState.getUsernameError() != null)
-                            {
+                            if (loginState.getUsernameError() != null) {
                                 loginState.setUsernameError(null);
+                            }
+                            if (loginState.getPasswordError() != null) {
+                                loginState.setPasswordError(null);
                             }
                             SignupView.this.loginViewModel.setState(loginState);
                             SignupView.this.loginViewModel.firePropertyChanged();
@@ -148,6 +150,9 @@ public class SignupView extends JFrame implements PropertyChangeListener {
         SignupState state = (SignupState) evt.getNewValue();
         if (state.getUsernameError() != null) {
             JOptionPane.showMessageDialog(this, state.getUsernameError());
+        }
+        if (state.getPasswordError() != null) {
+            JOptionPane.showMessageDialog(this, state.getPasswordError());
         }
         usernameInputField.setText("");
         passwordInputField.setText("");

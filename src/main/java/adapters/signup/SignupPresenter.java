@@ -1,26 +1,44 @@
 package adapters.signup;
 
+import adapters.ViewManagerModel;
 import uses.signup.SignupOutputBoundary;
+import uses.signup.SignupOutputData;
 
 public class SignupPresenter implements SignupOutputBoundary {
-    private final SignupViewModel viewModel;
+    private final SignupViewModel signupViewModel;
+    private final LoginViewModel loginViewModel;
+    private final ViewManagerModel viewManagerModel;
 
-    public SignupPresenter(SignupViewModel viewModel) {
-        this.viewModel = viewModel;
+    public SignupPresenter(SignupViewModel SignupViewModel, LoginViewModel LoginViewModel,
+                           ViewManagerModel ViewManagerModel) {
+        this.signupViewModel = SignupViewModel;
+        this.loginViewModel = LoginViewModel;
+        this.viewManagerModel = ViewManagerModel;
+    }
+
+    public ViewManagerModel getViewManagerModel() {
+        return viewManagerModel;
     }
 
     @Override
     public void prepareSuccessView(SignupOutputData outputData) {
-        viewModel.setSigningUp(false);
-        viewModel.setSuccess(true);
-        viewModel.setStatusMessage(outputData.getMessage());
-        // In a real app, you might trigger a navigation event here
+        LoginState loginState = loginViewModel.getState();
+        loginState.setUsername(response.getUsername());
+        loginViewModel.firePropertyChanged();
+
+        viewManagerModel.setActiveView(loginViewModel.getViewName());
+        viewManagerModel.firePropertyChanged();
     }
 
     @Override
     public void prepareFailView(String errorMessage) {
-        viewModel.setSigningUp(false);
-        viewModel.setSuccess(false);
-        viewModel.setStatusMessage(errorMessage);
+        SignupState signupState = signupViewModel.getState();
+        if (errorMessage.contains("Username")) {
+            signupState.setUsernameError(errorMessage);
+        }
+        else if (errorMessage.contains("Password")) {
+            signupState.setPasswordError(errorMessage);
+        }
+        signupViewModel.firePropertyChanged();
     }
 }
