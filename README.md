@@ -335,12 +335,25 @@ Ordered flashcards with `addCard`, `removeCard`, `replaceCard`, `getCards`, and 
 
 Authenticated UUID `id` and `email`. The `getId` and `getEmail` methods expose the account identity.
 
+### CardsList
+
+Ordered flashcards with `addCard`, `removeCard`, `replaceCard`, `moveCard`, `getCards`, `size`, and `isEmpty`. Replacing card text preserves its identity. Each change is recorded in a `MementoHistory`, so `undo` and `redo` restore earlier versions of the list.
+
 ### StudySetFactory
+
+Creates new study sets. `create(name)` returns an empty `StudySet` with a generated UUID `id`.
 
 ### MementoHistory
 
+Undo and redo history for one working copy, keeping up to 100 snapshots. `record` saves the state before an edit, and `undo` and `redo` return the previous or next snapshot.
+
+### EditTimeline
+
+Interface for anything that supports `undo` and `redo`. `EditTimeline.combine` merges several timelines, so one Undo or Redo on the Study sets screen applies the most recent change.
+
 ### PracticeSession
 
+One practice session on a study set, with the flashcards in order, the current position, and each card's "Got it" or "Still learning" mark. `next`, `previous`, and `markCurrent` move through and mark flashcards, and `countGotIt`, `countStillLearning`, and `getStillLearningCards` give the summary and missed cards.
 
 ---
 
