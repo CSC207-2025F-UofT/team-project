@@ -103,6 +103,10 @@ public class SearchView extends JPanel implements PropertyChangeListener {
   }
 
   private void render(SearchState state) {
+    // Back to the start, for example after logout: the typed text goes too.
+    if (state.equals(SearchState.initial())) {
+      queryField.setText("");
+    }
     resultsList.removeAll();
     resultButtons.clear();
     for (SearchState.Row row : state.results()) {

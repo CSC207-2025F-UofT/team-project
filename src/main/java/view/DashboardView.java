@@ -61,8 +61,6 @@ public class DashboardView extends JPanel {
     column.add(divider());
     column.add(row("Buying power", NO_DATA, null, navigation));
     column.add(divider());
-    column.add(row("Open orders", "›", ViewNames.OPEN_ORDERS, navigation));
-    column.add(divider());
     column.add(row("Last trade", "›", ViewNames.TRADE_HISTORY, navigation));
     return column;
   }

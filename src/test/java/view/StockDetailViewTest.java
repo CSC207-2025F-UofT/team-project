@@ -117,10 +117,9 @@ class StockDetailViewTest {
     // Action
     view.buyButton.doClick();
     view.sellButton.doClick();
-    view.limitButton.doClick();
 
     // Assertion
-    assertEquals(List.of("NVDA BUY", "NVDA SELL", "NVDA LIMIT"), opened);
+    assertEquals(List.of("NVDA BUY", "NVDA SELL"), opened);
     assertEquals("Buy NVDA", view.buyButton.getText());
     assertEquals("Sell NVDA", view.sellButton.getText());
   }
@@ -138,7 +137,6 @@ class StockDetailViewTest {
     assertEquals(0, view.chartSeries.getItemCount());
     assertFalse(view.buyButton.isEnabled());
     assertFalse(view.sellButton.isEnabled());
-    assertFalse(view.limitButton.isEnabled());
     assertTrue(view.rangeButtons.get(ChartRange.ONE_MONTH).isEnabled());
   }
 

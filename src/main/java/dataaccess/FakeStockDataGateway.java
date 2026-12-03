@@ -22,8 +22,6 @@ import org.json.JSONObject;
 import usecase.shared.StockDataGateway;
 import usecase.shared.StockDataUnavailableException;
 
-import static dataaccess.InMemoryStockDataGateway.getPricePoints;
-
 /**
  * A stock data gateway that serves real responses recorded from Finnhub and Twelve Data, so
  * tests and the app can run without calling the real services. The recorded files are in
@@ -237,5 +235,24 @@ public class FakeStockDataGateway implements StockDataGateway {
     } catch (IOException e) {
       throw new IllegalStateException("Can't read recorded file: " + DATA_DIR + fileName, e);
     }
+  }
+
+  /**
+   * Picks out the price points that fall between two dates.
+   *
+   * @param from the first day to include
+   * @param to the last day to include
+   * @param history the price points to pick from
+   * @return the points dated from {@code from} to {@code to}, both included, in the order they
+   *     appear in {@code history}; never null, and cannot be modified
+   */
+  public static List<PricePoint> getPricePoints(LocalDate from, LocalDate to, List<PricePoint> history) {
+    List<PricePoint> inRange = new ArrayList<>();
+    for (PricePoint point : history) {
+      if (!point.date().isBefore(from) && !point.date().isAfter(to)) {
+        inRange.add(point);
+      }
+    }
+    return List.copyOf(inRange);
   }
 }

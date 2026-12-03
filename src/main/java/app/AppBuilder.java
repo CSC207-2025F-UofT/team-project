@@ -2,7 +2,6 @@ package app;
 
 import dataaccess.FakeStockDataGateway;
 import dataaccess.InMemorySessionHolder;
-import dataaccess.InMemoryStockDataGateway;
 import dataaccess.InMemoryUserDataAccessObject;
 import dataaccess.Pbkdf2PasswordHasher;
 import dataaccess.SqliteDatabase;
@@ -108,9 +107,8 @@ public class AppBuilder {
   private final ViewManagerModel viewManagerModel = new ViewManagerModel();
   private final NavigationController navigation = new NavigationController(viewManagerModel);
   private final AppConfig config;
-  private StockDataGateway stockDataGateway;
 
-  private SearchViewModel searchViewModel;
+  private final SearchViewModel searchViewModel = new SearchViewModel();
   private SearchView searchView;
 
   // ---- Data stores, picked by the constructor ----
@@ -152,6 +150,7 @@ public class AppBuilder {
    * Runs the Stock detail screen's use case calls off the Swing event thread. One daemon thread,
    * so requests run in order and it never keeps the app open.
    */
+  // TODO: Decide whether or not to use this if api is too slow
   private final ExecutorService useCaseExecutor =
       Executors.newSingleThreadExecutor(
           task -> {
@@ -266,7 +265,7 @@ public class AppBuilder {
     List<ClearedOnLogout> screensToClear =
         List.of(
             loggedInViewModel, loginViewModel, signupViewModel, buyViewModel,
-            tradeHistoryViewModel);
+            tradeHistoryViewModel, searchViewModel, viewStockViewModel);
     LogoutPresenter presenter = new LogoutPresenter(screensToClear, viewManagerModel);
     logoutController = new LogoutController(new LogoutInteractor(sessionHolder, presenter));
     return this;
@@ -297,7 +296,6 @@ public class AppBuilder {
 
   /** Adds the stock search screen. */
   public AppBuilder addSearchView() {
-    searchViewModel = new SearchViewModel();
     searchView = new SearchView(searchViewModel, this::openStock);
     return addScreen(ViewNames.SEARCH, SidebarItem.SEARCH, searchView);
   }
@@ -314,7 +312,7 @@ public class AppBuilder {
 
   /**
    * Adds the stock detail screen. Its Buy button opens the trade ticket with the ticker filled
-   * in; Sell and Limit order do too, until their own tickets give the ticket those modes.
+   * in; Sell order do too, until their own tickets give the ticket those modes.
    */
   public AppBuilder addStockDetailView() {
     // TODO: Consider using thread obj on line 154 if api calls take too long
@@ -362,23 +360,22 @@ public class AppBuilder {
 
   /**
    * The clock the chart's ranges count back from. The fake's recorded history stops at {@link
-   * FakeStockDataGateway#LAST_RECORDED_DAY}, so in fake mode "today" is that day, or the 1M, 6M
-   * and 1Y charts would come back partly or entirely empty (see the README).
+   * FakeStockDataGateway#LAST_RECORDED_DAY}, so "today" is that day, or the 1M, 6M and 1Y
+   * charts would come back partly or entirely empty (see the README). Both data modes use the
+   * fake for now, so both use this clock.
    */
   private Clock chartClock() {
-    if (config.dataMode() == AppConfig.DataMode.FAKE) {
-      return Clock.fixed(
-          FakeStockDataGateway.LAST_RECORDED_DAY.atStartOfDay(ZoneOffset.UTC).toInstant(),
-          ZoneOffset.UTC);
-    }
-    return Clock.systemUTC();
+    // TODO(SCRUM-31): use Clock.systemDefaultZone() in REAL mode once the live gateways exist.
+    return Clock.fixed(
+        FakeStockDataGateway.LAST_RECORDED_DAY.atStartOfDay(ZoneOffset.UTC).toInstant(),
+        ZoneOffset.UTC);
   }
 
   // ---- 05 Trade ticket (US-05, US-06, US-10) ----
 
   /**
-   * Adds the trade ticket. It buys at the market price (US-05); selling (US-06) and limit
-   * orders (US-10) are added to it by their own tickets. Each time the ticket is opened it
+   * Adds the trade ticket. It buys at the market price (US-05); selling (US-06)
+   * are added to it by their own tickets. Each time the ticket is opened it
    * gets a new order id.
    */
   public AppBuilder addTradeTicketView() {
@@ -404,21 +401,10 @@ public class AppBuilder {
     }
     BuyPresenter presenter = new BuyPresenter(buyViewModel);
     BuyInteractor interactor = new BuyInteractor(
-        buyDataAccess, presenter, stockData, sessionHolder, new UuidIdGenerator(),
+        buyDataAccess, presenter, stockDataGateway(), sessionHolder, new UuidIdGenerator(),
         Clock.systemUTC());
     tradeTicketView.setBuyController(new BuyController(interactor));
     return this;
-  }
-
-  // ---- 06 Open orders (US-10) ----
-
-  /** Adds the open limit orders screen. */
-  public AppBuilder addOpenOrdersView() {
-    return addScreen(
-        ViewNames.OPEN_ORDERS,
-        SidebarItem.ORDERS,
-        new PlaceholderView(
-            "Open orders", null, "US-10", "06-open-orders.svg", navigation, List.of()));
   }
 
   // ---- 07 Portfolio (US-07) ----
@@ -554,17 +540,20 @@ public class AppBuilder {
    * mode, the real data services in real mode.
    */
   private StockDataGateway stockDataGateway() {
-    if (stockDataGateway == null) {
+    return this.stockData;
+    /**
+    if (this.stockData == null) {
       if (config.dataMode() == AppConfig.DataMode.REAL) {
         // TODO: change to live gateway once implmented
-        stockDataGateway = new FakeStockDataGateway();
+        this.stockData = new FakeStockDataGateway();
       }
       else{
-        stockDataGateway = new FakeStockDataGateway();
+        this.stockDataGateway = new FakeStockDataGateway();
       }
 
     }
-    return stockDataGateway;
+    return this.stockDataGateway;
+     **/
   }
 
   /**

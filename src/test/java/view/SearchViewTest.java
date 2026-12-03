@@ -86,8 +86,22 @@ class SearchViewTest {
     assertEquals(List.of("AAPL", "AAPL"), gateway.searchQueries);
   }
 
+  @Test
+  void clearUserData_afterSearch_emptiesFieldAndResults() {
+    SearchView view = screen(new FakeStockDataGateway());
+    view.queryField().setText("aapl");
+    view.searchButton().doClick(0);
+
+    viewModel.clearUserData();
+
+    assertEquals("", view.queryField().getText());
+    assertTrue(view.resultButtons().isEmpty());
+    assertEquals("Search for a stock", view.messageTitle());
+  }
+
+  private final SearchViewModel viewModel = new SearchViewModel();
+
   private SearchView screen(StockDataGateway gateway) {
-    SearchViewModel viewModel = new SearchViewModel();
     SearchView view = new SearchView(viewModel, opened::add);
     view.setSearchController(
         new SearchController(new SearchInteractor(gateway, new SearchPresenter(viewModel))));

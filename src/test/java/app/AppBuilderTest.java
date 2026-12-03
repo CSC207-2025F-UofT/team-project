@@ -37,7 +37,6 @@ class AppBuilderTest {
           ViewNames.SEARCH,
           ViewNames.STOCK_DETAIL,
           ViewNames.TRADE_TICKET,
-          ViewNames.OPEN_ORDERS,
           ViewNames.PORTFOLIO,
           ViewNames.TRADE_HISTORY,
           ViewNames.ACCOUNT_STATEMENT,
@@ -285,7 +284,6 @@ class AppBuilderTest {
         .addSearchView()
         .addStockDetailView()
         .addTradeTicketView()
-        .addOpenOrdersView()
         .addPortfolioView()
         .addTradeHistoryView()
         .addAccountStatementView()
