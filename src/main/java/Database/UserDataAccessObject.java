@@ -125,36 +125,35 @@ public class UserDataAccessObject implements UserDataAccessInterface {
                 "",
                 "");
         User user = User.UserFactory(result.getString("username"), result.getString("password"), profile);
-        user.setOrganizations(new Organization[] {
+        user.setOrganization(
                 Organization.OrganizationFactory(result.getString("organization_name"), "")
-        });
+        );
         String departmentName = result.getString("department");
         if (departmentName != null && !departmentName.isEmpty()) {
-            user.setDepartments(new Department[] {new Department(departmentName)});
+            //user.setDepartment(new Department(departmentName)); TODO
         }
         return user;
     }
 
     private static String getOrganizationName(User user) {
-        Organization[] organizations = user.getOrganizations();
-        if (organizations == null || organizations.length != 1
-                || organizations[0] == null || organizations[0].getName() == null
-                || organizations[0].getName().isEmpty()) {
-            throw new IllegalArgumentException("Exactly one organization is required.");
+        Organization organization = user.getOrganization();
+        if (organization == null) {
+            throw new IllegalArgumentException("One organization is required.");
         }
-        return organizations[0].getName();
+        return organization.getName();
     }
 
     private static String getDepartmentName(User user) {
-        Department[] departments = user.getDepartments();
-        if (departments == null || departments.length == 0) {
-            return "";
-        }
-        if (departments.length != 1 || departments[0] == null) {
-            throw new IllegalArgumentException("A user can have at most one department.");
-        }
-        String name = departments[0].getName();
-        return name == null ? "" : name;
+//        Department[] departments = user.getDepartments(); TODO
+//        if (departments == null || departments.length == 0) {
+//            return "";
+//        }
+//        if (departments.length != 1 || departments[0] == null) {
+//            throw new IllegalArgumentException("A user can have at most one department.");
+//        }
+//        String name = departments[0].getName();
+//        return name == null ? "" : name;
+        return "";
     }
 
     private static UserProfile validateUser(User user) {
