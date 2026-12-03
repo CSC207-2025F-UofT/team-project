@@ -3,15 +3,13 @@ package view;
 import app.SignUpApp;
 import entity.Transaction;
 import entity.TransactionType;
-import frameworks_and_drivers.currency.*;
-import interface_adapter.change_currency.*;
 import interface_adapter.transactions.TransactionDashboardController;
 import interface_adapter.transactions.TransactionDashboardViewModel;
-import org.json.JSONArray;
-import use_case.change_currency.*;
+import interface_adapter.login.LoginViewModel;
+import interface_adapter.change_currency.ChangeCurrencyController;
+import interface_adapter.change_currency.ChangeCurrencyViewModel;
 import app.LoginApp;
 import app.MultiUserManager;
-import interface_adapter.login.LoginViewModel;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
@@ -20,9 +18,13 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
+import java.util.Set;
 
 /** Swing-only presentation. It renders View Model state and forwards user actions to the Controller. */
 public final class FinanceTrackerView extends JFrame {
@@ -38,15 +40,21 @@ public final class FinanceTrackerView extends JFrame {
   private final JLabel balance = new JLabel();
   private boolean updatingUsers;
   private final MultiUserManager manager;
-  private final Map<Integer, String> transactionDisplayText = new HashMap<>();
-  private SwingWorker<Map<Integer, String>, Void> currencyDisplayWorker;
-  private String[] cachedCurrencyList;
-  private CurrencySymbolDataAccess cachedCurrencySymbols;
+  private final ChangeCurrencyController currencyController;
+  private final ChangeCurrencyViewModel currencyViewModel;
+  // Identity keys avoid collisions when different accounts reuse transaction IDs.
+  private final Map<Transaction, String> transactionDisplayText = new IdentityHashMap<>();
+  private SwingWorker<Map<Transaction, String>, Void> currencyDisplayWorker;
 
   public FinanceTrackerView(TransactionDashboardController controller,
-                            TransactionDashboardViewModel viewModel, MultiUserManager manager) {
+                            TransactionDashboardViewModel viewModel, MultiUserManager manager,
+                            ChangeCurrencyController currencyController,
+                            ChangeCurrencyViewModel currencyViewModel) {
     this.controller = controller;
     this.viewModel = viewModel;
+    this.manager = manager;
+    this.currencyController = currencyController;
+    this.currencyViewModel = currencyViewModel;
     buildWindow();
     controller.loadUsers();
     try {
@@ -69,7 +77,6 @@ public final class FinanceTrackerView extends JFrame {
         throw new RuntimeException(e);
       }
     }
-    this.manager = manager;
     setVisible(true);
   }
 
@@ -183,15 +190,25 @@ public final class FinanceTrackerView extends JFrame {
   }
 
   private void showCurrencyDialog() throws IOException, InterruptedException {
-    String defaultCurrency = this.getDefaultCurrency();
-    JComboBox<String> currencies = new JComboBox<>(this.getCurrencyList());
+    String defaultCurrency = getDefaultCurrency();
+    JComboBox<String> currencies = new JComboBox<>(getCurrencyList());
     currencies.setSelectedItem(defaultCurrency);
 
-    JOptionPane.showMessageDialog(this,
-        new Object[]{"Default Currency: " + defaultCurrency, currencies});
+    int choice = JOptionPane.showConfirmDialog(this,
+        new Object[]{"Choose the account's default currency:", currencies},
+        "Change Currency", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+    if (choice != JOptionPane.OK_OPTION) return;
 
-    String currencyCode = currencies.getSelectedItem().toString();
-    updateCurrency(currencyCode);
+    Object selectedCurrency = currencies.getSelectedItem();
+    if (selectedCurrency == null) return;
+    String currencyCode = selectedCurrency.toString();
+    if (currencyCode.equals(defaultCurrency)) return;
+
+    currencyController.updateAccountCurrency(selectedUser(), currencyCode);
+    if (currencyViewModel.isError()) {
+      showError(currencyViewModel.getMessage());
+      return;
+    }
     loadSelectedUser();
   }
 
@@ -240,7 +257,7 @@ public final class FinanceTrackerView extends JFrame {
    */
   private ListCellRenderer<? super Transaction> transactionRenderer() {
     return (list, transaction, index, selected, focus) -> {
-      String display = transactionDisplayText.get(transaction.getId());
+      String display = transactionDisplayText.get(transaction);
       if (display == null) {
         display = transaction.getDate() + " | " + transaction.getDescription()
             + " | " + transaction.getCurrency() + " "
@@ -273,11 +290,37 @@ public final class FinanceTrackerView extends JFrame {
     transactions.addAll(viewModel.getIncome());
     transactions.addAll(viewModel.getExpenses());
 
-    currencyDisplayWorker = new SwingWorker<Map<Integer, String>, Void>() {
+    currencyDisplayWorker = new SwingWorker<Map<Transaction, String>, Void>() {
       @Override
-      protected Map<Integer, String> doInBackground() throws Exception {
-        Map<Integer, String> labels = new HashMap<>();
+      protected Map<Transaction, String> doInBackground() throws Exception {
+        Map<Transaction, String> labels = new IdentityHashMap<>();
         String displayCurrency = getDefaultCurrencyFor(selectedAccountLabel);
+
+        if (transactions.isEmpty()) return labels;
+
+        // Fetch one observation range per distinct currency, not two HTTP
+        // requests for every transaction. Bank of Canada rates are daily.
+        LocalDate startDate = transactions.stream().map(Transaction::getDate)
+            .min(LocalDate::compareTo).orElseThrow(IllegalStateException::new);
+        LocalDate endDate = transactions.stream().map(Transaction::getDate)
+            .max(LocalDate::compareTo).orElseThrow(IllegalStateException::new);
+        Set<String> currenciesNeeded = new HashSet<>();
+        currenciesNeeded.add(displayCurrency);
+        for (Transaction transaction : transactions) {
+          String code = transaction.getCurrency();
+          currenciesNeeded.add(code == null || code.isBlank() ? displayCurrency : code);
+        }
+
+        Map<String, NavigableMap<LocalDate, BigDecimal>> ratesByCurrency = new HashMap<>();
+        for (String currency : currenciesNeeded) {
+          if (isCancelled()) return labels;
+          if ("CAD".equals(currency)) continue;
+          currencyController.loadExchangeRates(currency, startDate, endDate);
+          if (currencyViewModel.isError()) continue;
+          ratesByCurrency.put(currency, currencyViewModel.getExchangeRates());
+        }
+
+
         for (Transaction transaction : transactions) {
           if (isCancelled()) return labels;
           String sourceCurrency = transaction.getCurrency();
@@ -290,19 +333,20 @@ public final class FinanceTrackerView extends JFrame {
           try {
             BigDecimal converted = transaction.getAmount();
             if (!sourceCurrency.equals(displayCurrency)) {
-              float value = getConvertedBalance(transaction.getAmount().floatValue(),
-                  sourceCurrency, displayCurrency, transaction.getDate());
-              converted = BigDecimal.valueOf(value).setScale(2, java.math.RoundingMode.HALF_UP);
+              BigDecimal sourceCadRate = "CAD".equals(sourceCurrency)
+                  ? BigDecimal.ONE : getRateForDate(ratesByCurrency.get(sourceCurrency), transaction.getDate());
+              BigDecimal targetCadRate = "CAD".equals(displayCurrency)
+                  ? BigDecimal.ONE : getRateForDate(ratesByCurrency.get(displayCurrency), transaction.getDate());
+              converted = transaction.getAmount()
+                  .multiply(sourceCadRate)
+                  .divide(targetCadRate, 10, java.math.RoundingMode.HALF_UP)
+                  .setScale(2, java.math.RoundingMode.HALF_UP);
             }
-            labels.put(transaction.getId(), transaction.getDate() + " | "
+            labels.put(transaction, transaction.getDate() + " | "
                 + transaction.getDescription() + " | " + original + " | "
                 + getSymbol(displayCurrency) + converted.toPlainString());
-          } catch (IOException | InterruptedException exception) {
-            if (exception instanceof InterruptedException) {
-              Thread.currentThread().interrupt();
-              return labels;
-            }
-            labels.put(transaction.getId(), transaction.getDate() + " | "
+          } catch (IOException | ArithmeticException exception) {
+            labels.put(transaction, transaction.getDate() + " | "
                 + transaction.getDescription() + " | " + original
                 + " | Conversion unavailable");
           }
@@ -329,21 +373,13 @@ public final class FinanceTrackerView extends JFrame {
   }
 
   private String getDefaultCurrencyFor(String selectedAccountLabel) throws IOException {
-    GetIDDataAccess ids = new GetIDDataAccess(selectedAccountLabel);
-    int profileId = ids.getProfileID(selectedAccountLabel);
-    int accountId = ids.getAccountID(selectedAccountLabel);
-    if (profileId == 0 || accountId == 0) {
-      throw new IOException("Unable to identify the selected account.");
+    currencyController.loadAccountCurrency(selectedAccountLabel);
+    if (currencyViewModel.isError()) {
+      throw new IOException(currencyViewModel.getMessage());
     }
-    ViewCurrencyDataAccess currencyData = new ViewCurrencyDataAccess(profileId, accountId);
-    String currency = currencyData.getDefaultCurrency(profileId, accountId);
-    if (currency == null || currency.equals("NaN")) {
-      throw new IOException("Unable to retrieve the account currency.");
-    }
-    return currency;
+    return currencyViewModel.getAccountCurrency();
   }
 
-  private void loadSelectedUser() {
   private void loadSelectedUser() throws IOException, InterruptedException {
     Object selected = users.getSelectedItem();
     if (selected == null) return;
@@ -449,102 +485,31 @@ public final class FinanceTrackerView extends JFrame {
         JOptionPane.ERROR_MESSAGE);
   }
 
-  public GetIDViewModel getSelectedInformation() throws IOException {
-    String selectedUser = selectedUser();
-    GetIDDataAccess getIDdataAccess = new GetIDDataAccess(selectedUser);
-    GetIDViewModel getIDviewModel = new GetIDViewModel(0, 0);
-    GetIDPresenter getIDpresenter = new GetIDPresenter(getIDviewModel);
-    GetIDInteractor getIDinteractor = new GetIDInteractor(getIDdataAccess, getIDpresenter);
-    GetIDController getIDcontroller = new GetIDController(getIDinteractor);
-    getIDcontroller.execute(selectedUser);
-    return getIDviewModel;
+  private BigDecimal getRateForDate(
+      NavigableMap<LocalDate, BigDecimal> rates, LocalDate date) throws IOException {
+    if (rates == null) throw new IOException("Exchange-rate data is unavailable.");
+    Map.Entry<LocalDate, BigDecimal> observation = rates.floorEntry(date);
+    if (observation == null) throw new IOException("No exchange-rate observation is available for " + date);
+    return observation.getValue();
   }
 
-  public int getSelectedAccountID() throws IOException {
-    GetIDViewModel getIDViewModel = this.getSelectedInformation();
-    int accountID = getIDViewModel.getAccountID();
-    return accountID;
+  private String getDefaultCurrency() throws IOException {
+    return getDefaultCurrencyFor(selectedUser());
   }
 
-  public int getSelectedProfileID() throws IOException {
-    GetIDViewModel getIDViewModel = this.getSelectedInformation();
-    int profileID = getIDViewModel.getProfileID();
-    return profileID;
-  }
-
-  public String getDefaultCurrency() throws IOException {
-    int profileID = this.getSelectedProfileID();
-    int accountID = this.getSelectedAccountID();
-
-    ViewCurrencyDataAccess currencyDataAccess = new ViewCurrencyDataAccess(profileID, accountID);
-    ViewCurrencyViewModel currencyViewModel = new ViewCurrencyViewModel("NaN");
-    ViewCurrencyPresenter currencyPresenter = new ViewCurrencyPresenter(currencyViewModel);
-    ViewCurrencyInteractor currencyInteractor = new ViewCurrencyInteractor(currencyDataAccess, currencyPresenter);
-    ViewCurrencyController currencyController = new ViewCurrencyController(currencyInteractor);
-
-    currencyController.execute(profileID, accountID);
-    String defaultCurrency = currencyViewModel.getDefaultCurrency();
-    return defaultCurrency;
-  }
-
-  public synchronized String[] getCurrencyList() throws IOException {
-    if (cachedCurrencyList == null) {
-      CurrencyListDataAccess currencyData = new CurrencyListDataAccess("data/Currencies.json");
-      cachedCurrencyList = currencyData.getCurrencyList("data/Currencies.json");
+  private String[] getCurrencyList() {
+    currencyController.loadCurrencyCodes();
+    if (currencyViewModel.isError()) {
+      showError(currencyViewModel.getMessage());
+      return new String[0];
     }
-    return cachedCurrencyList.clone();
+    return currencyViewModel.getCurrencyCodes();
   }
 
-  public synchronized String getSymbol(String currencyCode) throws IOException {
-    if (cachedCurrencySymbols == null) {
-      cachedCurrencySymbols = new CurrencySymbolDataAccess("data/Currencies.json");
-    }
-    return cachedCurrencySymbols.getSymbol("data/Currencies.json", currencyCode);
+  private String getSymbol(String currencyCode) {
+    currencyController.loadSymbol(currencyCode);
+    return currencyViewModel.isError() ? "" : currencyViewModel.getSymbol();
   }
 
-  public static float getCADExchangeRate(String fromCurrency, LocalDate date)
-      throws IOException, InterruptedException {
-    return new BankOfCanadaDataAccess(fromCurrency, date)
-        .getCadPerUnit(fromCurrency, date).floatValue();
-  }
-
-  public static float generalizedExchange(String fromCurrency, String toCurrency, LocalDate date)
-      throws IOException, InterruptedException {
-    if (fromCurrency.equals(toCurrency)) return 1.0F;
-    float fromRate = getCADExchangeRate(fromCurrency, date);
-    float toRate = getCADExchangeRate(toCurrency, date);
-    return fromRate / toRate;
-  }
-
-  public static float getConvertedBalance(float balance, String fromCurrency,
-      String toCurrency, LocalDate date) throws IOException, InterruptedException {
-    float exchangeRate = generalizedExchange(fromCurrency, toCurrency, date);
-    return BigDecimal.valueOf(balance)
-        .multiply(BigDecimal.valueOf(exchangeRate))
-        .setScale(2, java.math.RoundingMode.HALF_UP)
-        .floatValue();
-  }
-
-  public void updateCurrency(String currencyCode) throws IOException {
-    int profileID = getSelectedProfileID();
-    int accountID = getSelectedAccountID();
-    String source = "data/Profiles.json";
-    CurrencyWriterDataAccess writerDataAccess = new CurrencyWriterDataAccess(profileID, accountID, source, currencyCode);
-    CurrencyWriterViewModel writerViewModel = new CurrencyWriterViewModel(profileID, accountID, currencyCode);
-    CurrencyWriterPresenter writerPresenter = new CurrencyWriterPresenter(writerViewModel);
-    CurrencyWriterInteractor writerInteractor = new CurrencyWriterInteractor(writerDataAccess, writerPresenter);
-    CurrencyWriterController writerController = new CurrencyWriterController(writerInteractor);
-    writerController.execute(profileID, accountID, source, currencyCode);
-  }
-
-  public float getTotalBalance(ArrayList<Float> balanceList) throws IOException {
-    CurrencyCalculatorDataAccess calculatorDataAccess = new CurrencyCalculatorDataAccess(balanceList);
-    CurrencyCalculatorViewModel calculatorViewModel = new CurrencyCalculatorViewModel(0.0f, balanceList);
-    CurrencyCalculatorPresenter calculatorPresenter = new CurrencyCalculatorPresenter( calculatorViewModel);
-    CurrencyCalculatorInteractor calculatorInteractor = new CurrencyCalculatorInteractor(calculatorDataAccess, calculatorPresenter);
-    CurrencyCalculatorController calculatorController = new CurrencyCalculatorController(calculatorInteractor);
-    calculatorController.execute(balanceList);
-    return calculatorViewModel.getTotalBalance();
-  }
 }
 
