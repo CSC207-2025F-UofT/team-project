@@ -110,13 +110,15 @@ public class TalkToNpcInteractor implements TalkToNpcInputBoundary {
         GameStatus status = gameState.apply(option.getOutcome());
         gameStateDataAccess.saveGameState(gameState);
 
-        boolean dayEnded = gameState.getDay() != previousDay || (previousDay == GameState.TOTAL_DAYS &&
-                status != GameStatus.IN_PROGRESS && gameState.getRemainingTimeBlocks() == 0 &&
-                !gameState.getPlayer().isOutOfStat());
+        // Autosave whenever the day moved on or the game just finished. A loss
+        // in the middle of a day must be saved too, or loading the run would
+        // bring back a game the player has already lost.
+        boolean dayEnded = gameState.getDay() != previousDay;
+        boolean gameFinished = status != GameStatus.IN_PROGRESS;
 
         String autoSaveError = null;
 
-        if (dayEnded && autoSave != null){
+        if ((dayEnded || gameFinished) && autoSave != null) {
             try {
                 autoSave.save(gameState);
             } catch (GamePersistenceException e) {

@@ -405,16 +405,16 @@ class TalkToNpcInteractorTest {
     }
 
     @Test
-    void immediateLossDoesNotTriggerDayEndAutosave() {
+    void midDayLossIsAutosavedSoItCannotBeReloaded() {
         gameStateDataAccess.gameState =
                 new GameState(1, new Player(5, 100, 50, 50), "residence");
 
         interactor.choose(
                 new ChooseOptionInputData("vendor", "greeting", "be_nice"));
 
-        assertEquals(0, saveDao.saveCount);
-        assertEquals(GameStatus.LOST,
-                gameStateDataAccess.getGameState().getStatus());
+        assertEquals(1, saveDao.saveCount);
+        assertEquals(GameStatus.LOST, saveDao.savedGame.getStatus());
+        assertEquals(1, saveDao.savedGame.getDay());
         assertTrue(presenter.resultData.isGameOver());
     }
 
