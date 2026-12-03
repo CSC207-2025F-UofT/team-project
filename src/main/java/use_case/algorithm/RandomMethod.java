@@ -2,19 +2,14 @@ package use_case.algorithm;
 
 import entity.Outfit;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * {@link OutfitSelectionMethod} implementation that selects an outfit randomly
- * from valid candidate outfits without prioritizing vibe or color preferences.
+ * from valid candidate outfits without prioritizing style, color or layering preferences.
  */
 
 public class RandomMethod implements OutfitSelectionMethod{
-    /**
-     * Constructs a {@code RandomMethod}.
-     */
-    public RandomMethod() {
-    }
-
     /**
      * Randomly selects an outfit from the provided candidates.
      *
@@ -24,6 +19,10 @@ public class RandomMethod implements OutfitSelectionMethod{
      */
     @Override
     public Outfit selectOutfit(List<Outfit> candidates, AlgorithmInputData inputData) {
-        return null;
+        if (candidates == null || candidates.isEmpty()) {
+            return null;
+        }
+        int randomIndex = ThreadLocalRandom.current().nextInt(candidates.size());
+        return candidates.get(randomIndex);
     }
 }

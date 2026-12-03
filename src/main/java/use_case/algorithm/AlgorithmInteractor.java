@@ -6,6 +6,7 @@ import entity.Outfit;
 import entity.WeatherData;
 //import Profile entity once carmen is done
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -17,6 +18,10 @@ import java.util.List;
  * TODO: SOFIAA
  */
 public class AlgorithmInteractor implements AlgorithmInputBoundary {
+    private static final String DEFAULT_ZIP_CODE = "14853";
+    private static final String DEFAULT_COUNTRY_CODE = "US";
+
+
     private final AlgorithmDataAccessInterface closetDataAccess;
     private final WeatherDataAccessInterface weatherDataAccess;
     private final AlgorithmOutputBoundary presenter;
@@ -54,7 +59,12 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
     @Override
     public void execute(AlgorithmInputData inputData) {
         //get the zipCode and coutryCode from the Profile entity by getters (carmen)
-        WeatherData weather = weatherDataAccess.getWeather();
+        String zipCode = (inputData != null && inputData.getZipCode() != null && !inputData.getZipCode().isBlank())
+                ? inputData.getZipCode() : DEFAULT_ZIP_CODE;
+        String countryCode = (inputData != null && inputData.getCountryCode() != null && !inputData.getCountryCode().isBlank())
+                ? inputData.getCountryCode() : DEFAULT_COUNTRY_CODE;
+
+        WeatherData weather = weatherDataAccess.getWeather(zipCode, countryCode);
         if (weather == null) {
             presenter.prepareFailView("Could not retrieve current weather data. Please try again.");
             return;
@@ -64,6 +74,11 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
         if (closetItems == null || closetItems.isEmpty()) {
             presenter.prepareFailView("Can't style you: your closet has no items yet.");
             return;
+        }
+
+        //if the user doesn't set preferences, random mode gets called
+        if (inputData != null && !inputData.isRandomMode() && hasNoPreferences(inputData)) {
+            inputData.setRandomMode(true);
         }
 
         List<ClothingItem> eligibleItems = filterItemsForRequest(closetItems, inputData);
@@ -95,6 +110,58 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
                 "Outfit generated for " + weather.getCondition() + " (" + weather.getTemperature() + "°C)."
         );
         presenter.prepareSuccessView(outputData);
+    }
+
+    /**
+     * Checks whether the user left all personalized filters unset or at their default
+     * placeholder values so the request can fall back to random mode.
+     *
+     * @param inputData the {@link AlgorithmInputData} containing style, color, and layering choices
+     * @return {@code true} if no specific preference was chosen, {@code false} otherwise
+     */
+    private boolean hasNoPreferences(AlgorithmInputData inputData) {
+        return isUnspecifiedPreference(inputData.getStyle(), "Any", "Choose!")
+                && isUnspecifiedPreference(inputData.getTopColor(), "Any", "Choose Top!")
+                && isUnspecifiedPreference(inputData.getBottomColor(), "Any", "Choose Bottom!")
+                && isUnspecifiedLayering(inputData.getLayeringPreference());
+    }
+
+    /**
+     * Checks whether a preference string is missing, blank, or matches a default/placeholder
+     * option (case-insensitively).
+     *
+     * @param value        the preference value to check
+     * @param placeholders default or prompt labels treated as unset (e.g., "Any", "Choose!")
+     * @return {@code true} if {@code value} is unset or matches a placeholder, {@code false} otherwise
+     */
+    private boolean isUnspecifiedPreference(String value, String... placeholders) {
+        if (value == null || value.isBlank()) {
+            return true;
+        }
+        String trimmed = value.trim();
+        for (String placeholder : placeholders) {
+            if (placeholder.equalsIgnoreCase(trimmed)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Checks whether the layering preference is unset or set to an automatic/flexible option
+     * such as "Either" or "Choose for me".
+     *
+     * @param layering the layering preference string to evaluate
+     * @return {@code true} if layering is unspecified or flexible, {@code false} if "Yes" or "No" was chosen
+     */
+    private boolean isUnspecifiedLayering(String layering) {
+        if (layering == null || layering.isBlank()) {
+            return true;
+        }
+        String trimmed = layering.trim();
+        return "Either".equalsIgnoreCase(trimmed)
+                || "Choose for me".equalsIgnoreCase(trimmed)
+                || "Choose for me ;p".equalsIgnoreCase(trimmed);
     }
 
     /**
@@ -146,45 +213,93 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
      * @return list of valid candidate {@link Outfit} objects
      */
 
-    //THE LAYER PREFERENCES ARE NOT DONE YET
     private List<Outfit> buildCandidateOutfits(List<ClothingItem> eligibleItems,
                                                WeatherData weather,
                                                AlgorithmInputData inputData) {
-        List<ClothingItem> tops = new ArrayList<>();
+        List<ClothingItem> baseTops = new ArrayList<>();
+        List<ClothingItem> layerItems = new ArrayList<>();
         List<ClothingItem> bottoms = new ArrayList<>();
+
         for (ClothingItem item : eligibleItems) {
             if (item.getCategory() == Category.TOP) {
-                tops.add(item);
+                if (item.isDress()) {
+                    baseTops.add(item);
+                } else if (item.isLayer()) {
+                    layerItems.add(item);
+                } else {
+                    baseTops.add(item);
+                }
             } else if (item.getCategory() == Category.BOTTOM) {
                 bottoms.add(item);
             }
         }
 
+        //determining whether the user wants layers for the outfit
+        String pref = inputData.isRandomMode() ? "Either" : inputData.getLayeringPreference();
+        boolean requireLayer = "Yes".equalsIgnoreCase(pref);
+        boolean allowNoLayer = !"Yes".equalsIgnoreCase(pref);
+        boolean allowLayers = !"No".equalsIgnoreCase(pref);
+
         List<Outfit> allValidOutfits = new ArrayList<>();
-        for (ClothingItem top : tops) {
+        for (ClothingItem top : baseTops) {
             if (top.isDress()) {
-                Outfit dressOutfit = new Outfit(top, null);
-                if (dressOutfit.containsCategory(Category.TOP)) {
-                    allValidOutfits.add(dressOutfit);
+                if (allowNoLayer) {
+                    addOutfitIfValid(allValidOutfits, new Outfit(top, null), false);
+                }
+                if (allowLayers) {
+                    for (ClothingItem layer : layerItems) {
+                        addOutfitIfValid(allValidOutfits, new Outfit(top, null, List.of(layer)), true);
+                    }
                 }
                 continue;
             }
 
             for (ClothingItem bottom : bottoms) {
-                Outfit candidate = new Outfit(top, bottom);
-                if (candidate.containsCategory(Category.TOP)
-                        && candidate.containsCategory(Category.BOTTOM)) {
-                    allValidOutfits.add(candidate);
+                if (allowNoLayer) {
+                    addOutfitIfValid(allValidOutfits, new Outfit(top, bottom), false);
+                }
+                if (allowLayers) {
+                    for (ClothingItem layer : layerItems) {
+                        addOutfitIfValid(allValidOutfits, new Outfit(top, bottom, List.of(layer)), true);
+                    }
                 }
             }
         }
 
+        if (requireLayer) {
+            List<Outfit> layeredOnly = new ArrayList<>();
+            for (Outfit outfit : allValidOutfits) {
+                if (!outfit.getLayers().isEmpty()) {
+                    layeredOnly.add(outfit);
+                }
+            }
+            allValidOutfits = layeredOnly;
+        }
+
         return selectOutfitsForWeatherWarmth(allValidOutfits, weather);
     }
-    /**
-     * review this part of the code because technically the outfit cannot be outside
-     * of the warmth levels
-     */
+
+    //helper for determining whether the outfit is a valid candidate for selection
+    private void addOutfitIfValid(List<Outfit> target, Outfit candidate, boolean hasLayer) {
+        if (!hasLayer) {
+            if (candidate.getBottom() == null) {
+                if (candidate.containsCategory(Category.TOP)) {
+                    target.add(candidate);
+                }
+            } else if (candidate.containsCategory(Category.TOP) && candidate.containsCategory(Category.BOTTOM)) {
+                target.add(candidate);
+            }
+            return;
+        }
+
+        if (candidate.getBottom() == null) {
+            if (candidate.containsCategory(Category.TOP)) {
+                target.add(candidate);
+            }
+        } else if (candidate.containsCategory(Category.TOP) && candidate.containsCategory(Category.BOTTOM)) {
+            target.add(candidate);
+        }
+    }
 
     /**
      * Filters outfits to those matching {@code weather.getWarmthLevels()}. If none match,
@@ -196,46 +311,33 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
      */
     private List<Outfit> selectOutfitsForWeatherWarmth(List<Outfit> outfits, WeatherData weather) {
         if (outfits.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Integer> targetWarmthLevels = weather.getWarmthLevels();
+        List<Outfit> matching = new ArrayList<>();
+        for (Outfit outfit : outfits) {
+            if (outfit.supportsAnyWarmthLevel(targetWarmthLevels)) {
+                matching.add(outfit);
+            }
+        }
+        if (!matching.isEmpty()) {
+            return matching;
+        }
+
+        if (targetWarmthLevels == null || targetWarmthLevels.isEmpty()) {
             return outfits;
         }
 
-        List<Integer> warmthLevels = weather.getWarmthLevels();
+        int targetMin = Collections.min(targetWarmthLevels);
+        int targetMax = Collections.max(targetWarmthLevels);
 
-        int minWarmth = warmthLevels.get(0);
-        int maxWarmth =  warmthLevels.get(warmthLevels.size() - 1);
-        int temp = minWarmth;
-        minWarmth = maxWarmth;
-        maxWarmth = temp;
-
-
-        List<Outfit> inRange = new ArrayList<>();
-        for (Outfit outfit : outfits) {
-            int warmth = outfit.getTotalWarmth();
-            if (warmth >= minWarmth && warmth <= maxWarmth) {
-                inRange.add(outfit);
-            }
-        }
-        if (!inRange.isEmpty()) {
-            return inRange;
-        }
-
-        // Check whether all outfits are colder than minWarmth or hotter than maxWarmth
-        boolean allTooCold = true;
-        boolean allTooHot = true;
-        for (Outfit outfit : outfits) {
-            int warmth = outfit.getTotalWarmth();
-            if (warmth >= minWarmth) {
-                allTooCold = false;
-            }
-            if (warmth <= maxWarmth) {
-                allTooHot = false;
-            }
-        }
-
-        if (allTooCold) {
+        // If weather warmth targets are on the cold side, fall back to outfits with highest warmth support
+        if (targetMax <= 0) {
             return findWarmestOutfits(outfits);
         }
-        if (allTooHot) {
+        // If weather warmth targets are on the warm side, fall back to outfits with lowest warmth support
+        if (targetMin >= 0) {
             return findCoolestOutfits(outfits);
         }
 
@@ -243,15 +345,19 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
     }
 
     private List<Outfit> findWarmestOutfits(List<Outfit> outfits) {
-        int maxTotalWarmth = Integer.MIN_VALUE;
+        int maxWarmth = Integer.MIN_VALUE;
         for (Outfit outfit : outfits) {
-            if (outfit.getTotalWarmth() > maxTotalWarmth) {
-                maxTotalWarmth = outfit.getTotalWarmth();
+            int max = outfit.getMaxWarmthLevel();
+            if (max != Integer.MIN_VALUE && max > maxWarmth) {
+                maxWarmth = max;
             }
+        }
+        if (maxWarmth == Integer.MIN_VALUE) {
+            return outfits;
         }
         List<Outfit> warmest = new ArrayList<>();
         for (Outfit outfit : outfits) {
-            if (outfit.getTotalWarmth() == maxTotalWarmth) {
+            if (outfit.getMaxWarmthLevel() == maxWarmth) {
                 warmest.add(outfit);
             }
         }
@@ -259,15 +365,19 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
     }
 
     private List<Outfit> findCoolestOutfits(List<Outfit> outfits) {
-        int minTotalWarmth = Integer.MAX_VALUE;
+        int minWarmth = Integer.MAX_VALUE;
         for (Outfit outfit : outfits) {
-            if (outfit.getTotalWarmth() < minTotalWarmth) {
-                minTotalWarmth = outfit.getTotalWarmth();
+            int min = outfit.getMinWarmthLevel();
+            if (min != Integer.MAX_VALUE && min < minWarmth) {
+                minWarmth = min;
             }
+        }
+        if (minWarmth == Integer.MAX_VALUE) {
+            return outfits;
         }
         List<Outfit> coolest = new ArrayList<>();
         for (Outfit outfit : outfits) {
-            if (outfit.getTotalWarmth() == minTotalWarmth) {
+            if (outfit.getMinWarmthLevel() == minWarmth) {
                 coolest.add(outfit);
             }
         }

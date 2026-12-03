@@ -1,5 +1,6 @@
-package interface_adapter;
+package interface_adapter.algorithm;
 
+import interface_adapter.OutfitViewModel;
 import use_case.algorithm.AlgorithmOutputBoundary;
 import use_case.algorithm.AlgorithmOutputData;
 
