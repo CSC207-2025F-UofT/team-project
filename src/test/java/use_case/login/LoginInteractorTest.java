@@ -154,4 +154,70 @@ public class LoginInteractorTest {
                 "Username and password are required.",
                 recorder.failure);
     }
+
+    @Test
+    void failureNullUsername() {
+        // Test null username.
+        InMemoryUserDataAccessObject dao =
+                new InMemoryUserDataAccessObject();
+
+        OutputRecorder recorder = new OutputRecorder();
+
+        LoginInteractor interactor =
+                new LoginInteractor(dao, recorder);
+
+        LoginInputData inputData =
+                new LoginInputData(null, "password123");
+
+        interactor.execute(inputData);
+
+        assertEquals("Username and password are required.",
+                recorder.failure);
+    }
+
+    @Test
+    void failureNullPassword() {
+        // Test null password.
+        InMemoryUserDataAccessObject dao =
+                new InMemoryUserDataAccessObject();
+
+        OutputRecorder recorder = new OutputRecorder();
+
+        LoginInteractor interactor =
+                new LoginInteractor(dao, recorder);
+
+        LoginInputData inputData =
+                new LoginInputData("Alice", null);
+
+        interactor.execute(inputData);
+
+        assertEquals("Username and password are required.",
+                recorder.failure);
+    }
+
+    @Test
+    void failureDataAccessException() {
+        // Test data access exception.
+        InMemoryUserDataAccessObject dao =
+                new InMemoryUserDataAccessObject() {
+                    @Override
+                    public UserProfile findUserByUsername(
+                            String username) {
+                        throw new IllegalStateException();
+                    }
+                };
+
+        OutputRecorder recorder = new OutputRecorder();
+
+        LoginInteractor interactor =
+                new LoginInteractor(dao, recorder);
+
+        LoginInputData inputData =
+                new LoginInputData("Alice", "password123");
+
+        interactor.execute(inputData);
+
+        assertEquals("Unable to log in.",
+                recorder.failure);
+    }
 }

@@ -49,11 +49,25 @@ public final class FinanceTrackerView extends JFrame {
     this.viewModel = viewModel;
     buildWindow();
     controller.loadUsers();
-    refresh();
+    try {
+      refresh();
+    } catch (IOException | InterruptedException e) {
+      if (e instanceof InterruptedException) {
+        Thread.currentThread().interrupt();
+      }
+      throw new RuntimeException(e);
+    }
     if (viewModel.isError()) showMessage();
     if (users.getItemCount() > 0) {
       users.setSelectedIndex(0);
-      loadSelectedUser();
+      try {
+        loadSelectedUser();
+      } catch (IOException | InterruptedException e) {
+        if (e instanceof InterruptedException) {
+          Thread.currentThread().interrupt();
+        }
+        throw new RuntimeException(e);
+      }
     }
     this.manager = manager;
     setVisible(true);
@@ -85,7 +99,15 @@ public final class FinanceTrackerView extends JFrame {
     JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
     actions.setOpaque(false);
     users.addActionListener(event -> {
-      if (!updatingUsers) loadSelectedUser();
+      if (!updatingUsers) {
+        try {
+          loadSelectedUser();
+        } catch (IOException e) {
+          throw new RuntimeException(e);
+        } catch (InterruptedException e) {
+          throw new RuntimeException(e);
+        }
+      }
     });
     actions.add(new JLabel("Account:"));
     actions.add(users);
@@ -106,7 +128,7 @@ public final class FinanceTrackerView extends JFrame {
     changeCurrency.addActionListener(event -> {
       try {
         showCurrencyDialog();
-      } catch (IOException e) {
+      } catch (IOException | InterruptedException e) {
         throw new RuntimeException(e);
       }
     });
@@ -118,7 +140,13 @@ public final class FinanceTrackerView extends JFrame {
       if (model.isSuccessful()) {
         manager.login(model.getId());
         controller.loadUsers();
-        refresh();
+        try {
+          refresh();
+        } catch (IOException ex) {
+          throw new RuntimeException(ex);
+        } catch (InterruptedException ex) {
+          throw new RuntimeException(ex);
+        }
       }
     });
     actions.add(login);
@@ -154,13 +182,17 @@ public final class FinanceTrackerView extends JFrame {
     setContentPane(root);
   }
 
-  private void showCurrencyDialog() throws IOException {
+  private void showCurrencyDialog() throws IOException, InterruptedException {
     String defaultCurrency = this.getDefaultCurrency();
     JComboBox<String> currencies = new JComboBox<>(this.getCurrencyList());
     currencies.setSelectedItem(defaultCurrency);
 
     JOptionPane.showMessageDialog(this,
         new Object[]{"Default Currency: " + defaultCurrency, currencies});
+
+    String currencyCode = currencies.getSelectedItem().toString();
+    updateCurrency(currencyCode);
+    loadSelectedUser();
   }
 
   private void addPlaceholderButton(JPanel actions, String feature) {
@@ -188,7 +220,15 @@ public final class FinanceTrackerView extends JFrame {
     body.setBorder(new EmptyBorder(12, 12, 12, 12));
     body.add(new JScrollPane(list), BorderLayout.CENTER);
     JButton delete = new JButton("Delete Selected");
-    delete.addActionListener(event -> deleteSelected(type, list));
+    delete.addActionListener(event -> {
+      try {
+        deleteSelected(type, list);
+      } catch (IOException e) {
+        throw new RuntimeException(e);
+      } catch (InterruptedException e) {
+        throw new RuntimeException(e);
+      }
+    });
     body.add(delete, BorderLayout.SOUTH);
     panel.add(body, BorderLayout.CENTER);
     return panel;
@@ -304,6 +344,7 @@ public final class FinanceTrackerView extends JFrame {
   }
 
   private void loadSelectedUser() {
+  private void loadSelectedUser() throws IOException, InterruptedException {
     Object selected = users.getSelectedItem();
     if (selected == null) return;
     controller.loadUser(selected.toString());
@@ -350,10 +391,12 @@ public final class FinanceTrackerView extends JFrame {
       showError("Enter a valid amount.");
     } catch (RuntimeException exception) {
       showError(exception.getMessage());
+    } catch (InterruptedException e) {
+      throw new RuntimeException(e);
     }
   }
 
-  private void deleteSelected(TransactionType type, JList<Transaction> list) {
+  private void deleteSelected(TransactionType type, JList<Transaction> list) throws IOException, InterruptedException {
     Transaction selected = list.getSelectedValue();
     if (selected == null) {
       showError("Select a transaction first.");
@@ -374,7 +417,7 @@ public final class FinanceTrackerView extends JFrame {
     return selected.toString();
   }
 
-  private void refresh() {
+  private void refresh() throws IOException, InterruptedException {
     String selected = (String) users.getSelectedItem();
     updatingUsers = true;
     users.removeAllItems();
@@ -482,5 +525,26 @@ public final class FinanceTrackerView extends JFrame {
         .floatValue();
   }
 
+  public void updateCurrency(String currencyCode) throws IOException {
+    int profileID = getSelectedProfileID();
+    int accountID = getSelectedAccountID();
+    String source = "data/Profiles.json";
+    CurrencyWriterDataAccess writerDataAccess = new CurrencyWriterDataAccess(profileID, accountID, source, currencyCode);
+    CurrencyWriterViewModel writerViewModel = new CurrencyWriterViewModel(profileID, accountID, currencyCode);
+    CurrencyWriterPresenter writerPresenter = new CurrencyWriterPresenter(writerViewModel);
+    CurrencyWriterInteractor writerInteractor = new CurrencyWriterInteractor(writerDataAccess, writerPresenter);
+    CurrencyWriterController writerController = new CurrencyWriterController(writerInteractor);
+    writerController.execute(profileID, accountID, source, currencyCode);
+  }
+
+  public float getTotalBalance(ArrayList<Float> balanceList) throws IOException {
+    CurrencyCalculatorDataAccess calculatorDataAccess = new CurrencyCalculatorDataAccess(balanceList);
+    CurrencyCalculatorViewModel calculatorViewModel = new CurrencyCalculatorViewModel(0.0f, balanceList);
+    CurrencyCalculatorPresenter calculatorPresenter = new CurrencyCalculatorPresenter( calculatorViewModel);
+    CurrencyCalculatorInteractor calculatorInteractor = new CurrencyCalculatorInteractor(calculatorDataAccess, calculatorPresenter);
+    CurrencyCalculatorController calculatorController = new CurrencyCalculatorController(calculatorInteractor);
+    calculatorController.execute(balanceList);
+    return calculatorViewModel.getTotalBalance();
+  }
 }
 
