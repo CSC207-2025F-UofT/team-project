@@ -96,6 +96,9 @@ Group 03 - BA2200
 - The task title must be a non-empty string when creating or editing a task. Empty titles must be rejected before saving.
 - The estimated number of hours required to complete the task must be a positive number.
 - There are exactly three levels of difficulty: "Easy", "Average", and "Difficult".
+#### AI comments
+- The AI comments should cover both the selected top three upcoming tasks and the overdue tasks displayed above them.
+- AI comments should be generated automatically when the Monitoring View opens and when its selection/order changes.
 #### MISC
 - We need the rough-ins for nice-to-have features.
 - The nice-to-have features are highly likely to be implemented. But the MVP features are selected to ensure a high project success rate.
