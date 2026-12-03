@@ -12,7 +12,7 @@ public class EditUserProfileInputData extends InputData{
     private final String contactUrl;
     private final String profilePictureUrl;
 
-    public EditUserProfileInputData(String firstName, String lastName, int age, String gender, String occupation, 
+    public EditUserProfileInputData(String firstName, String lastName, Integer age, String gender, String occupation, 
     String biography, String contactUrl, String profilePictureUrl) {
         this.firstName = firstName;
         this.lastName = lastName;
@@ -32,7 +32,7 @@ public class EditUserProfileInputData extends InputData{
         return lastName;
     }
 
-    public int getAge() {
+    public Integer getAge() {
         return age;
     }
 
