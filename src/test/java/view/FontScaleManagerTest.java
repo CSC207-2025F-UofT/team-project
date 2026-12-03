@@ -1,15 +1,22 @@
 package view;
 
+import interface_adapter.comments.CommentsController;
+import interface_adapter.comments.CommentsState;
+import interface_adapter.comments.CommentsViewModel;
+import interface_adapter.comments.PaperDetails;
 import interface_adapter.search_paper.SearchPaperViewModel;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JMenuBar;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.ListCellRenderer;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Font;
@@ -151,6 +158,63 @@ class FontScaleManagerTest {
         } finally {
             manager.resetDefaultFontSize(new JPanel());
         }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void commentsViewPreservesExactZoomedFontSizeAndResetsCleanly() {
+        FontScaleManager.installSystemLookAndFeel();
+        FontScaleManager manager = new FontScaleManager();
+        try {
+            CommentsController noopController = new CommentsController(
+                    input -> { }, input -> { }, input -> { }, input -> { });
+            PaperDetails paper = new PaperDetails("https://example.org/p1", "Sample Paper", "Abstract text");
+
+            CommentsView baselineView = new CommentsView(new CommentsViewModel(), noopController, paper, msg -> true);
+            JList<CommentsState.Entry> baselineList = (JList<CommentsState.Entry>) findByName(baselineView, "comments.list");
+            JTextArea baselineEditor = (JTextArea) findByName(baselineView, "comments.text");
+            float baseListSize = baselineList.getFont().getSize2D();
+            float baseEditorSize = baselineEditor.getFont().getSize2D();
+
+            // Zoom to 150% first, then create CommentsView (as happens when opening Comments while zoomed).
+            manager.setScale(1.5, new JPanel());
+            CommentsView zoomedView = new CommentsView(new CommentsViewModel(), noopController, paper, msg -> true);
+            manager.applyCurrentScale(zoomedView);
+
+            JList<CommentsState.Entry> zoomedList = (JList<CommentsState.Entry>) findByName(zoomedView, "comments.list");
+            JTextArea zoomedEditor = (JTextArea) findByName(zoomedView, "comments.text");
+            assertEquals(baseListSize * 1.5f, zoomedList.getFont().getSize2D(), 0.05f);
+            assertEquals(baseEditorSize * 1.5f, zoomedEditor.getFont().getSize2D(), 0.05f);
+
+            ListCellRenderer<? super CommentsState.Entry> renderer = zoomedList.getCellRenderer();
+            CommentsState.Entry sampleEntry = new CommentsState.Entry("1", "Alice", "Note", true, "Alice: Note");
+            Component renderedCell = renderer.getListCellRendererComponent(zoomedList, sampleEntry, 0, false, false);
+            assertEquals(baseListSize * 1.5f, renderedCell.getFont().getSize2D(), 0.05f);
+
+            // Reset back to 100% must restore exact original sizes.
+            manager.resetDefaultFontSize(zoomedView);
+            assertEquals(baseListSize, zoomedList.getFont().getSize2D(), 0.05f);
+            assertEquals(baseEditorSize, zoomedEditor.getFont().getSize2D(), 0.05f);
+            Component resetCell = renderer.getListCellRendererComponent(zoomedList, sampleEntry, 0, false, false);
+            assertEquals(baseListSize, resetCell.getFont().getSize2D(), 0.05f);
+        } finally {
+            manager.resetDefaultFontSize(new JPanel());
+        }
+    }
+
+    private static Component findByName(Container root, String name) {
+        for (Component child : root.getComponents()) {
+            if (name.equals(child.getName())) {
+                return child;
+            }
+            if (child instanceof Container) {
+                Component found = findByName((Container) child, name);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private static JLabel findLabel(Container root, String text) {

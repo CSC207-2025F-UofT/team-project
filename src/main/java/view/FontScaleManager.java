@@ -10,6 +10,7 @@ import javax.swing.KeyStroke;
 import javax.swing.UIDefaults;
 import javax.swing.UIManager;
 import javax.swing.plaf.FontUIResource;
+import javax.swing.plaf.UIResource;
 import javax.swing.table.JTableHeader;
 import java.awt.Component;
 import java.awt.Container;
@@ -255,7 +256,15 @@ public class FontScaleManager {
      */
     private float unscaledBaseFontSize(Component component, Font font, double previousScale) {
         float currentSize = font.getSize2D();
-        if (Math.abs(previousScale - DEFAULT_SCALE) <= 1e-6 || !(component instanceof JComponent)) {
+        if (Math.abs(previousScale - DEFAULT_SCALE) <= 1e-6) {
+            return currentSize;
+        }
+        if (font instanceof UIResource) {
+            // Taken straight from UIManager (possibly copied from another control, as in
+            // text.setFont(panel.getFont())), so it was scaled whatever this control's own default is.
+            return (float) (currentSize / previousScale);
+        }
+        if (!(component instanceof JComponent)) {
             return currentSize;
         }
         String uiClassId = ((JComponent) component).getUIClassID();
