@@ -1,5 +1,12 @@
 @startuml
 'https://plantuml.com/class-diagram
+' `..|>` represents Interface Realization/Implementation (dashed line with an open arrow).
+' `--|>` represents Inheritance/Generalization (solid line with an open arrow).
+' `o-->` represents Aggregation (a hollow diamond pointing to the owner/container).
+'     The "\*" indicates multiplicity (e.g., Drawing holds multiple Shape objects).
+skinparam dpi 120
+skinparam classAttributeIconSize 0
+hide empty members
 
 class CustomizeMonitoringInputData {
   - selectionAlgorithm : SortingStrategy
@@ -8,10 +15,15 @@ class CustomizeMonitoringInputData {
 
 class CustomizeMonitoringOutputData {
   - incomingTasksForToday : List<MonitoringTaskData>
+  - aiComment : String
 }
 
 interface SessionManagerBoundary {
-  + getCurrentUser() : int
+  + getCurrentUserUniqueId() : int
+}
+
+class SessionManager {
+  - currentUserUniqueId : int
 }
 
 interface DataAccessInterface {
@@ -23,9 +35,14 @@ interface CustomizeMonitoringInputBoundary {
 }
 
 class CustomizeMonitoringInteractor {
-  + CustomizeMonitoringInteractor(SessionManagerBoundary : SessionManager,
+  - sessionManager : SessionManagerBoundary
+  - dataAccess : DataAccessInterface
+  - presenter : OutputBoundary
+  + CustomizeMonitoringInteractor(SessionManagerBoundary : sessionManager,
       DataAccessInterface : dataAccess, OutputBoundary : presenter)
-  + execute(inputDAta : InputData)
+  ' This step includes producing an Output Data object and invoking the prePareMonitoringView() method of the
+  ' Presenter and feeding the Output Data object as an argument to this method.
+  + execute(inputData : InputData)
 }
 
 class CustomizeMonitoringController {
@@ -35,5 +52,68 @@ class CustomizeMonitoringController {
   + execute(selectionAlgorithm: SortingStrategy, sortingAlgorithm: SortingStrategy)
 }
 
+class MonitoringTaskData {
+  - title : String
+  - description : String
+  - deadline : LocalDate
+  - estimatedHoursToCompleteTask : double
+  - completionProgress : byte
+  - difficultyLevel : DifficultyLevel
+  - isOnLocalHoliday : boolean
+  - isOverdue : boolean
+}
+
+class MonitoringState {
+  - overdueTasks : List<MonitoringTaskData>
+  - incomingTasks : List<MonitoringTaskData>
+  ' This is the nice to have feature where AI commented on the tasks for today
+  - aiComment : String
+}
+
+interface CustomizeMonitoringOutputBoundary {
+  ' Generate the State from the Output Data and set it as the state of the view model
+  + prepareMonitoringView(customizeMonitoringOutputData : CustomizeMonitoringOutputData)
+}
+
+class MonitoringViewModel {
+  - {final} listeners : List<MonitoringViewListener>
+  - state : MonitoringState
+  - {static} {final} VIEW_NAME : String
+  + getState() : state
+  + setState(monitoringState : MonitoringState) : void
+  + addListener(monitoringViewListener : MonitoringViewListener) : void
+  + notifyStateChange() : void
+}
+
+class CustomizeMonitoringPresenter {
+  - monitoringViewModel
+  + CustomizeMonitoringPresenter(monitoringViewModel : monitoringViewModel)
+}
+
+interface MonitoringViewListener {
+  + stateChanged()
+}
+
+class MonitoringView {
+  - monitoringViewModel : MonitoringViewModel
+}
+
+CustomizeMonitoringInputBoundary <|.. CustomizeMonitoringInteractor
+SessionManagerBoundary <|.. SessionManager
+CustomizeMonitoringOutputBoundary <|.. CustomizeMonitoringPresenter
+
+MonitoringViewListener <|.. MonitoringView
+MonitoringViewListener <..o MonitoringViewModel
+MonitoringViewModel <..o MonitoringView
+MonitoringState <..o MonitoringViewModel
+
+MonitoringTaskData <..o CustomizeMonitoringOutputData
+MonitoringTaskData <..o MonitoringState
+
+MonitoringViewModel <..o CustomizeMonitoringPresenter
+CustomizeMonitoringOutputBoundary <..o CustomizeMonitoringInteractor
+SessionManagerBoundary <.. CustomizeMonitoringInteractor
+DataAccessInterface <.. CustomizeMonitoringInteractor
+CustomizeMonitoringInteractor <.. CustomizeMonitoringController
 
 @enduml

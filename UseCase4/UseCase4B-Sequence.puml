@@ -22,8 +22,8 @@ humanStudentUser -> monitoringView: Customize the Monitoring window algorithms
 monitoringView -> customizeMonitoringController: execute(SortingStrategy, SortingStrategy)
 customizeMonitoringController -> customizeMonitoringInputBoundary: execute(CustomizedMonitoringInputData)
 customizeMonitoringInputBoundary -> customizeMonitoringInteractor: execute(CustomizedMonitoringInputData)
-customizeMonitoringInteractor -> sessionManagerBoundary: getCurrentUser()
-sessionManagerBoundary -> sessionManager: getCurrentUser()
+customizeMonitoringInteractor -> sessionManagerBoundary: getCurrentUserUniqueId()
+sessionManagerBoundary -> sessionManager: getCurrentUserUniqueId()
 customizeMonitoringInteractor <-- sessionManager
 customizeMonitoringInteractor -> dataAccessInterface: extractTasks()
 dataAccessInterface -> dataAccess: extractTasks()
