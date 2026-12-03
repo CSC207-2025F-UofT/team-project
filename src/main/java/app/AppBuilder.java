@@ -8,7 +8,7 @@ import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
 import use_case.login.LoginInteractor;
-import view.LoginPanel;
+import view.SessionPanel;
 import view.CloudPanel;
 import interface_adapter.cloud.CloudController;
 import interface_adapter.cloud.CloudPresenter;
@@ -234,8 +234,7 @@ public class AppBuilder {
     cardHistory = new CardHistoryInteractor(studySetDao::getStudySetById, presenter::restored);
     setHistoryButtons = new CardHistoryButtons(cardHistory,
             () -> studySetViewModel.getState().getStudySetId(), () -> { });
-    setHistoryButtons.bindShortcuts(studySetView);
-    studySetView.add(setHistoryButtons);
+    studySetView.setHistoryButtons(setHistoryButtons);
     studySetViewModel.addPropertyChangeListener(event -> setHistoryButtons.refresh());
     cardPanel.add(studySetView, StudySetView.VIEW_NAME);
     return this;
@@ -466,15 +465,11 @@ public class AppBuilder {
           focusHomeWhenReady();
         });
     JTabbedPane pages = buildPages(new UploadNotesInteractor(new PdfBoxTextReader()));
-    JPanel root = new JPanel(new BorderLayout());
-    JPanel account = new JPanel(new BorderLayout());
-    account.add(new LoginPanel(loginModel, loginController, () -> logout(frame)), BorderLayout.NORTH);
-    account.add(new CloudPanel(loginModel, cloudController,
+    JPanel cloudActions = new CloudPanel(loginModel, cloudController,
         () -> JOptionPane.showConfirmDialog(frame,
             "Discard all unsaved changes and reload from your account?", "Refresh study sets",
-            JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION), BorderLayout.SOUTH);
-    root.add(account, BorderLayout.NORTH);
-    root.add(pages, BorderLayout.CENTER);
+            JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION);
+    JPanel root = new SessionPanel(loginModel, loginController, pages, cloudActions, () -> logout(frame));
     setTreeEnabled(pages, false);
     frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
     frame.addWindowListener(new WindowAdapter() {
@@ -584,7 +579,7 @@ public class AppBuilder {
 
   public JTabbedPane buildPages(UploadNotesInteractor uploadNotes) {
     this.uploadNotes = uploadNotes;
-    pages = new JTabbedPane();
+    pages = new JTabbedPane(JTabbedPane.TOP, JTabbedPane.SCROLL_TAB_LAYOUT);
     pages.addTab("Study sets", cardPanel);
     pages.addTab("Upload PDF", new JPanel());
     replaceUploadPanel();
