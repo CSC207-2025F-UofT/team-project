@@ -1,6 +1,7 @@
 package interface_adapter.simulation;
 
 import use_case.simulation.PlayInputBoundary;
+import use_case.simulation.SetSpeedInputBoundary;
 import use_case.simulation.StepInputBoundary;
 import use_case.simulation.StopInputBoundary;
 
@@ -8,11 +9,14 @@ public final class SimulationController {
     private final PlayInputBoundary play;
     private final StepInputBoundary step;
     private final StopInputBoundary stop;
+    private final SetSpeedInputBoundary speed;
 
-    public SimulationController(PlayInputBoundary play, StepInputBoundary step, StopInputBoundary stop) {
+    public SimulationController(PlayInputBoundary play, StepInputBoundary step, StopInputBoundary stop,
+                                SetSpeedInputBoundary speed) {
         this.play = play;
         this.step = step;
         this.stop = stop;
+        this.speed = speed;
     }
 
     public void play() {
@@ -25,5 +29,9 @@ public final class SimulationController {
 
     public void stop() {
         stop.stop();
+    }
+
+    public void setSpeed(double simSpeed) {
+        speed.setSpeed(simSpeed);
     }
 }

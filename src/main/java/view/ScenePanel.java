@@ -12,15 +12,19 @@ import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JSlider;
 import javax.swing.Timer;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.nio.file.Path;
+import java.util.Locale;
 
 /** Swing implementation of the passive scene view. */
 public final class ScenePanel extends JPanel implements SceneView {
     private static final int TICK_MILLIS = 16;
+    /** The speed slider moves in quarter steps, from 0.25x to 4x. */
+    private static final double SPEED_STEP = 0.25;
 
     private final JPanel fileControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 7));
     private final JPanel simulationControls = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 7));
@@ -30,6 +34,9 @@ public final class ScenePanel extends JPanel implements SceneView {
     private final TerrainView3D terrain;
     private final DropObjectPanel dropObjects;
     private final Timer clock;
+    private final JSlider speed = new JSlider(1, 16, 4);
+    private final JLabel speedLabel = new JLabel();
+    private boolean showingState;
 
     public ScenePanel(ScenePresenter presenter, DropObjectController dropController,
                       DropObjectViewModel dropViewModel) {
@@ -54,6 +61,17 @@ public final class ScenePanel extends JPanel implements SceneView {
         simulationControls.add(playButton);
         simulationControls.add(pauseButton);
         simulationControls.add(stopButton);
+
+        speedLabel.setLabelFor(speed);
+        showSpeed(1.0);
+        speed.addChangeListener(event -> {
+            speedLabel.setText(speedText(speed.getValue() * SPEED_STEP));
+            if (!showingState && !speed.getValueIsAdjusting()) {
+                presenter.speedRequested(speed.getValue() * SPEED_STEP);
+            }
+        });
+        simulationControls.add(speedLabel);
+        simulationControls.add(speed);
     }
 
     public void addSimulationView() {
@@ -101,5 +119,18 @@ public final class ScenePanel extends JPanel implements SceneView {
         saveButton.setEnabled(state.hasTerrain());
         terrain.display(state, camera);
         dropObjects.setSimulationState(state);
+        showSpeed(state.getSimSpeed());
+    }
+
+    /** Moves the slider to match the scene without sending the value back as a new request. */
+    private void showSpeed(double simSpeed) {
+        showingState = true;
+        speed.setValue((int) Math.round(simSpeed / SPEED_STEP));
+        speedLabel.setText(speedText(simSpeed));
+        showingState = false;
+    }
+
+    private static String speedText(double simSpeed) {
+        return String.format(Locale.ROOT, "Speed: %.2fx", simSpeed);
     }
 }

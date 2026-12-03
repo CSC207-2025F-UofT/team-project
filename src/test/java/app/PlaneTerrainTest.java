@@ -21,6 +21,7 @@ import use_case.load_scene.LoadSceneInteractor;
 import use_case.save_scene.SaveSceneInteractor;
 import use_case.scene.SceneViewData;
 import use_case.simulation.PlayInteractor;
+import use_case.simulation.SetSpeedInteractor;
 import use_case.simulation.StepInteractor;
 import use_case.simulation.StopInteractor;
 
@@ -57,7 +58,7 @@ class PlaneTerrainTest {
         presenter = new ScenePresenter(new SimulationViewModel(SimulationState.from(data, "")));
         SimulationController simulation = new SimulationController(new PlayInteractor(scenes, presenter),
                 new StepInteractor(scenes, presenter, new SimplePhysicsEngine()),
-                new StopInteractor(scenes, presenter));
+                new StopInteractor(scenes, presenter), new SetSpeedInteractor(scenes, presenter));
         presenter.start(view, new SaveSceneController(new SaveSceneInteractor(files, presenter)),
                 new LoadSceneController(new LoadSceneInteractor(files, presenter)), simulation);
     }
@@ -103,6 +104,25 @@ class PlaneTerrainTest {
         presenter.loadRequested();
         assertFalse(view.clockRunning);
         assertPlaneWithBall(view.state);
+    }
+
+    @Test
+    void speedChangesReachTheDisplayAndSurviveSaveAndLoad() {
+        assertEquals(1.0, view.state.getSimSpeed());
+        presenter.speedRequested(2.0);
+        assertEquals(2.0, view.state.getSimSpeed());
+        assertEquals(2.0, initialScene.getSimSpeed());
+
+        presenter.speedRequested(10.0);
+        assertEquals(2.0, view.state.getSimSpeed(), "a rejected speed keeps the old one");
+        assertTrue(view.state.getStatusText().startsWith("Speed must be"));
+
+        view.savePath = directory.resolve("fast.json");
+        presenter.saveRequested();
+        presenter.speedRequested(0.5);
+        view.loadPath = view.savePath;
+        presenter.loadRequested();
+        assertEquals(2.0, view.state.getSimSpeed(), "the loaded scene brings back its speed");
     }
 
     @Test

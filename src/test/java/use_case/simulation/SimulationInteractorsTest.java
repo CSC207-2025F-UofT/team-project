@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SimulationInteractorsTest {
     private static final ObjectPreset PRESET = new ObjectPreset("Marble", 0.5, 1, 0.2, 0.3, 0x3366cc);
@@ -73,6 +74,55 @@ class SimulationInteractorsTest {
         new StopInteractor(data, presenter).stop();
         assertEquals(7, ball.getPosition().getX(), 1e-12);
         assertEquals(1, presenter.lastStop.getBalls().size());
+    }
+
+    @Test
+    void setSpeedChangesTheSceneAndReportsIt() {
+        SpeedPresenter speeds = new SpeedPresenter();
+        new SetSpeedInteractor(data, speeds).setSpeed(2.5);
+        assertEquals(2.5, data.scene.getSimSpeed(), 1e-12);
+        assertEquals(2.5, speeds.shown, 1e-12);
+        assertNull(speeds.error);
+
+        new StepInteractor(data, presenter, engine).step(0.1);
+        assertEquals(0.25, engine.dt, 1e-12, "the next step uses the new speed");
+    }
+
+    @Test
+    void setSpeedAcceptsBothLimits() {
+        SpeedPresenter speeds = new SpeedPresenter();
+        SetSpeedInteractor interactor = new SetSpeedInteractor(data, speeds);
+        interactor.setSpeed(SetSpeedInteractor.MIN_SPEED);
+        assertEquals(SetSpeedInteractor.MIN_SPEED, data.scene.getSimSpeed(), 1e-12);
+        interactor.setSpeed(SetSpeedInteractor.MAX_SPEED);
+        assertEquals(SetSpeedInteractor.MAX_SPEED, data.scene.getSimSpeed(), 1e-12);
+        assertNull(speeds.error);
+    }
+
+    @Test
+    void setSpeedRejectsValuesOutsideTheRange() {
+        for (double bad : new double[] {0, 0.2, 4.5, -1, Double.NaN, Double.POSITIVE_INFINITY}) {
+            SpeedPresenter speeds = new SpeedPresenter();
+            new SetSpeedInteractor(data, speeds).setSpeed(bad);
+            assertEquals(1.0, data.scene.getSimSpeed(), 1e-12, "speed unchanged for " + bad);
+            assertNotNull(speeds.error, "error shown for " + bad);
+            assertTrue(Double.isNaN(speeds.shown), "no success view for " + bad);
+        }
+    }
+
+    private static final class SpeedPresenter implements SetSpeedOutputBoundary {
+        private double shown = Double.NaN;
+        private String error;
+
+        @Override
+        public void prepareSpeedView(double speed) {
+            shown = speed;
+        }
+
+        @Override
+        public void prepareSpeedFailView(String error) {
+            this.error = error;
+        }
     }
 
     private static final class FakeDataAccess implements SimulationDataAccessInterface {
