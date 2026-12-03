@@ -2,7 +2,7 @@ package app;
 
 import data_access.FileUserDataAccessObject;
 import data_access.InMemoryUserDataAccessObject;
-import data_access.InMemoryDeckRepository;
+import data_access.FileDeckRepository;
 
 import entity.Card;
 import entity.Deck;
@@ -139,7 +139,7 @@ public class AppBuilder {
     private TemporaryWiring temporaryWiring;
     private DeckDialogs.NewDeck pendingNewDeck;      // the Create dialog's answers, until the deck is saved
 
-    private final InMemoryDeckRepository deckRepository = new InMemoryDeckRepository(List.of());
+    private final FileDeckRepository deckRepository = new FileDeckRepository("decks.json");
 
     public AppBuilder() {
         container.setPreferredSize(new Dimension(W, H));
