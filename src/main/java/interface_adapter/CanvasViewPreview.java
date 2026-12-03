@@ -11,12 +11,18 @@ import interface_adapter.free_draw.FreeDrawPresenter;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
 import interface_adapter.import_image.ImportImagePresenter;
+import interface_adapter.manage_layers.ManageLayersController;
+import interface_adapter.manage_layers.ManageLayersPresenter;
 import use_case.free_draw.FreeDrawInputBoundary;
 import use_case.free_draw.FreeDrawInteractor;
 import use_case.free_draw.FreeDrawOutputBoundary;
 import use_case.import_image.ImportImageInputBoundary;
 import use_case.import_image.ImportImageInteractor;
 import use_case.import_image.ImportImageOutputBoundary;
+import use_case.manage_layers.ManageLayersInputBoundary;            // <- ADD
+import use_case.manage_layers.ManageLayersInteractor;               // <- ADD
+import use_case.manage_layers.ManageLayersOutputBoundary;           // <- ADD
+import use_case.undo_redo.EditHistory;
 import view.CanvasView;
 import data_access.SaveProjectDataAccess;
 import interface_adapter.save_project.SaveProjectController;
@@ -101,11 +107,20 @@ public class CanvasViewPreview {
                     importImagePresenter);
             ImportImageController importImageController = new ImportImageController(importImageInteractor);
 
+            // Manage Layers
+            EditHistory editHistory = new EditHistory();
+            ManageLayersOutputBoundary manageLayersPresenter = new ManageLayersPresenter(viewModel);
+            ManageLayersInputBoundary manageLayersInteractor =
+                    new ManageLayersInteractor(loadedProjects, editHistory, manageLayersPresenter);
+            ManageLayersController manageLayersController =
+                    new ManageLayersController(manageLayersInteractor);
+
             // Create the view
             CanvasView canvasView = new CanvasView(viewModel, freeDrawViewModel);
             canvasView.setFreeDrawController(freeDrawController);
             canvasView.setImportImageController(importImageController);
             canvasView.setSaveProjectController(saveController);
+            canvasView.setManageLayersController(manageLayersController);
 
             JFrame frame = new JFrame("Canvas Preview");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

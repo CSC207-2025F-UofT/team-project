@@ -2,6 +2,7 @@ package data_access;
 
 import entity.*;
 import use_case.LoadedProjectDataAccessInterface;
+import use_case.manage_layers.ManageLayersDataAccessInterface;
 import use_case.publish_project.LocalDataAccessInterface;
 
 import javax.imageio.ImageIO;
@@ -18,7 +19,9 @@ import java.util.*;
 /**
  * DAO for project data implemented using a File to fetch the data.
  */
-public class SavedProjectsDataAccess implements LocalDataAccessInterface, LoadedProjectDataAccessInterface {
+public class SavedProjectsDataAccess implements LocalDataAccessInterface,
+        LoadedProjectDataAccessInterface,
+        ManageLayersDataAccessInterface {
     private static final Path LOCAL_PROJECTS_CSV = Paths.get("local_data/projects.csv");
     private final Map<String, Project> loadedProjects = new HashMap<>();
 
