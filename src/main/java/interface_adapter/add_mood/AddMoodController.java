@@ -13,4 +13,8 @@ public class AddMoodController {
         AddMoodInputData inputData = new AddMoodInputData(username, date, mood);
         moodInteractor.execute(inputData);
     }
+
+    public void switchToHomeScreen() {
+        moodInteractor.switchToHomeScreen();
+    }
 }

@@ -44,11 +44,10 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
     private final JButton viewGraphs;
     private final ViewManagerModel viewManagerModel;
 
-    public LoggedinView(LoggedinViewModel loggedinViewModel, ViewManagerModel viewManagerModel) {
+    public LoggedinView(LoggedinViewModel loggedinViewModel) {
         this.loggedinViewModel = loggedinViewModel;
         this.loggedinViewModel.addListener(this);
 
-        this.viewManagerModel = viewManagerModel;
 
         final JLabel title = new JLabel("Logged In");
         title.setAlignmentX(Component.CENTER_ALIGNMENT);

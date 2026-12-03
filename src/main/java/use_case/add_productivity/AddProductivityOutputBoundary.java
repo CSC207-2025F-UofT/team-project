@@ -11,4 +11,6 @@ public interface AddProductivityOutputBoundary {
     public void prepareSuccessView(AddProductivityOutputData addProductivityOutputData);    // They have successfully logged their productivity rating
 
     public void prepareInvalidRatingView(String error_message);
+
+    public void switchToHomeScreen();
 }
