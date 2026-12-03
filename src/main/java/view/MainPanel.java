@@ -42,6 +42,23 @@ public class MainPanel extends JPanel {
     private java.util.function.Consumer<TileButton> onFolderDeleted;   // given the folder's tile; may throw to refuse
     public void setOnDeckDeleted(java.util.function.Consumer<Integer> c) { this.onDeckDeleted = c; }
     public void setOnFolderDeleted(java.util.function.Consumer<TileButton> c) { this.onFolderDeleted = c; }
+
+    private DeckAccessHandler onAccessChanged;                         // saves a deck's new access; may throw to refuse
+    public void setOnAccessChanged(DeckAccessHandler h) { this.onAccessChanged = h; }
+
+    /** Saves a new access setting. Returns false (and tells the user) if it was refused, so the tile stays as it was. */
+    private boolean saveAccess(TileButton tile, boolean isPublic, String permission) {
+        if (onAccessChanged == null || tile.getDeckId() == null) return true;
+        try {
+            onAccessChanged.accessChanged(tile.getDeckId(), isPublic, permission);
+            return true;
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
+                    "Could not change access", JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+    }
+
     public void setOnMenuClicked(Consumer<String> c) { this.onMenuClicked = c; }
     public void setOnFolderOpened(Consumer<TileButton> c) { this.onFolderOpened = c; }
     public void setOnDeckOpened(Consumer<TileButton> c) { this.onDeckOpened = c; }
@@ -254,9 +271,11 @@ public class MainPanel extends JPanel {
                     String perm = DeckDialogs.showSetPermission(
                             SwingUtilities.getWindowAncestor(this), tile.getPermission());
                     if (perm == null) return;
+                    if (!saveAccess(tile, false, perm)) return;        // saved first; refused: tile stays as it was
                     tile.setAccess("Private");
                     tile.setPermission(perm);
                 } else {
+                    if (!saveAccess(tile, true, "")) return;
                     tile.setAccess("Public");
                     tile.setPermission("");
                 }

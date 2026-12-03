@@ -5,6 +5,7 @@ import interface_adapter.folder.FolderViewModel;
 import interface_adapter.new_deck.NewDeckViewModel;
 import interface_adapter.study.StudyViewModel;
 import view.components.CardSummary;
+import view.components.DeckAccessHandler;
 import view.components.DeckDialogs;
 import view.components.TileButton;
 
@@ -45,6 +46,7 @@ public class TemporaryWiring {
     private final Map<String, Integer> folderIdByViewName = new HashMap<>();
     private java.util.function.Function<String, Integer> folderCreator;   // set by AppBuilder: saves a new folder, returns its id
     private java.util.function.IntConsumer deckDeleter;                    // set by AppBuilder: deletes a saved deck
+    private DeckAccessHandler accessChanger;                               // set by AppBuilder: saves a deck's new access
     private java.util.function.IntConsumer folderDeleter;                  // set by AppBuilder: deletes a saved folder and its decks
 
     public TemporaryWiring(int width, ViewManagerModel viewManagerModel, SlidingViewManager viewManager,
@@ -76,6 +78,9 @@ public class TemporaryWiring {
         // deleting a deck or folder tile deletes it from storage too
         mainPanel.setOnDeckDeleted(this::deckDeleted);
         mainPanel.setOnFolderDeleted(this::folderDeleted);
+
+        // changing a deck's access from its tile menu is saved, and the Explore page is updated
+        mainPanel.setOnAccessChanged(this::accessChanged);
 
         // folders
         mainPanel.setOnFolderOpened(this::openFolder);
@@ -121,6 +126,13 @@ public class TemporaryWiring {
 
     /** Set by AppBuilder: permanently deletes the saved folder with this id and its decks (throws if not allowed). */
     public void setFolderDeleter(java.util.function.IntConsumer deleter) { this.folderDeleter = deleter; }
+
+    /** Set by AppBuilder: saves a deck's new public/private setting (throws if not allowed). */
+    public void setAccessChanger(DeckAccessHandler changer) { this.accessChanger = changer; }
+
+    private void accessChanged(int deckId, boolean isPublic, String permission) {
+        if (accessChanger != null) accessChanger.accessChanged(deckId, isPublic, permission);
+    }
 
     private void deckDeleted(int deckId) {
         if (deckDeleter != null) deckDeleter.accept(deckId);
@@ -204,6 +216,7 @@ public class TemporaryWiring {
             FolderPanel panel = new FolderPanel(width, viewManagerModel, newDeckViewModel, name);
             panel.setOnDeckOpened(this::deckOpened);
             panel.setOnDeckDeleted(this::deckDeleted);
+            panel.setOnAccessChanged(this::accessChanged);
             viewManager.register(name, panel);
             folderPanels.put(name, panel);
             if (storedId != null) {

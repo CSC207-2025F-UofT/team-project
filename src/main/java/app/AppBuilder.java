@@ -309,6 +309,12 @@ public class AppBuilder {
             refreshExplorePanel();
         });
 
+        // changing a deck's access saves it, and adds it to / removes it from the Explore page
+        temporaryWiring.setAccessChanger((deckId, isPublic, permission) -> {
+            deckRepository.changeAccess(deckId, isPublic, permission, userDataAccessObject.getCurrentUsername());
+            refreshExplorePanel();
+        });
+
         // rebuild the home screen from the saved data whenever someone logs in or out
         loggedInViewModel.addListener(new LoggedInViewModelListener() {
             @Override public void stateChanged() { reloadDecksForCurrentUser(); }

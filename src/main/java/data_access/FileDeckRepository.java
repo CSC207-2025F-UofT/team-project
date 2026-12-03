@@ -316,6 +316,19 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         save();
     }
 
+    /** Changes a deck's access (public, or private with a permission code). Only the owner may. */
+    public void changeAccess(int deckId, boolean isPublic, String permission, String actingUsername) {
+        Deck stored = inmemoryDecks.get(deckId);
+        if (stored == null) {
+            throw new IllegalArgumentException("This deck no longer exists.");
+        }
+        if (actingUsername == null || !actingUsername.equals(stored.getOwner())) {
+            throw new DeckPermissionException("Only the owner can change who can access this deck.");
+        }
+        stored.setAccess(isPublic, permission);
+        save();
+    }
+
     /** Saves which folder a deck is in (null = the home screen). */
     public void setDeckFolder(int deckId, Integer folderId) {
         Deck stored = inmemoryDecks.get(deckId);

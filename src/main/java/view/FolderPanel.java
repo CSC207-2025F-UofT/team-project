@@ -30,6 +30,23 @@ public class FolderPanel extends JPanel {
 
     private java.util.function.Consumer<Integer> onDeckDeleted;        // given the deck's id; may throw to refuse
     public void setOnDeckDeleted(java.util.function.Consumer<Integer> c) { this.onDeckDeleted = c; }
+
+    private DeckAccessHandler onAccessChanged;                         // saves a deck's new access; may throw to refuse
+    public void setOnAccessChanged(DeckAccessHandler h) { this.onAccessChanged = h; }
+
+    /** Saves a new access setting. Returns false (and tells the user) if it was refused, so the tile stays as it was. */
+    private boolean saveAccess(TileButton tile, boolean isPublic, String permission) {
+        if (onAccessChanged == null || tile.getDeckId() == null) return true;
+        try {
+            onAccessChanged.accessChanged(tile.getDeckId(), isPublic, permission);
+            return true;
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
+                    "Could not change access", JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+    }
+
     private final JPanel tileBox;
     private final Font tileFont;
     private final int tileW, tileH, tileGap, tileStartX, tileTopY, viewW, viewH;
@@ -229,9 +246,11 @@ public class FolderPanel extends JPanel {
                 String perm = DeckDialogs.showSetPermission(
                         SwingUtilities.getWindowAncestor(this), tile.getPermission());
                 if (perm == null) return;
+                if (!saveAccess(tile, false, perm)) return;            // saved first; refused: tile stays as it was
                 tile.setAccess("Private");
                 tile.setPermission(perm);
             } else {
+                if (!saveAccess(tile, true, "")) return;
                 tile.setAccess("Public");
                 tile.setPermission("");
             }
