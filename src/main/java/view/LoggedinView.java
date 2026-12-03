@@ -42,7 +42,6 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
     private final JButton addProductivity;
     private final JButton takeTest;
     private final JButton viewGraphs;
-    private final ViewManagerModel viewManagerModel;
 
     public LoggedinView(LoggedinViewModel loggedinViewModel) {
         this.loggedinViewModel = loggedinViewModel;
