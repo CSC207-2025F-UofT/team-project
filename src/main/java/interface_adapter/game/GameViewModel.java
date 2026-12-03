@@ -7,6 +7,9 @@ import java.beans.PropertyChangeSupport;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * View model for the Game View
+ */
 public class GameViewModel {
     private GameState state = new GameState();
     private final PropertyChangeSupport support;

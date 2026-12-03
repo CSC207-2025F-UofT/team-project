@@ -5,6 +5,9 @@ import interface_adapter.game.GameViewModel;
 import use_case.start_round.StartRoundOutputBoundary;
 import use_case.start_round.StartRoundOutputData;
 
+/**
+ * Presenter for the start round use case
+ */
 public class StartRoundPresenter implements StartRoundOutputBoundary {
     private final GameViewModel viewModel;
 

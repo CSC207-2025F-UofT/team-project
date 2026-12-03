@@ -5,6 +5,9 @@ import entity.GuessResult;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * State for the Submit Guess View model
+ */
 public class SubmitGuessState {
   private final List<GuessResult> previouslyGuessed = new ArrayList<>();
   private int guessesRemaining;
