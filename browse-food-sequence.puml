@@ -1,0 +1,101 @@
+
+@startuml
+
+skinparam backgroundColor white
+skinparam defaultFontName "League Spartan"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #26374A
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 15
+
+skinparam sequence {
+    ArrowColor #475569
+    LifeLineBorderColor #94A3B8
+    LifeLineBackgroundColor #E5EBF2
+    ParticipantBorderColor #64748B
+    ParticipantBackgroundColor #EDF1F5
+    ActorBorderColor #475569
+    ActorBackgroundColor white
+}
+
+hide footbox
+autonumber
+
+actor User
+
+participant "BrowseFood\nView" as View
+participant "BrowseFood\nController" as Controller
+participant "BrowseFood\nInteractor" as Interactor
+participant "FoodEvent\nRepository" as Repository
+participant "Distance\nCalculator" as Calculator
+participant "BrowseFood\nPresenter" as Presenter
+participant "BrowseFood\nViewModel" as ViewModel
+
+User -> View : Click Search
+activate View
+
+View -> Controller : execute(filters)
+activate Controller
+
+Controller -> Controller : Create InputData
+
+Controller -> Interactor : execute(inputData)
+activate Interactor
+
+Interactor -> Repository : getAllEvents()
+activate Repository
+
+Repository --> Interactor : Food events
+deactivate Repository
+
+loop For each food event
+
+    Interactor -> Interactor : Apply local filters
+
+    opt Local filters passed and distance filter enabled
+
+        Interactor -> Calculator : calculateDistance(...)
+        activate Calculator
+
+        Calculator --> Interactor : Walking distance
+        deactivate Calculator
+
+    end
+
+end
+
+Interactor -> Interactor : Create OutputData
+
+Interactor -> Presenter : prepareSuccessView(outputData)
+activate Presenter
+
+Presenter -> Presenter : Convert to DisplayData
+
+Presenter -> ViewModel : setEvents(displayData)
+activate ViewModel
+
+ViewModel -> View : propertyChange(event)
+activate View
+
+View -> View : Refresh displayed events
+
+View --> ViewModel
+deactivate View
+
+ViewModel --> Presenter
+deactivate ViewModel
+
+Presenter --> Interactor
+deactivate Presenter
+
+Interactor --> Controller
+deactivate Interactor
+
+Controller --> View
+deactivate Controller
+
+View --> User : Display filtered events
+deactivate View
+
+@enduml

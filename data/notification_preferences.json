@@ -1,0 +1,12 @@
+{
+  "foodTypes": [
+    "MEAL"
+  ],
+  "relatedSubjects": [
+    "MATHEMATICS"
+  ],
+  "buildingNames": [
+    "Astronomy \u0026 Astrophysics Building"
+  ],
+  "noRegistrationOnly": true
+}
