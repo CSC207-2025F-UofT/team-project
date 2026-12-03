@@ -2,6 +2,7 @@ package app;
 
 import data_access.FileUserDataAccessObject;
 import data_access.InMemoryUserDataAccessObject;
+import data_access.CsvDeckFileWriter;
 import data_access.FileDeckRepository;
 
 import entity.Card;
@@ -20,6 +21,9 @@ import interface_adapter.delete_card.DeleteCardController;
 import interface_adapter.delete_card.DeleteCardPresenter;
 import interface_adapter.delete_card.DeleteCardViewModel;
 import interface_adapter.edit_card.EditCardController;
+import interface_adapter.export_deck.ExportDeckController;
+import interface_adapter.export_deck.ExportDeckPresenter;
+import interface_adapter.export_deck.ExportDeckViewModel;
 import interface_adapter.edit_card.EditCardPresenter;
 import interface_adapter.edit_card.EditCardViewModel;
 import interface_adapter.edit_deck.EditDeckViewModel;
@@ -54,6 +58,8 @@ import use_case.change_password.ChangePasswordOutputBoundary;
 import use_case.delete_card.DeleteCardInputBoundary;
 import use_case.delete_card.DeleteCardInteractor;
 import use_case.edit_card.EditCardInputBoundary;
+import use_case.export_deck.ExportDeckInputBoundary;
+import use_case.export_deck.ExportDeckInteractor;
 import use_case.edit_card.EditCardInteractor;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
@@ -442,6 +448,36 @@ public class AppBuilder {
 
         // the Delete button on the card editor
         editCardView.setDeleteCardController(new DeleteCardController(interactor), model);
+        return this;
+    }
+
+    public AppBuilder addExportDeckUseCase() {
+        if (temporaryWiring == null) {
+            throw new IllegalStateException(
+                    "Call addTemporaryWiring() before addExportDeckUseCase()."
+            );
+        }
+
+        CurrentUserAccess session = userDataAccessObject::getCurrentUsername;
+
+        ExportDeckViewModel model = new ExportDeckViewModel();
+        ExportDeckPresenter presenter = new ExportDeckPresenter(model);
+        ExportDeckInputBoundary interactor = new ExportDeckInteractor(
+                deckRepository, new CsvDeckFileWriter(), presenter, session, deckRepository);
+        ExportDeckController controller = new ExportDeckController(interactor);
+
+        // the Export Deck button on the home menu: picks a deck and a file, then calls the use case
+        temporaryWiring.setOnExportDeck(controller::execute);
+
+        model.addPropertyChangeListener(event -> {
+            if (ExportDeckViewModel.DECK_EXPORTED.equals(event.getPropertyName())) {
+                JOptionPane.showMessageDialog(mainPanel, model.getMessage(),
+                        "Export Deck", JOptionPane.INFORMATION_MESSAGE);
+            } else if (ExportDeckViewModel.ERROR.equals(event.getPropertyName())) {
+                JOptionPane.showMessageDialog(mainPanel, model.getError(),
+                        "Could not export deck", JOptionPane.WARNING_MESSAGE);
+            }
+        });
         return this;
     }
 

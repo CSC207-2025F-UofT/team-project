@@ -9,6 +9,7 @@ import view.components.DeckDialogs;
 import view.components.TileButton;
 
 import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +33,7 @@ public class TemporaryWiring {
     private java.util.function.Consumer<TileButton> onDeckOpened;   // set by AppBuilder once the use cases exist
 
     private java.util.function.Function<Integer, List<CardSummary>> cardsOfDeck;   // set by AppBuilder
+    private java.util.function.BiConsumer<Integer, String> deckExporter;           // set by AppBuilder
 
     private final Map<TileButton, String> folderViewNames = new HashMap<>();
     private final Map<String, FolderPanel> folderPanels = new HashMap<>();
@@ -64,7 +66,8 @@ public class TemporaryWiring {
         // home menu
         mainPanel.setOnMenuClicked(name -> {
             if (name.equals("Study Mode")) startStudyFlow();
-            else System.out.println(name);                       // Import Deck / Export Deck for now
+            else if (name.equals("Export Deck")) startExportFlow();
+            else System.out.println(name);                       // Import Deck for now
         });
 
         // clicking a deck tile (home or inside a folder) opens that deck
@@ -96,6 +99,11 @@ public class TemporaryWiring {
     /** Set by AppBuilder: what to do when the user clicks a deck tile. */
     public void setOnDeckOpened(java.util.function.Consumer<TileButton> c) {
         this.onDeckOpened = c;
+    }
+
+    /** Set by AppBuilder: exports the deck with this id to the file at this path (the Export Deck use case). */
+    public void setOnExportDeck(java.util.function.BiConsumer<Integer, String> exporter) {
+        this.deckExporter = exporter;
     }
 
     /** Set by AppBuilder: how to get the cards of a deck, for Study Mode. */
@@ -208,6 +216,51 @@ public class TemporaryWiring {
 
     private void openFolder(TileButton tile) {
         viewManagerModel.navigate(folderViewNameFor(tile), true);
+    }
+
+    // ----- export flow -----
+    /** Export Deck: pick a deck (home screen or a folder), then choose where to save it as a CSV file. */
+    private void startExportFlow() {
+        List<StudyChoice> decks = collectStudyChoices();
+        if (decks.isEmpty()) {
+            JOptionPane.showMessageDialog(mainPanel, "Create a deck first.");
+            return;
+        }
+
+        Object picked = JOptionPane.showInputDialog(mainPanel, "Choose a deck to export:", "Export Deck",
+                JOptionPane.QUESTION_MESSAGE, null, decks.toArray(), decks.get(0));
+        if (picked == null) return;
+        StudyChoice choice = (StudyChoice) picked;
+
+        JFileChooser chooser = new JFileChooser(downloadsFolder());      // opens in the Downloads folder
+        chooser.setDialogTitle("Export \"" + choice.deckName + "\"");
+        chooser.setFileFilter(new FileNameExtensionFilter("CSV file (*.csv)", "csv"));
+        chooser.setSelectedFile(new java.io.File(safeFileName(choice.deckName) + ".csv"));
+        if (chooser.showSaveDialog(mainPanel) != JFileChooser.APPROVE_OPTION) return;
+
+        java.io.File file = chooser.getSelectedFile();
+        if (!file.getName().toLowerCase().endsWith(".csv")) {
+            file = new java.io.File(file.getPath() + ".csv");
+        }
+        if (file.exists()) {
+            int overwrite = JOptionPane.showConfirmDialog(mainPanel,
+                    "\"" + file.getName() + "\" already exists. Replace it?",
+                    "Export Deck", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (overwrite != JOptionPane.YES_OPTION) return;
+        }
+        if (deckExporter != null) deckExporter.accept(choice.deckId, file.getAbsolutePath());
+    }
+
+    /** The user's Downloads folder if it exists, otherwise null (the chooser then uses its own default). */
+    private static java.io.File downloadsFolder() {
+        java.io.File downloads = new java.io.File(System.getProperty("user.home"), "Downloads");
+        return downloads.isDirectory() ? downloads : null;
+    }
+
+    /** A deck name made safe to use as a file name. */
+    static String safeFileName(String name) {
+        String cleaned = name == null ? "" : name.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+        return cleaned.isEmpty() ? "deck" : cleaned;
     }
 
     // ----- study flow -----

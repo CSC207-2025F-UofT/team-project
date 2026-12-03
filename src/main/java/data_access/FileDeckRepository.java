@@ -10,6 +10,7 @@ import use_case.edit_card.EditCardDataAccessInterface;
 import use_case.edit_card.EditCardDataAccessException;
 import use_case.delete_card.DeleteCardDataAccessException;
 import use_case.delete_card.DeleteCardDataAccessInterface;
+import use_case.export_deck.ExportDeckDataAccessInterface;
 
 import use_case.add_deck.AddDeckDataAccessInterface;
 import use_case.edit_deck.EditDeckDataAccessException;
@@ -30,6 +31,7 @@ import java.util.*;
 public class FileDeckRepository implements AddCardDataAccessInterface,
                                            EditCardDataAccessInterface,
                                            DeleteCardDataAccessInterface,
+                                           ExportDeckDataAccessInterface,
                                            AddDeckDataAccessInterface,
                                            EditDeckDataAccessInterface,
                                            DeckPermissionAccess {
