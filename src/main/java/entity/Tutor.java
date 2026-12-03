@@ -1,19 +1,23 @@
 package entity;
 
 import java.util.List;
+import java.util.ArrayList;
 
 /**
  * Tutor class.
  */
+// make every attribute private ?? 
 public class Tutor extends User {
     public String name;
     public List<String> programs;
     public int year;
     public float rate;
-    public float rating;
+    public float rating = 0; // initialization for rating, instead of in the setter 
+    // Note: optional since Java could handle it too // ?? 
     public List<String> courses;
     public String description;
     public String contact;
+    private final List<Review> reviews = new ArrayList<>();
 
     public Tutor(String name, String password) {
         super(name, password);
@@ -31,34 +35,65 @@ public class Tutor extends User {
         this.rate = rate;
     }
 
-    public void setRating(float rating) {
-        this.rating = 0;
+    public void setRating(float rating) { 
+        this.rating = rating; 
     }
 
-    public void setYear(int year) {this.year = year;}
-
-    public void setPrograms(List<String> programs) {
-        this.programs = programs;
+    public void setYear(int year) { 
+        this.year = year; 
     }
 
-    public void setCourses(List<String> courses) {this.courses = courses;}
+    public void setPrograms(List<String> programs) { 
+        this.programs = programs; 
+    }
 
-    public void setContact(String contact) {this.contact = contact;}
+    public void setCourses(List<String> courses) { 
+        this.courses = courses; 
+    }
 
-    public String getTutorName() {return this.name;}
+    public void setContact(String contact) { 
+        this.contact = contact; 
+    }
 
-    public List<String> getCourses() { return this.courses; }
+    public String getTutorName() { 
+        return this.name; 
+    }
 
-    public List<String> getPrograms() { return this.programs; }
+    public List<String> getCourses() { 
+        return this.courses; 
+    }
 
-    public float getRating() { return this.rating; }
+    public List<String> getPrograms() { 
+        return this.programs; 
+    }
 
-    public int getYear() {return this.year;}
+    public float getRating() { 
+        return this.rating; 
+    }
 
-    public float getRate() { return this.rate; }
+    public int getYear() { 
+        return this.year; 
+    }
 
+    public float getRate() { 
+        return this.rate; 
+    }
+    
+    public String getDescription() { 
+        return this.description; 
+    }
 
-    public String getDescription() {return this.description;}
-
-    public String getContact() {return this.contact;}
+    public String getContact() { 
+        return this.contact; 
+    }
+    
+    public List<Review> getReviews() { 
+        return this.reviews; 
+    }
+    
+    public void addReview(Review review) {
+        reviews.add(review);
+    }
+    
+    
 }
