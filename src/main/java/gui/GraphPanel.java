@@ -1,9 +1,17 @@
 package gui;
 
-import java.awt.*;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.util.ArrayList;
 import java.util.List;
-import javax.swing.*;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 public class GraphPanel extends JPanel {
 
@@ -143,6 +151,8 @@ public class GraphPanel extends JPanel {
                 maxY = Math.max(maxY, line.ypoints[i]);
             }
         }
+        // padding
+        maxY += (maxY - minY) * 0.05;
 
         // Grid
         for (int i = 0; i <= gridLines; i++) {
