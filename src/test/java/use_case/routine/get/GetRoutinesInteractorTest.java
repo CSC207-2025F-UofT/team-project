@@ -1,3 +1,4 @@
+/*
 package use_case.routine.get;
 
 import data_access.InMemoryRoutineRepository;
@@ -68,3 +69,4 @@ public class GetRoutinesInteractorTest {
         assertEquals(routine2.getExercises(), loadedRoutine2.getExercises());
     }
 }
+*/

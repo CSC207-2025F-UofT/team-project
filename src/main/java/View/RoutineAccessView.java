@@ -2,6 +2,10 @@ package View;
 
 import interface_adapter.MasterViewListener;
 import interface_adapter.MasterViewManager;
+import interface_adapter.Routine_Access.RoutineAccessController;
+import interface_adapter.Routine_Access.RoutineAccessState;
+import interface_adapter.Routine_Access.RoutineAccessViewModel;
+import interface_adapter.Routine_Access.RoutineAccessViewModelListener;
 import interface_adapter.Routine_Creation.RoutineCreationController;
 import interface_adapter.Routine_Creation.RoutineCreationViewModel;
 
@@ -10,20 +14,25 @@ import java.awt.*;
 import java.util.List;
 
 /** The routine-list card and its in-window creation overlay. */
-public class RoutineAccessView extends JPanel implements MasterViewListener {
+public class RoutineAccessView extends JPanel implements MasterViewListener, RoutineAccessViewModelListener {
 
     public static final String VIEW_NAME = "routine access";
     private static final Color ACCENT = new Color(252, 82, 0);
     private static final Color PAGE_BACKGROUND = new Color(248, 248, 248);
 
     private final MasterViewManager masterViewManager;
+    private final RoutineAccessViewModel routineAccessViewModel;
     private final JPanel routineContainer = new JPanel();
     private final JButton addRoutineButton = new JButton("+ Add Routine");
     private final RoutineCreationView routineCreationView;
 
+    private RoutineAccessController routineAccessController = null;
+
     public RoutineAccessView(MasterViewManager masterViewManager,
-                           RoutineCreationViewModel creationViewModel) {
+                           RoutineCreationViewModel creationViewModel,
+                             RoutineAccessViewModel routineAccessViewModel) {
         this.masterViewManager = masterViewManager;
+        this.routineAccessViewModel = routineAccessViewModel;
         setLayout(new BorderLayout());
 
         JPanel mainContent = buildMainContent();
@@ -51,7 +60,12 @@ public class RoutineAccessView extends JPanel implements MasterViewListener {
             routineCreationView.open();
         });
         masterViewManager.addListener(this);
+        routineAccessViewModel.addListener(this);
         renderRoutines(List.of());
+    }
+
+    public void setRoutineAccessController(RoutineAccessController routineAccessController) {
+        this.routineAccessController = routineAccessController;
     }
 
     public void setRoutineCreationController(
@@ -65,7 +79,7 @@ public class RoutineAccessView extends JPanel implements MasterViewListener {
         content.setBackground(PAGE_BACKGROUND);
         content.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
 
-        JLabel heading = new JLabel("My Routines");
+        JLabel heading = new JLabel(this.routineAccessViewModel.HEADING_LABEL);
         heading.setFont(heading.getFont().deriveFont(Font.BOLD, 28f));
         content.add(heading, BorderLayout.NORTH);
 
@@ -132,6 +146,15 @@ public class RoutineAccessView extends JPanel implements MasterViewListener {
         // The presenter requests navigation on success; close the local overlay.
         if (!VIEW_NAME.equals(masterViewManager.getCurrentViewName())) {
             closeCreationView();
+        } else {
+            this.routineAccessController.execute();
         }
+    }
+
+    @Override
+    public void stateChanged() {
+        // The state of routine access view model was updated, i.e. routines where added.
+        final RoutineAccessState state = routineAccessViewModel.getState();
+        renderRoutines(state.getRoutines());
     }
 }

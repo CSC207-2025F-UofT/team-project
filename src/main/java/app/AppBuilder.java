@@ -5,6 +5,9 @@ import View.RoutineAccessView;
 import View.RoutineAddExerciseView;
 import data_access.JsonRoutineRepository;
 import interface_adapter.MasterViewManager;
+import interface_adapter.Routine_Access.RoutineAccessController;
+import interface_adapter.Routine_Access.RoutineAccessPresenter;
+import interface_adapter.Routine_Access.RoutineAccessViewModel;
 import interface_adapter.Routine_Creation.RoutineCreationController;
 import interface_adapter.Routine_Creation.RoutineCreationPresenter;
 import interface_adapter.Routine_Creation.RoutineCreationViewModel;
@@ -13,6 +16,9 @@ import use_case.routine.RoutineRepository;
 import use_case.routine.create.CreateRoutineInputBoundary;
 import use_case.routine.create.CreateRoutineInteractor;
 import use_case.routine.create.CreateRoutineOutputBoundary;
+import use_case.routine.get.GetRoutinesInputBoundary;
+import use_case.routine.get.GetRoutinesInteractor;
+import use_case.routine.get.GetRoutinesOutputBoundary;
 
 import javax.swing.*;
 import java.awt.CardLayout;
@@ -32,6 +38,8 @@ public class AppBuilder {
 
     private RoutineAccessView routineAccessView;
     private RoutineCreationViewModel routineCreationViewModel;
+    private RoutineAccessViewModel routineAccessViewModel;
+    private RoutineCreationController routineCreationController;
     private JPanel routineAddExerciseView;
     private RoutineAddExerciseViewModel routineAddExerciseViewModel;
     private boolean routineCreationUseCaseAdded;
@@ -57,7 +65,8 @@ public class AppBuilder {
             throw new IllegalStateException("Routine access view already added.");
         }
         routineCreationViewModel = new RoutineCreationViewModel();
-        routineAccessView = new RoutineAccessView(masterViewManager, routineCreationViewModel);
+        routineAccessViewModel = new RoutineAccessViewModel();
+        routineAccessView = new RoutineAccessView(masterViewManager, routineCreationViewModel, routineAccessViewModel);
         cardPanel.add(routineAccessView, RoutineAccessView.VIEW_NAME);
         return this;
     }
@@ -78,6 +87,19 @@ public class AppBuilder {
 
         return this;
     }
+
+    public AppBuilder addRoutineAccessUseCase() {
+        final GetRoutinesOutputBoundary outputBoundary = new RoutineAccessPresenter(routineAccessViewModel);
+
+        final GetRoutinesInputBoundary interactor = new GetRoutinesInteractor(routineRepository, outputBoundary);
+
+        final RoutineAccessController routineAccessController = new RoutineAccessController(interactor);
+
+        routineAccessView.setRoutineAccessController(routineAccessController);
+
+        return this;
+    }
+
 
     /** Wire routine creation after its source and destination views exist. */
     public AppBuilder addRoutineCreationUseCase() {
