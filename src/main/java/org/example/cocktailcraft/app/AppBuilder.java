@@ -72,6 +72,11 @@ import org.example.cocktailcraft.use_case.view_custom_recipe.ViewCustomRecipeDat
 import org.example.cocktailcraft.use_case.view_custom_recipe.ViewCustomRecipeInteractor;
 import org.example.cocktailcraft.view.view_custom_recipe.ViewCustomRecipeView;
 
+import org.example.cocktailcraft.interface_adapter.logout.LogoutController;
+import org.example.cocktailcraft.interface_adapter.logout.LogoutPresenter;
+import org.example.cocktailcraft.interface_adapter.logout.LogoutViewModel;
+import org.example.cocktailcraft.use_case.logout.LogoutInteractor;
+
 import java.util.List;
 import java.nio.file.Path;
 import java.util.function.Supplier;
@@ -116,6 +121,9 @@ public class AppBuilder {
     private ViewCustomRecipeView viewCustomRecipeView;
     private ViewCustomRecipeController viewCustomRecipeController;
     private ViewCustomRecipeDataAccessInterface viewCustomRecipeDataAccess;
+
+    private LogoutViewModel logoutViewModel;
+    private LogoutController logoutController;
 
     public AppBuilder() {
         this(Language.ENGLISH);
@@ -383,6 +391,23 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addLogoutUseCase() {
+        logoutViewModel = new LogoutViewModel();
+
+        final LogoutPresenter logoutPresenter =
+                new LogoutPresenter(logoutViewModel);
+
+        final LogoutInteractor logoutInteractor =
+                new LogoutInteractor(
+                        sessionDataAccessObject,
+                        logoutPresenter
+                );
+
+        logoutController = new LogoutController(logoutInteractor);
+
+        return this;
+    }
+
     public JFrame build() {
         final JFrame frame = new JFrame("CocktailCraft");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -494,6 +519,39 @@ public class AppBuilder {
                     cardLayout.show(pages, "profile");
                 } else {
                     profileViewModel.clearState();
+
+                    cardLayout.show(pages, "login");
+                }
+            });
+        }
+
+        if (logoutController != null) {
+            if (!authenticationEnabled || profileView == null) {
+                throw new IllegalStateException(
+                        "Logout requires authentication and Profile."
+                );
+            }
+
+            profileView.setLogoutAction(
+                    () -> logoutController.execute()
+            );
+
+            logoutViewModel.addListener(() -> {
+                if (logoutViewModel.getState().isLogoutSuccessful()) {
+                    mainPageView.setCurrentUser(null);
+
+                    profileViewModel.clearState();
+
+                    if (viewCustomRecipeViewModel != null) {
+                        viewCustomRecipeViewModel.clearState();
+                    }
+
+                    if (customizeViewModel != null) {
+                        customizeViewModel.setState(new CustomizeState());
+                        customizeViewModel.notifyStateChanged();
+                    }
+
+                    loginView.clearForm();
 
                     cardLayout.show(pages, "login");
                 }

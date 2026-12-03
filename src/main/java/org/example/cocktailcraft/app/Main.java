@@ -29,6 +29,7 @@ public class Main {
                 .addCustomizeUseCase()
                 .addProfileUseCase()
                 .addViewCustomRecipeUseCase()
+                .addLogoutUseCase()
                 .addMainPageView()
                 .build();
 
