@@ -1,28 +1,43 @@
+
 package app;
 
 import data_access.FileJournalDataAccessObject;
 import data_access.FilePhotoStorage;
+import data_access.FileUserDataAccessObject;
+import data_access.PasswordHasher;
+
+import interface_adapter.login.LoginController;
+import interface_adapter.login.LoginPresenter;
+import interface_adapter.login.LoginState;
+import interface_adapter.login.LoginViewModel;
+
+import interface_adapter.register.RegisterController;
+import interface_adapter.register.RegisterPresenter;
+import interface_adapter.register.RegisterState;
+import interface_adapter.register.RegisterViewModel;
+
 import interface_adapter.write_journal_entry.WriteJournalEntryController;
 import interface_adapter.write_journal_entry.WriteJournalEntryPresenter;
 import interface_adapter.write_journal_entry.WriteJournalEntryViewModel;
+
+import use_case.login.LoginInteractor;
+import use_case.register.RegisterInteractor;
 import use_case.write_journal_entry.WriteJournalEntryInteractor;
+
+import view.LoginView;
+import view.RegisterView;
+import view.DashboardView;
 import view.WriteJournalEntryView;
 
-import javax.swing.JFrame;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
+import java.awt.*;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
-/**
- * Starts the app. For now it only shows the journal entry view; other use cases' views get wired in here
- * (or in an AppBuilder) as they are written.
- */
 public class Main {
+
     private static final Path DATA_DIRECTORY = Paths.get("data");
 
-    /**
-     * Placeholder until the Create Trip use case exists and the user can pick a real trip.
-     */
     private static final String DEMO_TRIP_ID = "demo-trip";
 
     public static void main(String[] args) {
@@ -30,23 +45,170 @@ public class Main {
     }
 
     private static void createAndShow() {
+
+        // Shared account storage and password hashing.
+        FileUserDataAccessObject userDataAccess =
+                new FileUserDataAccessObject(
+                        DATA_DIRECTORY.resolve("users.json"));
+
+        PasswordHasher passwordHasher = new PasswordHasher();
+        SessionManager sessionManager = new SessionManager();
+
+        // Application navigation.
+        CardLayout cardLayout = new CardLayout();
+        JPanel cards = new JPanel(cardLayout);
+
+        // Login use case.
+        LoginViewModel loginViewModel = new LoginViewModel();
+
+        LoginPresenter loginPresenter =
+                new LoginPresenter(loginViewModel);
+
+        LoginInteractor loginInteractor =
+                new LoginInteractor(
+                        userDataAccess,
+                        loginPresenter,
+                        passwordHasher);
+
+        LoginController loginController =
+                new LoginController(loginInteractor);
+
+        // Registration use case.
+        RegisterViewModel registerViewModel =
+                new RegisterViewModel();
+
+        RegisterPresenter registerPresenter =
+                new RegisterPresenter(registerViewModel);
+
+        RegisterInteractor registerInteractor =
+                new RegisterInteractor(
+                        userDataAccess,
+                        registerPresenter,
+                        passwordHasher);
+
+        RegisterController registerController =
+                new RegisterController(registerInteractor);
+
+        // Login and registration screens.
+        LoginView loginView = new LoginView(
+                loginController,
+                loginViewModel,
+                () -> cardLayout.show(cards, "register"));
+
+        RegisterView registerView = new RegisterView(
+                registerController,
+                registerViewModel,
+                () -> cardLayout.show(cards, "login"));
+
+        // Personalized dashboard.
+        DashboardView dashboardView = new DashboardView(
+                () -> {
+                    if (sessionManager.isLoggedIn()) {
+                        cardLayout.show(cards, "journal");
+                    }
+                },
+                () -> {
+                    sessionManager.logout();
+
+                    loginViewModel.setState(new LoginState());
+                    registerViewModel.setState(new RegisterState());
+
+                    loginView.clearFields();
+                    registerView.clearFields();
+
+                    dashboardViewReset(cards);
+
+                    cardLayout.show(cards, "login");
+                });
+
+        // Navigate to dashboard after successful login.
+        loginViewModel.addPropertyChangeListener(event -> {
+            LoginState state = loginViewModel.getState();
+
+            if (state.isLoggedIn()) {
+                sessionManager.login(
+                        state.getUserId(),
+                        state.getUsername());
+
+                dashboardView.setUsername(
+                        sessionManager.getUsername());
+
+                cardLayout.show(cards, "dashboard");
+            }
+        });
+
+        // Existing journal use case.
         FileJournalDataAccessObject journalDataAccess =
-                new FileJournalDataAccessObject(DATA_DIRECTORY.resolve("journal.json"));
-        FilePhotoStorage photoStorage = new FilePhotoStorage(DATA_DIRECTORY.resolve("photos"));
+                new FileJournalDataAccessObject(
+                        DATA_DIRECTORY.resolve("journal.json"));
 
-        WriteJournalEntryViewModel viewModel = new WriteJournalEntryViewModel();
-        viewModel.getState().setTripId(DEMO_TRIP_ID);
-        WriteJournalEntryPresenter presenter = new WriteJournalEntryPresenter(viewModel);
-        WriteJournalEntryInteractor interactor =
-                new WriteJournalEntryInteractor(journalDataAccess, photoStorage, presenter);
-        WriteJournalEntryController controller = new WriteJournalEntryController(interactor);
-        WriteJournalEntryView view = new WriteJournalEntryView(viewModel, controller);
+        FilePhotoStorage photoStorage =
+                new FilePhotoStorage(
+                        DATA_DIRECTORY.resolve("photos"));
 
-        JFrame frame = new JFrame("Travel Planner & Journal");
+        WriteJournalEntryViewModel journalViewModel =
+                new WriteJournalEntryViewModel();
+
+        journalViewModel.getState().setTripId(DEMO_TRIP_ID);
+
+        WriteJournalEntryPresenter journalPresenter =
+                new WriteJournalEntryPresenter(journalViewModel);
+
+        WriteJournalEntryInteractor journalInteractor =
+                new WriteJournalEntryInteractor(
+                        journalDataAccess,
+                        photoStorage,
+                        journalPresenter);
+
+        WriteJournalEntryController journalController =
+                new WriteJournalEntryController(journalInteractor);
+
+        WriteJournalEntryView journalView =
+                new WriteJournalEntryView(
+                        journalViewModel,
+                        journalController);
+
+        // Journal screen with dashboard navigation.
+        JPanel journalPanel = new JPanel(new BorderLayout());
+
+        JButton backButton = new JButton("Back to Dashboard");
+
+        backButton.addActionListener(e -> {
+            if (sessionManager.isLoggedIn()) {
+                cardLayout.show(cards, "dashboard");
+            } else {
+                cardLayout.show(cards, "login");
+            }
+        });
+
+        journalPanel.add(backButton, BorderLayout.NORTH);
+        journalPanel.add(journalView, BorderLayout.CENTER);
+
+        // Register all application screens.
+        cards.add(loginView, "login");
+        cards.add(registerView, "register");
+        cards.add(dashboardView, "dashboard");
+        cards.add(journalPanel, "journal");
+
+        // Create the application window.
+        JFrame frame = new JFrame("Roamly - Travel Planner & Journal");
+
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setContentPane(view);
+        frame.setContentPane(cards);
+        frame.setMinimumSize(new Dimension(700, 550));
         frame.pack();
         frame.setLocationRelativeTo(null);
+
+        cardLayout.show(cards, "login");
+
         frame.setVisible(true);
+    }
+
+    private static void dashboardViewReset(JPanel cards) {
+        for (Component component : cards.getComponents()) {
+            if (component instanceof DashboardView) {
+                ((DashboardView) component).setUsername("");
+            }
+        }
     }
 }
