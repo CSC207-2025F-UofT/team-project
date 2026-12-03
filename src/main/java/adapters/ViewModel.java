@@ -2,17 +2,34 @@ package adapters;
 
 import java.beans.PropertyChangeListener;
 
-public abstract class ViewModel {
-
+public abstract class ViewModel<T> {
     private final String viewName;
+    private final PropertyChangeSupport propertyChangeSupport;
+    private T state;
 
-    public ViewModel(String viewName) {
+    protected ViewModel(String viewName, T initialState) {
         this.viewName = viewName;
-    }
-    public String getViewName() {
-        return this.viewName;
+        this.state = initialState;
+        this.propertyChangeSupport = new PropertyChangeSupport(this);
     }
 
-    public abstract void firePropertyChanged();
-    public abstract void addPropertyChangeListener(PropertyChangeListener listener);
+    public String getViewName() {
+        return viewName;
+    }
+
+    public T getState() {
+        return state;
+    }
+
+    public void setState(T state) {
+        this.state = state;
+    }
+
+    public void firePropertyChanged() {
+        propertyChangeSupport.firePropertyChange("state", null, state);
+    }
+
+    public void addPropertyChangeListener(PropertyChangeListener listener) {
+        propertyChangeSupport.addPropertyChangeListener(listener);
+    }
 }
