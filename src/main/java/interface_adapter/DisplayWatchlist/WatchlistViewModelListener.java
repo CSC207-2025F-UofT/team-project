@@ -1,4 +1,4 @@
-package interface_adapter.ViewWatchlist;
+package interface_adapter.DisplayWatchlist;
 
 /**
  * Implemented by views that display the watchlist.

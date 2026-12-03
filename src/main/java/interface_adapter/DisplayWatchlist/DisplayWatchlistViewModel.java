@@ -1,4 +1,4 @@
-package interface_adapter.ViewWatchlist;
+package interface_adapter.DisplayWatchlist;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * View model for the watchlist page.
  */
-public class WatchlistViewModel {
+public class DisplayWatchlistViewModel {
     public static final String VIEW_NAME = "watchlist";
 
     private final List<WatchlistViewModelListener> listeners = new ArrayList<>();
