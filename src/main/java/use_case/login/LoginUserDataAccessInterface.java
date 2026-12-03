@@ -27,6 +27,11 @@ public interface LoginUserDataAccessInterface {
      */
     User get(String username);
 
+    /**
+     * Renames an existing user and returns false if the new username is already taken.
+     */
+    boolean changeUsername(String currentUsername, User updatedUser);
+
     void setCurrentUsername(String name);
 
     String getCurrentUsername();

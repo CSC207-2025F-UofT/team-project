@@ -65,6 +65,20 @@ class FileUserDataAccessObjectTest {
     }
 
     @Test
+    void changeUsername_isPersistedAndUpdatesCurrentUser() {
+        FileUserDataAccessObject dao = new FileUserDataAccessObject(csv.toString(), factory);
+        dao.save(new User("alice", "pw"));
+        dao.setCurrentUsername("alice");
+
+        assertTrue(dao.changeUsername("alice", new User("carol", "pw")));
+
+        FileUserDataAccessObject reloaded = new FileUserDataAccessObject(csv.toString(), factory);
+        assertNull(reloaded.get("alice"));
+        assertEquals("pw", reloaded.get("carol").getPassword());
+        assertEquals("carol", dao.getCurrentUsername());
+    }
+
+    @Test
     void unknownUser_doesNotExist() {
         FileUserDataAccessObject dao = new FileUserDataAccessObject(csv.toString(), factory);
         assertFalse(dao.existsByName("ghost"));

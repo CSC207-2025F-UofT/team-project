@@ -7,6 +7,7 @@ import data_access.InMemoryDeckRepository;
 import entity.Card;
 import entity.Deck;
 import entity.UserFactory;
+import entity.User;
 
 import interface_adapter.ViewManagerModel;
 import interface_adapter.about.AboutViewModel;
@@ -115,6 +116,7 @@ public class AppBuilder {
 
     private SignupView signupView;
     private SignupViewModel signupViewModel;
+    private ProfilePanel profilePanel;
     private LoginView loginView;
     private LoginViewModel loginViewModel;
     private LoggedInView loggedInView;
@@ -194,7 +196,30 @@ public class AppBuilder {
     }
 
     public AppBuilder addProfileView() {
-        viewManager.register(ProfileViewModel.VIEW_NAME, new ProfilePanel(W, viewManagerModel));
+        profilePanel = new ProfilePanel(W, viewManagerModel, () -> {
+            String username = userDataAccessObject.getCurrentUsername();
+            return username == null ? null : userDataAccessObject.get(username);
+        }, username -> {
+            String currentUsername = userDataAccessObject.getCurrentUsername();
+            if (currentUsername == null) {
+                return false;
+            }
+            User currentUser = userDataAccessObject.get(currentUsername);
+            return currentUser != null && userDataAccessObject.changeUsername(
+                    currentUsername, userFactory.create(username, currentUser.getPassword()));
+        }, password -> {
+            String currentUsername = userDataAccessObject.getCurrentUsername();
+            if (currentUsername == null) {
+                throw new IllegalStateException("No user is currently logged in.");
+            }
+            User currentUser = userDataAccessObject.get(currentUsername);
+            if (currentUser == null) {
+                throw new IllegalStateException("The current user account could not be found.");
+            }
+            userDataAccessObject.changePassword(
+                    userFactory.create(currentUsername, password));
+        });
+        viewManager.register(ProfileViewModel.VIEW_NAME, profilePanel);
         return this;
     }
 
@@ -502,7 +527,10 @@ public class AppBuilder {
                 new LogoutInteractor(userDataAccessObject, logoutOutputBoundary);
 
         final LogoutController logoutController = new LogoutController(logoutInteractor);
-        loggedInView.setLogoutController(logoutController);
+        if (profilePanel == null) {
+            throw new IllegalStateException("Call addProfileView() before addLogoutUseCase().");
+        }
+        profilePanel.setLogoutController(logoutController);
         return this;
     }
 

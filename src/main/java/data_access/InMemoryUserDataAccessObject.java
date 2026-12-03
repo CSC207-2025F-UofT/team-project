@@ -38,6 +38,22 @@ public class InMemoryUserDataAccessObject implements SignupUserDataAccessInterfa
     }
 
     @Override
+    public boolean changeUsername(String oldUsername, User updatedUser) {
+        String newUsername = updatedUser.getUsername();
+        if (!users.containsKey(oldUsername)
+                || (users.containsKey(newUsername) && !oldUsername.equals(newUsername))) {
+            return false;
+        }
+
+        users.remove(oldUsername);
+        users.put(newUsername, updatedUser);
+        if (oldUsername.equals(currentUsername)) {
+            currentUsername = newUsername;
+        }
+        return true;
+    }
+
+    @Override
     public void setCurrentUsername(String name) {
         currentUsername = name;
     }
