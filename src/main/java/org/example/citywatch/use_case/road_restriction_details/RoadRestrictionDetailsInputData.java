@@ -1,4 +1,23 @@
 package org.example.citywatch.use_case.road_restriction_details;
 
-public class RoadRestrictionDetailsInputData {
+import java.util.Objects;
+
+import org.example.citywatch.entity.IncidentKey;
+import org.example.citywatch.entity.SavedLocation;
+
+public final class RoadRestrictionDetailsInputData {
+    public final IncidentKey key;
+    public final SavedLocation matchedLocation;
+    public final double distanceMetres;
+
+    public RoadRestrictionDetailsInputData(IncidentKey key, SavedLocation matchedLocation,
+                                           double distanceMetres) {
+        this.key = Objects.requireNonNull(key);
+        this.matchedLocation = Objects.requireNonNull(matchedLocation);
+
+        if (!Double.isFinite(distanceMetres) || distanceMetres < 0) {
+            throw new IllegalArgumentException("Distance must be finite and non-negative.");
+        }
+        this.distanceMetres = distanceMetres;
+    }
 }
