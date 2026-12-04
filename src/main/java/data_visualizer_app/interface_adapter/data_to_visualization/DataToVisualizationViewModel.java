@@ -1,4 +1,4 @@
-package data_visualizer_app.interface_adapter.data_to_visualisation;
+package data_visualizer_app.interface_adapter.data_to_visualization;
 
 import java.util.ArrayList;
 import java.util.List;

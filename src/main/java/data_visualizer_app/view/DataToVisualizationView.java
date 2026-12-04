@@ -1,9 +1,9 @@
 package data_visualizer_app.view;
 
-import data_visualizer_app.interface_adapter.data_to_visualisation.DataToVisualisationController;
-import data_visualizer_app.interface_adapter.data_to_visualisation.DataToVisualizationState;
-import data_visualizer_app.interface_adapter.data_to_visualisation.DataToVisualizationViewModel;
-import data_visualizer_app.interface_adapter.data_to_visualisation.DataToVisualizationViewModelListener;
+import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationController;
+import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationState;
+import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationViewModel;
+import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationViewModelListener;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
@@ -18,7 +18,7 @@ import java.util.List;
 public class DataToVisualizationView extends JPanel implements DataToVisualizationViewModelListener {
 
     private final DataToVisualizationViewModel viewModel;
-    private DataToVisualisationController controller;
+    private DataToVisualizationController controller;
 
     // Which columns to plot, and the button that plots them.
     private final JTextField xColumnField = new JTextField(12);
@@ -108,7 +108,7 @@ public class DataToVisualizationView extends JPanel implements DataToVisualizati
         chartPanel.setChart(chart);
     }
 
-    public void setController(DataToVisualisationController controller) {
+    public void setController(DataToVisualizationController controller) {
         this.controller = controller;
     }
 }

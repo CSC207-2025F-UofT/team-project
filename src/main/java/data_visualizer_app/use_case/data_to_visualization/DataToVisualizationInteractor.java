@@ -10,18 +10,18 @@ import java.util.List;
 /**
  * Turns two columns of the current data into (x, y) points for a scatter plot.
  */
-public class DataToVisualisationInteractor implements DataToVisualisationInputBoundary {
-    private final DataToVisualisationDataInterface dataAccessObject;
-    private final DataToVisualisationOutputBoundary presenter;
+public class DataToVisualizationInteractor implements DataToVisualizationInputBoundary {
+    private final DataToVisualizationDataAccessInterface dataAccessObject;
+    private final DataToVisualizationOutputBoundary presenter;
 
-    public DataToVisualisationInteractor(DataToVisualisationDataInterface dataAccessObject,
-                                         DataToVisualisationOutputBoundary presenter) {
+    public DataToVisualizationInteractor(DataToVisualizationDataAccessInterface dataAccessObject,
+                                         DataToVisualizationOutputBoundary presenter) {
         this.dataAccessObject = dataAccessObject;
         this.presenter = presenter;
     }
 
     @Override
-    public void execute(DataToVisualisationInputData inputData) {
+    public void execute(DataToVisualizationInputData inputData) {
         final WorkingSet workingSet = dataAccessObject.getWorkingSet();
         if (workingSet == null || workingSet.getData() == null) {
             presenter.prepareFailView("No dataset loaded.");
@@ -52,7 +52,7 @@ public class DataToVisualisationInteractor implements DataToVisualisationInputBo
             points.add(point);
         }
 
-        presenter.prepareSuccessView(new DataToVisualisationOutputData(
+        presenter.prepareSuccessView(new DataToVisualizationOutputData(
                 inputData.getXColumn(), inputData.getYColumn(), points));
     }
 }

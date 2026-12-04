@@ -5,7 +5,7 @@ import data_visualizer_app.entity.WorkingSet;
 /**
  * Where this use case reads the data to plot from.
  */
-public interface DataToVisualisationDataInterface {
+public interface DataToVisualizationDataAccessInterface {
 
     /** Returns the current working set, or {@code null} if no dataset has been loaded. */
     WorkingSet getWorkingSet();

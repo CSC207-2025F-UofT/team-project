@@ -19,13 +19,13 @@ import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVViewModel;
 import data_visualizer_app.use_case.load_from_csv.LoadFromCSVInputBoundary;
 import data_visualizer_app.use_case.load_from_csv.LoadFromCSVInteractor;
 import data_visualizer_app.data_access.InMemoryWorkingSetDataAccessObject;
-import data_visualizer_app.interface_adapter.data_to_visualisation.DataToVisualisationController;
-import data_visualizer_app.interface_adapter.data_to_visualisation.DataToVisualizationPresenter;
-import data_visualizer_app.interface_adapter.data_to_visualisation.DataToVisualizationViewModel;
-import data_visualizer_app.use_case.data_to_visualization.DataToVisualisationDataInterface;
-import data_visualizer_app.use_case.data_to_visualization.DataToVisualisationInputBoundary;
-import data_visualizer_app.use_case.data_to_visualization.DataToVisualisationInteractor;
-import data_visualizer_app.use_case.data_to_visualization.DataToVisualisationOutputBoundary;
+import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationController;
+import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationPresenter;
+import data_visualizer_app.interface_adapter.data_to_visualization.DataToVisualizationViewModel;
+import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationDataAccessInterface;
+import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationInputBoundary;
+import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationInteractor;
+import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationOutputBoundary;
 import data_visualizer_app.view.DataToVisualizationView;
 import data_visualizer_app.view.LoadFromCSVView;
 import data_visualizer_app.view.ViewManager;
@@ -90,14 +90,14 @@ public class AppBuilder
 
     public AppBuilder addDataToVisualizationUseCase()
     {
-        final DataToVisualisationOutputBoundary dataToVisualizationPresenter =
+        final DataToVisualizationOutputBoundary dataToVisualizationPresenter =
                 new DataToVisualizationPresenter(this.dataToVisualizationViewModel);
-        final DataToVisualisationDataInterface dataToVisualizationDataAccessObject =
+        final DataToVisualizationDataAccessInterface dataToVisualizationDataAccessObject =
                 this.workingSetDataAccessObject::getWorkingSet;
-        final DataToVisualisationInputBoundary dataToVisualizationInteractor =
-                new DataToVisualisationInteractor(dataToVisualizationDataAccessObject, dataToVisualizationPresenter);
+        final DataToVisualizationInputBoundary dataToVisualizationInteractor =
+                new DataToVisualizationInteractor(dataToVisualizationDataAccessObject, dataToVisualizationPresenter);
 
-        this.dataToVisualizationView.setController(new DataToVisualisationController(dataToVisualizationInteractor));
+        this.dataToVisualizationView.setController(new DataToVisualizationController(dataToVisualizationInteractor));
         return this;
     }
 
