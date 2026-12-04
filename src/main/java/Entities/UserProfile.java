@@ -1,6 +1,7 @@
 package Entities;
 
 public class UserProfile {
+    private final String username;
     private String firstName;
     private String lastName;
     private Integer age;
@@ -10,8 +11,9 @@ public class UserProfile {
     private String contactUrl;
     private String profilePictureUrl;
 
-    private UserProfile(String firstName, String lastName, int age, String gender, String occupation, 
+    private UserProfile(String username, String firstName, String lastName, int age, String gender, String occupation,
     String biography, String contactUrl, String profilePictureUrl) {
+        this.username = username;
         this.firstName = firstName;
         this.lastName = lastName;
         this.age = age;
@@ -20,6 +22,10 @@ public class UserProfile {
         this.biography = biography;
         this.contactUrl = contactUrl;
         this.profilePictureUrl = profilePictureUrl;
+    }
+
+    public String getUsername() {
+        return username;
     }
 
     public String getFirstName() {
@@ -86,9 +92,9 @@ public class UserProfile {
         this.profilePictureUrl = profilePictureUrl;
     }
 
-    public static UserProfile UserProfileFactory(String firstName, String lastName, Integer age, String gender,
-                                                 String occupation, String biography, String contactUrl,
+    public static UserProfile UserProfileFactory(String username, String firstName, String lastName, Integer age,
+                                                 String gender, String occupation, String biography, String contactUrl,
                                                  String profilePictureUrl) {
-        return new UserProfile(firstName, lastName, age, gender, occupation, biography, contactUrl, profilePictureUrl);
+        return new UserProfile(username, firstName, lastName, age, gender, occupation, biography, contactUrl, profilePictureUrl);
     }
 }
