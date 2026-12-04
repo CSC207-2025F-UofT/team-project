@@ -5,12 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 
 import entity.Pet;
+import entity.PetAgeGroup;
+import use_case.browse_pets.AgeGroupFilter;
 import use_case.browse_pets.AgeRangeFilter;
 
 class RescueGroupsPetMapperTest {
@@ -21,7 +24,8 @@ class RescueGroupsPetMapperTest {
                   "data": [{
                     "type": "animals", "id": "42",
                     "attributes": {"name": "Cocoa", "ageString": "6 months old", "coatLength": "Short",
-                        "descriptionText": "Enjoys sitting by the window.", "isCurrentVaccinations": true},
+                        "descriptionText": "She&rsquo;s&nbsp;playful.\\n\\nEnjoys &ldquo;sunbeams&rdquo;&#46;",
+                        "isCurrentVaccinations": true},
                     "relationships": {
                         "orgs": {"data": {"type": "orgs", "id": "3"}},
                         "pictures": {"data": [{"type": "pictures", "id": "9"}]},
@@ -41,7 +45,7 @@ class RescueGroupsPetMapperTest {
         final Pet cat = RescueGroupsPetMapper.read(response).get(0);
 
         assertEquals("rescuegroups:42", cat.getId());
-        assertEquals("Enjoys sitting by the window.", cat.getExternalListing().description());
+        assertEquals("She’s playful.\n\nEnjoys “sunbeams”.", cat.getExternalListing().description());
         assertEquals("Sample Rescue", cat.getExternalListing().organization());
         assertEquals("https://rescue.example.test", cat.getExternalListing().website());
         assertEquals("https://cdn.rescuegroups.org/example/cocoa.jpg", cat.getPhotoPath());
@@ -61,7 +65,13 @@ class RescueGroupsPetMapperTest {
                     {"id": "1", "attributes": {"name": "Pip"}},
                     {"id": "2", "attributes": {"name": "Juniper", "isAdoptionPending": true},
                       "relationships": {"orgs": {"data": [{"type": "orgs", "id": "3"}]}}},
-                    {"id": "3", "attributes": {"name": "Clove"},
+                    {"id": "3", "attributes": {"name": "Clove", "descriptionText": "A visit is pending."},
+                      "relationships": {"orgs": {"data": [{"type": "orgs", "id": "3"}]}}},
+                    {"id": "4", "attributes": {"name": "Violet", "ageGroup": "Adult"},
+                      "relationships": {"orgs": {"data": [{"type": "orgs", "id": "3"}]}}},
+                    {"id": "5", "attributes": {"name": "Coming&nbsp;Soon: Fern"},
+                      "relationships": {"orgs": {"data": [{"type": "orgs", "id": "3"}]}}},
+                    {"id": "6", "attributes": {"name": "Basil (PENDING)", "isAdoptionPending": false},
                       "relationships": {"orgs": {"data": [{"type": "orgs", "id": "3"}]}}}
                   ],
                   "included": [{"type": "orgs", "id": "3", "attributes": {"name": "Sample Rescue"}}]
@@ -70,8 +80,24 @@ class RescueGroupsPetMapperTest {
 
         final List<Pet> cats = RescueGroupsPetMapper.read(response);
 
-        assertEquals(List.of("Clove"), cats.stream().map(Pet::getName).toList());
+        assertEquals(List.of("Clove", "Violet"), cats.stream().map(Pet::getName).toList());
         assertEquals("Age not listed", cats.get(0).getExternalListing().ageLabel());
         assertFalse(new AgeRangeFilter(0, 0).matches(cats.get(0)));
+        assertTrue(new AgeGroupFilter(PetAgeGroup.ADULT).matches(cats.get(1)));
+    }
+
+    @Test
+    void stripsWebsiteUrlsAndDecodesRepeatedEntitiesInDescriptions() {
+        assertEquals("Loves naps.\n\nSlow & gentle.",
+                RescueGroupsDescription.clean("Loves&nbsp;naps.\nhttps://example.test/adopt\n\nSlow &amp;amp; gentle."));
+    }
+
+    @Test
+    void repairsMisencodedPunctuationAndRemovesStrayControlCharacters() {
+        final String punctuation = "– she’s playful.";
+        final String misencoded = new String(punctuation.getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1);
+
+        assertEquals("Café – she’s playful.\n\nPurrs. 🐾", RescueGroupsDescription.clean(
+                "Café " + misencoded + "\n\nPurrs.\u0080 \u200B🐾\uFFFD"));
     }
 }

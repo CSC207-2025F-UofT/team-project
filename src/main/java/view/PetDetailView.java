@@ -2,6 +2,7 @@ package view;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.KeyEvent;
 import java.util.List;
@@ -12,7 +13,6 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
-import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -38,6 +38,7 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
     private final PetDetailViewModel viewModel;
     private final JLabel nameLabel = new JLabel();
     private final JLabel summaryLabel = new JLabel();
+    private final JPanel rescueCredit = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     private final JLabel photoLabel = new JLabel("No photo yet", SwingConstants.CENTER);
     private final JPanel linesPanel = new JPanel();
     private final JLabel errorLabel = new JLabel();
@@ -99,6 +100,8 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
 
         details.add(nameLabel);
         details.add(summaryLabel);
+        rescueCredit.setVisible(false);
+        details.add(rescueCredit);
         details.add(Box.createVerticalStrut(GAP));
         details.add(linesPanel);
         details.add(Box.createVerticalStrut(GAP));
@@ -109,11 +112,11 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         applyButton.getAccessibleContext().setAccessibleName("Apply to adopt this cat");
         applyButton.addActionListener(event -> apply());
         applyButton.setVisible(false);
-        final JPanel actions = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+        final JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         actions.setOpaque(false);
         markButton.setVisible(false);
         markButton.addActionListener(event -> {
-            if (markHandler != null) {
+            if (markHandler != null && markButton.isVisible()) {
                 markHandler.accept(viewModel.getState().getPetId());
             }
         });
@@ -210,7 +213,7 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         applyButton.setVisible(applyHandler != null && !state.getPetId().isEmpty()
                 && state.getErrorMessage().isEmpty() && state.getOrganization().isEmpty());
         markButton.setVisible(markHandler != null && !state.getPetId().isEmpty()
-                && state.getErrorMessage().isEmpty());
+                && state.getErrorMessage().isEmpty() && state.getOrganization().isEmpty());
     }
 
     @Override
@@ -218,6 +221,7 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         final PetDetailState state = viewModel.getState();
         nameLabel.setText(state.getName());
         summaryLabel.setText(state.getSummary());
+        updateRescueCredit(state);
         photoLabel.getAccessibleContext().setAccessibleName("Cat photo");
         photoLabel.setHorizontalTextPosition(SwingConstants.CENTER);
         photoLabel.setVerticalTextPosition(SwingConstants.BOTTOM);
@@ -231,9 +235,6 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         showSection("Health", state.getHealthLines());
         if (!state.getOrganization().isEmpty()) {
             addDescription(state.getDescription());
-            final JComponent rescue = RescueWebsite.label(state.getOrganization(), state.getWebsite());
-            rescue.setAlignmentX(LEFT_ALIGNMENT);
-            linesPanel.add(rescue);
         }
         linesPanel.revalidate();
         linesPanel.repaint();
@@ -245,6 +246,16 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         if (petShownHandler != null && !state.getPetId().isEmpty() && localListing) {
             petShownHandler.accept(state.getPetId());
         }
+    }
+
+    private void updateRescueCredit(PetDetailState state) {
+        rescueCredit.removeAll();
+        final boolean external = !state.getOrganization().isEmpty();
+        if (external) {
+            rescueCredit.add(new JLabel("Listed by "));
+            rescueCredit.add(RescueWebsite.label(state.getOrganization(), state.getWebsite()));
+        }
+        rescueCredit.setVisible(external);
     }
 
     private void showSection(String title, List<String> lines) {

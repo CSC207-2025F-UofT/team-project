@@ -4,7 +4,7 @@ import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-import use_case.browse_pets.AgeRangeFilter;
+import use_case.browse_pets.AgeGroupFilter;
 import use_case.browse_pets.PetFilter;
 
 /**
@@ -47,9 +47,9 @@ public class AgeFilterSpec implements FilterSpec {
             return List.of();
         }
         final AgeFilterOption option = AgeFilterOption.valueOf(chosen.get(0));
-        if (option.getMinYears() == null) {
+        if (option == AgeFilterOption.ANY) {
             return List.of();
         }
-        return List.of(new AgeRangeFilter(option.getMinYears(), option.getMaxYears()));
+        return List.of(new AgeGroupFilter(option.getAgeGroup()));
     }
 }

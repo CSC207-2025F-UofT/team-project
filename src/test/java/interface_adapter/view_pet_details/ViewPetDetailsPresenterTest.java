@@ -97,7 +97,7 @@ class ViewPetDetailsPresenterTest {
     @Test
     void displaysTheRescueDescriptionAndKeepsUnknownHealthFieldsUnlisted() {
         final PetProfile.Source source = new PetProfile.Source("Sample Rescue", "https://rescue.example.test",
-                "Enjoys sitting by the window.", "6 months old", true, null);
+                "Enjoys sitting by the window.", "6 months old", "KITTEN", true, null);
         final PetProfile profile = new PetProfile("7", "Cocoa", "CAT", "Tabby", 0, "FEMALE", List.of(),
                 "", false, true, false, null, "", "AVAILABLE", "", "", null, source);
         presenter.presentPet(new ViewPetDetailsOutputData(profile));
@@ -106,7 +106,8 @@ class ViewPetDetailsPresenterTest {
         assertEquals("Enjoys sitting by the window.", state.getDescription());
         assertEquals("Sample Rescue", state.getOrganization());
         assertEquals("https://rescue.example.test", state.getWebsite());
-        assertTrue(state.getBasicInfo().contains("Age: 6 months old"));
+        assertTrue(state.getBasicInfo().contains("Age: Kitten"));
+        assertEquals("Cat, Tabby, 6 months old", state.getSummary());
         assertTrue(state.getHealthLines().contains("Spayed or neutered: Not listed"));
     }
 

@@ -143,4 +143,23 @@ class PetDetailViewTest {
 
         assertFalse(markButton().isVisible());
     }
+
+    @Test
+    void rescueGroupsProfileKeepsItsCreditAndHidesMark() {
+        final List<String> marked = new ArrayList<>();
+        view.setMarkHandler(marked::add);
+        final PetDetailState state = new PetDetailState();
+        state.setPetId("rescuegroups:42");
+        state.setName("Fern");
+        state.setOrganization("Sample Rescue");
+        state.setWebsite("https://rescue.example.test");
+        viewModel.setState(state);
+        viewModel.notifyStateChanged();
+
+        assertFalse(markButton().isVisible());
+        markButton().doClick(0);
+        assertTrue(marked.isEmpty());
+        assertTrue(allComponents(view).stream().filter(JButton.class::isInstance).map(JButton.class::cast)
+                .anyMatch(button -> "Sample Rescue".equals(button.getText()) && !button.isContentAreaFilled()));
+    }
 }

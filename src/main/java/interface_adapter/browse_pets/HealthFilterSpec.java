@@ -1,56 +1,47 @@
 package interface_adapter.browse_pets;
 
-import java.util.ArrayList;
 import java.util.List;
 
-import use_case.browse_pets.HealthNeedsFilter;
 import use_case.browse_pets.PetFilter;
-import use_case.browse_pets.SpayedNeuteredFilter;
 import use_case.browse_pets.VaccinatedFilter;
 
-/**
- * The health tick boxes: no medical needs, vaccinated, spayed or neutered.
- */
-public class HealthFilterSpec implements FilterSpec {
-    private static final String NO_MEDICAL_NEEDS = "NO_MEDICAL_NEEDS";
-    private static final String VACCINATED = "VACCINATED";
-    private static final String SPAYED_NEUTERED = "SPAYED_NEUTERED";
+/** The gallery's vaccination choices. */
+public final class HealthFilterSpec implements FilterSpec {
+    private static final List<FilterOption> OPTIONS = List.of(
+            new FilterOption("ANY", "Any"), new FilterOption("YES", "Yes"),
+            new FilterOption("NO", "No"), new FilterOption("NOT_LISTED", "Not listed"));
 
     @Override
     public String getId() {
-        return "health";
+        return "vaccinated";
     }
 
     @Override
     public String getLabel() {
-        return "Health";
+        return "Vaccinated";
     }
 
     @Override
     public Control getControl() {
-        return Control.MULTI_CHOICE;
+        return Control.SINGLE_CHOICE;
     }
 
     @Override
     public List<FilterOption> getOptions() {
-        return List.of(
-                new FilterOption(NO_MEDICAL_NEEDS, "Only cats with no medical needs"),
-                new FilterOption(VACCINATED, "Only vaccinated cats"),
-                new FilterOption(SPAYED_NEUTERED, "Only spayed or neutered cats"));
+        return OPTIONS;
     }
 
     @Override
     public List<PetFilter> toFilters(List<String> chosen) {
-        final List<PetFilter> filters = new ArrayList<>();
-        if (chosen.contains(NO_MEDICAL_NEEDS)) {
-            filters.add(new HealthNeedsFilter(false));
+        if (chosen.isEmpty()) {
+            return List.of();
         }
-        if (chosen.contains(VACCINATED)) {
-            filters.add(new VaccinatedFilter());
-        }
-        if (chosen.contains(SPAYED_NEUTERED)) {
-            filters.add(new SpayedNeuteredFilter());
-        }
-        return filters;
+        return switch (chosen.get(0)) {
+            case "YES" -> List.of(new VaccinatedFilter());
+            case "NO" -> List.of(new VaccinatedFilter(false));
+            case "NOT_LISTED" -> List.of(new VaccinatedFilter(null));
+            default -> List.of();
+        };
     }
+
 }
