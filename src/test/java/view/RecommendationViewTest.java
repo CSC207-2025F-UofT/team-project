@@ -134,7 +134,7 @@ class RecommendationViewTest {
   private static RecommendationController createController(
       RecommendationViewModel model) {
     return new RecommendationController(
-        () -> {},
+        refresh -> {},
         model,
         new UiTasks(Runnable::run, Runnable::run));
   }

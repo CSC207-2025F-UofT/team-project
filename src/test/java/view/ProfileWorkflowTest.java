@@ -421,10 +421,9 @@ class ProfileWorkflowTest {
           button(profile, "Save changes").doClick();
           show(tabs, "Recommendations");
           assertFalse(button(results, "Refresh recommendations").isEnabled());
-          work.removeFirst().run();
-          work.removeFirst().run();
-          work.removeFirst().run();
-          assertTrue(work.isEmpty());
+          while (!work.isEmpty()) {
+            work.removeFirst().run();
+          }
           assertEquals(1, table(results).getRowCount());
           assertEquals("Data Science Co-op", table(results).getValueAt(0, 0));
           return null;
@@ -493,6 +492,99 @@ class ProfileWorkflowTest {
       searches.shutdownNow();
       local.shutdownNow();
     }
+  }
+
+  @Test
+  void savingSkillsRematchesEarlierBoardsBeforeTheNextBoardArrives() throws Exception {
+    FileProfileDataAccess store = new FileProfileDataAccess(directory.resolve("profile.json"));
+    store.create(new ProfileData("CS", "", "Java", "", "", "ANY").toProfile(new User()));
+    FileShortlistDataAccessObject shortlist =
+        new FileShortlistDataAccessObject(directory.resolve("shortlist.json"));
+    CountDownLatch first = new CountDownLatch(1);
+    CountDownLatch finish = new CountDownLatch(1);
+    CountDownLatch matched = new CountDownLatch(1);
+    CountDownLatch ranked = new CountDownLatch(1);
+    JobSource slow = delayedBoards(first, finish);
+    ExecutorService local = Executors.newSingleThreadExecutor();
+    ExecutorService searches = Executors.newFixedThreadPool(2);
+    try {
+      JTabbedPane tabs =
+          onEdt(
+              () -> ProfileApplication.createLiveTabs(
+                  slow, store, local, searches, SwingUtilities::invokeLater, url -> {},
+                  "Test boards", Optional.empty(), shortlist, shortlist));
+      Container results = onEdt(() -> show(tabs, "Recommendations"));
+      assertTrue(first.await(5, TimeUnit.SECONDS));
+      onEdt(
+          () -> {
+            JTable table = table(results);
+            assertEquals(0, table.getRowCount());
+            table.getModel().addTableModelListener(event -> {
+              if (table.getRowCount() == 1) {
+                matched.countDown();
+              }
+            });
+            button(results, "Refresh recommendations").addPropertyChangeListener(
+                "enabled", event -> ranked.countDown());
+            Container profile = show(tabs, "Profile");
+            field(profile, "Skills").setText("SQL");
+            button(profile, "Save changes").doClick();
+            return null;
+          });
+      // The hidden tab must update on save, even if the next board has not responded.
+      assertTrue(matched.await(5, TimeUnit.SECONDS));
+      onEdt(
+          () -> {
+            show(tabs, "Recommendations");
+            assertTrue(shows(results, "Checked 1 of 2 boards"));
+            assertEquals("Data Science Co-op", table(results).getValueAt(0, 0));
+            assertFalse(button(results, "Refresh recommendations").isEnabled());
+            return null;
+          });
+      finish.countDown();
+      assertTrue(ranked.await(5, TimeUnit.SECONDS));
+      onEdt(
+          () -> {
+            assertEquals(1, table(results).getRowCount());
+            assertEquals("Data Science Co-op", table(results).getValueAt(0, 0));
+            return null;
+          });
+    } finally {
+      finish.countDown();
+      searches.shutdownNow();
+      local.shutdownNow();
+    }
+  }
+
+  @Test
+  void returningToCompletedResultsKeepsSelectionAndOnlyManualRefreshFetchesAgain()
+      throws Exception {
+    FileProfileDataAccess store = new FileProfileDataAccess(directory.resolve("profile.json"));
+    store.create(new ProfileData("CS", "", "Java", "", "", "ANY").toProfile(new User()));
+    AtomicInteger fetches = new AtomicInteger();
+    JobSource jobs =
+        () -> {
+          fetches.incrementAndGet();
+          return new DemoJobSource().fetch();
+        };
+    onEdt(
+        () -> {
+          JTabbedPane tabs = tabs(directory.resolve("profile.json"), jobs, url -> {});
+          Container results = show(tabs, "Recommendations");
+          table(results).setRowSelectionInterval(0, 0);
+          show(tabs, "Profile");
+          show(tabs, "Recommendations");
+          assertEquals(0, table(results).getSelectedRow());
+          Container profile = show(tabs, "Profile");
+          field(profile, "Skills").setText("SQL");
+          button(profile, "Save changes").doClick();
+          show(tabs, "Recommendations");
+          assertEquals("Data Science Co-op", table(results).getValueAt(0, 0));
+          assertEquals(1, fetches.get());
+          button(results, "Refresh recommendations").doClick();
+          assertEquals(2, fetches.get());
+          return null;
+        });
   }
 
   private static JobSource delayedBoards(CountDownLatch firstBoard, CountDownLatch finish) {

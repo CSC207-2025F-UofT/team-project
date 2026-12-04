@@ -108,8 +108,8 @@ public final class Main {
   private static void showWindow(JobSource source, String sourceLabel, boolean offline) {
     // Keep file operations ordered and independent of slow network requests.
     ExecutorService worker = Executors.newSingleThreadExecutor(daemonThreads("local-storage"));
-    // One search can be active in each of the two Finder panels and Recommendations.
-    ExecutorService searches = Executors.newFixedThreadPool(3, daemonThreads("job-search"));
+    // Leave room to rematch saved profiles while all three searches are waiting on boards.
+    ExecutorService searches = Executors.newFixedThreadPool(4, daemonThreads("job-search"));
     JFrame window = new JFrame("Internship Finder and Tracker");
     window.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
     Path defaultProfile =

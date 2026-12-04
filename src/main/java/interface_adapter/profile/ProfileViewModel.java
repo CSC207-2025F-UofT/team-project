@@ -90,6 +90,18 @@ public final class ProfileViewModel extends ObservableViewModel<ProfileViewModel
     publish(new State(Mode.UNAVAILABLE, old.saved, old.draft, message));
   }
 
+  /** Notifies dependent screens when a save or reload replaces the saved snapshot. */
+  public void onSavedProfileChange(Runnable listener) {
+    addPropertyChangeListener(
+        event -> {
+          State previous = (State) event.getOldValue();
+          State next = (State) event.getNewValue();
+          if (previous.saved != next.saved) {
+            listener.run();
+          }
+        });
+  }
+
   /** Discards edits in the form without writing to persistent storage. */
   public void cancel() {
     State old = getState();

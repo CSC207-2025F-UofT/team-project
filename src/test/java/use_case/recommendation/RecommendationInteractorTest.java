@@ -32,7 +32,7 @@ class RecommendationInteractorTest {
             () -> fail("Source called without a profile"),
             (profile, jobs) -> fail("Matcher called"),
             output);
-    interactor.execute();
+    interactor.execute(false);
     assertTrue(output.error.contains("Create and save a profile"));
     assertNull(output.results);
   }
@@ -61,13 +61,13 @@ class RecommendationInteractorTest {
     Output output = new Output();
     RecommendationInteractor interactor =
         new RecommendationInteractor(profiles, jobs, matcher, output);
-    interactor.execute();
+    interactor.execute(false);
     assertEquals(List.of("Java"), output.results.getMatches().get(0).getMatchedSkills());
     assertTrue(output.results.getPreferredArrangement().isEmpty());
     profiles.update(
         new ProfileData("CS", "", "SQL", "", "", "REMOTE").toProfile(new User("local", "", "")),
         saved);
-    interactor.execute();
+    interactor.execute(false);
     assertEquals(List.of("SQL"), output.results.getMatches().get(0).getMatchedSkills());
     assertEquals(Optional.of(WorkArrangement.REMOTE), output.results.getPreferredArrangement());
     assertEquals(List.of("unavailable"), output.results.getFailedBoards());

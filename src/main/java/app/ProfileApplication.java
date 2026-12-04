@@ -279,10 +279,11 @@ public final class ProfileApplication {
     tabs.addChangeListener(
         event -> {
           if (tabs.getSelectedComponent() == recommendationView) {
-            recommend.execute();
+            recommend.open();
           }
         });
 
+    profile.onSavedProfileChange(recommend::profileChanged);
     update.loadProfile();
     return tabs;
   }

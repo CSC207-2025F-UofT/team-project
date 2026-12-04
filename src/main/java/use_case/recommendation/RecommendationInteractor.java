@@ -1,22 +1,32 @@
 package use_case.recommendation;
 
-import entity.QualificationProfile;
+import entity.JobPosting;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import use_case.port.JobFetchResult;
 import use_case.port.JobSource;
 import use_case.port.JobSourceException;
 import use_case.profile.ProfileRepository;
 import use_case.profile.ProfileStorageException;
+import use_case.profile.SavedProfile;
 
-/** Loads the latest saved qualifications and ranks postings from Finder's shared source. */
+/** Keeps downloaded postings available for profile edits throughout a directory search. */
 public final class RecommendationInteractor implements RecommendationInputBoundary {
   private final ProfileRepository profiles;
   private final JobSource jobs;
   private final InternshipMatcher matcher;
   private final RecommendationOutputBoundary output;
+
+  // Guarded by this interactor. Retain even postings that did not match the previous profile.
+  private final List<JobPosting> received = new ArrayList<>();
+  private final Map<String, InternshipMatch> preview = new LinkedHashMap<>();
+  private SavedProfile current;
+  private JobFetchResult completed;
+  private boolean fetching;
+  private int checked;
+  private int total;
 
   /** Injects both data sources, the matching strategy and the presentation boundary. */
   public RecommendationInteractor(
@@ -31,40 +41,106 @@ public final class RecommendationInteractor implements RecommendationInputBounda
   }
 
   @Override
-  public void execute() {
-    try {
-      Optional<QualificationProfile> profile = profiles.load();
-      if (profile.isEmpty()) {
-        output.presentError("Create and save a profile to get internship recommendations.");
-        return;
-      }
-      QualificationProfile current = profile.get();
-      Map<String, InternshipMatch> preview = new LinkedHashMap<>();
-      JobFetchResult fetched =
-          jobs.fetch(
-              (postings, done, total) -> {
-                boolean wasEmpty = preview.isEmpty();
-                for (InternshipMatch match : matcher.rank(current, postings)) {
-                  preview.putIfAbsent(match.getPosting().getStableId(), match);
-                }
-                // Show the first match promptly, then batch updates to avoid flooding Swing.
-                if (done == 1 || done % 10 == 0 || (wasEmpty && !preview.isEmpty())) {
-                  output.presentResults(
-                      new RecommendationOutputData(
-                          List.copyOf(preview.values()), List.of(),
-                          current.getPreferredArrangement(), done, total));
-                }
-              });
-      // The full result determines the final order, independent of board completion order.
-      output.presentResults(
-          new RecommendationOutputData(
-              matcher.rank(current, fetched.getJobs()),
-              fetched.getFailedBoards(),
-              current.getPreferredArrangement()));
-    } catch (ProfileStorageException exception) {
-      output.presentError(exception.getMessage());
-    } catch (JobSourceException exception) {
-      output.presentError("Could not retrieve job postings. Please refresh to try again.");
+  public void execute(boolean refreshPostings) {
+    if (!prepare(refreshPostings)) {
+      return;
     }
+    // Never hold the lock during network waits. A save can rematch between any two boards.
+    try {
+      finish(jobs.fetch(this::onBoard));
+    } catch (JobSourceException | RuntimeException exception) {
+      failSearch();
+    }
+  }
+
+  private synchronized boolean prepare(boolean refreshPostings) {
+    SavedProfile latest;
+    try {
+      latest = profiles.loadSnapshot().orElse(null);
+    } catch (ProfileStorageException exception) {
+      current = null;
+      output.presentError(exception.getMessage());
+      return false;
+    }
+    if (latest == null) {
+      current = null;
+      output.presentError("Create and save a profile to get internship recommendations.");
+      return false;
+    }
+    boolean changed = current == null || !latest.getRevision().equals(current.getRevision());
+    current = latest;
+    if (fetching) {
+      if (changed && total > 0) {
+        preview.clear();
+        addMatches(received);
+        showPreview();
+      }
+      return false;
+    }
+    if (completed != null && !refreshPostings) {
+      if (changed) {
+        showCompleted();
+      }
+      return false;
+    }
+    fetching = true;
+    completed = null;
+    total = 0;
+    checked = 0;
+    return true;
+  }
+
+  private synchronized void onBoard(List<JobPosting> postings, int done, int count) {
+    received.addAll(postings);
+    checked = done;
+    total = count;
+    if (current != null) {
+      boolean wasEmpty = preview.isEmpty();
+      addMatches(postings);
+      if (done == 1 || done % 10 == 0 || (wasEmpty && !preview.isEmpty())) {
+        showPreview();
+      }
+    }
+  }
+
+  private void addMatches(List<JobPosting> postings) {
+    for (InternshipMatch match : matcher.rank(current.getProfile(), postings)) {
+      preview.putIfAbsent(match.getPosting().getStableId(), match);
+    }
+  }
+
+  private void showPreview() {
+    output.presentResults(
+        new RecommendationOutputData(
+            List.copyOf(preview.values()), List.of(),
+            current.getProfile().getPreferredArrangement(), checked, total));
+  }
+
+  private synchronized void finish(JobFetchResult result) {
+    clearProgress();
+    completed = result;
+    if (current != null) {
+      showCompleted();
+    }
+  }
+
+  private void showCompleted() {
+    output.presentResults(
+        new RecommendationOutputData(
+            matcher.rank(current.getProfile(), completed.getJobs()),
+            completed.getFailedBoards(),
+            current.getProfile().getPreferredArrangement()));
+  }
+
+  private synchronized void failSearch() {
+    clearProgress();
+    completed = null;
+    output.presentError("Could not retrieve job postings. Please refresh to try again.");
+  }
+
+  private void clearProgress() {
+    fetching = false;
+    received.clear();
+    preview.clear();
   }
 }
