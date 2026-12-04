@@ -32,10 +32,10 @@ public class NewPlayerView extends JPanel implements NewPlayerViewModelListener{
         this.newPlayerViewModel.addListener(this);
 
         final JPanel welcomePanel = new JPanel();
-        welcomePanel.add(new JLabel("Welcome to Birdle"));
+        welcomePanel.add(new JLabel(NewPlayerViewModel.TITLE_LABEL));
 
         final JPanel usernamePanel = new JPanel();
-        usernamePanel.add(new JLabel("Username:"));
+        usernamePanel.add(new JLabel(NewPlayerViewModel.USERNAME_LABEL));
         usernamePanel.add(usernameField);
 
         errorLabel.setForeground(Color.RED);
@@ -43,7 +43,7 @@ public class NewPlayerView extends JPanel implements NewPlayerViewModelListener{
         errorPanel.add(errorLabel);
 
         final JPanel buttonPanel = new JPanel();
-        final JButton next = new JButton("Next");
+        final JButton next = new JButton(NewPlayerViewModel.NEXT_BUTTON_LABEL);
         buttonPanel.add(next);
 
         final ActionListener submitName = new ActionListener() {

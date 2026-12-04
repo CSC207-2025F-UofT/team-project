@@ -7,13 +7,10 @@ import java.util.List;
  * View model for the New player view
  */
 public class NewPlayerViewModel {
-    public static final String TITLE_LABEL = "Sign Up View";
-    public static final String USERNAME_LABEL = "Choose username";
+    public static final String TITLE_LABEL = "Welcome to Birdle!";
+    public static final String USERNAME_LABEL = "Username:";
 
-    public static final String SIGNUP_BUTTON_LABEL = "Sign up";
-    public static final String CANCEL_BUTTON_LABEL = "Cancel";
-
-    public static final String TO_LOGIN_BUTTON_LABEL = "Go to Login";
+    public static final String NEXT_BUTTON_LABEL = "Next";
 
     private final List<NewPlayerViewModelListener> listeners = new ArrayList<>();
 
