@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 public class DomainGenerator {
-    public static Organization generate(int userCount, int departmentCount, float d_chance) {
+    public static HashMap<String, UserContainer> generate(int userCount, int departmentCount, double d_chance) {
         Organization organization = OrganizationGenerator.generate();
         HashMap<String, Department> departments = generateDepartments(organization, departmentCount);
         HashMap<String, UserContainer> userContainers = generateUserContainers(userCount);
@@ -31,7 +31,7 @@ public class DomainGenerator {
             User[] userSingleton = {userContainer.getUser()};
             organization.assignDepartment(userSingleton, chosenDepartments.toArray(new Department[0]));
         }
-        return organization;
+        return userContainers;
     }
 
     private static HashMap<String, Department> generateDepartments(Organization organization, int count) {
