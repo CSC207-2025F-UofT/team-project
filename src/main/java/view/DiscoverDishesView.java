@@ -2,6 +2,7 @@ package view;
 
 import interface_adapter.discover_dishes.*;
 import interface_adapter.bucket_list.BucketListController;
+import interface_adapter.bucket_list.BucketListViewModel;
 import use_case.DishData;
 import use_case.bucket_list.BucketListEntry;
 import use_case.discover_dishes.ApiException;
@@ -17,7 +18,9 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.Font;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -40,10 +43,12 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
     private final Map<String, String> countryNamesByCode;
     private String shownDishCountryCode = null;
     private final BucketListController bucketList;
+    private final BucketListViewModel bucketModel;
     private String userId;
 
     public DiscoverDishesView(DiscoverDishesViewModel discoverDishesViewModel, Map<String, String> countryNamesByCode,
-                              BucketListController bucketList) {
+                              BucketListController bucketList, BucketListViewModel bucketModel) {
+        this.bucketModel = bucketModel;
         this.bucketList = bucketList;
         this.countryNamesByCode = countryNamesByCode;
         this.discoverDishesViewModel = discoverDishesViewModel;
@@ -317,17 +322,30 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
     }
 
     private void refreshStars() {
+        List<DishCardPanel> cards = new ArrayList<>();
         for (Component component : getComponents()) {
             if (component instanceof DishCardPanel) {
-                DishCardPanel card = (DishCardPanel) component;
-                card.setSaved(bucketList.isSaved(userId, card.getDish()));
+                cards.add((DishCardPanel) component);
             }
+        }
+        refreshStars(cards);
+    }
+
+    private void refreshStars(List<DishCardPanel> cards) {
+        if (cards.isEmpty()) {
+            return;
+        }
+        bucketList.loadSavedStatuses(userId, cards.stream().map(DishCardPanel::getDish).collect(Collectors.toList()));
+        List<Boolean> saved = bucketModel.getSavedStatuses();
+        for (int i = 0; i < cards.size(); i++) {
+            cards.get(i).setSaved(saved.get(i));
         }
     }
 
     private void openBucketList() {
         try {
-            List<BucketListEntry> items = bucketList.getItems(userId);
+            bucketList.loadItems(userId);
+            List<BucketListEntry> items = bucketModel.getItems();
             BucketListDialog dialog = new BucketListDialog(SwingUtilities.getWindowAncestor(this),
                     userId, bucketList, countryNamesByCode, items, this::refreshStars);
             dialog.setVisible(true);
@@ -343,10 +361,11 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
             shownDishCountryCode = dish.countryCode;
         }
         String country = countryNamesByCode.getOrDefault(dish.countryCode, dish.countryCode);
-        DishCardPanel card = new DishCardPanel(dish, country, bucketList.isSaved(userId, dish), saved -> {
+        DishCardPanel card = new DishCardPanel(dish, country, false, saved -> {
             bucketList.setSaved(userId, dish, saved);
             refreshStars();
         });
+        refreshStars(List.of(card));
         int column = dishIndex / 2;
         int row = dishIndex % 2;
         card.setBounds(22 + column * 292, 100 + row * 200, 270, 180);

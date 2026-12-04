@@ -14,7 +14,10 @@ import java.util.UUID;
 public class BucketListInteractor implements BucketListInputBoundary {
     private final StampDishDataAccessInterface passports;
 
-    public BucketListInteractor(StampDishDataAccessInterface passports) {
+    private final BucketListOutputBoundary presenter;
+
+    public BucketListInteractor(StampDishDataAccessInterface passports, BucketListOutputBoundary presenter) {
+        this.presenter = presenter;
         this.passports = passports;
     }
 
@@ -38,17 +41,22 @@ public class BucketListInteractor implements BucketListInputBoundary {
     }
 
     @Override
-    public boolean isSaved(String userId, DishData dish) {
-        return findItem(passports.getPassport(userId), dish) != null;
+    public void loadSavedStatuses(String userId, List<DishData> dishes) {
+        Passport passport = passports.getPassport(userId);
+        List<Boolean> saved = new ArrayList<>();
+        for (DishData dish : dishes) {
+            saved.add(findItem(passport, dish) != null);
+        }
+        presenter.presentSavedStatuses(saved);
     }
 
     @Override
-    public List<BucketListEntry> getItems(String userId) {
+    public void loadItems(String userId) {
         List<BucketListEntry> entries = new ArrayList<>();
         for (BucketListItem item : passports.getPassport(userId).getBucketList()) {
             entries.add(new BucketListEntry(new DishData(item.getDish()), item.getAddedOn()));
         }
-        return entries;
+        presenter.presentItems(entries);
     }
 
     private static BucketListItem findItem(Passport passport, DishData dish) {

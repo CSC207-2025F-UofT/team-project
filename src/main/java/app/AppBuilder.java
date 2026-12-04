@@ -8,6 +8,8 @@ import data_access.TheMealDBClient;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_stamp.*;
 import interface_adapter.bucket_list.BucketListController;
+import interface_adapter.bucket_list.BucketListPresenter;
+import interface_adapter.bucket_list.BucketListViewModel;
 import use_case.bucket_list.BucketListInteractor;
 import interface_adapter.discover_dishes.DiscoverDishesController;
 import interface_adapter.discover_dishes.DiscoverDishesPresenter;
@@ -325,9 +327,11 @@ public class AppBuilder {
 
     public AppBuilder addDiscoverDishesView() {
         discoverDishesViewModel = new DiscoverDishesViewModel();
-        BucketListController bucketList = new BucketListController(new BucketListInteractor(passportDataAccessObject));
+        BucketListViewModel bucketModel = new BucketListViewModel();
+        BucketListController bucketList = new BucketListController(
+                new BucketListInteractor(passportDataAccessObject, new BucketListPresenter(bucketModel)));
         discoverDishesView = new DiscoverDishesView(discoverDishesViewModel,
-                countryMapping.getCountryNamesByCode(), bucketList);
+                countryMapping.getCountryNamesByCode(), bucketList, bucketModel);
         discoverDishesView.addBackToProfileButton(() -> switchTo(HomeViewModel.VIEW_NAME));
         discoverDishesView.setOnFindRestaurants(countryCode -> {
             findRestaurantsViewModel.showFrom(true, countryCode);

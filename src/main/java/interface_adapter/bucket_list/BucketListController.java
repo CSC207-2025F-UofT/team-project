@@ -1,7 +1,6 @@
 package interface_adapter.bucket_list;
 
 import use_case.DishData;
-import use_case.bucket_list.BucketListEntry;
 import use_case.bucket_list.BucketListInputBoundary;
 import use_case.bucket_list.BucketListInputData;
 
@@ -18,11 +17,11 @@ public class BucketListController {
         bucketList.setSaved(new BucketListInputData(userId, dish, saved));
     }
 
-    public boolean isSaved(String userId, DishData dish) {
-        return bucketList.isSaved(userId, dish);
+    public void loadSavedStatuses(String userId, List<DishData> dishes) {
+        bucketList.loadSavedStatuses(userId, dishes);
     }
 
-    public List<BucketListEntry> getItems(String userId) {
-        return bucketList.getItems(userId);
+    public void loadItems(String userId) {
+        bucketList.loadItems(userId);
     }
 }

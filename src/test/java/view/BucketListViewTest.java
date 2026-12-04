@@ -9,6 +9,8 @@ import interface_adapter.discover_dishes.OpenDiscoverDishesPresenter;
 import interface_adapter.login.LoginViewModel;
 import use_case.open_discover_dishes.OpenDiscoverDishesInteractor;
 import interface_adapter.bucket_list.BucketListController;
+import interface_adapter.bucket_list.BucketListPresenter;
+import interface_adapter.bucket_list.BucketListViewModel;
 import interface_adapter.discover_dishes.DiscoverDishesViewModel;
 import org.junit.jupiter.api.Test;
 import use_case.DishData;
@@ -28,10 +30,11 @@ class BucketListViewTest {
     @Test
     void existingSearchCardFollowsTheActiveUserOnEveryVisit() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
+            BucketListViewModel bucketModel = new BucketListViewModel();
             BucketListController controller = new BucketListController(
-                    new BucketListInteractor(new InMemoryPassportDataAccessObject()));
+                    new BucketListInteractor(new InMemoryPassportDataAccessObject(), new BucketListPresenter(bucketModel)));
             DiscoverDishesViewModel model = new DiscoverDishesViewModel();
-            DiscoverDishesView view = new DiscoverDishesView(model, Map.of("ITA", "Italy"), controller);
+            DiscoverDishesView view = new DiscoverDishesView(model, Map.of("ITA", "Italy"), controller, bucketModel);
             DishData dish = new DishData(new Dish("10", "Soup", "ITA", null, null, "Cook.", false));
             InMemoryUserDataAccessObject users = new InMemoryUserDataAccessObject();
             users.save(new User("andy", "andrew", "pw"));
@@ -51,17 +54,17 @@ class BucketListViewTest {
             assertEquals(Color.BLACK, star.getForeground());
             star.doClick();
             assertEquals("★", star.getText());
-            assertTrue(controller.isSaved("andy", dish));
+            assertTrue(bucketModel.getSavedStatuses().get(0));
 
             users.setCurrentUsername("bri");
             open.execute();
             assertEquals("☆", star.getText());
-            assertFalse(controller.isSaved("brian", dish));
+            assertFalse(bucketModel.getSavedStatuses().get(0));
             users.setCurrentUsername("andrew");
             open.execute();
             assertEquals("★", star.getText());
             star.doClick();
-            assertFalse(controller.isSaved("andy", dish));
+            assertFalse(bucketModel.getSavedStatuses().get(0));
             assertEquals("☆", star.getText());
         });
     }
@@ -69,11 +72,12 @@ class BucketListViewTest {
     @Test
     void savedListScrollsAndUnstarringUpdatesBothViews() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
+            BucketListViewModel bucketModel = new BucketListViewModel();
             BucketListController controller = new BucketListController(
-                    new BucketListInteractor(new InMemoryPassportDataAccessObject()));
+                    new BucketListInteractor(new InMemoryPassportDataAccessObject(), new BucketListPresenter(bucketModel)));
             DiscoverDishesViewModel model = new DiscoverDishesViewModel();
             Map<String, String> countries = Map.of("ITA", "Italy");
-            DiscoverDishesView view = new DiscoverDishesView(model, countries, controller);
+            DiscoverDishesView view = new DiscoverDishesView(model, countries, controller, bucketModel);
             view.openForUser("andy");
             for (int i = 0; i < 8; i++) {
                 DishData dish = new DishData(new Dish("id" + i, "Dish " + i, "ITA", null, null,
@@ -83,8 +87,9 @@ class BucketListViewTest {
                     model.notifyStateChanged(dish, 0);
                 }
             }
+            controller.loadItems("andy");
             JScrollPane scroll = BucketListDialog.createList("andy", controller, countries,
-                    controller.getItems("andy"), () -> view.openForUser("andy"));
+                    bucketModel.getItems(), () -> view.openForUser("andy"));
             scroll.setSize(scroll.getPreferredSize());
             scroll.doLayout();
             assertTrue(scroll.getVerticalScrollBar().isVisible());
@@ -100,7 +105,8 @@ class BucketListViewTest {
                 descendants(card, JButton.class).stream().filter(b -> "★".equals(b.getText()))
                         .findFirst().orElseThrow().doClick();
             }
-            assertTrue(controller.getItems("andy").isEmpty());
+            controller.loadItems("andy");
+            assertTrue(bucketModel.getItems().isEmpty());
             assertTrue(descendants(scroll, DishCardPanel.class).isEmpty());
             assertTrue(descendants(scroll, JLabel.class).stream()
                     .anyMatch(label -> "Your bucket list is empty.".equals(label.getText())));

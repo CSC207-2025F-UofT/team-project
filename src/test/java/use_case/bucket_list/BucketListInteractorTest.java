@@ -15,17 +15,41 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class BucketListInteractorTest {
+class BucketListInteractorTest implements BucketListOutputBoundary {
+    private List<Boolean> savedStatuses;
+    private List<BucketListEntry> items;
+
+    @Override
+    public void presentSavedStatuses(List<Boolean> saved) {
+        savedStatuses = saved;
+    }
+
+    @Override
+    public void presentItems(List<BucketListEntry> entries) {
+        items = entries;
+    }
+
+    private boolean isSaved(BucketListInteractor interactor, String userId, DishData dish) {
+        interactor.loadSavedStatuses(userId, List.of(dish));
+        return savedStatuses.get(0);
+    }
+
+    private List<BucketListEntry> items(BucketListInteractor interactor, String userId) {
+        interactor.loadItems(userId);
+        return items;
+    }
+
     @TempDir Path directory;
 
     private final DishData dish = new DishData(new Dish("100", "Soup", "ITA", "Starter",
             "https://example.org/soup.jpg", "Simmer gently.", false));
 
     private BucketListInteractor open() {
-        return new BucketListInteractor(new FilePassportDataAccessObject(directory.toString()));
+        return new BucketListInteractor(new FilePassportDataAccessObject(directory.toString()), this);
     }
 
     @Test
@@ -36,16 +60,16 @@ class BucketListInteractorTest {
                 PlaceType.HOME, 5, "Excellent", null));
         storage.savePassport(passport);
 
-        BucketListInteractor bucketList = new BucketListInteractor(storage);
+        BucketListInteractor bucketList = new BucketListInteractor(storage, this);
         LocalDate beforeSave = LocalDate.now();
         bucketList.setSaved(new BucketListInputData("andy", dish, true));
         bucketList.setSaved(new BucketListInputData("andy", dish, true));
 
         BucketListInteractor restarted = open();
-        assertTrue(restarted.isSaved("andy", dish));
-        assertFalse(restarted.isSaved("brian", dish));
-        assertEquals(1, restarted.getItems("andy").size());
-        BucketListEntry entry = restarted.getItems("andy").get(0);
+        assertTrue(isSaved(restarted, "andy", dish));
+        assertFalse(isSaved(restarted, "brian", dish));
+        assertEquals(1, items(restarted, "andy").size());
+        BucketListEntry entry = items(restarted, "andy").get(0);
         assertFalse(entry.addedOn.isBefore(beforeSave));
         assertFalse(entry.addedOn.isAfter(LocalDate.now()));
         assertEquals(dish.name, entry.dish.name);
@@ -58,8 +82,8 @@ class BucketListInteractorTest {
         restarted.setSaved(new BucketListInputData("brian", dish, true));
         restarted.setSaved(new BucketListInputData("andy", dish, false));
         restarted.setSaved(new BucketListInputData("andy", dish, false));
-        assertTrue(open().getItems("andy").isEmpty());
-        assertTrue(open().isSaved("brian", dish));
+        assertTrue(items(open(), "andy").isEmpty());
+        assertTrue(isSaved(open(), "brian", dish));
         Passport after = new FilePassportDataAccessObject(directory.toString()).getPassport("andy");
         assertEquals("stamp1", after.getStamps().get(0).getId());
     }
@@ -75,19 +99,19 @@ class BucketListInteractorTest {
         BucketListInteractor bucketList = open();
         DishData refreshed = new DishData(new Dish("200", "Pasta", "ITA", null, null, null, false));
         bucketList.setSaved(new BucketListInputData("andy", refreshed, true));
-        assertEquals(originalDate, bucketList.getItems("andy").get(0).addedOn);
-        assertTrue(bucketList.isSaved("andy", refreshed));
+        assertEquals(originalDate, items(bucketList, "andy").get(0).addedOn);
+        assertTrue(isSaved(bucketList, "andy", refreshed));
         bucketList.setSaved(new BucketListInputData("andy", dish, true));
         DishData other = new DishData(new Dish("300", dish.name, dish.countryCode, null, null, null, false));
-        assertFalse(bucketList.isSaved("andy", other));
-        assertEquals(2, bucketList.getItems("andy").size());
+        assertFalse(isSaved(bucketList, "andy", other));
+        assertEquals(2, items(bucketList, "andy").size());
     }
 
     @Test
     void failedSaveLeavesCachedMembershipUnchanged() throws IOException {
         Path unavailable = Files.createFile(directory.resolve("file-not-directory"));
-        BucketListInteractor bucketList = new BucketListInteractor(new FilePassportDataAccessObject(unavailable.toString()));
+        BucketListInteractor bucketList = new BucketListInteractor(new FilePassportDataAccessObject(unavailable.toString()), this);
         assertThrows(UncheckedIOException.class, () -> bucketList.setSaved(new BucketListInputData("andy", dish, true)));
-        assertFalse(bucketList.isSaved("andy", dish));
+        assertFalse(isSaved(bucketList, "andy", dish));
     }
 }

@@ -6,7 +6,7 @@ import java.util.List;
 public interface BucketListInputBoundary {
     void setSaved(BucketListInputData input);
 
-    boolean isSaved(String userId, DishData dish);
+    void loadSavedStatuses(String userId, List<DishData> dishes);
 
-    List<BucketListEntry> getItems(String userId);
+    void loadItems(String userId);
 }
