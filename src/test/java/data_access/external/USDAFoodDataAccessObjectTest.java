@@ -5,7 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import use_case.import_food.ExternalFoodSearchResult;
+import use_case.food_bank.import_food.ExternalFoodSearchResult;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
