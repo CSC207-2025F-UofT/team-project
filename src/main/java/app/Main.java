@@ -14,6 +14,8 @@ public class Main {
                 .addWelcomeView()
                 .addSignUpView()
                 .addSignUpUseCase()
+                .addLoginView()
+                .addLoginUseCase()
                 .addAddClothingView()
                 .addAddClothingUseCase()
                 .addGenerateOutfitView()

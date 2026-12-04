@@ -11,7 +11,7 @@ import java.security.MessageDigest;
 
 public class SecurePasswordHasher implements PasswordHasher {
 
-    private static final int ITERATIONS = 60000;
+    private static final int ITERATIONS = 600000;
     private static final int KEY_LENGTH = 256;
     private  static final int SALT_LENGTH = 16;
 
@@ -61,7 +61,9 @@ public class SecurePasswordHasher implements PasswordHasher {
             byte[] salt = Base64.getDecoder().decode(parts[1]);
             byte[] expectedHash = Base64.getDecoder().decode(parts[2]);
 
-            if (iterations != 600000 || salt.length != 16 || expectedHash.length != 32) {
+            if ((iterations != 60000 && iterations != ITERATIONS)
+                    || salt.length != SALT_LENGTH
+                    || expectedHash.length != KEY_LENGTH / 8) {
                 return false;
             }
 
@@ -72,7 +74,7 @@ public class SecurePasswordHasher implements PasswordHasher {
             byte[] actualHash = factory.generateSecret(spec).getEncoded();
 
             return MessageDigest.isEqual(expectedHash, actualHash);
-        } catch (GeneralSecurityException| IllegalArgumentException){
+        } catch (GeneralSecurityException| IllegalArgumentException e){
             return false;
         } finally {
             if (spec != null) {
@@ -80,6 +82,5 @@ public class SecurePasswordHasher implements PasswordHasher {
             }
         }
     }
-
 
 }

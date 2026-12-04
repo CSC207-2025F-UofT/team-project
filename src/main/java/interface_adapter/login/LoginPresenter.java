@@ -22,7 +22,7 @@ public class LoginPresenter implements LoginOutputBoundary {
         state.setSuccess(true);
         state.setErrorMessage("");
 
-        loginViewModel.setState(ViewNames.WELCOME);
+        viewManagerModel.setState(ViewNames.WELCOME);
         viewManagerModel.firePropertyChanged();
     }
 
@@ -34,6 +34,6 @@ public class LoginPresenter implements LoginOutputBoundary {
         state.setErrorMessage(error);
 
         loginViewModel.setState(state);
-        viewManagerModel.firePropertyChanged();
+        loginViewModel.firePropertyChanged();
     }
 }

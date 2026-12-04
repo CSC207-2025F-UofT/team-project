@@ -9,14 +9,15 @@ public class LoginInteractor implements LoginInputBoundary {
     private final LoginOutputBoundary presenter;
     private final PasswordHasher passwordHasher;
 
-    public LoginInteractor(LoginAccessInterface userDatabase, LoginOutputBoundary presenter, PasswordHasher passwordHasher){
+    public LoginInteractor(LoginAccessInterface userDatabase, LoginOutputBoundary presenter, PasswordHasher passwordHasher) {
         this.userDatabase = userDatabase;
         this.presenter = presenter;
+        this.passwordHasher = passwordHasher;
 
     }
 
-    Override
-    public void execute(LoginInputData inputData){
+    @Override
+    public void execute(LoginInputData inputData) {
         String username = inputData.getUsername();
         String password = inputData.getPassword();
 
@@ -24,7 +25,7 @@ public class LoginInteractor implements LoginInputBoundary {
                 || password == null || password.isBlank()) {
             presenter.prepareFailView("Please complete all required fields.");
             return;
-    }
+        }
 
         User user = userDatabase.getUser(username.strip());
 
@@ -35,10 +36,15 @@ public class LoginInteractor implements LoginInputBoundary {
         }
 
         LoginOutputData outputData = new LoginOutputData(
-                user.getId(), user.getUsername(), user.getPasswordH(), user.getName(), user.getZipCode(), user.getCountryCode()
+                user.getId(),
+                user.getUsername(),
+                user.getName(),
+                user.getZipCode(),
+                user.getCountryCode()
         );
 
         presenter.prepareSuccessView(outputData);
 
 
+    }
 }

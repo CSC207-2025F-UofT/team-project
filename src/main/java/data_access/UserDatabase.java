@@ -3,7 +3,7 @@ package data_access;
 import entity.user.User;
 import use_case.login.LoginAccessInterface;
 import use_case.sign_up.SignUpAccessInterface;
-import use_case.login.LoginDataAccessInterface;
+import use_case.login.LoginAccessInterface;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -11,13 +11,14 @@ import java.util.Map;
 import org.json.JSONObject;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.nio.file.Path;
 
 
 public class UserDatabase implements SignUpAccessInterface, LoginAccessInterface {
 
     private static final String DEFAULT_FILE ="data/users.json";
-    private static Path jsonFile;
+    private final Path jsonFile;
     private final Map<String, User> users = new HashMap<>();
 
 
