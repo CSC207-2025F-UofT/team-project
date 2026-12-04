@@ -93,6 +93,18 @@ public class ImportCalendarInteractor implements ImportCalendarInputBoundary {
         presentEvents(0, "Signed out of " + sourceType + ".");
     }
 
+    @Override
+    public void loadEvents() {
+        int count = eventStorage.getAllEvents().size();
+        String statusMessage;
+        if (count == 0) {
+            statusMessage = "No events to imported yet.";
+        } else {
+            statusMessage = "Loaded " + count + " saved events.";
+        }
+        presentEvents(0, statusMessage);
+    }
+
     private void presentEvents(int importedCount, String statusMessage) {
         List<EventData> rows = new ArrayList<>();
         for (Event event : eventStorage.getAllEvents()) {

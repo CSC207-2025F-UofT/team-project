@@ -41,3 +41,6 @@ build/
 ### Google Calendar OAuth Credentials & Tokens ###
 google-calendar-credentials.json
 tokens/
+
+### Local Persistence Data ###
+data/
