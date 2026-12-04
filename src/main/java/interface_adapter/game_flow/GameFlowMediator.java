@@ -8,8 +8,7 @@ import interface_adapter.welcomeMenu.WelcomeController;
 import interface_adapter.welcomeMenu.WelcomeViewModel;
 
 /**
- * Decides what happens next in the game. This is the only class that knows
- * which use case or screen follows which.
+ * Decides what happens next in the game.
  */
 public class GameFlowMediator implements GameMediator {
     private final ViewManagerModel viewManagerModel;
