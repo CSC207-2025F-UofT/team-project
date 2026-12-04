@@ -3,6 +3,9 @@ package UseCases.EditUserProfile;
 import Entities.User;
 import Entities.UserProfile;
 import UseCases.Core.UseCaseManager;
+
+import java.sql.SQLException;
+
 import DataAccess.UserDataAccessInterface;
 
 public class EditUserProfileInteractor implements EditUserProfileInputBoundary {
@@ -47,7 +50,12 @@ public class EditUserProfileInteractor implements EditUserProfileInputBoundary {
         profile.setContactUrl(profileInputData.getContactUrl());
         profile.setProfilePictureUrl(profileInputData.getProfilePictureUrl());
     
-        userDataAccessObject.update(user.getUsername(), user);
+        try {
+            userDataAccessObject.update(user.getUsername(), user);
+        } catch (SQLException e) {
+            profilePresenter.prepareFailView("Unable to update user profile.");
+            return;
+        }
 
         final EditUserProfileOutputData profileOutputData = new EditUserProfileOutputData(profile.getFirstName(), 
             profile.getLastName(), profile.getAge(), profile.getGender(), profile.getOccupation(), profile.getBiography(),
