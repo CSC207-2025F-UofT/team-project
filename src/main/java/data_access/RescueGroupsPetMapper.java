@@ -36,6 +36,10 @@ final class RescueGroupsPetMapper {
     }
 
     static List<Pet> read(JSONObject response) {
+        return read(response, RescueGroupsProfileEditor::locally);
+    }
+
+    static List<Pet> read(JSONObject response, RescueGroupsProfileEditor editor) {
         final Map<String, JSONObject> included = new HashMap<>();
         for (Object value : response.optJSONArray("included", new JSONArray())) {
             if (value instanceof JSONObject record) {
@@ -46,7 +50,7 @@ final class RescueGroupsPetMapper {
         final List<Pet> pets = new ArrayList<>();
         for (Object value : response.getJSONArray("data")) {
             if (value instanceof JSONObject animal) {
-                final Pet pet = toPet(animal, included);
+                final Pet pet = toPet(animal, included, editor);
                 if (pet != null) {
                     pets.add(pet);
                 }
@@ -55,7 +59,7 @@ final class RescueGroupsPetMapper {
         return pets;
     }
 
-    private static Pet toPet(JSONObject animal, Map<String, JSONObject> included) {
+    private static Pet toPet(JSONObject animal, Map<String, JSONObject> included, RescueGroupsProfileEditor editor) {
         final JSONObject pet = animal.optJSONObject("attributes", new JSONObject());
         final JSONObject relationships = animal.optJSONObject("relationships", new JSONObject());
         final JSONObject organization = related(relationships, "orgs", included).stream()
@@ -75,9 +79,10 @@ final class RescueGroupsPetMapper {
         final Boolean altered = reportedFlag(pet, "isAltered");
         final String description = firstText(RescueGroupsDescription.clean(pet.optString("descriptionText")),
                 RescueGroupsDescription.clean(pet.optString("summary")));
+        final RescueGroupsProfileEditor.Profile profile = editor.edit(organizationId(relationships), description);
         final PetAgeGroup ageGroup = ageGroup(pet.optString("ageGroup"), age);
         final ExternalPetListing source = new ExternalPetListing(rescue, webUrl(organization.optString("url")),
-                description, ageLabel, age >= 0, ageGroup, vaccinated, altered);
+                profile.description(), ageLabel, age >= 0, ageGroup, vaccinated, altered);
         final String color = firstText(pet.optString("colorDetails"),
                 related(relationships, "colors", included).stream()
                         .findFirst().map(record -> record.optString("name")).orElse(""));
@@ -85,11 +90,25 @@ final class RescueGroupsPetMapper {
                 reportedFlag(pet, "isMicrochipped"));
         final String breed = firstText(pet.optString("breedString"), pet.optString("breedPrimary"),
                 "Breed not listed");
-        final String healthNotes = firstText(RescueGroupsDescription.clean(pet.optString("specialNeedsDetails")),
-                pet.optBoolean("isSpecialNeeds") ? "Special needs reported" : "");
+        final String reportedHealth = RescueGroupsDescription.clean(pet.optString("specialNeedsDetails"));
+        final String healthNotes = String.join(" · ", List.of(reportedHealth, profile.healthNotes()).stream()
+                .filter(note -> !note.isBlank()).distinct().toList());
         return new Pet("rescuegroups:" + id, name, Species.CAT, breed, Math.max(age, 0), sex(pet.optString("sex")),
-                List.of(), healthNotes, false, Boolean.TRUE.equals(vaccinated), Boolean.TRUE.equals(altered), null,
+                profile.temperament(),
+                firstText(healthNotes, pet.optBoolean("isSpecialNeeds") ? "Special needs reported" : ""),
+                false, Boolean.TRUE.equals(vaccinated), Boolean.TRUE.equals(altered), null,
                 photo(pet, related(relationships, "pictures", included)), PetStatus.AVAILABLE, details, source);
+    }
+
+    private static String organizationId(JSONObject relationships) {
+        final Object data = relationships.optJSONObject("orgs", new JSONObject()).opt("data");
+        if (data instanceof JSONObject link) {
+            return link.optString("id");
+        }
+        if (data instanceof JSONArray links && links.length() == 1 && links.optJSONObject(0) != null) {
+            return links.getJSONObject(0).optString("id");
+        }
+        return "";
     }
 
     private static List<JSONObject> related(JSONObject relationships, String type, Map<String, JSONObject> included) {
