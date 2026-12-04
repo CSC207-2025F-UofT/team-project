@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 import entity.JobPosting;
 import entity.QualificationProfile;
 import entity.User;
+import entity.WorkArrangement;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -62,9 +63,13 @@ class RecommendationInteractorTest {
         new RecommendationInteractor(profiles, jobs, matcher, output);
     interactor.execute();
     assertEquals(List.of("Java"), output.results.getMatches().get(0).getMatchedSkills());
-    profiles.update(profile("SQL"), saved);
+    assertTrue(output.results.getPreferredArrangement().isEmpty());
+    profiles.update(
+        new ProfileData("CS", "", "SQL", "", "", "REMOTE").toProfile(new User("local", "", "")),
+        saved);
     interactor.execute();
     assertEquals(List.of("SQL"), output.results.getMatches().get(0).getMatchedSkills());
+    assertEquals(Optional.of(WorkArrangement.REMOTE), output.results.getPreferredArrangement());
     assertEquals(List.of("unavailable"), output.results.getFailedBoards());
     assertNull(output.error);
   }

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sun.net.httpserver.HttpServer;
 import entity.JobPosting;
+import entity.WorkArrangement;
 import interface_adapter.search_jobs.SearchJobsPresenter;
 import interface_adapter.search_jobs.SearchJobsState;
 import interface_adapter.search_jobs.SearchJobsViewModel;
@@ -70,7 +71,7 @@ class JoobleJobSearchTest {
             .put("title", "C++ Co-op")
             .put("company", "New Startup")
             .put("location", "Montréal, QC")
-            .put("snippet", "<b>Research</b> &amp; development")
+            .put("snippet", "<b>On-site position.</b> Research &amp; development")
             .put("link", link);
     respond(
         200,
@@ -87,7 +88,8 @@ class JoobleJobSearchTest {
     assertEquals("C++ Co-op", job.getTitle());
     assertEquals("New Startup", job.getCompany());
     assertEquals("Montréal, QC", job.getLocation());
-    assertEquals("Research & development", job.getDescriptionText());
+    assertEquals("On-site position. Research & development", job.getDescriptionText());
+    assertEquals(WorkArrangement.ONSITE, job.getWorkArrangement());
     assertEquals(link, job.getApplicationUrl());
   }
 
