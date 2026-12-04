@@ -258,8 +258,9 @@ canHandlePregnantAnimal and preferredSpecies (kept in the entity for the user fi
 
 RescueGroups listings load when PawPortal opens and refresh once a week while it stays open.
 
-Optional [DeepSeek](https://api-docs.deepseek.com/guides/json_mode/) reformats About text and extracts temperament
-and quoted health details. Enable it only after disclosing DeepSeek processing in the RescueGroups API key details
+Optional [DeepSeek](https://api-docs.deepseek.com/guides/json_mode/) rewrites About text at every refresh so it agrees
+with the cat's filter values (life stage, sex, vaccination, spay/neuter, breed, color and coat length), and extracts
+temperament and quoted health details. Enable it only after disclosing DeepSeek processing in the RescueGroups API key details
 and confirming the organizations allow AI processing under the [RescueGroups API terms](https://rescuegroups.org/api-terms-of-service/).
 Set `DEEPSEEK_API_KEY` and `DEEPSEEK_RESCUEGROUPS_ORG_IDS` (comma-separated IDs of those organizations).
 Other listings use local text cleanup and temperament matching.
