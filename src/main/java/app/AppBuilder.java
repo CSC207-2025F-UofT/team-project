@@ -48,6 +48,9 @@ import interface_adapter.settings.SettingsViewModel;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
+import interface_adapter.delete_account.DeleteAccountController;
+import interface_adapter.delete_account.DeleteAccountViewModel;
+import interface_adapter.delete_account.DeleteAccountPresenter;
 import interface_adapter.study.StudyViewModel;
 import interface_adapter.access_deck.AccessDeckController;
 import interface_adapter.access_deck.AccessDeckPresenter;
@@ -74,6 +77,9 @@ import use_case.logout.LogoutOutputBoundary;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
+import use_case.delete_account.DeleteAccountInteractor;
+import use_case.delete_account.DeleteAccountOutputBoundary;
+import use_case.delete_account.DeleteAccountInputBoundary;
 import use_case.add_deck.AddDeckInputBoundary;
 import use_case.add_deck.AddDeckInteractor;
 import use_case.add_deck.AddDeckOutputBoundary;
@@ -712,6 +718,28 @@ public class AppBuilder {
             throw new IllegalStateException("Call addProfileView() before addLogoutUseCase().");
         }
         profilePanel.setLogoutController(logoutController);
+        return this;
+    }
+
+    public AppBuilder addDeleteAccountUseCase() {
+        final DeleteAccountViewModel deleteAccountViewModel = new DeleteAccountViewModel();
+        final DeleteAccountOutputBoundary presenter = new DeleteAccountPresenter(
+            viewManagerModel, loggedInViewModel, loginViewModel, deleteAccountViewModel);
+        final DeleteAccountInputBoundary interactor =
+            new DeleteAccountInteractor(userDataAccessObject, deckRepository, presenter);
+        final DeleteAccountController controller = new DeleteAccountController(interactor);
+
+        profilePanel.setOnDeleteAccount(controller::execute);
+
+        deleteAccountViewModel.addPropertyChangeListener(event -> {
+            if (DeleteAccountViewModel.ACCOUNT_DELETED.equals(event.getPropertyName())) {
+                JOptionPane.showMessageDialog(loginView, deleteAccountViewModel.getMessage(),
+                    "Delete account", JOptionPane.INFORMATION_MESSAGE);
+            } else if (DeleteAccountViewModel.ERROR.equals(event.getPropertyName())) {
+                JOptionPane.showMessageDialog(profilePanel, deleteAccountViewModel.getError(),
+                    "Could not delete account", JOptionPane.WARNING_MESSAGE);
+            }
+        });
         return this;
     }
 

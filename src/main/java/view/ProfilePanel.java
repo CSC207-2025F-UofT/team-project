@@ -36,6 +36,10 @@ public class ProfilePanel extends JPanel {
     private final Consumer<String> passwordUpdater;
     private LogoutController logoutController;
 
+    private final PillButton deleteAccountButton;
+    private Runnable onDeleteAccount;
+    public void setOnDeleteAccount(Runnable r) { this.onDeleteAccount = r; }
+
     private int sc(double v) { return (int) Math.round(v * s); }
 
     private void styleAndFit(OutlinedLabel label, double strokeW, Font f, int shadowX, int shadowY) {
@@ -92,6 +96,8 @@ public class ProfilePanel extends JPanel {
         actionsGroup.setAction(1, () -> contentLayout.show(contentPanel, "change-password"));
         profileContent.add(actionsGroup);
 
+
+        // --- Sign Out Button ---
         PillButton signOutButton = new PillButton("SIGN OUT", rowFont, Theme.pill(), (float) s);
         signOutButton.setBounds(0, contentHeight + gap, groupW, groupH);
         signOutButton.addActionListener(e -> {
@@ -100,6 +106,19 @@ public class ProfilePanel extends JPanel {
             }
             logoutController.execute();
         });
+
+        // --- Delete Account Button ---
+        int deleteY = y0 + contentHeight + gap + groupH + gap;
+        deleteAccountButton = new PillButton("DELETE ACCOUNT", rowFont, Theme.pill(), (float) (0.6 * s));
+        deleteAccountButton.setBounds(x, deleteY, groupW, groupH);
+        deleteAccountButton.addActionListener(e -> {
+            if (onDeleteAccount == null) return;
+            int answer = JOptionPane.showConfirmDialog(this,
+                "Delete your account? Your decks and folders will be deleted permanently.\nThis can't be undone.",
+                "Delete account", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (answer == JOptionPane.YES_OPTION) onDeleteAccount.run();
+        });
+        add(deleteAccountButton);
 
         contentPanel.setOpaque(false);
         contentPanel.add(profileContent, "profile");

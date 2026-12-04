@@ -12,6 +12,7 @@ import use_case.delete_card.DeleteCardDataAccessException;
 import use_case.delete_card.DeleteCardDataAccessInterface;
 import use_case.export_deck.ExportDeckDataAccessInterface;
 import use_case.grant_editor.GrantEditorDataAccessInterface;
+import use_case.delete_account.DeleteAccountDeckDataAccessInterface;
 
 import use_case.add_deck.AddDeckDataAccessInterface;
 import use_case.edit_deck.EditDeckDataAccessException;
@@ -37,6 +38,7 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
                                            AddDeckDataAccessInterface,
                                            EditDeckDataAccessInterface,
                                            AccessDeckDataAccessInterface,
+                                            DeleteAccountDeckDataAccessInterface,
                                            DeckPermissionAccess {
     private final File jsonFile;
     private final Map<Integer, Deck> inmemoryDecks = new HashMap<>();
@@ -614,6 +616,28 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
             throw new DeleteCardDataAccessException("Card with id " + cardId + " not found in deck");
         }
 
+        save();
+    }
+
+    @Override
+    public void deleteAllDataOf(String username) {
+        if (username == null || username.isBlank()) return;
+
+        inmemoryDecks.values().removeIf(deck -> username.equals(deck.getOwner()));
+        Set<Integer> removedFolderIds = new HashSet<>();
+        for (Folder folder : new ArrayList<>(inmemoryFolders.values())) {
+            if (username.equals(folder.getOwner())) {
+                removedFolderIds.add(folder.getId());
+                inmemoryFolders.remove(folder.getId());
+            }
+        }
+        for (Deck deck : inmemoryDecks.values()) {
+            deck.getEditors().remove(username);
+            deck.getMembers().remove(username);
+            if (deck.getFolderId() != null && removedFolderIds.contains(deck.getFolderId())) {
+                deck.setFolderId(null);
+            }
+        }
         save();
     }
 

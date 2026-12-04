@@ -6,6 +6,7 @@ import use_case.change_password.ChangePasswordUserDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
+import use_case.delete_account.DeleteAccountUserDataAccessInterface;
 
 import java.io.*;
 import java.util.HashMap;
@@ -18,6 +19,7 @@ import java.util.Map;
 public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
                                                  LoginUserDataAccessInterface,
                                                  ChangePasswordUserDataAccessInterface,
+                                                DeleteAccountUserDataAccessInterface,
                                                  LogoutUserDataAccessInterface {
 
     private static final String HEADER = "username,password";
@@ -136,6 +138,12 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
     public void changePassword(User user) {
         // Replace the User object in the map
         accounts.put(user.getUsername(), user);
+        save();
+    }
+
+    @Override
+    public void deleteUser(String username) {
+        accounts.remove(username);
         save();
     }
 }
