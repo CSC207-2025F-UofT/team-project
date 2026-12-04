@@ -8,6 +8,7 @@ import java.sql.SQLException;
 
 public class SignUpInteractor implements SignUpInputBoundary {
     private final UserDataAccessInterface userDataAccessObject;
+    private final UserProfileDataAccessInterface userProfileDataAccessObject;
     private final SignUpOutputBoundary userPresenter;
 
     public SignUpInteractor(
@@ -15,6 +16,7 @@ public class SignUpInteractor implements SignUpInputBoundary {
             UserProfileDataAccessInterface userProfileDataAccessObject,
             SignUpOutputBoundary signUpOutputBoundary) {
         this.userDataAccessObject = userDataAccessObject;
+        this.userProfileDataAccessObject = userProfileDataAccessObject;
         this.userPresenter = signUpOutputBoundary;
     }
 
@@ -55,7 +57,8 @@ public class SignUpInteractor implements SignUpInputBoundary {
             userPresenter.prepareFailView("Occupation is required.");
         }
 
-        UserProfile profile = UserProfile.UserProfileFactory(
+        final UserProfile profile = UserProfile.UserProfileFactory(
+                signUpInputData.getUsername(),
                 signUpInputData.getFirstName(),
                 signUpInputData.getLastName(),
                 signUpInputData.getAge(),
@@ -64,16 +67,22 @@ public class SignUpInteractor implements SignUpInputBoundary {
                 signUpInputData.getBiography(),
                 signUpInputData.getContactUrl(),
                 signUpInputData.getProfilePictureUrl());
-        User user = User.UserFactory(signUpInputData.getUsername(), signUpInputData.getPassword(), profile);
+        
+        final User user = User.UserFactory(signUpInputData.getUsername(), signUpInputData.getPassword(), profile);
         try {
             userDataAccessObject.create(user);
         } catch (SQLException e) {
-            throw new RuntimeException("Could not save signup data.", e);
+            throw new RuntimeException("Could not save user signup data.", e);
+        }
+
+        try {
+            userProfileDataAccessObject.create(user.getUsername(), profile);
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not save user profile signup data.", e);
         }
 
         final SignUpOutputData signUpOutputData = new SignUpOutputData(user.getUsername());
         userPresenter.prepareSuccessView(signUpOutputData);
-        switchToJoinOrganizationView(user.getUsername());
         switchToJoinOrganizationView(user.getUsername());
     }
 
