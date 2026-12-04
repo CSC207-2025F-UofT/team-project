@@ -40,7 +40,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private SavePaletteController savePaletteController = null;
     private ImportImageController importImageController = null;
     private PublishProjectController publishProjectController = null;
-    private SaveProjectController saveProjectController = null;
+//    private SaveProjectController saveProjectController = null;
 
     // The Create Colour Palette window, while it's open
     private ColourPaletteDialogView paletteDialog;
