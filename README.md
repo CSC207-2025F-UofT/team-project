@@ -35,7 +35,7 @@ As an adopter, I want to see how a pet's needs (for example, daily medication or
 so that I can decide whether to apply with full information instead of guessing.
 
 ### User Story 3 (Xiangyu Zhou)
-As an adopter, I want to submit an application for one specific pet and track its status online,
+As an adopter, I want to submit an application for one specific pet and track its status in the app,
 so that I always know where things stand without depending on someone replying to a message.
 
 ### User Story 4 (Kenny Gu)
@@ -219,7 +219,7 @@ A new filter is added by writing a `FilterSpec` and a `PetFilter` and listing th
 |-------------|--------------|
 | Audrey Luo | Use Case 3: Browse and Filter Pets, Use Case 4: Check Pet Compatibility |
 | Kenny Gu | Use Case 2: Add / Edit / Remove a Pet |
-| Xiangyu Zhou | Use Case 5: Submit an Application, Use Case 6: Track My Applications |
+| Xiangyu Zhou | Use Case 5: Submit an Application, Use Case 6: Track My Applications, Use Case 9: Log Out |
 | Xinmeng Zhang | Use Case 1: Sign up / Log in, Use Case 7: Review Applications, Use Case 8: Update Application Status|
 ---
 ## Entities
@@ -236,7 +236,7 @@ status: AVAILABLE, PENDING, or ADOPTED
 ### Application
 id, adopterId, petId
 housingType, petExperience, householdMembers, contactInfo, note
-status: PENDING, INTERVIEW, APPROVED, or REJECTED
+status: PENDING, INTERVIEW, APPROVED, REJECTED, or WITHDRAWN
 adminNote, submittedAt
 ### AdopterPreferences
 hasChildren,
