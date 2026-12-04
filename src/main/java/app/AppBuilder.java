@@ -3,6 +3,7 @@ package app;
 import data_access.InMemoryFoodDataAccessObject;
 import data_access.InMemoryMealPlanDataAccessObject;
 import data_access.DailySummaryDataAccessObject;
+import data_access.external.USDAFoodDataAccessObject;
 
 import interface_adapter.add_food.AddFoodController;
 import interface_adapter.add_food.AddFoodPresenter;
@@ -30,6 +31,10 @@ import interface_adapter.edit_planned_meal.RemovePlannedPortionController;
 import interface_adapter.edit_planned_meal.RemovePlannedPortionPresenter;
 import interface_adapter.edit_planned_meal.SwapPlannedMealsController;
 import interface_adapter.edit_planned_meal.SwapPlannedMealsPresenter;
+
+import interface_adapter.import_food.ImportFoodController;
+import interface_adapter.import_food.ImportFoodPresenter;
+import interface_adapter.import_food.ImportFoodViewModel;
 
 import interface_adapter.meal_planning.AddPlannedMealController;
 import interface_adapter.meal_planning.AddPlannedMealPresenter;
@@ -62,6 +67,11 @@ import use_case.delete_food.DeleteFoodOutputBoundary;
 import use_case.edit_food.EditFoodInputBoundary;
 import use_case.edit_food.EditFoodInteractor;
 import use_case.edit_food.EditFoodOutputBoundary;
+
+import use_case.import_food.ExternalFoodDataAccessInterface;
+import use_case.import_food.ImportFoodInputBoundary;
+import use_case.import_food.ImportFoodInteractor;
+import use_case.import_food.ImportFoodOutputBoundary;
 
 import use_case.search_food.SearchFoodInputBoundary;
 import use_case.search_food.SearchFoodInteractor;
@@ -96,6 +106,9 @@ import view.AddPlannedMealView;
 import view.CreatePlanView;
 import view.DailySummaryView;
 import view.FoodBankView;
+import view.ImportFoodDialog;
+
+import java.io.IOException;
 
 /**
  * Application builder for NutriTrack.
@@ -133,12 +146,13 @@ public class AppBuilder {
      * Builds the unified Food Bank view.
      *
      * <p>Connects View Food Bank, Search Food, Add Food,
-     * Edit Food, and Delete Food to the same screen.</p>
+     * Edit Food, Delete Food, and Import Food to the same screen.</p>
      *
      * <p>Each use case has its own controller, interactor,
-     * presenter, and view model. All five interactors access
+     * presenter, and view model. The local food interactors access
      * the same underlying food repository through their
-     * respective data access interfaces.</p>
+     * respective data access interfaces. Import Food uses a separate
+     * external USDA data access interface.</p>
      *
      * <p>Add Food and Edit Food use modal dialogs,
      * while Delete Food uses a confirmation dialog.</p>
@@ -146,7 +160,21 @@ public class AppBuilder {
      * @return configured Food Bank view
      */
     public FoodBankView buildFoodBankView() {
+        String apiKey = System.getenv("USDA_API_KEY");
+        boolean importFoodAvailable =
+                apiKey != null && !apiKey.trim().isEmpty();
+        ExternalFoodDataAccessInterface externalFoodDataAccess = importFoodAvailable
+                ? new USDAFoodDataAccessObject(apiKey)
+                : query -> {
+                    throw new IOException(
+                            "USDA FoodData Central API key is not configured.");
+                };
 
+        return buildFoodBankView(externalFoodDataAccess, importFoodAvailable);
+    }
+
+    FoodBankView buildFoodBankView(ExternalFoodDataAccessInterface externalFoodDataAccess,
+                                   boolean importFoodAvailable) {
         // View Food Bank dependencies.
         ViewFoodBankViewModel viewFoodBankViewModel =
                 new ViewFoodBankViewModel();
@@ -222,7 +250,7 @@ public class AppBuilder {
         DeleteFoodController deleteFoodController =
                 new DeleteFoodController(deleteFoodInteractor);
 
-        // All five use cases share the same Food Bank screen.
+        // All food-management use cases share the Food Bank screen.
         return new FoodBankView(
                 viewFoodBankController,
                 viewFoodBankViewModel,
@@ -233,7 +261,19 @@ public class AppBuilder {
                 editFoodController,
                 editFoodViewModel,
                 deleteFoodController,
-                deleteFoodViewModel);
+                deleteFoodViewModel,
+                owner -> {
+                    ImportFoodViewModel importViewModel = new ImportFoodViewModel();
+                    ImportFoodOutputBoundary importPresenter =
+                            new ImportFoodPresenter(importViewModel);
+                    ImportFoodInputBoundary importInteractor =
+                            new ImportFoodInteractor(externalFoodDataAccess, importPresenter);
+                    ImportFoodController importController =
+                            new ImportFoodController(importInteractor);
+                    return new ImportFoodDialog(owner, importController, importViewModel,
+                            addFoodController, addFoodViewModel);
+                },
+                importFoodAvailable);
     }
 
     /**
