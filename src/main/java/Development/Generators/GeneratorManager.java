@@ -48,11 +48,15 @@ public class GeneratorManager {
         return nounsBank[randomIndex];
     }
 
-    public String generateRandomNoun(int count) {
+    public String generateRandomNoun(int count, String delimiter) {
         StringBuilder result = new StringBuilder();
         for (int i = 0; i < count; i++) {
-            result.append(generateRandomNoun()).append(" ");
+            result.append(generateRandomNoun()).append(delimiter);
         }
         return result.toString().trim();
+    }
+
+    public String generateRandomNoun(int count) {
+        return generateRandomNoun(count, "");
     }
 }
