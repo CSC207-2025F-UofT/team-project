@@ -110,6 +110,9 @@ public class UserQuest {
     return Math.max(0, MIN_MINUTES_BEFORE_COMPLETE - elapsed);
   }
 
+  /**
+   * Returns true once enough time has passed since the quest was started for it to be completed.
+   */
   public boolean meetsMinimumTime(LocalDateTime now) {
     return minutesUntilCompletable(now) == 0;
   }

@@ -14,6 +14,7 @@ public class SignUpPresenter implements SignupOutputBoundary {
   private final LoginViewModel loginViewModel;
   private final ViewManagerModel viewManagerModel;
 
+  /** Creates a presenter that shows sign up errors or moves to the log in screen on success. */
   public SignUpPresenter(SignUpViewModel signupViewModel, LoginViewModel loginViewModel,
       ViewManagerModel viewManagerModel) {
     this.signupViewModel = signupViewModel;

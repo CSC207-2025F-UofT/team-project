@@ -15,6 +15,7 @@ public class StarQuestInteractor implements StarQuestInputBoundary {
   private final StarQuestSideQuestDataAccessInterface sideQuests;
   private final StarQuestOutputBoundary presenter;
 
+  /** Creates the interactor from star storage, the quest catalog and a presenter. */
   public StarQuestInteractor(StarQuestDataAccessInterface starredQuests,
       StarQuestSideQuestDataAccessInterface sideQuests,
       StarQuestOutputBoundary presenter) {

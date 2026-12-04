@@ -12,6 +12,7 @@ public class QuestSummary {
   private final int exp;
   private final boolean starred;
 
+  /** Creates the display text for one recommended quest. */
   public QuestSummary(String id, String name, String timeText, String costText,
       int exp, boolean starred) {
     this.id = id;

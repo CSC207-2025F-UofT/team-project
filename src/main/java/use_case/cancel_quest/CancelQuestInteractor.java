@@ -14,6 +14,7 @@ public class CancelQuestInteractor implements CancelQuestInputBoundary {
   private final CancelQuestOutputBoundary presenter;
   private final Clock clock;
 
+  /** Creates the interactor; the clock decides the time a quest is marked as cancelled. */
   public CancelQuestInteractor(CancelQuestUserQuestDataAccessInterface userQuestData,
       CancelQuestOutputBoundary presenter,
       Clock clock) {

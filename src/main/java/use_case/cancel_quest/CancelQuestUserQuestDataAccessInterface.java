@@ -11,5 +11,6 @@ public interface CancelQuestUserQuestDataAccessInterface {
   /** Returns null if the user never accepted this quest. */
   UserQuest getUserQuest(String username, String questId);
 
+  /** Saves the user's progress on a quest, replacing any earlier record of it. */
   void saveUserQuest(UserQuest userQuest);
 }

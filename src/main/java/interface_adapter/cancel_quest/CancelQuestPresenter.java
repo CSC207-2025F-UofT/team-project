@@ -10,6 +10,7 @@ public class CancelQuestPresenter implements CancelQuestOutputBoundary {
 
   private final DashboardViewModel viewModel;
 
+  /** Creates a presenter that reports cancel results on the dashboard view model. */
   public CancelQuestPresenter(DashboardViewModel viewModel) {
     this.viewModel = viewModel;
   }

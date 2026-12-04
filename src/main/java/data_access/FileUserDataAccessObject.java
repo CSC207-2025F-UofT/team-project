@@ -30,6 +30,7 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
   private final Map<String, User> users = new LinkedHashMap<>();
   private String currentUsername;
 
+  /** Opens the user CSV file, creating it with just a header row if it does not exist yet. */
   public FileUserDataAccessObject(String filePath) {
     this.csvFile = Path.of(filePath);
     if (Files.exists(csvFile)) {

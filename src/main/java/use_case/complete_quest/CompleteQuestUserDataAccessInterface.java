@@ -8,5 +8,6 @@ public interface CompleteQuestUserDataAccessInterface {
   /** Returns null if no such user. */
   User getUser(String username);
 
+  /** Saves the user, including the EXP they just earned. */
   void saveUser(User user);
 }

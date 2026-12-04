@@ -6,6 +6,7 @@ public class AcceptQuestOutputData {
   private final String questId;
   private final String questName;
 
+  /** Creates the result of accepting a quest. */
   public AcceptQuestOutputData(String questId, String questName) {
     this.questId = questId;
     this.questName = questName;

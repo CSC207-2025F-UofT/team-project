@@ -12,6 +12,7 @@ public class LoginPresenter implements LoginOutputBoundary {
   private final ViewManagerModel viewManagerModel;
   private final String loggedInViewName;
 
+  /** Creates a presenter that shows log in errors or switches to the given view on success. */
   public LoginPresenter(LoginViewModel loginViewModel, ViewManagerModel viewManagerModel,
       String loggedInViewName) {
     this.loginViewModel = loginViewModel;

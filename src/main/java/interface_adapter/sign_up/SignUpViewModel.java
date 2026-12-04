@@ -21,10 +21,12 @@ public class SignUpViewModel {
     this.state = state;
   }
 
+  /** Notifies listeners that the sign up state changed. */
   public void firePropertyChanged() {
     support.firePropertyChange(STATE_PROPERTY, null, state);
   }
 
+  /** Registers a listener that is told whenever the sign up state changes. */
   public void addPropertyChangeListener(PropertyChangeListener listener) {
     support.addPropertyChangeListener(listener);
   }

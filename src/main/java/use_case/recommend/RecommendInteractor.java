@@ -4,12 +4,14 @@ import entity.SideQuest;
 import entity.UserPreferences;
 import java.util.List;
 
+/** Recommends side quests that fit the user's questionnaire answers. */
 public class RecommendInteractor implements RecommendInputBoundary {
 
   private final QuestDataAccess dataAccess;
   private final RecommendOutputBoundary presenter;
   private final RecommendationEngine engine = new RecommendationEngine();
 
+  /** Creates the interactor from quest storage and a presenter. */
   public RecommendInteractor(QuestDataAccess dataAccess, RecommendOutputBoundary presenter) {
     this.dataAccess = dataAccess;
     this.presenter = presenter;

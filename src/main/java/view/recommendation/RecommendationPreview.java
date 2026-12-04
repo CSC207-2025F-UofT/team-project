@@ -17,6 +17,7 @@ public final class RecommendationPreview {
   private RecommendationPreview() {
   }
 
+  /** Opens the recommendation list on its own with sample quests, for checking its layout. */
   public static void main(String[] args) {
     SwingUtilities.invokeLater(() -> {
       RecommendViewModel viewModel = new RecommendViewModel();

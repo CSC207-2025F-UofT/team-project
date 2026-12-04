@@ -17,6 +17,7 @@ public class ViewDashboardInteractor implements ViewDashboardInputBoundary {
   private final ViewDashboardSideQuestDataAccessInterface sideQuestData;
   private final ViewDashboardOutputBoundary presenter;
 
+  /** Creates the interactor from quest progress storage, the quest catalog and a presenter. */
   public ViewDashboardInteractor(ViewDashboardUserQuestDataAccessInterface userQuestData,
       ViewDashboardSideQuestDataAccessInterface sideQuestData,
       ViewDashboardOutputBoundary presenter) {

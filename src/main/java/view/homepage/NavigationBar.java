@@ -18,6 +18,7 @@ public final class NavigationBar extends JLabel {
   private static final int ICON_SIZE = 26;
   private final JToggleButton homeButton = new JToggleButton(loadTabIcon(Tab.HOME.asset));
 
+  /** The tabs of the navigation bar, each with its label and icon file name. */
   public enum Tab {
     HISTORY("History", "progress"),
     JOURNAL("Journal", "journal"),
@@ -62,6 +63,7 @@ public final class NavigationBar extends JLabel {
     }
   }
 
+  /** Selects the Home tab without firing its action. */
   public void selectHome() {
     homeButton.setSelected(true);
   }

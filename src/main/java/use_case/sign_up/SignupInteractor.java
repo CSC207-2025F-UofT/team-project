@@ -2,10 +2,12 @@ package use_case.sign_up;
 
 import entity.User;
 
+/** Creates a new account when the username is free and both fields are filled in. */
 public class SignupInteractor implements SignupInputBoundary {
   private final SignupUserDataAccessInterface userDataAccess;
   private final SignupOutputBoundary presenter;
 
+  /** Creates the interactor from user storage and a presenter. */
   public SignupInteractor(SignupUserDataAccessInterface userDataAccess,
       SignupOutputBoundary presenter) {
     this.userDataAccess = userDataAccess;

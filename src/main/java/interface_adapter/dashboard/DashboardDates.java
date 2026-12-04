@@ -13,6 +13,7 @@ public final class DashboardDates {
   private DashboardDates() {
   }
 
+  /** Formats a date and time in the short form shown on dashboard cards. */
   public static String shortDate(LocalDateTime dateTime) {
     return SHORT_DATE.format(dateTime);
   }

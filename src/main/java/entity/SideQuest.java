@@ -8,6 +8,10 @@ import java.util.List;
 //1. Any quest regardless of its progress level can be starred and can be unstarred at any time.
 //2. The default for any side quest will be unstarred.
 
+/**
+ * A side quest the user can accept: what to do, where, how long it takes, what it costs and its
+ * EXP.
+ */
 public class SideQuest {
   public static final String CUSTOM_QUEST = "custom quest";   // entered by a user
   public static final String DEFAULT_QUEST = "default quest"; // ships with the app
@@ -31,6 +35,12 @@ public class SideQuest {
   private boolean isStarred;
   private final String questType; // either CUSTOM_QUEST or DEFAULT_QUEST
 
+  /**
+   * Creates a side quest after checking that its fields are valid.
+   *
+   * @throws IllegalArgumentException if the quest has more than 5 interests or an unknown quest
+   *     type
+   */
   public SideQuest(String name,
       String id,
       String isIndoor,

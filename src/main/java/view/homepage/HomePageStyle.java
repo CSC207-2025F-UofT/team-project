@@ -25,6 +25,7 @@ import javax.swing.SwingConstants;
 import javax.swing.plaf.basic.BasicButtonUI;
 import view.journal.JournalStyle;
 
+/** Shared sizes, colours, fonts and painting helpers for the home page screens. */
 public final class HomePageStyle {
   public static final int WIDTH = JournalStyle.WIDTH;
   public static final int HEIGHT = JournalStyle.HEIGHT;
@@ -56,6 +57,7 @@ public final class HomePageStyle {
     }
   }
 
+  /** Creates a centred label in the given font that never renders its text as HTML. */
   public static JLabel label(String text, Font font) {
     JLabel label = new JLabel(text, SwingConstants.CENTER);
     label.putClientProperty("html.disable", true);
@@ -64,6 +66,7 @@ public final class HomePageStyle {
     return label;
   }
 
+  /** Loads a PNG from the journal assets and scales it to the given size. */
   public static ImageIcon loadScaledIcon(String assetName, int iconWidth, int iconHeight) {
     ImageIcon sourceIcon = new ImageIcon(Objects.requireNonNull(
         HomePageStyle.class.getResource("/journal/assets/" + assetName + ".png"), assetName));
@@ -71,6 +74,7 @@ public final class HomePageStyle {
         .getScaledInstance(iconWidth, iconHeight, Image.SCALE_SMOOTH));
   }
 
+  /** Creates a pill-shaped button filled with the given colour. */
   public static JButton roundedButton(String label, Color fill, Runnable onClick) {
     JButton button = new JButton(label) {
       @Override
@@ -94,9 +98,11 @@ public final class HomePageStyle {
 
   /** Draws an icon in code, so no PNG asset is needed yet. */
   public interface IconPainter {
+    /** Draws an icon at the given size. */
     void paint(Graphics2D graphics, int width, int height);
   }
 
+  /** Creates an icon-only button whose icon is drawn by the given painter. */
   public static JButton paintedButton(String label, IconPainter painter, Runnable onClick) {
     JButton button = new JButton() {
       @Override
@@ -119,6 +125,7 @@ public final class HomePageStyle {
     return button;
   }
 
+  /** Draws the round camera badge used on the profile picture. */
   public static void paintCameraBadge(Graphics2D graphics, int width, int height) {
     graphics.setColor(Color.WHITE);
     graphics.fillOval(0, 0, width, height);
@@ -137,6 +144,7 @@ public final class HomePageStyle {
         pupilSize, pupilSize));
   }
 
+  /** Draws the pencil icon used to edit the username. */
   public static void paintPencil(Graphics2D graphics, int width, int height) {
     graphics.translate(width / 2.0, height / 2.0);
     graphics.scale(width / 28.0, height / 28.0);
@@ -153,6 +161,7 @@ public final class HomePageStyle {
     graphics.fill(new RoundRectangle2D.Float(-3, -12, 6, 4, 2, 2));
   }
 
+  /** Draws the round "next" arrow icon. */
   public static void paintNextArrow(Graphics2D graphics, int width, int height) {
     graphics.setColor(ARROW_GRAY);
     graphics.fillOval(0, 0, width, height);
@@ -163,6 +172,7 @@ public final class HomePageStyle {
     graphics.drawLine((int) (width * .54), (int) (height * .70), (int) (width * .72), height / 2);
   }
 
+  /** Draws a heart, filled when the quest is starred and outlined when it is not. */
   public static void paintHeart(Graphics2D graphics, int width, int height, boolean filled) {
     float heartWidth = width - 2;
     float heartHeight = height - 2;
@@ -183,6 +193,7 @@ public final class HomePageStyle {
     }
   }
 
+  /** Fills a rounded rectangle the size of the component. */
   public static void paintRounded(Graphics graphics, Color fill, int width, int height,
       int cornerDiameter) {
     Graphics2D roundedShapeGraphics = (Graphics2D) graphics.create();
@@ -193,12 +204,14 @@ public final class HomePageStyle {
     roundedShapeGraphics.dispose();
   }
 
+  /** Adds the page title to the top of the panel. */
   public static void addPageHeader(JPanel panel, String title) {
     JLabel heading = label(title, UI_FONT.deriveFont(Font.BOLD, 26f));
     heading.setBounds(65, 22, WIDTH - 130, 36);
     panel.add(heading);
   }
 
+  /** Adds the page title and a back button to the top of the panel. */
   public static void addPageHeader(JPanel panel, String title, Runnable onBack) {
     JButton backButton =
         JournalStyle.iconButton("Back", JournalStyle.loadScaledIcon("back", 32, 32), onBack);

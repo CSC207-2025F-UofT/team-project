@@ -3,6 +3,7 @@ package entity;
 import java.util.ArrayList;
 import java.util.List;
 
+/** The answers a user gave in the questionnaire, used to rank recommended quests. */
 public class UserPreferences {
 
   public static final int MAX_INTERESTS = 10;
@@ -66,6 +67,11 @@ public class UserPreferences {
     this.budget = budget;
   }
 
+  /**
+   * Replaces the user's interests with a copy of the given list.
+   *
+   * @throws IllegalArgumentException if more than MAX_INTERESTS interests are given
+   */
   public void setInterests(List<String> interests) {
     if (interests.size() > MAX_INTERESTS) {
       throw new IllegalArgumentException(

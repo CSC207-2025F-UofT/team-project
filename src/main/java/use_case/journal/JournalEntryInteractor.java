@@ -9,6 +9,7 @@ public final class JournalEntryInteractor implements JournalEntryInputBoundary {
   private final JournalEntryDataAccessInterface storage;
   private final JournalSpellingGateway spelling;
 
+  /** Creates the interactor from journal storage and a spell checker. */
   public JournalEntryInteractor(JournalEntryDataAccessInterface storage,
       JournalSpellingGateway spelling) {
     this.storage = storage;

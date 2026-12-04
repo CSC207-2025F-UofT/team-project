@@ -7,11 +7,18 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/** Scores side quests against a user's preferences. */
 public class RecommendationEngine {
 
   private static final double INTEREST_POINTS = 5.0;
   private static final double ACTIVITY_POINTS = 2.0;
 
+  /**
+   * Returns the quests that fit the user's time and budget, best match first.
+   *
+   * <p>Quests score points for matching interests and the activity type; quests with
+   * equal scores come out in random order.
+   */
   public List<SideQuest> recommend(List<SideQuest> allQuests, UserPreferences prefs) {
     List<ScoredQuest> scored = new ArrayList<>();
     for (SideQuest quest : allQuests) {

@@ -30,6 +30,7 @@ public class SignUpPageView extends JPanel implements PropertyChangeListener {
   private final JLabel messageLabel = SetUpStyle.messageLabel();
   private Runnable onGoToLogIn = () -> {};
 
+  /** Builds the sign up screen and starts listening to the view model. */
   public SignUpPageView(SignUpViewModel viewModel, SignUpController controller) {
     super(null);
     this.viewModel = viewModel;

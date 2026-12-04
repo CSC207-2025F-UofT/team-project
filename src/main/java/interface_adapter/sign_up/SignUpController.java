@@ -9,10 +9,12 @@ import use_case.sign_up.SignupInputData;
 public class SignUpController {
   private final SignupInputBoundary interactor;
 
+  /** Creates a controller that forwards sign up requests to the given use case. */
   public SignUpController(SignupInputBoundary interactor) {
     this.interactor = interactor;
   }
 
+  /** Asks the Sign Up use case to create an account with the username and password typed. */
   public void execute(String username, String password) {
     SignupInputData inputData = new SignupInputData(username, password);
     interactor.execute(inputData);

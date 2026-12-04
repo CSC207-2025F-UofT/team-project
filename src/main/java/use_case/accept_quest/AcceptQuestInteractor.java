@@ -22,6 +22,7 @@ public class AcceptQuestInteractor implements AcceptQuestInputBoundary {
   private final AcceptQuestOutputBoundary presenter;
   private final Clock clock;
 
+  /** Creates the interactor; the clock decides the time a quest is marked as started. */
   public AcceptQuestInteractor(AcceptQuestUserQuestDataAccessInterface userQuestData,
       AcceptQuestSideQuestDataAccessInterface sideQuestData,
       AcceptQuestOutputBoundary presenter,

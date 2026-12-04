@@ -22,6 +22,7 @@ public final class JournalPanel extends JPanel {
   private JournalView.Tab selectedTab = JournalView.Tab.COMPLETED;
   private JournalEntryView entryView;
 
+  /** Builds the journal, which switches between the quest list and one entry. */
   public JournalPanel(Supplier<List<SideQuest>> questSource,
       Function<SideQuest, String> questStatus, JournalEntryController journalController,
       Runnable returnToPreviousPage) {
@@ -33,6 +34,7 @@ public final class JournalPanel extends JPanel {
     add(journalView, "list");
   }
 
+  /** Shows the quest list for the selected tab, reloading the quests first. */
   public void showJournal() {
     showQuests(selectedTab);
     screens.show(this, "list");

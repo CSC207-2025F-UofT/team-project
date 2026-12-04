@@ -16,6 +16,7 @@ public class RecommendPresenter implements RecommendOutputBoundary {
   private final RecommendViewModel viewModel;
   private final ViewManagerModel viewManagerModel;
 
+  /** Creates a presenter that fills the recommendation view model and switches screens. */
   public RecommendPresenter(RecommendViewModel viewModel,
       ViewManagerModel viewManagerModel) {
     this.viewModel = viewModel;

@@ -15,6 +15,7 @@ public class ViewDashboardPresenter implements ViewDashboardOutputBoundary {
 
   private final DashboardViewModel viewModel;
 
+  /** Creates a presenter that fills the dashboard view model. */
   public ViewDashboardPresenter(DashboardViewModel viewModel) {
     this.viewModel = viewModel;
   }

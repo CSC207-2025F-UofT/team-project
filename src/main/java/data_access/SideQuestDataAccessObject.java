@@ -22,6 +22,12 @@ import use_case.complete_quest.CompleteQuestSideQuestDataAccessInterface;
 import use_case.view_dashboard.ViewDashboardSideQuestDataAccessInterface;
 
 
+/**
+ * Reads and writes the side quest catalog in a CSV file, one quest per row.
+ *
+ * <p>One class serves Add Side Quest, Accept Quest, Complete Quest and View Dashboard,
+ * each through its own small data access interface.
+ */
 public class SideQuestDataAccessObject implements AddSideQuestDataAccessInterface,
     AcceptQuestSideQuestDataAccessInterface, CompleteQuestSideQuestDataAccessInterface,
     ViewDashboardSideQuestDataAccessInterface {

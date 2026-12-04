@@ -18,6 +18,7 @@ import use_case.journal.JournalEntryDataAccessInterface;
 public final class JournalEntryStorage implements JournalEntryDataAccessInterface {
   private final Path directory;
 
+  /** Creates storage that keeps one properties file per journal entry in the given folder. */
   public JournalEntryStorage(Path directory) {
     this.directory = directory;
   }

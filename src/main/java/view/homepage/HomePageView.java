@@ -45,11 +45,13 @@ import javax.swing.text.StyledDocument;
  */
 public final class HomePageView extends JPanel {
 
+  /** What the home page needs to show one current quest. */
   public static final class QuestRow {
     private final String questName;
     private final Runnable onCompleteQuest;
     private final Runnable onCancelQuest;
 
+    /** Creates a row; the actions run when the quest's buttons are pressed. */
     public QuestRow(String questName, Runnable onCompleteQuest, Runnable onCancelQuest) {
       this.questName = questName;
       this.onCompleteQuest = onCompleteQuest;
@@ -57,11 +59,13 @@ public final class HomePageView extends JPanel {
     }
   }
 
+  /** What the home page needs to show one recommended quest. */
   public static final class RecommendedQuest {
     private final String questName;
     private final Runnable onStartQuest;
     private final Consumer<Boolean> onFavoriteChange;
 
+    /** Creates a card; onFavoriteChange may be null when starring is not available. */
     public RecommendedQuest(String questName, Runnable onStartQuest,
         Consumer<Boolean> onFavoriteChange) {
       this.questName = questName;
@@ -119,6 +123,7 @@ public final class HomePageView extends JPanel {
     }
   };
 
+  /** Builds the home page with an empty profile card and no quests. */
   public HomePageView() {
     setLayout(null);
     setBackground(HomePageStyle.PAPER);
@@ -193,6 +198,7 @@ public final class HomePageView extends JPanel {
 
   // ----- Public API for later linking ---------------------------------------------------
 
+  /** Sets what happens when the user edits their username or changes their photo. */
   public void setProfileActions(Runnable onEditUsername, Runnable onChangePhoto) {
     this.onEditUsername = onEditUsername;
     this.onChangePhoto = onChangePhoto;
@@ -206,6 +212,7 @@ public final class HomePageView extends JPanel {
     this.onOpenRecommendations = onOpenRecommendations;
   }
 
+  /** Shows the user's name, level and progress towards the next level. */
   public void showUserProfile(String username, int level, int currentXp, int xpForNextLevel) {
     usernameLabel.setText(username);
     usernameLabel.setToolTipText(username);
@@ -222,6 +229,7 @@ public final class HomePageView extends JPanel {
     avatarView.repaint();
   }
 
+  /** Replaces the current quest cards; an empty list shows a placeholder message. */
   public void showCurrentQuests(List<QuestRow> quests) {
     pendingScrollPixels = 0;
     questCardsPanel.removeAll();
@@ -243,6 +251,7 @@ public final class HomePageView extends JPanel {
     questCardsPanel.repaint();
   }
 
+  /** Replaces the recommended quest cards; an empty list shows the questionnaire prompt. */
   public void showRecommendedQuests(List<RecommendedQuest> quests) {
     pendingRecommendedScrollPixels = 0;
     recommendedCardsPanel.removeAll();

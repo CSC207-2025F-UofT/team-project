@@ -13,6 +13,7 @@ public class StarQuestPresenter implements StarQuestOutputBoundary {
 
   private final DashboardViewModel viewModel;
 
+  /** Creates a presenter that reports starring results on the dashboard view model. */
   public StarQuestPresenter(DashboardViewModel viewModel) {
     this.viewModel = viewModel;
   }

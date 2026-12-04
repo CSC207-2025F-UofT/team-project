@@ -10,6 +10,7 @@ public class ViewDashboardOutputData {
   private final List<QuestRow> cancelled;
   private final int totalExpEarned;
 
+  /** Creates the dashboard result; the lists are copied so they cannot change later. */
   public ViewDashboardOutputData(List<QuestRow> inProgress, List<QuestRow> completed,
       List<QuestRow> cancelled, int totalExpEarned) {
     this.inProgress = List.copyOf(inProgress);

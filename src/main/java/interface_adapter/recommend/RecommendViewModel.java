@@ -26,10 +26,12 @@ public class RecommendViewModel {
     this.state = state;
   }
 
+  /** Notifies listeners that the recommendation state changed. */
   public void firePropertyChanged() {
     support.firePropertyChange(STATE_PROPERTY, null, state);
   }
 
+  /** Registers a listener that is told whenever the recommendation state changes. */
   public void addPropertyChangeListener(PropertyChangeListener listener) {
     support.addPropertyChangeListener(listener);
   }

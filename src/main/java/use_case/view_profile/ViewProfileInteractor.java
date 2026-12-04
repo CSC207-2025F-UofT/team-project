@@ -2,10 +2,12 @@ package use_case.view_profile;
 
 import entity.User;
 
+/** Shows the logged-in user's name, picture, level and EXP. */
 public class ViewProfileInteractor implements ViewProfileInputBoundary {
   private final ViewProfileUserDataAccessInterface userDataAccess;
   private final ViewProfileOutputBoundary presenter;
 
+  /** Creates the interactor from user storage and a presenter. */
   public ViewProfileInteractor(ViewProfileUserDataAccessInterface userDataAccess,
       ViewProfileOutputBoundary presenter) {
     this.userDataAccess = userDataAccess;

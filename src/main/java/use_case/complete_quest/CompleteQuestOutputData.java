@@ -13,6 +13,7 @@ public class CompleteQuestOutputData {
   private final int newLevel;
   private final boolean leveledUp;
 
+  /** Creates the result of completing a quest. */
   public CompleteQuestOutputData(String questId, String questName, int expGained,
       int newTotalExp, int newLevel, boolean leveledUp) {
     this.questId = questId;

@@ -24,6 +24,7 @@ public final class ProfileCardBinder {
   private final SetProfilePictureViewModel setProfilePictureViewModel;
   private final SetProfilePictureController setProfilePictureController;
 
+  /** Connects the home page profile card to the profile view models and controller. */
   public ProfileCardBinder(HomePageView homePageView,
       ViewProfileViewModel viewProfileViewModel,
       SetProfilePictureViewModel setProfilePictureViewModel,

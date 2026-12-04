@@ -8,6 +8,7 @@ import use_case.view_profile.ViewProfileOutputData;
 public class ViewProfilePresenter implements ViewProfileOutputBoundary {
   private final ViewProfileViewModel viewModel;
 
+  /** Creates a presenter that fills the profile view model. */
   public ViewProfilePresenter(ViewProfileViewModel viewModel) {
     this.viewModel = viewModel;
   }

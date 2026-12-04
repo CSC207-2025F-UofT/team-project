@@ -2,10 +2,12 @@ package use_case.set_profile_picture;
 
 import entity.User;
 
+/** Saves a new profile picture for the logged-in user. */
 public class SetProfilePictureInteractor implements SetProfilePictureInputBoundary {
   private final SetProfilePictureUserDataAccessInterface userDataAccess;
   private final SetProfilePictureOutputBoundary presenter;
 
+  /** Creates the interactor from user storage and a presenter. */
   public SetProfilePictureInteractor(SetProfilePictureUserDataAccessInterface userDataAccess,
       SetProfilePictureOutputBoundary presenter) {
     this.userDataAccess = userDataAccess;

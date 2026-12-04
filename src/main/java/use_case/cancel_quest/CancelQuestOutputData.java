@@ -5,6 +5,7 @@ public class CancelQuestOutputData {
 
   private final String questId;
 
+  /** Creates the result of cancelling a quest. */
   public CancelQuestOutputData(String questId) {
     this.questId = questId;
   }

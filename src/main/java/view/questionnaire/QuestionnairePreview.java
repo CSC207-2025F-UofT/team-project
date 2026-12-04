@@ -23,6 +23,7 @@ public final class QuestionnairePreview {
   private QuestionnairePreview() {
   }
 
+  /** Opens the questionnaire on its own with sample tags, for checking its layout. */
   public static void main(String[] args) {
     SwingUtilities.invokeLater(() -> {
       RecommendViewModel viewModel = new RecommendViewModel();

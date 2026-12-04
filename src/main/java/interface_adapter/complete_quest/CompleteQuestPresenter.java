@@ -10,6 +10,7 @@ public class CompleteQuestPresenter implements CompleteQuestOutputBoundary {
 
   private final DashboardViewModel viewModel;
 
+  /** Creates a presenter that reports completion results on the dashboard view model. */
   public CompleteQuestPresenter(DashboardViewModel viewModel) {
     this.viewModel = viewModel;
   }

@@ -21,10 +21,12 @@ public class LoginViewModel {
     this.state = state;
   }
 
+  /** Notifies listeners that the log in state changed. */
   public void firePropertyChanged() {
     support.firePropertyChange(STATE_PROPERTY, null, state);
   }
 
+  /** Registers a listener that is told whenever the log in state changes. */
   public void addPropertyChangeListener(PropertyChangeListener listener) {
     support.addPropertyChangeListener(listener);
   }

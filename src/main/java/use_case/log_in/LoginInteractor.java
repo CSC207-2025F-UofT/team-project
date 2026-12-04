@@ -2,10 +2,12 @@ package use_case.log_in;
 
 import entity.User;
 
+/** Logs a user in when the username exists and the password matches. */
 public class LoginInteractor implements LoginInputBoundary {
   private final LoginUserDataAccessInterface userDataAccess;
   private final LoginOutputBoundary presenter;
 
+  /** Creates the interactor from user storage and a presenter. */
   public LoginInteractor(LoginUserDataAccessInterface userDataAccess,
       LoginOutputBoundary presenter) {
     this.userDataAccess = userDataAccess;

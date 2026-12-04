@@ -50,6 +50,12 @@ public class User {
     return password;
   }
 
+  /**
+   * Adds the EXP earned from a quest to this user's total.
+   *
+   * @param expPerQuest the EXP to add; must be positive
+   * @throws IllegalArgumentException if expPerQuest is zero or negative
+   */
   public void addExp(int expPerQuest) {
     if (expPerQuest <= 0) {
       throw new IllegalArgumentException("addExp must be positive");
@@ -57,12 +63,14 @@ public class User {
     exp += expPerQuest;
   }
 
+  /** Returns the user's level, starting at 1 and going up every EXP_PER_LEVEL EXP. */
   public int getLevel() {
     int level;
     level = exp / EXP_PER_LEVEL + 1;
     return level; // levels start at 1
   }
 
+  /** Returns how much more EXP the user needs to reach the next level. */
   public int getExpToNextLevel() {
     int remainingExp;
     remainingExp = exp % EXP_PER_LEVEL;

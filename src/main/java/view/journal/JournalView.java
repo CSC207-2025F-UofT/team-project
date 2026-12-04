@@ -25,6 +25,7 @@ import javax.swing.plaf.basic.BasicScrollPaneUI;
 
 /** Displays quest rows supplied for the selected journal tab. */
 public final class JournalView extends JPanel {
+  /** The journal tabs, one per quest status. */
   public enum Tab {
     COMPLETED("Completed"), IN_PROGRESS("In Progress"), CANCELLED("Cancelled");
 
@@ -39,10 +40,12 @@ public final class JournalView extends JPanel {
     }
   }
 
+  /** What the journal needs to show one quest. */
   public static final class QuestRow {
     private final String questName;
     private final Runnable onViewEntry;
 
+    /** Creates a row; onViewEntry runs when "View Entry" is pressed. */
     public QuestRow(String questName, Runnable onViewEntry) {
       this.questName = questName;
       this.onViewEntry = onViewEntry;
@@ -53,6 +56,7 @@ public final class JournalView extends JPanel {
   private final JScrollPane questScrollPane = new JScrollPane(questCardsPanel);
   private double pendingScrollPixels;
 
+  /** Builds the journal quest list with its back button and status tabs. */
   public JournalView(final Runnable returnToPreviousPage, final Consumer<Tab> selectJournalTab) {
     setLayout(null);
     setBackground(JournalStyle.PAPER);
@@ -136,6 +140,7 @@ public final class JournalView extends JPanel {
     questScrollPane.setBounds(0, 120, getWidth(), Math.max(0, getHeight() - 120));
   }
 
+  /** Replaces the quest cards; an empty list shows a placeholder message. */
   public void showQuests(List<QuestRow> quests) {
     pendingScrollPixels = 0;
     questCardsPanel.removeAll();

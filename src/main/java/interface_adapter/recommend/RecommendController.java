@@ -13,10 +13,12 @@ public class RecommendController {
 
   private final RecommendInputBoundary interactor;
 
+  /** Creates a controller that forwards questionnaire answers to the given use case. */
   public RecommendController(RecommendInputBoundary interactor) {
     this.interactor = interactor;
   }
 
+  /** Asks the Recommend use case for quests that match the questionnaire answers. */
   public void execute(List<String> interests, String activityType,
       String availableTime, String budget) {
     interactor.execute(

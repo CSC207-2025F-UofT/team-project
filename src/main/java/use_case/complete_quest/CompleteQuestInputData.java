@@ -6,6 +6,7 @@ public class CompleteQuestInputData {
   private final String username;
   private final String questId;
 
+  /** Creates the input for completing a quest. */
   public CompleteQuestInputData(String username, String questId) {
     this.username = username;
     this.questId = questId;

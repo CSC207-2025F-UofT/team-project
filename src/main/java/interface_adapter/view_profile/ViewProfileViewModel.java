@@ -18,10 +18,12 @@ public class ViewProfileViewModel {
     this.state = state;
   }
 
+  /** Notifies listeners that the profile state changed. */
   public void firePropertyChanged() {
     support.firePropertyChange(STATE_PROPERTY, null, state);
   }
 
+  /** Registers a listener that is told whenever the profile state changes. */
   public void addPropertyChangeListener(PropertyChangeListener listener) {
     support.addPropertyChangeListener(listener);
   }

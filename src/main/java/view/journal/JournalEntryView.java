@@ -37,6 +37,7 @@ public final class JournalEntryView extends JPanel {
   private final JLabel photoPreview;
   private BufferedImage photo;
 
+  /** Builds the screen for writing the journal entry of one quest. */
   public JournalEntryView(final String questName, final JournalEntryForm initialContents,
       final Predicate<JournalEntryForm> saveEntry,
       final Runnable returnToJournal,

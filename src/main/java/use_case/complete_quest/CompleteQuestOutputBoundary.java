@@ -6,8 +6,10 @@ package use_case.complete_quest;
  */
 public interface CompleteQuestOutputBoundary {
 
+  /** Shows the EXP gained and any level up after completing a quest. */
   void prepareSuccessView(CompleteQuestOutputData outputData);
 
+  /** Shows why the quest could not be completed. */
   void prepareFailView(String errorMessage);
 
   /** Asks the UI to offer a journal entry for this quest (Pauline's use case). */

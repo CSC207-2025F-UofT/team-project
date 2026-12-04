@@ -1,5 +1,6 @@
 package use_case.view_profile;
 
+/** The profile details shown on the home page. */
 public class ViewProfileOutputData {
   private final String username;
   private final String profilePicturePath;
@@ -7,6 +8,7 @@ public class ViewProfileOutputData {
   private final int exp;
   private final int expToNextLevel;
 
+  /** Creates the profile result. */
   public ViewProfileOutputData(String username, String profilePicturePath,
       int level, int exp, int expToNextLevel) {
     this.username = username;

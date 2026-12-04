@@ -13,6 +13,7 @@ public class QuestRow {
   private final int exp;
   private final LocalDateTime date;
 
+  /** Creates a dashboard row; the date is when the quest last changed status. */
   public QuestRow(String questId, String name, int exp, LocalDateTime date) {
     this.questId = questId;
     this.name = name;
