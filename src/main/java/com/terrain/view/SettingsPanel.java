@@ -6,8 +6,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
-import com.terrain.entity.model.feature.Feature;
-import com.terrain.entity.model.feature.FeatureType;
+import com.terrain.use_case.apply_features.Feature;
+import com.terrain.use_case.apply_features.FeatureType;
 import com.terrain.entity.model.WorldSetting;
 
 import java.io.File;

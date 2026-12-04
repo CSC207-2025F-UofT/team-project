@@ -2,11 +2,11 @@ package com.terrain.generation;
 
 import java.util.Random;
 
-import com.terrain.entity.model.GenerationSettings;
+import com.terrain.use_case.apply_features.GenerationSettings;
 import com.terrain.entity.model.TerrainMap;
 import com.terrain.entity.model.Tile;
 import com.terrain.entity.model.TileType;
-import com.terrain.entity.model.feature.Feature;
+import com.terrain.use_case.apply_features.Feature;
 import de.articdive.jnoise.core.api.functions.Interpolation;
 import de.articdive.jnoise.generators.noise_parameters.fade_functions.FadeFunction;
 import de.articdive.jnoise.pipeline.JNoise;

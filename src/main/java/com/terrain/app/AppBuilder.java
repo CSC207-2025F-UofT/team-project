@@ -2,7 +2,7 @@ package com.terrain.app;
 
 import com.terrain.data_access.InMemoryTerrainDataAccess;
 import com.terrain.data_access.TerrainBinaryStorage;
-import com.terrain.entity.model.GenerationSettings;
+import com.terrain.use_case.apply_features.GenerationSettings;
 import com.terrain.interface_adapter.Controller;
 import com.terrain.interface_adapter.save_data.SaveDataController;
 import com.terrain.interface_adapter.save_data.SaveDataPresenter;

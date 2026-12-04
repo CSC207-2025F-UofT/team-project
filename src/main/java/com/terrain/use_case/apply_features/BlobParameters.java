@@ -1,4 +1,4 @@
-package com.terrain.entity.model.feature;
+package com.terrain.use_case.apply_features;
 
 import com.terrain.entity.model.feature.parameter.NumberParameter;
 

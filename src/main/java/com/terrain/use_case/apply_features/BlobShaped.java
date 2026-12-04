@@ -1,4 +1,4 @@
-package com.terrain.entity.model.feature;
+package com.terrain.use_case.apply_features;
 
 import de.articdive.jnoise.core.api.functions.Interpolation;
 import de.articdive.jnoise.generators.noise_parameters.fade_functions.FadeFunction;

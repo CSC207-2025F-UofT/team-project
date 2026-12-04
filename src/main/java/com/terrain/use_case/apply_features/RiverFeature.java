@@ -1,9 +1,8 @@
-package com.terrain.entity.model.feature;
+package com.terrain.use_case.apply_features;
 
 import java.util.List;
 import java.util.Random;
 
-import com.terrain.entity.model.Path;
 import com.terrain.entity.model.TerrainMap;
 import com.terrain.entity.model.TileType;
 import com.terrain.entity.model.feature.parameter.CoordinateParameter;

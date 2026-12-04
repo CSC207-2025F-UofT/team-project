@@ -1,9 +1,9 @@
 package com.terrain.interface_adapter;
 
 import com.terrain.data_access.InMemoryTerrainDataAccess;
-import com.terrain.entity.model.feature.Feature;
-import com.terrain.entity.model.feature.FeatureType;
-import com.terrain.entity.model.GenerationSettings;
+import com.terrain.use_case.apply_features.Feature;
+import com.terrain.use_case.apply_features.FeatureType;
+import com.terrain.use_case.apply_features.GenerationSettings;
 import com.terrain.generation.TerrainGenerator;
 import com.terrain.view.MapView;
 import com.terrain.view.SettingsPanel;

@@ -1,11 +1,10 @@
-package com.terrain.entity.model;
+package com.terrain.use_case.apply_features;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.random.RandomGenerator;
 
-import com.terrain.entity.model.feature.Feature;
-import com.terrain.entity.model.feature.FeatureType;
+import com.terrain.entity.model.WorldSetting;
 
 // Everything the user controls: seed, world settings, and the ordered list of features.
 public class GenerationSettings {
