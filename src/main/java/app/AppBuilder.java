@@ -262,6 +262,7 @@ public class AppBuilder {
 
     final AddCourseInputBoundary addCourseInteractor =
         new AddCourseInteractor(
+            userDataAccessObject,
             courseApiDataAccessObject,
             addCourseOutputBoundary,
             studentFactory);

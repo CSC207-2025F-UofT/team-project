@@ -5,8 +5,8 @@ import java.util.ArrayList;
 /** A simple entity representing a group of jobs. Each job group has a name and a list of jobs. */
 public class JobGroup {
 
-  private String name;
-  private ArrayList<Job> jobs;
+  private final String name;
+  private final ArrayList<Job> jobs;
 
   /**
    * Creates a new job group with the given name and jobs.

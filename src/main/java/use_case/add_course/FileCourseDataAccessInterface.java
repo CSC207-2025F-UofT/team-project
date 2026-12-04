@@ -3,7 +3,7 @@ package use_case.add_course;
 import entity.Student;
 
 /** DAO interface for the Add Course Use Case. */
-public interface AddCourseDataAccessInterface {
+public interface FileCourseDataAccessInterface {
 
   /**
    * Returns the username of the student who is currently logged in.
@@ -27,5 +27,4 @@ public interface AddCourseDataAccessInterface {
    */
   void save(Student student);
 
-  String findFullCode(String code);
 }
