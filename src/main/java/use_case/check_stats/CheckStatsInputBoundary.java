@@ -9,9 +9,4 @@ public interface CheckStatsInputBoundary {
      * @param inputData the input data
      */
     void execute(CheckStatsInputData inputData);
-
-    /**
-     * Executes the switch to the welcome view use case
-     */
-    void switchToWelcomeView();
 }

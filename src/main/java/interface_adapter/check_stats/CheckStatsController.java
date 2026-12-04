@@ -21,8 +21,4 @@ public class CheckStatsController {
         final CheckStatsInputData checkStatsInputData = new CheckStatsInputData(username);
         checkStatsUseCaseInteractor.execute(checkStatsInputData);
     }
-
-    public void switchToWelcomeView() {
-        checkStatsUseCaseInteractor.switchToWelcomeView();
-    }
 }
