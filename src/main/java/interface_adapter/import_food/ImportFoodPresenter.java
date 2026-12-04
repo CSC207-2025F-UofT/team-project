@@ -4,30 +4,29 @@ import use_case.import_food.ExternalFoodSearchResult;
 import use_case.import_food.ImportFoodOutputBoundary;
 import use_case.import_food.ImportFoodOutputData;
 
-import javax.swing.SwingUtilities;
 import java.util.List;
 import java.util.stream.Collectors;
 
 /**
  * Presenter for the Import Food use case.
  *
- * <p>Converts external food search results into
- * presentation-ready data and updates the
+ * <p>Converts use-case output into presentation-ready
+ * data and publishes the results through the
  * {@link ImportFoodViewModel}.</p>
  *
- * <p>Implements the Import Food output boundary, keeping
- * the interactor independent of Swing components and
- * presentation-specific data structures.</p>
+ * <p>Implements the Import Food output boundary,
+ * keeping the use-case interactor independent of
+ * presentation-specific implementations.</p>
  *
- * <p>All ViewModel updates are dispatched to Swing's
- * Event Dispatch Thread (EDT). This ensures that Swing
- * views observing the ViewModel receive property change
- * events on the correct thread.</p>
+ * <p>This presenter does not depend on Swing,
+ * external APIs, or concrete data repositories.</p>
  *
- * <p>The presenter does not communicate with external
- * APIs or modify foods in the local repository.</p>
+ * <p>Property change events are fired on the calling
+ * thread. Swing views observing the ViewModel are
+ * responsible for dispatching UI updates to the
+ * Event Dispatch Thread (EDT).</p>
  */
-public class ImportFoodPresenter
+public final class ImportFoodPresenter
         implements ImportFoodOutputBoundary {
 
     /** View model receiving formatted search results. */
@@ -49,19 +48,22 @@ public class ImportFoodPresenter
     }
 
     /**
-     * Prepares a successful external food search result.
+     * Prepares the result of a successful external
+     * food search.
      *
-     * <p>Converts each external food into a presentation
-     * data object containing its identifier, name, and
-     * nutritional values per 100 grams.</p>
+     * <p>Converts each external food search result into
+     * a presentation-specific data object containing
+     * its name, identifier, and nutritional values.</p>
      *
-     * <p>A successful search with no matches produces an
-     * empty list and an appropriate status message.</p>
+     * <p>An empty result list represents a successful
+     * search with no matching foods.</p>
      *
-     * @param outputData matching external foods
+     * @param outputData successful search output
      */
     @Override
-    public void prepareSuccessView(ImportFoodOutputData outputData) {
+    public void prepareSuccessView(
+            ImportFoodOutputData outputData) {
+
         if (outputData == null) {
             prepareFailView(
                     "The nutritional database returned invalid results.");
@@ -85,17 +87,18 @@ public class ImportFoodPresenter
             message = foods.size() + " matching foods found.";
         }
 
-        updateOnEventDispatchThread(
-                () -> viewModel.setSuccess(foods, message));
+        viewModel.setSuccess(foods, message);
     }
 
     /**
-     * Prepares an unsuccessful external food search result.
+     * Prepares the result of an unsuccessful
+     * external food search.
      *
-     * <p>Clears previous search results and publishes
-     * the error message through the ViewModel.</p>
+     * <p>Replaces missing or blank error messages
+     * with a default message and clears previously
+     * displayed search results.</p>
      *
-     * @param errorMessage description of the failure
+     * @param errorMessage failure description
      */
     @Override
     public void prepareFailView(String errorMessage) {
@@ -105,22 +108,18 @@ public class ImportFoodPresenter
             message = "Unable to search for foods.";
         }
 
-        final String finalMessage = message;
-
-        updateOnEventDispatchThread(
-                () -> viewModel.setFailure(finalMessage));
+        viewModel.setFailure(message);
     }
 
     /**
-     * Converts one external food result into a
-     * presentation-specific data object.
+     * Converts an external search result into
+     * presentation-ready food data.
      *
-     * <p>This conversion prevents external API response
-     * structures from being exposed directly to Swing
-     * components.</p>
+     * <p>All nutritional quantities retain their
+     * per-100-gram representation.</p>
      *
-     * @param food result returned by the external data access layer
-     * @return presentation-ready food data
+     * @param food external food search result
+     * @return presentation-specific food data
      */
     private ImportFoodViewModel.FoodData toPresentationData(
             ExternalFoodSearchResult food) {
@@ -132,25 +131,5 @@ public class ImportFoodPresenter
                 food.getProtein(),
                 food.getCarbs(),
                 food.getFat());
-    }
-
-    /**
-     * Executes a ViewModel update on Swing's Event
-     * Dispatch Thread.
-     *
-     * <p>If this method is already running on the EDT,
-     * the update is executed immediately. Otherwise,
-     * the update is scheduled using
-     * {@link SwingUtilities#invokeLater(Runnable)}.</p>
-     *
-     * @param action ViewModel update to execute
-     */
-    private void updateOnEventDispatchThread(Runnable action) {
-        if (SwingUtilities.isEventDispatchThread()) {
-            action.run();
-        }
-        else {
-            SwingUtilities.invokeLater(action);
-        }
     }
 }

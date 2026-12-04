@@ -7,34 +7,34 @@ import use_case.import_food.ExternalFoodSearchResult;
 import use_case.import_food.ImportFoodOutputData;
 
 import javax.swing.SwingUtilities;
-
+import java.beans.PropertyChangeListener;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for the Import Food presenter.
  *
- * <p>Verifies that use-case output is correctly converted
- * into presentation-ready food data and published through
- * the Import Food view model.</p>
+ * <p>Verifies that the presenter converts use-case output
+ * into presentation-ready data and publishes results
+ * through the Import Food view model.</p>
  *
- * <p>Tests successful searches, empty results, error handling,
- * nutritional data integrity, property change notifications,
- * and Swing Event Dispatch Thread (EDT) safety.</p>
+ * <p>Also verifies that property change notifications
+ * occur synchronously on the calling thread.</p>
  *
- * <p>These tests do not require an external API, HTTP connection,
- * or actual Swing dialog.</p>
+ * <p>The presenter is independent of Swing. Scheduling
+ * changes to Swing components on the Event Dispatch
+ * Thread is the responsibility of the observing view.</p>
+ *
+ * <p>These tests require no HTTP connection, external
+ * API key, or graphical interface.</p>
  */
 class ImportFoodPresenterTest {
 
-    /** View model receiving the presenter's results. */
+    /** View model receiving presentation results. */
     private ImportFoodViewModel viewModel;
 
     /** Presenter under test. */
@@ -50,21 +50,12 @@ class ImportFoodPresenterTest {
     }
 
     /**
-     * Verifies that successful search results are converted
-     * into presentation-ready food data.
-     *
-     * @throws Exception if EDT synchronization fails
+     * Verifies that multiple matching foods are converted
+     * into presentation-ready results.
      */
     @Test
-    void testSuccessfulSearch() throws Exception {
-        ExternalFoodSearchResult banana =
-                new ExternalFoodSearchResult(
-                        "1001",
-                        "Banana, raw",
-                        89.0,
-                        1.1,
-                        22.8,
-                        0.3);
+    void testSuccessfulSearch() {
+        ExternalFoodSearchResult banana = createBanana();
 
         ExternalFoodSearchResult driedBanana =
                 new ExternalFoodSearchResult(
@@ -81,10 +72,7 @@ class ImportFoodPresenterTest {
 
         presenter.prepareSuccessView(outputData);
 
-        waitForEdt();
-
         assertTrue(viewModel.isSuccess());
-
         assertEquals(
                 "2 matching foods found.",
                 viewModel.getMessage());
@@ -101,20 +89,14 @@ class ImportFoodPresenterTest {
     }
 
     /**
-     * Verifies that a single matching food produces
+     * Verifies that a single search result produces
      * the correct singular status message.
-     *
-     * @throws Exception if EDT synchronization fails
      */
     @Test
-    void testSingleSearchResult() throws Exception {
-        ExternalFoodSearchResult food =
-                createBanana();
-
+    void testSingleSearchResult() {
         presenter.prepareSuccessView(
-                new ImportFoodOutputData(List.of(food)));
-
-        waitForEdt();
+                new ImportFoodOutputData(
+                        List.of(createBanana())));
 
         assertTrue(viewModel.isSuccess());
 
@@ -126,20 +108,15 @@ class ImportFoodPresenterTest {
     }
 
     /**
-     * Verifies that an empty result list is treated
-     * as a successful search rather than a failure.
-     *
-     * @throws Exception if EDT synchronization fails
+     * Verifies that an empty result list represents
+     * a successful search with no matching foods.
      */
     @Test
-    void testEmptySearchResults() throws Exception {
+    void testEmptySearchResults() {
         presenter.prepareSuccessView(
                 new ImportFoodOutputData(List.of()));
 
-        waitForEdt();
-
         assertTrue(viewModel.isSuccess());
-
         assertTrue(viewModel.getFoods().isEmpty());
 
         assertEquals(
@@ -149,27 +126,20 @@ class ImportFoodPresenterTest {
 
     /**
      * Verifies that a failed search clears previous
-     * results and displays the provided error message.
-     *
-     * @throws Exception if EDT synchronization fails
+     * results and publishes the failure message.
      */
     @Test
-    void testFailureClearsPreviousResults() throws Exception {
+    void testFailureClearsPreviousResults() {
         presenter.prepareSuccessView(
                 new ImportFoodOutputData(
                         List.of(createBanana())));
-
-        waitForEdt();
 
         assertEquals(1, viewModel.getFoods().size());
 
         presenter.prepareFailView(
                 "Unable to search the nutritional database.");
 
-        waitForEdt();
-
         assertFalse(viewModel.isSuccess());
-
         assertTrue(viewModel.getFoods().isEmpty());
 
         assertEquals(
@@ -178,19 +148,14 @@ class ImportFoodPresenterTest {
     }
 
     /**
-     * Verifies that null output data is reported
-     * as a failure.
-     *
-     * @throws Exception if EDT synchronization fails
+     * Verifies that null output data is treated
+     * as a presentation failure.
      */
     @Test
-    void testNullOutputData() throws Exception {
+    void testNullOutputData() {
         presenter.prepareSuccessView(null);
 
-        waitForEdt();
-
         assertFalse(viewModel.isSuccess());
-
         assertTrue(viewModel.getFoods().isEmpty());
 
         assertEquals(
@@ -199,16 +164,12 @@ class ImportFoodPresenterTest {
     }
 
     /**
-     * Verifies that null and blank failure messages
-     * are replaced with a default message.
-     *
-     * @throws Exception if EDT synchronization fails
+     * Verifies that null and whitespace-only error
+     * messages are replaced with a default message.
      */
     @Test
-    void testDefaultFailureMessages() throws Exception {
+    void testDefaultFailureMessages() {
         presenter.prepareFailView(null);
-
-        waitForEdt();
 
         assertFalse(viewModel.isSuccess());
 
@@ -218,8 +179,6 @@ class ImportFoodPresenterTest {
 
         presenter.prepareFailView("   ");
 
-        waitForEdt();
-
         assertFalse(viewModel.isSuccess());
 
         assertEquals(
@@ -228,13 +187,11 @@ class ImportFoodPresenterTest {
     }
 
     /**
-     * Verifies that the presenter preserves food identifiers
-     * and nutritional values during DTO conversion.
-     *
-     * @throws Exception if EDT synchronization fails
+     * Verifies that external identifiers and nutritional
+     * values are preserved during conversion.
      */
     @Test
-    void testNutritionDataIntegrity() throws Exception {
+    void testNutritionDataIntegrity() {
         ExternalFoodSearchResult chicken =
                 new ExternalFoodSearchResult(
                         "2001",
@@ -245,9 +202,8 @@ class ImportFoodPresenterTest {
                         3.6);
 
         presenter.prepareSuccessView(
-                new ImportFoodOutputData(List.of(chicken)));
-
-        waitForEdt();
+                new ImportFoodOutputData(
+                        List.of(chicken)));
 
         ImportFoodViewModel.FoodData result =
                 viewModel.getFoods().get(0);
@@ -262,13 +218,11 @@ class ImportFoodPresenterTest {
     }
 
     /**
-     * Verifies that updating the ViewModel fires
-     * the expected property change event.
-     *
-     * @throws Exception if EDT synchronization fails
+     * Verifies that a successful search publishes
+     * the expected property change notification.
      */
     @Test
-    void testPropertyChangeNotification() throws Exception {
+    void testPropertyChangeNotification() {
         AtomicInteger notificationCount =
                 new AtomicInteger();
 
@@ -284,29 +238,23 @@ class ImportFoodPresenterTest {
                 new ImportFoodOutputData(
                         List.of(createBanana())));
 
-        waitForEdt();
-
         assertEquals(1, notificationCount.get());
 
         presenter.prepareFailView("Search failed.");
-
-        waitForEdt();
 
         assertEquals(2, notificationCount.get());
     }
 
     /**
-     * Verifies that removed listeners no longer
-     * receive property change notifications.
-     *
-     * @throws Exception if EDT synchronization fails
+     * Verifies that removed property change listeners
+     * no longer receive notifications.
      */
     @Test
-    void testRemovePropertyChangeListener() throws Exception {
+    void testRemovePropertyChangeListener() {
         AtomicInteger notificationCount =
                 new AtomicInteger();
 
-        java.beans.PropertyChangeListener listener =
+        PropertyChangeListener listener =
                 event -> notificationCount.incrementAndGet();
 
         viewModel.addPropertyChangeListener(listener);
@@ -315,67 +263,85 @@ class ImportFoodPresenterTest {
                 new ImportFoodOutputData(
                         List.of(createBanana())));
 
-        waitForEdt();
-
         assertEquals(1, notificationCount.get());
 
         viewModel.removePropertyChangeListener(listener);
 
         presenter.prepareFailView("Search failed.");
 
-        waitForEdt();
-
         assertEquals(1, notificationCount.get());
     }
 
     /**
-     * Verifies that the presenter publishes ViewModel
-     * updates on Swing's Event Dispatch Thread.
+     * Verifies that property change notifications occur
+     * synchronously on the same thread that invokes
+     * the presenter.
      *
-     * <p>The presenter is called from the JUnit test
-     * thread, which is not the EDT. The resulting
-     * property change notification must occur on the EDT.</p>
-     *
-     * @throws Exception if EDT synchronization fails
+     * <p>This test replaces the old assumption that
+     * the presenter always dispatches updates to
+     * Swing's Event Dispatch Thread.</p>
      */
     @Test
-    void testUpdatesOccurOnEdt() throws Exception {
-        AtomicBoolean listenerCalled =
-                new AtomicBoolean(false);
+    void testNotificationOccursOnCallingThread() {
+        Thread callingThread = Thread.currentThread();
 
-        AtomicBoolean updatedOnEdt =
+        AtomicReference<Thread> listenerThread =
+                new AtomicReference<>();
+
+        AtomicBoolean listenerCalled =
                 new AtomicBoolean(false);
 
         viewModel.addPropertyChangeListener(event -> {
             listenerCalled.set(true);
-
-            updatedOnEdt.set(
-                    SwingUtilities.isEventDispatchThread());
+            listenerThread.set(Thread.currentThread());
         });
 
         presenter.prepareSuccessView(
                 new ImportFoodOutputData(
                         List.of(createBanana())));
 
-        waitForEdt();
-
         assertTrue(listenerCalled.get());
-        assertTrue(updatedOnEdt.get());
+
+        assertSame(
+                callingThread,
+                listenerThread.get());
     }
 
     /**
-     * Verifies that the presenter also works when
-     * invoked directly from the Swing EDT.
+     * Verifies that the ViewModel is fully updated
+     * before the presenter method returns.
+     */
+    @Test
+    void testSynchronousViewModelUpdate() {
+        presenter.prepareSuccessView(
+                new ImportFoodOutputData(
+                        List.of(createBanana())));
+
+        assertTrue(viewModel.isSuccess());
+        assertEquals(1, viewModel.getFoods().size());
+
+        presenter.prepareFailView("Search failed.");
+
+        assertFalse(viewModel.isSuccess());
+        assertTrue(viewModel.getFoods().isEmpty());
+    }
+
+    /**
+     * Verifies that when called on the Swing EDT,
+     * the presenter performs its updates synchronously.
      *
-     * @throws Exception if EDT execution fails
+     * <p>The presenter does not perform EDT scheduling
+     * itself; it simply runs on its calling thread.</p>
+     *
+     * @throws Exception if the EDT invocation fails
      */
     @Test
     void testPresenterCalledOnEdt() throws Exception {
-        AtomicBoolean updatedOnEdt =
+        AtomicBoolean listenerCalledOnEdt =
                 new AtomicBoolean(false);
 
         viewModel.addPropertyChangeListener(event ->
-                updatedOnEdt.set(
+                listenerCalledOnEdt.set(
                         SwingUtilities.isEventDispatchThread()));
 
         SwingUtilities.invokeAndWait(() ->
@@ -383,13 +349,14 @@ class ImportFoodPresenterTest {
                         new ImportFoodOutputData(
                                 List.of(createBanana()))));
 
-        assertTrue(updatedOnEdt.get());
+        assertTrue(listenerCalledOnEdt.get());
         assertTrue(viewModel.isSuccess());
         assertEquals(1, viewModel.getFoods().size());
     }
 
     /**
-     * Verifies that the presenter rejects a null ViewModel.
+     * Verifies that the presenter rejects
+     * a null ViewModel dependency.
      */
     @Test
     void testNullViewModel() {
@@ -399,9 +366,10 @@ class ImportFoodPresenterTest {
     }
 
     /**
-     * Creates a reusable sample food result.
+     * Creates a reusable external search result
+     * containing sample nutritional information.
      *
-     * @return external food search result for a banana
+     * @return banana search result
      */
     private ExternalFoodSearchResult createBanana() {
         return new ExternalFoodSearchResult(
@@ -411,21 +379,5 @@ class ImportFoodPresenterTest {
                 1.1,
                 22.8,
                 0.3);
-    }
-
-    /**
-     * Waits for all previously scheduled Swing EDT
-     * updates to complete before assertions.
-     *
-     * <p>The presenter uses SwingUtilities.invokeLater()
-     * when called from a background thread. This helper
-     * ensures those scheduled updates have been processed.</p>
-     *
-     * @throws Exception if EDT synchronization fails
-     */
-    private void waitForEdt() throws Exception {
-        SwingUtilities.invokeAndWait(() -> {
-            // All previously queued EDT operations have completed.
-        });
     }
 }

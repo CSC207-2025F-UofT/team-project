@@ -31,49 +31,54 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 
 /**
- * Modal Swing dialog for importing food information
+ * Modal Swing dialog for searching and importing foods
  * from an external nutritional database.
  *
- * <p>Allows users to search for foods, examine matching
- * results, preview nutritional information, and add
- * a selected food to the local Food Bank.</p>
+ * <p>The dialog owns Swing components, handles user
+ * interactions, and schedules UI updates on the Swing
+ * Event Dispatch Thread (EDT).</p>
  *
- * <p>External searches are executed using a SwingWorker
- * to prevent blocking Swing's Event Dispatch Thread.</p>
+ * <p>External searches are delegated through the
+ * Import Food controller and run using a SwingWorker
+ * to prevent blocking the UI.</p>
  *
- * <p>This dialog uses the Import Food use case for
- * retrieving external results and delegates saving
- * to the existing Add Food use case.</p>
+ * <p>Retrieved food information is displayed through
+ * the Import Food ViewModel. Users may edit nutritional
+ * values before saving the selected food through the
+ * existing Add Food controller.</p>
+ *
+ * <p>The dialog captures immutable result snapshots
+ * before dispatching updates to the EDT, preventing
+ * queued callbacks from reading subsequently modified
+ * ViewModel state.</p>
  *
  * <p>All nutritional values are expressed per 100 grams.</p>
- *
- * <p>The dialog does not directly access either the
- * external API or the local food repository.</p>
  */
-public final class ImportFoodDialog extends JDialog {
+@SuppressWarnings("java:S1948")
+public class ImportFoodDialog extends JDialog {
 
-    /** Controller for external food searches. */
+    /** Controller responsible for external food searches. */
     private final ImportFoodController importController;
 
     /** View model containing external search results. */
     private final ImportFoodViewModel importViewModel;
 
-    /** Controller for saving a selected food locally. */
+    /** Existing controller for adding foods locally. */
     private final AddFoodController addController;
 
-    /** View model reporting local Add Food results. */
+    /** View model containing Add Food operation results. */
     private final AddFoodViewModel addViewModel;
 
-    /** Field containing the external search query. */
+    /** Field containing the external food search query. */
     private final JTextField searchField;
 
-    /** Button for starting an external search. */
+    /** Button for executing an external food search. */
     private final JButton searchButton;
 
-    /** Table model containing external food results. */
+    /** Table model for matching external food results. */
     private final DefaultTableModel tableModel;
 
-    /** Table displaying external food results. */
+    /** Table displaying matching foods. */
     private final JTable resultsTable;
 
     /** Editable name of the selected food. */
@@ -91,39 +96,39 @@ public final class ImportFoodDialog extends JDialog {
     /** Editable fat per 100 grams. */
     private final JTextField fatField;
 
-    /** Button for saving the selected food. */
+    /** Button for saving a selected food locally. */
     private final JButton importButton;
 
-    /** Displays search and validation messages. */
+    /** Label displaying search and validation messages. */
     private final JLabel statusLabel;
 
-    /** Listens for Import Food results. */
+    /** Listener observing external food search results. */
     private final PropertyChangeListener importListener;
 
-    /** Listens for Add Food results. */
+    /** Listener observing Add Food results. */
     private final PropertyChangeListener addListener;
 
-    /** Most recent externally retrieved foods. */
+    /** Foods displayed in the current search results table. */
     private List<ImportFoodViewModel.FoodData> results =
             List.of();
 
-    /** Background worker responsible for searching. */
+    /** Background worker executing the current search. */
     private SwingWorker<Void, Void> searchWorker;
 
-    /** Indicates whether an external search is running. */
+    /** Whether a search is currently running. */
     private boolean searching;
 
-    /** Indicates whether a food was successfully saved. */
+    /** Whether a food was successfully added to the Food Bank. */
     private boolean added;
 
     /**
      * Constructs the Import Food dialog.
      *
      * @param owner parent application window
-     * @param importController external search controller
-     * @param importViewModel external search view model
-     * @param addController existing Add Food controller
-     * @param addViewModel existing Add Food view model
+     * @param importController controller for external searching
+     * @param importViewModel view model for external results
+     * @param addController controller for saving foods locally
+     * @param addViewModel view model for local Add Food results
      * @throws IllegalArgumentException if a dependency is null
      */
     public ImportFoodDialog(
@@ -162,7 +167,6 @@ public final class ImportFoodDialog extends JDialog {
         };
 
         tableModel = new DefaultTableModel(columns, 0) {
-
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -198,7 +202,7 @@ public final class ImportFoodDialog extends JDialog {
     }
 
     /**
-     * Creates and arranges the dialog components.
+     * Initializes the dialog layout and components.
      */
     private void initializeUI() {
         setLayout(new BorderLayout(10, 10));
@@ -210,27 +214,27 @@ public final class ImportFoodDialog extends JDialog {
                 BorderFactory.createEmptyBorder(
                         15, 15, 15, 15));
 
-        JPanel searchPanel = createSearchPanel();
-        JPanel resultsPanel = createResultsPanel();
-        JPanel previewPanel = createPreviewPanel();
+        contentPanel.add(
+                createSearchPanel(),
+                BorderLayout.NORTH);
 
         contentPanel.add(
-                searchPanel, BorderLayout.NORTH);
-
-        contentPanel.add(
-                resultsPanel, BorderLayout.CENTER);
+                createResultsPanel(),
+                BorderLayout.CENTER);
 
         JPanel bottomPanel = new JPanel(
                 new BorderLayout(0, 10));
 
         bottomPanel.add(
-                previewPanel, BorderLayout.CENTER);
+                createPreviewPanel(),
+                BorderLayout.CENTER);
 
         JPanel footerPanel = new JPanel(
                 new BorderLayout(0, 8));
 
         footerPanel.add(
-                statusLabel, BorderLayout.NORTH);
+                statusLabel,
+                BorderLayout.NORTH);
 
         JPanel buttonPanel = new JPanel(
                 new FlowLayout(FlowLayout.RIGHT));
@@ -249,13 +253,16 @@ public final class ImportFoodDialog extends JDialog {
         buttonPanel.add(importButton);
 
         footerPanel.add(
-                buttonPanel, BorderLayout.SOUTH);
+                buttonPanel,
+                BorderLayout.SOUTH);
 
         bottomPanel.add(
-                footerPanel, BorderLayout.SOUTH);
+                footerPanel,
+                BorderLayout.SOUTH);
 
         contentPanel.add(
-                bottomPanel, BorderLayout.SOUTH);
+                bottomPanel,
+                BorderLayout.SOUTH);
 
         add(contentPanel, BorderLayout.CENTER);
 
@@ -265,9 +272,9 @@ public final class ImportFoodDialog extends JDialog {
     }
 
     /**
-     * Creates the external search controls.
+     * Creates the search query field and search button.
      *
-     * @return search panel
+     * @return configured search panel
      */
     private JPanel createSearchPanel() {
         JPanel panel = new JPanel(
@@ -289,10 +296,12 @@ public final class ImportFoodDialog extends JDialog {
                 event -> performSearch());
 
         inputPanel.add(
-                searchField, BorderLayout.CENTER);
+                searchField,
+                BorderLayout.CENTER);
 
         inputPanel.add(
-                searchButton, BorderLayout.EAST);
+                searchButton,
+                BorderLayout.EAST);
 
         panel.add(inputPanel, BorderLayout.SOUTH);
 
@@ -300,9 +309,9 @@ public final class ImportFoodDialog extends JDialog {
     }
 
     /**
-     * Creates the table of external food search results.
+     * Creates the table displaying external search results.
      *
-     * @return panel containing the results table
+     * @return configured results panel
      */
     private JPanel createResultsPanel() {
         JPanel panel = new JPanel(
@@ -316,7 +325,6 @@ public final class ImportFoodDialog extends JDialog {
                 ListSelectionModel.SINGLE_SELECTION);
 
         resultsTable.setRowHeight(28);
-
         resultsTable.setFillsViewportHeight(true);
 
         resultsTable.getTableHeader()
@@ -324,7 +332,6 @@ public final class ImportFoodDialog extends JDialog {
 
         resultsTable.getSelectionModel()
                 .addListSelectionListener(event -> {
-
                     if (!event.getValueIsAdjusting()) {
                         updateSelectedFood();
                     }
@@ -340,10 +347,7 @@ public final class ImportFoodDialog extends JDialog {
     /**
      * Creates the editable nutritional preview.
      *
-     * <p>The values initially come from the external
-     * database but may be edited before saving.</p>
-     *
-     * @return nutritional preview panel
+     * @return panel containing the selected food fields
      */
     private JPanel createPreviewPanel() {
         JPanel panel = new JPanel(
@@ -351,7 +355,7 @@ public final class ImportFoodDialog extends JDialog {
 
         panel.setBorder(
                 BorderFactory.createTitledBorder(
-                        "Selected Food — Values per 100g"));
+                        "Selected Food - Values per 100g"));
 
         JPanel formPanel = new JPanel(
                 new GridBagLayout());
@@ -359,7 +363,9 @@ public final class ImportFoodDialog extends JDialog {
         GridBagConstraints constraints =
                 new GridBagConstraints();
 
-        constraints.insets = new Insets(4, 6, 4, 6);
+        constraints.insets =
+                new Insets(4, 6, 4, 6);
+
         constraints.fill =
                 GridBagConstraints.HORIZONTAL;
 
@@ -392,13 +398,13 @@ public final class ImportFoodDialog extends JDialog {
     }
 
     /**
-     * Adds a labeled text field to a GridBagLayout panel.
+     * Adds a labeled text field to a form.
      *
      * @param panel destination panel
      * @param constraints layout constraints
-     * @param row row index
-     * @param labelText field label
-     * @param field input field
+     * @param row form row index
+     * @param labelText displayed label
+     * @param field editable text field
      */
     private void addFormRow(
             JPanel panel,
@@ -412,9 +418,7 @@ public final class ImportFoodDialog extends JDialog {
         constraints.gridx = 0;
         constraints.weightx = 0;
 
-        panel.add(
-                new JLabel(labelText),
-                constraints);
+        panel.add(new JLabel(labelText), constraints);
 
         constraints.gridx = 1;
         constraints.weightx = 1;
@@ -423,12 +427,13 @@ public final class ImportFoodDialog extends JDialog {
     }
 
     /**
-     * Starts an external food search.
+     * Starts a background external food search.
      *
-     * <p>The controller is invoked from a SwingWorker
-     * so that slow HTTP requests do not freeze the UI.</p>
+     * <p>Search requests are initiated from the EDT,
+     * but the controller executes on a background thread.</p>
      *
-     * <p>Only one search may run at a time.</p>
+     * <p>While a search is running, search controls are
+     * disabled to prevent overlapping requests.</p>
      */
     private void performSearch() {
         if (searching) {
@@ -472,6 +477,7 @@ public final class ImportFoodDialog extends JDialog {
                 }
                 catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
+
                     showSearchError(
                             "The search was interrupted.");
                 }
@@ -481,7 +487,7 @@ public final class ImportFoodDialog extends JDialog {
                                     + "while searching.");
                 }
                 catch (CancellationException exception) {
-                    // Canceled searches require no UI update.
+                    // Canceled searches require no update.
                 }
             }
         };
@@ -490,13 +496,18 @@ public final class ImportFoodDialog extends JDialog {
     }
 
     /**
-     * Receives a completed Import Food search result.
+     * Receives a notification that the Import Food
+     * ViewModel has changed.
      *
-     * <p>The presenter publishes ViewModel changes on
-     * Swing's Event Dispatch Thread, so it is safe to
-     * update Swing components here.</p>
+     * <p>Captures the current state immediately on the
+     * notifying thread, before scheduling the Swing
+     * update. This avoids reading a potentially newer
+     * ViewModel state when the EDT processes the callback.</p>
      *
-     * @param event property change event
+     * <p>The copied food list is immutable, and the
+     * individual FoodData objects are immutable.</p>
+     *
+     * @param event property change notification
      */
     private void handleImportResult(
             PropertyChangeEvent event) {
@@ -506,12 +517,46 @@ public final class ImportFoodDialog extends JDialog {
             return;
         }
 
-        if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(
-                    () -> handleImportResult(event));
-            return;
-        }
+        // Capture the entire presentation result together
+        // on the thread that published the notification.
+        final boolean success =
+                importViewModel.isSuccess();
 
+        final String message =
+                importViewModel.getMessage();
+
+        final List<ImportFoodViewModel.FoodData> foods =
+                List.copyOf(importViewModel.getFoods());
+
+        Runnable update = () ->
+                displaySearchResult(success, message, foods);
+
+        if (SwingUtilities.isEventDispatchThread()) {
+            update.run();
+        }
+        else {
+            SwingUtilities.invokeLater(update);
+        }
+    }
+
+    /**
+     * Displays an immutable snapshot of a completed
+     * external food search.
+     *
+     * <p>This method is executed only on Swing's EDT.
+     * It updates search controls, the results table,
+     * and the nutritional preview.</p>
+     *
+     * @param success whether the external search succeeded
+     * @param message user-facing search result message
+     * @param foods immutable matching food results
+     */
+    private void displaySearchResult(
+            boolean success,
+            String message,
+            List<ImportFoodViewModel.FoodData> foods) {
+
+        // Ignore callbacks scheduled before the dialog closed.
         if (!isDisplayable()) {
             return;
         }
@@ -523,17 +568,15 @@ public final class ImportFoodDialog extends JDialog {
 
         clearResults();
 
-        statusLabel.setText(
-                importViewModel.getMessage());
+        statusLabel.setText(message);
 
-        if (!importViewModel.isSuccess()) {
+        if (!success) {
             return;
         }
 
-        results = importViewModel.getFoods();
+        results = foods;
 
         for (ImportFoodViewModel.FoodData food : results) {
-
             tableModel.addRow(new Object[]{
                     food.getName(),
                     food.getCalories(),
@@ -549,11 +592,8 @@ public final class ImportFoodDialog extends JDialog {
     }
 
     /**
-     * Updates the nutritional preview when the user
-     * selects a different search result.
-     *
-     * <p>Uses the table's model row index to identify
-     * the matching food in the results list.</p>
+     * Updates the nutritional preview after a result
+     * has been selected.
      */
     private void updateSelectedFood() {
         int viewRow = resultsTable.getSelectedRow();
@@ -589,20 +629,17 @@ public final class ImportFoodDialog extends JDialog {
                 Double.toString(food.getFat()));
 
         setPreviewEnabled(true);
-
         importButton.setEnabled(true);
     }
 
     /**
-     * Submits the selected food to the existing
+     * Submits the selected food through the existing
      * Add Food use case.
      *
-     * <p>The dialog parses numeric text fields, while
-     * business validation and duplicate-name checking
-     * remain the responsibility of AddFoodInteractor.</p>
-     *
-     * <p>No food is saved merely by selecting a search
-     * result. Saving occurs only after this action.</p>
+     * <p>The dialog parses numeric text fields.
+     * Business validation, duplicate-name checking,
+     * and persistence remain in AddFoodInteractor
+     * and its data access interface.</p>
      */
     private void submitSelectedFood() {
         if (resultsTable.getSelectedRow() < 0
@@ -631,8 +668,6 @@ public final class ImportFoodDialog extends JDialog {
             double fat = Double.parseDouble(
                     fatField.getText().trim());
 
-            // Delegate storage and business validation
-            // to the existing Add Food use case.
             addController.execute(
                     name,
                     calories,
@@ -648,13 +683,11 @@ public final class ImportFoodDialog extends JDialog {
     }
 
     /**
-     * Receives the result of saving the selected food.
+     * Receives the result of the Add Food operation.
      *
-     * <p>On success, closes the dialog and marks the
-     * import as completed.</p>
-     *
-     * <p>On failure, keeps the dialog open so the user
-     * can correct the information or choose another food.</p>
+     * <p>On success, marks the import as completed
+     * and closes the dialog. On failure, displays the
+     * error without losing the user's input.</p>
      *
      * @param event Add Food property change event
      */
@@ -666,6 +699,8 @@ public final class ImportFoodDialog extends JDialog {
         }
 
         if (!SwingUtilities.isEventDispatchThread()) {
+            // Add Food currently executes synchronously on the
+            // EDT, but keep a defensive dispatch for safety.
             SwingUtilities.invokeLater(
                     () -> handleAddResult(event));
             return;
@@ -686,8 +721,8 @@ public final class ImportFoodDialog extends JDialog {
     }
 
     /**
-     * Displays an unexpected search failure and
-     * re-enables the search controls.
+     * Displays an unexpected search error and restores
+     * the search controls.
      *
      * @param message error message
      */
@@ -703,20 +738,19 @@ public final class ImportFoodDialog extends JDialog {
     }
 
     /**
-     * Clears the search results and nutritional preview.
+     * Clears the external search results and preview.
      */
     private void clearResults() {
         results = List.of();
 
         tableModel.setRowCount(0);
-
         resultsTable.clearSelection();
 
         clearPreview();
     }
 
     /**
-     * Clears the nutritional preview fields.
+     * Clears and disables the nutritional preview.
      */
     private void clearPreview() {
         nameField.setText("");
@@ -726,14 +760,13 @@ public final class ImportFoodDialog extends JDialog {
         fatField.setText("");
 
         setPreviewEnabled(false);
-
         importButton.setEnabled(false);
     }
 
     /**
-     * Enables or disables the editable preview fields.
+     * Enables or disables the nutritional preview fields.
      *
-     * @param enabled whether the fields should be editable
+     * @param enabled whether the fields may be edited
      */
     private void setPreviewEnabled(boolean enabled) {
         nameField.setEnabled(enabled);
@@ -744,24 +777,22 @@ public final class ImportFoodDialog extends JDialog {
     }
 
     /**
-     * Returns whether a food was successfully imported
-     * into the local Food Bank.
+     * Returns whether the selected food was saved
+     * successfully in the local Food Bank.
      *
-     * <p>The parent FoodBankView can use this flag
-     * to determine whether it should refresh the table.</p>
-     *
-     * @return true if the selected food was saved
+     * @return true if the food was added
      */
     public boolean isAdded() {
         return added;
     }
 
     /**
-     * Releases listeners and cancels any running search
-     * when the dialog is closed.
+     * Cancels the running search and unregisters
+     * listeners when the dialog is disposed.
      *
-     * <p>Prevents disposed dialogs from retaining
-     * listeners or updating their UI after closure.</p>
+     * <p>Any previously queued UI updates check whether
+     * the dialog is still displayable before applying
+     * results.</p>
      */
     @Override
     public void dispose() {
