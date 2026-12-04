@@ -1,5 +1,6 @@
 package view;
 
+import entity.AccountType;
 import entity.Transaction;
 import entity.TransactionType;
 import interface_adapter.transactions.TransactionDashboardController;
@@ -46,6 +47,7 @@ public final class FinanceTrackerView extends JFrame {
   // Identity keys avoid collisions when different accounts reuse transaction IDs.
   private final Map<Transaction, String> transactionDisplayText = new IdentityHashMap<>();
   private SwingWorker<ArrayList<Object>, Void> currencyDisplayWorker;
+  private final JButton accrueInterest = new JButton("Accrue Interest");
 
   public FinanceTrackerView(TransactionDashboardController controller,
                             TransactionDashboardViewModel viewModel, int userProfileId,
@@ -100,6 +102,12 @@ public final class FinanceTrackerView extends JFrame {
       if (!updatingAccounts) {
         try {
           loadSelectedAccount();
+          AccountType type = viewModel.getAccountSummary().getAccountType();
+          if (type.equals(AccountType.SAVINGS)) {
+            accrueInterest.setVisible(true);
+          } else {
+            accrueInterest.setVisible(false);
+          }
         } catch (IOException e) {
           throw new RuntimeException(e);
         } catch (InterruptedException e) {
@@ -123,6 +131,12 @@ public final class FinanceTrackerView extends JFrame {
       }
     });
     actions.add(add);
+    accrueInterest.setVisible(false);
+    actions.add(accrueInterest);
+    accrueInterest.addActionListener(event ->
+        JOptionPane.showMessageDialog(this,
+            "Accrue Interest is a placeholder for now. The team can implement this feature later.",
+            "Coming Soon", JOptionPane.INFORMATION_MESSAGE));
     // addPlaceholderButton(actions, "Login");
     // addPlaceholderButton(actions, "Sign Up");
     // addPlaceholderButton(actions, "Change Currency");
@@ -137,8 +151,6 @@ public final class FinanceTrackerView extends JFrame {
     });
     actions.add(changeCurrency);
 
-
-
     // addPlaceholderButton(actions, "Change Currency");
 
     addPlaceholderButton(actions, "Upload Receipt");
@@ -147,7 +159,7 @@ public final class FinanceTrackerView extends JFrame {
     logout.addActionListener(event -> logOut());
     actions.add(logout);
     top.add(titles, BorderLayout.WEST);
-    top.add(actions, BorderLayout.EAST);
+    top.add(actions, BorderLayout.SOUTH);
     root.add(top, BorderLayout.NORTH);
 
     incomeList.setCellRenderer(transactionRenderer());
@@ -348,11 +360,8 @@ public final class FinanceTrackerView extends JFrame {
           currencyController.loadExchangeRates(currency, startDate, endDate);
 
           if (currencyViewModel.isError()) {
-            System.out.println(currency + ": " + currencyViewModel.getMessage());
             continue;
           }
-
-          System.out.println(currency + ": " + currencyViewModel.getExchangeRates());
 
           ratesByCurrency.put(currency, currencyViewModel.getExchangeRates());
 
@@ -423,7 +432,7 @@ public final class FinanceTrackerView extends JFrame {
             String typeName = summary.getAccountType().name().toLowerCase().replace('_', ' ');
             typeName = Character.toUpperCase(typeName.charAt(0)) + typeName.substring(1);
             accountTypeLabel.setText("Type: " + typeName);
-            balance.setText("Balance: " + getSymbol(summary.getCurrency()) + summary.getBalance().toPlainString());
+            balance.setText("Balance: " + getSymbol(summary.getCurrency()) + allIncome.subtract(allExpenses).toPlainString());
           } else {
             accountTypeLabel.setText("Type: —");
             balance.setText("Balance: —");

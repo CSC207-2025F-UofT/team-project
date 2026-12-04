@@ -6,6 +6,7 @@ import interface_adapter.create_account.CreateAccountViewModel;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.math.BigDecimal;
 
 /** Modal Swing view for creating an account under the authenticated profile. */
 public final class CreateAccountView extends JDialog {
@@ -15,6 +16,7 @@ public final class CreateAccountView extends JDialog {
     private final JTextField accountName = new JTextField(18);
     private final JComboBox<String> accountType = new JComboBox<>(new String[]{"Chequing", "Savings", "Cash"});
     private final JComboBox<String> currency;
+    private final JTextField interestRate = new JTextField("0");
 
     public CreateAccountView(Window owner, int userProfileId, String[] currencyCodes,
             CreateAccountController controller, CreateAccountViewModel viewModel) {
@@ -35,6 +37,14 @@ public final class CreateAccountView extends JDialog {
         form.add(new JLabel("Account type:")); form.add(accountType);
         form.add(new JLabel("Currency:")); form.add(currency);
 
+        JLabel savingsInterest = new JLabel("Interest Rate (Annualized):");
+
+        form.add(savingsInterest); form.add(interestRate);
+
+        savingsInterest.setVisible(false);
+        this.interestRate.setVisible(false);
+        accountType.addActionListener(event -> revealInterestRate(selectedAccountType(), savingsInterest));
+
         JButton create = new JButton("Create Account");
         JButton cancel = new JButton("Cancel");
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
@@ -43,14 +53,26 @@ public final class CreateAccountView extends JDialog {
         cancel.addActionListener(event -> dispose());
         create.addActionListener(event -> createAccount());
 
+
         add(form, BorderLayout.CENTER); add(actions, BorderLayout.SOUTH);
         pack(); setMinimumSize(new Dimension(390, getHeight())); setLocationRelativeTo(owner);
     }
 
+    private void revealInterestRate(AccountType accountType, JLabel savingsInterest) {
+      if (accountType.equals(AccountType.SAVINGS)) {
+      savingsInterest.setVisible(true);
+      this.interestRate.setVisible(true);}
+      else {
+      savingsInterest.setVisible(false);
+      this.interestRate.setVisible(false);}
+  }
+
     private void createAccount() {
         try {
+          BigDecimal interest = new BigDecimal(interestRate.getText());
+          BigDecimal interestDivided  = interest.divide(BigDecimal.valueOf(100));
             controller.execute(userProfileId, accountName.getText(), selectedAccountType(),
-                String.valueOf(currency.getSelectedItem()));
+                String.valueOf(currency.getSelectedItem()), interestDivided);
             if (viewModel.isSuccessful()) {
                 JOptionPane.showMessageDialog(this, viewModel.getMessage(),
                     "Create Account", JOptionPane.INFORMATION_MESSAGE);

@@ -7,6 +7,7 @@ import entity.ChequingAccount;
 import entity.SavingsAccount;
 import entity.UserProfile;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /** Creates a typed financial account and associates it with an existing profile. */
 public final class CreateAccountInteractor implements CreateAccountInputBoundary {
@@ -31,6 +32,9 @@ public final class CreateAccountInteractor implements CreateAccountInputBoundary
             if (input.getCurrencyCode() == null || !input.getCurrencyCode().matches("[A-Z]{3}")) {
                 presenter.prepareFailView("Choose a valid three-letter currency code."); return;
             }
+            if (input.getAccountType().equals(AccountType.SAVINGS) && (input.getInterestRate() == null || input.getInterestRate().compareTo(BigDecimal.ONE) > 0 || input.getInterestRate().compareTo(BigDecimal.ZERO) < 0)) {
+                presenter.prepareFailView("The interest rate must be between 0% to 100%!"); return;
+            }
 
             UserProfile profile = dataAccess.getUserProfile(input.getUserProfileId());
             if (profile == null) { presenter.prepareFailView("User profile could not be found."); return; }
@@ -47,7 +51,7 @@ public final class CreateAccountInteractor implements CreateAccountInputBoundary
             Account account;
             switch (input.getAccountType()) {
                 case SAVINGS:
-                    account = new SavingsAccount(id, profile.getId(), name, BigDecimal.ZERO, input.getCurrencyCode());
+                    account = new SavingsAccount(id, profile.getId(), name, BigDecimal.ZERO, input.getCurrencyCode(), input.getInterestRate(), LocalDateTime.now());
                     break;
                 case CHEQUING:
                     account = new ChequingAccount(id, profile.getId(), name, BigDecimal.ZERO, input.getCurrencyCode());
