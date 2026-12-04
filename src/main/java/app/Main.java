@@ -129,11 +129,7 @@ public class Main {
             // Connect controllers and the mediator to views
             newPlayerView.setNewPlayerController(new NewPlayerController(newPlayerInteractor));
             welcomeView.setMediator(mediator);
-
-            finishRoundView.setStartRoundController(startRoundController);
-            finishRoundView.setCheckStatsController(checkStatsController);
-
-
+            finishRoundView.setMediator(mediator);
             checkStatsView.setCheckStatsController(checkStatsController);
             submitGuessView.setController(submitGuessController);
 
