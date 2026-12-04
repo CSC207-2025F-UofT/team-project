@@ -108,14 +108,14 @@ and the system can keep track of my information.
 3. The user chooses filters (breed, age, sex, color, hair length, temperament or vaccination status).
 4. The system shows only the pets that match every chosen filter.
 5. The user chooses a pet and the system shows its photo and profile. RescueGroups.org profiles also show the rescue's description and link to the rescue's website when provided.
-6. A signed-in adopter presses Mark on a shelter-managed pet; the pet is saved to the adopter's Marked page and the button reads "Marked". Pressing it again removes the mark.
+6. A signed-in adopter presses Mark on a shelter-managed or RescueGroups.org pet; the pet is saved to the adopter's Marked page and the button reads "Marked". Pressing it again removes the mark.
 
 **Extensions:**
 - 2a. No pet is available at all: the system says so.
 - 2b. The RescueGroups.org feed cannot be loaded: the gallery shows a message and shelter-managed listings remain available.
 - 4a. No pet matches the filters: the system says so and the user can clear the filters.
 - 6a. The user is not signed in: the system shows the login screen instead of marking.
-- 6b. The adopter opens Marked from the sidebar: the system lists the marked pets, each with View details and Remove. A pet that no longer exists is left out.
+- 6b. The adopter opens Marked from the sidebar: the system lists the marked pets, each with View details and Remove. A pet that no longer exists, or a rescue cat that is no longer in the feed, is left out.
 
 A new filter is added by writing a `FilterSpec` and a `PetFilter` and listing the spec in `META-INF/services`; the controller and the gallery do not change.
 
