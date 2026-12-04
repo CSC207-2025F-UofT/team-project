@@ -3,7 +3,6 @@ package use_case.open_add_stamp;
 import entities.Passport;
 import entities.User;
 import use_case.stamp_dish.CountryListDataAccessInterface;
-import use_case.stamp_dish.StampDishDataAccessInterface;
 
 /**
  * Interactor for opening the Add Stamp screen: finds the logged-in user and
@@ -11,7 +10,7 @@ import use_case.stamp_dish.StampDishDataAccessInterface;
  */
 public class OpenAddStampInteractor implements OpenAddStampInputBoundary {
     private final OpenAddStampUserDataAccessInterface userDataAccess;
-    private final StampDishDataAccessInterface passportDataAccess;
+    private final OpenAddStampPassportDataAccessInterface passportDataAccess;
     private final CountryListDataAccessInterface countryList;
     private final OpenAddStampOutputBoundary presenter;
 
@@ -24,7 +23,7 @@ public class OpenAddStampInteractor implements OpenAddStampInputBoundary {
      * @param presenter receives the result
      */
     public OpenAddStampInteractor(OpenAddStampUserDataAccessInterface userDataAccess,
-                                  StampDishDataAccessInterface passportDataAccess,
+                                  OpenAddStampPassportDataAccessInterface passportDataAccess,
                                   CountryListDataAccessInterface countryList,
                                   OpenAddStampOutputBoundary presenter) {
         this.userDataAccess = userDataAccess;

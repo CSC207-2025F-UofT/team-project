@@ -8,7 +8,6 @@ import entities.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.stamp_dish.CountryListDataAccessInterface;
-import use_case.stamp_dish.StampDishDataAccessInterface;
 
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -35,17 +34,12 @@ class OpenAddStampInteractorTest {
     }
 
     /** Stores passports in a map instead of a file. */
-    static class FakePassports implements StampDishDataAccessInterface {
+    static class FakePassports implements OpenAddStampPassportDataAccessInterface {
         final Map<String, Passport> passports = new HashMap<>();
 
         @Override
         public Passport getPassport(String userId) {
             return passports.computeIfAbsent(userId, Passport::new);
-        }
-
-        @Override
-        public void savePassport(Passport passport) {
-            passports.put(passport.getUserId(), passport);
         }
     }
 

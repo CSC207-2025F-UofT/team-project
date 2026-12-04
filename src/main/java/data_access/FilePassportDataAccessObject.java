@@ -7,6 +7,8 @@ import entities.Passport;
 import entities.PlaceType;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import use_case.open_add_stamp.OpenAddStampUserDataAccessInterface;
+import use_case.open_add_stamp.OpenAddStampPassportDataAccessInterface;
 import use_case.stamp_dish.StampDishDataAccessInterface;
 import use_case.delete_account.DeleteAccountPassportDataAccessInterface;
 import use_case.view_profile.ViewProfileDataAccessInterface;
@@ -25,7 +27,8 @@ import java.util.Map;
  */
 public class FilePassportDataAccessObject implements StampDishDataAccessInterface,
         DeleteAccountPassportDataAccessInterface,
-        ViewProfileDataAccessInterface {
+        ViewProfileDataAccessInterface,
+        OpenAddStampPassportDataAccessInterface {
 
     private final File folder;
     private final Map<String, Passport> cache = new HashMap<>();
