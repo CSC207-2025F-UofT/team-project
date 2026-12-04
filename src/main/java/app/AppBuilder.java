@@ -7,19 +7,26 @@ import data_access.DailySummaryDataAccessObject;
 import interface_adapter.add_food.AddFoodController;
 import interface_adapter.add_food.AddFoodPresenter;
 import interface_adapter.add_food.AddFoodViewModel;
+
 import interface_adapter.daily_summary.DailySummaryController;
 import interface_adapter.daily_summary.DailySummaryPresenter;
 import interface_adapter.daily_summary.DailySummaryViewModel;
 
+import interface_adapter.delete_food.DeleteFoodController;
+import interface_adapter.delete_food.DeleteFoodPresenter;
+import interface_adapter.delete_food.DeleteFoodViewModel;
+
 import interface_adapter.edit_food.EditFoodController;
 import interface_adapter.edit_food.EditFoodPresenter;
 import interface_adapter.edit_food.EditFoodViewModel;
+
 import interface_adapter.edit_planned_meal.ChangePlannedPortionController;
 import interface_adapter.edit_planned_meal.ChangePlannedPortionPresenter;
 import interface_adapter.edit_planned_meal.RemovePlannedPortionController;
 import interface_adapter.edit_planned_meal.RemovePlannedPortionPresenter;
 import interface_adapter.edit_planned_meal.SwapPlannedMealsController;
 import interface_adapter.edit_planned_meal.SwapPlannedMealsPresenter;
+
 import interface_adapter.meal_planning.AddPlannedMealController;
 import interface_adapter.meal_planning.AddPlannedMealPresenter;
 import interface_adapter.meal_planning.AddPlannedMealViewModel;
@@ -44,6 +51,10 @@ import use_case.daily_summary.DailySummaryInputBoundary;
 import use_case.daily_summary.DailySummaryInteractor;
 import use_case.daily_summary.DailySummaryOutputBoundary;
 
+import use_case.delete_food.DeleteFoodInputBoundary;
+import use_case.delete_food.DeleteFoodInteractor;
+import use_case.delete_food.DeleteFoodOutputBoundary;
+
 import use_case.edit_food.EditFoodInputBoundary;
 import use_case.edit_food.EditFoodInteractor;
 import use_case.edit_food.EditFoodOutputBoundary;
@@ -63,6 +74,7 @@ import use_case.edit_meal.add.AddPlannedMealOutputBoundary;
 import use_case.edit_meal.remove.RemovePlannedPortionInputBoundary;
 import use_case.edit_meal.remove.RemovePlannedPortionInteractor;
 import use_case.edit_meal.remove.RemovePlannedPortionOutputBoundary;
+
 import use_case.edit_meal.swap.SwapPlannedMealsInputBoundary;
 import use_case.edit_meal.swap.SwapPlannedMealsInteractor;
 
@@ -73,11 +85,12 @@ import use_case.create_plan.CreatePlanOutputBoundary;
 import use_case.view_food_bank.ViewFoodBankInputBoundary;
 import use_case.view_food_bank.ViewFoodBankInteractor;
 import use_case.view_food_bank.ViewFoodBankOutputBoundary;
-import view.AddFoodView;
+
 import view.AddPlannedMealView;
 import view.CreatePlanView;
-import view.FoodBankView;
 import view.DailySummaryView;
+import view.FoodBankView;
+
 /**
  * Application builder for NutriTrack.
  *
@@ -111,35 +124,18 @@ public class AppBuilder {
     }
 
     /**
-     * Builds the Add Food view and its dependencies.
-     *
-     * @return configured Add Food view
-     */
-    public AddFoodView buildAddFoodView() {
-        AddFoodViewModel viewModel = new AddFoodViewModel();
-
-        AddFoodOutputBoundary presenter =
-                new AddFoodPresenter(viewModel);
-
-        AddFoodInputBoundary interactor =
-                new AddFoodInteractor(foodDataAccess, presenter);
-
-        AddFoodController controller =
-                new AddFoodController(interactor);
-
-        return new AddFoodView(controller, viewModel);
-    }
-
-    /**
      * Builds the unified Food Bank view.
      *
-     * <p>Connects View Food Bank, Search Food, and Edit Food
-     * to the same screen.
+     * <p>Connects View Food Bank, Search Food, Add Food,
+     * Edit Food, and Delete Food to the same screen.</p>
      *
      * <p>Each use case has its own controller, interactor,
-     * presenter, and view model. All three interactors access
+     * presenter, and view model. All five interactors access
      * the same underlying food repository through their
-     * respective data access interfaces.
+     * respective data access interfaces.</p>
+     *
+     * <p>Add Food and Edit Food use modal dialogs,
+     * while Delete Food uses a confirmation dialog.</p>
      *
      * @return configured Food Bank view
      */
@@ -175,6 +171,21 @@ public class AppBuilder {
         SearchFoodController searchFoodController =
                 new SearchFoodController(searchFoodInteractor);
 
+        // Add Food dependencies.
+        AddFoodViewModel addFoodViewModel =
+                new AddFoodViewModel();
+
+        AddFoodOutputBoundary addFoodPresenter =
+                new AddFoodPresenter(addFoodViewModel);
+
+        AddFoodInputBoundary addFoodInteractor =
+                new AddFoodInteractor(
+                        foodDataAccess,
+                        addFoodPresenter);
+
+        AddFoodController addFoodController =
+                new AddFoodController(addFoodInteractor);
+
         // Edit Food dependencies.
         EditFoodViewModel editFoodViewModel =
                 new EditFoodViewModel();
@@ -190,14 +201,33 @@ public class AppBuilder {
         EditFoodController editFoodController =
                 new EditFoodController(editFoodInteractor);
 
-        // All three use cases share the same Food Bank screen.
+        // Delete Food dependencies.
+        DeleteFoodViewModel deleteFoodViewModel =
+                new DeleteFoodViewModel();
+
+        DeleteFoodOutputBoundary deleteFoodPresenter =
+                new DeleteFoodPresenter(deleteFoodViewModel);
+
+        DeleteFoodInputBoundary deleteFoodInteractor =
+                new DeleteFoodInteractor(
+                        foodDataAccess,
+                        deleteFoodPresenter);
+
+        DeleteFoodController deleteFoodController =
+                new DeleteFoodController(deleteFoodInteractor);
+
+        // All five use cases share the same Food Bank screen.
         return new FoodBankView(
                 viewFoodBankController,
                 viewFoodBankViewModel,
                 searchFoodController,
                 searchFoodViewModel,
+                addFoodController,
+                addFoodViewModel,
                 editFoodController,
-                editFoodViewModel);
+                editFoodViewModel,
+                deleteFoodController,
+                deleteFoodViewModel);
     }
 
     /**
@@ -242,25 +272,34 @@ public class AppBuilder {
 
         AddPlannedMealController controller =
                 new AddPlannedMealController(interactor);
+
         ChangePlannedPortionOutputBoundary changePresenter =
                 new ChangePlannedPortionPresenter(viewModel);
+
         ChangePlannedPortionInputBoundary changeInteractor =
                 new ChangePlannedPortionInteractor(
                         mealPlanDataAccess, changePresenter);
+
         ChangePlannedPortionController changeController =
                 new ChangePlannedPortionController(changeInteractor);
+
         RemovePlannedPortionOutputBoundary removePresenter =
                 new RemovePlannedPortionPresenter(viewModel);
+
         RemovePlannedPortionInputBoundary removeInteractor =
                 new RemovePlannedPortionInteractor(
                         mealPlanDataAccess, removePresenter);
+
         RemovePlannedPortionController removeController =
                 new RemovePlannedPortionController(removeInteractor);
+
         SwapPlannedMealsPresenter swapPresenter =
                 new SwapPlannedMealsPresenter(viewModel);
+
         SwapPlannedMealsInputBoundary swapInteractor =
                 new SwapPlannedMealsInteractor(
                         mealPlanDataAccess, swapPresenter);
+
         SwapPlannedMealsController swapController =
                 new SwapPlannedMealsController(swapInteractor);
 
@@ -268,6 +307,7 @@ public class AppBuilder {
                 controller, changeController, removeController,
                 swapController, viewModel);
     }
+
     /**
      * Builds the Daily Summary view and its dependencies.
      *
