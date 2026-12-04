@@ -1,12 +1,17 @@
 package com.terrain.interface_adapter.save_data;
 
+import com.terrain.use_case.apply_features.GenerationSettings;
 import com.terrain.use_case.save_data.SaveDataOutputBoundary;
+
+import java.util.List;
 
 public class SaveDataPresenter implements SaveDataOutputBoundary {
     private final SaveDataViewModel saveDataViewModel;
+    private final GenerationSettings settings;
 
-    public SaveDataPresenter(SaveDataViewModel saveDataViewModel) {
+    public SaveDataPresenter(SaveDataViewModel saveDataViewModel, GenerationSettings settings) {
         this.saveDataViewModel = saveDataViewModel;
+        this.settings = settings;
     }
 
     @Override
@@ -16,6 +21,8 @@ public class SaveDataPresenter implements SaveDataOutputBoundary {
 
     @Override
     public void prepareLoadView(String loadMessage) {
+        saveDataViewModel.setLoaded(settings.world, List.copyOf(settings.features));
         saveDataViewModel.displayMessage(loadMessage);
+        saveDataViewModel.firePropertyChanged(SaveDataViewModel.LOADED);
     }
 }

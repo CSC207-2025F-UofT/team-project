@@ -4,6 +4,7 @@ import com.terrain.interface_adapter.apply_features.ApplyFeaturesViewModel;
 import com.terrain.interface_adapter.generate_terrain.GenerateTerrainViewModel;
 import com.terrain.interface_adapter.save_data.SaveDataViewModel;
 import com.terrain.interface_adapter.terrain_cleanup.TerrainCleanupViewModel;
+import com.terrain.use_case.apply_features.Feature;
 import javafx.scene.control.Alert;
 import javafx.scene.control.SplitPane;
 
@@ -41,8 +42,14 @@ public class MainView extends SplitPane {
             }
         });
 
-        saveDataViewModel.addPropertyChangeListener(evt ->
-                new Alert(Alert.AlertType.INFORMATION, saveDataViewModel.getMessage()).showAndWait());
+        saveDataViewModel.addPropertyChangeListener(evt -> {
+            String name = evt.getPropertyName();
+            if (SaveDataViewModel.LOADED.equals(name)) {
+                settingsPanel.refresh(saveDataViewModel.getWorld(), saveDataViewModel.getFeatures());
+            } else {
+                new Alert(Alert.AlertType.INFORMATION, saveDataViewModel.getMessage()).showAndWait();
+            }
+        });
 
         // implicit SplitPane.getItems() ...
         getItems().addAll(settingsPanel, mapView);
