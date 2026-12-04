@@ -5,9 +5,6 @@ import data_access.FileUserDataAccessObject;
 import entity.UserFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewSwitchController;
-import interface_adapter.explore.ExploreController;
-import interface_adapter.explore.ExplorePresenter;
-import interface_adapter.explore.ExploreViewModel;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
@@ -20,9 +17,6 @@ import interface_adapter.signup.SignupViewModel;
 import interface_adapter.upload.UploadController;
 import interface_adapter.upload.UploadPresenter;
 import interface_adapter.upload.UploadViewModel;
-import use_case.explore.ExploreInputBoundary;
-import use_case.explore.ExploreInteractor;
-import use_case.explore.ExploreOutputBoundary;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
 import use_case.login.LoginOutputBoundary;
@@ -35,7 +29,6 @@ import use_case.signup.SignupOutputBoundary;
 import use_case.upload.UploadInputBoundary;
 import use_case.upload.UploadInteractor;
 import use_case.upload.UploadOutputBoundary;
-import view.ExploreView;
 import view.LoginView;
 import view.MainView;
 import view.SignupView;
@@ -59,7 +52,7 @@ public class AppBuilder {
     private final FileUserDataAccessObject userDataAccessObject =
             new FileUserDataAccessObject("users.csv", userFactory);
     private final FilePostDataAccessObject postDataAccessObject =
-            new FilePostDataAccessObject("uploads", "/explore/mock_posts.csv");
+            new FilePostDataAccessObject("uploads");
 
     private LoginViewModel loginViewModel;
     private LoginView loginView;
@@ -70,8 +63,6 @@ public class AppBuilder {
     private SignupView signupView;
     private UploadViewModel uploadViewModel;
     private UploadView uploadView;
-    private ExploreViewModel exploreViewModel;
-    private ExploreView exploreView;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -121,18 +112,6 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the explore view.
-     * @return This builder.
-     */
-    public AppBuilder addExploreView() {
-        exploreViewModel = new ExploreViewModel();
-        exploreView = new ExploreView(exploreViewModel);
-        // The explore view fills the whole window, so it is not centered.
-        cardPanel.add(exploreView, ExploreViewModel.VIEW_NAME);
-        return this;
-    }
-
-    /**
      * Connects the navigation buttons (e.g. Sign up, User, Back) to the view manager.
      * @return this builder
      */
@@ -142,7 +121,6 @@ public class AppBuilder {
         mainView.setViewSwitchController(viewSwitchController);
         userView.setViewSwitchController(viewSwitchController);
         uploadView.setViewSwitchController(viewSwitchController);
-        exploreView.setViewSwitchController(viewSwitchController);
         return this;
     }
 
@@ -190,21 +168,6 @@ public class AppBuilder {
 
         final UploadController uploadController = new UploadController(uploadInteractor);
         uploadView.setUploadController(uploadController);
-        return this;
-    }
-
-    /**
-     * Adds the Explore Use Case. Must be called after addMainView() and addExploreView().
-     * @return This builder.
-     */
-    public AppBuilder addExploreUseCase() {
-        final ExploreOutputBoundary exploreOutputBoundary =
-                new ExplorePresenter(viewManagerModel, exploreViewModel);
-        final ExploreInputBoundary exploreInteractor =
-                new ExploreInteractor(postDataAccessObject, exploreOutputBoundary);
-
-        final ExploreController exploreController = new ExploreController(exploreInteractor);
-        mainView.setExploreController(exploreController);
         return this;
     }
 

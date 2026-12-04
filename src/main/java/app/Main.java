@@ -25,11 +25,13 @@ public class Main {
                 .addUserView()
                 .addUploadView()
                 .addExploreView()
+                .addSavedQueriesView()
                 .addSignupUseCase()
                 .addLoginUseCase()
                 .addLogoutUseCase()
                 .addUploadUseCase()
                 .addExploreUseCase()
+                .addSavedQueriesUseCase()
                 .addNavigation()
                 .build();
 
