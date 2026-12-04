@@ -1,0 +1,164 @@
+package usecase.setriskprofile;
+
+import entities.DailyAggregate;
+import entities.RiskProfile;
+import entities.RiskProfilePreset;
+import entities.RiskProfileSettings;
+import entities.Stock;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import usecase.shared.projection.SellProjector;
+
+/**
+ * The Set Risk Profile Interactor.
+ */
+public class SetRiskProfileInteractor implements SetRiskProfileInputBoundary {
+  private static final RiskProfilePreset DEFAULT_PRESET = RiskProfilePreset.MODERATE;
+  private static final int DEFAULT_WINDOW = 12;
+  private static final ZoneId MARKET_TIME_ZONE = ZoneId.of("America/New_York");
+
+  private final SetRiskProfileStockDataAccessInterface stockDataAccessObject;
+  private final SetRiskProfileSettingsDataAccessInterface settingsDataAccessObject;
+  private final SetRiskProfileWatchlistDataAccessInterface watchlistDataAccessObject;
+  private final SetRiskProfileOutputBoundary presenter;
+  private final SellProjector projector;
+
+  /**
+   * Creates a new SetRiskProfileInteractor.
+   *
+   * @param stockDataAccessInterface Data access object for stock price history
+   * @param settingsDataAccessInterface Data access object for persisting the user's settings
+   * @param watchlistDataAccessInterface Data access object for the stocks the user can choose from
+   * @param outputBoundary The presenter
+   * @param projector Projector algorithm used to estimate when to sell
+   */
+  public SetRiskProfileInteractor(
+          SetRiskProfileStockDataAccessInterface stockDataAccessInterface,
+          SetRiskProfileSettingsDataAccessInterface settingsDataAccessInterface,
+          SetRiskProfileWatchlistDataAccessInterface watchlistDataAccessInterface,
+          SetRiskProfileOutputBoundary outputBoundary,
+          SellProjector projector) {
+    this.stockDataAccessObject = stockDataAccessInterface;
+    this.settingsDataAccessObject = settingsDataAccessInterface;
+    this.watchlistDataAccessObject = watchlistDataAccessInterface;
+    this.presenter = outputBoundary;
+    this.projector = projector;
+  }
+
+  @Override
+  public void execute(SetRiskProfileInputData inputData) {
+    String ticker = inputData.getTicker();
+    if (ticker == null || ticker.isBlank()) {
+      presenter.prepareFailView("Select a stock from your watchlist.");
+      return;
+    }
+    Stock stock = new Stock(ticker);
+    try {
+      if (!watchlistDataAccessObject.getWatchlistStocks().contains(stock)) {
+        presenter.prepareFailView(ticker + " is not in your watchlist.");
+        return;
+      }
+    } catch (IOException e) {
+      presenter.prepareFailView("Could not load your watchlist: " + e.getMessage());
+      return;
+    }
+
+    SetRiskProfileOutputData outputData;
+    RiskProfileSettings settings;
+    try {
+      double amount = inputData.getAmount();
+      if (amount <= 0) {
+        throw new IllegalArgumentException("Amount must be positive");
+      }
+      RiskProfile profile = new RiskProfile(inputData.getTargetGain(),
+              inputData.getMaxHoldingPeriod());
+      settings = new RiskProfileSettings(profile, inputData.getWindow());
+
+      // Fetch stock data according to the price window
+      LocalDate to = LocalDate.now(MARKET_TIME_ZONE);
+      LocalDate from = to.minusMonths(settings.getPriceWindowMonths());
+      List<DailyAggregate> history;
+      try {
+        history = stockDataAccessObject.getDailyAggregates(stock, from, to);
+      } catch (RuntimeException e) {
+        // Error occurred while invoking the data access object
+        presenter.prepareFailView("Could not retrieve price data for " + ticker + ": "
+                + e.getMessage());
+        return;
+      }
+      if (history == null || history.isEmpty()) {
+        throw new IllegalArgumentException("No price data found for " + ticker);
+      }
+
+      DailyAggregate latest = history.get(history.size() - 1);
+      double startPrice = latest.getClose();
+      outputData = new SetRiskProfileOutputData(ticker,
+              projector.project(MARKET_TIME_ZONE, history, amount, startPrice, profile),
+              amount, profile.getTargetGain(), profile.getMaxHoldingPeriod(),
+              settings.getPriceWindowMonths());
+    } catch (IllegalArgumentException e) {
+      // Any validation error was encountered
+      presenter.prepareFailView(e.getMessage());
+      return;
+    }
+
+    presenter.prepareSuccessView(outputData);
+    try {
+      settingsDataAccessObject.saveSettings(settings);
+    } catch (IOException e) {
+      presenter.prepareFailView("Estimate complete, but your settings could not be saved: "
+              + e.getMessage());
+    }
+  }
+
+  @Override
+  public void loadWatchlist() {
+    List<String> tickers;
+    try {
+      tickers = watchlistDataAccessObject.getWatchlistStocks().stream()
+              .map(Stock::getTicker)
+              .collect(Collectors.toList());
+    } catch (IOException e) {
+      presenter.prepareWatchlistFailView("Could not load your watchlist: " + e.getMessage());
+      return;
+    }
+    presenter.prepareWatchlistView(tickers);
+  }
+
+  @Override
+  public void loadSettings() {
+    RiskProfileSettings settings = new RiskProfileSettings(DEFAULT_PRESET.toRiskProfile(),
+            DEFAULT_WINDOW);
+    String loadError = null;
+    try {
+      Optional<RiskProfileSettings> saved = settingsDataAccessObject.loadSettings();
+      if (saved.isPresent()) {
+        settings = saved.get();
+      }
+    } catch (IOException e) {
+      loadError = "Could not load your saved settings, so defaults were used: " + e.getMessage();
+    }
+
+    List<SetRiskProfileSettingsOutputData.Preset> presets = new ArrayList<>();
+    for (RiskProfilePreset preset : RiskProfilePreset.values()) {
+      presets.add(new SetRiskProfileSettingsOutputData.Preset(preset.name(),
+              preset.getTargetGain(), preset.getMaxHoldingPeriod()));
+    }
+    RiskProfile profile = settings.getRiskProfile();
+    String selectedPreset = RiskProfilePreset.matching(profile)
+            .map(RiskProfilePreset::name)
+            .orElse(null);
+
+    presenter.prepareSettingsView(new SetRiskProfileSettingsOutputData(presets, selectedPreset,
+            profile.getTargetGain(), profile.getMaxHoldingPeriod(),
+            settings.getPriceWindowMonths()));
+    if (loadError != null) {
+      presenter.prepareFailView(loadError);
+    }
+  }
+}
