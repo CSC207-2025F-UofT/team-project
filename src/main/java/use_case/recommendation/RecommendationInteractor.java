@@ -2,6 +2,7 @@ package use_case.recommendation;
 
 import entity.JobPosting;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -112,22 +113,32 @@ public final class RecommendationInteractor implements RecommendationInputBounda
   private void showPreview() {
     output.presentResults(
         new RecommendationOutputData(
-            List.copyOf(preview.values()), List.of(),
+            InternshipMatch.ranked(preview.values()), List.of(),
             current.getProfile().getPreferredArrangement(), checked, total));
   }
 
   private synchronized void finish(JobFetchResult result) {
-    clearProgress();
     completed = result;
     if (current != null) {
-      showCompleted();
+      // Greenhouse returns the same snapshots in directory order. Reuse their matches.
+      // Sources without progress callbacks still need to be matched here.
+      if (total > 0 && new HashSet<>(received).equals(new HashSet<>(result.getJobs()))) {
+        presentCompleted(InternshipMatch.ranked(preview.values()));
+      } else {
+        showCompleted();
+      }
     }
+    clearProgress();
   }
 
   private void showCompleted() {
+    presentCompleted(matcher.rank(current.getProfile(), completed.getJobs()));
+  }
+
+  private void presentCompleted(List<InternshipMatch> matches) {
     output.presentResults(
         new RecommendationOutputData(
-            matcher.rank(current.getProfile(), completed.getJobs()),
+            matches,
             completed.getFailedBoards(),
             current.getProfile().getPreferredArrangement()));
   }

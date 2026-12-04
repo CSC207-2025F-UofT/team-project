@@ -13,7 +13,9 @@ import entity.WorkArrangement;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import use_case.port.BoardProgress;
 import use_case.port.JobFetchResult;
 import use_case.port.JobSource;
 import use_case.port.SourceFailure;
@@ -23,6 +25,55 @@ import use_case.profile.SavedProfile;
 
 /** Exercises the primary MVP use case through its boundaries without Swing, files or HTTP. */
 class RecommendationInteractorTest {
+  @Test
+  void ranksAcrossBoardsAndReusesMatchesWhenTheSamePostingsArriveInDirectoryOrder() {
+    MemoryProfiles profiles = new MemoryProfiles();
+    profiles.create(profile("Java, SQL"));
+    JobPosting weak = internship("1", "Java Python Git");
+    JobPosting strong = internship("2", "Java SQL");
+    Output output = new Output();
+    JobSource source = new JobSource() {
+      @Override
+      public JobFetchResult fetch() {
+        return new JobFetchResult(List.of(strong, weak), List.of("board"), List.of());
+      }
+
+      @Override
+      public JobFetchResult fetch(BoardProgress progress) {
+        progress.onBoard(List.of(weak), 1, 11);
+        for (int board = 2; board < 10; board++) {
+          progress.onBoard(List.of(), board, 11);
+        }
+        progress.onBoard(List.of(strong), 10, 11);
+        assertEquals(10, output.results.getCompletedBoards());
+        assertSame(strong, output.results.getMatches().get(0).getPosting());
+        progress.onBoard(List.of(), 11, 11);
+        return fetch();
+      }
+    };
+    AtomicInteger scanned = new AtomicInteger();
+    InternshipMatcher matcher = (profile, postings) -> {
+      scanned.addAndGet(postings.size());
+      return new KeywordInternshipMatcher().rank(profile, postings);
+    };
+
+    new RecommendationInteractor(profiles, source, matcher, output).execute(false);
+
+    assertEquals(2, scanned.get());
+    assertEquals(0, output.results.getTotalBoards());
+    assertSame(strong, output.results.getMatches().get(0).getPosting());
+    assertSame(weak, output.results.getMatches().get(1).getPosting());
+  }
+
+  private static JobPosting internship(String id, String skills) {
+    return new JobPosting.Builder("greenhouse", "board", id)
+        .title("Intern")
+        .company("Company")
+        .descriptionText(skills)
+        .applicationUrl("https://example.org/job/" + id)
+        .build();
+  }
+
   @Test
   void missingProfileReturnsBeforeRetrievingPublicPostingsOrMatching() {
     Output output = new Output();

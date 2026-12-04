@@ -58,6 +58,11 @@ public final class RecommendationView extends JPanel {
     header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
     header.add(new JLabel(sourceLabel));
     header.add(status);
+    JLabel ranking = new JLabel("Ranked by skill coverage and number of matching skills.");
+    ranking.setToolTipText(
+        "Ranking divides matches by (detected skills + 1), so a single match"
+            + " carries less weight. The table shows the actual percentage.");
+    header.add(ranking);
     header.add(warning);
     add(header, BorderLayout.NORTH);
     table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);

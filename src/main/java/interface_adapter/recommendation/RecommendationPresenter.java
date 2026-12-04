@@ -29,7 +29,7 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
     if (result.getTotalBoards() > 0) {
       String progress =
           "Checked " + result.getCompletedBoards() + " of " + result.getTotalBoards()
-              + " boards. Matches so far: " + rows.size() + ". Final ranking pending.";
+              + " boards. Matches so far: " + rows.size() + ". Ranked as results arrive.";
       ui.execute(() -> model.preview(rows, progress));
       return;
     }

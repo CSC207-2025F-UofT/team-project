@@ -16,6 +16,36 @@ class KeywordInternshipMatcherTest {
   private final InternshipMatcher matcher = new KeywordInternshipMatcher();
 
   @Test
+  void balancesCoverageAndMatchCountWithoutChangingTheDisplayedPercentage() {
+    QualificationProfile profile = profile("Java, Python, SQL, Git, AWS", "", "", "ANY");
+    JobPosting single = job("a", "1", "A Intern", "", "Java", WorkArrangement.UNKNOWN);
+    JobPosting broad =
+        job("a", "2", "Z Intern", "", "Java Python SQL Git AWS Docker", WorkArrangement.UNKNOWN);
+    JobPosting partial =
+        job("a", "3", "B Intern", "", "Java Python SQL Docker", WorkArrangement.UNKNOWN);
+    JobPosting weaker =
+        job("a", "4", "Data Intern", "", "Java Python SQL Docker C++ CSS", WorkArrangement.UNKNOWN);
+    List<InternshipMatch> matches = matcher.rank(profile, List.of(single, weaker, partial, broad));
+
+    assertEquals(List.of(broad, partial, single, weaker), postings(matches));
+    assertEquals(83, matches.get(0).getCoveragePercent());
+    assertEquals(75, matches.get(1).getCoveragePercent());
+    assertEquals(100, matches.get(2).getCoveragePercent());
+    assertEquals(50, matches.get(3).getCoveragePercent());
+  }
+
+  @Test
+  void breaksEqualRankingScoresByMoreMatchedSkillsThenTitle() {
+    QualificationProfile profile = profile("Java, SQL", "", "", "ANY");
+    JobPosting single = job("a", "1", "A Intern", "", "Java", WorkArrangement.UNKNOWN);
+    JobPosting first = job("a", "2", "B Intern", "", "Java SQL Git", WorkArrangement.UNKNOWN);
+    JobPosting second = job("a", "3", "Data Intern", "", "Java SQL Git", WorkArrangement.UNKNOWN);
+    assertEquals(
+        List.of(first, second, single),
+        postings(matcher.rank(profile, List.of(second, single, first))));
+  }
+
+  @Test
   void ranksDistinctSkillsWithStableTiesAndKeepsBoardScopedIdentity() {
     QualificationProfile profile = profile("Java, python, JAVA", "", "", "ANY");
     JobPosting one = job("a", "1", "Web Intern", "Ottawa", "Java Java", WorkArrangement.HYBRID);

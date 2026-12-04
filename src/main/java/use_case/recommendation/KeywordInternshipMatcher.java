@@ -5,7 +5,6 @@ import entity.QualificationProfile;
 import entity.WorkArrangement;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,7 +13,7 @@ import java.util.stream.Collectors;
 import use_case.common.InternshipClassifier;
 
 /**
- * Ranks internship titles and descriptions by the number of distinct profile skills they mention.
+ * Matches profile skills against internship titles and descriptions and ranks the results.
  */
 public final class KeywordInternshipMatcher implements InternshipMatcher {
   // The catalog suggests gaps. Profile skills can also include custom terms.
@@ -26,13 +25,6 @@ public final class KeywordInternshipMatcher implements InternshipMatcher {
               "Machine Learning", "MongoDB", "MySQL", "Node.js", "Pandas", "PostgreSQL", "Power BI",
               "Python", "React", "Rust", "SQL", "Scala", "Spring Boot", "Swift", "Tableau",
               "TensorFlow", "TypeScript", "Vue"));
-
-  private static final Comparator<InternshipMatch> ORDER =
-      Comparator.comparingInt((InternshipMatch match) -> match.getMatchedSkills().size())
-          .reversed()
-          .thenComparing(match -> match.getPosting().getTitle(), String.CASE_INSENSITIVE_ORDER)
-          .thenComparing(match -> match.getPosting().getCompany(), String.CASE_INSENSITIVE_ORDER)
-          .thenComparing(match -> match.getPosting().getStableId());
 
   @Override
   public List<InternshipMatch> rank(QualificationProfile profile, List<JobPosting> postings) {
@@ -54,7 +46,7 @@ public final class KeywordInternshipMatcher implements InternshipMatcher {
         matches.put(job.getStableId(), new InternshipMatch(job, matched, missing));
       }
     }
-    return matches.values().stream().sorted(ORDER).collect(Collectors.toUnmodifiableList());
+    return InternshipMatch.ranked(matches.values());
   }
 
   private static Map<String, Pattern> skillPatterns(List<String> names) {
