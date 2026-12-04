@@ -40,7 +40,10 @@ public final class ProfileStats {
                 totalByRegion(regions),
                 stampsByMonth(passport),
                 topRatedCountries(passport, names),
-                dishesByCountry(passport, names));
+                dishesByCountry(passport, names),
+                passport.getStamps().size(),
+                latestNewCountry(passport, names),
+                latestNewCountryDish(passport));
     }
 
     /** Counts the countries in each region, regions A to Z. */
@@ -117,6 +120,38 @@ public final class ProfileStats {
     }
 
     /** The country's name, or its code if the name is unknown. */
+    /**
+     * The stamp that first tried the most recently tried new country: for each country, its
+     * earliest stamp; then the latest of those. Null if there are no stamps.
+     */
+    private static DishStamp latestFirstStamp(Passport passport) {
+        final Map<String, DishStamp> firstByCountry = new HashMap<>();
+        for (DishStamp stamp : passport.getStamps()) {
+            final DishStamp first = firstByCountry.get(stamp.getCountryCode());
+            if (first == null || stamp.getDate().isBefore(first.getDate())) {
+                firstByCountry.put(stamp.getCountryCode(), stamp);
+            }
+        }
+        DishStamp latest = null;
+        for (DishStamp stamp : passport.getStamps()) {
+            if (firstByCountry.get(stamp.getCountryCode()) == stamp
+                    && (latest == null || !stamp.getDate().isBefore(latest.getDate()))) {
+                latest = stamp;
+            }
+        }
+        return latest;
+    }
+
+    private static String latestNewCountry(Passport passport, Map<String, String> names) {
+        final DishStamp stamp = latestFirstStamp(passport);
+        return stamp == null ? null : nameOf(stamp.getCountryCode(), names);
+    }
+
+    private static String latestNewCountryDish(Passport passport) {
+        final DishStamp stamp = latestFirstStamp(passport);
+        return stamp == null ? null : stamp.getDish().getName();
+    }
+
     private static String nameOf(String code, Map<String, String> names) {
         return names.getOrDefault(code, code);
     }

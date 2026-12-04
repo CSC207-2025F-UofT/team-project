@@ -10,6 +10,8 @@ import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
 import java.awt.*;
 import java.io.File;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
@@ -158,7 +160,11 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
     private void chooseFileAndExport() {
         final JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("Save your stats card");
-        chooser.setSelectedFile(new File("food-passport-" + profileViewModel.getState().getUsername() + ".png"));
+        // A new name each time (with the date and time), so a new export never replaces an old one
+        // and shows up as the newest file in the folder
+        final String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm"));
+        chooser.setSelectedFile(new File("food-passport-" + profileViewModel.getState().getUsername()
+                + "-" + stamp + ".png"));
         if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
             exportStatsController.execute(profileViewModel.getState().getUsername(),
                     chooser.getSelectedFile().getAbsolutePath());
