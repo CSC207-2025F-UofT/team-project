@@ -10,13 +10,14 @@ import java.util.Optional;
 import entity.Attempt;
 import entity.Quiz;
 import use_case.play_quiz.PlayQuizDataAccessInterface;
+import use_case.create_quiz.SaveQuizDataAccessInterface;
 
 /**
  * Keeps quizzes and attempts in memory. Used by the Play Quiz tests and to run
  * the app until the JSON file storage is ready. The file-based DAO only needs to
  * implement PlayQuizDataAccessInterface to replace this one.
  */
-public class InMemoryQuizDataAccessObject implements PlayQuizDataAccessInterface {
+public class InMemoryQuizDataAccessObject implements PlayQuizDataAccessInterface, SaveQuizDataAccessInterface {
   private final Map<String, Quiz> quizzes = new HashMap<>();
   private final List<Attempt> attempts = new ArrayList<>();
 
