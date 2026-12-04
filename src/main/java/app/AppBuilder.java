@@ -392,6 +392,17 @@ public class AppBuilder {
 
         summaryView.configurePlannedMealSlots(createController, createViewModel,
                 addSlotController, removeSlotController, slotViewModel);
+
+        AddPlannedMealViewModel addFoodViewModel = new AddPlannedMealViewModel();
+        AddPlannedMealController addFoodController = new AddPlannedMealController(
+                new AddPlannedMealInteractor(mealPlanDataAccess,
+                        new AddPlannedMealPresenter(addFoodViewModel)));
+        summaryView.configurePlannedFoodAdding(addFoodController, addFoodViewModel);
+
+        RemovePlannedPortionController removeFoodController = new RemovePlannedPortionController(
+                new RemovePlannedPortionInteractor(mealPlanDataAccess,
+                        new RemovePlannedPortionPresenter(addFoodViewModel)));
+        summaryView.configurePlannedFoodRemoval(removeFoodController, addFoodViewModel);
         return summaryView;
     }
 }
