@@ -4,6 +4,7 @@ import Entities.User;
 
 import java.sql.SQLException;
 import java.util.Optional;
+import UseCases.Core.UseCaseManager;
 
 public class LoginInteractor implements LoginInputBoundary {
     private final LoginUserDataAccessInterface userDataAccessObject;
@@ -37,6 +38,8 @@ public class LoginInteractor implements LoginInputBoundary {
             }
             else {
                 userDataAccessObject.setCurrentUsername(username);
+                UseCaseManager.getInstance().setCurrentUser(user);
+
                 final LoginOutputData loginOutputData = new LoginOutputData(user.getUsername());
                 loginPresenter.prepareSuccessView(loginOutputData);
             }
