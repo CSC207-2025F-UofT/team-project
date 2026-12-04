@@ -8,7 +8,7 @@ import java.util.List;
  */
 public final class UserHistoryJsonData {
 
-    public Integer schemaVersion = 1;
+    public Integer schemaVersion;
     public List<DayData> days;
 
     public static final class DayData {
