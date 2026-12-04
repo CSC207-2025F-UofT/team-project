@@ -42,7 +42,8 @@ public final class ColorPalette {
     private static Rgb colorAtPercent(String tileType, double t) {
         return switch (tileType) {
             case "GRASS" -> new Rgb(0.1, 0.3 + 0.5 * t, 0.1);
-            case "WATER" -> new Rgb(0.0, 0.2 + 0.3 * t, 0.4 + 0.4 * t);
+            case "WATER" -> new Rgb(0.03 + 0.07 * t, 0.25 + 0.15 * t, 0.45 + 0.15 * t);
+            case "OCEAN" -> new Rgb(0.02 + 0.10 * t, 0.10 + 0.25 * t, 0.30 + 0.35 * t);
             case "STONE" -> new Rgb(0.3 + 0.4 * t, 0.3 + 0.4 * t, 0.3 + 0.4 * t);
             case "SAND" -> new Rgb(0.8 + 0.2 * t, 0.7 + 0.2 * t, 0.5 + 0.2 * t);
             case "SNOW" -> new Rgb(1.0, 1.0, 1.0);
