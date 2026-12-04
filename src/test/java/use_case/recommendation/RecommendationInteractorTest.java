@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import use_case.port.BoardProgress;
 import use_case.port.JobFetchResult;
 import use_case.port.JobSource;
+import use_case.port.JobSourceException;
 import use_case.port.SourceFailure;
 import use_case.profile.ProfileData;
 import use_case.profile.ProfileRepository;
@@ -72,6 +73,76 @@ class RecommendationInteractorTest {
         .descriptionText(skills)
         .applicationUrl("https://example.org/job/" + id)
         .build();
+  }
+
+  @Test
+  void rematchesCachedPostingsForProfileChangesBeforeAndDuringRefresh() {
+    MemoryProfiles profiles = new MemoryProfiles();
+    final SavedProfile original = profiles.create(profile("Java"));
+    JobPosting java = internship("1", "Java");
+    JobPosting sql = internship("2", "SQL");
+    JobPosting fresh = internship("3", "Java");
+    Output output = new Output();
+
+    class RefreshSource implements JobSource {
+      private Runnable duringRefresh;
+
+      @Override
+      public JobFetchResult fetch() {
+        return new JobFetchResult(List.of(java, sql), List.of("board"), List.of());
+      }
+
+      @Override
+      public JobFetchResult refresh(BoardProgress progress) {
+        progress.onBoard(List.of(), 1, 2);
+        duringRefresh.run();
+        return new JobFetchResult(List.of(fresh), List.of("board"), List.of());
+      }
+    }
+
+    RefreshSource source = new RefreshSource();
+    RecommendationInteractor interactor =
+        new RecommendationInteractor(profiles, source, new KeywordInternshipMatcher(), output);
+    interactor.execute(false);
+    assertSame(java, output.results.getMatches().get(0).getPosting());
+
+    SavedProfile edited = profiles.update(profile("SQL"), original);
+    source.duringRefresh =
+        () -> {
+          assertSame(sql, output.results.getMatches().get(0).getPosting());
+          profiles.update(profile("Java"), edited);
+          interactor.execute(false);
+          assertSame(java, output.results.getMatches().get(0).getPosting());
+        };
+    interactor.execute(true);
+
+    assertNull(output.error);
+    assertSame(fresh, output.results.getMatches().get(0).getPosting());
+  }
+
+  @Test
+  void reportsFailedFirstSearchAndAllowsRetry() {
+    MemoryProfiles profiles = new MemoryProfiles();
+    profiles.create(profile("Java"));
+    JobPosting posting = internship("1", "Java");
+    AtomicInteger attempts = new AtomicInteger();
+    JobSource source =
+        () -> {
+          if (attempts.getAndIncrement() == 0) {
+            throw new JobSourceException("Board unavailable");
+          }
+          return new JobFetchResult(List.of(posting), List.of("board"), List.of());
+        };
+    Output output = new Output();
+    RecommendationInteractor interactor =
+        new RecommendationInteractor(profiles, source, new KeywordInternshipMatcher(), output);
+
+    interactor.execute(false);
+    assertNull(output.results);
+    assertTrue(output.error.contains("Please refresh"));
+
+    interactor.execute(true);
+    assertSame(posting, output.results.getMatches().get(0).getPosting());
   }
 
   @Test
