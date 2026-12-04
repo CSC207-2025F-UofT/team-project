@@ -17,8 +17,6 @@ import java.util.TreeMap;
  */
 public final class ProfileStats {
 
-    private static final int TOP_RATED_COUNT = 3;
-
     private ProfileStats() {
     }
 
@@ -79,7 +77,7 @@ public final class ProfileStats {
         return months;
     }
 
-    /** Finds the countries with the best average rating (up to 3), best first. */
+    /** Ranks every country the user has stamped by average rating, best first. */
     private static Map<String, Double> topRatedCountries(Passport passport, Map<String, String> names) {
         final Map<String, Integer> ratingTotals = new HashMap<>();
         final Map<String, Integer> stampCounts = new HashMap<>();
@@ -103,7 +101,7 @@ public final class ProfileStats {
         });
 
         final Map<String, Double> topRated = new LinkedHashMap<>();
-        for (String code : codes.subList(0, Math.min(TOP_RATED_COUNT, codes.size()))) {
+        for (String code : codes) {
             topRated.put(nameOf(code, names), (double) ratingTotals.get(code) / stampCounts.get(code));
         }
         return topRated;

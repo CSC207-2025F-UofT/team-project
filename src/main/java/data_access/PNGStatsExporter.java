@@ -47,6 +47,7 @@ public class PNGStatsExporter implements StatsImageExporter {
     private static final int LEFT = 34;
     private static final int RIGHT = WIDTH - LEFT;
     private static final int MONTHS_SHOWN = 5;
+    private static final int TOP_RATED_SHOWN = 3;
 
     private static final Color BACKGROUND = Color.WHITE;
     private static final Color BORDER = new Color(229, 231, 235);
@@ -215,6 +216,9 @@ public class PNGStatsExporter implements StatsImageExporter {
         int y = 411;
         int rank = 1;
         for (Map.Entry<String, Double> entry : stats.getTopRatedCountries().entrySet()) {
+            if (rank > TOP_RATED_SHOWN) {
+                break;
+            }
             g.setFont(font(Font.PLAIN, 13));
             g.setColor(TEXT);
             g.drawString(rank + ".  " + entry.getKey(), LEFT, y);

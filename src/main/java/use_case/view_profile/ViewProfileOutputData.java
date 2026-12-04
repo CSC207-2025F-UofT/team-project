@@ -30,7 +30,7 @@ public class ViewProfileOutputData {
      * @param triedByRegion countries tried per region, e.g. "Asia" to 3
      * @param totalByRegion countries per region, e.g. "Asia" to 49
      * @param stampsByMonth stamps per month, oldest month first
-     * @param topRatedCountries up to 3 country names with their average rating, best first
+     * @param topRatedCountries every tried country's name with its average rating, best first
      * @param dishesByCountry each tried country's name with the dishes stamped there, A to Z
      */
     public ViewProfileOutputData(String username, int countriesTried, int totalCountries,
@@ -50,7 +50,7 @@ public class ViewProfileOutputData {
      * @param triedByRegion countries tried per region, e.g. "Asia" to 3
      * @param totalByRegion countries per region, e.g. "Asia" to 49
      * @param stampsByMonth stamps per month, oldest month first
-     * @param topRatedCountries up to 3 country names with their average rating, best first
+     * @param topRatedCountries every tried country's name with its average rating, best first
      * @param dishesByCountry each tried country's name with the dishes stamped there, A to Z
      * @param totalStamps how many dish stamps the user has
      * @param latestNewCountry the most recently tried new country, or null if none

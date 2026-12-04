@@ -7,6 +7,7 @@ import entities.PlaceType;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -22,8 +23,12 @@ class ProfileStatsTest {
     private final Passport passport = new Passport("user-1");
 
     private void stamp(String dishName, String countryCode, LocalDate date) {
+        stamp(dishName, countryCode, date, 4);
+    }
+
+    private void stamp(String dishName, String countryCode, LocalDate date, int rating) {
         final Dish dish = new Dish(null, dishName, countryCode, null, null, null, true);
-        passport.addStamp(new DishStamp(dishName + date, dish, date, PlaceType.HOME, 4, null, null));
+        passport.addStamp(new DishStamp(dishName + date, dish, date, PlaceType.HOME, rating, null, null));
     }
 
     private ViewProfileOutputData stats() {
@@ -72,5 +77,32 @@ class ProfileStatsTest {
         stamp("Lamb Tagine", "MAR", LocalDate.of(2026, 11, 20));
 
         assertEquals("Lamb Tagine", stats().getLatestNewCountryDish());
+    }
+
+    @Test
+    void ratingsRankEveryCountryNotJustTheTopThree() {
+        stamp("Sushi", "JPN", LocalDate.of(2026, 9, 1), 5);
+        stamp("Ramen", "JPN", LocalDate.of(2026, 9, 2), 4);
+        stamp("Pizza", "ITA", LocalDate.of(2026, 10, 5), 3);
+        stamp("Lamb Tagine", "MAR", LocalDate.of(2026, 11, 20), 5);
+        stamp("Crepes", "FRA", LocalDate.of(2026, 11, 21), 2);
+
+        final Map<String, Double> ratings = stats().getTopRatedCountries();
+
+        assertEquals(List.of("Morocco", "Japan", "Italy", "FRA"), List.copyOf(ratings.keySet()));
+        assertEquals(4.5, ratings.get("Japan"), 0.001);
+    }
+
+    @Test
+    void stampCountPerCountryComesFromTheDishTree() {
+        stamp("Sushi", "JPN", LocalDate.of(2026, 9, 1), 5);
+        stamp("Ramen", "JPN", LocalDate.of(2026, 9, 2), 4);
+        stamp("Lamb Tagine", "MAR", LocalDate.of(2026, 11, 20), 5);
+
+        for (String country : stats().getTopRatedCountries().keySet()) {
+            assertTrue(stats().getDishesByCountry().containsKey(country));
+        }
+        assertEquals(2, stats().getDishesByCountry().get("Japan").size());
+        assertEquals(1, stats().getDishesByCountry().get("Morocco").size());
     }
 }
