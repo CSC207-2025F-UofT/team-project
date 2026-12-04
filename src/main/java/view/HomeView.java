@@ -11,12 +11,14 @@ import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.util.function.Consumer;
+import java.awt.event.ActionListener;
 
 /**
  * The first screen: quiz title, a name box and a Start quiz button.
@@ -41,6 +43,7 @@ public class HomeView extends JPanel {
     private final JTextField nameField = new PillTextField();
     private final JButton startButton = new PillButton("Start quiz!");
     private final JLabel errorLabel = new JLabel(" ");
+    private final JButton editQuizButton = new JButton("Edit quiz");
 
     // What Start does with the typed name (set by Main)
     private Consumer<String> onStart = name -> { };
@@ -81,11 +84,24 @@ public class HomeView extends JPanel {
             add(Box.createVerticalStrut(GAP));
         }
         add(Box.createVerticalGlue());
+
+        editQuizButton.setContentAreaFilled(false);
+        editQuizButton.setBorderPainted(false);
+        editQuizButton.setFocusPainted(false);
+        editQuizButton.setForeground(ACCENT);
+        editQuizButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        editQuizButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        add(editQuizButton);
     }
 
     /** Sets what happens when the user starts the quiz with a (non-blank, trimmed) name. */
     public void setOnStart(Consumer<String> onStart) {
         this.onStart = onStart;
+    }
+
+    /** Sets what the Edit quiz link does. */
+    public void addEditQuizListener(ActionListener listener) {
+        editQuizButton.addActionListener(listener);
     }
 
     /** Empties the name box, ready for the next person. */

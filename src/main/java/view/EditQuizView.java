@@ -40,7 +40,7 @@ public class EditQuizView extends JPanel implements PropertyChangeListener {
     private final EditQuizViewModel viewModel;
     private final EditQuizController controller;
 
-    private final JButton backButton = new JButton("Back to quiz");
+    private final JButton backButton = new JButton("Back to home");
     private final JButton previousButton = new JButton("Previous");
     private final JButton nextButton = new JButton("Next");
     private final JLabel positionLabel = new JLabel(" ");
@@ -68,8 +68,6 @@ public class EditQuizView extends JPanel implements PropertyChangeListener {
 
     /** True while the boxes are being filled from the view model, so their listeners stay quiet. */
     private boolean filling;
-
-    private boolean savedSinceOpened;
 
     private static final class OptionRow {
         private final JTextField textField;
@@ -116,7 +114,7 @@ public class EditQuizView extends JPanel implements PropertyChangeListener {
         });
         undoButton.addActionListener(e -> undo());
         saveButton.addActionListener(e -> save());
-        backButton.addActionListener(e -> requestBackToQuiz());
+        backButton.addActionListener(e -> requestBack());
         questionField.getDocument().addDocumentListener(onAnyEdit());
     }
 
@@ -124,24 +122,19 @@ public class EditQuizView extends JPanel implements PropertyChangeListener {
     public void open() {
         currentIndex = 0;
         changedQuestions.clear();
-        savedSinceOpened = false;
         controller.loadQuiz();
     }
 
-    public boolean savedSinceOpened() {
-        return savedSinceOpened;
-    }
-
-    /** Runs when the user is done editing and wants to go back to the quiz. */
-    public void addBackToQuizListener(ActionListener listener) {
+    /** Runs when the user is done editing and leaves the editor. */
+    public void addBackListener(ActionListener listener) {
         backListeners.add(listener);
     }
 
     /**
      * Leaves the editor: sends the current question first, then asks about unsaved changes.
-     * Used by the Back to quiz button, and by the Quiz menu's Take quiz item.
+     * Used by the Back to home button.
      */
-    public void requestBackToQuiz() {
+    private void requestBack() {
         if (!sendCurrentQuestionIfChanged()) {
             return;
         }
@@ -205,7 +198,6 @@ public class EditQuizView extends JPanel implements PropertyChangeListener {
     private void save() {
         if (sendCurrentQuestionIfChanged()) {
             controller.save();
-            savedSinceOpened = true;
         }
     }
 
