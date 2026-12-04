@@ -41,6 +41,7 @@ public final class InMemorySceneDataAccess implements SimulationDataAccessInterf
     }
 
     /** Also forgets the Play snapshot, since it belonged to the old scene. */
+    @Override
     public void replaceCurrentScene(Scene scene) {
         currentScene = Objects.requireNonNull(scene, "scene");
         startSnapshot = null;
