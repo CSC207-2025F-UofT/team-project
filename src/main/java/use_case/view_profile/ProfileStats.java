@@ -5,6 +5,7 @@ import entities.Passport;
 
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,7 +42,8 @@ public final class ProfileStats {
                 dishesByCountry(passport, names),
                 passport.getStamps().size(),
                 latestNewCountry(passport, names),
-                latestNewCountryDish(passport));
+                latestNewCountryDish(passport),
+                stampsByCountry(passport, names));
     }
 
     /** Counts the countries in each region, regions A to Z. */
@@ -105,6 +107,20 @@ public final class ProfileStats {
             topRated.put(nameOf(code, names), (double) ratingTotals.get(code) / stampCounts.get(code));
         }
         return topRated;
+    }
+
+    /** Lists each country's stamps (countries A to Z, stamps oldest first) as plain summaries. */
+    private static Map<String, List<StampSummary>> stampsByCountry(Passport passport, Map<String, String> names) {
+        final List<DishStamp> stamps = new ArrayList<>(passport.getStamps());
+        stamps.sort(Comparator.comparing(DishStamp::getDate));
+        final Map<String, List<StampSummary>> tree = new TreeMap<>();
+        for (DishStamp stamp : stamps) {
+            tree.computeIfAbsent(nameOf(stamp.getCountryCode(), names), key -> new ArrayList<>())
+                    .add(new StampSummary(stamp.getId(), stamp.getDish().getName(), stamp.getDate(),
+                            stamp.getPlaceType() == null ? null : stamp.getPlaceType().name(),
+                            stamp.getRestaurantName(), stamp.getRating(), stamp.getNotes()));
+        }
+        return tree;
     }
 
     /** Lists the dishes stamped in each country, countries A to Z, dishes in the order stamped. */

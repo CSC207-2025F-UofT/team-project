@@ -12,6 +12,7 @@ import java.awt.*;
 import java.io.File;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -38,6 +39,8 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
     private final JPanel topRated = column();
     private final DefaultMutableTreeNode treeRoot = new DefaultMutableTreeNode("Countries");
     private final JTree dishTree = new JTree(treeRoot);
+    /** Which stamp each leaf in the tree stands for. */
+    private final Map<DefaultMutableTreeNode, String> stampIdsByNode = new HashMap<>();
 
     private final JPanel statsPanel = column();
     private final JPanel emptyPanel = new JPanel();
@@ -72,7 +75,7 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         statsPanel.add(Sections.header("Your ratings"));
         statsPanel.add(topRated);
         statsPanel.add(Box.createVerticalStrut(8));
-        statsPanel.add(Sections.header("Dishes by country"));
+        statsPanel.add(Sections.header("Your stamps"));
         dishTree.setRootVisible(false);
         dishTree.setShowsRootHandles(true);
         final JScrollPane treeScroll = new JScrollPane(dishTree);
@@ -144,7 +147,7 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         fillLines(continents, state.getContinentLines());
         fillLines(months, state.getMonthLines());
         fillLines(topRated, state.getTopRatedLines());
-        fillTree(state.getDishesByCountry());
+        fillTree(state.getStampLabelsByCountry());
         showStats(state.hasStamps());
     }
 
@@ -179,14 +182,17 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         }
     }
 
-    /** Rebuilds the country to dish tree, with every country collapsed. */
-    private void fillTree(Map<String, List<String>> dishesByCountry) {
+    /** Rebuilds the stamp tree (country, then "dish · date" per stamp), with every country collapsed. */
+    private void fillTree(Map<String, Map<String, String>> stampLabelsByCountry) {
         treeRoot.removeAllChildren();
-        for (Map.Entry<String, List<String>> entry : dishesByCountry.entrySet()) {
+        stampIdsByNode.clear();
+        for (Map.Entry<String, Map<String, String>> entry : stampLabelsByCountry.entrySet()) {
             final DefaultMutableTreeNode country = new DefaultMutableTreeNode(
                     entry.getKey() + " (" + entry.getValue().size() + ")");
-            for (String dish : entry.getValue()) {
-                country.add(new DefaultMutableTreeNode(dish));
+            for (Map.Entry<String, String> stamp : entry.getValue().entrySet()) {
+                final DefaultMutableTreeNode leaf = new DefaultMutableTreeNode(stamp.getValue());
+                stampIdsByNode.put(leaf, stamp.getKey());
+                country.add(leaf);
             }
             treeRoot.add(country);
         }

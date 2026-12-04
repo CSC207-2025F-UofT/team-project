@@ -105,4 +105,25 @@ class ProfileStatsTest {
         assertEquals(2, stats().getDishesByCountry().get("Japan").size());
         assertEquals(1, stats().getDishesByCountry().get("Morocco").size());
     }
+
+    @Test
+    void stampsAreListedPerCountryOldestFirstWithTheirDetails() {
+        final Dish ramen = new Dish(null, "Ramen", "JPN", null, null, null, true);
+        passport.addStamp(new DishStamp("s2", ramen, LocalDate.of(2026, 11, 2), PlaceType.RESTAURANT, 4,
+                "Spicy miso", "Kinton Ramen"));
+        stamp("Sushi", "JPN", LocalDate.of(2026, 9, 1), 5);
+        stamp("Pizza", "ITA", LocalDate.of(2026, 10, 5), 3);
+
+        final Map<String, List<StampSummary>> stamps = stats().getStampsByCountry();
+
+        assertEquals(List.of("Italy", "Japan"), List.copyOf(stamps.keySet()));
+        assertEquals("Sushi", stamps.get("Japan").get(0).getDishName());
+        final StampSummary ramenStamp = stamps.get("Japan").get(1);
+        assertEquals("s2", ramenStamp.getStampId());
+        assertEquals(LocalDate.of(2026, 11, 2), ramenStamp.getDate());
+        assertEquals("RESTAURANT", ramenStamp.getPlace());
+        assertEquals("Kinton Ramen", ramenStamp.getRestaurantName());
+        assertEquals(4, ramenStamp.getRating());
+        assertEquals("Spicy miso", ramenStamp.getNotes());
+    }
 }
