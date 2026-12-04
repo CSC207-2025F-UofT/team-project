@@ -7,6 +7,7 @@ import interface_adapter.add_mood.AddMoodState;
 import interface_adapter.add_mood.MoodInputViewModel;
 import interface_adapter.add_productivity.AddProductivityState;
 import interface_adapter.add_productivity.ProductivityInputViewModel;
+import interface_adapter.view_graph.ViewGraphState;
 import interface_adapter.view_graph.ViewGraphViewModel;
 import use_case.get_data.get_dataOutputBoundary;
 import use_case.get_data.get_dataOutputData;
@@ -56,17 +57,18 @@ public class LoggedInPresenter implements get_dataOutputBoundary {
 
     @Override
     public void switchToUserViewGraphView() {
-        // to be added once ViewGraphInteractor pr is accepted
-//        ViewGraphState viewGraphState = viewGraphViewModel.getState();
-//
-//        // carry username over to new view
-//        viewGraphState.setUsername(loggedinViewModel.getState().getUsername());
-//
-//        viewGraphViewModel.notifyStateChanged();
-//
-//        // change the view
-//        viewManagerModel.setState(ViewGraphViewModel.VIEW_NAME);
-//        viewManagerModel.notifyViewChanged();
+        ViewGraphState viewGraphState = viewGraphViewModel.getState();
+
+        // carry username over to new view
+        viewGraphState.setUsername(loggedinViewModel.getState().getUsername());
+        viewGraphState.setMessage("Graph Status here");
+        viewGraphState.setNotNeedGraph();
+
+        viewGraphViewModel.notifyStateChanged();
+
+        // change the view
+        viewManagerModel.setState(ViewGraphViewModel.VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
     }
     public void switchToTestSelectionView() {
         TestSelectionState testSelectionState = testSelectionViewModel.getState();

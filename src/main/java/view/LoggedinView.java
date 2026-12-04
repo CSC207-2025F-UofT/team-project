@@ -5,9 +5,9 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.time.LocalDate;
-
+import java.text.SimpleDateFormat;
 import java.time.format.DateTimeFormatter;
+import java.time.LocalDate;
 import java.util.List;
 
 import javax.swing.BoxLayout;
@@ -26,6 +26,7 @@ import interface_adapter.Loggedin.get_dataController;
 import interface_adapter.TestSelection.TestSelectionViewModel;
 import interface_adapter.add_mood.MoodInputViewModel;
 import interface_adapter.add_productivity.ProductivityInputViewModel;
+import interface_adapter.view_graph.ViewGraphViewModel;
 
 /**
  * The View shown once the user has logged in. It lets the user load their saved data.
@@ -42,6 +43,7 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
     private final JButton addMood;
     private final JButton addProductivity;
     private final JButton takeTest;
+    private final JButton viewGraphs;
 
     public LoggedinView(LoggedinViewModel loggedinViewModel) {
         this.loggedinViewModel = loggedinViewModel;
@@ -64,14 +66,17 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
         addMood = new JButton("Add my mood");
         addProductivity = new JButton("Add my productivity rating");
         takeTest = new JButton("Take my daily cognitive test");
+        viewGraphs = new JButton("View Graphs");
         buttons.add(loadData);
         buttons.add(addMood);
         buttons.add(addProductivity);
         buttons.add(takeTest);
+        buttons.add(viewGraphs);
         loadData.addActionListener(this);
         addMood.addActionListener(this);
         addProductivity.addActionListener(this);
         takeTest.addActionListener(this);
+        viewGraphs.addActionListener(this);
 
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -87,19 +92,21 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
      * @param evt the ActionEvent to react to
      */
     @Override
-    public void actionPerformed(ActionEvent evt) {
-        if (evt.getSource().equals(loadData)) {
-            getDataController.execute(loggedinViewModel.getState().getUsername());
-        }else if (evt.getSource().equals(addMood)) {
-            getDataController.switchToMoodInputView();
+        public void actionPerformed(ActionEvent evt) {
+            if (evt.getSource().equals(loadData)) {
+                getDataController.execute(loggedinViewModel.getState().getUsername());
+            }else if (evt.getSource().equals(addMood)) {
+                getDataController.switchToMoodInputView();
 
-        } else if (evt.getSource().equals(addProductivity)){
-            getDataController.switchToProductivityInputView();
+            } else if (evt.getSource().equals(addProductivity)){
+                getDataController.switchToProductivityInputView();
 
-        } else if (evt.getSource().equals(takeTest)){
-            getDataController.switchToTestSelectionView();
+            } else if (evt.getSource().equals(takeTest)){
+                getDataController.switchToTestSelectionView();
+            } else if (evt.getSource().equals(viewGraphs)) {
+                getDataController.switchToUserViewGraphView();
+            }
         }
-    }
 
     @Override
     public void stateChanged() {
@@ -118,10 +125,10 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
         if (entries.isEmpty()) {
             return "No data saved yet.";
         }
-        final DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        final SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd");
         final StringBuilder sb = new StringBuilder();
         for (CognitiveData d : entries) {
-            sb.append(d.getDate().format(format))
+            sb.append(d.getDate().toString())
                     .append("  mood: ").append(d.getMood())
                     .append("  ").append(d.getCogTestType()).append(" test: ").append(d.getCogTestResult())
                     .append("  productivity: ").append(d.getProductivityRating())

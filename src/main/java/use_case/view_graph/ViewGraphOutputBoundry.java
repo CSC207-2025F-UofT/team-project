@@ -10,5 +10,7 @@ public interface ViewGraphOutputBoundry {
      */
     void prepareSuccessView(ViewGraphOutputData viewGraphOutputData);
 
-    void prepareReturnView();
+    void prepareFailView(String message);
+
+    void returnToHome();
 }

@@ -23,4 +23,8 @@ public class ViewGraphController {
 
         useCaseInteractor.execute(inputData);
     }
+
+    public void returnToHome() {
+        useCaseInteractor.returnToHome();
+    }
 }

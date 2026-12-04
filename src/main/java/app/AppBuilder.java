@@ -15,7 +15,6 @@ import data_access.SupabaseUserDataAccessObject;
 import interface_adapter.Loggedin.LoggedInPresenter;
 import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.Loggedin.get_dataController;
-import interface_adapter.Loggedin.LoggedInPresenter;
 import interface_adapter.Login.LoginController;
 import interface_adapter.Login.LoginPresenter;
 import interface_adapter.Login.LoginViewModel;
@@ -23,6 +22,8 @@ import interface_adapter.MemoryTest.*;
 import interface_adapter.Signup.SignupController;
 import interface_adapter.Signup.SignupPresenter;
 import interface_adapter.Signup.SignupViewModel;
+import interface_adapter.add_mood.*;
+import interface_adapter.add_productivity.*;
 import interface_adapter.add_mood.AddMoodPresenter;
 import interface_adapter.add_mood.AddMoodController;
 import interface_adapter.add_mood.MoodInputViewModel;
@@ -41,10 +42,15 @@ import use_case.MemoryTest.MemoryTestOutputBoundary;
 import use_case.TestSelection.TestSelectionInputBoundary;
 import use_case.TestSelection.TestSelectionInteractor;
 import use_case.TestSelection.TestSelectionOutputBoundary;
-import interface_adapter.TestSelection.TestSelectionViewModel;
 import interface_adapter.add_mood.*;
 import interface_adapter.add_productivity.*;
+import interface_adapter.view_graph.ViewGraphController;
+import interface_adapter.view_graph.ViewGraphPresenter;
 import interface_adapter.view_graph.ViewGraphViewModel;
+import use_case.view_graph.ViewGraphInputBoundry;
+import use_case.view_graph.ViewGraphInteractor;
+import use_case.view_graph.ViewGraphOutputBoundry;
+import use_case.view_graph.ViewGraphOutputData;
 import use_case.get_data.get_dataInputBoundary;
 import use_case.get_data.get_dataInteractor;
 import use_case.get_data.get_dataOutputBoundary;
@@ -96,7 +102,7 @@ public class AppBuilder {
 
     // user view graph view model
     private ViewGraphViewModel viewGraphViewModel;
-
+    private UserViewGraphView viewGraphView;
 
     // cognitive tests views, view models
     private TestSelectionView testSelectionView;
@@ -147,6 +153,13 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addViewGraphView() {
+        viewGraphViewModel = new ViewGraphViewModel();
+        viewGraphView = new UserViewGraphView(viewGraphViewModel, viewManagerModel);
+        cardPanel.add(viewGraphView, ViewGraphViewModel.VIEW_NAME);
+        return this;
+    }
+
     public AppBuilder addSignupUseCase() {
         final SignupOutputBoundary presenter =
                 new SignupPresenter(viewManagerModel, signupViewModel, loginViewModel);
@@ -185,6 +198,15 @@ public class AppBuilder {
         final AddProductivityInputBoundary interactor = new AddProductivityInteractor(cognitiveDataAccessObject,
                 presenter);
         productivityInputView.setController(new AddProductivityController(interactor));
+        return this;
+    }
+
+    public AppBuilder addViewGraphUseCase() {
+        final ViewGraphOutputBoundry presenter = new ViewGraphPresenter(viewManagerModel,
+                viewGraphViewModel, loggedinViewModel);
+        final ViewGraphInputBoundry interactor = new ViewGraphInteractor(cognitiveDataAccessObject,
+                presenter);
+        viewGraphView.setController(new ViewGraphController(interactor));
         return this;
     }
 
