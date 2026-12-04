@@ -8,9 +8,14 @@ import entity.Scene;
 import entity.Terrain;
 import entity.Vector3D;
 
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Supplier;
 
 public final class Main {
     private Main() {
@@ -20,11 +25,41 @@ public final class Main {
         SwingUtilities.invokeLater(() -> {
             JFrame window = new JFrame("Terrain Physics Simulator");
             window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            window.setContentPane(createPreview(hillsPreviewScene()));
+            window.setContentPane(testingGrounds());
             window.pack();
             window.setLocationRelativeTo(null);
             window.setVisible(true);
         });
+    }
+
+    static Map<String, Supplier<Scene>> sampleScenes() {
+        Map<String, Supplier<Scene>> scenes = new LinkedHashMap<>();
+        scenes.put("Rolling hills", Main::hillsPreviewScene);
+        scenes.put("Simple city", Main::cityPreviewScene);
+        scenes.put("Town", Main::townPreviewScene);
+        scenes.put("Flat (debug)", Main::flatPreviewScene);
+        return scenes;
+    }
+
+    static JPanel testingGrounds() {
+        Map<String, Supplier<Scene>> scenes = sampleScenes();
+        JPanel center = new JPanel(new BorderLayout());
+        String first = scenes.keySet().iterator().next();
+        center.add(createPreview(scenes.get(first).get()), BorderLayout.CENTER);
+
+        JComboBox<String> picker = new JComboBox<>(scenes.keySet().toArray(new String[0]));
+        picker.addActionListener(event -> {
+            Scene scene = scenes.get(picker.getSelectedItem()).get();
+            center.removeAll();
+            center.add(createPreview(scene), BorderLayout.CENTER);
+            center.revalidate();
+            center.repaint();
+        });
+
+        JPanel root = new JPanel(new BorderLayout());
+        root.add(picker, BorderLayout.NORTH);
+        root.add(center, BorderLayout.CENTER);
+        return root;
     }
 
     static JPanel createPreview(Scene scene) {
@@ -39,9 +74,33 @@ public final class Main {
         Terrain terrain = SampleTerrains.hills();
         Scene scene = new Scene(terrain);
         ObjectPreset preset = new ObjectPreset("Bowling ball", 1.4, 6, 0.28, 0.4, 0xb64732);
-        // On the east side of the first hill, so it rolls down toward the valley when played.
+        // On the east side of the first hill, so it rolls down toward the valley when it is played
         double x = 36;
         double y = 32;
+        scene.addBall(new Ball(new Vector3D(x, y, terrain.heightAt(x, y) + preset.getRadius()),
+                Vector3D.ZERO, preset));
+        return scene;
+    }
+
+    static Scene cityPreviewScene() {
+        Terrain terrain = SampleTerrains.city();
+        Scene scene = new Scene(terrain);
+        ObjectPreset preset = new ObjectPreset("Bowling ball", 1.4, 6, 0.28, 0.4, 0xb64732);
+        // On a flat street between blocks,so play just drops it in place
+        double x = 28;
+        double y = 28;
+        scene.addBall(new Ball(new Vector3D(x, y, terrain.heightAt(x, y) + preset.getRadius()),
+                Vector3D.ZERO, preset));
+        return scene;
+    }
+
+    static Scene townPreviewScene() {
+        Terrain terrain = SampleTerrains.town();
+        Scene scene = new Scene(terrain);
+        ObjectPreset preset = new ObjectPreset("Bowling ball", 1.4, 6, 0.28, 0.4, 0xb64732);
+        // On the east side of the west hill, so it rolls down toward the valley when a client plays.
+        double x = 36;
+        double y = 28;
         scene.addBall(new Ball(new Vector3D(x, y, terrain.heightAt(x, y) + preset.getRadius()),
                 Vector3D.ZERO, preset));
         return scene;
