@@ -71,6 +71,11 @@ public class PlayQuizPresenter implements PlayQuizOutputBoundary {
     final PlayQuizState state = playQuizViewModel.getState();
     state.setErrorMessage(errorMessage);
     playQuizViewModel.firePropertyChanged();
+
+    // A quiz started from another screen (e.g. Browse) can fail before this screen is showing,
+    // so switch to it to make sure the player sees the message.
+    viewManagerModel.setState(playQuizViewModel.getViewName());
+    viewManagerModel.firePropertyChanged();
   }
 
   @Override

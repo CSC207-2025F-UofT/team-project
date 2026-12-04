@@ -32,7 +32,14 @@ public class PlayQuizInteractor implements PlayQuizInputBoundary {
       return;
     }
 
-    final Optional<Quiz> found = quizDataAccessObject.findQuizById(quizId);
+    final Optional<Quiz> found;
+    try {
+      found = quizDataAccessObject.findQuizById(quizId);
+    }
+    catch (RuntimeException e) {
+      playQuizPresenter.prepareFailView("Couldn't load that quiz. Please try again.");
+      return;
+    }
     if (found.isEmpty()) {
       playQuizPresenter.prepareFailView("Quiz not found: " + quizId);
       return;
@@ -86,11 +93,21 @@ public class PlayQuizInteractor implements PlayQuizInputBoundary {
         session.getChosenIndexes(),
         session.getScore(),
         System.currentTimeMillis());
-    quizDataAccessObject.saveAttempt(attempt);
     session = null;
+    boolean saved = true;
+    try {
+      quizDataAccessObject.saveAttempt(attempt);
+    }
+    catch (RuntimeException e) {
+      saved = false;
+    }
 
     playQuizPresenter.prepareQuizCompletedView(new QuizCompletedOutputData(
         attempt.getId(), quiz.getId(), quiz.getName(), attempt.getScore(), quiz.getQuestions().size()));
+    if (!saved) {
+      // Still show the score, but tell the player it was not stored.
+      playQuizPresenter.prepareFailView("Your score couldn't be saved, so it won't appear in your history.");
+    }
   }
 
   private QuestionOutputData currentQuestionOutput() {

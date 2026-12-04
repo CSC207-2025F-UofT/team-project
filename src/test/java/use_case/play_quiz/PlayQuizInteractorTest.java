@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -215,5 +216,53 @@ class PlayQuizInteractorTest {
     assertNotEquals(saved.get(0).getId(), saved.get(1).getId());
     assertEquals(2, saved.get(0).getScore());
     assertEquals(0, saved.get(1).getScore());
+  }
+
+  @Test
+  void storageErrorWhileLoadingShowsMessage() {
+    final PlayQuizDataAccessInterface brokenStorage = new PlayQuizDataAccessInterface() {
+      @Override
+      public Optional<Quiz> findQuizById(String quizId) {
+        throw new IllegalStateException("quizzes.json is corrupt");
+      }
+
+      @Override
+      public void saveAttempt(Attempt attempt) {
+        fail("Nothing should be saved.");
+      }
+    };
+
+    new PlayQuizInteractor(brokenStorage, presenter).startQuiz(new StartQuizInputData("q1"));
+
+    assertEquals("Couldn't load that quiz. Please try again.", presenter.error);
+    assertTrue(presenter.questions.isEmpty());
+  }
+
+  @Test
+  void storageErrorWhileSavingStillShowsScoreAndWarns() {
+    final Quiz quiz = dataAccessObject.findQuizById("q1").get();
+    final PlayQuizDataAccessInterface readOnlyStorage = new PlayQuizDataAccessInterface() {
+      @Override
+      public Optional<Quiz> findQuizById(String quizId) {
+        return Optional.of(quiz);
+      }
+
+      @Override
+      public void saveAttempt(Attempt attempt) {
+        throw new IllegalStateException("attempts.json is read-only");
+      }
+    };
+    final PlayQuizInteractor brokenInteractor = new PlayQuizInteractor(readOnlyStorage, presenter);
+
+    brokenInteractor.startQuiz(new StartQuizInputData("q1"));
+    brokenInteractor.answerQuestion(new AnswerQuestionInputData(1));
+    brokenInteractor.answerQuestion(new AnswerQuestionInputData(0));
+
+    assertNotNull(presenter.completed);
+    assertEquals(2, presenter.completed.getScore());
+    assertEquals("Your score couldn't be saved, so it won't appear in your history.", presenter.error);
+
+    brokenInteractor.answerQuestion(new AnswerQuestionInputData(0));
+    assertEquals("No quiz is in progress.", presenter.error);
   }
 }
