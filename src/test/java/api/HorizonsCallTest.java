@@ -23,4 +23,22 @@ public class HorizonsCallTest {
 
         Assertions.assertEquals(expected, actual);
     }
+
+    @Test
+    void successEphemerisDataTest() {
+        HorizonsCall horizonsAPICaller = new HorizonsCall();
+
+        String actual = horizonsAPICaller.getEphemerisData(
+                "499",
+                "2026-12-03 00:00",
+                "2026-12-04 00:00",
+                "-79.3832",
+                "43.6532"
+        );
+
+        Assertions.assertTrue(actual.contains("$$SOE"));
+        Assertions.assertTrue(actual.contains("$$EOE"));
+        Assertions.assertTrue(actual.contains("2026-Dec-03"));
+    }
+
 }
