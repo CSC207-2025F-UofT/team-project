@@ -257,7 +257,6 @@ public class FileDeckRepository implements AddCardDataAccessInterface,
         save();
     }
 
-    @Override
     public void grantEditor(int deckId,
                             String editorUsername,
                             String actingUsername) {

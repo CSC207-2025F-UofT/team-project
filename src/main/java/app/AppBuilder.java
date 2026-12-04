@@ -310,6 +310,7 @@ public class AppBuilder {
         deckPanel = new DeckPanel(W, viewManagerModel);
         viewManager.register(DeckPanel.VIEW_NAME, deckPanel);
         deckPanel.setOnEditCards(this::editCards);
+        freeAccessPanel.setOnDeckOpened(this::openDeck);
         editCardView.setOnBack(this::backToDeckPanel);
 
         return this;
@@ -357,7 +358,7 @@ public class AppBuilder {
     private void refreshExplorePanel() {
         freeAccessPanel.clearDecks();
         for (Deck deck : deckRepository.findAllDecks()) {
-            if (deck.isPublic()) freeAccessPanel.addDeck(deck.getName());
+            if (deck.isPublic()) freeAccessPanel.addDeck(deck.getId(), deck.getName());
         }
     }
 

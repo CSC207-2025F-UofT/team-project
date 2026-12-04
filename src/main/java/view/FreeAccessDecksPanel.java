@@ -14,6 +14,7 @@ import view.style.Theme;
 import javax.swing.*;
 import java.awt.*;
 import java.util.ArrayList;
+import java.util.function.Consumer;
 
 /** Lists the public decks. */
 public class FreeAccessDecksPanel extends JPanel {
@@ -29,6 +30,8 @@ public class FreeAccessDecksPanel extends JPanel {
     private final JLabel emptyLabel = new JLabel("No public decks yet", SwingConstants.CENTER);
 
     private final java.util.List<TileButton> tiles = new ArrayList<>();
+    private Consumer<TileButton> onDeckOpened;
+
     private final Font tileFont;
     private final int tileW, tileH, tileGap, tileStartX, tileTopY, viewW, viewH;
 
@@ -141,14 +144,17 @@ public class FreeAccessDecksPanel extends JPanel {
     }
 
     // ----- public API -----
-    public void addDeck(String name) {
+    public void addDeck(int deckId, String name) {
         for (TileButton t : tiles) {
-            if (t.getText().equals(name)) return;                 // already listed
+            if (t.getDeckId() != null && t.getDeckId() == deckId) return;   // already listed
         }
         TileButton tile = new TileButton(name, tileFont, (float) (0.8 * s));
         tile.setKind("Deck");
         tile.setAccess("Public");
-        tile.setOnOpen(() -> System.out.println("Open public deck " + name));
+        tile.setDeckId(deckId);
+        tile.setOnOpen(() -> {
+            if (onDeckOpened != null) onDeckOpened.accept(tile);
+        });
         tiles.add(tile);
         tileBox.add(tile);
         layoutTiles();
@@ -170,6 +176,8 @@ public class FreeAccessDecksPanel extends JPanel {
         }
         layoutTiles();
     }
+
+    public void setOnDeckOpened(Consumer<TileButton> c) { this.onDeckOpened = c; }
 
     private void layoutTiles() {
         emptyLabel.setVisible(tiles.isEmpty());
