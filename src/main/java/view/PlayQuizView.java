@@ -24,7 +24,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JRadioButton;
-import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 
 import interface_adapter.play_quiz.PlayQuizController;
@@ -41,7 +40,7 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
   private static final int NOTHING_SELECTED = -1;
   private static final int QUESTION_WIDTH = 330;
   private static final int CHOICE_WIDTH = 290;
-  private static final String PICK_CARD = "pick";
+  private static final String MESSAGE_CARD = "message";
   private static final String QUESTION_CARD = "question";
   private static final String RESULT_CARD = "result";
 
@@ -54,16 +53,13 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
 
   private final CardLayout cardLayout = new CardLayout();
   private final JPanel cards = new JPanel(cardLayout);
-  private String visibleCard = PICK_CARD;
+  private String visibleCard = MESSAGE_CARD;
 
   private final JButton backButton = new JButton("← Back");
   private final JLabel nameLabel = new JLabel();
   private final JLabel errorLabel = new JLabel(" ");
 
-  // Temporary way to pick a quiz until the Browse screen (use case 4) calls
-  // PlayQuizController.startQuiz itself. Delete this card once that is wired up.
-  private final JTextField quizIdField = new JTextField(14);
-  private final JButton startButton = new JButton("Start");
+  private final JLabel messageLabel = new JLabel();
 
   private final JLabel progressLabel = new JLabel();
   private final JProgressBar progressBar = new JProgressBar();
@@ -83,7 +79,7 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
     setLayout(new BorderLayout());
     setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
     add(buildTopBar(), BorderLayout.NORTH);
-    cards.add(buildPickCard(), PICK_CARD);
+    cards.add(buildMessageCard(), MESSAGE_CARD);
     cards.add(buildQuestionCard(), QUESTION_CARD);
     cards.add(buildResultCard(), RESULT_CARD);
     add(cards, BorderLayout.CENTER);
@@ -120,12 +116,12 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
     return topBar;
   }
 
-  private JPanel buildPickCard() {
-    final JPanel pick = new JPanel(new FlowLayout(FlowLayout.LEFT));
-    pick.add(new JLabel("Quiz ID:"));
-    pick.add(quizIdField);
-    pick.add(startButton);
-    return pick;
+  private JPanel buildMessageCard() {
+    final JPanel message = new JPanel(new BorderLayout());
+    messageLabel.setFont(messageLabel.getFont().deriveFont(Font.BOLD, 16f));
+    messageLabel.setHorizontalAlignment(JLabel.CENTER);
+    message.add(messageLabel, BorderLayout.CENTER);
+    return message;
   }
 
   private JPanel buildQuestionCard() {
@@ -167,8 +163,6 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
   }
 
   private void addListeners() {
-    startButton.addActionListener(evt -> startQuiz());
-    quizIdField.addActionListener(evt -> startQuiz());
     nextButton.addActionListener(evt -> playQuizController.answerQuestion(getSelectedChoiceIndex()));
     skipButton.addActionListener(evt -> playQuizController.answerQuestion(NOTHING_SELECTED));
     backButton.addActionListener(evt -> goBack());
@@ -186,11 +180,7 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
         nextButton.doClick();
       }
     });
-    bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "back", () -> {
-      if (backButton.isVisible()) {
-        backButton.doClick();
-      }
-    });
+    bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "back", backButton::doClick);
   }
 
   private void bindKey(KeyStroke key, String name, Runnable action) {
@@ -203,10 +193,6 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
         }
       }
     });
-  }
-
-  private void startQuiz() {
-    playQuizController.startQuiz(quizIdField.getText().trim());
   }
 
   private void goBack() {
@@ -233,12 +219,14 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
       card = QUESTION_CARD;
     }
     else {
-      card = PICK_CARD;
+      card = MESSAGE_CARD;
     }
 
     nameLabel.setText(state.getQuizName());
-    errorLabel.setText(state.getErrorMessage().isEmpty() ? " " : state.getErrorMessage());
-    backButton.setVisible(!PICK_CARD.equals(card));
+    // On the message card the error is the main message; elsewhere it goes in the bottom line.
+    final boolean messageCard = MESSAGE_CARD.equals(card);
+    messageLabel.setText(wrap("<center>" + escape(state.getErrorMessage()) + "</center>", QUESTION_WIDTH));
+    errorLabel.setText(messageCard || state.getErrorMessage().isEmpty() ? " " : state.getErrorMessage());
 
     // An error means the same question is still on screen, so keep the player's selection.
     if (state.getErrorMessage().isEmpty()) {
@@ -283,8 +271,8 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
   }
 
   private void focusFor(String card) {
-    if (PICK_CARD.equals(card)) {
-      quizIdField.requestFocusInWindow();
+    if (MESSAGE_CARD.equals(card)) {
+      backButton.requestFocusInWindow();
     }
     else if (QUESTION_CARD.equals(card) && !choiceButtons.isEmpty()) {
       choiceButtons.get(0).requestFocusInWindow();
