@@ -3,6 +3,7 @@ package data_access.persistence;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.Strictness;
+import com.google.gson.JsonElement;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -62,8 +63,13 @@ public final class UserHistoryJsonStorage {
         try (Reader reader = Files.newBufferedReader(
                 filePath, StandardCharsets.UTF_8)) {
 
+            JsonElement document = gson.fromJson(
+                    reader, JsonElement.class);
+
+            UserHistoryJsonValidator.validate(document);
+
             UserHistoryJsonData data = gson.fromJson(
-                    reader, UserHistoryJsonData.class);
+                    document, UserHistoryJsonData.class);
 
             validateStructure(data);
 
@@ -89,6 +95,9 @@ public final class UserHistoryJsonStorage {
             throws IOException {
 
         validateStructure(data);
+
+        UserHistoryJsonValidator.validate(
+                gson.toJsonTree(data));
 
         Path parent = filePath.getParent();
         Files.createDirectories(parent);
