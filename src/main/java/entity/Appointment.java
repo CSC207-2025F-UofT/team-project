@@ -1,6 +1,5 @@
 package entity;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -44,8 +43,8 @@ public class Appointment {
                 "Visit Reason: " + this.visitReason + "</html>";
     }
 
-    public LocalDate getDate(){
-        return this.startTime.toLocalDate();
+    public LocalDateTime getDateTime(){
+        return this.startTime;
     }
 
     public String getDoctorUsername() {return doctorUsername;}
