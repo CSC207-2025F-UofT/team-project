@@ -26,6 +26,7 @@ public class SearchPresenter implements SearchOutputBoundary {
         final SearchState searchState = searchViewModel.getState();
 
         searchState.setResult(searchOutputData.getResult());
+        searchViewModel.setState(searchState);
         searchViewModel.notifyStateChanged();
 
         viewManagerModel.setState(SearchViewModel.VIEW_NAME);

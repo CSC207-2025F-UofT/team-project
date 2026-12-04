@@ -1,7 +1,7 @@
-package interface_adapter.removeBook;
+package interface_adapter.remove_book;
 
-import use_case.removeBook.RemoveBookInputBoundary;
-import use_case.removeBook.RemoveBookInputData;
+import use_case.remove_book.RemoveBookInputBoundary;
+import use_case.remove_book.RemoveBookInputData;
 
 /**
  * The controller for the Remove Book use case.

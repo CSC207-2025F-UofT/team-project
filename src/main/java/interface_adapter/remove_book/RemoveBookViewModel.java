@@ -1,4 +1,4 @@
-package interface_adapter.removeBook;
+package interface_adapter.remove_book;
 
 import java.util.ArrayList;
 import java.util.List;

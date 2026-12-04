@@ -1,4 +1,4 @@
-package use_case.removeBook;
+package use_case.remove_book;
 
 import entity.Book;
 import entity.Bookshelf;

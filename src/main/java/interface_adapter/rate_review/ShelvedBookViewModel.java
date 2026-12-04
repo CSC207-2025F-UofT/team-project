@@ -5,6 +5,8 @@ import java.util.List;
 
 public class ShelvedBookViewModel {
     private final List<ShelvedBookViewModelListener> listeners = new ArrayList<>();
+    public static final String VIEW_NAME = "ShelvedBook";
+
     private ShelvedBookState state = new ShelvedBookState();
 
     public ShelvedBookState getState() {

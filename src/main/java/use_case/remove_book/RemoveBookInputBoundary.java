@@ -1,4 +1,4 @@
-package use_case.removeBook;
+package use_case.remove_book;
 
 /**
  * Input Boundary for removing a book from the bookshelf.

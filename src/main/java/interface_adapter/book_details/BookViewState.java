@@ -5,11 +5,9 @@ public class BookViewState {
     private String title = "";
     private String author = "";
     private String isbn = "N/A";
-    private String publicationYear = "N/A";
+    private Integer publicationYear;
     private String dateAdded = "N/A";
     private Integer coverId;
-    private String message = "";
-    private String errorMessage = "";
 
     public String getOpenLibraryID() {
         return openLibraryID;
@@ -43,11 +41,11 @@ public class BookViewState {
         this.isbn = isbn;
     }
 
-    public String getPublicationYear() {
+    public Integer getPublicationYear() {
         return publicationYear;
     }
 
-    public void setPublicationYear(String publicationYear) {
+    public void setPublicationYear(Integer publicationYear) {
         this.publicationYear = publicationYear;
     }
 
@@ -59,27 +57,9 @@ public class BookViewState {
         this.dateAdded = dateAdded;
     }
 
-    public Integer getCoverId() {
-        return coverId;
-    }
+    public Integer getCoverId() { return coverId;}
 
     public void setCoverId(Integer coverId) {
         this.coverId = coverId;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    public String getErrorMessage() {
-        return errorMessage;
-    }
-
-    public void setErrorMessage(String errorMessage) {
-        this.errorMessage = errorMessage;
     }
 }
