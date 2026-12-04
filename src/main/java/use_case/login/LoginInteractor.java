@@ -1,6 +1,7 @@
 package use_case.login;
 
 import entity.user.User;
+import entity.user.UserSession;
 import use_case.sign_up.PasswordHasher;
 
 public class LoginInteractor implements LoginInputBoundary {
@@ -8,11 +9,13 @@ public class LoginInteractor implements LoginInputBoundary {
     private final LoginAccessInterface userDatabase;
     private final LoginOutputBoundary presenter;
     private final PasswordHasher passwordHasher;
+    private final UserSession userSession;
 
-    public LoginInteractor(LoginAccessInterface userDatabase, LoginOutputBoundary presenter, PasswordHasher passwordHasher) {
+    public LoginInteractor(LoginAccessInterface userDatabase, LoginOutputBoundary presenter, PasswordHasher passwordHasher, UserSession userSession) {
         this.userDatabase = userDatabase;
         this.presenter = presenter;
         this.passwordHasher = passwordHasher;
+        this.userSession = userSession;
 
     }
 
@@ -43,6 +46,7 @@ public class LoginInteractor implements LoginInputBoundary {
                 user.getCountryCode()
         );
 
+        userSession.login(user.getUsername());
         presenter.prepareSuccessView(outputData);
 
 
