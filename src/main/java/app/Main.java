@@ -10,6 +10,7 @@ public class Main {
                 .addSignupView()
                 .addDoctorCalendarView()
                 .addStartView()
+                .addBookAppointmentView()
                 .addLoginUseCase()
                 .addSignupUseCase()
                 .addViewDoctorCalendarUseCase()

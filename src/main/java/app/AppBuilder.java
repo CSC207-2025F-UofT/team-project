@@ -1,6 +1,7 @@
 package app;
 
 import data_access.CalDataAccessObject;
+import interface_adapter.book_appointment.BookAppointmentViewModel;
 import interface_adapter.doctor_calendar.ViewDoctorCalendarController;
 import interface_adapter.doctor_calendar.ViewDoctorCalendarPresenter;
 import interface_adapter.signup.SignupPresenter;
@@ -51,6 +52,9 @@ public class AppBuilder {
     private DoctorCalendarView doctorCalendarView;
     private CalendarViewModel calendarViewModel;
 
+    private BookAppointmentView bookAppointmentView;
+    private BookAppointmentViewModel bookAppointmentViewModel;
+
     public AppBuilder() {
         mainPanel.setLayout(cardLayout);
     }
@@ -79,6 +83,13 @@ public class AppBuilder {
         calendarViewModel = new CalendarViewModel();
         doctorCalendarView = new DoctorCalendarView(calendarViewModel);
         mainPanel.add(doctorCalendarView, CalendarViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addBookAppointmentView() {
+        bookAppointmentViewModel = new BookAppointmentViewModel();
+        bookAppointmentView = new BookAppointmentView(bookAppointmentViewModel);
+        mainPanel.add(bookAppointmentView, BookAppointmentViewModel.VIEW_NAME);
         return this;
     }
 
