@@ -1,8 +1,8 @@
-
 package data_access;
 
 import entity.FoodItem;
 import use_case.add_food.AddFoodDataAccessInterface;
+import use_case.delete_food.DeleteFoodDataAccessInterface;
 import use_case.edit_food.EditFoodDataAccessInterface;
 import use_case.meal_generator.generate_meal.GenerateMealDataAccessInterface;
 import use_case.search_food.SearchFoodDataAccessInterface;
@@ -17,8 +17,8 @@ import java.util.Map;
 /**
  * In-memory implementation of food data access operations.
  *
- * <p>Supports Add Food, View Food Bank, Search Food, Edit Food, and
- * Meal Generator through their respective data access interfaces.</p>
+ * <p>Supports Add Food, View Food Bank, Search Food, Edit Food, Delete Food,
+ * and Meal Generator through their respective data access interfaces.</p>
  *
  * <p>Food items are stored in a HashMap using their unique IDs.
  * Food names must also be unique, ignoring capitalization
@@ -26,8 +26,9 @@ import java.util.Map;
  *
  * <p>The use cases share the same underlying food
  * collection. Search Food retrieves food entries without
- * modifying the repository, while Edit Food updates existing
- * entries without changing their unique identifiers.</p>
+ * modifying the repository, Edit Food updates existing
+ * entries without changing their unique identifiers,
+ * and Delete Food removes existing entries by ID.</p>
  *
  * <p>Data is not persisted after the application closes.</p>
  */
@@ -36,7 +37,8 @@ public class InMemoryFoodDataAccessObject
         ViewFoodBankDataAccessInterface,
         GenerateMealDataAccessInterface,
         SearchFoodDataAccessInterface,
-        EditFoodDataAccessInterface {
+        EditFoodDataAccessInterface,
+        DeleteFoodDataAccessInterface {
 
     /** Stores food items using their unique identifiers. */
     private final Map<String, FoodItem> foods = new HashMap<>();
@@ -199,6 +201,36 @@ public class InMemoryFoodDataAccessObject
         }
 
         foods.put(foodId, updatedFood);
+    }
+
+    /**
+     * Deletes an existing food from the repository.
+     *
+     * <p>The food is identified by its unique ID.
+     * Only the matching food entry is removed.</p>
+     *
+     * <p>Previously created planned and recorded food
+     * portions are not modified because they retain
+     * their own nutritional snapshots.</p>
+     *
+     * @param foodId unique identifier of the food to delete
+     * @throws IllegalArgumentException if the identifier
+     *                                  is null or blank,
+     *                                  or the food does not exist
+     */
+    @Override
+    public synchronized void deleteFood(String foodId) {
+        if (foodId == null || foodId.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Food ID cannot be empty.");
+        }
+
+        if (!existsById(foodId)) {
+            throw new IllegalArgumentException(
+                    "The food to delete does not exist.");
+        }
+
+        foods.remove(foodId);
     }
 
     /**

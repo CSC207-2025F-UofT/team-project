@@ -8,6 +8,8 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.util.List;
 import java.util.Locale;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Reusable panel for displaying daily meals and nutrition.
@@ -16,6 +18,13 @@ import java.util.Locale;
  * details without depending on a specific use case.</p>
  */
 public class MealDisplayPanel extends JPanel {
+
+    /** Actions supplied by the owning view; this component never edits repositories. */
+    public interface EditActions {
+        void addMealSlot();
+
+        void removeMealSlot();
+    }
 
     private final JLabel totalCaloriesLabel =
             new JLabel("Total: 0 kcal");
@@ -28,6 +37,15 @@ public class MealDisplayPanel extends JPanel {
 
     private final JButton toggleMealsButton =
             new JButton("▼");
+
+    private final JButton addSlotButton = new JButton("+");
+    private final JButton removeSlotButton = new JButton("−");
+    private final JPanel slotEditButtons = new JPanel(
+            new FlowLayout(FlowLayout.RIGHT, 2, 0));
+
+    private final Set<String> expandedSlotIds = new HashSet<>();
+    private EditActions editActions;
+    private boolean editingEnabled;
 
     private boolean mealsExpanded = true;
 
@@ -47,6 +65,17 @@ public class MealDisplayPanel extends JPanel {
 
         add(createHeader(title), BorderLayout.NORTH);
         add(createContent(), BorderLayout.CENTER);
+    }
+
+    /** Supplies controller-backed actions for this panel, if available. */
+    public void setEditActions(EditActions actions) {
+        editActions = actions;
+    }
+
+    /** Editing controls are shown only when the selected date is editable. */
+    public void setEditingEnabled(boolean enabled) {
+        editingEnabled = enabled && editActions != null;
+        slotEditButtons.setVisible(editingEnabled);
     }
 
     /**
@@ -93,7 +122,19 @@ public class MealDisplayPanel extends JPanel {
         );
 
         mealsHeader.add(mealsLabel, BorderLayout.WEST);
-        mealsHeader.add(toggleMealsButton, BorderLayout.EAST);
+
+        addSlotButton.setToolTipText("Add meal slot");
+        removeSlotButton.setToolTipText("Remove meal slot");
+        addSlotButton.addActionListener(event -> editActions.addMealSlot());
+        removeSlotButton.addActionListener(event -> editActions.removeMealSlot());
+        slotEditButtons.add(removeSlotButton);
+        slotEditButtons.add(addSlotButton);
+        slotEditButtons.setVisible(false);
+
+        JPanel headerActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+        headerActions.add(slotEditButtons);
+        headerActions.add(toggleMealsButton);
+        mealsHeader.add(headerActions, BorderLayout.EAST);
 
         mealsHeader.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -164,6 +205,12 @@ public class MealDisplayPanel extends JPanel {
             NutritionTotals total) {
 
         mealsPanel.removeAll();
+        Set<String> visibleSlots = new HashSet<>();
+        for (MealDisplayData meal : meals) {
+            visibleSlots.add(meal.getSlotId());
+        }
+        expandedSlotIds.retainAll(visibleSlots);
+        removeSlotButton.setEnabled(!meals.isEmpty());
 
         totalCaloriesLabel.setText(
                 "Total: " + format(total.getCalories()) + " kcal"
@@ -193,6 +240,8 @@ public class MealDisplayPanel extends JPanel {
         if (meals.isEmpty()) {
             mealsPanel.add(new JLabel("No meals available."));
         }
+
+        mealsPanel.setVisible(mealsExpanded);
 
         revalidate();
         repaint();
@@ -292,7 +341,9 @@ public class MealDisplayPanel extends JPanel {
             details.add(new JLabel("No food entries."));
         }
 
-        details.setVisible(false);
+        boolean initiallyExpanded = expandedSlotIds.contains(meal.getSlotId());
+        details.setVisible(initiallyExpanded);
+        toggleButton.setText(initiallyExpanded ? "▼" : "▶");
 
         mealRow.add(details, BorderLayout.CENTER);
         mealRow.add(new JSeparator(), BorderLayout.SOUTH);
@@ -304,6 +355,12 @@ public class MealDisplayPanel extends JPanel {
             boolean expanded = !details.isVisible();
 
             details.setVisible(expanded);
+
+            if (expanded) {
+                expandedSlotIds.add(meal.getSlotId());
+            } else {
+                expandedSlotIds.remove(meal.getSlotId());
+            }
 
             toggleButton.setText(expanded ? "▼" : "▶");
 

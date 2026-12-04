@@ -37,7 +37,8 @@ public class DailySummaryPresenter
                 outputData.getDate(),
                 outputData.getMealSummaries(),
                 outputData.getPlannedTotal(),
-                outputData.getActualTotal()
+                outputData.getActualTotal(),
+                outputData.isPlanExists()
         );
     }
 

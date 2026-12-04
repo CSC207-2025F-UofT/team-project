@@ -2,6 +2,11 @@ package view;
 
 import interface_adapter.daily_summary.DailySummaryController;
 import interface_adapter.daily_summary.DailySummaryViewModel;
+import interface_adapter.edit_meal_slot.AddMealSlotController;
+import interface_adapter.edit_meal_slot.RemoveMealSlotController;
+import interface_adapter.edit_meal_slot.MealSlotEditViewModel;
+import interface_adapter.meal_planning.CreatePlanController;
+import interface_adapter.meal_planning.CreatePlanViewModel;
 import use_case.daily_summary.MealSummaryData;
 import view.components.MealDisplayData;
 import view.components.MealDisplayPanel;
@@ -51,6 +56,11 @@ public class DailySummaryView extends JPanel {
     private final JLabel messageLabel = new JLabel(" ");
 
     private LocalDate selectedDate = LocalDate.now();
+    private CreatePlanController createPlanController;
+    private CreatePlanViewModel createPlanViewModel;
+    private AddMealSlotController addSlotController;
+    private RemoveMealSlotController removeSlotController;
+    private MealSlotEditViewModel slotEditViewModel;
 
     /**
      * Creates the daily summary view.
@@ -101,6 +111,118 @@ public class DailySummaryView extends JPanel {
         });
 
         updateDateNavigation();
+    }
+
+    /** Connects the Planned panel's slot controls to existing use cases. */
+    public void configurePlannedMealSlots(
+            CreatePlanController createPlanController,
+            CreatePlanViewModel createPlanViewModel,
+            AddMealSlotController addSlotController,
+            RemoveMealSlotController removeSlotController,
+            MealSlotEditViewModel slotEditViewModel) {
+        this.createPlanController = Objects.requireNonNull(createPlanController);
+        this.createPlanViewModel = Objects.requireNonNull(createPlanViewModel);
+        this.addSlotController = Objects.requireNonNull(addSlotController);
+        this.removeSlotController = Objects.requireNonNull(removeSlotController);
+        this.slotEditViewModel = Objects.requireNonNull(slotEditViewModel);
+        plannedPanel.setEditActions(new MealDisplayPanel.EditActions() {
+            @Override
+            public void addMealSlot() {
+                addPlannedSlot();
+            }
+
+            @Override
+            public void removeMealSlot() {
+                removePlannedSlot();
+            }
+        });
+        plannedPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+    }
+
+    private void addPlannedSlot() {
+        if (!selectedDate.equals(LocalDate.now())) {
+            return;
+        }
+        String name = JOptionPane.showInputDialog(this, "Meal slot name:", "Add Meal Slot",
+                JOptionPane.PLAIN_MESSAGE);
+        if (name == null) {
+            return;
+        }
+        if (name.isBlank()) {
+            messageLabel.setText("Meal slot name cannot be empty.");
+            return;
+        }
+
+        if (!viewModel.isPlanExists()) {
+            createPlanController.execute(selectedDate, List.of(name.strip()));
+            if (!createPlanViewModel.getErrorMessage().isEmpty()) {
+                messageLabel.setText(createPlanViewModel.getErrorMessage());
+                return;
+            }
+        } else {
+            String afterSlotId = null;
+            if (!viewModel.getMealSummaries().isEmpty()) {
+                SlotChoice choice = chooseSlot("Add after which meal slot?");
+                if (choice == null) {
+                    return;
+                }
+                afterSlotId = choice.id;
+            }
+            addSlotController.execute(selectedDate, afterSlotId, name.strip());
+            if (!slotEditViewModel.isSuccess()) {
+                messageLabel.setText(slotEditViewModel.getMessage());
+                return;
+            }
+        }
+        refreshSummary();
+    }
+
+    private void removePlannedSlot() {
+        if (!selectedDate.equals(LocalDate.now())) {
+            return;
+        }
+        SlotChoice choice = chooseSlot("Remove which meal slot?");
+        if (choice == null) {
+            return;
+        }
+        int confirmation = JOptionPane.showConfirmDialog(this,
+                "Remove " + choice.name + " and its planned foods?",
+                "Remove Meal Slot", JOptionPane.OK_CANCEL_OPTION);
+        if (confirmation != JOptionPane.OK_OPTION) {
+            return;
+        }
+        removeSlotController.execute(selectedDate, choice.id);
+        if (slotEditViewModel.isSuccess()) {
+            refreshSummary();
+        } else {
+            messageLabel.setText(slotEditViewModel.getMessage());
+        }
+    }
+
+    private SlotChoice chooseSlot(String prompt) {
+        SlotChoice[] choices = viewModel.getMealSummaries().stream()
+                .map(meal -> new SlotChoice(meal.getSlotId(), meal.getSlotName()))
+                .toArray(SlotChoice[]::new);
+        if (choices.length == 0) {
+            return null;
+        }
+        return (SlotChoice) JOptionPane.showInputDialog(this, prompt, "Meal Slots",
+                JOptionPane.PLAIN_MESSAGE, null, choices, choices[0]);
+    }
+
+    private static final class SlotChoice {
+        private final String id;
+        private final String name;
+
+        private SlotChoice(String id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+
+        @Override
+        public String toString() {
+            return name;
+        }
     }
 
     /**
@@ -238,6 +360,7 @@ public class DailySummaryView extends JPanel {
         }
 
         selectedDate = viewModel.getDate();
+        plannedPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
 
         plannedPanel.updateData(
                 createDisplayData(true),

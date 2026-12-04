@@ -7,8 +7,10 @@ import use_case.create_plan.CreatePlanDataAccessInterface;
 
 import data_access.InMemoryFoodDataAccessObject;
 import entity.FoodItem;
+import entity.PlannedMeal;
 import use_case.edit_meal.PlannedMealDataAccessException;
 import use_case.edit_meal.PlannedMealDataAccessInterface;
+import use_case.edit_meal.slot.MealSlotDataAccessInterface;
 
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -18,7 +20,8 @@ import java.util.List;
 
 public class InMemoryMealPlanDataAccessObject
         implements CreatePlanDataAccessInterface,
-        PlannedMealDataAccessInterface {
+        PlannedMealDataAccessInterface,
+        MealSlotDataAccessInterface {
 
     private final Map<LocalDate, DailyMealPlan> plansByDate =
             new HashMap<>();
@@ -36,12 +39,12 @@ public class InMemoryMealPlanDataAccessObject
                 foodDataAccess.getAllFoods());
     }
     @Override
-    public DailyMealPlan findPlanByDate(LocalDate date) {
+    public synchronized DailyMealPlan findPlanByDate(LocalDate date) {
         return plansByDate.get(date);
     }
 
     @Override
-    public MealSchedule findScheduleByPlanId(String planId) {
+    public synchronized MealSchedule findScheduleByPlanId(String planId) {
         return schedulesByPlanId.get(planId);
     }
 
@@ -51,7 +54,7 @@ public class InMemoryMealPlanDataAccessObject
     }
 
     @Override
-    public void saveUpdatedPlan(DailyMealPlan plan)
+    public synchronized void saveUpdatedPlan(DailyMealPlan plan)
             throws PlannedMealDataAccessException {
         if (plan == null) {
             throw new PlannedMealDataAccessException(
@@ -68,6 +71,32 @@ public class InMemoryMealPlanDataAccessObject
         plansByDate.put(plan.getDate(), plan);
     }
 
+    @Override
+    public synchronized void saveUpdatedPlanAndSchedule(
+            DailyMealPlan plan, MealSchedule schedule)
+            throws PlannedMealDataAccessException {
+        if (plan == null || schedule == null) {
+            throw new PlannedMealDataAccessException(
+                    "Plan and schedule are required.");
+        }
+
+        DailyMealPlan existing = plansByDate.get(plan.getDate());
+        if (existing == null || !existing.getId().equals(plan.getId())
+                || !schedulesByPlanId.containsKey(plan.getId())) {
+            throw new PlannedMealDataAccessException(
+                    "The plan and schedule to update do not exist.");
+        }
+        for (PlannedMeal meal : plan.getPlannedMeals()) {
+            if (schedule.getSlotById(meal.getMealSlotId()) == null) {
+                throw new PlannedMealDataAccessException(
+                        "A planned meal has no matching slot.");
+            }
+        }
+
+        plansByDate.put(plan.getDate(), plan);
+        schedulesByPlanId.put(plan.getId(), schedule);
+    }
+
 
     @Override
     public boolean existsByDate(LocalDate date) {
@@ -75,7 +104,7 @@ public class InMemoryMealPlanDataAccessObject
     }
 
     @Override
-    public void save(DailyMealPlan plan, MealSchedule schedule)
+    public synchronized void save(DailyMealPlan plan, MealSchedule schedule)
             throws CreatePlanDataAccessException {
         if (plan == null || schedule == null) {
             throw new CreatePlanDataAccessException(

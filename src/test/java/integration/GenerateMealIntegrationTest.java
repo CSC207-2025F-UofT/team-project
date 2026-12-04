@@ -13,7 +13,6 @@ import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
 import use_case.meal_generator.search_recipe.SearchRecipeInputBoundary;
 import use_case.meal_generator.search_recipe.SearchRecipeInteractor;
 import use_case.meal_generator.search_recipe.SearchRecipeOutputData;
-import view.AddFoodView;
 import view.AddPlannedMealView;
 import view.CreatePlanView;
 import view.FoodBankView;
@@ -65,7 +64,8 @@ class GenerateMealIntegrationTest {
      */
     @Test
     void generatesFromSavedFoodAndUsesThePortionInAMealPlan() throws Exception {
-        AppBuilder app = new AppBuilder();
+        InMemoryFoodDataAccessObject foodBankRepository = new InMemoryFoodDataAccessObject();
+        AppBuilder app = new AppBuilder(foodBankRepository);
         SearchRecipeDataAccessInterface gateway = new SearchRecipeDataAccessInterface() {
             @Override
             public String source() {
@@ -89,9 +89,7 @@ class GenerateMealIntegrationTest {
             assertNull(findIfPresent(generator[0], JComboBox.class, ignored -> true));
             assertLabel(generator[0], "Use the Add Food tab to save ingredients to your Food Bank.");
 
-            AddFoodView addFood = app.buildAddFoodView();
-            setFields(addFood, List.of("Salmon", "200", "20", "0", "10"));
-            click(addFood, "Add Food");
+            foodBankRepository.addFood(salmon());
 
             FoodBankView foodBank = app.buildFoodBankView();
             foodBank.refreshFoodBank();
