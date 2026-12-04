@@ -1,29 +1,24 @@
 package entity;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 public class Appointment {
-    private final int appointmentID;
-    private final String patientID;
     private final String patientName;
-    private final User doctor;
+    private final String doctorUsername;
     private final LocalDateTime startTime;
     private final LocalDateTime endTime;
-    private final String patientPhoneNumber;
+    private final String patientEmail;
     private final String visitReason;
 
-    public Appointment(int appointmentID, String patientID, String patientName, User doctor,
-                       LocalDateTime startTime, LocalDateTime endTime, String patientPhoneNumber,
+    public Appointment(String patientName, String doctorUsername,
+                       LocalDateTime startTime, LocalDateTime endTime, String patientEmail,
                        String visitReason){
-        this.appointmentID = appointmentID;
-        this.patientID = patientID;
         this.patientName = patientName;
-        this.doctor = doctor;
+        this.doctorUsername = doctorUsername;
         this.startTime = startTime;
         this.endTime = endTime;
-        this.patientPhoneNumber = patientPhoneNumber;
+        this.patientEmail = patientEmail;
         this.visitReason = visitReason;
     }
 
@@ -41,14 +36,16 @@ public class Appointment {
         String endMinutes = this.endTime.format(formatter1);
         String date = this.startTime.format(formatter2);
         return "<html>Patient: " + this.patientName + "<br>" +
-                "Patient's Phone Number: " + this.patientPhoneNumber + "<br>" +
+                "Patient's Email: " + this.patientEmail + "<br>" +
                 "Date: " + date + "<br>" +
                 "Start Time: " + startMinutes + "<br>" +
                 "End Time: " + endMinutes + "<br>" +
                 "Visit Reason: " + this.visitReason + "</html>";
     }
 
-    public LocalDate getDate(){
-        return this.startTime.toLocalDate();
+    public LocalDateTime getDateTime(){
+        return this.startTime;
     }
+
+    public String getDoctorUsername() {return doctorUsername;}
 }
