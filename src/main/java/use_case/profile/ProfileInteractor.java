@@ -12,7 +12,7 @@ public class ProfileInteractor implements ProfileInputBoundary {
     private final ProfileOutputBoundary presenter;
     private final UserSession userSession;
 
-    public class ProfileInteractor( ProfileAccessInterface userDatabase, ProfileOutputBoundary presenter, UserSession userSession){
+    public ProfileInteractor( ProfileAccessInterface userDatabase, ProfileOutputBoundary presenter, UserSession userSession){
         this.userDatabase = userDatabase;
         this.presenter = presenter;
         this.userSession = userSession;
@@ -30,14 +30,16 @@ public class ProfileInteractor implements ProfileInputBoundary {
 
         if (user == null){
             presenter.prepareFailView("User not found.");
+            return;
         }
         presenter.prepareProfileView(createOutputData(user));
     }
 
     @Override
-    profile void execute(ProfileInputData inputData){
+    public void execute(ProfileInputData inputData){
         if (!userSession.isLoggedIn()){
             presenter.prepareFailView("Please log in first.");
+            return;
         }
 
         String name = inputData.getName();
