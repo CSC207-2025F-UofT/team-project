@@ -26,4 +26,8 @@ public class PrepTurn {
     public void setMana(int mana) {
         this.mana -= mana;
     }
+
+    public void resetMana(){
+        mana = 0;
+    }
 }

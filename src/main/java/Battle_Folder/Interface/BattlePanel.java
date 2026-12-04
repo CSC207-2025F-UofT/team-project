@@ -1,4 +1,4 @@
-package Battle_Folder.view;
+package Battle_Folder.Interface;
 
 import Battle_Folder.InterfaceAdapter.*;
 

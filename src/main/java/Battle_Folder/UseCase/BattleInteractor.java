@@ -2,6 +2,8 @@ package Battle_Folder.UseCase;
 
 import Battle_Folder.Entities.*;
 
+import java.util.HashMap;
+
 /** Use case: carries out battle actions and reports the result. */
 public class BattleInteractor implements BattleInputBoundary {
 
@@ -96,7 +98,7 @@ public class BattleInteractor implements BattleInputBoundary {
     }
     @Override
     public void endTurn() {
-        if (!blueTurn && turnNumber >= MAX_PREP_TURNS) {
+        if (!blueTurn && turnNumber >= MAX_PREP_TURNS && inPrep) {
             inPrep = false;
             inAction = true;
             board.advanceToAction();
@@ -108,9 +110,31 @@ public class BattleInteractor implements BattleInputBoundary {
         if (!blueTurn) {
             turnNumber++;
         }
+        board.nextDisappearHandCards(blueTurn);
         blueTurn = !blueTurn;
         prepTurn = newPrepTurn();
         board.setPrepTurn(prepTurn);
+
+        for(int i = 0; i < 5; i++){
+           if (blueTurn && board.getDissapearHandCardsB().containsKey(i)) {
+             board.placeCard(prepTurn, 12, i,
+                     board.getDissapearHandCardsB().get(i).getName(),
+                     0, 0, 0, false);
+
+           }
+           else if(!blueTurn && board.getDissapearHandCardsR().containsKey(i)){
+               board.placeCard(prepTurn, 0, i,
+                       board.getDissapearHandCardsR().get(i).getName(),
+                       0, 0, 0, false);
+           }
+
+        }
+        if (blueTurn) {board.setDissapearHandCardsB(new HashMap<>());}
+        else {board.setDissapearHandCardsR(new HashMap<>());}
+
+
+
+
         showMana(prepTurn, blueTurn);
     }
 
