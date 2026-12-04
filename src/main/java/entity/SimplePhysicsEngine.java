@@ -7,6 +7,8 @@ package entity;
 //   Hitting hard enough flips that part instead, scaled by the preset's bounciness.
 // - Friction slowly drains speed while touching the ground, so balls settle in valleys.
 // - Ground that rises too steeply is a wall: the ball bounces back instead of climbing it.
+// - Buildings and trees are solid. A ball that overlaps one is pushed back out and bounces off it
+//   by the same rule as the ground. Roofs count as ground, so friction applies there too.
 // - Balls stop at the edge of the terrain.
 
 public final class SimplePhysicsEngine implements PhysicsEngine {
@@ -64,19 +66,33 @@ public final class SimplePhysicsEngine implements PhysicsEngine {
 
         if (next.getZ() - radius < ground) {
             next = new Vector3D(next.getX(), next.getY(), ground + radius);
-            Vector3D normal = surfaceNormal(terrain, next.getX(), next.getY());
-            double into = velocity.dot(normal);
-            if (into < 0) {
-                velocity = velocity.subtract(normal.scale(into));
-                double bounceSpeed = -into * preset.getBounciness();
-                if (bounceSpeed >= MIN_BOUNCE_SPEED) {
-                    velocity = velocity.add(normal.scale(bounceSpeed));
-                }
+            velocity = bounce(velocity, surfaceNormal(terrain, next.getX(), next.getY()), preset);
+        }
+
+        for (Obstacle obstacle : terrain.getObstacles()) {
+            ObstacleCollisions.Contact contact = ObstacleCollisions.find(obstacle, next, radius);
+            if (contact != null) {
+                next = next.add(contact.normal.scale(contact.depth));
+                velocity = bounce(velocity, contact.normal, preset);
             }
         }
 
         ball.setPosition(next);
         ball.setVelocity(velocity);
+    }
+
+    /**
+     * Removes the part of the velocity going into a surface. A hard enough hit flips that part
+     * instead, scaled by the preset's bounciness.
+     */
+    private static Vector3D bounce(Vector3D velocity, Vector3D normal, ObjectPreset preset) {
+        double into = velocity.dot(normal);
+        if (into >= 0) {
+            return velocity;
+        }
+        Vector3D along = velocity.subtract(normal.scale(into));
+        double bounceSpeed = -into * preset.getBounciness();
+        return bounceSpeed >= MIN_BOUNCE_SPEED ? along.add(normal.scale(bounceSpeed)) : along;
     }
 
     private static boolean isWall(Terrain terrain, Vector3D from, Vector3D to, double groundAhead) {

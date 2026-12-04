@@ -11,7 +11,7 @@ A Java Swing simulator for dropping spheres onto 3D terrain. The plan is to use 
 | Person C | Play, pause, stop, rewind, and change simulation speed. |
 | Person D | Save a scene and reopen it later. Person D also owns the 3D renderer. |
 
-The planned terrain APIs and shared architecture are described in [plan.md](plan.md). The preview starts on a 48 × 48 rolling-hills heightmap with one bowling ball. Heights are in metres and adjacent samples are two metres apart. A flat 16 × 16 scene remains available in code for debugging.
+The planned terrain APIs and shared architecture are described in [plan.md](plan.md). The preview starts on the 48 × 48 Town scene (hills, buildings and trees) with one bowling ball. Heights are in metres and adjacent samples are two metres apart. The scene picker also offers rolling hills, a simple city and a flat 16 × 16 debugging scene.
 
 ## Terrain generation plan
 
@@ -26,7 +26,8 @@ Generation will run in the background. Invalid responses, timeouts, or network f
 - The app supports 3D terrain rendering, camera orbit and zoom, object drops from the mini-map, sphere physics, play/pause/stop, a simulation-speed slider, and JSON scene save/load.
 - Planned features include LLM terrain integration, the prompt panel, and rewind.
 - `SampleTerrains.hills()`, `SampleTerrains.city()` and `SampleTerrains.town()` provide offline terrain for development and tests.
-- Terrains can hold buildings and trees (`Obstacle`). Ball collisions with them and drawing them in 3D are in progress, so for now they are not solid or visible.
+- Terrains can hold buildings and trees (`Obstacle`). Balls bounce off walls, trunks and canopies and can roll on roofs. Buildings are drawn with lit and dark windows, trees with a trunk and round canopy, and both appear on the mini-map.
+- The app opens on the Town scene. Use the scene picker at the top to switch to Rolling hills, Simple city or Flat (debug). Saving a scene does not keep its buildings and trees yet.
 
 ## Run the preview
 
