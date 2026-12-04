@@ -25,7 +25,7 @@ import javax.swing.table.DefaultTableModel;
 public final class RecommendationView extends JPanel {
   private final DefaultTableModel rows =
       new DefaultTableModel(
-          new String[] {"Position", "Company", "Location", "Skill match"},
+          new String[] {"Position", "Company", "Location", "Catalog skill match"},
           0) {
         @Override
         public boolean isCellEditable(int row, int column) {
@@ -36,7 +36,7 @@ public final class RecommendationView extends JPanel {
   private final JScrollPane results = new JScrollPane(table);
   private final JLabel status = new JLabel();
   private final JLabel warning = new JLabel();
-  private final JTextArea comparison = new JTextArea(6, 40);
+  private final JTextArea comparison = new JTextArea(8, 40);
   private final JTextField url = new JTextField();
   private final JButton open = new JButton("Open application page");
   private final JButton refresh = new JButton("Refresh job postings");
@@ -62,7 +62,7 @@ public final class RecommendationView extends JPanel {
     JLabel ranking = new JLabel("Ranked by skill coverage and number of matching skills.");
     ranking.setToolTipText(
         "Ranking divides matches by (detected skills + 1), so a single match"
-            + " carries less weight. The table shows the actual percentage.");
+            + " carries less weight. Custom matches affect ranking but are outside the catalog.");
     header.add(ranking);
     header.add(warning);
     add(header, BorderLayout.NORTH);
@@ -70,7 +70,7 @@ public final class RecommendationView extends JPanel {
     table.setFillsViewportHeight(true);
     table.setRowHeight(30);
     table.getAccessibleContext().setAccessibleName("Recommended internships and matched skills");
-    int[] widths = {330, 190, 220, 165};
+    int[] widths = {330, 190, 200, 185};
     for (int column = 0; column < widths.length; column++) {
       table.getColumnModel().getColumn(column).setPreferredWidth(widths[column]);
     }
@@ -196,14 +196,16 @@ public final class RecommendationView extends JPanel {
       RecommendationRow row = displayed.get(index);
       String gaps =
           row.getGaps().isEmpty()
-              ? "Your profile includes every skill we detected."
-              : "Skills to learn or add: " + row.getGaps();
+              ? "No additional skills detected."
+              : "Not listed in your profile: " + row.getGaps();
       comparison.setText(
           "Work arrangement: " + row.getArrangement()
-              + "\nSkill match: " + row.getCoverage()
-              + "\nIn your profile: " + row.getSkills()
+              + "\nCatalog skill match: " + row.getCoverage()
+              + "\nMatching profile keywords: " + row.getSkills()
               + "\n" + gaps
-              + "\n\nSome skills may be optional. Check the posting for requirements.");
+              + (row.getExcerpt().isEmpty() ? "" : "\nPosting excerpt: “" + row.getExcerpt() + "”")
+              + "\n\nKeyword matches can miss requirements or include optional skills. "
+              + "Check the original posting for details.");
     } else {
       comparison.setText(
           displayed.isEmpty() ? "" : "Select an internship to see details.");

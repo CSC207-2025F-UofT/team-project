@@ -11,6 +11,7 @@ public final class RecommendationRow {
   private final String url;
   private final String coverage;
   private final String gaps;
+  private final String excerpt;
 
   /** Includes the skill comparison for the recommendations table. */
   public RecommendationRow(
@@ -22,7 +23,9 @@ public final class RecommendationRow {
       String skills,
       String url,
       String coverage,
-      String gaps) {
+      String gaps,
+      String excerpt) {
+    this.excerpt = excerpt;
     this.coverage = coverage;
     this.gaps = gaps;
     this.stableId = stableId;
@@ -64,6 +67,10 @@ public final class RecommendationRow {
 
   public String getGaps() {
     return gaps;
+  }
+
+  public String getExcerpt() {
+    return excerpt;
   }
 
   public String getUrl() {

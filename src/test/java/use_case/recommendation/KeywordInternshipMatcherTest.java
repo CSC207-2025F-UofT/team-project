@@ -16,7 +16,77 @@ class KeywordInternshipMatcherTest {
   private final InternshipMatcher matcher = new KeywordInternshipMatcher();
 
   @Test
-  void balancesCoverageAndMatchCountWithoutChangingTheDisplayedPercentage() {
+  void mathematicalReasoningMatchesMathOnceInEitherDirection() {
+    JobPosting posting =
+        job("a", "1", "Intern", "", "Mathematical reasoning", WorkArrangement.UNKNOWN);
+    InternshipMatch match =
+        matcher.rank(profile("Math, Mathematics", "", "", "ANY"), List.of(posting)).get(0);
+    assertEquals(List.of("Math"), match.getMatchedSkills());
+    assertEquals(1, match.getCatalogMatches());
+    assertTrue(match.getMissingSkills().isEmpty());
+    JobPosting other = job("a", "2", "Intern", "", "Math", WorkArrangement.UNKNOWN);
+    assertEquals(1, matcher.rank(profile("Mathematical", "", "", "ANY"), List.of(other)).size());
+    JobPosting unrelated = job("a", "3", "Intern", "", "Aftermath", WorkArrangement.UNKNOWN);
+    assertTrue(matcher.rank(profile("Math", "", "", "ANY"), List.of(unrelated)).isEmpty());
+  }
+
+  @Test
+  void detectsBothLanguagesRegardlessOfWhichOneIsInTheProfile() {
+    JobPosting posting = job("a", "1", "Intern", "",
+        "Fluent Vietnamese and above Intermediate level English.", WorkArrangement.UNKNOWN);
+    InternshipMatch english =
+        matcher.rank(profile("English", "", "", "ANY"), List.of(posting)).get(0);
+    InternshipMatch vietnamese =
+        matcher.rank(profile("Vietnamese", "", "", "ANY"), List.of(posting)).get(0);
+    assertEquals(List.of("Vietnamese"), english.getMissingSkills());
+    assertEquals(List.of("English"), vietnamese.getMissingSkills());
+    assertEquals(1, english.getCatalogMatches());
+    assertEquals(1, vietnamese.getCatalogMatches());
+  }
+
+  @Test
+  void countsAliasesOnceAndExplainsWhyTheMathProfileMatched() {
+    JobPosting posting =
+        job("a", "1", "Finance Intern", "", "Study Mathematics or Stats. Use financial modeling.",
+            WorkArrangement.UNKNOWN);
+    InternshipMatch match =
+        matcher.rank(profile("math, Mathematics", "", "", "ANY"), List.of(posting)).get(0);
+    assertEquals(List.of("math"), match.getMatchedSkills());
+    assertEquals(List.of("Statistics", "Financial Modelling"), match.getMissingSkills());
+    assertEquals(33, match.getCoveragePercent());
+    assertTrue(match.getExcerpt().contains("Study Mathematics or Stats"));
+  }
+
+  @Test
+  void showsTitleEvidenceAndIgnoresUnrelatedMentionsOfC() {
+    JobPosting posting =
+        job("a", "1", "Maths Intern", "", "Series C company. Class C licence.",
+            WorkArrangement.UNKNOWN);
+    InternshipMatch match =
+        matcher.rank(profile("Mathematics", "", "", "ANY"), List.of(posting)).get(0);
+    assertEquals("Maths Intern", match.getExcerpt());
+    assertTrue(match.getMissingSkills().isEmpty());
+    assertTrue(matcher.rank(profile("C", "", "", "ANY"), List.of(posting)).isEmpty());
+  }
+
+  @Test
+  void excerptsKeepWholeWordsAndOnlyMarkOmittedText() {
+    // Both character limits fall inside words, including a hyphenated term.
+    String context =
+        "Successfully " + "study ".repeat(10) + "Math " + "practice ".repeat(9)
+            + "problem-solving,";
+    String longer = "Earlier requirements " + context + " teamwork and communication.";
+    assertEquals("…" + context + "…", mathExcerpt(longer));
+    assertEquals(context, mathExcerpt(context));
+  }
+
+  private String mathExcerpt(String description) {
+    JobPosting posting = job("a", "1", "Intern", "", description, WorkArrangement.UNKNOWN);
+    return matcher.rank(profile("Math", "", "", "ANY"), List.of(posting)).get(0).getExcerpt();
+  }
+
+  @Test
+  void ranksByCoverageAndCountWhileKeepingRawCoverage() {
     QualificationProfile profile = profile("Java, Python, SQL, Git, AWS", "", "", "ANY");
     JobPosting single = job("a", "1", "A Intern", "", "Java", WorkArrangement.UNKNOWN);
     JobPosting broad =
@@ -113,7 +183,11 @@ class KeywordInternshipMatcherTest {
     InternshipMatch result =
         matcher.rank(profile("sql, Juggling, Java", "", "", "ANY"), List.of(posting)).get(0);
     assertEquals(List.of("C++", "JavaScript"), result.getMissingSkills());
-    assertEquals(50, result.getCoveragePercent());
+    assertEquals(List.of("sql", "Juggling"), result.getMatchedSkills());
+    assertEquals(33, result.getCoveragePercent());
+    InternshipMatch withoutCustom =
+        matcher.rank(profile("SQL", "", "", "ANY"), List.of(posting)).get(0);
+    assertEquals(withoutCustom.getCoveragePercent(), result.getCoveragePercent());
 
     InternshipMatch updated =
         matcher.rank(profile("SQL, Juggling, C++, JavaScript", "", "", "ANY"), List.of(posting))

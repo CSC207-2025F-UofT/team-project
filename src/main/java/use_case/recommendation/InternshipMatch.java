@@ -19,6 +19,8 @@ public final class InternshipMatch {
   private final JobPosting posting;
   private final List<String> matchedSkills;
   private final List<String> missingSkills;
+  private final String excerpt;
+  private final int catalogMatches;
 
   /** Preserves the posting and matched skills in profile order. */
   public InternshipMatch(JobPosting posting, List<String> matchedSkills) {
@@ -28,9 +30,21 @@ public final class InternshipMatch {
   /** Records detected posting skills alongside the skills listed in the profile. */
   public InternshipMatch(
       JobPosting posting, List<String> matchedSkills, List<String> missingSkills) {
+    this(posting, matchedSkills, missingSkills, "", matchedSkills.size());
+  }
+
+  InternshipMatch(
+      JobPosting posting, List<String> matchedSkills, List<String> missingSkills,
+      String excerpt, int catalogMatches) {
+    this.catalogMatches = catalogMatches;
+    this.excerpt = excerpt;
     this.missingSkills = List.copyOf(missingSkills);
     this.posting = posting;
     this.matchedSkills = List.copyOf(matchedSkills);
+  }
+
+  public String getExcerpt() {
+    return excerpt;
   }
 
   public List<String> getMissingSkills() {
@@ -48,10 +62,18 @@ public final class InternshipMatch {
     return matchedSkills.size() / (1.0 + matchedSkills.size() + missingSkills.size());
   }
 
-  /** Percentage of distinct detected posting skills listed in the profile. */
+  public int getCatalogMatches() {
+    return catalogMatches;
+  }
+
+  public int getDetectedCatalogCount() {
+    return catalogMatches + missingSkills.size();
+  }
+
+  /** Percentage of detected catalog skills listed in the profile. */
   public int getCoveragePercent() {
-    int total = matchedSkills.size() + missingSkills.size();
-    return total == 0 ? 0 : (int) Math.round(100.0 * matchedSkills.size() / total);
+    int total = getDetectedCatalogCount();
+    return total == 0 ? 0 : (int) Math.round(100.0 * catalogMatches / total);
   }
 
   public JobPosting getPosting() {

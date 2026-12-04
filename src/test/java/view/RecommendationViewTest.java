@@ -124,10 +124,11 @@ class RecommendationViewTest {
         title,
         "Example Company",
         "Toronto",
-        "Not specified. Check the job posting.",
+        "Not specified",
         "Python",
         "https://example.com/101",
-        "1 of 1 (100%)",
+        "1 of 1 · Limited info",
+        "",
         "");
   }
 
