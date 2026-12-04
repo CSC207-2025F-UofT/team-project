@@ -20,6 +20,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import use_case.add_to_shortlist.AddToShortlistDataAccessInterface;
+import use_case.ai_resume_tailor.TailorResumeJobDataAccessInterface;
 import use_case.remove_from_shortlist.RemoveFromShortlistDataAccessInterface;
 import use_case.view_shortlist.ViewShortlistDataAccessInterface;
 
@@ -27,7 +28,8 @@ import use_case.view_shortlist.ViewShortlistDataAccessInterface;
 public final class FileShortlistDataAccessObject
     implements AddToShortlistDataAccessInterface,
         ViewShortlistDataAccessInterface,
-        RemoveFromShortlistDataAccessInterface {
+        RemoveFromShortlistDataAccessInterface,
+        TailorResumeJobDataAccessInterface {
 
   private static final ConcurrentMap<Path, Object> PROCESS_LOCKS = new ConcurrentHashMap<>();
 
