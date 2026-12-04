@@ -13,7 +13,7 @@ public class Main extends Application {
 
     @Override
     public void start(Stage stage) {
-        MainView mainView = new MainView();
+        MainView mainView = new AppBuilder().build();
 
         Scene scene = new Scene(mainView, 1200, 600);
 
