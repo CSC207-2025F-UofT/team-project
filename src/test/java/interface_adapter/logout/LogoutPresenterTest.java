@@ -7,6 +7,7 @@ import interface_adapter.login.LoginViewModel;
 import interface_adapter.profile.ProfileViewModel;
 import org.junit.jupiter.api.Test;
 import use_case.logout.LogoutOutputData;
+import interface_adapter.find_restaurants.FindRestaurantsViewModel;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -30,7 +31,7 @@ class LogoutPresenterTest {
         viewManagerModel.setState(HomeViewModel.VIEW_NAME);
 
         new LogoutPresenter(viewManagerModel, homeViewModel, profileViewModel,
-                accountSettingsViewModel, loginViewModel)
+                accountSettingsViewModel, loginViewModel, new FindRestaurantsViewModel())
                 .prepareSuccessView(new LogoutOutputData("arnab", false));
 
         assertEquals(LoginViewModel.VIEW_NAME, viewManagerModel.getCurrentViewName());
