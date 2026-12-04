@@ -15,6 +15,9 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 
 /** Stores favourite TMDB movie IDs in a local JSON object keyed by Flicksy username. */
 public final class FavoriteDataAccessObject implements FavoriteMovieDataAccessInterface {
@@ -33,7 +36,13 @@ public final class FavoriteDataAccessObject implements FavoriteMovieDataAccessIn
     /** {@inheritDoc} */
     @Override
     public boolean addFavorite(String username, int tmdbMovieId) {
-        return update(username, tmdbMovieId, true);
+        return change(username, tmdbMovieId, ids -> {
+            if (ids.contains(tmdbMovieId)) {
+                return null;
+            }
+            ids.add(tmdbMovieId);
+            return Boolean.TRUE;
+        }).isPresent();
     }
 
     /**
@@ -44,11 +53,59 @@ public final class FavoriteDataAccessObject implements FavoriteMovieDataAccessIn
      * @return true if an existing entry was removed
      */
     public boolean removeFavorite(String username, int tmdbMovieId) {
-        return update(username, tmdbMovieId, false);
+        return removeWithUndo(username, tmdbMovieId).isPresent();
     }
 
-    /** Serializes changes to one account and writes a replacement only if the list changed. */
-    private boolean update(String username, int tmdbMovieId, boolean adding) {
+    /**
+     * Removes a movie and captures its position under the same file lock.
+     * @param username owner of the collection
+     * @param tmdbMovieId movie to remove
+     * @return a one-use restore action, or empty if the movie was already absent
+     */
+    public Optional<BooleanSupplier> removeWithUndo(String username, int tmdbMovieId) {
+        return change(username, tmdbMovieId, ids -> {
+            int position = ids.indexOf(tmdbMovieId);
+            if (position < 0) {
+                return null;
+            }
+            ids.remove(position);
+            return new RemovalMemento(username, tmdbMovieId, position);
+        });
+    }
+
+    /** Opaque snapshot of the entry before removal. Only its owner can interpret it. */
+    private final class RemovalMemento implements BooleanSupplier {
+        private final String username;
+        private final int movieId;
+        private final int position;
+        private boolean used;
+
+        RemovalMemento(String username, int movieId, int position) {
+            this.username = username;
+            this.movieId = movieId;
+            this.position = position;
+        }
+
+        /** Restores the entry once. A write failure leaves the snapshot available for retry. */
+        @Override
+        public synchronized boolean getAsBoolean() {
+            if (used) {
+                return false;
+            }
+            boolean restored = change(username, movieId, ids -> {
+                if (ids.contains(movieId)) {
+                    return null;
+                }
+                ids.add(Math.min(position, ids.size()), movieId);
+                return Boolean.TRUE;
+            }).isPresent();
+            used = true;
+            return restored;
+        }
+    }
+
+    /** Commits a change while holding the file lock. A null result means no change. */
+    private <T> Optional<T> change(String username, int tmdbMovieId, Function<List<Integer>, T> edit) {
         if (username == null || username.isBlank() || tmdbMovieId <= 0) {
             throw new IllegalArgumentException("A username and a positive movie ID are required.");
         }
@@ -62,17 +119,13 @@ public final class FavoriteDataAccessObject implements FavoriteMovieDataAccessIn
                      FileLock lock = channel.lock()) {
                     JSONObject favorites = load();
                     List<Integer> ids = movieIds(favorites, username);
-                    if (ids.contains(tmdbMovieId) == adding) {
-                        return false;
-                    }
-                    if (adding) {
-                        ids.add(tmdbMovieId);
-                    } else {
-                        ids.remove(Integer.valueOf(tmdbMovieId));
+                    T result = edit.apply(ids);
+                    if (result == null) {
+                        return Optional.empty();
                     }
                     favorites.put(username, new JSONArray(ids));
                     save(favorites);
-                    return true;
+                    return Optional.of(result);
                 }
             } catch (IOException exception) {
                 throw new UncheckedIOException("Could not save favourites to " + file, exception);

@@ -1,16 +1,15 @@
 package FavoriteUseCaseTests;
 
-import entities.Movie;
+import data_access.FavoriteDataAccessObject;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import use_case.Favorite.FavoriteInputData;
 import use_case.Favorite.FavoriteInteractor;
 import use_case.Favorite.FavoriteMovieDataAccessInterface;
 import use_case.Favorite.FavoriteOutputBoundary;
 import use_case.Favorite.FavoriteOutputData;
-import use_case.Favorite.RemoveFavoriteInteractor;
-import use_case.Favorite.ViewFavoritesInteractor;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -66,38 +65,19 @@ class FavoriteTest {
     }
 
     @Test
-    void loadsOnlyThisUsersMoviesInOrderEvenWhenOneLookupFails() {
-        store.addFavorite("Alex", 20);
-        store.addFavorite("Alex", 10);
-        store.addFavorite("Sam", 30);
-        Movie movie = new Movie("First film", "", "", 20, "/first.jpg");
-        ViewFavoritesInteractor view = new ViewFavoritesInteractor(store, id -> id == 20 ? movie : null);
-        List<Integer> displayed = new ArrayList<>();
+    void galleryReadsAndRemovesOnlyTheCurrentUsersMovies(@TempDir Path directory) {
+        String path = directory.resolve("favorites.json").toString();
+        FavoriteDataAccessObject dao = new FavoriteDataAccessObject(path);
+        dao.addFavorite("Alex", 10);
+        dao.addFavorite("Alex", 20);
+        dao.addFavorite("Sam", 10);
+        assertEquals(List.of(10, 20), dao.getFavoriteMovieIds("Alex"));
+        assertTrue(dao.removeFavorite("Alex", 10));
+        assertFalse(dao.removeFavorite("Alex", 10));
 
-        view.execute("Alex", (id, title, poster) -> {
-            displayed.add(id);
-            if (id == 20) {
-                assertEquals("First film", title);
-                assertEquals(movie.getPosterPath(), poster);
-            } else {
-                assertNull(title);
-                assertNull(poster);
-            }
-        });
-        assertEquals(List.of(20, 10), displayed);
-    }
-
-    @Test
-    void removesOnlyThisUsersMovieAndReportsRepeatedRemoval() {
-        store.addFavorite("Alex", 10);
-        store.addFavorite("Alex", 20);
-        store.addFavorite("Sam", 10);
-        RemoveFavoriteInteractor remove = new RemoveFavoriteInteractor(store);
-
-        assertTrue(remove.execute("Alex", 10));
-        assertFalse(remove.execute("Alex", 10));
-        assertEquals(List.of(20), store.getFavoriteMovieIds("Alex"));
-        assertTrue(store.isFavorite("Sam", 10));
+        FavoriteDataAccessObject reopened = new FavoriteDataAccessObject(path);
+        assertEquals(List.of(20), reopened.getFavoriteMovieIds("Alex"));
+        assertEquals(List.of(10), reopened.getFavoriteMovieIds("Sam"));
     }
 
     private static final class RecordingPresenter implements FavoriteOutputBoundary {
@@ -133,10 +113,5 @@ class FavoriteTest {
             return List.copyOf(entries.getOrDefault(username, Set.of()));
         }
 
-        @Override
-        public boolean removeFavorite(String username, int movieId) {
-            Set<Integer> ids = entries.get(username);
-            return ids != null && ids.remove(movieId);
-        }
     }
 }

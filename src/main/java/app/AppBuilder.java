@@ -3,16 +3,15 @@ package app;
 import data_access.UserDataAccessObject;
 import data_access.FavoriteDataAccessObject;
 import data_access.FavoritePosterDataAccessObject;
-import interface_adapter.Favorite.FavoritesPageController;
-import interface_adapter.Favorite.FavoritesPagePresenter;
-import use_case.Favorite.RemoveFavoriteInteractor;
-import use_case.Favorite.ViewFavoritesInteractor;
+import entities.Movie;
 import interface_adapter.Favorite.FavoriteController;
 import interface_adapter.Favorite.FavoritePresenter;
 import interface_adapter.Favorite.FavoriteViewModel;
 import use_case.Favorite.FavoriteInteractor;
-import views.FavoritesPageView;
+import view.FavoritesPageView;
 import java.nio.file.Path;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntFunction;
 import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
@@ -20,34 +19,34 @@ import interface_adapter.Login.LoginViewModel;
 import interface_adapter.Signup.*;
 import use_case.Signup.SignupInteractor;
 import use_case.Signup.SignupInputBoundary;
-import views.LoginView;
-import views.SignupView;
+import view.LoginView;
+import view.SignupView;
 import interface_adapter.Login.*;
 import interface_adapter.LoggedIn.LoggedInViewModel;
 import use_case.Login.*;
 import data_access.MovieDataAccessObject;
 import interface_adapter.Search.*;
 import use_case.Search.*;
-import views.SearchPageView;
-import views.SearchedResultsPageView;
+import view.SearchPageView;
+import view.SearchedResultsPageView;
 import data_access.GetMovieData;
 import data_access.MovieDetailDataAccessObject;
-import interface_adapter.MovieDetail.*;
-import use_case.MovieDetail.*;
-import views.MovieDetailView;
+import interface_adapter.Detail.*;
+import use_case.Detail.*;
+import view.MovieDetailView;
 import data_access.WatchlistDataAccessObject;
 import entities.WatchlistMovieFactory;
 import interface_adapter.ManageWatchlist.*;
 import interface_adapter.DisplayWatchlist.*;
 import use_case.ManageWatchlist.*;
 import use_case.DisplayWatchlist.*;
-import views.WatchlistPageView;
+import view.WatchlistPageView;
 import interface_adapter.Logout.*;
 import use_case.Logout.*;
 import data_access.CommentsAndRatingsDataAccessObject;
 import interface_adapter.CommentsAndRatings.*;
 import use_case.CommentsAndRatings.*;
-import views.CommentsAndRatingsView;
+import view.CommentsAndRatingsView;
 import java.io.File;
 
 import javax.swing.*;
@@ -65,12 +64,12 @@ public class AppBuilder {
     private final UserDataAccessObject userDataAccess = new UserDataAccessObject();
     private final UserFactory userFactory = new UserFactory();
     private static final String FAVORITES_CARD = "favorites";
-    private final FavoritesPagePresenter galleryPresenter = new FavoritesPagePresenter();
+    private final Map<Integer, FavoritesPageView.MovieInfo> favoriteMovies = new ConcurrentHashMap<>();
     private MovieDetailDataAccessObject movieDetails;
     private FavoritesPageView favoritesPage;
     private IntFunction<String> addFavorite;
     private SearchedResultsPageView resultView;
-    private MovieDetailController movieDetailController;
+    private DetailController movieDetailController;
     private ManageWatchlistController manageWatchlistController;
     private DisplayWatchlistController displayWatchlistController;
     private String watchlistReturnView = SearchBarViewModel.VIEW_NAME;
@@ -165,7 +164,7 @@ public class AppBuilder {
                         views.remove(resultView);
                     }
                     for (String[] movie : searchedViewModel.getState().getOutputMovieData()) {
-                        galleryPresenter.rememberSearchResult(Integer.parseInt(movie[3]), movie[0], movie[2]);
+                        favoriteMovies.put(Integer.parseInt(movie[3]), new FavoritesPageView.MovieInfo(movie[0], movie[2]));
                     }
                     resultView = new SearchedResultsPageView(searchedViewModel, addFavorite);
                     resultView.onLogout(()->logoutController.execute());
@@ -192,12 +191,12 @@ public class AppBuilder {
      * @return this builder for chaining additional configuration methods
      */
     public AppBuilder addMovieDetailUseCase(){
-        MovieDetailViewModel viewModel = new MovieDetailViewModel();
-        MovieDetailPresenter presenter = new MovieDetailPresenter(viewManagerModel, viewModel);
+        DetailViewModel viewModel = new DetailViewModel();
+        DetailPresenter presenter = new DetailPresenter(viewManagerModel, viewModel);
         GetMovieData api = new GetMovieData(System.getenv("TMDB_ACCESS_TOKEN"));
         movieDetails = new MovieDetailDataAccessObject(api);
-        MovieDetailInputBoundary interactor = new MovieDetailInteractor(movieDetails, presenter);
-        movieDetailController = new MovieDetailController(interactor);
+        DetailInputBoundary interactor = new DetailInteractor(movieDetails, presenter);
+        movieDetailController = new DetailController(interactor);
 
         if (resultView != null) {
             resultView.setMovieDetailController(movieDetailController);
@@ -236,9 +235,17 @@ public class AppBuilder {
         };
         FavoritePosterDataAccessObject favoritePosters = new FavoritePosterDataAccessObject(
                 System.getenv("TMDB_ACCESS_TOKEN"));
-        favoritesPage = new FavoritesPageView(new FavoritesPageController(
-                new ViewFavoritesInteractor(favorites, favoritePosters::getMovieById),
-                new RemoveFavoriteInteractor(favorites), galleryPresenter));
+        favoritesPage = new FavoritesPageView(favorites::getFavoriteMovieIds,
+                id -> {
+                    Movie movie = favoritePosters.getMovieById(id);
+                    if (movie == null) {
+                        return favoriteMovies.get(id);
+                    }
+                    FavoritesPageView.MovieInfo fresh = new FavoritesPageView.MovieInfo(
+                            movie.getName(), movie.getPosterPath());
+                    favoriteMovies.put(id, fresh);
+                    return fresh;
+                }, favorites::removeWithUndo);
         views.add(favoritesPage, FAVORITES_CARD);
         return this;
     }

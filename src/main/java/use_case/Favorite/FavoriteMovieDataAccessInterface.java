@@ -35,12 +35,4 @@ public interface FavoriteMovieDataAccessInterface {
      * @return the user's favourite TMDB movie ids
      */
     List<Integer> getFavoriteMovieIds(String username);
-    /**
-     * Removes a saved movie from one account.
-     *
-     * @param username account that owns the favorites
-     * @param tmdbMovieId TMDB identifier of the selected movie
-     * @return true if an existing entry was removed
-     */
-    boolean removeFavorite(String username, int tmdbMovieId);
 }
