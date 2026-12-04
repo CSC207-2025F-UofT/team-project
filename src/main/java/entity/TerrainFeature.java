@@ -1,8 +1,12 @@
 package entity;
 
+// One shape from a terrain description. Positions and sizes are in grid cells, heights in metres.
+// HILL, VALLEY and RAMP shape the ground. BLOCK and TREE become obstacles (see TerrainBuilder)
+// and add no ground height.
+
 public class TerrainFeature {
 
-    public enum Kind { HILL, VALLEY, RAMP, BLOCK }
+    public enum Kind { HILL, VALLEY, RAMP, BLOCK, TREE }
 
     private final Kind kind;
     private double x;
@@ -10,9 +14,19 @@ public class TerrainFeature {
     private double size;
     private double height;
     private String direction;
+    private final double width;
+    private final double depth;
 
     public TerrainFeature(Kind kind, double x, double y, double size, double height, String direction) {
+        this(kind, x, y, size, height, direction, size, size);
+    }
+
+    /** A feature with its own footprint, used for BLOCKs that are not square. */
+    public TerrainFeature(Kind kind, double x, double y, double size, double height, String direction,
+                          double width, double depth) {
         this.kind = kind;
+        this.width = width;
+        this.depth = depth;
         this.x = x;
         this.y = y;
         this.size = size;
@@ -44,6 +58,16 @@ public class TerrainFeature {
         return direction;
     }
 
+    /** Footprint along x, in grid cells. Equals size unless given. */
+    public double getWidth() {
+        return width;
+    }
+
+    /** Footprint along y, in grid cells. Equals size unless given. */
+    public double getDepth() {
+        return depth;
+    }
+
     public double heightAt(double px, double py) {
         double dx = px - x;
         double dy = py - y;
@@ -60,11 +84,6 @@ public class TerrainFeature {
                     return 0;
                 }
                 return -height * (1 - distance / size);
-            case BLOCK:
-                if (Math.abs(dx) > size / 2 || Math.abs(dy) > size / 2) {
-                    return 0;
-                }
-                return height;
             case RAMP:
                 if (Math.abs(dx) > size / 2 || Math.abs(dy) > size / 2) {
                     return 0;
