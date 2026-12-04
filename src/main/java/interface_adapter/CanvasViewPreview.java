@@ -1,11 +1,14 @@
 package interface_adapter;
 
+import data_access.ExportProjectDataAccessObject;
 import data_access.ImageDataAccessObject;
 import data_access.InMemoryProjectDataAccessObject;
 import data_access.SavedProjectsDataAccess;
 import entity.Project;
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
+import interface_adapter.export_project.ExportProjectController;
+import interface_adapter.export_project.ExportProjectPresenter;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawPresenter;
 import interface_adapter.free_draw.FreeDrawViewModel;
@@ -13,6 +16,9 @@ import interface_adapter.import_image.ImportImageController;
 import interface_adapter.import_image.ImportImagePresenter;
 import interface_adapter.manage_layers.ManageLayersController;
 import interface_adapter.manage_layers.ManageLayersPresenter;
+import use_case.export_project.ExportProjectInputBoundary;
+import use_case.export_project.ExportProjectInteractor;
+import use_case.export_project.ExportProjectOutputBoundary;
 import use_case.free_draw.FreeDrawInputBoundary;
 import use_case.free_draw.FreeDrawInteractor;
 import use_case.free_draw.FreeDrawOutputBoundary;
@@ -77,11 +83,19 @@ public class CanvasViewPreview {
             ManageLayersController manageLayersController =
                     new ManageLayersController(manageLayersInteractor);
 
+            // Export Project
+            ExportProjectOutputBoundary exportProjectPresenter = new ExportProjectPresenter(viewModel);
+            ExportProjectInputBoundary exportProjectInteractor = new ExportProjectInteractor(
+                    new ExportProjectDataAccessObject(), loadedProjects, exportProjectPresenter);
+            ExportProjectController exportProjectController =
+                    new ExportProjectController(exportProjectInteractor);
+
             // Create the view
             CanvasView canvasView = new CanvasView(viewModel, freeDrawViewModel);
             canvasView.setFreeDrawController(freeDrawController);
             canvasView.setImportImageController(importImageController);
             canvasView.setManageLayersController(manageLayersController);
+            canvasView.setExportProjectController(exportProjectController);
 
             JFrame frame = new JFrame("Canvas Preview");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

@@ -3,6 +3,7 @@ package view;
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.canvas.CanvasViewModelListener;
+import interface_adapter.export_project.ExportProjectController;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
@@ -10,6 +11,7 @@ import interface_adapter.manage_layers.ManageLayersController;
 import interface_adapter.publish_project.PublishProjectController;
 
 import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -23,6 +25,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private ImportImageController importImageController = null;
     private PublishProjectController publishProjectController = null;
     private ManageLayersController manageLayersController = null;
+    private ExportProjectController exportProjectController = null;
 
     // Main panels
     private final JPanel topPanel = new JPanel();
@@ -245,7 +248,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         } else if (source == saveButton) {
             // Save project
         } else if (source == exportButton) {
-            // Export project
+            exportProject();
         } else if (source == toggleVisibilityButton) {
             // Toggle visibility of the selected layer
             final int index = layerList.getSelectedIndex();
@@ -306,10 +309,57 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
                 manageLayersController));
     }
 
+    public void setExportProjectController(ExportProjectController exportProjectController) {
+        this.exportProjectController = exportProjectController;
+    }
+
+    private void exportProject() {
+        if (exportProjectController == null) {
+            return;
+        }
+        final CanvasState currentState = canvasViewModel.getState();
+        final String title = currentState.getTitle();
+        final String suggestedName = (title == null || title.isBlank()) ? "collage" : title;
+
+        final JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Export Project as PNG");
+        chooser.setFileFilter(new FileNameExtensionFilter("PNG image (*.png)", "png"));
+        chooser.setSelectedFile(new File(suggestedName + ".png"));
+
+        // Alternative flow 3a: the user cancels the download
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File file = chooser.getSelectedFile();
+        if (!file.getName().toLowerCase().endsWith(".png")) {
+            file = new File(file.getParentFile(), file.getName() + ".png");
+        }
+        if (file.exists()) {
+            final int choice = JOptionPane.showConfirmDialog(this,
+                    file.getName() + " already exists. Replace it?",
+                    "Confirm export", JOptionPane.YES_NO_OPTION);
+            if (choice != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
+        exportProjectController.execute(currentState.getProjectId(), file);
+    }
+
+    private void updateExportMessage(CanvasState canvasState) {
+        final String message = canvasState.getExportMessage();
+        if (message != null && !message.isEmpty()) {
+            canvasState.setExportMessage("");
+            JOptionPane.showMessageDialog(this, message, "Export Project",
+                    JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
     @Override
     public void stateChanged() {
         CanvasState canvasState = canvasViewModel.getState();
         updateErrorMessage(canvasState);
+        updateExportMessage(canvasState);
         canvasPanel.repaint();
         updateLayerPanel(canvasState);
     }

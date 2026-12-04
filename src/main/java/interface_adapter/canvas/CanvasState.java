@@ -20,6 +20,7 @@ public class CanvasState {
     private int canvasHeight;
     private Color canvasColour;
     private String errorMessage;
+    private String exportMessage = "";
     private boolean canUndo;
     private boolean canRedo;
 
@@ -63,6 +64,9 @@ public class CanvasState {
 
     public String getErrorMessage() {return errorMessage;}
     public void setErrorMessage(String errorMessage) {this.errorMessage = errorMessage;}
+
+    public String getExportMessage() {return exportMessage;}
+    public void setExportMessage(String exportMessage) {this.exportMessage = exportMessage;}
 
     public List<String> getLayerNames() {return Collections.unmodifiableList(layerNames);}
     public void setLayerNames(List<String> layerNames) {this.layerNames = new ArrayList<>(layerNames);}
