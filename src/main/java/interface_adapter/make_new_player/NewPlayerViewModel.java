@@ -14,7 +14,7 @@ public class NewPlayerViewModel {
 
     private final List<NewPlayerViewModelListener> listeners = new ArrayList<>();
 
-    public static final String VIEW_NAME = "sign up";
+    public static final String VIEW_NAME = "enter username";
 
     private NewPlayerState state = new NewPlayerState();
 
