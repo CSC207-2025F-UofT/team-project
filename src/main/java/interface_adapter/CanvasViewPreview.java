@@ -12,6 +12,9 @@ import interface_adapter.colour_palette.GeneratePaletteController;
 import interface_adapter.colour_palette.GeneratePalettePresenter;
 import interface_adapter.colour_palette.SavePaletteController;
 import interface_adapter.colour_palette.SavePalettePresenter;
+import interface_adapter.draw_shape.DrawShapeController;
+import interface_adapter.draw_shape.DrawShapePresenter;
+import interface_adapter.draw_shape.DrawShapeViewModel;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawPresenter;
 import interface_adapter.free_draw.FreeDrawViewModel;
@@ -19,6 +22,11 @@ import interface_adapter.import_image.ImportImageController;
 import interface_adapter.import_image.ImportImagePresenter;
 import interface_adapter.manage_layers.ManageLayersController;
 import interface_adapter.manage_layers.ManageLayersPresenter;
+import interface_adapter.move_shape.MoveShapeController;
+import interface_adapter.move_shape.MoveShapePresenter;
+import use_case.draw_shape.DrawShapeInputBoundary;
+import use_case.draw_shape.DrawShapeInteractor;
+import use_case.draw_shape.DrawShapeOutputBoundary;
 import use_case.free_draw.FreeDrawInputBoundary;
 import use_case.free_draw.FreeDrawInteractor;
 import use_case.free_draw.FreeDrawOutputBoundary;
@@ -28,6 +36,9 @@ import use_case.generate_palette.GeneratePaletteOutputBoundary;
 import use_case.import_image.ImportImageInputBoundary;
 import use_case.import_image.ImportImageInteractor;
 import use_case.import_image.ImportImageOutputBoundary;
+import use_case.move_shape.MoveShapeInputBoundary;
+import use_case.move_shape.MoveShapeInteractor;
+import use_case.move_shape.MoveShapeOutputBoundary;
 import use_case.save_palette.SavePaletteInputBoundary;
 import use_case.save_palette.SavePaletteInteractor;
 import use_case.save_palette.SavePaletteOutputBoundary;
@@ -73,6 +84,19 @@ public class CanvasViewPreview {
                     new FreeDrawInteractor(projectDataAccessObject, freeDrawPresenter);
             FreeDrawController freeDrawController = new FreeDrawController(freeDrawInteractor);
 
+            // Draw Shape
+            DrawShapeViewModel drawShapeViewModel = new DrawShapeViewModel();
+            DrawShapeOutputBoundary drawShapePresenter = new DrawShapePresenter(drawShapeViewModel);
+            DrawShapeInputBoundary drawShapeInteractor =
+                    new DrawShapeInteractor(projectDataAccessObject, drawShapePresenter);
+            DrawShapeController drawShapeController = new DrawShapeController(drawShapeInteractor);
+
+            // Move Shape (Select tool)
+            MoveShapeOutputBoundary moveShapePresenter = new MoveShapePresenter(drawShapeViewModel);
+            MoveShapeInputBoundary moveShapeInteractor =
+                    new MoveShapeInteractor(projectDataAccessObject, moveShapePresenter);
+            MoveShapeController moveShapeController = new MoveShapeController(moveShapeInteractor);
+
             // Import Image
             SavedProjectsDataAccess loadedProjects = new SavedProjectsDataAccess();
             loadedProjects.saveProject(project);
@@ -105,8 +129,11 @@ public class CanvasViewPreview {
                     new ManageLayersController(manageLayersInteractor);
 
             // Create the view
-            CanvasView canvasView = new CanvasView(viewModel, freeDrawViewModel, colourPaletteViewModel);
+            CanvasView canvasView = new CanvasView(viewModel, freeDrawViewModel, drawShapeViewModel,
+                    colourPaletteViewModel);
             canvasView.setFreeDrawController(freeDrawController);
+            canvasView.setDrawShapeController(drawShapeController);
+            canvasView.setMoveShapeController(moveShapeController);
             canvasView.setImportImageController(importImageController);
             canvasView.setGeneratePaletteController(generatePaletteController);
             canvasView.setSavePaletteController(savePaletteController);
