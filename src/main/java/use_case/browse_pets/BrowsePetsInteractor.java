@@ -3,6 +3,7 @@ package use_case.browse_pets;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import entity.ExternalPetListing;
 import entity.Pet;
 
 /**
@@ -35,7 +36,10 @@ public class BrowsePetsInteractor implements BrowsePetsInputBoundary {
     }
 
     private static PetSummary summarize(Pet pet) {
+        final ExternalPetListing source = pet.getExternalListing();
         return new PetSummary(pet.getId(), pet.getName(), pet.getSpecies().name(), pet.getBreed(),
-                pet.getAgeYears(), pet.getStatus().name(), pet.getPhotoPath(), pet.getSex().name());
+                pet.getAgeYears(), pet.getStatus().name(), pet.getPhotoPath(), pet.getSex().name(),
+                source == null ? "" : source.ageLabel(), source == null ? "" : source.organization(),
+                source == null ? "" : source.website());
     }
 }

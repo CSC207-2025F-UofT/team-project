@@ -3,6 +3,7 @@ package use_case.view_pet_details;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import entity.ExternalPetListing;
 import entity.Pet;
 import entity.PetProfileDetails;
 import entity.PetStatus;
@@ -38,11 +39,15 @@ public class ViewPetDetailsInteractor implements ViewPetDetailsInputBoundary {
 
     private static PetProfile profileOf(Pet pet) {
         final PetProfileDetails details = pet.getProfileDetails();
+        final ExternalPetListing listing = pet.getExternalListing();
+        final PetProfile.Source source = listing == null ? null : new PetProfile.Source(listing.organization(),
+                listing.website(), listing.description(), listing.ageLabel(), listing.vaccinated(),
+                listing.spayedNeutered());
         return new PetProfile(pet.getId(), pet.getName(), pet.getSpecies().name(), pet.getBreed(),
                 pet.getAgeYears(), pet.getSex().name(),
                 pet.getTemperamentTags().stream().map(Enum::name).collect(Collectors.toList()),
                 pet.getHealthNotes(), pet.needsMedication(), pet.isVaccinated(), pet.isSpayedNeutered(),
                 pet.getAdoptionFee(), pet.getPhotoPath(), pet.getStatus().name(), details.getColor(),
-                details.getHairLength(), details.getMicrochipped());
+                details.getHairLength(), details.getMicrochipped(), source);
     }
 }

@@ -12,19 +12,14 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import data_access.StarterPetCatalog;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ListingPhotoTest {
     @Test
-    void eachDefaultAvailableCatHasAReadableBundledPhoto() throws Exception {
-        for (var cat : StarterPetCatalog.createPets()) {
-            assertNotNull(ListingPhoto.read(cat.getPhotoPath()), cat.getName());
-        }
+    void anOutsideImageHostIsIgnored() throws Exception {
+        assertNull(ListingPhoto.read("https://example.test/cat.jpg"));
     }
 
     @Test

@@ -128,7 +128,7 @@ public class MarkedView extends JPanel implements MarkedViewModelListener {
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Color.GRAY),
                 BorderFactory.createEmptyBorder(10, 10, 10, 10)));
-        card.setPreferredSize(new Dimension(CARD_WIDTH, 300));
+        card.setPreferredSize(new Dimension(CARD_WIDTH, data.getOrganization().isEmpty() ? 300 : 326));
         final JLabel photo = new JLabel();
         photo.setHorizontalAlignment(JLabel.CENTER);
         photo.setHorizontalTextPosition(JLabel.CENTER);
@@ -139,13 +139,18 @@ public class MarkedView extends JPanel implements MarkedViewModelListener {
         photo.setMaximumSize(photoSize);
         photo.getAccessibleContext().setAccessibleName("Cat photo");
         GalleryPhoto.show(photo, data.getPhotoPath(), PHOTO_WIDTH, PHOTO_HEIGHT);
-        final JLabel name = new JLabel(data.getName());
+        final JLabel name = new JLabel();
+        name.putClientProperty("html.disable", true);
+        name.setText(data.getName());
         name.setFont(name.getFont().deriveFont(Font.BOLD, 15f));
         card.add(photo);
         card.add(Box.createVerticalStrut(6));
         card.add(name);
         card.add(summaryText(data.getSummary()));
         card.add(new JLabel(data.getStatus()));
+        if (!data.getOrganization().isEmpty()) {
+            card.add(RescueWebsite.label(data.getOrganization(), data.getWebsite()));
+        }
         final JButton detailsButton = new JButton("View details");
         detailsButton.getAccessibleContext().setAccessibleName("View details for " + data.getName());
         detailsButton.addActionListener(event -> detailsController.show(data.getPetId()));

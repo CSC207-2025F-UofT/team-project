@@ -20,6 +20,7 @@ import entity.PetSex;
 import entity.PetStatus;
 import entity.Species;
 import entity.Temperament;
+import test_support.CatProfiles;
 import use_case.track_applications.TrackApplicationsPetDataAccessInterface;
 
 class FilePetDataAccessObjectTest {
@@ -54,17 +55,30 @@ class FilePetDataAccessObjectTest {
     }
 
     @Test
-    void starterProfileSurvivesReloadWithAnUnlistedFee() {
+    void profileSurvivesReloadWithAnUnlistedFee() {
         final Path path = folder.resolve("pets.json");
-        final Pet piggy = StarterPetCatalog.createPets().get(0);
-        new FilePetDataAccessObject(path).add(piggy);
+        final Pet cocoa = CatProfiles.createPets().get(0);
+        new FilePetDataAccessObject(path).add(cocoa);
 
-        final Pet loaded = new FilePetDataAccessObject(path).findById(piggy.getId());
-        assertEquals("Brown or Chocolate (Mostly)", loaded.getProfileDetails().getColor());
+        final Pet loaded = new FilePetDataAccessObject(path).findById(cocoa.getId());
+        assertEquals("Chocolate", loaded.getProfileDetails().getColor());
         assertEquals("Short", loaded.getProfileDetails().getHairLength());
         assertEquals(Boolean.TRUE, loaded.getProfileDetails().getMicrochipped());
-        assertEquals(piggy.getPhotoPath(), loaded.getPhotoPath());
+        assertEquals(cocoa.getPhotoPath(), loaded.getPhotoPath());
         assertNull(loaded.getAdoptionFee());
+    }
+
+    @Test
+    void deletingImportedProfilesPreservesLocallyAddedListings() {
+        final Path path = folder.resolve("pets.json");
+        final FilePetDataAccessObject store = new FilePetDataAccessObject(path);
+        store.add(pet("Mochi", PetStatus.AVAILABLE));
+        store.add(new Pet("adoptapet-123", "Old listing", Species.CAT, "Tabby", 1, PetSex.UNKNOWN,
+                List.of(), "", false, false, false, BigDecimal.ZERO, "", PetStatus.AVAILABLE));
+        store.removeImportedStarterProfiles();
+
+        final List<Pet> remaining = new FilePetDataAccessObject(path).getPets();
+        assertEquals(List.of("pet-1"), remaining.stream().map(Pet::getId).toList());
     }
 
     @Test

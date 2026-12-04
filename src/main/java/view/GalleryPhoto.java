@@ -80,6 +80,10 @@ final class GalleryPhoto {
         new SwingWorker<ImageIcon, Void>() {
             @Override
             protected ImageIcon doInBackground() throws IOException {
+                final ImageIcon existing = cached(key);
+                if (existing != null) {
+                    return existing;
+                }
                 final BufferedImage image = ListingPhoto.read(path);
                 if (image == null) {
                     return null;

@@ -51,10 +51,11 @@ public class ListMarkedPetsPresenter implements ListMarkedPetsOutputBoundary {
     }
 
     private MarkedCardData toCard(MarkedPetSummary pet) {
-        final String age = pet.getAgeYears() == 1 ? "1 year old" : pet.getAgeYears() + " years old";
+        final String age = pet.getReportedAge().isEmpty()
+                ? (pet.getAgeYears() == 1 ? "1 year old" : pet.getAgeYears() + " years old") : pet.getReportedAge();
         final String summary = capitalize(pet.getSpecies()) + ", " + pet.getBreed() + ", " + age;
         return new MarkedCardData(pet.getPetId(), pet.getName(), summary,
-                "Status: " + capitalize(pet.getStatus()), pet.getPhotoPath());
+                "Status: " + capitalize(pet.getStatus()), pet.getPhotoPath(), pet.getOrganization(), pet.getWebsite());
     }
 
     private String capitalize(String text) {

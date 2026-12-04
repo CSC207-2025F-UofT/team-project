@@ -105,6 +105,14 @@ public class FilePetDataAccessObject implements ManagePetDataAccessInterface, Br
         return true;
     }
 
+    /** Removes the two imported starter datasets from a previously saved local catalog. */
+    public synchronized void removeImportedStarterProfiles() {
+        final Map<String, Pet> updated = new LinkedHashMap<>(pets);
+        if (updated.keySet().removeIf(id -> id.matches("(adoptapet|ntcr)-[0-9]+"))) {
+            save(updated);
+        }
+    }
+
     @Override
     public synchronized boolean isAvailable(String petId) {
         final Pet pet = pets.get(petId);

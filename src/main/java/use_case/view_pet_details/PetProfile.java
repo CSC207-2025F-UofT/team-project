@@ -24,6 +24,12 @@ public class PetProfile {
     private final String color;
     private final String hairLength;
     private final Boolean microchipped;
+    private final Source source;
+
+    /** Public details supplied by the rescue, with null health flags for unreported values. */
+    public record Source(String organization, String website, String description, String ageLabel,
+                         Boolean vaccinated, Boolean spayedNeutered) {
+    }
 
     /**
      * Creates the profile.
@@ -50,6 +56,15 @@ public class PetProfile {
                       List<String> temperaments, String healthNotes, boolean needsMedication, boolean vaccinated,
                       boolean spayedNeutered, BigDecimal adoptionFee, String photoPath, String status,
                       String color, String hairLength, Boolean microchipped) {
+        this(petId, name, species, breed, ageYears, sex, temperaments, healthNotes, needsMedication, vaccinated,
+                spayedNeutered, adoptionFee, photoPath, status, color, hairLength, microchipped, null);
+    }
+
+    /** Creates a profile with optional details reported by an outside rescue. */
+    public PetProfile(String petId, String name, String species, String breed, int ageYears, String sex,
+                      List<String> temperaments, String healthNotes, boolean needsMedication, boolean vaccinated,
+                      boolean spayedNeutered, BigDecimal adoptionFee, String photoPath, String status,
+                      String color, String hairLength, Boolean microchipped, Source source) {
         this.petId = petId;
         this.name = name;
         this.species = species;
@@ -67,6 +82,7 @@ public class PetProfile {
         this.color = color;
         this.hairLength = hairLength;
         this.microchipped = microchipped;
+        this.source = source;
     }
 
     /**
@@ -220,5 +236,9 @@ public class PetProfile {
      */
     public Boolean getMicrochipped() {
         return microchipped;
+    }
+
+    public Source getSource() {
+        return source;
     }
 }

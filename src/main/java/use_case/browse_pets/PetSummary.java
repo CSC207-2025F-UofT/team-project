@@ -12,6 +12,9 @@ public class PetSummary {
     private final String status;
     private final String photoPath;
     private final String sex;
+    private final String reportedAge;
+    private final String organization;
+    private final String website;
 
     /**
      * Creates the summary.
@@ -43,6 +46,12 @@ public class PetSummary {
      */
     public PetSummary(String petId, String name, String species, String breed, int ageYears, String status,
                       String photoPath, String sex) {
+        this(petId, name, species, breed, ageYears, status, photoPath, sex, "", "", "");
+    }
+
+    /** Creates a summary with any age and rescue details supplied by an outside listing. */
+    public PetSummary(String petId, String name, String species, String breed, int ageYears, String status,
+                      String photoPath, String sex, String reportedAge, String organization, String website) {
         this.petId = petId;
         this.name = name;
         this.species = species;
@@ -51,6 +60,9 @@ public class PetSummary {
         this.status = status;
         this.photoPath = photoPath;
         this.sex = sex;
+        this.reportedAge = reportedAge;
+        this.organization = organization;
+        this.website = website;
     }
 
     /**
@@ -123,5 +135,17 @@ public class PetSummary {
      */
     public String getSex() {
         return sex;
+    }
+
+    public String getReportedAge() {
+        return reportedAge;
+    }
+
+    public String getOrganization() {
+        return organization;
+    }
+
+    public String getWebsite() {
+        return website;
     }
 }

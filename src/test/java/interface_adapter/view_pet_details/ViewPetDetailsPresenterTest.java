@@ -10,8 +10,8 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import data_access.StarterPetCatalog;
 import interface_adapter.ViewManagerModel;
+import test_support.CatProfiles;
 import use_case.view_pet_details.PetProfile;
 import use_case.view_pet_details.ViewPetDetailsInputData;
 import use_case.view_pet_details.ViewPetDetailsInteractor;
@@ -54,18 +54,34 @@ class ViewPetDetailsPresenterTest {
     }
 
     @Test
-    void starterProfileDisplaysTheVerifiedDetails() {
-        new ViewPetDetailsInteractor(id -> Optional.of(StarterPetCatalog.createPets().get(0)), presenter)
+    void localProfileDisplaysAdditionalDetails() {
+        new ViewPetDetailsInteractor(id -> Optional.of(CatProfiles.createPets().get(0)), presenter)
                 .execute(new ViewPetDetailsInputData("any"));
 
         final PetDetailState state = viewModel.getState();
-        assertEquals("Piggy- CP", state.getName());
-        assertEquals(List.of("Breed: Snowshoe", "Age: Senior", "Sex: Female", "Color: Brown or Chocolate (Mostly)",
+        assertEquals("Cocoa", state.getName());
+        assertEquals(List.of("Breed: Snowshoe", "Age: Senior", "Sex: Female", "Color: Chocolate",
                 "Hair length: Short"), state.getBasicInfo());
         assertTrue(state.getDetailLines().contains("Microchipped: Yes"));
         assertTrue(state.getDetailLines().contains("Adoption fee: Not listed"));
         assertTrue(state.getHealthLines().contains("Vaccinated: Yes"));
         assertTrue(state.getHealthLines().contains("Spayed or neutered: Yes"));
+    }
+
+    @Test
+    void displaysTheRescueDescriptionAndKeepsUnknownHealthFieldsUnlisted() {
+        final PetProfile.Source source = new PetProfile.Source("Sample Rescue", "https://rescue.example.test",
+                "Enjoys sitting by the window.", "6 months old", true, null);
+        final PetProfile profile = new PetProfile("7", "Cocoa", "CAT", "Tabby", 0, "FEMALE", List.of(),
+                "", false, true, false, null, "", "AVAILABLE", "", "", null, source);
+        presenter.presentPet(new ViewPetDetailsOutputData(profile));
+
+        final PetDetailState state = viewModel.getState();
+        assertEquals("Enjoys sitting by the window.", state.getDescription());
+        assertEquals("Sample Rescue", state.getOrganization());
+        assertEquals("https://rescue.example.test", state.getWebsite());
+        assertTrue(state.getBasicInfo().contains("Age: 6 months old"));
+        assertTrue(state.getHealthLines().contains("Spayed or neutered: Not listed"));
     }
 
     @Test

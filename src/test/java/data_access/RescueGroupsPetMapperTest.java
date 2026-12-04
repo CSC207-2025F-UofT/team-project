@@ -1,0 +1,77 @@
+package data_access;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.json.JSONObject;
+import org.junit.jupiter.api.Test;
+
+import entity.Pet;
+import use_case.browse_pets.AgeRangeFilter;
+
+class RescueGroupsPetMapperTest {
+    @Test
+    void readsDescriptionsRescueCreditAndNestedPhotoUrlsFromTheFeed() {
+        final JSONObject response = new JSONObject("""
+                {
+                  "data": [{
+                    "type": "animals", "id": "42",
+                    "attributes": {"name": "Cocoa", "ageString": "6 months old", "coatLength": "Short",
+                        "descriptionText": "Enjoys sitting by the window.", "isCurrentVaccinations": true},
+                    "relationships": {
+                        "orgs": {"data": {"type": "orgs", "id": "3"}},
+                        "pictures": {"data": [{"type": "pictures", "id": "9"}]},
+                        "colors": {"data": [{"type": "colors", "id": "4"}]}
+                    }
+                  }],
+                  "included": [
+                    {"type": "pictures", "id": "9", "attributes": {
+                        "large": {"url": "https://cdn.rescuegroups.org/example/cocoa.jpg", "resolutionX": 500}}},
+                    {"type": "orgs", "id": "3", "attributes": {
+                        "name": "Sample Rescue", "url": "https://rescue.example.test"}},
+                    {"type": "colors", "id": "4", "attributes": {"name": "Chocolate"}}
+                  ]
+                }
+                """);
+
+        final Pet cat = RescueGroupsPetMapper.read(response).get(0);
+
+        assertEquals("rescuegroups:42", cat.getId());
+        assertEquals("Enjoys sitting by the window.", cat.getExternalListing().description());
+        assertEquals("Sample Rescue", cat.getExternalListing().organization());
+        assertEquals("https://rescue.example.test", cat.getExternalListing().website());
+        assertEquals("https://cdn.rescuegroups.org/example/cocoa.jpg", cat.getPhotoPath());
+        assertEquals("Chocolate", cat.getProfileDetails().getColor());
+        assertEquals("Short", cat.getProfileDetails().getHairLength());
+        assertEquals("6 months old", cat.getExternalListing().ageLabel());
+        assertTrue(new AgeRangeFilter(0, 0).matches(cat));
+        assertTrue(cat.getExternalListing().vaccinated());
+        assertNull(cat.getExternalListing().spayedNeutered());
+    }
+
+    @Test
+    void excludesUnattributedAndPendingListingsAndKeepsUnknownAgesOutOfTheKittenFilter() {
+        final JSONObject response = new JSONObject("""
+                {
+                  "data": [
+                    {"id": "1", "attributes": {"name": "Pip"}},
+                    {"id": "2", "attributes": {"name": "Juniper", "isAdoptionPending": true},
+                      "relationships": {"orgs": {"data": [{"type": "orgs", "id": "3"}]}}},
+                    {"id": "3", "attributes": {"name": "Clove"},
+                      "relationships": {"orgs": {"data": [{"type": "orgs", "id": "3"}]}}}
+                  ],
+                  "included": [{"type": "orgs", "id": "3", "attributes": {"name": "Sample Rescue"}}]
+                }
+                """);
+
+        final List<Pet> cats = RescueGroupsPetMapper.read(response);
+
+        assertEquals(List.of("Clove"), cats.stream().map(Pet::getName).toList());
+        assertEquals("Age not listed", cats.get(0).getExternalListing().ageLabel());
+        assertFalse(new AgeRangeFilter(0, 0).matches(cats.get(0)));
+    }
+}

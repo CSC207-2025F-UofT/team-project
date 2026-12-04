@@ -2,8 +2,11 @@ package view;
 
 import java.awt.Image;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
@@ -14,11 +17,13 @@ import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 import javax.swing.SwingWorker;
 
-/** Saves reference photos and displays local or bundled listing photos. */
+/** Saves reference photos and reads local, bundled, or RescueGroups listing photos. */
 final class ListingPhoto {
     private static final Path DIRECTORY = Path.of(System.getProperty("user.home"), ".pawportal", "breed-photos");
     private static final String REFERENCE_LABEL = "TheCatAPI reference";
     private static final String RESOURCE_PREFIX = "classpath:";
+    private static final int PHOTO_TIMEOUT_MS = 5_000;
+    private static final int MAX_PHOTO_BYTES = 8_000_000;
 
     private ListingPhoto() {
     }
@@ -48,6 +53,9 @@ final class ListingPhoto {
     }
 
     static BufferedImage read(String path) throws IOException {
+        if (path.startsWith("https://")) {
+            return readRescueGroupsPhoto(URI.create(path));
+        }
         if (path.startsWith(RESOURCE_PREFIX)) {
             try (InputStream resource = ListingPhoto.class.getResourceAsStream(
                     path.substring(RESOURCE_PREFIX.length()))) {
@@ -55,6 +63,24 @@ final class ListingPhoto {
             }
         }
         return ImageIO.read(Path.of(path).toFile());
+    }
+
+    private static BufferedImage readRescueGroupsPhoto(URI uri) throws IOException {
+        final String host = uri.getHost();
+        if (uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)
+                || host == null || !host.endsWith(".rescuegroups.org")) {
+            return null;
+        }
+        final HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
+        connection.setConnectTimeout(PHOTO_TIMEOUT_MS);
+        connection.setReadTimeout(PHOTO_TIMEOUT_MS);
+        connection.setInstanceFollowRedirects(false);
+        try (InputStream input = connection.getInputStream()) {
+            final byte[] photo = input.readNBytes(MAX_PHOTO_BYTES + 1);
+            return photo.length > MAX_PHOTO_BYTES ? null : ImageIO.read(new ByteArrayInputStream(photo));
+        } finally {
+            connection.disconnect();
+        }
     }
 
     static void show(JLabel label, String path, int width, int height) {
