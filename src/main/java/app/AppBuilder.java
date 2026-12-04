@@ -87,7 +87,7 @@ public class AppBuilder {
         signUpView = new SignUpView(signUpViewModel);
 
         cardPanel.add(signUpView, signUpView.getViewName());
-
+        windowSizes.put(ViewNames.SIGN_UP, new Dimension(465, 610));
         return this;
     }
 
@@ -115,7 +115,7 @@ public class AppBuilder {
             viewManagerModel.setState(ViewNames.SIGN_UP);
             viewManagerModel.firePropertyChanged();
         });
-
+        windowSizes.put(ViewNames.LOGIN, new Dimension(465, 610));
         return this;
     }
 
@@ -145,7 +145,7 @@ public class AppBuilder {
             viewManagerModel.setState(ViewNames.WELCOME);
             viewManagerModel.firePropertyChanged();
         });
-
+        windowSizes.put(ViewNames.PROFILE, new Dimension(465, 610));
         return this;
     }
 
