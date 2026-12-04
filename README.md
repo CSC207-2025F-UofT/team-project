@@ -67,8 +67,8 @@ When the user ends the timer (by clicking their spacebar while the timer is on),
     iv. The system checks whether the user has solved the selected challenge for that day. 
         - If yes, "Already Solved" is displayed, with the solve time for that day.
         - If not, the scramble is displayed, and the user may begin the solve. 
-    v. The user holds the spacebar for 2 seconds to begin the solve
-    vi. The system begins the timer once the spacebar is held for 2 consecutive seconds
+    v. The user holds the spacebar for at least 2 seconds, then releases to start the timer.
+    vi. The system begins the timer when the user releases the spacebar (releasing before 2 seconds cancels)
     vii. The user clicks the spacebar once, while the timer is running, to stop the timer.
     viii. The system saves the scramble, and time taken, as a Solve, for the user.
     ix. The system displays the time taken for the user to solve today’s Daily Scramble, for the selected challenge.
