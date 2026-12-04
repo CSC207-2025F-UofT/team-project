@@ -26,7 +26,7 @@ public final class TransactionDashboardInteractor implements TransactionDashboar
                 case LOAD_ACCOUNTS:
                     presenter.present(new TransactionDashboardOutputData(
                         dataAccess.getAccountNames(profileId), Collections.emptyList(),
-                        Collections.emptyList(), BigDecimal.ZERO, BigDecimal.ZERO, ""));
+                        Collections.emptyList(), BigDecimal.ZERO, BigDecimal.ZERO, null, ""));
                     break;
                 case LOAD_ACCOUNT:
                     presentAccount(profileId, account, "");
@@ -53,8 +53,9 @@ public final class TransactionDashboardInteractor implements TransactionDashboar
     private void presentAccount(int profileId, String selection, String message) throws IOException {
         List<Transaction> income = dataAccess.getTransactions(profileId, selection, TransactionType.INCOME);
         List<Transaction> expenses = dataAccess.getTransactions(profileId, selection, TransactionType.EXPENSE);
+        AccountSummaryData summary = dataAccess.getAccountSummary(profileId, selection);
         presenter.present(new TransactionDashboardOutputData(null, income, expenses,
-            total(income), total(expenses), message));
+            total(income), total(expenses), summary, message));
     }
 
     private BigDecimal total(List<Transaction> transactions) {
