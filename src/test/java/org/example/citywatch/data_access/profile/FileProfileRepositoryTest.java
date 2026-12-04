@@ -56,6 +56,7 @@ class FileProfileRepositoryTest {
                 new SavedLocation(
                         "home",
                         "University",
+                        "27 King's College Cir",
                         new Coordinates(43.67, -79.40),
                         750)));
 
@@ -229,6 +230,7 @@ class FileProfileRepositoryTest {
 
             assertEquals(first.getId(), second.getId());
             assertEquals(first.getLabel(), second.getLabel());
+            assertEquals(first.getAddress(), second.getAddress());
             assertEquals(first.getCoordinates().getLatitude(),
                     second.getCoordinates().getLatitude(), 0.000001);
             assertEquals(first.getCoordinates().getLongitude(),

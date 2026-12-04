@@ -24,6 +24,7 @@ import org.example.citywatch.use_case.gateway.ProfileRepository;
 import org.example.citywatch.use_case.saved_locations.SavedLocationsInteractor;
 import org.example.citywatch.view.MainWindow;
 import org.example.citywatch.view.saved_locations.SavedLocationsView;
+import org.example.citywatch.data_access.geocoding.TorontoAddressGeocoder;
 import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesController;
 import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesPresenter;
 import org.example.citywatch.interface_adapter.incident_preferences.IncidentPreferencesViewModel;
@@ -156,7 +157,7 @@ public final class AppBuilder {
         SavedLocationsViewModel viewModel = new SavedLocationsViewModel();
         SavedLocationsPresenter presenter = new SavedLocationsPresenter(viewModel);
         SavedLocationsInteractor interactor =
-                new SavedLocationsInteractor(profileRepository, presenter);
+                new SavedLocationsInteractor(profileRepository, new TorontoAddressGeocoder(), presenter);
         SavedLocationsController controller =
                 new SavedLocationsController(interactor);
 

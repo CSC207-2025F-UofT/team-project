@@ -1,16 +1,18 @@
 package org.example.citywatch.use_case.saved_locations;
 
+import org.example.citywatch.use_case.gateway.AddressGeocoder.Match;
+
 public final class SavedLocationsInputData {
     public final String label;
-    public final String latitude;
-    public final String longitude;
+    public final String address;
     public final String radiusMetres;
+    public final Match selectedMatch;
 
-    public SavedLocationsInputData(String label, String latitude,
-                                   String longitude, String radiusMetres) {
+    public SavedLocationsInputData(String label, String address,
+                                   String radiusMetres, Match selectedMatch) {
         this.label = label;
-        this.latitude = latitude;
-        this.longitude = longitude;
+        this.address = address;
         this.radiusMetres = radiusMetres;
+        this.selectedMatch = selectedMatch;
     }
 }
