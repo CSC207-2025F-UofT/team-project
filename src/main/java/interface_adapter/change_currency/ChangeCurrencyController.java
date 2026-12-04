@@ -7,30 +7,16 @@ import java.time.LocalDate;
 /** Receives currency-related requests from the view. */
 public final class ChangeCurrencyController {
     private final ChangeCurrencyInputBoundary inputBoundary;
-
-    public ChangeCurrencyController(ChangeCurrencyInputBoundary inputBoundary) {
-        this.inputBoundary = inputBoundary;
+    public ChangeCurrencyController(ChangeCurrencyInputBoundary inputBoundary) { this.inputBoundary = inputBoundary; }
+    public void loadCurrencyCodes() { inputBoundary.execute(ChangeCurrencyInputData.loadCurrencyCodes()); }
+    public void loadSymbol(String code) { inputBoundary.execute(ChangeCurrencyInputData.loadSymbol(code)); }
+    public void loadAccountCurrency(int id, String selection) {
+        inputBoundary.execute(ChangeCurrencyInputData.loadAccountCurrency(id, selection));
     }
-
-    public void loadCurrencyCodes() {
-        inputBoundary.execute(ChangeCurrencyInputData.loadCurrencyCodes());
+    public void loadExchangeRates(String code, LocalDate start, LocalDate end) {
+        inputBoundary.execute(ChangeCurrencyInputData.loadExchangeRates(code, start, end));
     }
-
-    public void loadSymbol(String currencyCode) {
-        inputBoundary.execute(ChangeCurrencyInputData.loadSymbol(currencyCode));
-    }
-
-    public void loadAccountCurrency(String accountSelection) {
-        inputBoundary.execute(ChangeCurrencyInputData.loadAccountCurrency(accountSelection));
-    }
-
-    public void loadExchangeRates(String currencyCode, LocalDate startDate, LocalDate endDate) {
-        inputBoundary.execute(
-            ChangeCurrencyInputData.loadExchangeRates(currencyCode, startDate, endDate));
-    }
-
-    public void updateAccountCurrency(String accountSelection, String currencyCode) {
-        inputBoundary.execute(
-            ChangeCurrencyInputData.updateAccountCurrency(accountSelection, currencyCode));
+    public void updateAccountCurrency(int id, String selection, String code) {
+        inputBoundary.execute(ChangeCurrencyInputData.updateAccountCurrency(id, selection, code));
     }
 }

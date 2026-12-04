@@ -5,6 +5,7 @@ import frameworks_and_drivers.currency.JsonCurrencyDataAccess;
 import interface_adapter.change_currency.ChangeCurrencyController;
 import interface_adapter.change_currency.ChangeCurrencyPresenter;
 import interface_adapter.change_currency.ChangeCurrencyViewModel;
+import interface_adapter.login.LoginViewModel;
 import interface_adapter.transactions.TransactionDashboardController;
 import interface_adapter.transactions.TransactionDashboardPresenter;
 import interface_adapter.transactions.TransactionDashboardViewModel;
@@ -27,8 +28,13 @@ public final class FinanceTracker {
     private FinanceTracker() { }
 
     private static void launch() throws IOException, InterruptedException {
+        LoginViewModel login = LoginApp.open();
+        if (!login.isSuccessful()) return;
+
+        int profileId = login.getId();
+        String profileName = login.getUserName();
+
         TransactionDashboardViewModel dashboardModel = new TransactionDashboardViewModel();
-        // All user, account, and transaction data lives in this one JSON database.
         TransactionDataAccessInterface transactionData =
             new JsonTransactionDataAccess(Path.of("data/Profiles.json"));
         TransactionDashboardOutputBoundary dashboardPresenter =
@@ -37,32 +43,34 @@ public final class FinanceTracker {
             new TransactionDashboardInteractor(transactionData, dashboardPresenter);
         TransactionDashboardController dashboardController =
             new TransactionDashboardController(dashboardInteractor);
-        MultiUserManager manager = new MultiUserManager();
+
         ChangeCurrencyViewModel currencyViewModel = new ChangeCurrencyViewModel();
-        ChangeCurrencyOutputBoundary currencyPresenter =
-            new ChangeCurrencyPresenter(currencyViewModel);
+        ChangeCurrencyOutputBoundary currencyPresenter = new ChangeCurrencyPresenter(currencyViewModel);
         ChangeCurrencyDataAccessInterface currencyDataAccess =
-            new JsonCurrencyDataAccess(
-                Path.of("data/Profiles.json"), Path.of("data/Currencies.json"));
+            new JsonCurrencyDataAccess(Path.of("data/Profiles.json"), Path.of("data/Currencies.json"));
         ChangeCurrencyInputBoundary currencyInteractor =
             new ChangeCurrencyInteractor(currencyDataAccess, currencyPresenter);
-        ChangeCurrencyController currencyController =
-            new ChangeCurrencyController(currencyInteractor);
+        ChangeCurrencyController currencyController = new ChangeCurrencyController(currencyInteractor);
 
-        new FinanceTrackerView(
-            dashboardController, dashboardModel, manager, currencyController, currencyViewModel);
+        new FinanceTrackerView(dashboardController, dashboardModel, profileId, profileName,
+            currencyController, currencyViewModel, () -> {
+                try {
+                    launch();
+                } catch (IOException | InterruptedException exception) {
+                    if (exception instanceof InterruptedException) Thread.currentThread().interrupt();
+                    throw new RuntimeException(exception);
+                }
+            });
     }
 
-  public static void main(String[] args) {
-    SwingUtilities.invokeLater(() -> {
-      try {
-        FinanceTracker.launch();
-      } catch (IOException | InterruptedException e) {
-        if (e instanceof InterruptedException) {
-          Thread.currentThread().interrupt();
-        }
-        throw new RuntimeException(e);
-      }
-    });
-  }
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            try {
+                FinanceTracker.launch();
+            } catch (IOException | InterruptedException exception) {
+                if (exception instanceof InterruptedException) Thread.currentThread().interrupt();
+                throw new RuntimeException(exception);
+            }
+        });
+    }
 }
