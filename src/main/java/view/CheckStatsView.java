@@ -18,17 +18,17 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
-import interface_adapter.check_stats.CheckStatsController;
 import interface_adapter.check_stats.CheckStatsState;
 import interface_adapter.check_stats.CheckStatsViewModel;
 import interface_adapter.check_stats.CheckStatsViewModelListener;
+import interface_adapter.game_flow.GameMediator;
 
 /**
  * View for the check stats use case
  */
 public class CheckStatsView extends JPanel implements CheckStatsViewModelListener {
     private final CheckStatsViewModel checkStatsViewModel;
-    private CheckStatsController checkStatsController;
+    private GameMediator mediator;
 
     private final JLabel titleLabel = new JLabel("", SwingConstants.CENTER);
     private final JLabel pointsLabel = new JLabel("", SwingConstants.CENTER);
@@ -67,7 +67,7 @@ public class CheckStatsView extends JPanel implements CheckStatsViewModelListene
         final JPanel buttonPanel = new JPanel();
         final JButton back = new JButton(CheckStatsViewModel.BACK_BUTTON_LABEL);
         buttonPanel.add(back);
-        back.addActionListener(e -> checkStatsController.switchToWelcomeView());
+        back.addActionListener(e -> mediator.statsClosed());
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         add(titlePanel);
@@ -106,8 +106,8 @@ public class CheckStatsView extends JPanel implements CheckStatsViewModelListene
         return CheckStatsViewModel.VIEW_NAME;
     }
 
-    public void setCheckStatsController(CheckStatsController checkStatsController) {
-        this.checkStatsController = checkStatsController;
+    public void setMediator(GameMediator mediator) {
+        this.mediator = mediator;
     }
 
     private static class DistributionBar extends JPanel {

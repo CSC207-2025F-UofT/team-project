@@ -130,7 +130,7 @@ public class Main {
             newPlayerView.setNewPlayerController(new NewPlayerController(newPlayerInteractor));
             welcomeView.setMediator(mediator);
             finishRoundView.setMediator(mediator);
-            checkStatsView.setCheckStatsController(checkStatsController);
+            checkStatsView.setMediator(mediator);
             submitGuessView.setController(submitGuessController);
 
             // Card layout holding all views
