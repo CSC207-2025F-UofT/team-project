@@ -122,6 +122,42 @@ class JoobleJobSearchTest {
     assertEquals(2, received.get().getInt("page"));
   }
 
+  @ParameterizedTest
+  @CsvSource({"'',Canada", "Ottawa,Ottawa"})
+  void searchesByEmployerNameWhenOnlyCompanyAndOptionalLocationAreSet(
+      String location, String expectedLocation) {
+    JSONArray jobs = new JSONArray();
+    for (String company : new String[] {"Cresta Canada", "Another employer"}) {
+      jobs.put(
+          new JSONObject()
+              .put("id", jobs.length() + 1)
+              .put("title", "Software Co-op")
+              .put("link", "https://example.com/job")
+              .put("company", company));
+    }
+    respond(200, new JSONObject().put("totalCount", 2).put("jobs", jobs).toString());
+    SearchJobsViewModel model = new SearchJobsViewModel();
+    SearchJobsInteractor finder =
+        new SearchJobsInteractor(source, new SearchJobsPresenter(model, Runnable::run));
+    finder.execute(SearchJobsInputData.withFilters(" ", " Cresta ", location));
+    assertEquals(1, calls.get());
+    assertEquals("Cresta", received.get().getString("keywords"));
+    assertTrue(received.get().getBoolean("companysearch"));
+    assertEquals(expectedLocation, received.get().getString("location"));
+    assertEquals(1, model.getState().getRows().size());
+    assertEquals("Cresta Canada", model.getState().getRows().get(0).getCompany());
+  }
+
+  @Test
+  void sendsOnlyLocationWithoutInventingKeywords() throws Exception {
+    respond(200, "{\"jobs\":[],\"totalCount\":0}");
+    source.fetchPage(SearchJobsInputData.withFilters("", "", "Toronto"), 2);
+    assertEquals("", received.get().getString("keywords"));
+    assertFalse(received.get().getBoolean("companysearch"));
+    assertEquals("Toronto", received.get().getString("location"));
+    assertEquals(2, received.get().getInt("page"));
+  }
+
   @Test
   void blankLocationSearchesCanadaAndZeroMatchesIsSuccess() throws Exception {
     respond(200, "{\"jobs\":[],\"totalCount\":0}");

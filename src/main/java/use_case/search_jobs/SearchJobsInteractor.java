@@ -1,9 +1,12 @@
 package use_case.search_jobs;
 
 import entity.JobPosting;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import use_case.common.InternshipClassifier;
+import use_case.port.BoardProgress;
 import use_case.port.JobFetchResult;
 import use_case.port.JobSearchSource;
 import use_case.port.JobSource;
@@ -12,6 +15,7 @@ import use_case.port.PagedJobSearchSource;
 
 /** UC4: validate a manual search and keep internships from the chosen search source. */
 public final class SearchJobsInteractor implements SearchJobsInputBoundary {
+  private static final long PROGRESS_INTERVAL_NANOS = TimeUnit.MILLISECONDS.toNanos(200);
   private PagedInternshipSearch activeSearch;
   private final JobSearchSource jobs;
   private final SearchJobsOutputBoundary output;
@@ -39,28 +43,52 @@ public final class SearchJobsInteractor implements SearchJobsInputBoundary {
     }
     activeSearch = null;
     String query = normalize(input.getQuery());
-    if (query.isEmpty()) {
-      output.prepareFailView("Enter at least one keyword.");
+    String location = normalize(input.getLocation());
+    boolean paged = jobs instanceof PagedJobSearchSource;
+    String company = normalize(paged ? input.getCompany() : input.getBoard());
+    if (query.isEmpty() && company.isEmpty() && location.isEmpty()) {
+      output.prepareFailView("Enter keywords, a company, or a location.");
       return;
     }
-    String location = normalize(input.getLocation());
-    if (jobs instanceof PagedJobSearchSource) {
-      SearchJobsInputData criteria =
-          SearchJobsInputData.withFilters(query, normalize(input.getCompany()), location);
+    if (paged) {
+      SearchJobsInputData criteria = SearchJobsInputData.withFilters(query, company, location);
       activeSearch = new PagedInternshipSearch((PagedJobSearchSource) jobs, criteria);
       publishNextBatch();
       return;
     }
     try {
+      String board = company.isEmpty() ? null : company;
       JobFetchResult fetched =
-          jobs.search(new SearchJobsInputData(query, location, input.getBoard()));
-      List<JobPosting> matches =
-          fetched.getJobs().stream()
-              .filter(job -> InternshipClassifier.isInternship(job.getTitle()))
-              .collect(Collectors.toList());
+          jobs.search(new SearchJobsInputData(query, location, board), new SearchProgress());
+      List<JobPosting> matches = internships(fetched.getJobs());
       output.prepareSuccessView(new SearchJobsOutputData(matches, fetched.getFailures()));
     } catch (JobSourceException exception) {
       output.prepareFailView(exception.getMessage());
+    }
+  }
+
+  private static List<JobPosting> internships(List<JobPosting> jobs) {
+    return jobs.stream()
+        .filter(job -> InternshipClassifier.isInternship(job.getTitle()))
+        .collect(Collectors.toList());
+  }
+
+  private final class SearchProgress implements BoardProgress {
+    private final List<JobPosting> preview = new ArrayList<>();
+    private long lastUpdate;
+
+    @Override
+    public void onBoard(List<JobPosting> jobs, int completed, int total) {
+      boolean previouslyEmpty = preview.isEmpty();
+      preview.addAll(internships(jobs));
+      long now = System.nanoTime();
+      if (completed < total
+          && (completed == 1
+              || (previouslyEmpty && !preview.isEmpty())
+              || now - lastUpdate >= PROGRESS_INTERVAL_NANOS)) {
+        output.prepareProgressView(List.copyOf(preview), completed, total);
+        lastUpdate = now;
+      }
     }
   }
 

@@ -8,7 +8,7 @@ import java.util.List;
 public final class SearchJobsViewModel {
   private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
   private SearchJobsState state =
-      new SearchJobsState(List.of(), "Enter keywords to find internships.", "", false, false);
+      new SearchJobsState(List.of(), "Ready to search.", "", false, false);
 
   public SearchJobsState getState() {
     return state;

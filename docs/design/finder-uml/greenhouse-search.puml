@@ -1,0 +1,72 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 15
+skinparam defaultFontColor #182F40
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4A6371
+skinparam titleFontColor #153A52
+skinparam titleFontSize 22
+hide footbox
+skinparam sequenceParticipantBorderColor #48677A
+skinparam sequenceParticipantBackgroundColor #ECF3F7
+skinparam sequenceLifeLineBorderColor #98ABB5
+skinparam sequenceGroupBorderColor #7494A3
+skinparam sequenceGroupBackgroundColor #EAF3F1
+skinparam sequenceDividerBackgroundColor #FFFFFF
+skinparam sequenceMessageAlign center
+skinparam noteBackgroundColor #FAF6E8
+skinparam noteBorderColor #B7A671
+title Finder · Greenhouse search
+
+participant "FinderView" as V
+participant "SearchJobsController" as C
+participant "SearchJobsInteractor" as I
+participant "BoardKeywordSearch" as B
+participant "GreenhouseJobSource" as G
+participant "Greenhouse\nJob Board API" as API #FBF1DC
+participant "SearchJobsOutputBoundary" as O #DDF0E8
+
+V -> C : executeForBoard(query, location, board)
+C -> I : execute(input) on worker
+alt All criteria are blank
+  I -> O : prepareFailView(message)
+else At least one criterion
+  I -> B : search(input, progress)
+  alt One board selected
+    B -> G : fetchCompany(board)
+  else All companies
+    B -> G : fetch(progress)
+  end
+  loop For each selected board (up to four requests in flight)
+    alt Cached success under 15 minutes old
+      G -> G : Reuse parsed postings
+    else Missing or expired
+      G -> API : GET /v1/boards/{token}/jobs?content=true
+      API --> G : HTTP response
+      G -> G : Cache successful postings or record failure
+    end
+    opt All-company search
+      G -> B : onBoard(jobs, completed, total)
+      B -> I : onBoard(keyword and location matches, completed, total)
+      I -> I : Keep internship titles
+      opt First match or progress update due before completion
+        I -> O : prepareProgressView(matches, completed, total)
+      end
+    end
+  end
+  alt At least one board succeeded
+    G --> B : jobs and board failures
+    B -> B : Produce filtered results in directory order
+    B --> I : filtered JobFetchResult
+    I -> I : Keep titles accepted by InternshipClassifier
+    I -> O : prepareSuccessView(matches and warnings)
+  else All requested boards failed
+    G --> B : JobSourceException
+    B --> I : JobSourceException
+    I -> O : prepareFailView(message)
+  end
+end
+
+@enduml
