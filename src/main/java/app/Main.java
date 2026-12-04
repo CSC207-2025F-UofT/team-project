@@ -10,8 +10,22 @@ public class Main {
                     .addSignupView()
                     .addLoginView()
                     .addLoggedinView()
+                    .addMoodInputView()
+                    .addProductivityInputView()
+                    .addViewGraphView()
+                    .addMemoryTestView()
+                    .addAttentionTestView()
+                    .addTestSelectionView()
+
                     .addSignupUseCase()
                     .addLoginUseCase()
+                    .addMoodInputUseCase()
+                    .addProductivityUseCase()
+                    .addViewGraphUseCase()
+                    .addMemoryTestUseCase()
+                    .addAttentionTestUseCase()
+                    .addTestSelectionUseCase()
+
                     .addGetDataUseCase()
                     .build();
 

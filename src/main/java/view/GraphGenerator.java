@@ -1,24 +1,11 @@
 package view;
 
-import com.sun.jdi.Value;
 import interface_adapter.graphs.GraphData;
-
-import javax.swing.*;
-
-import javafx.application.Platform;
 import javafx.embed.swing.JFXPanel;
-import javafx.event.ActionEvent;
 import javafx.scene.Scene;
-import javafx.scene.chart.BarChart;
-import javafx.scene.chart.LineChart;
-import javafx.scene.chart.NumberAxis;
-import javafx.scene.chart.CategoryAxis;
-import javafx.scene.chart.XYChart;
-import jdk.jfr.Category;
+import javafx.scene.chart.*;
 
 import java.util.List;
-
-import static interface_adapter.graphs.GraphData.GraphType.BAR;
 
 public class GraphGenerator {
     JFXPanel panel = new JFXPanel();
@@ -37,7 +24,7 @@ public class GraphGenerator {
     }
 
     //creates line graph
-    public JFXPanel createLineGraph(GraphData data){
+    private JFXPanel createLineGraph(GraphData data){
         NumberAxis x = new NumberAxis();
         NumberAxis y = new NumberAxis();
         //stores titles of axis
@@ -67,7 +54,7 @@ public class GraphGenerator {
     }
 
     //does the same as createLinegraph but does it for bar chart
-    public JFXPanel createBarGraph(GraphData data){
+    private JFXPanel createBarGraph(GraphData data){
         CategoryAxis x = new CategoryAxis();
         NumberAxis y = new NumberAxis();
         x.setLabel(data.getxAxisTitle());

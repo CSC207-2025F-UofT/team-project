@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.get_data.get_dataOutputData;
 
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 
@@ -13,21 +14,21 @@ import static org.junit.jupiter.api.Assertions.*;
 public class get_dataPresenterTest {
 
     private LoggedinViewModel viewModel;
-    private get_dataPresenter presenter;
+    private LoggedInPresenter presenter;
     private int notifications;
 
-    @BeforeEach
-    void setUp() {
-        viewModel = new LoggedinViewModel();
-        presenter = new get_dataPresenter(viewModel);
-        notifications = 0;
-        viewModel.addListener(() -> notifications++);
-    }
+//    @BeforeEach
+//    void setUp() {
+//        viewModel = new LoggedinViewModel();
+//        presenter = new get_dataPresenter(viewModel);
+//        notifications = 0;
+//        viewModel.addListener(() -> notifications++);
+//    }
 
     @Test
     void successStoresEntriesAndMarksDataLoaded() {
-        CognitiveData d1 = new CognitiveData.CogBuilder(new Date(0L)).mood("happy").build();
-        CognitiveData d2 = new CognitiveData.CogBuilder(new Date(1L)).mood("tired").build();
+        CognitiveData d1 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(0)).mood("happy").build();
+        CognitiveData d2 = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(0)).mood("tired").build();
 
         presenter.prepareSuccessView(new get_dataOutputData(List.of(d1, d2)));
 

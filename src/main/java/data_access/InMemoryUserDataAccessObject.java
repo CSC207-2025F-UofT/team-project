@@ -6,11 +6,15 @@ import use_case.signup.SignupUserDataAccessInterface;
 
 import java.util.HashMap;
 import java.util.Map;
+
+// this class is for doing unit tests
 public class InMemoryUserDataAccessObject
-        implements SignupUserDataAccessInterface, LoginUserDataAccessInterface {
+        implements SignupUserDataAccessInterface, LoginUserDataAccessInterface{
     private final Map<String, User> users = new HashMap<>();
 
     @Override public boolean existsByName(String username) { return users.containsKey(username); }
     @Override public void save(User user) { users.put(user.getUsername(), user); }
     @Override public User get(String username) { return users.get(username); }
+
+
 }

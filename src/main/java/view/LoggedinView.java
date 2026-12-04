@@ -6,6 +6,8 @@ import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.text.SimpleDateFormat;
+import java.time.format.DateTimeFormatter;
+import java.time.LocalDate;
 import java.util.List;
 
 import javax.swing.BoxLayout;
@@ -15,11 +17,16 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
+import ViewManager.ViewManagerModel;
 import entities.CognitiveData;
 import interface_adapter.Loggedin.LoggedinState;
 import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.Loggedin.LoggedinViewModelListener;
 import interface_adapter.Loggedin.get_dataController;
+import interface_adapter.TestSelection.TestSelectionViewModel;
+import interface_adapter.add_mood.MoodInputViewModel;
+import interface_adapter.add_productivity.ProductivityInputViewModel;
+import interface_adapter.view_graph.ViewGraphViewModel;
 
 /**
  * The View shown once the user has logged in. It lets the user load their saved data.
@@ -33,10 +40,15 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
     private final JTextArea dataArea = new JTextArea(10, 40);
     private final JButton loadData;
     private get_dataController getDataController = null;
+    private final JButton addMood;
+    private final JButton addProductivity;
+    private final JButton takeTest;
+    private final JButton viewGraphs;
 
     public LoggedinView(LoggedinViewModel loggedinViewModel) {
         this.loggedinViewModel = loggedinViewModel;
         this.loggedinViewModel.addListener(this);
+
 
         final JLabel title = new JLabel("Logged In");
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -48,10 +60,24 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
         final JScrollPane scrollPane = new JScrollPane(dataArea);
         scrollPane.setPreferredSize(new Dimension(450, 200));
 
+        // Buttons for Use Case Actions
         final JPanel buttons = new JPanel();
         loadData = new JButton("Load my data");
+        addMood = new JButton("Add my mood");
+        addProductivity = new JButton("Add my productivity rating");
+        takeTest = new JButton("Take my daily cognitive test");
+        viewGraphs = new JButton("View Graphs");
         buttons.add(loadData);
+        buttons.add(addMood);
+        buttons.add(addProductivity);
+        buttons.add(takeTest);
+        buttons.add(viewGraphs);
         loadData.addActionListener(this);
+        addMood.addActionListener(this);
+        addProductivity.addActionListener(this);
+        takeTest.addActionListener(this);
+        viewGraphs.addActionListener(this);
+
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         this.add(title);
@@ -66,11 +92,21 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
      * @param evt the ActionEvent to react to
      */
     @Override
-    public void actionPerformed(ActionEvent evt) {
-        if (evt.getSource().equals(loadData)) {
-            getDataController.execute(loggedinViewModel.getState().getUsername());
+        public void actionPerformed(ActionEvent evt) {
+            if (evt.getSource().equals(loadData)) {
+                getDataController.execute(loggedinViewModel.getState().getUsername());
+            }else if (evt.getSource().equals(addMood)) {
+                getDataController.switchToMoodInputView();
+
+            } else if (evt.getSource().equals(addProductivity)){
+                getDataController.switchToProductivityInputView();
+
+            } else if (evt.getSource().equals(takeTest)){
+                getDataController.switchToTestSelectionView();
+            } else if (evt.getSource().equals(viewGraphs)) {
+                getDataController.switchToUserViewGraphView();
+            }
         }
-    }
 
     @Override
     public void stateChanged() {
@@ -92,7 +128,7 @@ public class LoggedinView extends JPanel implements ActionListener, LoggedinView
         final SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd");
         final StringBuilder sb = new StringBuilder();
         for (CognitiveData d : entries) {
-            sb.append(format.format(d.getDate()))
+            sb.append(d.getDate().toString())
                     .append("  mood: ").append(d.getMood())
                     .append("  ").append(d.getCogTestType()).append(" test: ").append(d.getCogTestResult())
                     .append("  productivity: ").append(d.getProductivityRating())

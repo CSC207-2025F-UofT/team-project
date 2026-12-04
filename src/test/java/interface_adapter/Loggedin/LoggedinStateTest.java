@@ -3,6 +3,7 @@ package interface_adapter.Loggedin;
 import entities.CognitiveData;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 
@@ -25,7 +26,7 @@ public class LoggedinStateTest {
     @Test
     void settersUpdateGetters() {
         LoggedinState state = new LoggedinState();
-        CognitiveData d = new CognitiveData.CogBuilder(new Date(0L)).build();
+        CognitiveData d = new CognitiveData.CogBuilder(LocalDate.ofEpochDay(0)).build();
         List<CognitiveData> entries = List.of(d);
 
         state.setUsername("jonny");
