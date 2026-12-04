@@ -1,6 +1,7 @@
 package use_case.play_quiz;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -8,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +41,7 @@ class PlayQuizInteractorTest {
     private final List<QuestionOutputData> questions = new ArrayList<>();
     private QuizCompletedOutputData completed;
     private String error;
+    private int quitViews;
 
     @Override
     public void prepareQuestionView(QuestionOutputData outputData) {
@@ -53,6 +56,11 @@ class PlayQuizInteractorTest {
     @Override
     public void prepareFailView(String errorMessage) {
       error = errorMessage;
+    }
+
+    @Override
+    public void prepareQuitView() {
+      quitViews++;
     }
 
     QuestionOutputData lastQuestion() {
@@ -123,6 +131,7 @@ class PlayQuizInteractorTest {
     final QuizCompletedOutputData completed = presenter.completed;
     assertNotNull(completed);
     assertEquals(saved.getId(), completed.getAttemptId());
+    assertEquals("q1", completed.getQuizId());
     assertEquals("Capitals", completed.getQuizName());
     assertEquals(1, completed.getScore());
     assertEquals(2, completed.getTotalQuestions());
@@ -154,5 +163,106 @@ class PlayQuizInteractorTest {
     assertEquals("Invalid answer choice.", presenter.error);
     assertEquals(1, presenter.questions.size());
     assertNull(presenter.completed);
+  }
+
+  @Test
+  void startWithBlankIdFails() {
+    interactor.startQuiz(new StartQuizInputData("   "));
+
+    assertEquals("Please enter a quiz ID.", presenter.error);
+    assertTrue(presenter.questions.isEmpty());
+  }
+
+  @Test
+  void startWithNullIdFails() {
+    interactor.startQuiz(new StartQuizInputData(null));
+
+    assertEquals("Please enter a quiz ID.", presenter.error);
+    assertTrue(presenter.questions.isEmpty());
+  }
+
+  @Test
+  void quittingMidQuizGoesBackAndSavesNothing() {
+    interactor.startQuiz(new StartQuizInputData("q1"));
+    interactor.answerQuestion(new AnswerQuestionInputData(1));
+    interactor.quitQuiz();
+
+    assertEquals(1, presenter.quitViews);
+    assertTrue(dataAccessObject.getSavedAttempts().isEmpty());
+
+    interactor.answerQuestion(new AnswerQuestionInputData(0));
+    assertEquals("No quiz is in progress.", presenter.error);
+  }
+
+  @Test
+  void quittingWithNoQuizStillGoesBack() {
+    interactor.quitQuiz();
+
+    assertEquals(1, presenter.quitViews);
+    assertNull(presenter.error);
+  }
+  @Test
+  void playingAgainSavesASecondSeparateAttempt() {
+    interactor.startQuiz(new StartQuizInputData("q1"));
+    interactor.answerQuestion(new AnswerQuestionInputData(1));
+    interactor.answerQuestion(new AnswerQuestionInputData(0));
+
+    interactor.startQuiz(new StartQuizInputData(presenter.completed.getQuizId()));
+    interactor.answerQuestion(new AnswerQuestionInputData(0));
+    interactor.answerQuestion(new AnswerQuestionInputData(QuizSession.SKIPPED));
+
+    final List<Attempt> saved = dataAccessObject.getSavedAttempts();
+    assertEquals(2, saved.size());
+    assertNotEquals(saved.get(0).getId(), saved.get(1).getId());
+    assertEquals(2, saved.get(0).getScore());
+    assertEquals(0, saved.get(1).getScore());
+  }
+
+  @Test
+  void storageErrorWhileLoadingShowsMessage() {
+    final PlayQuizDataAccessInterface brokenStorage = new PlayQuizDataAccessInterface() {
+      @Override
+      public Optional<Quiz> findQuizById(String quizId) {
+        throw new IllegalStateException("quizzes.json is corrupt");
+      }
+
+      @Override
+      public void saveAttempt(Attempt attempt) {
+        fail("Nothing should be saved.");
+      }
+    };
+
+    new PlayQuizInteractor(brokenStorage, presenter).startQuiz(new StartQuizInputData("q1"));
+
+    assertEquals("Couldn't load that quiz. Please try again.", presenter.error);
+    assertTrue(presenter.questions.isEmpty());
+  }
+
+  @Test
+  void storageErrorWhileSavingStillShowsScoreAndWarns() {
+    final Quiz quiz = dataAccessObject.findQuizById("q1").get();
+    final PlayQuizDataAccessInterface readOnlyStorage = new PlayQuizDataAccessInterface() {
+      @Override
+      public Optional<Quiz> findQuizById(String quizId) {
+        return Optional.of(quiz);
+      }
+
+      @Override
+      public void saveAttempt(Attempt attempt) {
+        throw new IllegalStateException("attempts.json is read-only");
+      }
+    };
+    final PlayQuizInteractor brokenInteractor = new PlayQuizInteractor(readOnlyStorage, presenter);
+
+    brokenInteractor.startQuiz(new StartQuizInputData("q1"));
+    brokenInteractor.answerQuestion(new AnswerQuestionInputData(1));
+    brokenInteractor.answerQuestion(new AnswerQuestionInputData(0));
+
+    assertNotNull(presenter.completed);
+    assertEquals(2, presenter.completed.getScore());
+    assertEquals("Your score couldn't be saved, so it won't appear in your history.", presenter.error);
+
+    brokenInteractor.answerQuestion(new AnswerQuestionInputData(0));
+    assertEquals("No quiz is in progress.", presenter.error);
   }
 }

@@ -5,12 +5,15 @@ package use_case.play_quiz;
  */
 public class QuizCompletedOutputData {
   private final String attemptId;
+  private final String quizId;
   private final String quizName;
   private final int score;
   private final int totalQuestions;
 
-  public QuizCompletedOutputData(String attemptId, String quizName, int score, int totalQuestions) {
+  public QuizCompletedOutputData(String attemptId, String quizId, String quizName,
+                                 int score, int totalQuestions) {
     this.attemptId = attemptId;
+    this.quizId = quizId;
     this.quizName = quizName;
     this.score = score;
     this.totalQuestions = totalQuestions;
@@ -22,6 +25,14 @@ public class QuizCompletedOutputData {
    */
   public String getAttemptId() {
     return attemptId;
+  }
+
+  /**
+   * Returns the id of the quiz that was played, so it can be played again.
+   * @return the quiz id
+   */
+  public String getQuizId() {
+    return quizId;
   }
 
   public String getQuizName() {

@@ -16,4 +16,9 @@ public interface PlayQuizInputBoundary {
    * @param inputData the chosen answer
    */
   void answerQuestion(AnswerQuestionInputData inputData);
+
+  /**
+   * Leaves the quiz being played without saving an attempt.
+   */
+  void quitQuiz();
 }

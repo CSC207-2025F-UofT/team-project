@@ -29,4 +29,11 @@ public class PlayQuizController {
   public void answerQuestion(int choiceIndex) {
     playQuizInteractor.answerQuestion(new AnswerQuestionInputData(choiceIndex));
   }
+
+  /**
+   * Leaves the current quiz (if any) and goes back.
+   */
+  public void quitQuiz() {
+    playQuizInteractor.quitQuiz();
+  }
 }
