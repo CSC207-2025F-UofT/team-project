@@ -13,12 +13,15 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSlider;
+import javax.swing.SwingWorker;
 import javax.swing.Timer;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
 /** Swing implementation of the passive scene view. */
 public final class ScenePanel extends JPanel implements SceneView {
@@ -33,6 +36,7 @@ public final class ScenePanel extends JPanel implements SceneView {
     private final JFileChooser chooser = new JFileChooser();
     private final TerrainView3D terrain;
     private final DropObjectPanel dropObjects;
+    private final PromptPanel prompts;
     private final Timer clock;
     private final JSlider speed = new JSlider(1, 16, 4);
     private final JLabel speedLabel = new JLabel();
@@ -43,6 +47,7 @@ public final class ScenePanel extends JPanel implements SceneView {
         super(new BorderLayout());
         terrain = new TerrainView3D(presenter);
         dropObjects = new DropObjectPanel(dropController, dropViewModel);
+        prompts = new PromptPanel(presenter);
         chooser.setFileFilter(new FileNameExtensionFilter("JSON scene files", "json"));
         JButton loadButton = new JButton("Load Scene");
         saveButton.addActionListener(event -> presenter.saveRequested());
@@ -85,6 +90,36 @@ public final class ScenePanel extends JPanel implements SceneView {
 
     public void addSimulationControls() {
         add(simulationControls, BorderLayout.SOUTH);
+    }
+
+    public void addPromptPanel() {
+        JPanel west = new JPanel(new BorderLayout());
+        west.add(prompts, BorderLayout.NORTH);
+        add(west, BorderLayout.WEST);
+    }
+
+    @Override
+    public void runInBackground(Runnable task, Consumer<String> onFailure) {
+        prompts.setBusy(true);
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                task.run();
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                prompts.setBusy(false);
+                try {
+                    get();
+                } catch (ExecutionException e) {
+                    onFailure.accept(String.valueOf(e.getCause().getMessage()));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }.execute();
     }
 
     @Override
