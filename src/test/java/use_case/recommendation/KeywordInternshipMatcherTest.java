@@ -16,6 +16,32 @@ class KeywordInternshipMatcherTest {
   private final InternshipMatcher matcher = new KeywordInternshipMatcher();
 
   @Test
+  void countsReactAndReactJsAsOneSkillInEitherDirection() {
+    JobPosting posting =
+        job("a", "1", "Intern", "", "React.js is required.", WorkArrangement.UNKNOWN);
+    InternshipMatch match =
+        matcher.rank(profile("React.js", "", "", "ANY"), List.of(posting)).get(0);
+    assertEquals(List.of("React.js"), match.getMatchedSkills());
+    assertEquals(List.of(), match.getMissingSkills());
+    assertEquals(1, match.getDetectedCatalogCount());
+    assertEquals(100, match.getCoveragePercent());
+
+    JobPosting other = job("a", "2", "Intern", "", "React experience", WorkArrangement.UNKNOWN);
+    assertEquals(1, matcher.rank(profile("React.js", "", "", "ANY"), List.of(other)).size());
+    InternshipMatch both =
+        matcher.rank(profile("React, React.js", "", "", "ANY"), List.of(posting)).get(0);
+    assertEquals(List.of("React"), both.getMatchedSkills());
+  }
+
+  @Test
+  void onlyCountsStandaloneJsAsJavaScript() {
+    JobPosting node = job("a", "1", "Intern", "", "Node.js", WorkArrangement.UNKNOWN);
+    JobPosting both = job("a", "2", "Intern", "", "React.js and JS", WorkArrangement.UNKNOWN);
+    QualificationProfile profile = profile("JavaScript", "", "", "ANY");
+    assertEquals(List.of(both), postings(matcher.rank(profile, List.of(node, both))));
+  }
+
+  @Test
   void mathematicalReasoningMatchesMathOnceInEitherDirection() {
     JobPosting posting =
         job("a", "1", "Intern", "", "Mathematical reasoning", WorkArrangement.UNKNOWN);

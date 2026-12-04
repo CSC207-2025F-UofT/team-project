@@ -26,6 +26,7 @@ public final class KeywordInternshipMatcher implements InternshipMatcher {
           List.of("Financial Modelling", "Financial Modeling"),
           List.of("Data Visualization", "Data Visualisation"),
           List.of("JavaScript", "JS"),
+          List.of("React", "React.js", "ReactJS"),
           List.of("Node.js", "NodeJS"),
           List.of("PostgreSQL", "Postgres"));
 
@@ -113,7 +114,8 @@ public final class KeywordInternshipMatcher implements InternshipMatcher {
     Map<String, SkillTerm> catalog = new LinkedHashMap<>();
     for (String name : names) {
       String alternatives = variants(name).stream()
-          .map(KeywordInternshipMatcher::phrase)
+          // The .js suffix in React.js or Node.js is not a separate JavaScript mention.
+          .map(alias -> alias.equals("JS") ? "(?<!\\.)JS" : phrase(alias))
           .collect(Collectors.joining("|"));
       // Avoid interpreting funding rounds or a driver's licence as programming skills.
       if (name.equals("C")) {
