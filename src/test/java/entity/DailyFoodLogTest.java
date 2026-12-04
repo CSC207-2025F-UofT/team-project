@@ -25,6 +25,7 @@ class DailyFoodLogTest {
         assertEquals("log001", log.getId());
         assertEquals(TEST_DATE, log.getDate());
         assertTrue(log.getRecordedMeals().isEmpty());
+        assertTrue(log.getActualSlots().isEmpty());
     }
 
     @Test
@@ -38,6 +39,8 @@ class DailyFoodLogTest {
         log.addMeal(breakfast);
 
         assertEquals(1, log.getRecordedMeals().size());
+        assertEquals("breakfast",
+                log.getActualSlotById("breakfast").getName());
 
         assertSame(
                 breakfast, log.getMealById("record001"));
@@ -88,6 +91,7 @@ class DailyFoodLogTest {
                         "record002", "lunch", 13));
 
         assertEquals(2, log.getRecordedMeals().size());
+        assertEquals(1, log.getActualSlots().size());
     }
 
     @Test
@@ -154,6 +158,53 @@ class DailyFoodLogTest {
         );
 
         assertEquals(2, log.getRecordedMeals().size());
+        assertEquals(2, log.getActualSlots().size());
+        assertEquals("breakfast",
+                log.getActualSlotById("breakfast").getName());
+    }
+
+    @Test
+    void explicitActualSlotsPreserveNamesAndRejectOrphanMeals() {
+        MealSlot breakfast = new MealSlot("breakfast", "Morning Meal");
+        RecordedMeal meal = createRecordedMeal("record001", "breakfast", 8);
+
+        DailyFoodLog log = new DailyFoodLog("log001", TEST_DATE,
+                List.of(breakfast), List.of(meal));
+
+        assertEquals("Morning Meal",
+                log.getActualSlotById("breakfast").getName());
+        assertSame(meal, log.getMealById("record001"));
+        assertThrows(UnsupportedOperationException.class,
+                () -> log.getActualSlots().clear());
+
+        RecordedMeal orphan = createRecordedMeal("record002", "lunch", 12);
+        assertThrows(IllegalArgumentException.class,
+                () -> new DailyFoodLog("log002", TEST_DATE,
+                        List.of(breakfast), List.of(orphan)));
+    }
+
+    @Test
+    void removingActualSlotAlsoRemovesItsMeals() {
+        DailyFoodLog log = new DailyFoodLog("log001", TEST_DATE);
+        log.addActualSlot(new MealSlot("breakfast", "Breakfast"));
+        log.addActualSlot(new MealSlot("lunch", "Lunch"));
+
+        RecordedMeal firstBreakfast =
+                createRecordedMeal("record001", "breakfast", 8);
+        firstBreakfast.addPortion(createRicePortion(100));
+        log.addMeal(firstBreakfast);
+        log.addMeal(createRecordedMeal("record002", "breakfast", 9));
+        RecordedMeal lunch = createRecordedMeal("record003", "lunch", 12);
+        lunch.addPortion(createRicePortion(100));
+        log.addMeal(lunch);
+
+        assertTrue(log.removeActualSlot("breakfast"));
+        assertNull(log.getActualSlotById("breakfast"));
+        assertNull(log.getMealById("record001"));
+        assertNull(log.getMealById("record002"));
+        assertSame(lunch, log.getMealById("record003"));
+        assertEquals(130, log.getTotalNutrition().getCalories(), 0.001);
+        assertFalse(log.removeActualSlot("breakfast"));
     }
 
     @Test
