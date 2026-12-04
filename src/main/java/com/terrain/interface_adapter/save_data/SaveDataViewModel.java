@@ -13,10 +13,12 @@ public class SaveDataViewModel {
     public static final String LOADED = "loaded";
     private WorldSetting world;
     private List<Feature> features = List.of();
+    private long seed;
 
-    public void setLoaded(WorldSetting world, List<Feature> features) {
+    public void setLoaded(WorldSetting world, List<Feature> features, long seed) {
         this.world = world;
         this.features = features;
+        this.seed = seed;
     }
     public WorldSetting getWorld() { return world; }
     public List<Feature> getFeatures() { return features; }
@@ -27,6 +29,10 @@ public class SaveDataViewModel {
 
     public String getMessage() {
         return message;
+    }
+
+    public long getSeed() {
+        return seed;
     }
 
     public void displayMessage(String message) {

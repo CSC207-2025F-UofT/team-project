@@ -46,6 +46,7 @@ public class MainView extends SplitPane {
             String name = evt.getPropertyName();
             if (SaveDataViewModel.LOADED.equals(name)) {
                 settingsPanel.refresh(saveDataViewModel.getWorld(), saveDataViewModel.getFeatures());
+                settingsPanel.setSeed(saveDataViewModel.getSeed());
             } else {
                 new Alert(Alert.AlertType.INFORMATION, saveDataViewModel.getMessage()).showAndWait();
             }

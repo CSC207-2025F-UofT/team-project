@@ -2,6 +2,7 @@ package com.terrain.app;
 
 import com.terrain.data_access.InMemoryTerrainDataAccess;
 import com.terrain.data_access.TerrainBinaryStorage;
+import com.terrain.interface_adapter.set_seed.SetSeedController;
 import com.terrain.use_case.apply_features.GenerationSettings;
 import com.terrain.interface_adapter.apply_features.ApplyFeaturesController;
 import com.terrain.interface_adapter.apply_features.ApplyFeaturesPresenter;
@@ -18,6 +19,7 @@ import com.terrain.interface_adapter.terrain_cleanup.TerrainCleanupViewModel;
 import com.terrain.use_case.apply_features.ApplyFeaturesInteractor;
 import com.terrain.use_case.generate_terrain.GenerateTerrainInteractor;
 import com.terrain.use_case.save_data.SaveDataInteractor;
+import com.terrain.use_case.set_seed.SetSeedInteractor;
 import com.terrain.use_case.terrain_cleanup.TerrainCleanupInteractor;
 import com.terrain.view.MainView;
 import com.terrain.view.MapView;
@@ -62,6 +64,12 @@ public class AppBuilder {
         SaveDataController saveDataController = new SaveDataController(saveDataInteractor, settings);
         settingsPanel.setOnSave(saveDataController::onSave);
         settingsPanel.setOnLoad(saveDataController::onLoad);
+
+        // create the set seed use case and connect it to the view
+        settingsPanel.setSeed(settings.seed);
+        SetSeedInteractor setSeedInteractor = new SetSeedInteractor();
+        SetSeedController setSeedController = new SetSeedController(setSeedInteractor, settings);
+        settingsPanel.setOnSeedChanged(setSeedController::onChangeSeed);
 
         // create the terrain cleanup use case and connect it to the view
         TerrainCleanupViewModel cleanupViewModel = new TerrainCleanupViewModel();

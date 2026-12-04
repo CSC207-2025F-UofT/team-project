@@ -21,7 +21,7 @@ public class SaveDataPresenter implements SaveDataOutputBoundary {
 
     @Override
     public void prepareLoadView(String loadMessage) {
-        saveDataViewModel.setLoaded(settings.world, List.copyOf(settings.features));
+        saveDataViewModel.setLoaded(settings.world, List.copyOf(settings.features), settings.seed);
         saveDataViewModel.displayMessage(loadMessage);
         saveDataViewModel.firePropertyChanged(SaveDataViewModel.LOADED);
     }
