@@ -205,8 +205,7 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
 
     private void apply() {
         final PetDetailState state = viewModel.getState();
-        final boolean canApply = applyHandler != null && state.getErrorMessage().isEmpty()
-                && state.getOrganization().isEmpty();
+        final boolean canApply = applyHandler != null && state.getErrorMessage().isEmpty();
         if (canApply) {
             applyHandler.accept(state.getPetId(), state.getName());
         }
