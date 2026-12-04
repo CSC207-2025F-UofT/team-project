@@ -4,11 +4,13 @@ import entity.DialogueNode;
 import entity.DialogueOption;
 import entity.GameState;
 import entity.GameStatus;
+import entity.Location;
 import entity.NPC;
 import entity.Player;
 import use_case.GameStateDataAccessInterface;
 import use_case.AutoSave;
 import use_case.GamePersistenceException;
+import use_case.LocationDataAccessInterface;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,28 +18,36 @@ import java.util.List;
 /**
  * The rules for talking to a character.
  *
- * Starting a conversation only looks things up. Choosing a response is
- * the part that changes the game: the response's Outcome is handed to
- * GameState.apply(), which is the one place where stats change. That is
- * the pattern every later action in the game follows.
+ * You can only talk to someone who is at the building you are in.
+ * Starting a conversation, and picking a response that leads to more
+ * conversation, only look things up. Picking a response that ends the
+ * conversation is the part that changes the game: the response's Outcome
+ * is handed to GameState.apply(), which is the one place where stats
+ * change and where the time block is used up.
  */
 public class TalkToNpcInteractor implements TalkToNpcInputBoundary {
 
     private final GameStateDataAccessInterface gameStateDataAccess;
     private final DialogueDataAccessInterface dialogueDataAccess;
+    private final LocationDataAccessInterface locationDataAccess;
     private final TalkToNpcOutputBoundary presenter;
     private final AutoSave autoSave;
 
     public TalkToNpcInteractor(GameStateDataAccessInterface gameStateDataAccess,
                                DialogueDataAccessInterface dialogueDataAccess,
+                               LocationDataAccessInterface locationDataAccess,
                                TalkToNpcOutputBoundary presenter) {
-        this(gameStateDataAccess, dialogueDataAccess, presenter, null);
+        this(gameStateDataAccess, dialogueDataAccess, locationDataAccess, presenter, null);
     }
 
-    public TalkToNpcInteractor(GameStateDataAccessInterface gameStateDataAccess, DialogueDataAccessInterface dialogueDataAccess,
-                               TalkToNpcOutputBoundary presenter, AutoSave autoSave){
+    /** @param autoSave saves the game when a conversation ends the day or the game; may be null in tests */
+    public TalkToNpcInteractor(GameStateDataAccessInterface gameStateDataAccess,
+                               DialogueDataAccessInterface dialogueDataAccess,
+                               LocationDataAccessInterface locationDataAccess,
+                               TalkToNpcOutputBoundary presenter, AutoSave autoSave) {
         this.gameStateDataAccess = gameStateDataAccess;
         this.dialogueDataAccess = dialogueDataAccess;
+        this.locationDataAccess = locationDataAccess;
         this.presenter = presenter;
         this.autoSave = autoSave;
     }
@@ -51,9 +61,20 @@ public class TalkToNpcInteractor implements TalkToNpcInputBoundary {
             return;
         }
 
+        // A conversation costs one time block, so there has to be one left.
+        if (gameState.getRemainingTimeBlocks() <= 0) {
+            presenter.prepareFailView("You have no time left today. End the day to rest.");
+            return;
+        }
+
         NPC npc = dialogueDataAccess.getNpc(inputData.getNpcId());
         if (npc == null) {
             presenter.prepareFailView("There is nobody here to talk to.");
+            return;
+        }
+
+        if (!isAtPlayersLocation(npc, gameState)) {
+            presenter.prepareFailView(npc.getName() + " is not here. You will have to walk to them.");
             return;
         }
 
@@ -63,19 +84,7 @@ public class TalkToNpcInteractor implements TalkToNpcInputBoundary {
             return;
         }
 
-        // Split the options into two lists of plain Strings for the presenter.
-        List<String> optionIds = new ArrayList<String>();
-        List<String> optionTexts = new ArrayList<String>();
-        List<DialogueOption> options = node.getOptions();
-        for (int i = 0; i < options.size(); i++) {
-            optionIds.add(options.get(i).getId());
-            optionTexts.add(options.get(i).getText());
-        }
-
-        StartTalkOutputData outputData = new StartTalkOutputData(
-                npc.getId(), npc.getName(), node.getId(), node.getText(),
-                optionIds, optionTexts);
-        presenter.prepareDialogueView(outputData);
+        presenter.prepareDialogueView(makeDialogueData(npc, node));
     }
 
     @Override
@@ -93,6 +102,11 @@ public class TalkToNpcInteractor implements TalkToNpcInputBoundary {
             return;
         }
 
+        if (!isAtPlayersLocation(npc, gameState)) {
+            presenter.prepareFailView(npc.getName() + " is not here. You will have to walk to them.");
+            return;
+        }
+
         DialogueNode node = npc.getNode(inputData.getNodeId());
         if (node == null) {
             presenter.prepareFailView(npc.getName() + " has lost track of the conversation.");
@@ -102,6 +116,29 @@ public class TalkToNpcInteractor implements TalkToNpcInputBoundary {
         DialogueOption option = node.getOption(inputData.getOptionId());
         if (option == null) {
             presenter.prepareFailView("That is not something you can say here.");
+            return;
+        }
+
+        // Some responses just keep the conversation going. Nothing in the
+        // game changes; we only show what the character says next.
+        if (option.leadsToAnotherNode()) {
+            DialogueNode nextNode = npc.getNode(option.getNextNodeId());
+            if (nextNode == null) {
+                presenter.prepareFailView(npc.getName() + " has lost track of the conversation.");
+                return;
+            }
+            presenter.prepareDialogueView(makeDialogueData(npc, nextNode));
+            return;
+        }
+
+        // A response that costs money (like buying food) needs the player
+        // to actually have that money. Without this check the price would
+        // just be capped at whatever they have, and the food would be free.
+        int cost = -option.getOutcome().getEffects().getMoneyDelta();
+        int money = gameState.getPlayer().getMoney();
+        if (cost > money) {
+            presenter.prepareFailView("You cannot afford that. It costs $" + cost
+                    + " and you only have $" + money + ".");
             return;
         }
 
@@ -164,5 +201,36 @@ public class TalkToNpcInteractor implements TalkToNpcInputBoundary {
             return "This game is over. Start a new game to keep playing.";
         }
         return null;
+    }
+
+    /**
+     * Checks that the character is at the building the player is in.
+     * Each location lists the ids of the characters who are there.
+     */
+    private boolean isAtPlayersLocation(NPC npc, GameState gameState) {
+        Location location = locationDataAccess.getLocation(gameState.getCurrentLocationId());
+        if (location == null) {
+            return false;
+        }
+        return location.getNpcIds().contains(npc.getId());
+    }
+
+    /**
+     * Packs up one step of a conversation for the presenter: what the
+     * character says at this node and the responses the player can pick.
+     */
+    private StartTalkOutputData makeDialogueData(NPC npc, DialogueNode node) {
+        // Split the options into two lists of plain Strings for the presenter.
+        List<String> optionIds = new ArrayList<String>();
+        List<String> optionTexts = new ArrayList<String>();
+        List<DialogueOption> options = node.getOptions();
+        for (int i = 0; i < options.size(); i++) {
+            optionIds.add(options.get(i).getId());
+            optionTexts.add(options.get(i).getText());
+        }
+
+        return new StartTalkOutputData(
+                npc.getId(), npc.getName(), node.getId(), node.getText(),
+                optionIds, optionTexts);
     }
 }

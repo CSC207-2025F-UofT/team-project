@@ -6,7 +6,10 @@ package use_case.talk_to_npc;
  */
 public interface TalkToNpcOutputBoundary {
 
-    /** A conversation started: show what the character says and the responses. */
+    /**
+     * A conversation started, or a response led to its next step: show
+     * what the character says and the responses.
+     */
     void prepareDialogueView(StartTalkOutputData outputData);
 
     /** The player picked a response: show what happened and the new stats. */

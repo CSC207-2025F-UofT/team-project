@@ -47,6 +47,7 @@ import use_case.end_day.EndDayInputBoundary;
 import use_case.end_day.EndDayInteractor;
 import use_case.end_day.EndDayOutputBoundary;
 import use_case.GameStateDataAccessInterface;
+import use_case.LocationDataAccessInterface;
 import use_case.ManageSavesInteractor;
 import use_case.SaveGameDataAccessInterface;
 import use_case.load_game.LoadGameInteractor;
@@ -97,6 +98,9 @@ public class AppBuilder {
 
     private final GameStateDataAccessInterface gameStateDataAccessObject =
             new InMemoryGameStateDataAccessObject();
+    // Shared by the navigate and talk use cases, so the file is read once.
+    private final LocationDataAccessInterface locationDataAccessObject =
+            new JsonLocationDataAccessObject("locations.json");
 
     private HudViewModel hudViewModel;
     private GameView gameView;
@@ -176,7 +180,8 @@ public class AppBuilder {
         TalkToNpcOutputBoundary presenter = new TalkToNpcPresenter(
                 dialogueViewModel, hudViewModel, viewManagerModel, gameView.getViewName(), resultViewModel);
         TalkToNpcInputBoundary interactor = new TalkToNpcInteractor(
-                gameStateDataAccessObject, dialogueDataAccessObject, presenter, autoSave);
+                gameStateDataAccessObject, dialogueDataAccessObject, locationDataAccessObject,
+                presenter, autoSave);
         TalkToNpcController controller = new TalkToNpcController(interactor);
 
         gameView.setTalkToNpcController(controller);
@@ -326,7 +331,7 @@ public class AppBuilder {
         NavigatePresenter presenter = new NavigatePresenter(hudViewModel, mapViewModel,
                 locationViewModel, resultViewModel, viewManagerModel);
         NavigateInteractor interactor = new NavigateInteractor(gameStateDataAccessObject,
-                new JsonLocationDataAccessObject("locations.json"), presenter, autoSave);
+                locationDataAccessObject, presenter, autoSave);
         mapView.setNavigateController(new NavigateController(interactor));
         return this;
     }
