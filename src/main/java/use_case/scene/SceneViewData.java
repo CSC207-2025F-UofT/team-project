@@ -14,12 +14,15 @@ public final class SceneViewData {
     private final HeightGrid terrain;
     private final List<BallData> balls;
     private final double simSpeed;
+    private final double gravity;
     private final List<ObstacleData> obstacles;
 
-    private SceneViewData(HeightGrid terrain, List<BallData> balls, double simSpeed, List<ObstacleData> obstacles) {
+    private SceneViewData(HeightGrid terrain, List<BallData> balls, double simSpeed,
+                          double gravity, List<ObstacleData> obstacles) {
         this.terrain = terrain;
         this.balls = List.copyOf(balls);
         this.simSpeed = simSpeed;
+        this.gravity = gravity;
         this.obstacles = List.copyOf(obstacles);
     }
 
@@ -34,7 +37,7 @@ public final class SceneViewData {
                 obstacles.add(new ObstacleData(obstacle));
             }
         }
-        return new SceneViewData(grid, balls, scene.getSimSpeed(), obstacles);
+        return new SceneViewData(grid, balls, scene.getSimSpeed(), scene.getGravity(), obstacles);
     }
 
     /** Builds display-only scene values directly from the current domain scene. */
@@ -53,6 +56,10 @@ public final class SceneViewData {
 
     public List<BallData> getBalls() {
         return balls;
+    }
+
+    public double getGravity() {
+        return gravity;
     }
 
     public double getSimSpeed() {

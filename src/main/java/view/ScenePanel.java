@@ -28,6 +28,8 @@ public final class ScenePanel extends JPanel implements SceneView {
     private static final int TICK_MILLIS = 16;
     /** The speed slider moves in quarter steps, from 0.25x to 4x. */
     private static final double SPEED_STEP = 0.25;
+    // JSlider uses integers. One unit represents 0.01 m/s².
+    private static final int GRAVITY_SCALE = 100;
 
     private final JPanel fileControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 7));
     private final JPanel simulationControls = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 7));
@@ -41,6 +43,9 @@ public final class ScenePanel extends JPanel implements SceneView {
     private final JSlider speed = new JSlider(1, 16, 4);
     private final JLabel speedLabel = new JLabel();
     private boolean showingState;
+    private final JSlider gravity = new JSlider(0, 25 * GRAVITY_SCALE);
+    private final JLabel gravityLabel = new JLabel();
+    private double displayedGravity = Double.NaN;
 
     public ScenePanel(ScenePresenter presenter, DropObjectController dropController,
                       DropObjectViewModel dropViewModel) {
@@ -77,6 +82,17 @@ public final class ScenePanel extends JPanel implements SceneView {
         });
         simulationControls.add(speedLabel);
         simulationControls.add(speed);
+
+        gravityLabel.setLabelFor(gravity);
+        gravity.getAccessibleContext().setAccessibleName("Gravity");
+        gravity.addChangeListener(event -> {
+            int position = gravity.getValue();
+            if (position != gravityPosition(displayedGravity)) {
+                presenter.gravityRequested((double) position / GRAVITY_SCALE);
+            }
+        });
+        simulationControls.add(gravityLabel);
+        simulationControls.add(gravity);
     }
 
     public void addSimulationView() {
@@ -101,6 +117,7 @@ public final class ScenePanel extends JPanel implements SceneView {
     @Override
     public void runInBackground(Runnable task, Consumer<String> onFailure) {
         prompts.setBusy(true);
+        gravity.setEnabled(false);
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() {
@@ -111,6 +128,7 @@ public final class ScenePanel extends JPanel implements SceneView {
             @Override
             protected void done() {
                 prompts.setBusy(false);
+                gravity.setEnabled(true);
                 try {
                     get();
                 } catch (ExecutionException e) {
@@ -155,6 +173,7 @@ public final class ScenePanel extends JPanel implements SceneView {
         terrain.display(state, camera);
         dropObjects.setSimulationState(state);
         showSpeed(state.getSimSpeed());
+        showGravity(state.getGravity());
     }
 
     /** Moves the slider to match the scene without sending the value back as a new request. */
@@ -163,6 +182,18 @@ public final class ScenePanel extends JPanel implements SceneView {
         speed.setValue((int) Math.round(simSpeed / SPEED_STEP));
         speedLabel.setText(speedText(simSpeed));
         showingState = false;
+    }
+
+    private int gravityPosition(double acceleration) {
+        return Math.clamp(Math.round(acceleration * GRAVITY_SCALE), gravity.getMinimum(), gravity.getMaximum());
+    }
+
+    private void showGravity(double acceleration) {
+        if (acceleration != displayedGravity) {
+            displayedGravity = acceleration;
+            gravity.setValue(gravityPosition(acceleration));
+            gravityLabel.setText(String.format(Locale.ROOT, "Gravity: %.2f m/s²", acceleration));
+        }
     }
 
     private static String speedText(double simSpeed) {
