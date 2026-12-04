@@ -4,18 +4,16 @@ import entity.Job;
 
 import java.util.ArrayList;
 
-/**
- * Output Data for the Job Match Use Case.
- */
+/** Output Data for the Job Match Use Case. */
 public class JobMatchOutputData {
 
-    private final ArrayList<Job> jobs;
+  private final ArrayList<Job> jobs;
 
-    public JobMatchOutputData(ArrayList<Job> jobs) {
-        this.jobs = new ArrayList<>(jobs);
-    }
+  public JobMatchOutputData(ArrayList<Job> jobs) {
+    this.jobs = new ArrayList<>(jobs);
+  }
 
-    public ArrayList<Job> getJobs() {
-        return new ArrayList<>(jobs);
-    }
+  public ArrayList<Job> getJobs() {
+    return new ArrayList<>(jobs);
+  }
 }

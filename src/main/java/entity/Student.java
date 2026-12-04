@@ -1,55 +1,88 @@
 package entity;
+
 import java.util.ArrayList;
 
-/**
- * A simple entity representing a user. Users have a username and password..
- */
+/** A simple entity representing a user. Users have a username and password.. */
 public class Student {
 
-    private final String name;
-    private final String password;
-    private final ArrayList<String> courses;
-    private final ArrayList<String> skills;
-    private final ArrayList<JobGroup> jobGroups;
+  private final String name;
+  private final String password;
+  private final ArrayList<String> courses;
+  private final ArrayList<String> skills;
+  private final ArrayList<JobGroup> jobGroups;
 
-    /**
-     * Creates a new user with the given non-empty name and non-empty password.
-     * @param name the username
-     * @param password the password
-     * @throws IllegalArgumentException if the password or name are empty
-     */
-    public Student(String name, String password, ArrayList<String> courses, ArrayList<String> skills) {
-        if ("".equals(name)) {
-            throw new IllegalArgumentException("Username cannot be empty");
-        }
-        if ("".equals(password)) {
-            throw new IllegalArgumentException("Password cannot be empty");
-        }
-        this.name = name;
-        this.password = password;
-        this.courses = new ArrayList<>(courses);
-        this.skills = new ArrayList<>(skills);
-        this.jobGroups = new ArrayList<>();
+  /**
+   * Creates a new user with the given non-empty name and non-empty password.
+   *
+   * @param name the username
+   * @param password the password
+   * @throws IllegalArgumentException if the password or name are empty
+   */
+  public Student(
+      String name,
+      String password,
+      ArrayList<String> courses,
+      ArrayList<String> skills,
+      ArrayList<JobGroup> jobGroups) {
+    if ("".equals(name)) {
+      throw new IllegalArgumentException("Username cannot be empty");
     }
-
-    public String getName() {
-        return name;
+    if ("".equals(password)) {
+      throw new IllegalArgumentException("Password cannot be empty");
     }
+    this.name = name;
+    this.password = password;
+    this.courses = new ArrayList<>(courses);
+    this.skills = new ArrayList<>(skills);
+    this.jobGroups = new ArrayList<>(jobGroups);
+  }
 
-    public String getPassword() {
-        return password;
-    }
+  /**
+   * Creates a new user with the given courses and skills and no job groups.
+   *
+   * @param name the username
+   * @param password the password
+   * @param courses the student's courses
+   * @param skills the student's skills
+   * @throws IllegalArgumentException if the password or name are empty
+   */
+  public Student(
+      String name, String password, ArrayList<String> courses, ArrayList<String> skills) {
+    this(name, password, courses, skills, new ArrayList<>());
+  }
 
-    public ArrayList<String> getCourses() { return new ArrayList<>(this.courses); }
+  /**
+   * Creates a new user with no courses, skills, or job groups.
+   *
+   * @param name the username
+   * @param password the password
+   * @throws IllegalArgumentException if the password or name are empty
+   */
+  public Student(String name, String password) {
+    this(name, password, new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+  }
 
-    public ArrayList<String> getSkills() { return new ArrayList<>(this.skills); }
+  public String getName() {
+    return name;
+  }
 
-    public ArrayList<JobGroup> getJobGroups() {
-        return new ArrayList<>(this.jobGroups);
-    }
+  public String getPassword() {
+    return password;
+  }
 
-    public void addJobGroup(JobGroup jobGroup) {
-        this.jobGroups.add(jobGroup);
-    }
+  public ArrayList<String> getCourses() {
+    return new ArrayList<>(this.courses);
+  }
 
+  public ArrayList<String> getSkills() {
+    return new ArrayList<>(this.skills);
+  }
+
+  public ArrayList<JobGroup> getJobGroups() {
+    return new ArrayList<>(this.jobGroups);
+  }
+
+  public void addJobGroup(JobGroup jobGroup) {
+    this.jobGroups.add(jobGroup);
+  }
 }

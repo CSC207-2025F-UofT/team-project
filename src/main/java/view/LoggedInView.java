@@ -1,170 +1,182 @@
 package view;
 
+import interface_adapter.ViewManagerModel;
 import interface_adapter.add_course.AddCourseController;
+import interface_adapter.job_grouping.CreateJobGroupController;
+import interface_adapter.job_grouping.CreateJobGroupViewModel;
 import interface_adapter.job_list.JobListController;
 import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.logged_in.LoggedInViewModelListener;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.skills_list.SkillListController;
-import interface_adapter.ViewManagerModel;
-import interface_adapter.job_grouping.CreateJobGroupViewModel;
-import interface_adapter.job_grouping.CreateJobGroupController;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridBagLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
-/**
- * The View for when the user is logged into the program.
- */
+/** The View for when the user is logged into the program. */
 public class LoggedInView extends JPanel implements ActionListener, LoggedInViewModelListener {
 
-    private final LoggedInViewModel loggedInViewModel;
-    private LogoutController logoutController;
-    private AddCourseController addCourseController;
-    private SkillListController skillListController;
-    private JobListController jobListController;
-    private final JButton jobGroups;
-    private ViewManagerModel viewManagerModel;
-    private CreateJobGroupViewModel createJobGroupViewModel;
-    private CreateJobGroupController createJobGroupController;
+  private static final Color TEXT_COLOR = new Color(35, 40, 45);
+  private static final Color MUTED_COLOR = new Color(95, 105, 115);
 
-    private final JLabel username;
+  private final LoggedInViewModel loggedInViewModel;
+  private LogoutController logoutController;
+  private AddCourseController addCourseController;
+  private SkillListController skillListController;
+  private JobListController jobListController;
+  private ViewManagerModel viewManagerModel;
+  private CreateJobGroupViewModel createJobGroupViewModel;
+  private CreateJobGroupController createJobGroupController;
 
-    private final JButton logOut;
+  private final JButton filterJobs = new JButton("Filter Jobs");
+  private final JButton logOut = new JButton("Log Out");
+  private final JLabel username = new JLabel(" ");
 
-    public LoggedInView(LoggedInViewModel loggedInViewModel) {
-        this.loggedInViewModel = loggedInViewModel;
-        this.loggedInViewModel.addListener(this);
+  public LoggedInView(LoggedInViewModel loggedInViewModel) {
+    this.loggedInViewModel = loggedInViewModel;
+    this.loggedInViewModel.addListener(this);
 
-        final JLabel title = new JLabel("Logged In Screen");
-        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+    final JLabel title = new JLabel("Welcome back");
+    title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 22));
+    title.setForeground(TEXT_COLOR);
 
-        final JLabel usernameInfo = new JLabel("Currently logged in: ");
-        username = new JLabel();
+    final JLabel usernameInfo = new JLabel("Signed in as");
+    usernameInfo.setForeground(MUTED_COLOR);
 
-        final JPanel buttons = new JPanel();
-        logOut = new JButton("Log Out");
-        buttons.add(logOut);
+    final JButton addCourses = new JButton("Add Courses");
+    final JButton viewSkills = new JButton("View Skills");
+    final JButton viewJobs = new JButton("View Jobs");
+    final JButton jobGroups = new JButton("Job Groups");
 
-        logOut.addActionListener(this);
+    logOut.addActionListener(this);
+    addCourses.addActionListener(evt -> {
+      if (addCourseController != null) {
+        addCourseController.switchToAddCourseView();
+      }
+    });
+    viewSkills.addActionListener(evt -> {
+      if (skillListController != null) {
+        skillListController.execute(loggedInViewModel.getState().getUsername());
+      }
+    });
+    viewJobs.addActionListener(evt -> {
+      if (jobListController != null) {
+        jobListController.execute(loggedInViewModel.getState().getUsername());
+      }
+    });
+    jobGroups.addActionListener(evt -> {
+      if (viewManagerModel != null
+          && createJobGroupViewModel != null
+          && createJobGroupController != null) {
+        final String currentUsername = loggedInViewModel.getState().getUsername();
+        createJobGroupViewModel.getState().setUsername(currentUsername);
+        createJobGroupController.viewJobGroups(currentUsername);
+        viewManagerModel.setState(CreateJobGroupViewModel.VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
+      }
+    });
 
-        final JPanel navigation = new JPanel();
-        final JButton addCourses = new JButton("Add Courses");
-        final JButton viewSkills = new JButton("View Skills");
-        final JButton viewJobs = new JButton("View Jobs");
-        navigation.add(addCourses);
-        navigation.add(viewSkills);
-        navigation.add(viewJobs);
-
-        jobGroups = new JButton("Job Groups");
-        navigation.add(jobGroups);
-
-        addCourses.addActionListener(evt -> {
-            if (addCourseController != null) {
-                addCourseController.switchToAddCourseView();
-            }
-        });
-        viewSkills.addActionListener(evt -> {
-            if (skillListController != null) {
-                skillListController.execute(loggedInViewModel.getState().getUsername());
-            }
-        });
-        viewJobs.addActionListener(evt -> {
-            if (jobListController != null) {
-                jobListController.execute(loggedInViewModel.getState().getUsername());
-            }
-        });
-
-        jobGroups.addActionListener(evt -> {
-            final LoggedInState currentState = loggedInViewModel.getState();
-
-            if (viewManagerModel != null && createJobGroupViewModel != null
-                    && createJobGroupController != null) {
-
-                final String username = currentState.getUsername();
-
-                createJobGroupViewModel.getState().setUsername(username);
-
-                createJobGroupController.viewJobGroups(username);
-
-                viewManagerModel.setState(CreateJobGroupViewModel.VIEW_NAME);
-                viewManagerModel.notifyViewChanged();
-            }
-        });
-
-        this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-
-        this.add(title);
-        this.add(usernameInfo);
-        this.add(username);
-
-        this.add(navigation);
-        this.add(buttons);
+    final JPanel column = new JPanel();
+    column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
+    column.setBackground(Color.WHITE);
+    column.add(centered(title));
+    column.add(Box.createVerticalStrut(6));
+    column.add(centered(usernameInfo));
+    column.add(centered(username));
+    column.add(Box.createVerticalStrut(20));
+    for (JButton button : new JButton[] {viewJobs, filterJobs, viewSkills, addCourses, jobGroups, logOut}) {
+      button.setMaximumSize(new Dimension(Integer.MAX_VALUE, button.getPreferredSize().height));
+      column.add(centered(button));
+      column.add(Box.createVerticalStrut(8));
     }
+    column.setPreferredSize(new Dimension(240, column.getPreferredSize().height));
 
-    /**
-     * React to a button click that results in evt.
-     * @param evt the ActionEvent to react to
-     */
-    public void actionPerformed(ActionEvent evt) {
-        if (evt.getSource() == logOut) {
-            logoutController.execute();
-        }
-    }
+    setLayout(new GridBagLayout());
+    setBackground(Color.WHITE);
+    setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
+    add(column);
+  }
 
-    public void setAddCourseController(AddCourseController addCourseController) {
-        this.addCourseController = addCourseController;
-    }
+  private static Component centered(JLabel label) {
+    label.setAlignmentX(Component.CENTER_ALIGNMENT);
+    return label;
+  }
 
-    public void setSkillListController(SkillListController skillListController) {
-        this.skillListController = skillListController;
-    }
+  private static Component centered(JButton button) {
+    button.setAlignmentX(Component.CENTER_ALIGNMENT);
+    return button;
+  }
 
-    public void setJobListController(JobListController jobListController) {
-        this.jobListController = jobListController;
+  /**
+   * React to a button click that results in evt.
+   *
+   * @param evt the ActionEvent to react to
+   */
+  public void actionPerformed(ActionEvent evt) {
+    if (evt.getSource() == logOut && logoutController != null) {
+      logoutController.execute();
     }
+  }
 
-    public void setLogoutController(LogoutController logoutController) {
-        this.logoutController = logoutController;
-    }
+  public void setAddCourseController(AddCourseController addCourseController) {
+    this.addCourseController = addCourseController;
+  }
 
-    public void setViewManagerModel(ViewManagerModel viewManagerModel) {
-        this.viewManagerModel = viewManagerModel;
-    }
+  public void setSkillListController(SkillListController skillListController) {
+    this.skillListController = skillListController;
+  }
 
-    public void setCreateJobGroupViewModel(
-            CreateJobGroupViewModel createJobGroupViewModel) {
-        this.createJobGroupViewModel = createJobGroupViewModel;
-    }
+  public void setJobListController(JobListController jobListController) {
+    this.jobListController = jobListController;
+  }
 
-    public void setCreateJobGroupController(
-            CreateJobGroupController createJobGroupController) {
-        this.createJobGroupController = createJobGroupController;
-    }
+  public void addFilterJobsListener(ActionListener listener) {
+    filterJobs.addActionListener(listener);
+  }
 
-    /**
-     * The logged-in state was updated.
-     */
-    @Override
-    public void stateChanged() {
-        LoggedInState state = loggedInViewModel.getState();
-        username.setText(state.getUsername());
-    }
+  public void setLogoutController(LogoutController logoutController) {
+    this.logoutController = logoutController;
+  }
 
-    /**
-     * A password change attempt occurred.
-     */
-    @Override
-    public void passwordChanged() {
-        LoggedInState state = loggedInViewModel.getState();
-        if (state.getPasswordError() == null) {
-            JOptionPane.showMessageDialog(this, "password updated for " + state.getUsername());
-        }
-        else {
-            JOptionPane.showMessageDialog(this, state.getPasswordError());
-        }
+  public void setViewManagerModel(ViewManagerModel viewManagerModel) {
+    this.viewManagerModel = viewManagerModel;
+  }
+
+  public void setCreateJobGroupViewModel(CreateJobGroupViewModel createJobGroupViewModel) {
+    this.createJobGroupViewModel = createJobGroupViewModel;
+  }
+
+  public void setCreateJobGroupController(CreateJobGroupController createJobGroupController) {
+    this.createJobGroupController = createJobGroupController;
+  }
+
+  /** The logged-in state was updated. */
+  @Override
+  public void stateChanged() {
+    username.setText(loggedInViewModel.getState().getUsername());
+  }
+
+  /** A password change attempt occurred. */
+  @Override
+  public void passwordChanged() {
+    LoggedInState state = loggedInViewModel.getState();
+    if (state.getPasswordError() == null) {
+      JOptionPane.showMessageDialog(this, "password updated for " + state.getUsername());
+    } else {
+      JOptionPane.showMessageDialog(this, state.getPasswordError());
     }
+  }
 }
