@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 
 /** Collects recipe preferences and displays generated ingredient portions in Swing. */
@@ -72,6 +73,10 @@ public final class GenerateMealView extends JPanel {
     private final JTextField ingredientSearch = new JTextField(18);
     private final JLabel selectedCount = new JLabel("0 selected");
     private final JTextField calorieTarget = new JTextField(8);
+    private final JButton generate = new JButton("Generate meal");
+    // The worker and request number are read and updated on the EDT.
+    private SwingWorker<Void, Void> activeSearch;
+    private long searchRequest;
 
     private final JLabel recipeTitle = new JLabel();
     private final JLabel status = new JLabel(" ");
@@ -106,8 +111,7 @@ public final class GenerateMealView extends JPanel {
 
         JLabel targetLabel = new JLabel("Target calories (kcal)");
         targetLabel.setLabelFor(calorieTarget);
-        JButton generate = new JButton("Generate meal");
-        generate.addActionListener(event -> generate(generate));
+        generate.addActionListener(event -> generate());
         calorieTarget.addActionListener(event -> generate.doClick(0));
 
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
@@ -195,9 +199,21 @@ public final class GenerateMealView extends JPanel {
             List<GenerateMealViewModel.Recipe> recipes = viewModel.getRecipes();
             rebuildRecipeTabs(recipes);
             showStatus(recipes.isEmpty() ? viewModel.getSearchMessage() : "Select a recipe.");
-            generate.setEnabled(true);
         });
         refreshIngredients();
+    }
+
+    @Override
+    public void removeNotify() {
+        searchRequest++;
+        if (activeSearch != null) {
+            SwingWorker<Void, Void> worker = activeSearch;
+            activeSearch = null;
+            worker.cancel(true);
+            showStatus("Recipe search cancelled.");
+            generate.setEnabled(true);
+        }
+        super.removeNotify();
     }
 
     // Preserve checked ingredients by food ID when rebuilding the list.
@@ -250,7 +266,8 @@ public final class GenerateMealView extends JPanel {
         choices.repaint();
     }
 
-    private void generate(JButton button) {
+    private void generate() {
+        long request = ++searchRequest;
         // Validate the request before clearing the previous result or starting a search.
         double target;
         try {
@@ -279,33 +296,43 @@ public final class GenerateMealView extends JPanel {
 
         // Hide stale results while the validated request is running.
         rebuildRecipeTabs(List.of());
-        button.setEnabled(false);
+        generate.setEnabled(false);
         status.setText("Finding a recipe...");
         status.setToolTipText(null);
 
         // Run recipe generation off the Swing event dispatch thread to keep the UI responsive.
-        new SwingWorker<Void, Void>() {
+        activeSearch = new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() throws Exception {
-                controller.searchRecipes(selectedFoodIds, target);
+                controller.searchRecipes(selectedFoodIds, target, () -> request == searchRequest);
                 return null;
             }
 
             @Override
             protected void done() {
+                if (activeSearch != this) {
+                    return;
+                }
+                activeSearch = null;
                 try {
                     get();
+                } catch (CancellationException exception) {
+                    searchRequest++;
+                    showStatus("Recipe search cancelled.");
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
-                    status.setText("Recipe search interrupted.");
-                    button.setEnabled(true);
+                    searchRequest++;
+                    showStatus("Recipe search interrupted.");
                 } catch (ExecutionException exception) {
-                    status.setText(exception.getCause() instanceof InterruptedException
+                    searchRequest++;
+                    showStatus(exception.getCause() instanceof InterruptedException
                             ? "Recipe search interrupted." : "Could not generate a meal.");
-                    button.setEnabled(true);
+                } finally {
+                    generate.setEnabled(true);
                 }
             }
-        }.execute();
+        };
+        activeSearch.execute();
     }
 
     private void rebuildRecipeTabs(List<GenerateMealViewModel.Recipe> recipes) {

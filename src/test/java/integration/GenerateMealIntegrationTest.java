@@ -2,12 +2,17 @@ package integration;
 
 import app.AppBuilder;
 import data_access.InMemoryFoodDataAccessObject;
+import data_access.JsonFoodDataAccessObject;
 import entity.FoodItem;
 import entity.NutritionTotals;
 import interface_adapter.generate_meal.GenerateMealController;
 import interface_adapter.generate_meal.GenerateMealPresenter;
 import interface_adapter.generate_meal.GenerateMealViewModel;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import use_case.food_bank.FoodBankLookup;
 import use_case.meal_generator.generate_meal.GenerateMealInteractor;
 import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
 import use_case.meal_generator.search_recipe.SearchRecipeInputBoundary;
@@ -15,13 +20,14 @@ import use_case.meal_generator.search_recipe.SearchRecipeInteractor;
 import use_case.meal_generator.search_recipe.SearchRecipeOutputData;
 import view.AddPlannedMealView;
 import view.CreatePlanView;
-import view.FoodBankView;
 import view.GenerateMealView;
+import view.food_bank.FoodBankView;
 
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
@@ -29,6 +35,7 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,12 +44,14 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -56,6 +65,142 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class GenerateMealIntegrationTest {
     private final GenerateMealViewModel viewModel = new GenerateMealViewModel();
+
+    @Test
+    void refreshRetainsAnEditedFoodByIdAndRemovesItAfterDeletion() throws Exception {
+        InMemoryFoodDataAccessObject repository = new InMemoryFoodDataAccessObject();
+        repository.addFood(salmon());
+        FoodItem edited = new FoodItem("salmon", "Wild Salmon", new NutritionTotals(245, 20, 0, 10));
+        AtomicReference<FoodItem> searchedFood = new AtomicReference<>();
+        GenerateMealView[] view = new GenerateMealView[1];
+        SwingUtilities.invokeAndWait(() -> {
+            view[0] = new AppBuilder(repository).buildGenerateMealView((request, output) -> {
+                searchedFood.set(request.getFoods().get(0));
+                output.prepareSuccessView(recipeResult("Fresh recipe"));
+            });
+            prepareSearch(view[0]);
+            repository.updateFood(edited);
+            view[0].refreshIngredients();
+            assertNull(findIfPresent(view[0], JCheckBox.class, box -> box.getText().startsWith("Salmon (")));
+            assertTrue(find(view[0], JCheckBox.class, box -> box.getText().equals("Wild Salmon (245 kcal/100 g)"))
+                    .isSelected());
+        });
+
+        clickAndWait(view[0], "Generate meal");
+        assertSame(edited, searchedFood.get());
+
+        SwingUtilities.invokeAndWait(() -> {
+            repository.deleteFood(edited.getId());
+            view[0].refreshIngredients();
+            assertNull(repository.getFoodById(edited.getId()));
+            assertNull(findIfPresent(view[0], JCheckBox.class, box -> box.getText().contains("Salmon")));
+            assertLabel(view[0], "0 selected");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void lateCallbackFromCancelledSearchCannotReplaceNewerOutcome(boolean newerSucceeds) throws Exception {
+        CountDownLatch oldStarted = new CountDownLatch(1);
+        CountDownLatch oldInterrupted = new CountDownLatch(1);
+        CountDownLatch releaseOld = new CountDownLatch(1);
+        CountDownLatch oldCallbackQueued = new CountDownLatch(1);
+        AtomicInteger requests = new AtomicInteger();
+        SearchRecipeInputBoundary search = (request, output) -> {
+            assertFalse(SwingUtilities.isEventDispatchThread());
+            if (requests.getAndIncrement() == 0) {
+                oldStarted.countDown();
+                try {
+                    assertTrue(releaseOld.await(5, TimeUnit.SECONDS));
+                } catch (InterruptedException exception) {
+                    oldInterrupted.countDown();
+                    // Simulate a provider that keeps working after its caller cancels.
+                    assertTrue(releaseOld.await(5, TimeUnit.SECONDS));
+                }
+                if (newerSucceeds) {
+                    output.prepareFailView("Old failure");
+                } else {
+                    output.prepareSuccessView(recipeResult("Old recipe"));
+                }
+                oldCallbackQueued.countDown();
+            } else if (newerSucceeds) {
+                output.prepareSuccessView(recipeResult("New recipe"));
+            } else {
+                output.prepareFailView("New failure");
+            }
+        };
+        Executor onEdt = task -> {
+            if (SwingUtilities.isEventDispatchThread()) {
+                task.run();
+            } else {
+                SwingUtilities.invokeLater(task);
+            }
+        };
+        GenerateMealView[] view = new GenerateMealView[1];
+        JPanel host = new JPanel();
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                view[0] = new GenerateMealView(controllerWith(search, onEdt), viewModel);
+                host.add(view[0]);
+                host.addNotify();
+                prepareSearch(view[0]);
+                click(view[0], "Generate meal");
+            });
+            assertTrue(oldStarted.await(5, TimeUnit.SECONDS));
+            SwingUtilities.invokeAndWait(() -> {
+                host.remove(view[0]);
+                assertLabel(view[0], "Recipe search cancelled.");
+                host.add(view[0]);
+            });
+            assertTrue(oldInterrupted.await(5, TimeUnit.SECONDS), "Disposing the view must interrupt the old worker");
+            clickAndWait(view[0], "Generate meal");
+
+            releaseOld.countDown();
+            assertTrue(oldCallbackQueued.await(5, TimeUnit.SECONDS));
+            SwingUtilities.invokeAndWait(() -> {
+                if (newerSucceeds) {
+                    assertEquals("New recipe (Test source)", viewModel.getRecipeTitle());
+                    assertEquals("", viewModel.getSearchMessage());
+                } else {
+                    assertTrue(viewModel.getRecipes().isEmpty());
+                    assertTrue(viewModel.getSearchMessage().contains("No recipe could be loaded"));
+                }
+                assertTrue(find(view[0], JButton.class, button -> button.getText().equals("Generate meal")).isEnabled());
+            });
+        } finally {
+            releaseOld.countDown();
+            SwingUtilities.invokeAndWait(host::removeNotify);
+        }
+    }
+
+    @Test
+    void resolvesPersistedIngredientsThroughTheSharedLookup(@TempDir Path directory) throws Exception {
+        Path file = directory.resolve("foods.json");
+        new JsonFoodDataAccessObject(file).addFood(salmon());
+        FoodBankLookup lookup = new JsonFoodDataAccessObject(file);
+        assertNull(lookup.getFoodById("missing"));
+        SearchRecipeInputBoundary search = (request, output) -> {
+            assertEquals("salmon", request.getFoods().get(0).getId());
+            output.prepareSuccessView(recipeResult("Persisted recipe"));
+        };
+        GenerateMealController controller = new GenerateMealController(new GenerateMealInteractor(
+                lookup, new GenerateMealPresenter(viewModel, SwingUtilities::invokeLater), search));
+
+        searchAndWait(controller, 200);
+
+        assertEquals("Persisted recipe (Test source)", viewModel.getRecipeTitle());
+    }
+
+    private static void prepareSearch(GenerateMealView view) {
+        find(view, JCheckBox.class, box -> box.getText().startsWith("Salmon (")).setSelected(true);
+        JLabel target = find(view, JLabel.class, label -> "Target calories (kcal)".equals(label.getText()));
+        ((JTextField) target.getLabelFor()).setText("200");
+    }
+
+    private static SearchRecipeOutputData recipeResult(String title) {
+        return new SearchRecipeOutputData("Test source", title, List.of(),
+                List.of(new SearchRecipeOutputData.Row("Salmon", 100.0, 200.0, "100 g")), 200.0);
+    }
 
     /**
      * Verifies that a portion generated from a saved Food Bank item

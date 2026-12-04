@@ -5,8 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import use_case.import_food.ExternalFoodDataAccessInterface;
-import use_case.import_food.ExternalFoodSearchResult;
+import use_case.food_bank.import_food.ExternalFoodDataAccessInterface;
+import use_case.food_bank.import_food.ExternalFoodSearchResult;
 
 import java.io.IOException;
 import java.net.URI;

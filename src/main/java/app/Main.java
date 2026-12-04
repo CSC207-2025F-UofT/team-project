@@ -1,8 +1,8 @@
 package app;
 
 import view.DailySummaryView;
-import view.FoodBankView;
 import view.GenerateMealView;
+import view.food_bank.FoodBankView;
 
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;

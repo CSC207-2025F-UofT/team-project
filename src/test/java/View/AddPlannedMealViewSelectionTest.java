@@ -1,4 +1,4 @@
-package View;
+package view;
 
 import interface_adapter.edit_planned_meal.ChangePlannedPortionController;
 import interface_adapter.edit_planned_meal.RemovePlannedPortionController;

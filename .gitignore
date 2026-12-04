@@ -43,3 +43,6 @@ build/
 .idea/misc.xml
 .idea/vcs.xml
 .idea/checkstyle-idea.xml
+
+### NutriTrack runtime persistence ###
+/data/

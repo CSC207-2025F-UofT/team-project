@@ -4,6 +4,7 @@ import use_case.meal_generator.generate_meal.GenerateMealInputBoundary;
 import use_case.meal_generator.generate_meal.GenerateMealInputData;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /** Converts view actions into calls to the Meal Generator input boundary. */
 public final class GenerateMealController {
@@ -19,6 +20,11 @@ public final class GenerateMealController {
 
     public void searchRecipes(List<String> foodIds, double targetCalories)
             throws InterruptedException {
-        useCase.execute(new GenerateMealInputData(foodIds, targetCalories));
+        searchRecipes(foodIds, targetCalories, () -> true);
+    }
+
+    public void searchRecipes(List<String> foodIds, double targetCalories, BooleanSupplier isCurrent)
+            throws InterruptedException {
+        useCase.execute(new GenerateMealInputData(foodIds, targetCalories), isCurrent);
     }
 }

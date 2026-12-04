@@ -1,6 +1,7 @@
 package use_case.meal_generator.generate_meal;
 
 import entity.FoodItem;
+import use_case.food_bank.FoodBankLookup;
 import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary.RecipeFailureReason;
 import use_case.meal_generator.generate_meal.GenerateMealOutputData.Option;
 import use_case.meal_generator.search_recipe.SearchRecipeInputBoundary;
@@ -11,15 +12,16 @@ import use_case.meal_generator.search_recipe.SearchRecipeOutputData;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 /** Loads ingredient choices, validates generation requests, and delegates recipe search. */
 public final class GenerateMealInteractor implements GenerateMealInputBoundary {
-    private final GenerateMealDataAccessInterface foodBank;
+    private final FoodBankLookup foodBank;
     private final GenerateMealOutputBoundary outputBoundary;
     private final SearchRecipeInputBoundary recipeSearch;
 
-    public GenerateMealInteractor(GenerateMealDataAccessInterface foodBank,
+    public GenerateMealInteractor(FoodBankLookup foodBank,
                                    GenerateMealOutputBoundary outputBoundary,
                                    SearchRecipeInputBoundary recipeSearch) {
         this.foodBank = foodBank;
@@ -38,21 +40,21 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
     }
 
     @Override
-    public void execute(GenerateMealInputData inputData) throws InterruptedException {
+    public void execute(GenerateMealInputData inputData, BooleanSupplier isCurrent) throws InterruptedException {
         if (inputData == null) {
-            outputBoundary.prepareFailView(RecipeFailureReason.INVALID_REQUEST);
+            outputBoundary.prepareFailView(RecipeFailureReason.INVALID_REQUEST, isCurrent);
             return;
         }
 
         List<String> foodIds = inputData.getFoodIds();
         if (foodIds == null || foodIds.isEmpty() || foodIds.stream().anyMatch(id -> id == null || id.isBlank())) {
-            outputBoundary.prepareFailView(RecipeFailureReason.INVALID_INGREDIENT_SELECTION);
+            outputBoundary.prepareFailView(RecipeFailureReason.INVALID_INGREDIENT_SELECTION, isCurrent);
             return;
         }
 
         double target = inputData.getTargetCalories();
         if (!Double.isFinite(target) || target <= 0) {
-            outputBoundary.prepareFailView(RecipeFailureReason.INVALID_TARGET);
+            outputBoundary.prepareFailView(RecipeFailureReason.INVALID_TARGET, isCurrent);
             return;
         }
 
@@ -60,7 +62,7 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
         for (String foodId : foodIds) {
             FoodItem food = foodBank.getFoodById(foodId);
             if (food == null) {
-                outputBoundary.prepareFailView(RecipeFailureReason.STALE_FOOD_SELECTION);
+                outputBoundary.prepareFailView(RecipeFailureReason.STALE_FOOD_SELECTION, isCurrent);
                 return;
             }
             ingredients.add(food);
@@ -72,12 +74,12 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
                 List<GenerateMealOutputData.Recipe> recipes = result.recipes.stream()
                         .map(GenerateMealInteractor::toGeneratedRecipe)
                         .collect(Collectors.toList());
-                outputBoundary.prepareSuccessView(GenerateMealOutputData.forRecipes(recipes));
+                outputBoundary.prepareSuccessView(GenerateMealOutputData.forRecipes(recipes), isCurrent);
             }
 
             @Override
             public void prepareFailView(String errorMessage) {
-                outputBoundary.prepareFailView(RecipeFailureReason.SEARCH_FAILED);
+                outputBoundary.prepareFailView(RecipeFailureReason.SEARCH_FAILED, isCurrent);
             }
         });
     }

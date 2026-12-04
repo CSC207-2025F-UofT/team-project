@@ -1,12 +1,12 @@
 package data_access;
 
 import entity.FoodItem;
-import use_case.add_food.AddFoodDataAccessInterface;
-import use_case.delete_food.DeleteFoodDataAccessInterface;
-import use_case.edit_food.EditFoodDataAccessInterface;
-import use_case.meal_generator.generate_meal.GenerateMealDataAccessInterface;
-import use_case.search_food.SearchFoodDataAccessInterface;
-import use_case.view_food_bank.ViewFoodBankDataAccessInterface;
+import use_case.food_bank.FoodBankLookup;
+import use_case.food_bank.add_food.AddFoodDataAccessInterface;
+import use_case.food_bank.delete_food.DeleteFoodDataAccessInterface;
+import use_case.food_bank.edit_food.EditFoodDataAccessInterface;
+import use_case.food_bank.search_food.SearchFoodDataAccessInterface;
+import use_case.food_bank.view_food_bank.ViewFoodBankDataAccessInterface;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,7 +18,7 @@ import java.util.Map;
  * In-memory implementation of food data access operations.
  *
  * <p>Supports Add Food, View Food Bank, Search Food, Edit Food, Delete Food,
- * and Meal Generator through their respective data access interfaces.</p>
+ * and read-only Food Bank lookups.</p>
  *
  * <p>Food items are stored in a HashMap using their unique IDs.
  * Food names must also be unique, ignoring capitalization
@@ -35,10 +35,10 @@ import java.util.Map;
 public class InMemoryFoodDataAccessObject
         implements AddFoodDataAccessInterface,
         ViewFoodBankDataAccessInterface,
-        GenerateMealDataAccessInterface,
         SearchFoodDataAccessInterface,
         EditFoodDataAccessInterface,
-        DeleteFoodDataAccessInterface {
+        DeleteFoodDataAccessInterface,
+        FoodBankLookup {
 
     /** Stores food items using their unique identifiers. */
     private final Map<String, FoodItem> foods = new HashMap<>();

@@ -1,12 +1,14 @@
 package use_case.meal_generator.generate_meal;
 
+import java.util.function.BooleanSupplier;
+
 /** Defines how the use case reports ingredient choices, recipe results, and failures. */
 public interface GenerateMealOutputBoundary {
     void prepareIngredientChoices(GenerateMealOutputData.IngredientChoices choices);
 
-    void prepareSuccessView(GenerateMealOutputData result);
+    void prepareSuccessView(GenerateMealOutputData result, BooleanSupplier isCurrent);
 
-    void prepareFailView(RecipeFailureReason reason);
+    void prepareFailView(RecipeFailureReason reason, BooleanSupplier isCurrent);
 
     enum RecipeFailureReason {
         INVALID_REQUEST,

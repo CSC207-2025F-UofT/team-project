@@ -6,9 +6,11 @@ import use_case.meal_generator.search_recipe.SearchRecipeOutputData;
 
 import entity.FoodItem;
 import entity.NutritionTotals;
+import use_case.food_bank.FoodBankLookup;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class GenerateMealInteractorTest {
     private final FoodItem salmon = new FoodItem("salmon", "Salmon", new NutritionTotals(200, 20, 0, 10));
     private final RecordingPresenter presenter = new RecordingPresenter();
-    private final GenerateMealDataAccessInterface foodBank = new GenerateMealDataAccessInterface() {
+    private final FoodBankLookup foodBank = new FoodBankLookup() {
         @Override
         public List<FoodItem> getAllFoods() {
             return List.of(salmon, new FoodItem("apple", "apple", new NutritionTotals(52, 0, 14, 0)));
@@ -176,12 +178,12 @@ class GenerateMealInteractorTest {
         }
 
         @Override
-        public void prepareSuccessView(GenerateMealOutputData result) {
+        public void prepareSuccessView(GenerateMealOutputData result, BooleanSupplier isCurrent) {
             this.result = result;
         }
 
         @Override
-        public void prepareFailView(RecipeFailureReason reason) {
+        public void prepareFailView(RecipeFailureReason reason, BooleanSupplier isCurrent) {
             this.failure = reason;
         }
     }

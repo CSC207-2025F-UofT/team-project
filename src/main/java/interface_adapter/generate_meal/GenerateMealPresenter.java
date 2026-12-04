@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Executor;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 /** Converts meal generator output into text and rows for the Swing view. */
@@ -33,7 +34,7 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary {
     }
 
     @Override
-    public void prepareFailView(RecipeFailureReason reason) {
+    public void prepareFailView(RecipeFailureReason reason, BooleanSupplier isCurrent) {
         String message;
         switch (reason) {
             case INVALID_REQUEST:
@@ -56,15 +57,15 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary {
                 break;
         }
 
-        publishResult(List.of(), "Could not generate a meal. " + message);
+        publishResult(List.of(), "Could not generate a meal. " + message, isCurrent);
     }
 
     @Override
-    public void prepareSuccessView(GenerateMealOutputData result) {
+    public void prepareSuccessView(GenerateMealOutputData result, BooleanSupplier isCurrent) {
         List<GenerateMealViewModel.Recipe> recipes = result.recipes.stream()
                 .map(this::formatRecipe)
                 .collect(Collectors.toList());
-        publishResult(recipes, "");
+        publishResult(recipes, "", isCurrent);
     }
 
     private GenerateMealViewModel.Recipe formatRecipe(GenerateMealOutputData.Recipe result) {
@@ -104,8 +105,13 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary {
                 summary, missingIngredients, rows, result.instructions);
     }
 
-    private void publishResult(List<GenerateMealViewModel.Recipe> recipes, String searchMessage) {
-        uiExecutor.execute(() -> viewModel.setResult(recipes, searchMessage));
+    private void publishResult(List<GenerateMealViewModel.Recipe> recipes, String searchMessage,
+                               BooleanSupplier isCurrent) {
+        uiExecutor.execute(() -> {
+            if (isCurrent.getAsBoolean()) {
+                viewModel.setResult(recipes, searchMessage);
+            }
+        });
     }
 
     private String formatNutrient(Double value) {
