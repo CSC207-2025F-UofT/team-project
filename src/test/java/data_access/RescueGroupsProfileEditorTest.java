@@ -26,6 +26,8 @@ class RescueGroupsProfileEditorTest {
         assertEquals(List.of(Temperament.GOOD_WITH_KIDS), tags("A kid-friendly lap cat"));
         assertEquals(List.of(Temperament.GOOD_WITH_OTHER_PETS), tags("Good with dogs"));
         assertEquals(List.of(Temperament.GOOD_WITH_OTHER_PETS), tags("Fine around the resident cats"));
+        assertEquals(List.of(Temperament.GOOD_WITH_KIDS), tags("They respond well to children as well as adults"));
+        assertEquals(List.of(Temperament.GOOD_WITH_OTHER_PETS), tags("Does well with other cats"));
     }
 
     @Test

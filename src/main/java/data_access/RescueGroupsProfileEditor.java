@@ -45,12 +45,13 @@ interface RescueGroupsProfileEditor {
     }
 
     /**
-     * Matches phrases such as "great with kids", "gets along with other cats", "loves children" and
-     * "dog-friendly" for the given nouns.
+     * Matches phrases such as "great with kids", "gets along with other cats", "responds well to children",
+     * "loves children" and "dog-friendly" for the given nouns.
      */
     private static Pattern phrase(String nouns) {
         return Pattern.compile("\\b(?:(?:good|great|gentle|fine|wonderful|ok|okay|friendly|excellent|sweet)"
-                + "\\s+(?:with|around)|gets?\\s+along(?:\\s+well)?\\s+with|(?:loves|adores|likes|enjoys))"
+                + "\\s+(?:with|around)|gets?\\s+along(?:\\s+well)?\\s+with|(?:responds?|does|do)\\s+well\\s+(?:to|with)"
+                + "|(?:loves|adores|likes|enjoys))"
                 + "\\s+(?:(?:other|older|younger|small|young|resident|the|all)\\s+)*(?:" + nouns + ")\\b"
                 + "|\\b(?:" + nouns + ")[\\s-]friendly\\b");
     }
