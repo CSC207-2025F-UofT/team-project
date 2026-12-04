@@ -1,7 +1,10 @@
 package view;
 
 import entity.ClothingItem;
+import interface_adapter.ViewNames;
 import interface_adapter.generate_outfit.GeneratedOutfitViewModel;
+import interface_adapter.welcome.WelcomeController;
+
 import java.util.List;
 
 import javax.annotation.processing.Generated;
@@ -11,12 +14,14 @@ import java.awt.*;
 public class GeneratedOutfitView extends JPanel {
     private static final int THUMBNAIL_SIZE = 160;
     private final JPanel outfitPanel = new JPanel(new GridLayout(0, 3, 12, 12));
+    private final JButton homeButton = new JButton("Home");
+    private WelcomeController navigationController;
 
     public GeneratedOutfitView (GeneratedOutfitViewModel viewModel) {
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
-        add(new JLabel("Your Generated Outfit!", SwingConstants.CENTER), BorderLayout.NORTH);
+        add(buildHeader(), BorderLayout.NORTH);
 
         final JPanel gridWrapper = new JPanel(new BorderLayout());
         gridWrapper.add(outfitPanel, BorderLayout.NORTH);
@@ -28,6 +33,10 @@ public class GeneratedOutfitView extends JPanel {
                 showOutfit(viewModel.getState());
             }
         });
+
+        homeButton.addActionListener(
+                event -> navigationController.switchTo(ViewNames.WELCOME)
+        );;
 
         showOutfit(viewModel.getState());
     }
@@ -70,5 +79,16 @@ public class GeneratedOutfitView extends JPanel {
         card.setPreferredSize(new Dimension(170, 200));
 
         return card;
+    }
+
+    private JPanel buildHeader() {
+        final JPanel header = new JPanel(new BorderLayout());
+        header.add(new JLabel("Generated Outfit"), BorderLayout.WEST);
+        header.add(homeButton, BorderLayout.EAST);
+        return header;
+    }
+
+    public void setNavigationController(WelcomeController navigationController) {
+        this.navigationController = navigationController;
     }
 }
