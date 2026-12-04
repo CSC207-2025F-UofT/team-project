@@ -2,6 +2,7 @@ package use_case.add_clothing;
 
 import entity.ClothingItem;
 import entity.ClothingType;
+import entity.Embedding;
 import use_case.outfit.OutfitOutputData.ClothingData;
 import java.util.List;
 import java.util.UUID;
@@ -10,12 +11,14 @@ import java.util.stream.Collectors;
 public final class AddClothingInteractor implements AddClothingInputBoundary {
     private final WardrobeRepository repository;
     private final ImageStore imageStore;
+    private final ClothingEmbedder embedder;
     private final WardrobeOutputBoundary output;
 
     public AddClothingInteractor(WardrobeRepository repository, ImageStore imageStore,
-                                 WardrobeOutputBoundary output) {
+                                 ClothingEmbedder embedder, WardrobeOutputBoundary output) {
         this.repository = repository;
         this.imageStore = imageStore;
+        this.embedder = embedder;
         this.output = output;
     }
 
@@ -41,8 +44,9 @@ public final class AddClothingInteractor implements AddClothingInputBoundary {
                 throw new IllegalArgumentException("Select an image of the clothing item.");
             }
             String storedPath = imageStore.store(sourceImagePath);
+            Embedding embedding = embedder.embed(storedPath);
             ClothingItem item = new ClothingItem(UUID.randomUUID().toString(), name.trim(),
-                    clothingType, storedPath, List.of());
+                    clothingType, storedPath, List.of(), embedding);
             repository.saveClothing(item);
             publish("Added \"" + item.getName() + "\" to your wardrobe.", true, false);
         });
@@ -55,11 +59,13 @@ public final class AddClothingInteractor implements AddClothingInputBoundary {
             ClothingType clothingType = parseType(type);
             ClothingItem existing = find(clothingId);
             String imagePath = existing.getImagePath();
+            Embedding embedding = existing.getEmbedding();
             if (newImagePath != null && !newImagePath.isBlank()) {
                 imagePath = imageStore.store(newImagePath);
+                embedding = embedder.embed(imagePath);   // new picture -> new vector
             }
             ClothingItem updated = new ClothingItem(existing.getId(), cleanName, clothingType,
-                    imagePath, existing.getExtractedFeatures());
+                    imagePath, existing.getExtractedFeatures(), embedding);
             repository.updateClothing(updated);
             publish("Updated \"" + updated.getName() + "\".", false, true);
         });

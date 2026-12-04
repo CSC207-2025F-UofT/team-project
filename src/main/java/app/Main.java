@@ -20,7 +20,8 @@ public final class Main {
             WardrobeViewModel wardrobeModel = new WardrobeViewModel();
             WardrobePresenter wardrobePresenter = new WardrobePresenter(wardrobeModel);
             AddClothingInputBoundary addClothing = new AddClothingInteractor(
-                    repository, new LocalImageStore(Path.of("wardrobe_images")), wardrobePresenter);
+                    repository, new LocalImageStore(Path.of("wardrobe_images")),
+                    new FakeClothingEmbedder(), wardrobePresenter);
             WardrobeController wardrobeController = new WardrobeController(addClothing, wardrobeModel);
 
             // Outfit use case (UC3)

@@ -1,5 +1,6 @@
 package use_case.outfit;
 
+import data_access.FakeClothingEmbedder;
 import data_access.InMemoryOutfitRepository;
 import entity.ClothingItem;
 import entity.ClothingType;
@@ -18,8 +19,8 @@ public final class EditOutfitChecks {
 
     public static void main(String[] args) {
         InMemoryOutfitRepository repository = new InMemoryOutfitRepository(List.of(
-                new ClothingItem("shirt", "Shirt", ClothingType.TOP, "", List.of()),
-                new ClothingItem("sweater", "Sweater", ClothingType.TOP, "", List.of())));
+                new ClothingItem("shirt", "Shirt", ClothingType.TOP, "", List.of(), FakeClothingEmbedder.forSeed("shirt")),
+                new ClothingItem("sweater", "Sweater", ClothingType.TOP, "", List.of(), FakeClothingEmbedder.forSeed("sweater"))));
         repository.saveTag(new Tag("school", "School"));
         repository.saveTag(new Tag("summer", "Summer"));
         repository.saveOutfit(new Outfit("outfit", "Original", List.of("shirt"), List.of("school")));
