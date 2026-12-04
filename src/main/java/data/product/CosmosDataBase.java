@@ -1,5 +1,6 @@
-package data;
+package data.product;
 
+import data.product.filter.ProductFilter;
 import com.azure.cosmos.CosmosClientBuilder;
 import com.azure.cosmos.CosmosContainer;
 import com.azure.cosmos.models.CosmosQueryRequestOptions;
@@ -13,18 +14,21 @@ import uses.browse.BrowseDataAccessInterface;
 import uses.browse.ProductBlock;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 
 /**
  * Reads products from an Azure Cosmos DB (NoSQL) container, one page at a time.
- * Raw documents are converted to {@link Product}s by {@link ProductFactory}.
+ * Raw documents are converted to {@link Product}s by {@link ProductFactory}, and the user's
+ * filters are turned into query conditions by the {@link ProductFilter} strategies it is given.
  */
 public class CosmosDataBase implements BrowseDataAccessInterface {
     private static final int DEFAULT_PAGE_SIZE = 20;
 
     private final CosmosContainer container;
     private final ProductFactory productFactory;
+    private final List<ProductFilter> productFilters;
 
     private SqlQuerySpec lastQuery;
     private String nextPageToken;
@@ -37,9 +41,11 @@ public class CosmosDataBase implements BrowseDataAccessInterface {
      * @param key the account key
      * @param databaseName the database name
      * @param containerName the container holding the products
+     * @param productFilters the filters to apply to every query, in order
      */
-    public CosmosDataBase(String endpoint, String key, String databaseName, String containerName) {
-        this(endpoint, key, databaseName, containerName, DEFAULT_PAGE_SIZE);
+    public CosmosDataBase(String endpoint, String key, String databaseName, String containerName,
+                          List<ProductFilter> productFilters) {
+        this(endpoint, key, databaseName, containerName, DEFAULT_PAGE_SIZE, productFilters);
     }
 
     /**
@@ -49,25 +55,29 @@ public class CosmosDataBase implements BrowseDataAccessInterface {
      * @param databaseName the database name
      * @param containerName the container holding the products
      * @param pageSize the preferred number of products per page; must be positive
+     * @param productFilters the filters to apply to every query, in order
      */
-    public CosmosDataBase(
-            String endpoint, String key, String databaseName, String containerName, int pageSize) {
+    public CosmosDataBase(String endpoint, String key, String databaseName, String containerName,
+                          int pageSize, List<ProductFilter> productFilters) {
         this(new CosmosClientBuilder().endpoint(endpoint).key(key).buildClient()
                         .getDatabase(databaseName).getContainer(containerName),
-                pageSize);
+                pageSize, productFilters);
     }
 
     /**
      * Uses an existing container.
      * @param container the container holding the products
      * @param pageSize the preferred number of products per page; must be positive
+     * @param productFilters the filters to apply to every query, in order
      */
-    public CosmosDataBase(CosmosContainer container, int pageSize) {
+    public CosmosDataBase(CosmosContainer container, int pageSize,
+                          List<ProductFilter> productFilters) {
         if (pageSize <= 0) {
             throw new IllegalArgumentException("Page size must be positive");
         }
         this.container = container;
         this.productFactory = new ProductFactory();
+        this.productFilters = Collections.unmodifiableList(new ArrayList<>(productFilters));
         this.activePageSize = pageSize;
     }
 
@@ -77,7 +87,7 @@ public class CosmosDataBase implements BrowseDataAccessInterface {
             throw new IllegalArgumentException("Block size must be positive");
         }
         activePageSize = blockSize;
-        lastQuery = buildQuery(filters);
+        lastQuery = buildQuery(filters, productFilters);
         nextPageToken = null;
         Product[] products = fetchPage(null);
         return toProductBlock(products);
@@ -95,17 +105,10 @@ public class CosmosDataBase implements BrowseDataAccessInterface {
         return toProductBlock(products);
     }
 
-    static SqlQuerySpec buildQuery(BrowseFilters filters) {
+    static SqlQuerySpec buildQuery(BrowseFilters filters, List<ProductFilter> productFilters) {
         ProductQueryBuilder builder = new ProductQueryBuilder().first();
-        if (!filters.getCategory().isEmpty()) {
-            builder.whereContainsText("category.title", filters.getCategory());
-        }
-        if (!filters.getGender().isEmpty()) {
-            builder.whereEquals("gender", filters.getGender());
-        }
-        if (filters.getMinPrice() != null || filters.getMaxPrice() != null) {
-            builder.whereArrayElementRange(
-                    "offers", "price.price", filters.getMinPrice(), filters.getMaxPrice());
+        for (ProductFilter productFilter : productFilters) {
+            productFilter.apply(filters, builder);
         }
         return builder.build();
     }

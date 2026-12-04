@@ -3,7 +3,12 @@ package uses.signup;
 import entity.User;
 import entity.UserFactory;
 
+import java.util.regex.Pattern;
+
 public class SignupInteractor implements SignupInputBoundary {
+
+    /** Letters, digits, '_' and '-' only, so the username can be used directly as a stored id. */
+    private static final Pattern VALID_USERNAME = Pattern.compile("[A-Za-z0-9_-]{1,20}");
 
     private final SignupDataAccessInterface userRepository;
     private final SignupOutputBoundary outputBoundary;
@@ -23,6 +28,11 @@ public class SignupInteractor implements SignupInputBoundary {
             outputBoundary.prepareFailView("Username cannot be empty.");
             return;
         }
+        if (!VALID_USERNAME.matcher(inputData.getUsername()).matches()) {
+            outputBoundary.prepareFailView(
+                    "Username can only use letters, numbers, _ and -, up to 20 characters.");
+            return;
+        }
         if (inputData.getPassword() == null || inputData.getPassword().length() < 3) {
             outputBoundary.prepareFailView("Password must be at least 3 characters.");
             return;
@@ -37,7 +47,8 @@ public class SignupInteractor implements SignupInputBoundary {
                 outputBoundary.prepareFailView("Username taken.");
                 return;
             }
-            newUser = userFactory.createNewUser(inputData.getUsername());
+            newUser = userFactory.createNewUser(
+                    inputData.getUsername(), inputData.getPassword());
             userRepository.save(newUser);
         } catch (RuntimeException exception) {
             outputBoundary.prepareFailView("Could not sign up. Please try again.");

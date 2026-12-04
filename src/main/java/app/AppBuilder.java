@@ -7,8 +7,11 @@ import adapters.browse.BrowseViewModel;
 import adapters.signup.SignupController;
 import adapters.signup.SignupPresenter;
 import adapters.signup.SignupViewModel;
-import data.CosmosDataBase;
-import data.CosmosUserDataBase;
+import data.product.CosmosDataBase;
+import data.product.filter.CategoryFilter;
+import data.product.filter.GenderFilter;
+import data.product.filter.PriceRangeFilter;
+import data.user.CosmosUserDataBase;
 import entity.UserFactory;
 import uses.browse.BrowseInteractor;
 import uses.signup.SignupInteractor;
@@ -19,6 +22,7 @@ import view.ViewManager;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
+import java.util.List;
 
 public class AppBuilder {
     public JFrame build() {
@@ -26,7 +30,9 @@ public class AppBuilder {
                 requiredEnvironmentVariable("COSMOS_ENDPOINT"),
                 requiredEnvironmentVariable("COSMOS_KEY"),
                 requiredEnvironmentVariable("COSMOS_DATABASE"),
-                requiredEnvironmentVariable("COSMOS_CONTAINER"));
+                requiredEnvironmentVariable("COSMOS_CONTAINER"),
+                // To add a filter, write a new ProductFilter and list it here.
+                List.of(new CategoryFilter(), new GenderFilter(), new PriceRangeFilter()));
 
         BrowseViewModel viewModel = new BrowseViewModel();
         BrowsePresenter presenter = new BrowsePresenter(viewModel);

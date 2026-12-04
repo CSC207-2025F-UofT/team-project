@@ -1,4 +1,4 @@
-package data;
+package data.product;
 
 import com.azure.cosmos.models.SqlParameter;
 import com.azure.cosmos.models.SqlQuerySpec;

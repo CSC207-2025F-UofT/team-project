@@ -1,4 +1,4 @@
-package data;
+package data.embedding;
 
 import java.util.Collection;
 

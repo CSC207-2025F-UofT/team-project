@@ -1,4 +1,4 @@
-package data;
+package data.user;
 
 import com.azure.cosmos.CosmosClientBuilder;
 import com.azure.cosmos.CosmosContainer;
@@ -12,8 +12,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import entity.User;
 import uses.signup.SignupDataAccessInterface;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -22,7 +20,8 @@ import java.util.Optional;
 
 /**
  * Loads and saves users in an Azure Cosmos DB (NoSQL) container partitioned by {@code /id}.
- * Each user is one document holding the username and outfits. Passwords are not stored.
+ * Each user is one document holding the username, password and outfits. The username is
+ * the document id, which works because signup only allows characters Cosmos accepts in ids.
  * All methods throw {@link CosmosException} if the database cannot be reached.
  */
 public final class CosmosUserDataBase implements SignupDataAccessInterface {
@@ -54,10 +53,9 @@ public final class CosmosUserDataBase implements SignupDataAccessInterface {
      * @return the user, or empty if there is none
      */
     public Optional<User> load(String username) {
-        String id = documentId(username);
         try {
             JsonNode document = container.readItem(
-                    id, new PartitionKey(id), JsonNode.class).getItem();
+                    username, new PartitionKey(username), JsonNode.class).getItem();
             return Optional.of(fromDocument(document));
         } catch (CosmosException exception) {
             if (exception.getStatusCode() == NOT_FOUND) {
@@ -75,16 +73,11 @@ public final class CosmosUserDataBase implements SignupDataAccessInterface {
                 new CosmosItemRequestOptions());
     }
 
-    /** Encoded because Cosmos ids may not contain characters such as '/', '?' or '#'. */
-    static String documentId(String username) {
-        return Base64.getUrlEncoder().withoutPadding()
-                .encodeToString(username.getBytes(StandardCharsets.UTF_8));
-    }
-
     static ObjectNode toDocument(User user) {
         ObjectNode document = JsonNodeFactory.instance.objectNode();
-        document.put("id", documentId(user.getUsername()));
+        document.put("id", user.getUsername());
         document.put("username", user.getUsername());
+        document.put("password", user.getPassword());
         ObjectNode outfits = document.putObject("outfits");
         for (String outfitName : user.getOutfitNames()) {
             ArrayNode productIds = outfits.putArray(outfitName);
@@ -102,6 +95,7 @@ public final class CosmosUserDataBase implements SignupDataAccessInterface {
             outfit.getValue().forEach(productId -> productIds.add(productId.asText()));
             outfits.put(outfit.getKey(), productIds);
         }
-        return User.reconstitute(document.path("username").asText(), outfits);
+        return User.reconstitute(document.path("username").asText(),
+                document.path("password").asText(), outfits);
     }
 }

@@ -9,6 +9,7 @@ public class User {
   private static final String SAVED = "Saved";
 
   private final String username;
+  private final String password;
   private final HashMap<String, HashSet<String>> outfitList;
 
   /**
@@ -16,10 +17,13 @@ public class User {
    * Add "Saved" outfit if the given outfits do not already include one.
    *
    * @param username the user's username
+   * @param password the user's password, kept as a plain string for this course project
    * @param outfitList a map from outfit name to the IDs of the products in that outfit
    */
-  private User(String username, HashMap<String, HashSet<String>> outfitList) {
+  private User(String username, String password,
+               HashMap<String, HashSet<String>> outfitList) {
     this.username = username;
+    this.password = password;
     this.outfitList = new HashMap<>();
     for (Map.Entry<String, HashSet<String>> entry : outfitList.entrySet()) {
       this.outfitList.put(entry.getKey(), new HashSet<>(entry.getValue()));
@@ -27,16 +31,21 @@ public class User {
     this.outfitList.putIfAbsent(SAVED, new HashSet<>());
   }
 
-  public static User register(String username) {
-    return new User(username, new HashMap<>());
+  public static User register(String username, String password) {
+    return new User(username, password, new HashMap<>());
   }
 
-  public static User reconstitute(String username, HashMap<String, HashSet<String>> items) {
-    return new User(username, new HashMap<>(items));
+  public static User reconstitute(String username, String password,
+                                  HashMap<String, HashSet<String>> items) {
+    return new User(username, password, new HashMap<>(items));
   }
 
   public String getUsername() {
     return this.username;
+  }
+
+  public String getPassword() {
+    return this.password;
   }
 
   /**

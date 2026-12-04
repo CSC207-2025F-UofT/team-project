@@ -1,4 +1,4 @@
-package data;
+package data.user;
 
 import entity.User;
 import org.junit.jupiter.api.Test;
@@ -11,20 +11,28 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CosmosUserDataBaseTest {
     @Test
     void userSurvivesRoundTrip() {
-        User user = User.register("alice");
+        User user = User.register("alice", "secret");
         user.saveProduct("p1");
         user.addOutfit("Summer");
 
         User loaded = CosmosUserDataBase.fromDocument(CosmosUserDataBase.toDocument(user));
 
         assertEquals("alice", loaded.getUsername());
+        assertEquals("secret", loaded.getPassword());
         assertEquals(Set.of("Saved", "Summer"), loaded.getOutfitNames());
         assertEquals(Set.of("p1"), loaded.getSavedItemIDs());
         assertTrue(loaded.getOutfitItemIds("Summer").isEmpty());
     }
 
     @Test
-    void documentIdAvoidsCharactersCosmosRejects() {
-        assertTrue(CosmosUserDataBase.documentId("a/b\\c?d#e").matches("[A-Za-z0-9_-]+"));
+    void documentStoresPassword() {
+        assertEquals("secret", CosmosUserDataBase.toDocument(User.register("alice", "secret"))
+                .path("password").asText());
+    }
+
+    @Test
+    void documentIdIsTheUsername() {
+        assertEquals("alice", CosmosUserDataBase.toDocument(User.register("alice", "secret"))
+                .path("id").asText());
     }
 }
