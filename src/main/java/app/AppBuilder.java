@@ -1,8 +1,10 @@
 package app;
 
+import data_access.DailySummaryDataAccessObject;
 import data_access.InMemoryFoodDataAccessObject;
 import data_access.InMemoryMealPlanDataAccessObject;
-import data_access.DailySummaryDataAccessObject;
+import data_access.external.SpoonacularRecipeClient;
+import data_access.external.TheMealDbClient;
 import data_access.external.USDAFoodDataAccessObject;
 
 import interface_adapter.food_bank.add_food.AddFoodController;
@@ -31,6 +33,9 @@ import interface_adapter.edit_planned_meal.RemovePlannedPortionController;
 import interface_adapter.edit_planned_meal.RemovePlannedPortionPresenter;
 import interface_adapter.edit_planned_meal.SwapPlannedMealsController;
 import interface_adapter.edit_planned_meal.SwapPlannedMealsPresenter;
+import interface_adapter.generate_meal.GenerateMealController;
+import interface_adapter.generate_meal.GenerateMealPresenter;
+import interface_adapter.generate_meal.GenerateMealViewModel;
 
 import interface_adapter.food_bank.import_food.ImportFoodController;
 import interface_adapter.food_bank.import_food.ImportFoodPresenter;
@@ -67,6 +72,12 @@ import use_case.food_bank.delete_food.DeleteFoodOutputBoundary;
 import use_case.food_bank.edit_food.EditFoodInputBoundary;
 import use_case.food_bank.edit_food.EditFoodInteractor;
 import use_case.food_bank.edit_food.EditFoodOutputBoundary;
+import use_case.meal_generator.generate_meal.GenerateMealInputBoundary;
+import use_case.meal_generator.generate_meal.GenerateMealInteractor;
+import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary;
+import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
+import use_case.meal_generator.search_recipe.SearchRecipeInputBoundary;
+import use_case.meal_generator.search_recipe.SearchRecipeInteractor;
 
 import use_case.food_bank.import_food.ExternalFoodDataAccessInterface;
 import use_case.food_bank.import_food.ImportFoodInputBoundary;
@@ -107,8 +118,13 @@ import view.CreatePlanView;
 import view.DailySummaryView;
 import view.food_bank.FoodBankView;
 import view.food_bank.ImportFoodDialog;
+import view.GenerateMealView;
 
+import javax.swing.SwingUtilities;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Executor;
 
 /**
  * Application builder for NutriTrack.
@@ -136,10 +152,13 @@ public class AppBuilder {
      * Constructs the application builder and repositories.
      */
     public AppBuilder() {
-        foodDataAccess = new InMemoryFoodDataAccessObject();
+        this(new InMemoryFoodDataAccessObject());
+    }
 
-        mealPlanDataAccess =
-                new InMemoryMealPlanDataAccessObject(foodDataAccess);
+    /** Constructs the application builder with the supplied shared food repository. */
+    public AppBuilder(InMemoryFoodDataAccessObject foodDataAccess) {
+        this.foodDataAccess = foodDataAccess;
+        this.mealPlanDataAccess = new InMemoryMealPlanDataAccessObject(foodDataAccess);
     }
 
     /**
@@ -274,6 +293,40 @@ public class AppBuilder {
                             addFoodController, addFoodViewModel);
                 },
                 importFoodAvailable);
+    }
+
+    /** Builds the Meal Generator with TheMealDB and optionally Spoonacular. */
+    public GenerateMealView buildGenerateMealView() {
+        String spoonacularKey = System.getenv("SPOONACULAR_API_KEY");
+        SpoonacularRecipeClient spoonacular = spoonacularKey == null || spoonacularKey.isBlank()
+                ? null : new SpoonacularRecipeClient(spoonacularKey);
+        List<SearchRecipeDataAccessInterface> gateways = new ArrayList<>();
+        try {
+            gateways.add(new TheMealDbClient(System.getenv("THEMEALDB_API_KEY")));
+        } catch (IllegalArgumentException exception) {
+            System.err.println("Invalid TheMealDB key format. Using the development key.");
+            gateways.add(new TheMealDbClient(null));
+        }
+        if (spoonacular != null) {
+            gateways.add(spoonacular);
+        }
+        return buildGenerateMealView(new SearchRecipeInteractor(gateways, spoonacular));
+    }
+
+    /** Builds Meal Generator with the supplied recipe search and the shared Food Bank. */
+    public GenerateMealView buildGenerateMealView(SearchRecipeInputBoundary recipeSearch) {
+        GenerateMealViewModel viewModel = new GenerateMealViewModel();
+        Executor uiExecutor = task -> {
+            if (SwingUtilities.isEventDispatchThread()) {
+                task.run();
+            } else {
+                SwingUtilities.invokeLater(task);
+            }
+        };
+        GenerateMealOutputBoundary presenter = new GenerateMealPresenter(viewModel, uiExecutor);
+        GenerateMealInputBoundary interactor = new GenerateMealInteractor(foodDataAccess, presenter, recipeSearch);
+        GenerateMealController controller = new GenerateMealController(interactor);
+        return new GenerateMealView(controller, viewModel);
     }
 
     /**

@@ -17,15 +17,14 @@ import java.util.Map;
 /**
  * In-memory implementation of food data access operations.
  *
- * <p>Supports the Add Food, View Food Bank, Search Food,
- * Edit Food, and Delete Food use cases through their
- * respective data access interfaces.</p>
+ * <p>Supports Add Food, View Food Bank, Search Food, Edit Food, Delete Food,
+ * and read-only Food Bank lookups.</p>
  *
  * <p>Food items are stored in a HashMap using their unique IDs.
  * Food names must also be unique, ignoring capitalization
  * and leading or trailing whitespace.</p>
  *
- * <p>All five use cases share the same underlying food
+ * <p>The use cases share the same underlying food
  * collection. Search Food retrieves food entries without
  * modifying the repository, Edit Food updates existing
  * entries without changing their unique identifiers,
@@ -51,7 +50,7 @@ public class InMemoryFoodDataAccessObject
      * @return true if the ID already exists, false otherwise
      */
     @Override
-    public boolean existsById(String foodId) {
+    public synchronized boolean existsById(String foodId) {
         return foods.containsKey(foodId);
     }
 
@@ -66,7 +65,7 @@ public class InMemoryFoodDataAccessObject
      *         false otherwise
      */
     @Override
-    public boolean existsByName(String name) {
+    public synchronized boolean existsByName(String name) {
         if (name == null) {
             return false;
         }
@@ -99,7 +98,7 @@ public class InMemoryFoodDataAccessObject
      *         false otherwise
      */
     @Override
-    public boolean existsByNameExcludingId(
+    public synchronized boolean existsByNameExcludingId(
             String name,
             String excludedFoodId) {
 
@@ -131,7 +130,7 @@ public class InMemoryFoodDataAccessObject
      *                                  or its name already exists
      */
     @Override
-    public void addFood(FoodItem food) {
+    public synchronized void addFood(FoodItem food) {
         if (food == null) {
             throw new IllegalArgumentException(
                     "Food cannot be null.");
@@ -157,7 +156,7 @@ public class InMemoryFoodDataAccessObject
      * @return matching food item, or null if none exists
      */
     @Override
-    public FoodItem getFoodById(String foodId) {
+    public synchronized FoodItem getFoodById(String foodId) {
         return foods.get(foodId);
     }
 
@@ -182,7 +181,7 @@ public class InMemoryFoodDataAccessObject
      *                                  with another food
      */
     @Override
-    public void updateFood(FoodItem updatedFood) {
+    public synchronized void updateFood(FoodItem updatedFood) {
         if (updatedFood == null) {
             throw new IllegalArgumentException(
                     "Updated food cannot be null.");
@@ -220,7 +219,7 @@ public class InMemoryFoodDataAccessObject
      *                                  or the food does not exist
      */
     @Override
-    public void deleteFood(String foodId) {
+    public synchronized void deleteFood(String foodId) {
         if (foodId == null || foodId.isBlank()) {
             throw new IllegalArgumentException(
                     "Food ID cannot be empty.");
@@ -250,7 +249,7 @@ public class InMemoryFoodDataAccessObject
      *         if no foods have been added
      */
     @Override
-    public List<FoodItem> getAllFoods() {
+    public synchronized List<FoodItem> getAllFoods() {
         return new ArrayList<>(foods.values());
     }
 

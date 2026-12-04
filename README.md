@@ -54,6 +54,10 @@ As a user, I want to view weekly nutritional comparisons and percentage-based me
 
 Adherence percentages and bar charts illustrate how closely actual nutritional intake matches planned intake.
 
+### User Story 5 — Meal Generator
+
+As a user planning a meal, I want to select foods from my Food Bank and enter a calorie target, so that I can find a recipe that uses ingredients I already have and see how much of each ingredient to use.
+
 ---
 
 ## Use Cases
@@ -73,6 +77,41 @@ Each use case follows Clean Architecture with its own interactor and interfaces 
 ### External Nutrition Lookup (Planned)
 
 Allow users to retrieve food information from an external nutrition API, review or adjust the results, and save selected foods through the existing Add Food use case.
+
+### Meal Generator
+#### Use Case 1 — Select Preferred Ingredients
+
+**Primary actor** — User
+
+**Main flow**
+
+1. The user opens the Meal Generator tab.
+2. The application displays foods saved in the Food Bank.
+3. The user selects the ingredients they want to use.
+
+**Alternative flow**
+
+- If the Food Bank is empty, the application prompts the user to add a food.
+
+#### Use Case 2 — Generate a Meal
+
+**Primary actor** — User
+
+**Precondition** — The user has selected at least one ingredient.
+
+**Main flow**
+
+1. The user enters a positive calorie target and clicks **Generate meal**.
+2. The application searches for recipes that use the selected ingredients.
+3. When nutrition data is available, the application scales the portions so that the estimated calories of the main ingredients add up to the target.
+4. The application displays the recipe, the amount and available calories for each ingredient, and any recipe ingredients missing from the user's selection.
+
+To use a generated amount in a plan, select the saved food and enter the amount in grams in **Add Planned Meal**.
+
+**Alternative flows**
+
+- If a recipe is found but its nutrition cannot be calculated completely, the application shows the available original amounts and explains that the nutrition estimate is incomplete.
+- If the selection or calorie target is invalid, or no recipe can be found, the application displays a message.
 
 ### Daily Nutrition Tracking
 
@@ -123,7 +162,7 @@ The MVP of NutriTrack focuses on food bank management, meal planning, and nutrit
 | Eric Wei | Daily Nutrition Tracking, Diet History | View Daily Summary, Browse Diet History | Allow users to select dates, compare planned and actual nutritional intake, and evaluate weekly meal plan adherence through bar charts and percentage-based analysis. |
 | Tony Wu | Food Bank Management | Add Food, View Food Bank, Search Food, Edit Food, Delete Food | Allow users to create, view, search, update, and remove food entries containing nutritional information per 100g. |
 | Letao Li | To be confirmed | To be confirmed | To be confirmed |
-| Pangbo Li | To be confirmed | To be confirmed | To be confirmed |
+| Pangbo Li | Meal Generator | Select Preferred Ingredients, Generate a Meal | Use foods from the Food Bank to find a recipe and estimate portions for a calorie target. |
 
 ### Implementation Status
 
@@ -263,7 +302,10 @@ Both interfaces are currently under development.
 
 ## How to Run
 
-[Instructions for running the program.]
+Run `mvn test` to verify the application. Launch `app.Main` in IntelliJ and open the
+**Meal Generator** tab to select ingredients saved through **Add Food**.
+TheMealDB uses its development key unless `THEMEALDB_API_KEY` is configured.
+Set `SPOONACULAR_API_KEY` to enable Spoonacular recipe search and portion estimates.
 
 ---
 
