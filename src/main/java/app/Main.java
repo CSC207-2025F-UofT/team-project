@@ -21,6 +21,8 @@ import interface_adapter.finish_round.FinishRoundController;
 import interface_adapter.finish_round.FinishRoundPresenter;
 import interface_adapter.finish_round.FinishRoundViewModel;
 import interface_adapter.game.GameViewModel;
+import interface_adapter.game_flow.GameFlowMediator;
+import interface_adapter.game_flow.GameMediator;
 import interface_adapter.make_new_player.NewPlayerController;
 import interface_adapter.make_new_player.NewPlayerPresenter;
 import interface_adapter.make_new_player.NewPlayerViewModel;
@@ -89,7 +91,7 @@ public class Main {
             final WelcomePresenter welcomePresenter = new WelcomePresenter(viewManagerModel);
             final WelcomeInteractor welcomeInteractor =
               new WelcomeInteractor(welcomePresenter, startRoundInteractor);
-
+            final WelcomeController welcomeController = new WelcomeController(welcomeInteractor);
 
             // Use case 4: finish round
             final FinishRoundPresenter finishRoundPresenter =
@@ -97,18 +99,22 @@ public class Main {
             final FinishRoundInteractor finishRoundInteractor = new FinishRoundInteractor(playerDAO, finishRoundPresenter);
             final FinishRoundController finishRoundController = new FinishRoundController(finishRoundInteractor);
 
-            // Use case 3: submit guess
-            final SubmitGuessPresenter guessPresenter =
-                    new SubmitGuessPresenter(viewManagerModel, submitGuessViewModel,gameViewModel, finishRoundController, welcomeViewModel);
-            final SubmitGuessInteractor guessInteractor = new SubmitGuessInteractor(gameDAO, guessPresenter, imageProvider);
-            final SubmitGuessController submitGuessController = new SubmitGuessController(guessInteractor);
-
             // Use case 5: check stats (needs PlayerDataAccessObject to implement CheckStatsDataAccessInterface)
             final CheckStatsPresenter checkStatsPresenter =
               new CheckStatsPresenter(viewManagerModel, checkStatsViewModel);
             final CheckStatsInteractor checkStatsInteractor =
               new CheckStatsInteractor(playerDAO, checkStatsPresenter);
             final CheckStatsController checkStatsController = new CheckStatsController(checkStatsInteractor);
+
+            // Mediator: decides what happens next between the use cases and screens
+            final GameMediator mediator = new GameFlowMediator(viewManagerModel, welcomeViewModel,
+                    welcomeController, finishRoundController, checkStatsController);
+
+            // Use case 3: submit guess (tells the mediator when the round is over)
+            final SubmitGuessPresenter guessPresenter =
+                    new SubmitGuessPresenter(submitGuessViewModel, gameViewModel, mediator);
+            final SubmitGuessInteractor guessInteractor = new SubmitGuessInteractor(gameDAO, guessPresenter, imageProvider);
+            final SubmitGuessController submitGuessController = new SubmitGuessController(guessInteractor);
 
             // Views
             final NewPlayerView newPlayerView = new NewPlayerView(newPlayerViewModel);
@@ -122,7 +128,6 @@ public class Main {
 
             // Connect controllers to views
             newPlayerView.setNewPlayerController(new NewPlayerController(newPlayerInteractor));
-            final WelcomeController welcomeController = new WelcomeController(welcomeInteractor);
             welcomeView.setWelcomeController(welcomeController);
 
             finishRoundView.setStartRoundController(startRoundController);
