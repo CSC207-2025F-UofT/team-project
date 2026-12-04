@@ -36,7 +36,7 @@ public class HomeView extends JPanel implements HomeViewModelListener {
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
         loggedInAs.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // The four main buttons in a 2 x 2 grid
+        // The main buttons in a 2 x 2 grid
         final JPanel grid = new JPanel(new GridLayout(2, 2, 10, 10));
         for (JButton button : new JButton[] {addStamp, worldMap, discover, profile}) {
             button.setPreferredSize(new Dimension(150, 50));

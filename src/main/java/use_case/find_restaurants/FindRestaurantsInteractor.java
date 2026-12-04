@@ -69,7 +69,7 @@ public class FindRestaurantsInteractor implements FindRestaurantsInputBoundary {
             if (results.isEmpty()) {
                 presenter.prepareFailView("No matching restaurants found. Try increasing the radius.");
             } else {
-                presenter.prepareSuccessView(new FindRestaurantsOutputData(results));
+                presenter.prepareSuccessView(new FindRestaurantsOutputData(center.get().displayName(), results));
             }
         } catch (GatewayException e) {
             presenter.prepareFailView("Couldn't reach the map service. Please try again later.");
