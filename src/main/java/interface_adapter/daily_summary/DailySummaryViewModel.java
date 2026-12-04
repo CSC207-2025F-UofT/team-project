@@ -30,6 +30,11 @@ public class DailySummaryViewModel {
             new NutritionTotals(0, 0, 0, 0);
 
     private String errorMessage = "";
+    private boolean planExists;
+
+    public boolean isPlanExists() {
+        return planExists;
+    }
 
     public LocalDate getDate() {
         return date;
@@ -64,12 +69,14 @@ public class DailySummaryViewModel {
             LocalDate date,
             List<MealSummaryData> mealSummaries,
             NutritionTotals plannedTotal,
-            NutritionTotals actualTotal) {
+            NutritionTotals actualTotal,
+            boolean planExists) {
 
         this.date = date;
         this.mealSummaries = List.copyOf(mealSummaries);
         this.plannedTotal = plannedTotal;
         this.actualTotal = actualTotal;
+        this.planExists = planExists;
         this.errorMessage = "";
 
         support.firePropertyChange(
