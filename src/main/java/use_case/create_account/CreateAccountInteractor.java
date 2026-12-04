@@ -6,6 +6,7 @@ import entity.CashAccount;
 import entity.ChequingAccount;
 import entity.SavingsAccount;
 import entity.UserProfile;
+import java.math.BigDecimal;
 
 /** Creates a typed financial account and associates it with an existing profile. */
 public final class CreateAccountInteractor implements CreateAccountInputBoundary {
@@ -27,9 +28,6 @@ public final class CreateAccountInteractor implements CreateAccountInputBoundary
             if (input.getAccountType() == null) {
                 presenter.prepareFailView("Choose an account type."); return;
             }
-            if (input.getInitialBalance() == null || input.getInitialBalance().signum() < 0) {
-                presenter.prepareFailView("Initial balance cannot be negative."); return;
-            }
             if (input.getCurrencyCode() == null || !input.getCurrencyCode().matches("[A-Z]{3}")) {
                 presenter.prepareFailView("Choose a valid three-letter currency code."); return;
             }
@@ -49,13 +47,13 @@ public final class CreateAccountInteractor implements CreateAccountInputBoundary
             Account account;
             switch (input.getAccountType()) {
                 case SAVINGS:
-                    account = new SavingsAccount(id, profile.getId(), name, input.getInitialBalance(), input.getCurrencyCode());
+                    account = new SavingsAccount(id, profile.getId(), name, BigDecimal.ZERO, input.getCurrencyCode());
                     break;
                 case CHEQUING:
-                    account = new ChequingAccount(id, profile.getId(), name, input.getInitialBalance(), input.getCurrencyCode());
+                    account = new ChequingAccount(id, profile.getId(), name, BigDecimal.ZERO, input.getCurrencyCode());
                     break;
                 case CASH:
-                    account = new CashAccount(id, profile.getId(), name, input.getInitialBalance(), input.getCurrencyCode());
+                    account = new CashAccount(id, profile.getId(), name, BigDecimal.ZERO, input.getCurrencyCode());
                     break;
                 default: throw new IllegalArgumentException("Unsupported account type.");
             }
