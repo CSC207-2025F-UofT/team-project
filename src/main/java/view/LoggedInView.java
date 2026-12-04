@@ -8,13 +8,26 @@ import interface_adapter.logged_in.LoggedInViewModelListener;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.skills_list.SkillListController;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridBagLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
 /** The View for when the user is logged into the program. */
 public class LoggedInView extends JPanel implements ActionListener, LoggedInViewModelListener {
+
+  private static final Color TEXT_COLOR = new Color(35, 40, 45);
+  private static final Color MUTED_COLOR = new Color(95, 105, 115);
 
   private final LoggedInViewModel loggedInViewModel;
   private LogoutController logoutController;
@@ -23,36 +36,25 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
   private JobListController jobListController;
 
   private final JButton filterJobs = new JButton("Filter Jobs");
-
-  private final JLabel username;
-
-  private final JButton logOut;
+  private final JButton logOut = new JButton("Log Out");
+  private final JLabel username = new JLabel(" ");
 
   public LoggedInView(LoggedInViewModel loggedInViewModel) {
     this.loggedInViewModel = loggedInViewModel;
     this.loggedInViewModel.addListener(this);
 
-    final JLabel title = new JLabel("Logged In Screen");
-    title.setAlignmentX(Component.CENTER_ALIGNMENT);
+    final JLabel title = new JLabel("Welcome back");
+    title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 22));
+    title.setForeground(TEXT_COLOR);
 
-    final JLabel usernameInfo = new JLabel("Currently logged in: ");
-    username = new JLabel();
+    final JLabel usernameInfo = new JLabel("Signed in as");
+    usernameInfo.setForeground(MUTED_COLOR);
 
-    final JPanel buttons = new JPanel();
-    logOut = new JButton("Log Out");
-    buttons.add(logOut);
-
-    logOut.addActionListener(this);
-
-    final JPanel navigation = new JPanel();
     final JButton addCourses = new JButton("Add Courses");
     final JButton viewSkills = new JButton("View Skills");
     final JButton viewJobs = new JButton("View Jobs");
-    navigation.add(addCourses);
-    navigation.add(viewSkills);
-    navigation.add(viewJobs);
-    navigation.add(filterJobs);
 
+    logOut.addActionListener(this);
     addCourses.addActionListener(evt -> {
       if (addCourseController != null) {
         addCourseController.switchToAddCourseView();
@@ -69,14 +71,35 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
       }
     });
 
-    this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+    final JPanel column = new JPanel();
+    column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
+    column.setBackground(Color.WHITE);
+    column.add(centered(title));
+    column.add(Box.createVerticalStrut(6));
+    column.add(centered(usernameInfo));
+    column.add(centered(username));
+    column.add(Box.createVerticalStrut(20));
+    for (JButton button : new JButton[] {viewJobs, filterJobs, viewSkills, addCourses, logOut}) {
+      button.setMaximumSize(new Dimension(Integer.MAX_VALUE, button.getPreferredSize().height));
+      column.add(centered(button));
+      column.add(Box.createVerticalStrut(8));
+    }
+    column.setPreferredSize(new Dimension(240, column.getPreferredSize().height));
 
-    this.add(title);
-    this.add(usernameInfo);
-    this.add(username);
+    setLayout(new GridBagLayout());
+    setBackground(Color.WHITE);
+    setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
+    add(column);
+  }
 
-    this.add(navigation);
-    this.add(buttons);
+  private static Component centered(JLabel label) {
+    label.setAlignmentX(Component.CENTER_ALIGNMENT);
+    return label;
+  }
+
+  private static Component centered(JButton button) {
+    button.setAlignmentX(Component.CENTER_ALIGNMENT);
+    return button;
   }
 
   /**
@@ -85,7 +108,7 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
    * @param evt the ActionEvent to react to
    */
   public void actionPerformed(ActionEvent evt) {
-    if (evt.getSource() == logOut) {
+    if (evt.getSource() == logOut && logoutController != null) {
       logoutController.execute();
     }
   }
@@ -113,8 +136,7 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
   /** The logged-in state was updated. */
   @Override
   public void stateChanged() {
-    LoggedInState state = loggedInViewModel.getState();
-    username.setText(state.getUsername());
+    username.setText(loggedInViewModel.getState().getUsername());
   }
 
   /** A password change attempt occurred. */

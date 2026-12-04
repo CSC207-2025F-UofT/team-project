@@ -44,4 +44,10 @@ public class LoginPresenter implements LoginOutputBoundary {
     loginState.setLoginError(error);
     loginViewModel.notifyStateChanged();
   }
+
+  @Override
+  public void switchToSignUpView() {
+    viewManagerModel.setState(LoginViewModel.VIEW_NAME);
+    viewManagerModel.notifyViewChanged();
+  }
 }
