@@ -117,7 +117,7 @@ public class SearchFoodPresenterTest {
 
         presenter.prepareSuccessView(outputData);
 
-        FoodData result = viewModel.getFoods().get(0);
+        SearchFoodViewModel.FoodData result = viewModel.getFoods().get(0);
 
         assertEquals("food-123", result.getId());
         assertEquals("Chicken Breast", result.getName());
@@ -225,7 +225,7 @@ public class SearchFoodPresenterTest {
                         Collections.singletonList(apple),
                         "1 matching food found."));
 
-        List<FoodData> results = viewModel.getFoods();
+        List<SearchFoodViewModel.FoodData> results = viewModel.getFoods();
 
         assertThrows(
                 UnsupportedOperationException.class,

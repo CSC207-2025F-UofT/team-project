@@ -16,7 +16,7 @@ import interface_adapter.search_food.SearchFoodViewModel;
 import interface_adapter.view_food_bank.ViewFoodBankController;
 import interface_adapter.view_food_bank.ViewFoodBankViewModel;
 
-import use_case.search_food.SearchFoodOutputData.FoodData;
+import interface_adapter.search_food.SearchFoodViewModel.FoodData;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;

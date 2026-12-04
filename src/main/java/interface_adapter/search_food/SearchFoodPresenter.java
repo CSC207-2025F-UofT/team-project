@@ -4,34 +4,37 @@ import use_case.search_food.SearchFoodOutputBoundary;
 import use_case.search_food.SearchFoodOutputData;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Presenter for the Search Food use case.
  *
  * <p>Receives search results from the Search Food interactor
- * through the output boundary and updates the corresponding
- * view model.
+ * through the output boundary and converts them into
+ * presentation-ready data.</p>
  *
- * <p>The view model notifies registered listeners whenever
- * its search results change, allowing the Food Bank view
- * to update the displayed table.
+ * <p>The presenter updates the Search Food view model,
+ * which notifies registered listeners when search
+ * results change.</p>
  *
- * <p>The presenter does not directly access Swing components,
- * domain repositories, or concrete data access implementations.
+ * <p>This class does not directly access Swing components,
+ * domain entities, repositories, or concrete data
+ * access implementations.</p>
  *
- * <p>This class follows Clean Architecture by separating
- * the use case's output processing from the user interface.
+ * <p>By converting use-case output DTOs into presentation
+ * DTOs, the presenter keeps the ViewModel independent
+ * of use-case-specific data structures.</p>
  */
 public class SearchFoodPresenter implements SearchFoodOutputBoundary {
 
-    /** View model updated by this presenter. */
+    /** View model receiving presentation-ready search results. */
     private final SearchFoodViewModel viewModel;
 
     /**
      * Constructs the Search Food presenter.
      *
      * @param viewModel view model receiving search results
-     * @throws IllegalArgumentException if viewModel is null
+     * @throws IllegalArgumentException if the view model is null
      */
     public SearchFoodPresenter(SearchFoodViewModel viewModel) {
         if (viewModel == null) {
@@ -45,11 +48,11 @@ public class SearchFoodPresenter implements SearchFoodOutputBoundary {
     /**
      * Prepares the view model after a successful search.
      *
-     * <p>Transfers the matching food entries and the result
-     * message provided by the interactor to the view model.
+     * <p>Converts each use-case food DTO into a
+     * presentation-specific food DTO.</p>
      *
      * <p>A search returning no matching foods is still
-     * considered successful and produces an empty list.
+     * considered successful and produces an empty list.</p>
      *
      * @param outputData output containing matching foods
      *                   and a result message
@@ -62,8 +65,10 @@ public class SearchFoodPresenter implements SearchFoodOutputBoundary {
                     "Search Food output data cannot be null.");
         }
 
-        List<SearchFoodOutputData.FoodData> foods =
-                outputData.getFoods();
+        List<SearchFoodViewModel.FoodData> foods =
+                outputData.getFoods().stream()
+                        .map(this::toPresentationData)
+                        .collect(Collectors.toList());
 
         viewModel.setSuccessResult(
                 foods,
@@ -73,16 +78,37 @@ public class SearchFoodPresenter implements SearchFoodOutputBoundary {
     /**
      * Prepares the view model after an unsuccessful search.
      *
-     * <p>Clears previous search results and forwards the
-     * failure message to the view model.
-     *
-     * <p>The view model notifies its listeners so the
-     * Food Bank table can display the error state.
+     * <p>Clears previous results and forwards the failure
+     * message to the view model.</p>
      *
      * @param errorMessage description of the search failure
      */
     @Override
     public void prepareFailView(String errorMessage) {
         viewModel.setFailureResult(errorMessage);
+    }
+
+    /**
+     * Converts a use-case food DTO into presentation data.
+     *
+     * <p>Preserves the food identifier, name, and nutritional
+     * values per 100 grams.</p>
+     *
+     * <p>This conversion separates the use-case representation
+     * from the data representation consumed by the Swing view.</p>
+     *
+     * @param food use-case food search result
+     * @return presentation-ready food information
+     */
+    private SearchFoodViewModel.FoodData toPresentationData(
+            SearchFoodOutputData.FoodData food) {
+
+        return new SearchFoodViewModel.FoodData(
+                food.getId(),
+                food.getName(),
+                food.getCalories(),
+                food.getProtein(),
+                food.getCarbs(),
+                food.getFat());
     }
 }
