@@ -2,13 +2,14 @@ package data_access;
 
 import entity.Scene;
 import entity.SceneSnapshot;
+import use_case.generate_terrain.GenerateTerrainDataAccessInterface;
 import use_case.simulation.SimulationDataAccessInterface;
 import use_case.drop_object.DropObjectDataAccessInterface;
 
 import java.util.Objects;
 
 /** The single scene that all use cases in the running app share. */
-public final class InMemorySceneDataAccess implements SimulationDataAccessInterface, DropObjectDataAccessInterface {
+public final class InMemorySceneDataAccess implements SimulationDataAccessInterface, DropObjectDataAccessInterface, GenerateTerrainDataAccessInterface {
     private Scene currentScene;
     private SceneSnapshot startSnapshot;
 
