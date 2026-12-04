@@ -52,7 +52,8 @@ public class AppBuilder
     {
         final LoadFromCSVOutputBoundary loadFromCSVPresenter = new LoadFromCSVPresenter(this.loadFromCSVViewModel,
                 this.viewManagerModel);
-        final LoadFromCSVInputBoundary loadFromCSVInteractor = new LoadFromCSVInteractor(loadFromCSVPresenter);
+        final LoadFromCSVInputBoundary loadFromCSVInteractor = new LoadFromCSVInteractor(
+                this.workingSetDataAccessObject::saveWorkingSet, loadFromCSVPresenter);
 
         LoadFromCSVController loadFromCSVController = new LoadFromCSVController(loadFromCSVInteractor);
         this.loadFromCSVView.setLoadFromCSVController(loadFromCSVController);

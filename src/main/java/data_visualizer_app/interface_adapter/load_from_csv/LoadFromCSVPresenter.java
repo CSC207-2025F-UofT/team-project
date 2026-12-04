@@ -20,7 +20,8 @@ public class LoadFromCSVPresenter implements LoadFromCSVOutputBoundary
     public void prepareSuccessView(LoadFromCSVOutputData csvContentPayload)
     {
         // Do success logic and updates
-        System.out.println(csvContentPayload.getCSVContent());
+        System.out.println("Loaded " + csvContentPayload.getRowCount() + " rows with columns "
+                + csvContentPayload.getColumnNames());
 
         this.loadFromCSVViewModel.notifyStateChanged();
         this.viewManagerModel.setState(DataToVisualizationViewModel.VIEW_NAME);
