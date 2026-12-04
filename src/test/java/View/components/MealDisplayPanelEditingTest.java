@@ -1,6 +1,7 @@
 package View.components;
 
 import entity.NutritionTotals;
+import entity.FoodPortion;
 import org.junit.jupiter.api.Test;
 import view.components.MealDisplayData;
 import view.components.MealDisplayPanel;
@@ -12,14 +13,76 @@ import java.awt.Component;
 import java.awt.Container;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Checks that slot editing and disclosure controls remain independent. */
 class MealDisplayPanelEditingTest {
+    @Test
+    void removesFoodOnlyFromTheClickedMealAndKeepsDisclosureIndependent() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            MealDisplayPanel panel = new MealDisplayPanel("Planned");
+            AtomicReference<String> selectedSlot = new AtomicReference<>();
+            panel.setRemoveFoodAction(selectedSlot::set);
+            panel.setEditingEnabled(true);
+            NutritionTotals zero = new NutritionTotals(0, 0, 0, 0);
+            FoodPortion rice = new FoodPortion("rice", "Rice", 80, zero);
+            List<MealDisplayData> meals = List.of(
+                    new MealDisplayData("breakfast", "Breakfast", List.of(rice), zero),
+                    new MealDisplayData("lunch", "Lunch", List.of(), zero));
+            panel.updateData(meals, zero);
+
+            JButton removeBreakfast = findButton(panel, "Remove food from Breakfast");
+            JButton removeLunch = findButton(panel, "Remove food from Lunch");
+            JButton disclosure = findButtonWithText(panel, "▶");
+            assertNotNull(removeBreakfast);
+            assertTrue(removeBreakfast.isEnabled());
+            assertNotNull(removeLunch);
+            assertFalse(removeLunch.isEnabled());
+            removeBreakfast.doClick();
+            assertEquals("breakfast", selectedSlot.get());
+            assertEquals("▶", disclosure.getText());
+
+            panel.setEditingEnabled(false);
+            panel.updateData(meals, zero);
+            assertNull(findButton(panel, "Remove food from Breakfast"));
+            assertNotNull(findButtonWithText(panel, "▶"));
+        });
+    }
+
+    @Test
+    void addsFoodToTheClickedMealWithoutChangingDisclosure() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            MealDisplayPanel panel = new MealDisplayPanel("Planned");
+            AtomicReference<String> selectedSlot = new AtomicReference<>();
+            panel.setAddFoodAction(selectedSlot::set);
+            panel.setEditingEnabled(true);
+            NutritionTotals zero = new NutritionTotals(0, 0, 0, 0);
+            List<MealDisplayData> meals = List.of(
+                    new MealDisplayData("breakfast", "Breakfast", List.of(), zero),
+                    new MealDisplayData("lunch", "Lunch", List.of(), zero));
+            panel.updateData(meals, zero);
+
+            JButton addToLunch = findButton(panel, "Add food to Lunch");
+            JButton disclosure = findButtonWithText(panel, "▶");
+            assertNotNull(addToLunch);
+            assertNotNull(disclosure);
+            addToLunch.doClick();
+            assertEquals("lunch", selectedSlot.get());
+            assertEquals("▶", disclosure.getText());
+
+            panel.setEditingEnabled(false);
+            panel.updateData(meals, zero);
+            assertNull(findButton(panel, "Add food to Lunch"));
+            assertNotNull(findButtonWithText(panel, "▶"));
+        });
+    }
+
     @Test
     void hidesSlotControlsWithoutHidingTheMealDisclosure() throws Exception {
         SwingUtilities.invokeAndWait(() -> {

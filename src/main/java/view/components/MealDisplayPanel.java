@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Reusable panel for displaying daily meals and nutrition.
@@ -45,6 +46,8 @@ public class MealDisplayPanel extends JPanel {
 
     private final Set<String> expandedSlotIds = new HashSet<>();
     private EditActions editActions;
+    private Consumer<String> addFoodAction;
+    private Consumer<String> removeFoodAction;
     private boolean editingEnabled;
 
     private boolean mealsExpanded = true;
@@ -72,10 +75,20 @@ public class MealDisplayPanel extends JPanel {
         editActions = actions;
     }
 
+    /** Supplies the action for adding a food to one identified meal slot. */
+    public void setAddFoodAction(Consumer<String> action) {
+        addFoodAction = action;
+    }
+
+    /** Supplies the action for removing a portion from one identified meal slot. */
+    public void setRemoveFoodAction(Consumer<String> action) {
+        removeFoodAction = action;
+    }
+
     /** Editing controls are shown only when the selected date is editable. */
     public void setEditingEnabled(boolean enabled) {
-        editingEnabled = enabled && editActions != null;
-        slotEditButtons.setVisible(editingEnabled);
+        editingEnabled = enabled;
+        slotEditButtons.setVisible(enabled && editActions != null);
     }
 
     /**
@@ -304,6 +317,19 @@ public class MealDisplayPanel extends JPanel {
         );
 
         right.add(caloriesLabel);
+        if (editingEnabled && removeFoodAction != null) {
+            JButton removeFoodButton = new JButton("−");
+            removeFoodButton.setToolTipText("Remove food from " + meal.getMealName());
+            removeFoodButton.setEnabled(!portions.isEmpty());
+            removeFoodButton.addActionListener(event -> removeFoodAction.accept(meal.getSlotId()));
+            right.add(removeFoodButton);
+        }
+        if (editingEnabled && addFoodAction != null) {
+            JButton addFoodButton = new JButton("+");
+            addFoodButton.setToolTipText("Add food to " + meal.getMealName());
+            addFoodButton.addActionListener(event -> addFoodAction.accept(meal.getSlotId()));
+            right.add(addFoodButton);
+        }
         right.add(toggleButton);
 
         header.add(nameLabel, BorderLayout.WEST);
