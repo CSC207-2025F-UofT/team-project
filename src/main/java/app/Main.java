@@ -11,7 +11,8 @@ import entity.Quiz;
 
 /**
  * Starts the app. Until the JSON file storage is ready, the sample quiz from
- * data/quizzes.json (id "quiz-001") is added in memory so Play Quiz can be demoed.
+ * data/quizzes.json (id "quiz-001") is added in memory so Play Quiz can be
+ * demoed.
  */
 public class Main {
 
@@ -20,9 +21,11 @@ public class Main {
     quizDataAccessObject.saveQuiz(sampleQuiz());
 
     SwingUtilities.invokeLater(() -> {
-      final JFrame application = new AppBuilder(quizDataAccessObject)
+      final JFrame application = new AppBuilder(quizDataAccessObject, quizDataAccessObject)
           .addPlayQuizView()
+          .addViewResultsView()
           .addPlayQuizUseCase()
+          .addViewResultsUseCase()
           .build();
       application.setSize(500, 350);
       application.setLocationRelativeTo(null);

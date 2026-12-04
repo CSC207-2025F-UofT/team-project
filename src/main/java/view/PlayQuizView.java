@@ -20,6 +20,7 @@ import javax.swing.JTextField;
 import interface_adapter.play_quiz.PlayQuizController;
 import interface_adapter.play_quiz.PlayQuizState;
 import interface_adapter.play_quiz.PlayQuizViewModel;
+import interface_adapter.view_results.ViewResultsController;
 
 /**
  * The screen where a player answers a quiz one question at a time.
@@ -47,6 +48,9 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
 
   private final List<JRadioButton> choiceButtons = new ArrayList<>();
 
+  private ViewResultsController viewResultsController;
+  private final JButton resultsButton = new JButton("View results");
+
   public PlayQuizView(PlayQuizViewModel playQuizViewModel) {
     playQuizViewModel.addPropertyChangeListener(this);
 
@@ -71,6 +75,7 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
     center.add(resultLabel);
 
     final JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+    bottom.add(resultsButton);
     bottom.add(actionButton);
 
     setLayout(new BorderLayout());
@@ -80,6 +85,7 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
 
     startButton.addActionListener(evt -> playQuizController.startQuiz(quizIdField.getText().trim()));
     actionButton.addActionListener(evt -> playQuizController.answerQuestion(getSelectedChoiceIndex()));
+    resultsButton.addActionListener(evt -> viewResultsController.execute(playQuizViewModel.getState().getAttemptId()));
 
     showState(playQuizViewModel.getState());
   }
@@ -90,6 +96,10 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
 
   public void setPlayQuizController(PlayQuizController playQuizController) {
     this.playQuizController = playQuizController;
+  }
+
+  public void setViewResultsController(ViewResultsController viewResultsController) {
+    this.viewResultsController = viewResultsController;
   }
 
   @Override
@@ -108,6 +118,7 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
     resultLabel.setText(state.isFinished() ? state.getResultText() : "");
     actionButton.setText(state.getActionButtonText());
     actionButton.setVisible(playing);
+    resultsButton.setVisible(state.isFinished());
 
     // An error means the same question is still on screen, so keep the player's selection.
     // Otherwise a new question (or none) is being shown, so rebuild the choices.
