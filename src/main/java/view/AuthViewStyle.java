@@ -28,6 +28,8 @@ final class AuthViewStyle {
         field.setForeground(Theme.textColor());
         field.setCaretColor(Theme.textColor());
         field.setBackground(Theme.containerFill());
+        field.setForeground(Theme.inputText());
+        field.setCaretColor(Theme.inputText());
         field.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Theme.promptBorder(), 1, true),
                 new EmptyBorder(8, 10, 8, 10)));
@@ -55,6 +57,8 @@ final class AuthViewStyle {
         for (JTextField field : fields) {
             field.setForeground(Theme.textColor());
             field.setCaretColor(Theme.textColor());
+            field.setForeground(Theme.inputText());
+            field.setCaretColor(Theme.inputText());
             field.setBackground(Theme.containerFill());
             field.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(Theme.promptBorder(), 1, true),
