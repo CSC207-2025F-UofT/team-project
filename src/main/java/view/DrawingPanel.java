@@ -10,6 +10,7 @@ import interface_adapter.free_draw.FreeDrawState;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.free_draw.FreeDrawViewModelListener;
 import interface_adapter.move_shape.MoveShapeController;
+import interface_adapter.move_stroke.MoveStrokeController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -44,6 +45,7 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
     private FreeDrawController freeDrawController;
     private DrawShapeController drawShapeController;
     private MoveShapeController moveShapeController;
+    private MoveStrokeController moveStrokeController;
 
     private Tool tool = Tool.SELECT;
 
@@ -65,6 +67,13 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
     private double dragOffsetY;
     private double dragX;
     private double dragY;
+
+    // The stroke the user is dragging with the Select tool
+    private FreeDrawState.DrawnStroke draggedStroke;
+    private double strokePressX;
+    private double strokePressY;
+    private double strokeDx;
+    private double strokeDy;
 
     // Eyedropper
     private Consumer<Color> colourPickedCallback;
@@ -100,7 +109,11 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
                     repaint();
                 }
                 else if (tool == Tool.SELECT) {
+                    // Shapes are painted on top of strokes, so they get picked first
                     startDraggingShapeAt(e.getX(), e.getY());
+                    if (draggedShape == null) {
+                        startDraggingStrokeAt(e.getX(), e.getY());
+                    }
                     repaint();   // show the selection box
                 }
             }
@@ -138,6 +151,11 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
                     dragY = e.getY() - dragOffsetY;
                     repaint();
                 }
+                else if (tool == Tool.SELECT && draggedStroke != null) {
+                    strokeDx = e.getX() - strokePressX;
+                    strokeDy = e.getY() - strokePressY;
+                    repaint();
+                }
             }
 
             @Override
@@ -152,6 +170,9 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
                 }
                 else if (tool == Tool.SELECT && draggedShape != null) {
                     finishDraggingShape();
+                }
+                else if (tool == Tool.SELECT && draggedStroke != null) {
+                    finishDraggingStroke();
                 }
             }
         };
@@ -182,6 +203,10 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
         this.moveShapeController = moveShapeController;
     }
 
+    public void setMoveStrokeController(MoveStrokeController moveStrokeController) {
+        this.moveStrokeController = moveStrokeController;
+    }
+
     /**
      * Changes what the mouse does (when the user picks a tool in the toolbar)
      */
@@ -189,6 +214,7 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
         this.tool = tool;
         currentPoints.clear();
         draggedShape = null;
+        draggedStroke = null;
         shapeStart = null;
         shapeEnd = null;
         updateCursor();
@@ -359,6 +385,50 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
         repaint();
     }
 
+    // Move Stroke
+
+    /**
+     * Picks up the top-most stroke under the mouse.
+     */
+    private void startDraggingStrokeAt(double x, double y) {
+        final List<FreeDrawState.DrawnStroke> strokes = freeDrawViewModel.getState().getDrawnStrokes();
+        draggedStroke = null;
+        for (int i = strokes.size() - 1; i >= 0; i--) {
+            if (strokes.get(i).isNear(x, y)) {
+                draggedStroke = strokes.get(i);
+                strokePressX = x;
+                strokePressY = y;
+                strokeDx = 0;
+                strokeDy = 0;
+                return;
+            }
+        }
+    }
+
+    /**
+     * Sends how far the stroke was dragged to the Move Stroke use case.
+     */
+    private void finishDraggingStroke() {
+        final FreeDrawState.DrawnStroke stroke = draggedStroke;
+        draggedStroke = null;
+        final boolean moved = strokeDx != 0 || strokeDy != 0;
+        if (moved && moveStrokeController != null) {
+            moveStrokeController.execute(stroke.getLayerId(), stroke.getStrokeId(), strokeDx, strokeDy);
+        }
+        repaint();
+    }
+
+    /**
+     * The stroke's points shifted by the current drag
+     */
+    private List<Point2D.Double> shiftedPoints(List<Point2D.Double> points, double dx, double dy) {
+        final List<Point2D.Double> shifted = new ArrayList<>();
+        for (Point2D.Double p : points) {
+            shifted.add(new Point2D.Double(p.x + dx, p.y + dy));
+        }
+        return shifted;
+    }
+
     // Painting
 
     @Override
@@ -378,7 +448,9 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
 
         // Strokes that have been saved by the use case
         for (FreeDrawState.DrawnStroke stroke : freeDrawState.getDrawnStrokes()) {
-            paintStroke(g2, stroke.getColour(), stroke.getWidth(), stroke.getPoints());
+            final List<Point2D.Double> points = stroke == draggedStroke
+                    ? shiftedPoints(stroke.getPoints(), strokeDx, strokeDy) : stroke.getPoints();
+            paintStroke(g2, stroke.getColour(), stroke.getWidth(), points);
         }
 
         // Shapes (with the one being dragged drawn at the mouse position)
@@ -396,6 +468,28 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
             final double pad = 6 + draggedShape.getWidth() / 2;
             box.draw(new Rectangle2D.Double(dragX - pad, dragY - pad,
                     draggedShape.getSize() + 2 * pad, draggedShape.getSize() + 2 * pad));
+            box.dispose();
+        }
+
+        // A dashed box around the stroke being dragged (select tool)
+        if (draggedStroke != null) {
+            final Path2D.Double path = new Path2D.Double();
+            for (Point2D.Double p : shiftedPoints(draggedStroke.getPoints(), strokeDx, strokeDy)) {
+                if (path.getCurrentPoint() == null) {
+                    path.moveTo(p.x, p.y);
+                }
+                else {
+                    path.lineTo(p.x, p.y);
+                }
+            }
+            final Rectangle2D bounds = path.getBounds2D();
+            final double pad = 6 + draggedStroke.getWidth() / 2;
+            final Graphics2D box = (Graphics2D) g2.create();
+            box.setColor(new Color(40, 120, 220));
+            box.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER,
+                    10f, new float[] {6f, 4f}, 0f));
+            box.draw(new Rectangle2D.Double(bounds.getX() - pad, bounds.getY() - pad,
+                    bounds.getWidth() + 2 * pad, bounds.getHeight() + 2 * pad));
             box.dispose();
         }
 
