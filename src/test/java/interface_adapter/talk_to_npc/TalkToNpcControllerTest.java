@@ -15,6 +15,12 @@ class TalkToNpcControllerTest {
         private StartTalkInputData startData;
         private ChooseOptionInputData chooseData;
         private boolean left = false;
+        private boolean lookedAround = false;
+
+        @Override
+        public void lookAround() {
+            lookedAround = true;
+        }
 
         @Override
         public void start(StartTalkInputData inputData) {
@@ -30,6 +36,16 @@ class TalkToNpcControllerTest {
         public void leave() {
             left = true;
         }
+    }
+
+    @Test
+    void lookAroundCallsTheInteractor() {
+        FakeInteractor interactor = new FakeInteractor();
+        TalkToNpcController controller = new TalkToNpcController(interactor);
+
+        controller.lookAround();
+
+        assertTrue(interactor.lookedAround);
     }
 
     @Test

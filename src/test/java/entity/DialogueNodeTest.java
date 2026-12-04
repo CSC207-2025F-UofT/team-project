@@ -6,8 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DialogueNodeTest {
 
@@ -19,6 +21,24 @@ class DialogueNodeTest {
         assertEquals("be_nice", option.getId());
         assertEquals("Say something nice", option.getText());
         assertSame(outcome, option.getOutcome());
+    }
+
+    @Test
+    void optionWithoutNextNodeEndsTheConversation() {
+        DialogueOption option = new DialogueOption("be_nice", "Say something nice",
+                new Outcome.Builder().build());
+
+        assertNull(option.getNextNodeId());
+        assertFalse(option.leadsToAnotherNode());
+    }
+
+    @Test
+    void optionWithNextNodeKeepsTheConversationGoing() {
+        DialogueOption option = new DialogueOption("ask_more", "Ask a follow-up question",
+                new Outcome.Builder().build(), "details");
+
+        assertEquals("details", option.getNextNodeId());
+        assertTrue(option.leadsToAnotherNode());
     }
 
     @Test

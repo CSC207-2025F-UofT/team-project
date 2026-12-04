@@ -4,6 +4,7 @@ import entity.DialogueNode;
 import entity.DialogueOption;
 import entity.GameState;
 import entity.GameStatus;
+import entity.Location;
 import entity.NPC;
 import entity.Outcome;
 import entity.Player;
@@ -12,11 +13,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.GameStateDataAccessInterface;
 import use_case.AutoSave;
+import use_case.LocationDataAccessInterface;
 import use_case.SaveGameDataAccessInterface;
 import use_case.GamePersistenceException;
 import use_case.SavedGameSummary;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -98,12 +101,53 @@ class TalkToNpcInteractorTest {
         }
     }
 
+    /**
+     * Fake campus with two buildings. Everybody the tests talk to stands
+     * in the Residence, which is also where a new game starts. Nobody is
+     * at Robarts.
+     */
+    private static class FakeLocationDataAccess implements LocationDataAccessInterface {
+        private final List<Location> locations = new ArrayList<Location>();
+
+        FakeLocationDataAccess() {
+            List<String> peopleAtResidence = new ArrayList<String>();
+            peopleAtResidence.add("vendor");
+            peopleAtResidence.add("broken");
+            peopleAtResidence.add("guide");
+            locations.add(new Location("residence", "Residence", "Home.", new HashSet<Integer>(),
+                    false, peopleAtResidence, new ArrayList<String>()));
+            locations.add(new Location("robarts", "Robarts", "Books.", new HashSet<Integer>(),
+                    false, new ArrayList<String>(), new ArrayList<String>()));
+        }
+
+        @Override
+        public Location getLocation(String locationId) {
+            for (int i = 0; i < locations.size(); i++) {
+                if (locations.get(i).getId().equals(locationId)) {
+                    return locations.get(i);
+                }
+            }
+            return null;
+        }
+
+        @Override
+        public List<Location> getAllLocations() {
+            return locations;
+        }
+    }
+
     /** Fake presenter: remembers what the interactor told it. */
     private static class FakePresenter implements TalkToNpcOutputBoundary {
+        private NpcsHereOutputData npcsHereData;
         private StartTalkOutputData dialogueData;
         private ChooseOptionOutputData resultData;
         private String errorMessage;
         private boolean wentBackToGame = false;
+
+        @Override
+        public void prepareNpcsHereView(NpcsHereOutputData outputData) {
+            npcsHereData = outputData;
+        }
 
         @Override
         public void prepareDialogueView(StartTalkOutputData outputData) {
@@ -130,6 +174,7 @@ class TalkToNpcInteractorTest {
     private FakePresenter presenter;
     private TalkToNpcInteractor interactor;
     private FakeSaveDao saveDao;
+    private FakeLocationDataAccess locationDataAccess;
 
     /**
      * Every test starts with a new game and a vendor who has one greeting
@@ -162,9 +207,110 @@ class TalkToNpcInteractorTest {
         presenter = new FakePresenter();
         saveDao = new FakeSaveDao();
         AutoSave autoSave = new AutoSave(saveDao, () -> "testUser");
+        locationDataAccess = new FakeLocationDataAccess();
 
         interactor = new TalkToNpcInteractor(
-                gameStateDataAccess, new FakeDialogueDataAccess(vendor), presenter, autoSave);
+                gameStateDataAccess, new FakeDialogueDataAccess(vendor), locationDataAccess,
+                presenter, autoSave);
+    }
+
+    /**
+     * Swaps in a guide whose conversation branches:
+     *
+     *   greeting --"ask_more"--> more --"buy_snack"--> ends (Energy +20, Money -8)
+     *            --"get_lost"--> a node that does not exist
+     */
+    private void useTheGuideWithABranchingConversation() {
+        Outcome nothing = new Outcome.Builder().build();
+        Outcome snackOutcome = new Outcome.Builder()
+                .effects(new StatEffects(20, 0, 0, -8))
+                .timeBlocksUsed(1)
+                .message("You eat the snack.")
+                .build();
+
+        List<DialogueOption> greetingOptions = new ArrayList<DialogueOption>();
+        greetingOptions.add(new DialogueOption("ask_more", "Ask for more", nothing, "more"));
+        greetingOptions.add(new DialogueOption("get_lost", "Get lost", nothing, "missing_node"));
+
+        List<DialogueOption> moreOptions = new ArrayList<DialogueOption>();
+        moreOptions.add(new DialogueOption("buy_snack", "Buy a snack ($8)", snackOutcome));
+
+        List<DialogueNode> nodes = new ArrayList<DialogueNode>();
+        nodes.add(new DialogueNode("greeting", "Need directions?", greetingOptions));
+        nodes.add(new DialogueNode("more", "There is a snack stand.", moreOptions));
+        NPC guide = new NPC("guide", "Guide", "greeting", nodes);
+
+        interactor = new TalkToNpcInteractor(
+                gameStateDataAccess, new FakeDialogueDataAccess(guide), locationDataAccess, presenter);
+    }
+
+    // ---------- lookAround ----------
+
+    @Test
+    void lookAroundFindsTheCharacterAtThePlayersBuilding() {
+        // A new game starts at the Residence, where the vendor is. The
+        // fake campus also lists "broken" and "guide" there, but the fake
+        // dialogue store only knows the vendor, so they are left out.
+        interactor.lookAround();
+
+        NpcsHereOutputData output = presenter.npcsHereData;
+        assertNotNull(output);
+        assertEquals(1, output.getNpcIds().size());
+        assertEquals("vendor", output.getNpcIds().get(0));
+        assertEquals("Vendor", output.getNpcNames().get(0));
+        assertNull(presenter.errorMessage);
+    }
+
+    @Test
+    void lookAroundFindsNobodyAtAnEmptyBuilding() {
+        gameStateDataAccess.gameState = new GameState(1, Player.createNew(), "robarts");
+
+        interactor.lookAround();
+
+        assertEquals(0, presenter.npcsHereData.getNpcIds().size());
+        assertEquals(0, presenter.npcsHereData.getNpcNames().size());
+    }
+
+    @Test
+    void lookAroundFindsNobodyWhenThereIsNoGameAndDoesNotComplain() {
+        gameStateDataAccess.gameState = null;
+
+        interactor.lookAround();
+
+        assertEquals(0, presenter.npcsHereData.getNpcIds().size());
+        // This runs by itself in the background, so it must never pop up an error.
+        assertNull(presenter.errorMessage);
+    }
+
+    @Test
+    void lookAroundFindsNobodyOnceTheGameIsLost() {
+        GameState lostGame = new GameState(1, new Player(5, 50, 50, 50), "residence");
+        lostGame.apply(new Outcome.Builder().effects(new StatEffects(-5, 0, 0, 0)).build());
+        gameStateDataAccess.gameState = lostGame;
+
+        interactor.lookAround();
+
+        assertEquals(0, presenter.npcsHereData.getNpcIds().size());
+        assertNull(presenter.errorMessage);
+    }
+
+    @Test
+    void lookAroundFindsNobodyWhenThePlayerIsSomewhereThatIsNotOnTheMap() {
+        gameStateDataAccess.gameState = new GameState(1, Player.createNew(), "the_moon");
+
+        interactor.lookAround();
+
+        assertEquals(0, presenter.npcsHereData.getNpcIds().size());
+    }
+
+    @Test
+    void lookAroundDoesNotChangeTheGame() {
+        interactor.lookAround();
+
+        GameState game = gameStateDataAccess.getGameState();
+        assertEquals(100, game.getPlayer().getEnergy());
+        assertEquals(3, game.getRemainingTimeBlocks());
+        assertEquals(0, gameStateDataAccess.timesSaved);
     }
 
     // ---------- start ----------
@@ -233,9 +379,42 @@ class TalkToNpcInteractorTest {
     void startFailsWhenTheCharacterHasNoStartNode() {
         NPC brokenNpc = new NPC("broken", "Broken", "missing_node", new ArrayList<DialogueNode>());
         interactor = new TalkToNpcInteractor(
-                gameStateDataAccess, new FakeDialogueDataAccess(brokenNpc), presenter);
+                gameStateDataAccess, new FakeDialogueDataAccess(brokenNpc), locationDataAccess, presenter);
 
         interactor.start(new StartTalkInputData("broken"));
+
+        assertNotNull(presenter.errorMessage);
+        assertNull(presenter.dialogueData);
+    }
+
+    @Test
+    void startFailsWhenTheCharacterIsAtAnotherBuilding() {
+        // The vendor is at the Residence, but the player is at Robarts.
+        gameStateDataAccess.gameState = new GameState(1, Player.createNew(), "robarts");
+
+        interactor.start(new StartTalkInputData("vendor"));
+
+        assertNotNull(presenter.errorMessage);
+        assertTrue(presenter.errorMessage.contains("Vendor"));
+        assertNull(presenter.dialogueData);
+    }
+
+    @Test
+    void startFailsWhenThePlayerIsSomewhereThatIsNotOnTheMap() {
+        gameStateDataAccess.gameState = new GameState(1, Player.createNew(), "the_moon");
+
+        interactor.start(new StartTalkInputData("vendor"));
+
+        assertNotNull(presenter.errorMessage);
+        assertNull(presenter.dialogueData);
+    }
+
+    @Test
+    void startFailsWhenThereAreNoTimeBlocksLeft() {
+        gameStateDataAccess.gameState = new GameState(UUID.randomUUID(), 1, Player.createNew(),
+                "residence", GameStatus.IN_PROGRESS, 0);
+
+        interactor.start(new StartTalkInputData("vendor"));
 
         assertNotNull(presenter.errorMessage);
         assertNull(presenter.dialogueData);
@@ -340,6 +519,106 @@ class TalkToNpcInteractorTest {
         assertEquals(0, gameStateDataAccess.timesSaved);
     }
 
+    @Test
+    void chooseFailsWhenTheCharacterIsAtAnotherBuilding() {
+        gameStateDataAccess.gameState = new GameState(1, Player.createNew(), "robarts");
+
+        interactor.choose(new ChooseOptionInputData("vendor", "greeting", "be_nice"));
+
+        assertNotNull(presenter.errorMessage);
+        assertNull(presenter.resultData);
+        assertEquals(100, gameStateDataAccess.getGameState().getPlayer().getEnergy());
+    }
+
+    // ---------- choose, in a conversation that branches ----------
+
+    @Test
+    void chooseAnOptionThatLeadsOnShowsTheNextNode() {
+        useTheGuideWithABranchingConversation();
+
+        interactor.choose(new ChooseOptionInputData("guide", "greeting", "ask_more"));
+
+        StartTalkOutputData output = presenter.dialogueData;
+        assertNotNull(output);
+        assertEquals("guide", output.getNpcId());
+        assertEquals("more", output.getNodeId());
+        assertEquals("There is a snack stand.", output.getText());
+        assertEquals(1, output.getOptionIds().size());
+        assertEquals("buy_snack", output.getOptionIds().get(0));
+        assertEquals("Buy a snack ($8)", output.getOptionTexts().get(0));
+        // The conversation is not over, so there is no result yet.
+        assertNull(presenter.resultData);
+        assertNull(presenter.errorMessage);
+    }
+
+    @Test
+    void chooseAnOptionThatLeadsOnChangesNothingInTheGame() {
+        useTheGuideWithABranchingConversation();
+
+        interactor.choose(new ChooseOptionInputData("guide", "greeting", "ask_more"));
+
+        GameState game = gameStateDataAccess.getGameState();
+        assertEquals(100, game.getPlayer().getEnergy());
+        assertEquals(50, game.getPlayer().getMoney());
+        assertEquals(3, game.getRemainingTimeBlocks());
+        assertEquals(0, gameStateDataAccess.timesSaved);
+    }
+
+    @Test
+    void aWholeBranchingConversationUsesOneTimeBlock() {
+        useTheGuideWithABranchingConversation();
+
+        interactor.choose(new ChooseOptionInputData("guide", "greeting", "ask_more"));
+        interactor.choose(new ChooseOptionInputData("guide", "more", "buy_snack"));
+
+        assertNotNull(presenter.resultData);
+        assertEquals("You eat the snack.", presenter.resultData.getMessage());
+        assertEquals(42, presenter.resultData.getMoney());
+        assertEquals(2, gameStateDataAccess.getGameState().getRemainingTimeBlocks());
+    }
+
+    @Test
+    void chooseFailsWhenAnOptionLeadsToANodeThatDoesNotExist() {
+        useTheGuideWithABranchingConversation();
+
+        interactor.choose(new ChooseOptionInputData("guide", "greeting", "get_lost"));
+
+        assertNotNull(presenter.errorMessage);
+        assertNull(presenter.dialogueData);
+        assertNull(presenter.resultData);
+    }
+
+    // ---------- choose, when the response costs money ----------
+
+    @Test
+    void chooseFailsWhenThePlayerCannotAffordIt() {
+        useTheGuideWithABranchingConversation();
+        // The snack costs $8 and the player only has $5.
+        gameStateDataAccess.gameState = new GameState(1, new Player(50, 50, 50, 5), "residence");
+
+        interactor.choose(new ChooseOptionInputData("guide", "more", "buy_snack"));
+
+        assertNotNull(presenter.errorMessage);
+        assertNull(presenter.resultData);
+        // Nothing was bought, so nothing changed and no time was used.
+        GameState game = gameStateDataAccess.getGameState();
+        assertEquals(5, game.getPlayer().getMoney());
+        assertEquals(50, game.getPlayer().getEnergy());
+        assertEquals(3, game.getRemainingTimeBlocks());
+    }
+
+    @Test
+    void chooseWorksWhenThePlayerHasExactlyEnoughMoney() {
+        useTheGuideWithABranchingConversation();
+        gameStateDataAccess.gameState = new GameState(1, new Player(50, 50, 50, 8), "residence");
+
+        interactor.choose(new ChooseOptionInputData("guide", "more", "buy_snack"));
+
+        assertNull(presenter.errorMessage);
+        assertEquals(0, presenter.resultData.getMoney());
+        assertEquals(70, presenter.resultData.getEnergy());
+    }
+
     // ---------- leave ----------
 
     @Test
@@ -440,7 +719,7 @@ class TalkToNpcInteractorTest {
         AutoSave autoSave = new AutoSave(failingSaveDao, () -> "testUser");
 
         interactor = new TalkToNpcInteractor(gameStateDataAccess,
-                new FakeDialogueDataAccess(vendor), presenter, autoSave);
+                new FakeDialogueDataAccess(vendor), locationDataAccess, presenter, autoSave);
 
         ChooseOptionInputData input = new ChooseOptionInputData("vendor", "greeting", "be_nice");
 

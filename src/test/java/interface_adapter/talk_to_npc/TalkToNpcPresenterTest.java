@@ -8,6 +8,7 @@ import interface_adapter.hud.HudViewModel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.talk_to_npc.ChooseOptionOutputData;
+import use_case.talk_to_npc.NpcsHereOutputData;
 import use_case.talk_to_npc.StartTalkOutputData;
 import entity.GameStatus;
 
@@ -33,6 +34,7 @@ class TalkToNpcPresenterTest {
     }
 
     private DialogueViewModel dialogueViewModel;
+    private NpcsHereViewModel npcsHereViewModel;
     private HudViewModel hudViewModel;
     private ViewManagerModel viewManagerModel;
     private RecordingListener dialogueListener;
@@ -52,7 +54,9 @@ class TalkToNpcPresenterTest {
         hudViewModel.addPropertyChangeListener(hudListener);
         resultViewModel = new ResultViewModel();
 
-        presenter = new TalkToNpcPresenter(dialogueViewModel, hudViewModel, viewManagerModel, "game", resultViewModel);
+        npcsHereViewModel = new NpcsHereViewModel();
+        presenter = new TalkToNpcPresenter(dialogueViewModel, npcsHereViewModel, hudViewModel,
+                viewManagerModel, "game", resultViewModel);
     }
 
     /** A greeting from a vendor with two responses. */
@@ -65,6 +69,53 @@ class TalkToNpcPresenterTest {
         optionTexts.add("Be rude");
         return new StartTalkOutputData("vendor", "Vendor", "greeting", "What'll it be?",
                 optionIds, optionTexts);
+    }
+
+    @Test
+    void npcsHereViewListsWhoCanBeTalkedTo() {
+        RecordingListener npcsHereListener = new RecordingListener();
+        npcsHereViewModel.addPropertyChangeListener(npcsHereListener);
+        List<String> npcIds = new ArrayList<String>();
+        npcIds.add("stressed_ta");
+        List<String> npcNames = new ArrayList<String>();
+        npcNames.add("Stressed TA");
+
+        presenter.prepareNpcsHereView(new NpcsHereOutputData(npcIds, npcNames));
+
+        NpcsHereState state = npcsHereViewModel.getState();
+        assertEquals(1, state.getNpcIds().size());
+        assertEquals("stressed_ta", state.getNpcIds().get(0));
+        assertEquals("Stressed TA", state.getNpcNames().get(0));
+        assertEquals(1, npcsHereListener.propertyNames.size());
+    }
+
+    @Test
+    void npcsHereViewDoesNotSwitchScreens() {
+        presenter.prepareNpcsHereView(
+                new NpcsHereOutputData(new ArrayList<String>(), new ArrayList<String>()));
+
+        // Looking around happens in the background on whatever screen is showing.
+        assertEquals("", viewManagerModel.getState());
+        assertEquals(0, npcsHereViewModel.getState().getNpcIds().size());
+    }
+
+    @Test
+    void aBranchingResponseShowsTheNextNodeInsteadOfAResult() {
+        presenter.prepareDialogueView(makeStartData());
+
+        List<String> optionIds = new ArrayList<String>();
+        optionIds.add("buy_snack");
+        List<String> optionTexts = new ArrayList<String>();
+        optionTexts.add("Buy a snack ($8)");
+        presenter.prepareDialogueView(new StartTalkOutputData("vendor", "Vendor", "more",
+                "There is a snack stand.", optionIds, optionTexts));
+
+        DialogueState state = dialogueViewModel.getState();
+        assertEquals("more", state.getNodeId());
+        assertEquals("There is a snack stand.", state.getText());
+        assertEquals(1, state.getOptionIds().size());
+        assertFalse(state.isFinished());
+        assertEquals("dialogue", viewManagerModel.getState());
     }
 
     @Test
