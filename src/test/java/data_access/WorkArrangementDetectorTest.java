@@ -30,6 +30,13 @@ class WorkArrangementDetectorTest {
         "Remote Sensing Intern|Toronto|''|UNKNOWN",
         "Intern (Remote)|Onsite|''|UNKNOWN",
         "Intern|''|This role is remote or hybrid.|UNKNOWN",
+        "Intern|Toronto|Employees cannot work remotely. Java required.|UNKNOWN",
+        "Intern|Toronto|Employees can't work remotely. This is an on-site role.|ONSITE",
+        "Intern|Toronto|You may not work fully remotely.|UNKNOWN",
+        "Intern|Toronto|This is an on-site role. Interviews may be remote or in person."
+            + " Java required.|ONSITE",
+        "Intern|Toronto|Remote or in-person interviews. This is a hybrid role.|HYBRID",
+        "Intern|Toronto|This role is remote or in person. Java required.|UNKNOWN",
         "Intern|Toronto|''|UNKNOWN"
       },
       delimiter = '|')
