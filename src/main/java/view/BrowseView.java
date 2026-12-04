@@ -13,6 +13,8 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
 import java.util.function.Consumer;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 
 public class BrowseView extends JPanel
         implements PropertyChangeListener {
@@ -76,6 +78,20 @@ public class BrowseView extends JPanel
         attemptTable.setSelectionMode(
                 ListSelectionModel.SINGLE_SELECTION);
 
+        quizTable.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()
+                    && quizTable.getSelectedRow() != -1) {
+                updateStatusLabel(viewModel.getState());
+            }
+        });
+
+        attemptTable.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()
+                    && attemptTable.getSelectedRow() != -1) {
+                updateStatusLabel(viewModel.getState());
+            }
+        });
+
         JPanel header = new JPanel(
                 new FlowLayout(FlowLayout.LEFT));
 
@@ -123,6 +139,15 @@ public class BrowseView extends JPanel
         refreshButton.addActionListener(event -> {
             if (controller != null) {
                 controller.refresh();
+            }
+        });
+
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentShown(ComponentEvent event) {
+                if (controller != null) {
+                    controller.refresh();
+                }
             }
         });
 
@@ -202,6 +227,11 @@ public class BrowseView extends JPanel
             });
         }
 
+        updateStatusLabel(state);
+    }
+
+
+    private void updateStatusLabel(BrowseState state) {
         if (!state.getErrorMessage().isEmpty()) {
             statusLabel.setText(state.getErrorMessage());
         } else {
@@ -213,6 +243,7 @@ public class BrowseView extends JPanel
             );
         }
     }
+
 
     @Override
     public void propertyChange(
