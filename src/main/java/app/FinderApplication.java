@@ -70,12 +70,17 @@ public final class FinderApplication {
       Consumer<String> saveFromBoards,
       Consumer<String> saveFromJooble) {
     JTabbedPane tabs = new JTabbedPane();
-    tabs.addTab(
-        "Company boards",
-        createView(boards, worker, ui, links, sourceLabel, boardsLookup, saveFromBoards));
-    tabs.addTab(
-        "Jooble Canada",
-        joobleView(jooble, worker, ui, links, joobleLookup, saveFromJooble));
+    FinderView directory =
+        createView(boards, worker, ui, links, sourceLabel, boardsLookup, saveFromBoards);
+    JComponent canada = joobleView(jooble, worker, ui, links, joobleLookup, saveFromJooble);
+    tabs.addTab("Company boards", directory);
+    tabs.addTab("Jooble Canada", canada);
+    directory.connectJooble(
+        canada instanceof FinderView ? (FinderView) canada : null,
+        () -> tabs.setSelectedComponent(canada));
+    if (jooble.isPresent()) {
+      tabs.setSelectedComponent(canada);
+    }
     return tabs;
   }
 

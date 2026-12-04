@@ -39,11 +39,11 @@ import javax.swing.table.TableColumn;
 public final class FinderView extends JPanel {
   /** Listing sources supported by the search form. */
   public enum Source {
-    BOARDS("", "", "Every keyword must match the title or description. Example: software java"),
+    BOARDS("", "", "Enter at least one search criterion. Keywords match the title or description."),
     JOOBLE(
         "Jooble",
         "https://ca.jooble.org/",
-        "Search across Canada or enter a location. Load up to 10 matching internships at a time.");
+        "Enter keywords, a company, or a location. Load up to 10 matching internships at a time.");
 
     private final String label;
     private final String homepage;
@@ -119,17 +119,7 @@ public final class FinderView extends JPanel {
     companies =
         boardNames.isEmpty()
             ? null
-            : new CompanySelector(
-                boardNames,
-                () ->
-                    viewModel.setState(
-                        new SearchJobsState(
-                            List.of(),
-                            "Press Search to see matching internships.",
-                            "",
-                            false,
-                            false)),
-                search::doClick);
+            : new CompanySelector(boardNames, () -> showCompanyChoice(viewModel), search::doClick);
     this.source = source;
     setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
     setPreferredSize(new Dimension(960, 600));
@@ -164,16 +154,11 @@ public final class FinderView extends JPanel {
       header.add(companies);
     }
     JPanel form = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
+    form.add(labeledField("Keywords (optional)", query));
     if (source == Source.JOOBLE) {
-      form.add(labeledField("Keywords (required)", query));
       form.add(labeledField("Company (optional)", company));
-      form.add(labeledField("Location (optional)", location));
-    } else {
-      JLabel label = new JLabel("Keywords");
-      label.setLabelFor(query);
-      form.add(label);
-      form.add(query);
     }
+    form.add(labeledField("Location (optional)", location));
     form.add(search);
     header.add(form);
     header.add(new JLabel(source.hint));
@@ -182,15 +167,53 @@ public final class FinderView extends JPanel {
           if (source == Source.JOOBLE) {
             controller.execute(query.getText(), company.getText(), location.getText());
           } else if (companies != null) {
-            controller.executeForBoard(query.getText(), companies.selectedBoard());
+            String token = companies.selectedBoard();
+            if (token != null || companies.companyName().isEmpty()) {
+              controller.executeForBoard(query.getText(), location.getText(), token);
+            }
           } else {
-            controller.execute(query.getText());
+            controller.executeForBoard(query.getText(), location.getText(), null);
           }
         });
     query.addActionListener(event -> search.doClick());
     company.addActionListener(event -> search.doClick());
     location.addActionListener(event -> search.doClick());
     add(header, BorderLayout.NORTH);
+  }
+
+  private void showCompanyChoice(SearchJobsViewModel viewModel) {
+    String message = "Press Search to see matching internships.";
+    if (!companies.companyName().isEmpty() && companies.selectedBoard() == null) {
+      message =
+          companies.hasMatches()
+              ? "Choose a matching company from the list."
+              : "This company is not in the Greenhouse directory.";
+    }
+    viewModel.setState(new SearchJobsState(List.of(), message, "", false, false));
+  }
+
+  /** Offers the current board criteria to the Jooble tab when an employer is unlisted. */
+  public void connectJooble(FinderView destination, Runnable selectTab) {
+    if (companies == null) {
+      return;
+    }
+    if (destination == null) {
+      companies.enableJooble("Jooble setup", selectTab);
+      return;
+    }
+    companies.enableJooble(
+        "Search on Jooble",
+        () -> {
+          if (destination.loading) {
+            status.setText("Jooble is searching. Try again when it finishes.");
+            return;
+          }
+          destination.query.setText(query.getText());
+          destination.company.setText(companies.companyName());
+          destination.location.setText(location.getText());
+          selectTab.run();
+          destination.search.doClick();
+        });
   }
 
   private static JPanel labeledField(String text, JTextField field) {
@@ -350,11 +373,17 @@ public final class FinderView extends JPanel {
   }
 
   private void render(SearchJobsState state) {
-    // Starting a new query clears the table; subsequent batches only append rows.
-    rows = state.getRows();
-    if (rows.isEmpty()) {
+    // Preview rows arrive as boards finish. The final result restores directory order.
+    List<SearchJobsState.Row> next = state.getRows();
+    String selection = null;
+    if (!hasSamePrefix(next)) {
+      int selected = table.getSelectedRow();
+      if (selected >= 0) {
+        selection = rows.get(table.convertRowIndexToModel(selected)).getId();
+      }
       model.setRowCount(0);
     }
+    rows = next;
     for (int index = model.getRowCount(); index < rows.size(); index++) {
       SearchJobsState.Row row = rows.get(index);
       if (source != Source.BOARDS) {
@@ -364,8 +393,19 @@ public final class FinderView extends JPanel {
         model.addRow(new Object[] {row.getTitle(), row.getCompany(), row.getLocation()});
       }
     }
+    if (selection != null) {
+      for (int index = 0; index < rows.size(); index++) {
+        if (selection.equals(rows.get(index).getId())) {
+          int viewIndex = table.convertRowIndexToView(index);
+          table.setRowSelectionInterval(viewIndex, viewIndex);
+          break;
+        }
+      }
+    }
     query.setEnabled(!state.isLoading());
-    search.setEnabled(!state.isLoading());
+    boolean validCompany =
+        companies == null || companies.companyName().isEmpty() || companies.selectedBoard() != null;
+    search.setEnabled(!state.isLoading() && validCompany);
     company.setEnabled(!state.isLoading());
     more.setEnabled(state.hasMore() && !state.isLoading());
     if (companies != null) {
@@ -378,6 +418,18 @@ public final class FinderView extends JPanel {
     warning.setVisible(!state.getWarning().isEmpty());
     loading = state.isLoading();
     updateSelection();
+  }
+
+  private boolean hasSamePrefix(List<SearchJobsState.Row> next) {
+    if (next.size() < rows.size()) {
+      return false;
+    }
+    for (int index = 0; index < rows.size(); index++) {
+      if (!rows.get(index).getId().equals(next.get(index).getId())) {
+        return false;
+      }
+    }
+    return true;
   }
 
   private void updateSelection() {
