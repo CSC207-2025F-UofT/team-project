@@ -19,10 +19,9 @@ public class EnterQueueTest {
         EnterQueueController c1 = createGame();
         EnterQueueController c2 = createGame();
 
-        // Queue for match
+        // Queue for match, result should be two MATCH_FOUND printed
         c1.execute();
         c2.execute();
-
     }
 
     private static EnterQueueController createGame() throws IOException{

@@ -52,6 +52,8 @@ public class Client {
                         String line = bufferedReader.readLine();
                         Message message = MessageCodec.decodeMessage(line);
                         System.out.println(message.getType().name() + " " + message.getPayload());
+
+
                     }
                 } catch (IOException e) {
                     e.printStackTrace();
@@ -60,11 +62,4 @@ public class Client {
         }).start();
     }
 
-
-//    public static void main(String[] args) throws IOException{
-//        Socket socket = new Socket("localhost", 5000);
-//        FakeClient client = new FakeClient(socket, "michael");
-//        client.listenForMessages();
-//        client.sendMessages();
-//    }
 }
