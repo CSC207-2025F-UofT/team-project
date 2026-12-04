@@ -39,6 +39,7 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
     private final JPanel topRated = column();
     private final DefaultMutableTreeNode treeRoot = new DefaultMutableTreeNode("Countries");
     private final JTree dishTree = new JTree(treeRoot);
+    private final JPanel stampDetails = column();
     /** Which stamp each leaf in the tree stands for. */
     private final Map<DefaultMutableTreeNode, String> stampIdsByNode = new HashMap<>();
 
@@ -80,8 +81,17 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         dishTree.setShowsRootHandles(true);
         final JScrollPane treeScroll = new JScrollPane(dishTree);
         treeScroll.setPreferredSize(new Dimension(320, 140));
-        final JPanel treePanel = new JPanel();
+        // The selected stamp's details sit next to the tree
+        stampDetails.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Color.LIGHT_GRAY),
+                BorderFactory.createEmptyBorder(8, 10, 8, 10)));
+        stampDetails.setBackground(Color.WHITE);
+        stampDetails.setPreferredSize(new Dimension(320, 140));
+        dishTree.addTreeSelectionListener(evt -> showSelectedStamp());
+        showSelectedStamp();
+        final JPanel treePanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
         treePanel.add(treeScroll);
+        treePanel.add(stampDetails);
         statsPanel.add(Sections.noStretch(treePanel));
 
         // Empty state: shown when the user has no stamps yet
@@ -148,6 +158,7 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         fillLines(months, state.getMonthLines());
         fillLines(topRated, state.getTopRatedLines());
         fillTree(state.getStampLabelsByCountry());
+        showSelectedStamp();
         showStats(state.hasStamps());
     }
 
@@ -197,6 +208,37 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
             treeRoot.add(country);
         }
         ((DefaultTreeModel) dishTree.getModel()).reload();
+    }
+
+    /** Shows the selected stamp's details, or a hint when no stamp is selected. */
+    private void showSelectedStamp() {
+        stampDetails.removeAll();
+        final Object selected = dishTree.getLastSelectedPathComponent();
+        final String stampId = selected == null ? null : stampIdsByNode.get(selected);
+        final List<String> lines = stampId == null ? null
+                : profileViewModel.getState().getStampDetails().get(stampId);
+        if (lines == null || lines.isEmpty()) {
+            final JLabel hint = new JLabel("Select a stamp to see its details.");
+            hint.setForeground(Color.GRAY);
+            stampDetails.add(hint);
+        }
+        else {
+            // First line is the dish (bold), second the country (grey), then one line per field
+            final JLabel dish = new JLabel(lines.get(0));
+            dish.setFont(dish.getFont().deriveFont(Font.BOLD, 14f));
+            stampDetails.add(dish);
+            if (lines.size() > 1) {
+                final JLabel country = new JLabel(lines.get(1));
+                country.setForeground(Color.GRAY);
+                stampDetails.add(country);
+                stampDetails.add(Box.createVerticalStrut(6));
+            }
+            for (String line : lines.subList(Math.min(2, lines.size()), lines.size())) {
+                stampDetails.add(new JLabel(line));
+            }
+        }
+        stampDetails.revalidate();
+        stampDetails.repaint();
     }
 
     /** A panel that stacks its contents top to bottom. */
