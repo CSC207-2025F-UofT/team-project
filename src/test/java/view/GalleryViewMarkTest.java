@@ -130,4 +130,21 @@ class GalleryViewMarkTest {
 
         assertTrue(header.getParent() != null);
     }
+
+    @Test
+    void theMarkButtonSitsToTheRightOfViewDetailsInsideTheCard() {
+        open();
+        final MarkButton mark = markButton(view);
+        final java.awt.Container row = mark.getParent();
+        final java.awt.Container card = row.getParent();
+        card.setSize(card.getPreferredSize());
+        card.doLayout();
+        row.doLayout();
+        final Component details = row.getComponent(0);
+
+        assertEquals(details.getY() + details.getHeight() / 2, mark.getY() + mark.getHeight() / 2, 2);
+        assertTrue(mark.getX() >= details.getX() + details.getWidth());
+        assertTrue(row.getX() + mark.getX() + mark.getWidth() <= card.getWidth() - card.getInsets().right);
+        assertTrue(row.getY() + row.getHeight() <= card.getHeight() - card.getInsets().bottom);
+    }
 }
