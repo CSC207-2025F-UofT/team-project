@@ -20,7 +20,7 @@ Food & lifestyle / personal data tracking
 ### Specification
 Food Passport is a desktop app for people who want to explore the world through food. Each time a user eats a dish, whether at a restaurant, at a friend's place, or while travelling, they **log it as a dish stamp**: the dish, the country it comes from, where and when they had it, a rating, and notes.
 
-Countries are never stamped directly. A country counts as "tried" when the user has at least one dish stamp from it. A **world map** colours every country by how many dish stamps it has, and clicking a country shows those dishes. Users can **discover dishes** from countries they haven't tried yet and save them to a **bucket list**. Nearby restaurant search uses a country's cuisine to find places to eat. Each user has their own **account**, and a **profile** page shows their world and continent coverage, top-rated countries, and a country → dish breakdown, with an option to export a stats card to share.
+Countries are never stamped directly. A country counts as "tried" when the user has at least one dish stamp from it. A **world map** colours every country by how many dish stamps it has, and clicking a country shows those dishes. Users can **discover dishes** from countries they haven't tried yet and save them to a **bucket list**. From Discover, users can choose **Find restaurants nearby** to look for places serving that country’s cuisine. Each user has their own **account**, and a **profile** page shows their world and continent coverage, top-rated countries, and a country → dish breakdown, with an option to export a stats card to share.
 
 Our two food data sources classify food differently. TheMealDB labels each dish with an *area* (e.g. `Japanese`, `Mexican`). OpenStreetMap labels each restaurant with free-form *cuisine tags* (e.g. `sushi`, `italian;pizza`, `ice_cream`). Neither source knows about the other, so we use our own **country mapping table** to translate both into one shared list of countries. Tags we can't map confidently to a country (e.g. `ice_cream`, `burger`) are excluded.
 
@@ -117,13 +117,15 @@ This use case covers everything tied to the user's account: authentication, acco
 4. Open **View my bucket list** to see saved dishes and the date each was added. Each saved card offers the recipe and a star to remove it.
 5. To record a dish you have eaten, return to Home and open **Add Stamp**.
 
+From the Discover screen, choose **Find restaurants nearby** to open Use Case 5.
+
 **Alternative flows**
 - If a country or dish-name search returns no matching dishes, Discover shows **No Dish Found!**
 - An empty star (☆) saves the dish. Each saved dish appears once in the list. Click its filled star (★) to remove it.
 
 ### Use Case 5: Find Restaurants Nearby
 **Main flow**
-1. User chooses a country and enters an address or neighbourhood and a radius in km.
+1. Open **Find restaurants nearby** from Discover. A country search carries over the selected country. A dish-name search carries over the country of the first dish shown, if available. Confirm or change the country, then enter an address or neighbourhood and a radius in km.
 2. System geocodes the address (Nominatim).
 3. System uses the mapping table to get the OSM cuisine tags for that country (e.g. Japan → `japanese`, `sushi`, `ramen`), then queries OpenStreetMap (Overpass) for restaurants with any of those tags.
 4. System lists results sorted by distance, with name, address, matching tags, and distance in km.
