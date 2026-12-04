@@ -4,6 +4,7 @@ import entities.BucketListItem;
 import entities.Dish;
 import entities.DishStamp;
 import entities.Passport;
+import use_case.bucket_list.BucketListDataAccessInterface;
 import entities.PlaceType;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -29,7 +30,7 @@ import java.util.Map;
  * DAO for passports, saving each user's passport as its own JSON file:
  * {folder}/{userId}.json. A user with no file yet gets an empty passport.
  */
-public class FilePassportDataAccessObject implements StampDishDataAccessInterface,
+public class FilePassportDataAccessObject implements BucketListDataAccessInterface, StampDishDataAccessInterface,
         DeleteAccountPassportDataAccessInterface,
         ViewProfileDataAccessInterface,
         OpenAddStampPassportDataAccessInterface {

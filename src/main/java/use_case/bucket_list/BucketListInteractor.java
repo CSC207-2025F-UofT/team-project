@@ -4,7 +4,6 @@ import entities.BucketListItem;
 import entities.Dish;
 import entities.Passport;
 import use_case.DishData;
-import use_case.stamp_dish.StampDishDataAccessInterface;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -12,11 +11,10 @@ import java.util.List;
 import java.util.UUID;
 
 public class BucketListInteractor implements BucketListInputBoundary {
-    private final StampDishDataAccessInterface passports;
-
+    private final BucketListDataAccessInterface passports;
     private final BucketListOutputBoundary presenter;
 
-    public BucketListInteractor(StampDishDataAccessInterface passports, BucketListOutputBoundary presenter) {
+    public BucketListInteractor(BucketListDataAccessInterface passports, BucketListOutputBoundary presenter) {
         this.presenter = presenter;
         this.passports = passports;
     }
