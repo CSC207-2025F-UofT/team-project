@@ -13,6 +13,7 @@ public final class TransactionDashboardPresenter implements TransactionDashboard
         viewModel.setIncome(output.getIncome());
         viewModel.setExpenses(output.getExpenses());
         viewModel.setTotals(output.getTotalIncome(), output.getTotalExpenses());
+        viewModel.setAccountSummary(output.getAccountSummary());
         viewModel.setMessage(output.getMessage());
         viewModel.setError(false);
     }
