@@ -110,6 +110,9 @@ public class JsonQuizDataAccessObject implements
     private <T> List<T> readList(Path path, Type type) {
         try {
             String json = Files.readString(path);
+            if (json.isBlank()) {
+                return new ArrayList<>();
+            }
             List<T> items = gson.fromJson(json, type);
 
             if (items == null) {

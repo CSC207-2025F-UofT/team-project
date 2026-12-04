@@ -1,4 +1,3 @@
-
 package data_access;
 
 import entity.Attempt;
@@ -11,6 +10,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.nio.file.Files;
+import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -136,4 +137,29 @@ class JsonQuizDataAccessObjectTest {
         assertEquals(1, newDao.loadAllQuizzes().size());
         assertEquals(1, newDao.loadAllAttempts().size());
     }
+
+    @Test
+    void emptyFilesReturnEmptyLists() throws IOException {
+        Files.writeString(
+                tempDir.resolve("quizzes.json"), "");
+
+        Files.writeString(
+                tempDir.resolve("attempts.json"), "");
+
+        assertTrue(dao.loadAllQuizzes().isEmpty());
+        assertTrue(dao.loadAllAttempts().isEmpty());
+    }
+
+    @Test
+    void whitespaceFilesReturnEmptyLists() throws IOException {
+        Files.writeString(
+                tempDir.resolve("quizzes.json"), "  \n");
+
+        Files.writeString(
+                tempDir.resolve("attempts.json"), "  \n");
+
+        assertTrue(dao.loadAllQuizzes().isEmpty());
+        assertTrue(dao.loadAllAttempts().isEmpty());
+    }
+
 }
