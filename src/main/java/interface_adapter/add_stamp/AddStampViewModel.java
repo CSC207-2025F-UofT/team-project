@@ -56,6 +56,8 @@ public class AddStampViewModel {
      * @return text like "Passport: 3 stamps · 2 countries"
      */
     public static String passportSummary(int stamps, int countries) {
-        return "Passport: " + stamps + " stamps · " + countries + " countries";
+        String stampWord = stamps == 1 ? "stamp" : "stamps";
+        String countryWord = countries == 1 ? "country" : "countries";
+        return "Passport: " + stamps + " " + stampWord + " · " + countries + " " + countryWord;
     }
 }
