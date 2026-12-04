@@ -29,8 +29,8 @@ public final class DropObjectPanel extends JPanel {
     private static final Color BUILDING_EDGE = new Color(70, 72, 78);
     private static final Color TREE = new Color(46, 92, 52);
     private final JList<String> presets;
-    private final JSlider speed = new JSlider(0, 20, 0);
-    private final JSlider height = new JSlider(0, 20, 2);
+    private final JSlider speed = new JSlider(0, 50, 0);
+    private final JSlider height = new JSlider(0, 50, 2);
     private final JLabel hint = new JLabel(MAP_HINT);
     private final MiniMap map = new MiniMap();
     private SimulationState state;
@@ -46,7 +46,7 @@ public final class DropObjectPanel extends JPanel {
         presets.getAccessibleContext().setAccessibleName("Object preset");
 
         JPanel sliders = new JPanel(new GridLayout(0, 1));
-        addSlider(sliders, speed, "Drop speed", "m/s");
+        addSlider(sliders, speed, "Drop speed", "m/s^2");
         addSlider(sliders, height, "Drop height", "m");
 
         JPanel controls = new JPanel(new BorderLayout(0, 8));
