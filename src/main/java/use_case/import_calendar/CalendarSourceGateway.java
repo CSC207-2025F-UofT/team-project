@@ -24,4 +24,8 @@ public interface CalendarSourceGateway {
      * @throws CalendarImportException if the source cannot be read or parsed
      */
     List<Event> fetchEvents(ImportCalendarInputData input) throws CalendarImportException;
+
+    default void clearCredentials() throws CalendarImportException {
+
+    }
 }

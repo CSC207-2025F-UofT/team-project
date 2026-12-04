@@ -33,6 +33,9 @@ public class ImportCalendarView extends JPanel implements PropertyChangeListener
     private final JPopupMenu importMenu = new JPopupMenu();
     private final JMenuItem icsMenuItem = new JMenuItem("Import .ics File");
     private final JMenuItem googleMenuItem = new JMenuItem("Import Google Calendar");
+    private final JButton signOutButton = new JButton("Sign Out");
+    private final JPopupMenu signOutMenu = new JPopupMenu();
+    private final JMenuItem googleSignOutMenuItem = new JMenuItem("Google Calendar");
     private final JButton clearButton = new JButton("Clear Calendar");
     private final JLabel statusLabel = new JLabel();
     private final JLabel errorLabel = new JLabel(" ");
@@ -58,9 +61,12 @@ public class ImportCalendarView extends JPanel implements PropertyChangeListener
         importMenu.add(icsMenuItem);
         importMenu.add(googleMenuItem);
 
+        signOutMenu.add(googleSignOutMenuItem);
+
         JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
         buttonRow.add(importButton);
         buttonRow.add(clearButton);
+        buttonRow.add(signOutButton);
 
         JPanel infoRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
         errorLabel.setForeground(new Color(180, 0, 0));
@@ -81,6 +87,8 @@ public class ImportCalendarView extends JPanel implements PropertyChangeListener
         icsMenuItem.addActionListener(e -> onImportIcs());
         googleMenuItem.addActionListener(e -> onImportGoogle());
         clearButton.addActionListener(e -> controller.clearCalendar());
+        signOutButton.addActionListener(e -> signOutMenu.show(signOutButton, 0, signOutButton.getHeight()));
+        googleSignOutMenuItem.addActionListener(e -> controller.logoutGoogleCalendar());
     }
 
     private Boolean askReplaceExisting() {

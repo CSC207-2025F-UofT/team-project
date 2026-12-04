@@ -76,6 +76,23 @@ public class ImportCalendarInteractor implements ImportCalendarInputBoundary {
         presentEvents(0, "Cleared all events.");
     }
 
+    @Override
+    public void logout(ImportSourceType sourceType) {
+        CalendarSourceGateway gateway = gateways.get(sourceType);
+        if (gateway == null) {
+            importCalendarPresenter.prepareFailView(
+                    "Unsupported calendar source: " + sourceType);
+            return;
+        }
+        try {
+            gateway.clearCredentials();
+        } catch (CalendarImportException e) {
+            importCalendarPresenter.prepareFailView(e.getMessage());
+            return;
+        }
+        presentEvents(0, "Signed out of " + sourceType + ".");
+    }
+
     private void presentEvents(int importedCount, String statusMessage) {
         List<EventData> rows = new ArrayList<>();
         for (Event event : eventStorage.getAllEvents()) {

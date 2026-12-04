@@ -11,6 +11,10 @@ import com.google.api.client.json.JsonFactory;
 import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.client.util.DateTime;
 import com.google.api.client.util.store.FileDataStoreFactory;
+import com.google.api.client.auth.oauth2.TokenResponseException;
+import com.google.api.client.googleapis.json.GoogleJsonResponseException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import com.google.api.services.calendar.Calendar;
 import com.google.api.services.calendar.CalendarScopes;
 import com.google.api.services.calendar.model.EventDateTime;
@@ -80,6 +84,7 @@ public class GoogleCalendarGateway implements CalendarSourceGateway {
                 HTTP_TRANSPORT, JSON_FACTORY, clientSecrets, SCOPES)
                 .setDataStoreFactory(new FileDataStoreFactory(new java.io.File(TOKENS_DIRECTORY_PATH)))
                 .setAccessType("offline")
+                .setApprovalPrompt("force")
                 .build();
         LocalServerReceiver receiver = new LocalServerReceiver.Builder().build();
         activeReceiver = receiver;
@@ -91,6 +96,31 @@ public class GoogleCalendarGateway implements CalendarSourceGateway {
                 activeReceiver = null;
             }
         }
+    }
+
+    private void clearStoredTokens() throws IOException {
+        Files.deleteIfExists(Path.of(TOKENS_DIRECTORY_PATH, "StoredCredential"));
+    }
+
+    private Events executeEventsRequest(NetHttpTransport httpTransport,
+                                        ImportCalendarInputData input) throws IOException {
+        Calendar service =
+                new Calendar.Builder(httpTransport, JSON_FACTORY, getCredentials(httpTransport))
+                        .setApplicationName(APPLICATION_NAME)
+                        .build();
+
+        Calendar.Events.List request = service.events().list(input.getSourceIdentifier())
+                .setOrderBy("startTime")
+                .setSingleEvents(true);
+
+        if (input.getRangeStart() != null) {
+            request.setTimeMin(toGoogleDateTime(input.getRangeStart()));
+        }
+        if (input.getRangeEnd() != null) {
+            request.setTimeMax(toGoogleDateTime(input.getRangeEnd()));
+        }
+
+        return request.execute();
     }
 
     private void stopActiveReceiver() {
@@ -114,24 +144,20 @@ public class GoogleCalendarGateway implements CalendarSourceGateway {
         try {
             // Build a new authorized API client service.
             final NetHttpTransport HTTP_TRANSPORT = GoogleNetHttpTransport.newTrustedTransport();
-            Calendar service =
-                    new Calendar.Builder(HTTP_TRANSPORT, JSON_FACTORY, getCredentials(HTTP_TRANSPORT))
-                            .setApplicationName(APPLICATION_NAME)
-                            .build();
-
-            Calendar.Events.List request = service.events().list(calendarId)
-                    .setOrderBy("startTime")
-                    .setSingleEvents(true);
-
-            if (input.getRangeStart() != null) {
-                request.setTimeMin(toGoogleDateTime(input.getRangeStart()));
+            Events events;
+            try {
+                events = executeEventsRequest(HTTP_TRANSPORT, input);
+            } catch (TokenResponseException e) {
+                clearStoredTokens();
+                events = executeEventsRequest(HTTP_TRANSPORT, input);
+            } catch (GoogleJsonResponseException e) {
+                if (e.getStatusCode() == 401) {
+                    clearStoredTokens();
+                    events = executeEventsRequest(HTTP_TRANSPORT, input);
+                } else {
+                    throw e;
+                }
             }
-
-            if (input.getRangeEnd() != null) {
-                request.setTimeMax(toGoogleDateTime(input.getRangeEnd()));
-            }
-
-            Events events = request.execute();
 
             List<Event> result = new ArrayList<>();
             List<com.google.api.services.calendar.model.Event> items = events.getItems();
@@ -149,6 +175,16 @@ public class GoogleCalendarGateway implements CalendarSourceGateway {
             throw new CalendarImportException("Failed to fetch events from Google Calendar.", e);
         }
 
+    }
+
+    @Override
+    public void clearCredentials() throws CalendarImportException {
+        stopActiveReceiver();
+        try {
+            clearStoredTokens();
+        } catch (IOException e) {
+            throw new CalendarImportException("Failed to sign out of Google Calendar.", e);
+        }
     }
 
     private Event convertEvent(com.google.api.services.calendar.model.Event googleEvent) {
