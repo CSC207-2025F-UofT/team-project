@@ -4,6 +4,4 @@
 <suppressions>
   <!-- Preserve the CSC207 starter's established underscore-separated architectural packages. -->
   <suppress files="[/\\\\](use_case|interface_adapter|data_access)[/\\\\]" checks="PackageName"/>
-  <!-- Untouched starter files owned by other features. Remove when those features implement them. -->
-  <suppress files="[/\\]entity[/\\](Application|Resume)\.java$" checks=".*"/>
 </suppressions>

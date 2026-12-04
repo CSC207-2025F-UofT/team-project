@@ -54,10 +54,6 @@ public final class FinderView extends JPanel {
       this.homepage = homepage;
       this.hint = hint;
     }
-
-    public String getLabel() {
-      return label;
-    }
   }
 
   private final JTextField company = new JTextField(13);
