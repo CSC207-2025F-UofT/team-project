@@ -256,10 +256,11 @@ canHandlePregnantAnimal and preferredSpecies (kept in the entity for the user fi
 | UC2 — Add / Edit / Remove a Pet | [The Cat API](https://docs.thecatapi.com/) | Breed temperament and a reference photo for the admin form | `THE_CAT_API_KEY` |
 | UC3 — Browse and Filter Pets | [RescueGroups.org API v5](https://api.rescuegroups.org/v5/public/docs) | Live cat listings, photos and descriptions supplied by rescues within 50 miles of Toronto | `RESCUEGROUPS_API_KEY` |
 
-RescueGroups listings load when PawPortal opens and refresh every 24 hours while it stays open.
+RescueGroups listings load when PawPortal opens and refresh once a week while it stays open.
 
-Optional [DeepSeek](https://api-docs.deepseek.com/guides/json_mode/) reformats About text and extracts temperament
-and quoted health details. Enable it only after disclosing DeepSeek processing in the RescueGroups API key details
+Optional [DeepSeek](https://api-docs.deepseek.com/guides/json_mode/) rewrites About text at every refresh so it agrees
+with the cat's filter values (life stage, sex, vaccination, spay/neuter, breed, color and coat length), and extracts
+temperament and quoted health details. Enable it only after disclosing DeepSeek processing in the RescueGroups API key details
 and confirming the organizations allow AI processing under the [RescueGroups API terms](https://rescuegroups.org/api-terms-of-service/).
 Set `DEEPSEEK_API_KEY` and `DEEPSEEK_RESCUEGROUPS_ORG_IDS` (comma-separated IDs of those organizations).
 Other listings use local text cleanup and temperament matching.

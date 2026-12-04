@@ -220,7 +220,7 @@ public final class AppBuilder {
                     return externalPets.getAvailablePets().isEmpty()
                             ? "RescueGroups has no available cats near Toronto right now." : "";
                 } catch (IOException exception) {
-                    return "Could not refresh RescueGroups listings. PawPortal will try again tomorrow.";
+                    return "Could not refresh RescueGroups listings. PawPortal will try again next week.";
                 }
             }
 
