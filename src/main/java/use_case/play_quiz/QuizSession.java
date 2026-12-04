@@ -27,6 +27,10 @@ public class QuizSession {
     this.quiz = quiz;
   }
 
+  /**
+   * Returns the quiz being played.
+   * @return the quiz
+   */
   public Quiz getQuiz() {
     return quiz;
   }

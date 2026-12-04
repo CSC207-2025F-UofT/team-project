@@ -13,18 +13,34 @@ public class ViewModel<T> {
   private final PropertyChangeSupport support = new PropertyChangeSupport(this);
   private T state;
 
+  /**
+   * Creates a view model.
+   * @param viewName the name of the view this model belongs to
+   */
   public ViewModel(String viewName) {
     this.viewName = viewName;
   }
 
+  /**
+   * Returns the name of the view this model belongs to.
+   * @return the view name
+   */
   public String getViewName() {
     return viewName;
   }
 
+  /**
+   * Returns the current state.
+   * @return the state
+   */
   public T getState() {
     return state;
   }
 
+  /**
+   * Replaces the state. Call firePropertyChanged() afterwards to update the view.
+   * @param state the new state
+   */
   public void setState(T state) {
     this.state = state;
   }
@@ -44,6 +60,10 @@ public class ViewModel<T> {
     support.firePropertyChange(propertyName, null, state);
   }
 
+  /**
+   * Registers a listener (usually a view) to be told when the state changes.
+   * @param listener the listener to add
+   */
   public void addPropertyChangeListener(PropertyChangeListener listener) {
     support.addPropertyChangeListener(listener);
   }

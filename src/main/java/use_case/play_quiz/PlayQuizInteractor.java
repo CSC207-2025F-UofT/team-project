@@ -18,6 +18,11 @@ public class PlayQuizInteractor implements PlayQuizInputBoundary {
   /** The quiz being played, or null when no quiz is in progress. */
   private QuizSession session;
 
+  /**
+   * Creates the interactor.
+   * @param quizDataAccessObject where quizzes are loaded from and attempts are saved to
+   * @param playQuizPresenter where the results of each step are sent to be shown
+   */
   public PlayQuizInteractor(PlayQuizDataAccessInterface quizDataAccessObject,
                             PlayQuizOutputBoundary playQuizPresenter) {
     this.quizDataAccessObject = quizDataAccessObject;

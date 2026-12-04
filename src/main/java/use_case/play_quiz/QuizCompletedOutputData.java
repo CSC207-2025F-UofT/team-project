@@ -10,6 +10,14 @@ public class QuizCompletedOutputData {
   private final int score;
   private final int totalQuestions;
 
+  /**
+   * Creates the output data.
+   * @param attemptId the id of the saved attempt
+   * @param quizId the id of the quiz that was played
+   * @param quizName the name of the quiz that was played
+   * @param score how many questions were answered correctly
+   * @param totalQuestions how many questions the quiz has
+   */
   public QuizCompletedOutputData(String attemptId, String quizId, String quizName,
                                  int score, int totalQuestions) {
     this.attemptId = attemptId;
@@ -35,14 +43,26 @@ public class QuizCompletedOutputData {
     return quizId;
   }
 
+  /**
+   * Returns the name of the quiz that was played.
+   * @return the quiz name
+   */
   public String getQuizName() {
     return quizName;
   }
 
+  /**
+   * Returns how many questions were answered correctly.
+   * @return the score
+   */
   public int getScore() {
     return score;
   }
 
+  /**
+   * Returns how many questions the quiz has.
+   * @return the total number of questions
+   */
   public int getTotalQuestions() {
     return totalQuestions;
   }

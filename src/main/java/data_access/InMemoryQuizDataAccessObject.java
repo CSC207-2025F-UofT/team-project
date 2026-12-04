@@ -10,6 +10,7 @@ import java.util.Optional;
 import entity.Attempt;
 import entity.Quiz;
 import use_case.play_quiz.PlayQuizDataAccessInterface;
+import use_case.create_quiz.SaveQuizDataAccessInterface;
 import use_case.view_results.ViewResultsDataAccessInterface;
 
 /**
@@ -17,7 +18,9 @@ import use_case.view_results.ViewResultsDataAccessInterface;
  * the app until the JSON file storage is ready. The file-based DAO needs to
  * implement the same interfaces to replace this one.
  */
-public class InMemoryQuizDataAccessObject implements PlayQuizDataAccessInterface, ViewResultsDataAccessInterface {
+public class InMemoryQuizDataAccessObject
+    implements PlayQuizDataAccessInterface, SaveQuizDataAccessInterface,
+    ViewResultsDataAccessInterface {
   private final Map<String, Quiz> quizzes = new HashMap<>();
   private final List<Attempt> attempts = new ArrayList<>();
 

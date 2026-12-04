@@ -10,6 +10,10 @@ import use_case.play_quiz.StartQuizInputData;
 public class PlayQuizController {
   private final PlayQuizInputBoundary playQuizInteractor;
 
+  /**
+   * Creates the controller.
+   * @param playQuizInteractor the use case to send the player's actions to
+   */
   public PlayQuizController(PlayQuizInputBoundary playQuizInteractor) {
     this.playQuizInteractor = playQuizInteractor;
   }
