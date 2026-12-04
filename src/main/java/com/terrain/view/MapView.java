@@ -1,8 +1,6 @@
-package com.terrain.ui;
+package com.terrain.view;
 
-import com.terrain.entity.model.TerrainMap;
-
-import com.terrain.entity.model.TileType;
+import com.terrain.interface_adapter.ColorPalette;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.scene.canvas.Canvas;
@@ -48,40 +46,14 @@ public class MapView extends StackPane {
         return canvas;
     }
 
-    // converts a TileType.Rgb to a JavaFX Color
-    public Color toColor(TileType.Rgb rgb) {
+    // converts a ColorPalette.Rgb to a JavaFX Color
+    public Color toColor(ColorPalette.Rgb rgb) {
         return Color.color(rgb.red(), rgb.green(), rgb.blue());
     }
 
-    // displays the given TerrainMap on the canvas, scaling it to fit the view
-    public void display(TerrainMap map) {
-        int width = map.getWidth();
-        int height = map.getHeight();
-
-        // init canvas size and clear it
-        canvas.setWidth(width);
-        canvas.setHeight(height);
-        canvas.getGraphicsContext2D().clearRect(0, 0, width, height);
-
-        // get the elevation bounds for color mapping
-        map.getElevationBounds();
-        double maxElevation = map.getMaxElevation();
-        double minElevation = map.getMinElevation();
-
-
-        // draw the terrain map on the canvas
-        for (int x = 0; x < width; x++) {
-            for (int y = 0; y < height; y++) {
-                var tile = map.getTile(x, y);
-
-                double elevation = tile.getElevation();
-                var color = tile.getType().colorAt(elevation, minElevation, maxElevation);
-                canvas.getGraphicsContext2D().setFill(toColor(color));
-                canvas.getGraphicsContext2D().fillRect(x, y, 1, 1);
-            }
-        }
-
-        // reset the view to fit the canvas
+    // displays a precomputed colour per tile (indexed [x][y]) and resets the view to fit the canvas
+    public void display(ColorPalette.Rgb[][] colors) {
+        displayColors(colors);
         canvas.setTranslateX(0);
         canvas.setTranslateY(0);
         dragPosition = null;
@@ -92,7 +64,7 @@ public class MapView extends StackPane {
 
     // draws a precomputed colour per tile (indexed [x][y]), e.g. the result of a terrain cleanup.
     // Unlike display(), this keeps the current zoom and pan if the size is unchanged, so before/after can be compared.
-    public void displayColors(TileType.Rgb[][] colors) {
+    public void displayColors(ColorPalette.Rgb[][] colors) {
         int width = colors.length;
         int height = width == 0 ? 0 : colors[0].length;
         boolean sizeChanged = canvas.getWidth() != width || canvas.getHeight() != height;

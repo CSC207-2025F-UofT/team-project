@@ -1,6 +1,8 @@
-package com.terrain.entity.model;
+package com.terrain.use_case.apply_features;
 
 import java.util.*;
+
+import com.terrain.entity.model.TerrainMap;
 
 
 public class Path {

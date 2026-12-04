@@ -1,6 +1,6 @@
-package com.terrain;
+package com.terrain.app;
 
-import com.terrain.ui.MainView;
+import com.terrain.view.MainView;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
@@ -13,7 +13,7 @@ public class Main extends Application {
 
     @Override
     public void start(Stage stage) {
-        MainView mainView = new MainView();
+        MainView mainView = new AppBuilder().build();
 
         Scene scene = new Scene(mainView, 1200, 600);
 

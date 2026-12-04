@@ -1,4 +1,4 @@
-package com.terrain.ui;
+package com.terrain.view;
 
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;

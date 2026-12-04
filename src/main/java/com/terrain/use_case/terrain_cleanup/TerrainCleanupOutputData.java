@@ -1,18 +1,16 @@
 package com.terrain.use_case.terrain_cleanup;
 
-import com.terrain.entity.model.TileType;
-
 /**
  * Result of a successful cleanup: the final type and elevation of every tile, plus how many conflicts were resolved.
  */
 public class TerrainCleanupOutputData {
-    private final TileType[][] finalTypes;
+    private final String[][] finalTypes; // TileType names
     private final double[][] elevations;
     private final int treesRemovedFromWater; // Subject to change
     private final int treesRemovedAboveTreeLine; // Subject to change
     // May also consider outputing an actual TerrainMap object (TBD)
 
-    public TerrainCleanupOutputData(TileType[][] finalTypes, double[][] elevations, int treesRemovedFromWater,
+    public TerrainCleanupOutputData(String[][] finalTypes, double[][] elevations, int treesRemovedFromWater,
                                     int treesRemovedAboveTreeLine) {
         this.finalTypes = finalTypes;
         this.elevations = elevations;
@@ -21,7 +19,7 @@ public class TerrainCleanupOutputData {
     }
 
     /** Indexed [x][y], matching TerrainMap. */
-    public TileType[][] getFinalTypes() {
+    public String[][] getFinalTypes() {
         return finalTypes;
     }
 

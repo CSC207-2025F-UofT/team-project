@@ -1,4 +1,4 @@
-package com.terrain.generation;
+package com.terrain.entity.model;
 
 import com.terrain.entity.model.feature.parameter.BooleanParameter;
 import com.terrain.entity.model.feature.parameter.NumberParameter;

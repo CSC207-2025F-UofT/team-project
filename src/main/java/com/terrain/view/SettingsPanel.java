@@ -1,14 +1,16 @@
-package com.terrain.ui;
+package com.terrain.view;
 
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
+import javafx.stage.Window;
 
-import com.terrain.entity.model.feature.Feature;
-import com.terrain.entity.model.feature.FeatureType;
-import com.terrain.generation.WorldSetting;
+import com.terrain.use_case.apply_features.Feature;
+import com.terrain.use_case.apply_features.FeatureType;
+import com.terrain.entity.model.WorldSetting;
 
 import java.io.File;
 import java.util.function.Consumer;
@@ -31,6 +33,8 @@ public class SettingsPanel extends VBox {
     private Consumer<Feature> onRemoveFeature = feature -> {
     };
     private Consumer<File> onSave = file -> {
+    };
+    private Consumer<File> onLoad = file -> {
     };
 
     // a runnable is a function that takes no arguments and returns nothing
@@ -81,7 +85,31 @@ public class SettingsPanel extends VBox {
         cleanupButton.setOnAction(e -> onCleanup.run());
         cleanupStatus.setWrapText(true);
 
-        getChildren().addAll(title, addRow, scroll, generateButton, cleanupButton, cleanupStatus);
+        Button saveButton = new Button("Save");
+        saveButton.setOnAction(e -> {
+            File file = chooseFile(true);
+            if (file != null) {
+                onSave.accept(file);
+            }
+        });
+        Button loadButton = new Button("Load");
+        loadButton.setOnAction(e -> {
+            File file = chooseFile(false);
+            if (file != null) {
+                onLoad.accept(file);
+            }
+        });
+        HBox fileRow = new HBox(8, saveButton, loadButton);
+
+        getChildren().addAll(title, addRow, scroll, generateButton, cleanupButton, cleanupStatus, fileRow);
+    }
+
+    // asks the user for a terrain file to save to or load from; null if they cancel
+    private File chooseFile(boolean save) {
+        FileChooser chooser = new FileChooser();
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Terrain map (*.tmap)", "*.tmap"));
+        Window window = getScene().getWindow();
+        return save ? chooser.showSaveDialog(window) : chooser.showOpenDialog(window);
     }
 
     // call the terrain cleanup controller when "Clean up" is pressed
@@ -105,6 +133,10 @@ public class SettingsPanel extends VBox {
 
     public void setOnSave(Consumer<File> onSave) {
         this.onSave = onSave;
+    }
+
+    public void setOnLoad(Consumer<File> onLoad) {
+        this.onLoad = onLoad;
     }
 
     // call controller's onGenerate when "Generate" is pressed
