@@ -4,7 +4,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.Point;
@@ -323,10 +322,19 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         final JButton detailsButton = new JButton("View details");
         detailsButton.getAccessibleContext().setAccessibleName("View details for " + data.getName());
         detailsButton.addActionListener(event -> detailsController.show(data.getPetId()));
-        final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        // One row that never wraps: a wrapped second row would be cut off by the fixed card height.
+        final JPanel buttons = new JPanel();
+        buttons.setLayout(new BoxLayout(buttons, BoxLayout.X_AXIS));
         buttons.setOpaque(false);
+        final MarkButton markButton = buildMarkButton(data);
+        // Smaller buttons so both fit side by side with the wider macOS button style.
+        detailsButton.putClientProperty("JComponent.sizeVariant", "small");
+        markButton.putClientProperty("JComponent.sizeVariant", "small");
+        detailsButton.updateUI();
+        markButton.updateUI();
         buttons.add(detailsButton);
-        buttons.add(buildMarkButton(data));
+        buttons.add(Box.createHorizontalStrut(6));
+        buttons.add(markButton);
         card.add(Box.createVerticalStrut(6));
         card.add(buttons);
         for (Component component : card.getComponents()) {
