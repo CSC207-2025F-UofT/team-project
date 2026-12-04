@@ -3,22 +3,7 @@ package view;
 import entities.PlaceType;
 import interface_adapter.add_stamp.*;
 
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.DefaultListModel;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JSpinner;
-import javax.swing.JTextArea;
-import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
-import javax.swing.SpinnerNumberModel;
+import javax.swing.*;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -83,7 +68,12 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
 
     public void addBackToHomeButton(Runnable onBack) {
         JButton back = new JButton("Back to Home");
-        back.addActionListener(e -> onBack.run());
+        back.addActionListener(e -> {
+            if (hasUnsavedInput() && !confirmLeave()) {
+                return;
+            }
+            onBack.run();
+        });
         add(row(back), 0);
     }
 
@@ -282,5 +272,25 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
         ratingSpinner.setValue(5);
         notesArea.setText("");
         restaurantField.setText("");
+    }
+
+    /** True if the user has typed or picked anything that isn't a default. */
+    private boolean hasUnsavedInput() {
+        return !searchField.getText().isBlank()
+            || !dishNameField.getText().isBlank()
+            || !notesArea.getText().isBlank()
+            || !restaurantField.getText().isBlank()
+            || suggestionList.getSelectedIndex() >= 0
+            || manualCheckBox.isSelected();
+    }
+
+    /** Asks the user whether to leave; true means Leave. */
+    private boolean confirmLeave() {
+        Object[] options = {"Leave", "Stay"};
+        int choice = JOptionPane.showOptionDialog(this,
+            "Leave without saving? Your stamp won't be saved.",
+            "Unsaved stamp", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE,
+            null, options, options[1]);
+        return choice == 0;
     }
 }

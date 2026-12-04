@@ -4,6 +4,7 @@ import entities.Dish;
 import entities.DishStamp;
 import entities.Passport;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.UUID;
@@ -16,6 +17,7 @@ public class StampDishInteractor implements StampDishInputBoundary {
     private final StampDishDataAccessInterface passportDataAccess;
     private final CountryListDataAccessInterface countryList;
     private final StampDishOutputBoundary presenter;
+    private final Clock clock;
 
     /**
      * Creates the interactor.
@@ -26,9 +28,24 @@ public class StampDishInteractor implements StampDishInputBoundary {
      */
     public StampDishInteractor(StampDishDataAccessInterface passportDataAccess,
                                CountryListDataAccessInterface countryList, StampDishOutputBoundary presenter) {
+        this(passportDataAccess, countryList, presenter, Clock.systemDefaultZone());
+    }
+
+    /**
+     * Creates the interactor with a specific clock, so tests can control what "today" is.
+     *
+     * @param passportDataAccess loads and saves passports
+     * @param countryList the list of valid countries
+     * @param presenter receives the success or failure result
+     * @param clock decides today's date when checking for future dates
+     */
+    public StampDishInteractor(StampDishDataAccessInterface passportDataAccess,
+                               CountryListDataAccessInterface countryList, StampDishOutputBoundary presenter,
+                               Clock clock) {
         this.passportDataAccess = passportDataAccess;
         this.countryList = countryList;
         this.presenter = presenter;
+        this.clock = clock;
     }
 
     @Override
@@ -52,7 +69,7 @@ public class StampDishInteractor implements StampDishInputBoundary {
             presenter.prepareFailView("Invalid date. Date must be in format yyyy-mm-dd.");
             return;
         }
-        if (date.isAfter(LocalDate.now())) {
+        if (date.isAfter(LocalDate.now(clock))) {
             presenter.prepareFailView("Invalid date. Date can't be in the future.");
             return;
         }
