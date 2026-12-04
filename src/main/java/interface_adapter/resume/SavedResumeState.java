@@ -1,6 +1,5 @@
 package interface_adapter.resume;
 
-import entity.Resume;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -9,7 +8,7 @@ import java.util.List;
  */
 public class SavedResumeState {
 
-  private List<Resume> resumes = new ArrayList<>();
+  private List<SavedResumeRow> resumes = new ArrayList<>();
   private String error = "";
 
   /** Creates an empty state. */
@@ -26,11 +25,11 @@ public class SavedResumeState {
     this.error = copy.error;
   }
 
-  public List<Resume> getResumes() {
+  public List<SavedResumeRow> getResumes() {
     return new ArrayList<>(resumes);
   }
 
-  public void setResumes(List<Resume> resumes) {
+  public void setResumes(List<SavedResumeRow> resumes) {
     this.resumes = new ArrayList<>(resumes);
   }
 

@@ -1,9 +1,8 @@
 package interface_adapter.resume.delete_resume;
 
-import entity.Resume;
+import interface_adapter.resume.SavedResumeRow;
 import interface_adapter.resume.SavedResumeState;
 import interface_adapter.resume.SavedResumeViewModel;
-import java.util.ArrayList;
 import java.util.List;
 import use_case.resume.delete_resume.DeleteResumeOutputBoundary;
 import use_case.resume.delete_resume.DeleteResumeOutputData;
@@ -26,14 +25,10 @@ public class DeleteResumePresenter implements DeleteResumeOutputBoundary {
 
   @Override
   public void prepareSuccessView(DeleteResumeOutputData outputData) {
-
-    SavedResumeState state = savedResumeViewModel.getState();
-
-    List<Resume> resumes = new ArrayList<>(state.getResumes());
-
-    resumes.removeIf(resume ->
-        resume.getId().equals(outputData.getId()));
-
+    // Work on a copy so the view model only changes through setState.
+    SavedResumeState state = new SavedResumeState(savedResumeViewModel.getState());
+    List<SavedResumeRow> resumes = state.getResumes();
+    resumes.removeIf(resume -> resume.getId().equals(outputData.getId()));
     state.setResumes(resumes);
     state.setError("");
 
@@ -43,9 +38,7 @@ public class DeleteResumePresenter implements DeleteResumeOutputBoundary {
 
   @Override
   public void prepareFailView(String error) {
-
-    SavedResumeState state = savedResumeViewModel.getState();
-
+    SavedResumeState state = new SavedResumeState(savedResumeViewModel.getState());
     state.setError(error);
 
     savedResumeViewModel.setState(state);

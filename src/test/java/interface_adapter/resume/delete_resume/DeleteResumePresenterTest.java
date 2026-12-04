@@ -2,10 +2,9 @@ package interface_adapter.resume.delete_resume;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import entity.Resume;
-import entity.User;
+import interface_adapter.resume.SavedResumeRow;
+import interface_adapter.resume.SavedResumeState;
 import interface_adapter.resume.SavedResumeViewModel;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -17,12 +16,11 @@ class DeleteResumePresenterTest {
 
   @Test
   void successRemovesResumeFromState() {
-    User owner = new User("u1", "Ann", "ann@example.com");
-    LocalDate date = LocalDate.of(2026, 1, 1);
     model.getState().setResumes(
         List.of(
-            new Resume("r1", owner, "A", date, new byte[] {1}),
-            new Resume("r2", owner, "B", date, new byte[] {1})));
+            new SavedResumeRow("r1", "A", "Jan 1, 2026", new byte[] {1}),
+            new SavedResumeRow("r2", "B", "Jan 1, 2026", new byte[] {1})));
+    final SavedResumeState before = model.getState();
     AtomicInteger calls = new AtomicInteger();
     model.addListener(calls::incrementAndGet);
 
@@ -32,6 +30,7 @@ class DeleteResumePresenterTest {
     assertEquals("r2", model.getState().getResumes().get(0).getId());
     assertEquals("", model.getState().getError());
     assertEquals(1, calls.get());
+    assertEquals(2, before.getResumes().size());
   }
 
   @Test

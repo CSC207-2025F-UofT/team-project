@@ -1,7 +1,9 @@
 package use_case.resume.delete_resume;
 
 import entity.Resume;
+import entity.User;
 import java.util.Optional;
+import use_case.resume.ResumeDataAccessException;
 
 /**
  * Interactor for the Delete Resume use case.
@@ -10,18 +12,22 @@ public class DeleteResumeInteractor implements DeleteResumeInputBoundary {
 
   private final DeleteResumeDataAccessInterface resumeDataAccessObject;
   private final DeleteResumeOutputBoundary outputBoundary;
+  private final User owner;
 
   /**
    * Constructs the interactor.
    *
    * @param resumeDataAccessObject the DAO used to delete the resume
    * @param outputBoundary the presenter to notify of the result
+   * @param owner the signed-in student; only their own resumes can be deleted
    */
   public DeleteResumeInteractor(
       DeleteResumeDataAccessInterface resumeDataAccessObject,
-      DeleteResumeOutputBoundary outputBoundary) {
+      DeleteResumeOutputBoundary outputBoundary,
+      User owner) {
     this.resumeDataAccessObject = resumeDataAccessObject;
     this.outputBoundary = outputBoundary;
+    this.owner = owner;
   }
 
   @Override
@@ -34,14 +40,21 @@ public class DeleteResumeInteractor implements DeleteResumeInputBoundary {
       return;
     }
 
-    Optional<Resume> resume = resumeDataAccessObject.findById(id);
+    try {
+      Optional<Resume> resume = resumeDataAccessObject.findById(id);
 
-    if (resume.isEmpty()) {
-      outputBoundary.prepareFailView("Resume not found.");
+      // Another student's resume is treated as missing, so its existence is not revealed.
+      if (resume.isEmpty()
+          || !resume.get().getOwner().getUserId().equals(owner.getUserId())) {
+        outputBoundary.prepareFailView("Resume not found.");
+        return;
+      }
+
+      resumeDataAccessObject.delete(id);
+    } catch (ResumeDataAccessException exception) {
+      outputBoundary.prepareFailView(exception.getMessage());
       return;
     }
-
-    resumeDataAccessObject.delete(id);
 
     DeleteResumeOutputData outputData =
         new DeleteResumeOutputData(id);
