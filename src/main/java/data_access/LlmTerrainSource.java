@@ -19,13 +19,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Asks an LLM on OpenRouter to turn a prompt into the plan section 13 terrain JSON.
- * All HTTP and JSON handling stays here, so swapping the provider or model changes only this class.
- * Free models do not reliably support a JSON response mode, so the format is given in the system
- * prompt, the JSON is cut out of whatever text comes back, and one unusable reply is retried.
- * The use case still validates every value before building the terrain.
- */
 public final class LlmTerrainSource implements TerrainSource {
     static final String ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
     static final String DEFAULT_MODEL = "openrouter/free";
@@ -48,11 +41,9 @@ public final class LlmTerrainSource implements TerrainSource {
             - For nature (hills, mountains, valleys), use HILL, VALLEY and RAMP. Parks and forests may add TREEs.
             """;
 
-    /** A finished HTTP exchange: the status code and the raw body. */
     record Response(int status, String body) {
     }
 
-    /** Sends one request. Tests replace this so they never touch the network. */
     interface Transport {
         Response send(String apiKey, String jsonBody) throws IOException, InterruptedException;
     }
@@ -61,7 +52,7 @@ public final class LlmTerrainSource implements TerrainSource {
     private final String model;
     private final Transport transport;
 
-    /** Uses the free OpenRouter router. */
+    // Free OpenRouter
     public LlmTerrainSource(String apiKey) {
         this(apiKey, DEFAULT_MODEL, new HttpTransport());
     }
@@ -72,10 +63,6 @@ public final class LlmTerrainSource implements TerrainSource {
         this.transport = transport;
     }
 
-    /**
-     * Reads the key from LLM_API_KEY. LLM_MODEL may name a specific OpenRouter model instead of
-     * the free router. A missing key is reported when terrain is first requested, not here.
-     */
     public static LlmTerrainSource fromEnvironment() {
         String model = System.getenv("LLM_MODEL");
         return new LlmTerrainSource(System.getenv("LLM_API_KEY"),
@@ -142,7 +129,6 @@ public final class LlmTerrainSource implements TerrainSource {
         }
     }
 
-    /** Reads the terrain JSON out of a reply, ignoring any text or code fences around it. */
     static TerrainDescription parseDescription(String reply) throws TerrainUnavailableException {
         int start = reply.indexOf('{');
         int end = reply.lastIndexOf('}');
@@ -177,7 +163,6 @@ public final class LlmTerrainSource implements TerrainSource {
                 direction, item.optDouble("width", size), item.optDouble("depth", size));
     }
 
-    /** The real transport: one HTTPS POST to OpenRouter. */
     private static final class HttpTransport implements Transport {
         private final HttpClient client = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
 
