@@ -22,6 +22,11 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
 
   @Override
   public void presentResults(RecommendationOutputData result) {
+    presentResults(result, () -> {});
+  }
+
+  /** Applies the posting lookup and visible rows together, after formatting on the worker. */
+  public void presentResults(RecommendationOutputData result, Runnable beforeDisplay) {
     List<RecommendationRow> rows =
         result.getMatches().stream()
             .map(match -> row(match, result))
@@ -30,7 +35,7 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
       String progress =
           matchCount(rows.size()) + " so far · "
               + boardProgress(result.getCompletedBoards(), result.getTotalBoards());
-      ui.execute(() -> model.preview(rows, progress));
+      publish(beforeDisplay, () -> model.preview(rows, progress));
       return;
     }
     String message =
@@ -42,7 +47,7 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
             ? ""
             : "Results are incomplete. Unavailable boards: "
                 + String.join(", ", result.getFailedBoards());
-    ui.execute(() -> model.display(rows, message, warning));
+    publish(beforeDisplay, () -> model.display(rows, message, warning));
   }
 
   @Override
@@ -59,7 +64,20 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
 
   @Override
   public void presentError(String message) {
-    ui.execute(() -> model.failed(message));
+    presentError(message, () -> {});
+  }
+
+  /** Clears the lookup only when the corresponding rows disappear. */
+  public void presentError(String message, Runnable beforeDisplay) {
+    publish(beforeDisplay, () -> model.failed(message));
+  }
+
+  private void publish(Runnable beforeDisplay, Runnable display) {
+    ui.execute(
+        () -> {
+          beforeDisplay.run();
+          display.run();
+        });
   }
 
   private static String matchCount(int count) {

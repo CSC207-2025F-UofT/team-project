@@ -101,18 +101,20 @@ public final class RecommendationInteractor implements RecommendationInputBounda
     received.addAll(postings);
     checked = done;
     total = count;
+    // A missing profile has already produced an error. Progress must not restart the spinner.
+    if (current == null) {
+      return;
+    }
     if (completed != null) {
       if (done == 1 || done % 10 == 0) {
         output.presentRefresh(done, count, false);
       }
       return;
     }
-    if (current != null) {
-      boolean wasEmpty = preview.isEmpty();
-      addMatches(postings);
-      if (done == 1 || done % 10 == 0 || (wasEmpty && !preview.isEmpty())) {
-        showPreview();
-      }
+    boolean wasEmpty = preview.isEmpty();
+    addMatches(postings);
+    if (done == 1 || done % 10 == 0 || (wasEmpty && !preview.isEmpty())) {
+      showPreview();
     }
   }
 
@@ -159,7 +161,10 @@ public final class RecommendationInteractor implements RecommendationInputBounda
 
   private synchronized void failSearch() {
     clearProgress();
-    if (completed != null && current != null) {
+    if (current == null) {
+      return;
+    }
+    if (completed != null) {
       output.presentRefresh(checked, total, true);
     } else {
       output.presentError("Could not retrieve job postings. Please refresh to try again.");

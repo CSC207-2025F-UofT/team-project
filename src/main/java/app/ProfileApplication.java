@@ -235,13 +235,13 @@ public final class ProfileApplication {
 
     RecommendationViewModel results = new RecommendationViewModel();
 
-    RecommendationOutputBoundary recommendationOutput =
-        new RecommendationPresenter(results, ui);
+    RecommendationPresenter presenter = new RecommendationPresenter(results, ui);
+    RecommendationOutputBoundary recommendationOutput = presenter;
 
     if (connections != null) {
       recommendationOutput =
           new RecommendationPostingOutputDecorator(
-              connections.recommendationLookup, recommendationOutput);
+              connections.recommendationLookup, presenter);
     }
 
     RecommendationController recommend =

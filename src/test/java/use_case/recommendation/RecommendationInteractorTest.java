@@ -15,6 +15,8 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import use_case.port.BoardProgress;
 import use_case.port.JobFetchResult;
 import use_case.port.JobSource;
@@ -120,6 +122,53 @@ class RecommendationInteractorTest {
     assertSame(fresh, output.results.getMatches().get(0).getPosting());
   }
 
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void losingProfileDuringRefreshKeepsErrorUntilProfileReturns(boolean failRefresh) {
+    MemoryProfiles profiles = new MemoryProfiles();
+    profiles.create(profile("Java"));
+    JobPosting posting = internship("1", "Java");
+    Output output =
+        new Output() {
+          @Override
+          public void presentRefresh(int checked, int total, boolean failed) {
+            fail("Refresh progress must not replace the missing profile error");
+          }
+        };
+
+    class RefreshSource implements JobSource {
+      private RecommendationInteractor interactor;
+
+      @Override
+      public JobFetchResult fetch() {
+        return new JobFetchResult(List.of(posting), List.of("board"), List.of());
+      }
+
+      @Override
+      public JobFetchResult refresh(BoardProgress progress) throws JobSourceException {
+        profiles.value = null;
+        interactor.execute(false);
+        progress.onBoard(List.of(posting), 1, 1);
+        if (failRefresh) {
+          throw new JobSourceException("Board unavailable");
+        }
+        return fetch();
+      }
+    }
+
+    RefreshSource source = new RefreshSource();
+    source.interactor =
+        new RecommendationInteractor(profiles, source, new KeywordInternshipMatcher(), output);
+    source.interactor.execute(false);
+    source.interactor.execute(true);
+    assertTrue(output.error.contains("Create and save a profile"));
+    assertNull(output.results);
+
+    profiles.create(profile("Java"));
+    source.interactor.execute(false);
+    assertSame(posting, output.results.getMatches().get(0).getPosting());
+  }
+
   @Test
   void reportsFailedFirstSearchAndAllowsRetry() {
     MemoryProfiles profiles = new MemoryProfiles();
@@ -221,17 +270,19 @@ class RecommendationInteractorTest {
     }
   }
 
-  private static final class Output implements RecommendationOutputBoundary {
+  private static class Output implements RecommendationOutputBoundary {
     private RecommendationOutputData results;
     private String error;
 
     @Override
     public void presentResults(RecommendationOutputData data) {
+      error = null;
       results = data;
     }
 
     @Override
     public void presentError(String message) {
+      results = null;
       error = message;
     }
   }
