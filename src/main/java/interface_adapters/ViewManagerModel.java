@@ -9,26 +9,35 @@ import java.util.List;
  */
 public class ViewManagerModel {
 
-    private final List<ViewManagerModelListener> listeners = new ArrayList<>();
+  private final List<ViewManagerModelListener> listeners = new ArrayList<>();
 
-    private String currentViewName = "";
+  private String currentViewName = "";
 
-    public String getCurrentViewName() {
-        return this.currentViewName;
+  public String getCurrentViewName() {
+    return this.currentViewName;
+  }
+
+  public void setState(String currentViewName) {
+    this.currentViewName = currentViewName;
+  }
+
+  /**
+   * Adds a listener to the list of listeners that will be notified
+   * when the currently displayed view changes.
+   *
+   * @param listener the listener to add
+   */
+  public void addListener(ViewManagerModelListener listener) {
+    listeners.add(listener);
+  }
+
+  /**
+   * Notifies all registered listeners that the currently displayed view has changed.
+   */
+  public void notifyViewChanged() {
+    for (ViewManagerModelListener listener : listeners) {
+      listener.viewChanged();
     }
-
-    public void setState(String currentViewName) {
-        this.currentViewName = currentViewName;
-    }
-
-    public void addListener(ViewManagerModelListener listener) {
-        listeners.add(listener);
-    }
-
-    public void notifyViewChanged() {
-        for (ViewManagerModelListener listener : listeners) {
-            listener.viewChanged();
-        }
-    }
+  }
 
 }

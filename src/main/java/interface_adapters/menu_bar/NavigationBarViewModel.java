@@ -9,31 +9,33 @@ import java.util.List;
 
 public class NavigationBarViewModel {
 
-    private final List<NavigationBarViewModelListener> listeners = new ArrayList<NavigationBarViewModelListener>();
-    private NavigationBarState state = new NavigationBarState();
+  private final List<NavigationBarViewModelListener> listeners = new ArrayList<
+      NavigationBarViewModelListener>();
+  private NavigationBarState state = new NavigationBarState();
 
-    public NavigationBarState getState() {
-        return state;
-    }
+  public NavigationBarState getState() {
+    return state;
+  }
 
-    public void setState(NavigationBarState state) {
-        this.state = state;
-    }
+  public void setState(NavigationBarState state) {
+    this.state = state;
+  }
 
-    /**
-     * Registers a listener to be notified when the Navigation Bar View Model changes.
-     * @param listener a View
-     */
-    public void addListener(NavigationBarViewModelListener listener) {
-        listeners.add(listener);
-    }
+  /**
+   * Registers a listener to be notified when the Navigation Bar View Model changes.
+   *
+   * @param listener a View
+   */
+  public void addListener(NavigationBarViewModelListener listener) {
+    listeners.add(listener);
+  }
 
-    /**
-     * Notifies all listeners that the view state has changed.
-     */
-    public void notifyStateChanged() {
-        for (NavigationBarViewModelListener listener : listeners) {
-            listener.stateChanged();
-        }
+  /**
+   * Notifies all listeners that the view state has changed.
+   */
+  public void notifyStateChanged() {
+    for (NavigationBarViewModelListener listener : listeners) {
+      listener.stateChanged();
     }
+  }
 }

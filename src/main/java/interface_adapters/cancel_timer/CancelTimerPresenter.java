@@ -11,34 +11,40 @@ import use_case.cancel_timer.CancelTimerOutputBoundary;
  */
 public class CancelTimerPresenter implements CancelTimerOutputBoundary {
 
-    private final HomeViewModel homeViewModel;
-    private final NavigationBarViewModel navigationBarViewModel;
+  private final HomeViewModel homeViewModel;
+  private final NavigationBarViewModel navigationBarViewModel;
 
-    public CancelTimerPresenter(HomeViewModel homeViewModel,
-                                NavigationBarViewModel navigationBarViewModel) {
-        this.homeViewModel = homeViewModel;
-        this.navigationBarViewModel = navigationBarViewModel;
-    }
+  /**
+   * Constructs a CancelTimerPresenter with the given view models.
+   *
+   * @param homeViewModel the view model for the home view
+   * @param navigationBarViewModel the view model for the navigation bar
+   */
+  public CancelTimerPresenter(HomeViewModel homeViewModel,
+                              NavigationBarViewModel navigationBarViewModel) {
+    this.homeViewModel = homeViewModel;
+    this.navigationBarViewModel = navigationBarViewModel;
+  }
 
-    /**
-     * Prepares the Cancel Timer View Model for a successful execution of the use case.
-     */
-    @Override
-    public void prepareSuccessView() {
-        // Notifies the Home View Model that the timer has been cancelled.
-        HomeState homeState = homeViewModel.getState();
-        homeState.setTimerRunning(false);
-        homeState.setTimerDisplay("00:00");
-        // Resets the session type to "focus" regardless of if the timer is a break or focus timer.
-        homeState.setSessionType("focus");
-        homeViewModel.setState(homeState);
-        homeViewModel.notifyStateChanged();
+  /**
+   * Prepares the Cancel Timer View Model for a successful execution of the use case.
+   */
+  @Override
+  public void prepareSuccessView() {
+    // Notifies the Home View Model that the timer has been cancelled.
+    HomeState homeState = homeViewModel.getState();
+    homeState.setTimerRunning(false);
+    homeState.setTimerDisplay("00:00");
+    // Resets the session type to "focus" regardless of if the timer is a break or focus timer.
+    homeState.setSessionType("focus");
+    homeViewModel.setState(homeState);
+    homeViewModel.notifyStateChanged();
 
-        // Notifies the Navigation Bar View Model that the timer has been cancelled.
-        NavigationBarState navigationBarState = navigationBarViewModel.getState();
-        navigationBarState.setTimerRunning(false);
-        navigationBarState.setSessionType("focus");
-        navigationBarViewModel.setState(navigationBarState);
-        navigationBarViewModel.notifyStateChanged();
-    }
+    // Notifies the Navigation Bar View Model that the timer has been cancelled.
+    NavigationBarState navigationBarState = navigationBarViewModel.getState();
+    navigationBarState.setTimerRunning(false);
+    navigationBarState.setSessionType("focus");
+    navigationBarViewModel.setState(navigationBarState);
+    navigationBarViewModel.notifyStateChanged();
+  }
 }

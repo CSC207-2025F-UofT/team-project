@@ -7,9 +7,10 @@ import entities.Session;
  */
 public interface UpdateTimerSettingsDataAccessInterface {
 
-    /**
-     * Saves the session.
-     * @param session a study session
-     */
-    void save(Session session);
+  /**
+   * Saves the session.
+   *
+   * @param session a study session
+   */
+  void save(Session session);
 }

@@ -77,7 +77,7 @@ public class AppBuilder {
     ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
 
 
-    InMemoryTimerDataAccess timerDataAccess = new InMemoryTimerDataAccess(sessionFactory);
+    final InMemoryTimerDataAccess timerDataAccess = new InMemoryTimerDataAccess(sessionFactory);
 
     private TimerSettingsView timerSettingsView;
     private TimerSettingsViewModel timerSettingsViewModel;
@@ -152,7 +152,6 @@ public class AppBuilder {
 
     /**
      * Adds flashcard studying use case to AppBuilder
-     * @return
      */
     public AppBuilder addFSUseCase(){
         // Initialize presenter and DAO
@@ -262,7 +261,6 @@ public class AppBuilder {
 
     /**
      * Adds flashcard generator use case to AppBuilder
-     * @return
      */
     public AppBuilder addFlashcardGeneratorUseCase(){
         // Initialize presenter and DAO
@@ -348,13 +346,6 @@ public class AppBuilder {
 
         viewManagerModel.setState(ViewNames.HOME);
         viewManagerModel.notifyViewChanged();
-
-        // TODO: REMOVE LATER
-        JFrame testFrame = new JFrame("Timer Sync Test");
-        testFrame.setSize(400, 200);
-        testFrame.add(new TimerDisplayPanel(homeViewModel));
-        testFrame.setLocation(100, 100);
-        testFrame.setVisible(true);
 
         return application;
     }

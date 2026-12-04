@@ -8,20 +8,27 @@ import use_case.update_timer_settings.UpdateTimerSettingsInputData;
  */
 public class UpdateTimerSettingsController {
 
-    private UpdateTimerSettingsInputBoundary interactor;
+  private final UpdateTimerSettingsInputBoundary interactor;
 
-    public UpdateTimerSettingsController(UpdateTimerSettingsInputBoundary interactor) {
-        this.interactor = interactor;
-    }
+  /**
+   * Constructs an UpdateTimerSettingsController with the given input boundary.
+   *
+   * @param interactor the use case interactor used to execute the Update Timer Settings Use Case
+   */
+  public UpdateTimerSettingsController(UpdateTimerSettingsInputBoundary interactor) {
+    this.interactor = interactor;
+  }
 
-    /**
-     * Executes the Update Timer Settings Use Case.
-     * @param focusDuration the length of the focus timer in minutes
-     * @param breakDuration the length of the break timer in minutes
-     */
-    public void execute(int focusDuration, int breakDuration) {
-        UpdateTimerSettingsInputData inputData = new UpdateTimerSettingsInputData(focusDuration, breakDuration);
+  /**
+   * Executes the Update Timer Settings Use Case.
+   *
+   * @param focusDuration the length of the focus timer in minutes
+   * @param breakDuration the length of the break timer in minutes
+   */
+  public void execute(int focusDuration, int breakDuration) {
+    UpdateTimerSettingsInputData inputData = new
+        UpdateTimerSettingsInputData(focusDuration, breakDuration);
 
-        interactor.execute(inputData);
-    }
+    interactor.execute(inputData);
+  }
 }

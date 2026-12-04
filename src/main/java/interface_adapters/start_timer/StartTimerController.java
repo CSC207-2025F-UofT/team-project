@@ -8,17 +8,23 @@ import use_case.start_timer.StartTimerInputData;
  */
 public class StartTimerController {
 
-    private final StartTimerInputBoundary startTimerUseCaseInteractor;
+  private final StartTimerInputBoundary startTimerUseCaseInteractor;
 
-    public StartTimerController(StartTimerInputBoundary startTimerUseCaseInteractor) {
-        this.startTimerUseCaseInteractor = startTimerUseCaseInteractor;
-    }
+  /**
+   * Constructs a StartTimerController with the given use case interactor.
+   *
+   * @param startTimerUseCaseInteractor the use case interactor used to execute
+   *                                    the Start Timer Use Case
+   */
+  public StartTimerController(StartTimerInputBoundary startTimerUseCaseInteractor) {
+    this.startTimerUseCaseInteractor = startTimerUseCaseInteractor;
+  }
 
-    /**
-     * Executes the Start Timer Settings Use Case.
-     */
-    public void execute(String sessionType) {
-        StartTimerInputData inputData = new StartTimerInputData(sessionType);
-        startTimerUseCaseInteractor.execute(inputData);
-    }
+  /**
+   * Executes the Start Timer Settings Use Case.
+   */
+  public void execute(String sessionType) {
+    StartTimerInputData inputData = new StartTimerInputData(sessionType);
+    startTimerUseCaseInteractor.execute(inputData);
+  }
 }

@@ -7,16 +7,21 @@ import use_case.open_settings.OpenSettingsInputBoundary;
  */
 public class OpenSettingsController {
 
-    private OpenSettingsInputBoundary interactor;
+  private final OpenSettingsInputBoundary interactor;
 
-    public OpenSettingsController(OpenSettingsInputBoundary interactor) {
-        this.interactor = interactor;
-    }
+  /**
+   * Constructs an OpenSettingsController with the given input boundary.
+   *
+   * @param interactor the use case interactor used to execute the Open Settings Use Case
+   */
+  public OpenSettingsController(OpenSettingsInputBoundary interactor) {
+    this.interactor = interactor;
+  }
 
-    /**
-     * Executes the Open Timer Settings Use Case.
-     */
-    public void execute() {
-        interactor.execute();
-    }
+  /**
+   * Executes the Open Timer Settings Use Case.
+   */
+  public void execute() {
+    interactor.execute();
+  }
 }

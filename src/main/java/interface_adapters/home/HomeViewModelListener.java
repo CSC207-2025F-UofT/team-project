@@ -1,8 +1,11 @@
 package interface_adapters.home;
 
 /**
- * The View Model Listener for the Home View Model
+ * The View Model Listener for the Home View Model.
  */
 public interface HomeViewModelListener {
-    void stateChanged();
+  /**
+   * Called when the state of the Home View Model changes.
+   */
+  void stateChanged();
 }
