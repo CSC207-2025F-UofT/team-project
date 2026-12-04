@@ -8,8 +8,12 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.net.URL;
+import interface_adapter.frisbee_game.FrisbeeGameState;
+import interface_adapter.frisbee_game.FrisbeeGameViewModel;
+import interface_adapter.frisbee_game.FrisbeeGameViewModelListener;
+import interface_adapter.frisbee_game.FrisbeeGameController;
 
-public class FrisbeeGameView extends JPanel {
+public class FrisbeeGameView extends JPanel implements FrisbeeGameViewModelListener {
 
     public static final String VIEW_NAME = "frisbee game";
 
@@ -17,17 +21,36 @@ public class FrisbeeGameView extends JPanel {
     private final JLabel timeLabel = new JLabel("Time: 0 seconds");
     private final PlayArea playArea = new PlayArea();
     private final JButton exitButton = new JButton("Exit");
+    private final FrisbeeGameViewModel viewModel;
+    private FrisbeeGameController controller;
+    private final JButton startButton = new JButton("Start");
+    private final javax.swing.Timer animationTimer =
+            new javax.swing.Timer(16, event -> updateGame());
 
-    public FrisbeeGameView() {
+    private long previousFrameTime;
+
+    public FrisbeeGameView(FrisbeeGameViewModel viewModel) {
+        this.viewModel = viewModel;
+        this.viewModel.addListener(this);
+
         setLayout(new BorderLayout());
 
         JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        toolbar.add(startButton);
         toolbar.add(exitButton);
         toolbar.add(pauseButton);
         toolbar.add(timeLabel);
 
+        startButton.addActionListener(event -> startRound());
+
+        pauseButton.addActionListener(event -> {
+            animationTimer.stop();
+            controller.pause();
+        });
+
         add(toolbar, BorderLayout.NORTH);
         add(playArea, BorderLayout.CENTER);
+        stateChanged();
     }
 
     public void setExitAction(Runnable action) {
@@ -43,7 +66,50 @@ public class FrisbeeGameView extends JPanel {
         playArea.repaint();
     }
 
-    private static class PlayArea extends JPanel {
+    public void setController(FrisbeeGameController controller) {
+        this.controller = controller;
+    }
+
+    private void startRound() {
+        if (controller == null
+                || playArea.getWidth() < 250
+                || playArea.getHeight() < 250) {
+            return;
+        }
+
+        animationTimer.stop();
+
+        controller.start(
+                70,
+                playArea.getHeight() / 2.0,
+                playArea.getWidth() - 70,
+                playArea.getHeight() / 2.0
+        );
+
+        controller.resume();
+
+        previousFrameTime = System.nanoTime();
+        animationTimer.start();
+    }
+
+    private void updateGame() {
+        long now = System.nanoTime();
+        double elapsedSeconds =
+                (now - previousFrameTime) / 1_000_000_000.0;
+
+        previousFrameTime = now;
+        controller.update(elapsedSeconds);
+    }
+
+    public void stopGame() {
+        animationTimer.stop();
+
+        if (controller != null) {
+            controller.exit();
+        }
+    }
+
+    private class PlayArea extends JPanel {
 
         private int frisbeeX = 200;
         private int frisbeeY = 200;
@@ -79,9 +145,9 @@ public class FrisbeeGameView extends JPanel {
                 }
 
                 private void updateFrisbee(MouseEvent event) {
-                    frisbeeX = event.getX();
-                    frisbeeY = event.getY();
-                    repaint();
+                    if (controller != null) {
+                        controller.moveFrisbee(event.getX(), event.getY());
+                    }
                 }
             };
 
@@ -159,5 +225,35 @@ public class FrisbeeGameView extends JPanel {
                 g2.dispose();
             }
         }
+    }
+    @Override
+    public void stateChanged() {
+        FrisbeeGameState state = viewModel.getState();
+
+        playArea.petX = state.getPetX();
+        playArea.petY = state.getPetY();
+
+        playArea.frisbeeX = (int) Math.round(state.getFrisbeeX());
+        playArea.frisbeeY = (int) Math.round(state.getFrisbeeY());
+
+        pauseButton.setEnabled(
+                !state.isPaused() && !state.isGameOver()
+        );
+
+        if (state.isGameOver() || state.isPaused()) {
+            animationTimer.stop();
+        }
+
+        startButton.setEnabled(state.isPaused() || state.isGameOver());
+
+        if (state.isGameOver()) {
+            timeLabel.setText("Caught! Click Start to play again.");
+        } else if (state.isPaused()) {
+            timeLabel.setText("Ready / Paused");
+        } else {
+            timeLabel.setText("Keep away from your pet!");
+        }
+
+        playArea.repaint();
     }
 }

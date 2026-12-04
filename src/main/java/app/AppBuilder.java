@@ -59,6 +59,9 @@ import interface_adapter.open_pet_shop.OpenPetShopPresenter;
 import interface_adapter.logged_in.LoggedInViewModelListener;
 import interface_adapter.use_pet_item.UsePetItemController;
 import interface_adapter.use_pet_item.UsePetItemPresenter;
+import interface_adapter.frisbee_game.FrisbeeGameViewModel;
+import interface_adapter.frisbee_game.FrisbeeGameController;
+import interface_adapter.frisbee_game.FrisbeeGamePresenter;
 
 import use_case.change_password.ChangePasswordInputBoundary;
 import use_case.change_password.ChangePasswordInteractor;
@@ -91,6 +94,7 @@ import use_case.play_with_pet.PlayWithPetInteractor;
 import use_case.purchase_pet_item.PurchasePetItemInteractor;
 import use_case.open_pet_shop.OpenPetShopInteractor;
 import use_case.use_pet_item.UsePetItemInteractor;
+import use_case.frisbee_game.FrisbeeGameInteractor;
 
 import view.LoggedInView;
 import view.LoginView;
@@ -186,6 +190,7 @@ public class AppBuilder {
 
     private FrisbeeGameView frisbeeGameView;
     private Rectangle windowBoundsBeforeFrisbee;
+    private FrisbeeGameViewModel frisbeeGameViewModel;
 
     private final InMemoryPetItemDataAccessObject petItemDataAccessObject =
             new InMemoryPetItemDataAccessObject();
@@ -731,7 +736,18 @@ public class AppBuilder {
     }
 
     public AppBuilder addFrisbeeGameView() {
-        frisbeeGameView = new FrisbeeGameView();
+        frisbeeGameViewModel = new FrisbeeGameViewModel();
+        frisbeeGameView = new FrisbeeGameView(frisbeeGameViewModel);
+        FrisbeeGamePresenter presenter =
+                new FrisbeeGamePresenter(frisbeeGameViewModel);
+
+        FrisbeeGameInteractor interactor =
+                new FrisbeeGameInteractor(presenter);
+
+        FrisbeeGameController controller =
+                new FrisbeeGameController(interactor);
+
+        frisbeeGameView.setController(controller);
         cardPanel.add(frisbeeGameView, FrisbeeGameView.VIEW_NAME);
 
         interactWithPetView.setFrisbeeAction(() -> {
@@ -765,6 +781,7 @@ public class AppBuilder {
         });
 
         frisbeeGameView.setExitAction(() -> {
+            frisbeeGameView.stopGame();
             JFrame window = (JFrame)
                     SwingUtilities.getWindowAncestor(cardPanel);
 
