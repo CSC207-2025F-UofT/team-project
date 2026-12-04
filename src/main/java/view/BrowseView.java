@@ -6,9 +6,15 @@ import interface_adapter.browse.BrowseViewModel;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableRowSorter;
+import javax.swing.table.JTableHeader;
+import javax.swing.table.DefaultTableCellRenderer;
+import java.util.Comparator;
+
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
@@ -34,6 +40,180 @@ public class BrowseView extends JPanel
                     "Created"
             );
 
+    /**
+     * Enables sorting by column headers in the quiz
+     * and attempt history tables.
+     */
+    private void configureTableSorting() {
+
+        TableRowSorter<DefaultTableModel> quizSorter =
+                new TableRowSorter<>(quizTableModel);
+
+        // Sort quiz names alphabetically.
+        quizSorter.setComparator(0,
+                String.CASE_INSENSITIVE_ORDER);
+
+        // Sort question counts numerically.
+        quizSorter.setComparator(1,
+                Comparator.comparingInt(
+                        (String value) -> Integer.parseInt(value)));
+
+        // Sort creation dates chronologically.
+        quizSorter.setComparator(2,
+                Comparator.<String>naturalOrder());
+
+        // Sort by one column at a time.
+        quizSorter.setMaxSortKeys(1);
+
+        quizTable.setRowSorter(quizSorter);
+        configureTableHeader(quizTable);
+
+        TableRowSorter<DefaultTableModel> attemptSorter =
+                new TableRowSorter<>(attemptTableModel);
+
+        // Sort quiz names alphabetically.
+        attemptSorter.setComparator(0,
+                String.CASE_INSENSITIVE_ORDER);
+
+        // Sort scores by the proportion of correct answers.
+        attemptSorter.setComparator(1,
+                Comparator.comparingDouble(
+                        BrowseView::scoreFraction));
+
+        // Sort completion dates chronologically.
+        attemptSorter.setComparator(2,
+                Comparator.<String>naturalOrder());
+
+        // Sort by one column at a time.
+        attemptSorter.setMaxSortKeys(1);
+
+        attemptTable.setRowSorter(attemptSorter);
+        configureTableHeader(attemptTable);
+
+        // Display saved quizzes alphabetically by default.
+        quizSorter.setSortKeys(List.of(
+                new RowSorter.SortKey(0, SortOrder.ASCENDING)
+        ));
+
+        // Display the most recent attempts first by default.
+        attemptSorter.setSortKeys(List.of(
+                new RowSorter.SortKey(2, SortOrder.DESCENDING)
+        ));
+    }
+
+
+    /**
+     * Configures the table headers for sorting.
+     * Prevents accidental column resizing and reordering,
+     * and displays the current sorting direction.
+     *
+     * Overrides Swing's default multi-click behaviour so
+     * every individual left click changes the sorting order.
+     *
+     * @param table the table whose headers are configured
+     */
+    private void configureTableHeader(JTable table) {
+
+        JTableHeader header = new JTableHeader(table.getColumnModel()) {
+
+            @Override
+            protected void processMouseEvent(MouseEvent event) {
+
+                // Handle every left click instead of ignoring
+                // even-numbered clicks in a multi-click sequence.
+                if (event.getID() == MouseEvent.MOUSE_CLICKED
+                        && SwingUtilities.isLeftMouseButton(event)
+                        && isEnabled()
+                        && !event.isPopupTrigger()) {
+
+                    int column = columnAtPoint(event.getPoint());
+
+                    if (column != -1 && table.getRowSorter() != null) {
+
+                        int modelColumn =
+                                table.convertColumnIndexToModel(column);
+
+                        table.getRowSorter().toggleSortOrder(modelColumn);
+                    }
+
+                    // Prevent Swing's default handler from sorting again.
+                    event.consume();
+                    return;
+                }
+
+                super.processMouseEvent(event);
+            }
+        };
+
+        table.setTableHeader(header);
+
+        // Prevent accidental dragging and resizing.
+        header.setReorderingAllowed(false);
+        header.setResizingAllowed(false);
+
+        header.setToolTipText(
+                "Click a column header to change the sorting order.");
+
+        DefaultTableCellRenderer renderer =
+                new DefaultTableCellRenderer();
+
+        header.setDefaultRenderer(
+                (t, value, isSelected, hasFocus, row, column) -> {
+
+                    int modelColumn =
+                            t.convertColumnIndexToModel(column);
+
+                    // Display an indicator even when the column is unsorted.
+                    String arrow = " ↕";
+
+                    for (RowSorter.SortKey key :
+                            t.getRowSorter().getSortKeys()) {
+
+                        if (key.getColumn() == modelColumn) {
+
+                            if (key.getSortOrder() == SortOrder.ASCENDING) {
+                                arrow = " ▲";
+                            } else if (key.getSortOrder() == SortOrder.DESCENDING) {
+                                arrow = " ▼";
+                            }
+
+                            break;
+                        }
+                    }
+
+                    renderer.getTableCellRendererComponent(
+                            t, value + arrow, false, false, row, column);
+
+                    renderer.setFont(header.getFont());
+                    renderer.setForeground(header.getForeground());
+                    renderer.setBackground(header.getBackground());
+                    renderer.setHorizontalAlignment(SwingConstants.LEFT);
+                    renderer.setBorder(
+                            UIManager.getBorder("TableHeader.cellBorder"));
+
+                    return renderer;
+                });
+
+        // Update the indicators whenever the sorting order changes.
+        table.getRowSorter().addRowSorterListener(
+                event -> header.repaint());
+    }
+
+    /**
+     * Converts a displayed score such as "8/10"
+     * into a fraction for numerical comparison.
+     *
+     * @param score the displayed attempt score
+     * @return the proportion of correct answers
+     */
+    private static double scoreFraction(String score) {
+        String[] parts = score.split("/");
+
+        double correct = Double.parseDouble(parts[0]);
+        double total = Double.parseDouble(parts[1]);
+
+        return total == 0 ? 0.0 : correct / total;
+    }
     private final DefaultTableModel attemptTableModel =
             createTableModel(
                     "Quiz Name",
@@ -77,6 +257,9 @@ public class BrowseView extends JPanel
 
         attemptTable.setSelectionMode(
                 ListSelectionModel.SINGLE_SELECTION);
+
+        configureTableSorting();
+
 
         quizTable.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()
