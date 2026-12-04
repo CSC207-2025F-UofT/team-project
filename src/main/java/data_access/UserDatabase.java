@@ -4,6 +4,7 @@ import entity.user.User;
 import use_case.login.LoginAccessInterface;
 import use_case.sign_up.SignUpAccessInterface;
 import use_case.login.LoginAccessInterface;
+import use_case.profile.ProfileAccessInterface;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -15,7 +16,7 @@ import java.nio.file.Paths;
 import java.nio.file.Path;
 
 
-public class UserDatabase implements SignUpAccessInterface, LoginAccessInterface {
+public class UserDatabase implements SignUpAccessInterface, LoginAccessInterface, ProfileAccessInterface {
 
     private static final String DEFAULT_FILE ="data/users.json";
     private final Path jsonFile;
