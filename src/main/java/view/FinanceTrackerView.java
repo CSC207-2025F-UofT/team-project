@@ -42,6 +42,7 @@ public final class FinanceTrackerView extends JFrame {
   private final String profileName;
   private final ChangeCurrencyController currencyController;
   private final ChangeCurrencyViewModel currencyViewModel;
+  private final Runnable onLogout;
   // Identity keys avoid collisions when different accounts reuse transaction IDs.
   private final Map<Transaction, String> transactionDisplayText = new IdentityHashMap<>();
   private SwingWorker<ArrayList<Object>, Void> currencyDisplayWorker;
@@ -49,13 +50,14 @@ public final class FinanceTrackerView extends JFrame {
   public FinanceTrackerView(TransactionDashboardController controller,
                             TransactionDashboardViewModel viewModel, int userProfileId,
                             String profileName, ChangeCurrencyController currencyController,
-                            ChangeCurrencyViewModel currencyViewModel) {
+                            ChangeCurrencyViewModel currencyViewModel, Runnable onLogout) {
     this.controller = controller;
     this.viewModel = viewModel;
     this.userProfileId = userProfileId;
     this.profileName = profileName;
     this.currencyController = currencyController;
     this.currencyViewModel = currencyViewModel;
+    this.onLogout = onLogout;
     buildWindow();
     controller.loadAccounts(userProfileId);
     try {
@@ -140,6 +142,10 @@ public final class FinanceTrackerView extends JFrame {
     // addPlaceholderButton(actions, "Change Currency");
 
     addPlaceholderButton(actions, "Upload Receipt");
+
+    JButton logout = new JButton("Log Out");
+    logout.addActionListener(event -> logOut());
+    actions.add(logout);
     top.add(titles, BorderLayout.WEST);
     top.add(actions, BorderLayout.EAST);
     root.add(top, BorderLayout.NORTH);
@@ -163,6 +169,18 @@ public final class FinanceTrackerView extends JFrame {
     totals.add(balance);
     root.add(totals, BorderLayout.SOUTH);
     setContentPane(root);
+  }
+
+  private void logOut() {
+    int choice = JOptionPane.showConfirmDialog(this,
+        "Are you sure you want to log out?", "Log Out",
+        JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+    if (choice != JOptionPane.YES_OPTION) return;
+
+    // Stop any pending display-only work before leaving this user's dashboard.
+    if (currencyDisplayWorker != null) currencyDisplayWorker.cancel(true);
+    dispose();
+    SwingUtilities.invokeLater(onLogout);
   }
 
   private void showCreateAccountDialog() {
