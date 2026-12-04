@@ -9,15 +9,15 @@ public class UserMatchingData {
     private final String username;
     private HashSet<String> seenOthers;
     private HashSet<String> collisions;
-    private HashSet<String> outgoing;
-    private HashSet<String> incoming;
+    private HashSet<String> outgoings;
+    private HashSet<String> incomings;
 
     public UserMatchingData(String username) {
         this.username = username;
         this.seenOthers = new HashSet<>();
         this.collisions = new HashSet<>();
-        this.outgoing = new HashSet<>();
-        this.incoming = new HashSet<>();
+        this.outgoings = new HashSet<>();
+        this.incomings = new HashSet<>();
     }
 
     public String getUsername() {
@@ -44,19 +44,39 @@ public class UserMatchingData {
         this.collisions = collisions;
     }
 
-    public HashSet<String> getOutgoing() {
-        return outgoing;
+    public void addCollision(String collision) {
+        collisions.add(collision);
     }
 
-    public void setOutgoing(HashSet<String> outgoing) {
-        this.outgoing = outgoing;
+    public HashSet<String> getOutgoings() {
+        return outgoings;
     }
 
-    public HashSet<String> getIncoming() {
-        return incoming;
+    public void setOutgoings(HashSet<String> outgoings) {
+        this.outgoings = outgoings;
     }
 
-    public void setIncoming(HashSet<String> incoming) {
-        this.incoming = incoming;
+    public void addOutgoing(String outgoing) {
+        outgoings.add(outgoing);
+    }
+
+    public void removeOutgoing(String outgoing) {
+        outgoings.remove(outgoing);
+    }
+
+    public HashSet<String> getIncomings() {
+        return incomings;
+    }
+
+    public void setIncomings(HashSet<String> incomings) {
+        this.incomings = incomings;
+    }
+
+    public void addIncoming(String incoming) {
+        incomings.add(incoming);
+    }
+
+    public void removeIncoming(String incoming) {
+        incomings.remove(incoming);
     }
 }
