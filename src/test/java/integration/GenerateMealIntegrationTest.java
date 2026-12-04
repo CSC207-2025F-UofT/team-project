@@ -182,7 +182,7 @@ class GenerateMealIntegrationTest {
                 new SearchRecipeOutputData("Test source", "Seasoned Salmon", List.of("Salt", "Pepper"),
                         List.of(new SearchRecipeOutputData.Row("Salmon", 125.0, 250.0, "100 g"),
                                 new SearchRecipeOutputData.Row("Salt", null, null, "a pinch"),
-                                new SearchRecipeOutputData.Row("Pepper", null, null, "")), 250.0));
+                                new SearchRecipeOutputData.Row("Pepper", null, null, null)), 250.0));
 
         searchAndWait(controllerWith(search), 250);
 

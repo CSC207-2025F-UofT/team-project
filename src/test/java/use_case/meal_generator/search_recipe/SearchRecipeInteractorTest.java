@@ -3,10 +3,12 @@ package use_case.meal_generator.search_recipe;
 import entity.FoodItem;
 import entity.NutritionTotals;
 import org.junit.jupiter.api.Test;
+import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.PortionDataAccess;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -50,6 +52,31 @@ class SearchRecipeInteractorTest {
 
         assertNull(result.calories);
         assertEquals("50 g", result.rows.get(1).originalMeasure);
+    }
+
+    @Test
+    void scalesWithAnEstimateFromTheSeparatePortionGateway() throws Exception {
+        SearchRecipeDataAccessInterface source = gateway("Recipe provider", terms ->
+                List.of(recipe(new SearchRecipeDataAccessInterface.Ingredient("Avocado", "50 g", null))));
+        PortionDataAccess portions = new PortionDataAccess() {
+            @Override
+            public double toGrams(String name, double amount, String unit) {
+                throw new AssertionError("Gram measures require no external conversion");
+            }
+
+            @Override
+            public Map<String, Estimate> estimatePortions(List<String> ingredientLines) {
+                assertEquals(List.of("50 g Avocado"), ingredientLines);
+                return Map.of("50 g Avocado", new Estimate(50, 100.0));
+            }
+        };
+
+        SearchRecipeOutputData result = successfulSearch(
+                new SearchRecipeInteractor(List.of(source), portions), List.of(salmon()), 250);
+
+        assertEquals(250, result.calories, 0.0001);
+        assertEquals(25, result.rows.get(1).grams, 0.0001);
+        assertEquals(50, result.rows.get(1).calories, 0.0001);
     }
 
     @Test

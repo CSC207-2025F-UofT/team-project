@@ -1,8 +1,14 @@
 package use_case.meal_generator.search_recipe;
 
-/** Runs a recipe search and reports the outcome to the caller's output boundary. */
+/** Runs the recipe search performed within meal generation. */
 public interface SearchRecipeInputBoundary {
-    /** Reports one outcome before returning, or propagates interruption to the caller. */
+    /**
+     * Reports one outcome to the caller before returning.
+     *
+     * @param inputData resolved Food Bank items and positive finite calorie target
+     * @param outputBoundary callback for this request
+     * @throws InterruptedException when the search is interrupted
+     */
     void execute(SearchRecipeInputData inputData, SearchRecipeOutputBoundary outputBoundary)
             throws InterruptedException;
 }

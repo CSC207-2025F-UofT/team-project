@@ -22,7 +22,7 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary {
     }
 
     @Override
-    public void prepareIngredientChoices(GenerateMealOutputData choices) {
+    public void prepareIngredientChoices(GenerateMealOutputData.IngredientChoices choices) {
         List<GenerateMealViewModel.Ingredient> ingredients = choices.getOptions().stream()
                 .map(choice -> new GenerateMealViewModel.Ingredient(
                         choice.getFoodId(),

@@ -18,11 +18,14 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Coordinates recipe providers, ranks their matches, and asks the scaler to calculate portions. */
 public final class SearchRecipeInteractor implements SearchRecipeInputBoundary {
+    private static final Logger LOGGER = Logger.getLogger(SearchRecipeInteractor.class.getName());
     private final List<SearchRecipeDataAccessInterface> gateways;
     private final RecipeScaler scaler;
 
@@ -70,8 +73,8 @@ public final class SearchRecipeInteractor implements SearchRecipeInputBoundary {
                     }
                 }
             } catch (ExecutionException exception) {
-                errors.add(gateway.source() + " search failed ("
-                        + exception.getCause().getClass().getSimpleName() + ").");
+                errors.add(gateway.source() + " search failed.");
+                LOGGER.log(Level.FINE, "Recipe search failed for " + gateway.source(), exception.getCause());
             }
         }
         if (candidates.isEmpty()) {
@@ -111,7 +114,7 @@ public final class SearchRecipeInteractor implements SearchRecipeInputBoundary {
                     originalRecipe = recipe;
                 }
             } catch (IOException exception) {
-                System.err.println("Could not load recipe from " + candidate.gateway.source());
+                LOGGER.log(Level.FINE, "Could not load recipe from " + candidate.gateway.source(), exception);
             }
         }
         if (originalRecipe != null) {
@@ -365,7 +368,7 @@ public final class SearchRecipeInteractor implements SearchRecipeInputBoundary {
                 try {
                     return portionGateway.estimatePortions(lines);
                 } catch (IOException exception) {
-                    System.err.println("Recipe portion lookup failed.");
+                    LOGGER.log(Level.FINE, "Recipe portion lookup failed", exception);
                 }
             }
             return Map.of();
@@ -467,8 +470,7 @@ public final class SearchRecipeInteractor implements SearchRecipeInputBoundary {
             try {
                 return portionGateway.toGrams(ingredient.name, amount, unit);
             } catch (IOException exception) {
-                System.err.println("Weight conversion failed for " + ingredient.name
-                        + ": " + exception.getMessage());
+                LOGGER.log(Level.FINE, "Weight conversion failed for " + ingredient.name, exception);
                 return Double.NaN;
             }
         }

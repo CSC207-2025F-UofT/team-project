@@ -34,7 +34,7 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
                 .map(food -> new Option(food.getId(), food.getName(),
                         food.getNutritionPer100g().getCalories()))
                 .collect(Collectors.toList());
-        outputBoundary.prepareIngredientChoices(GenerateMealOutputData.forOptions(choices));
+        outputBoundary.prepareIngredientChoices(new GenerateMealOutputData.IngredientChoices(choices));
     }
 
     @Override

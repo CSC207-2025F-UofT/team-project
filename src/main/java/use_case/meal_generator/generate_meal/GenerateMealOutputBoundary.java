@@ -2,7 +2,7 @@ package use_case.meal_generator.generate_meal;
 
 /** Defines how the use case reports ingredient choices, recipe results, and failures. */
 public interface GenerateMealOutputBoundary {
-    void prepareIngredientChoices(GenerateMealOutputData choices);
+    void prepareIngredientChoices(GenerateMealOutputData.IngredientChoices choices);
 
     void prepareSuccessView(GenerateMealOutputData result);
 

@@ -1,7 +1,7 @@
 package data_access.external;
 
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
 import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.PortionDataAccess;
+import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -20,17 +20,26 @@ import java.util.List;
 import java.util.Map;
 
 /** Uses Spoonacular to search recipes, load ingredients, and estimate portions. */
-public final class SpoonacularRecipeClient implements SearchRecipeDataAccessInterface, PortionDataAccess {
-    private final HttpClient http = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(3))
-            .build();
+public final class SpoonacularRecipeClient
+        implements SearchRecipeDataAccessInterface, PortionDataAccess {
     private final String apiKey;
+    private final ResponseBody responseBody;
+
+    @FunctionalInterface
+    interface ResponseBody {
+        String get(HttpRequest request) throws IOException, InterruptedException;
+    }
 
     public SpoonacularRecipeClient(String apiKey) {
+        this(apiKey, httpResponseBody());
+    }
+
+    SpoonacularRecipeClient(String apiKey, ResponseBody responseBody) {
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalArgumentException("Spoonacular API key is required.");
         }
         this.apiKey = apiKey.strip();
+        this.responseBody = responseBody;
     }
 
     @Override
@@ -183,13 +192,8 @@ public final class SpoonacularRecipeClient implements SearchRecipeDataAccessInte
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
 
-        HttpResponse<String> response =
-                http.send(request, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() != 200) {
-            throw new IOException("Spoonacular returned HTTP " + response.statusCode());
-        }
         Map<String, Estimate> estimates = new LinkedHashMap<>();
-        JsonArray items = ApiJson.requireArray(ApiJson.parse(response.body(), source()), source());
+        JsonArray items = ApiJson.requireArray(ApiJson.parse(responseBody.get(request), source()), source());
         for (JsonElement entry : items) {
             if (!entry.isJsonObject()) {
                 continue;
@@ -215,12 +219,19 @@ public final class SpoonacularRecipeClient implements SearchRecipeDataAccessInte
                 .GET()
                 .build();
 
-        HttpResponse<String> response =
-                http.send(request, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() != 200) {
-            throw new IOException("Spoonacular returned HTTP " + response.statusCode());
-        }
+        return ApiJson.parse(responseBody.get(request), source());
+    }
 
-        return ApiJson.parse(response.body(), source());
+    private static ResponseBody httpResponseBody() {
+        HttpClient http = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(3))
+                .build();
+        return request -> {
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                throw new IOException("Spoonacular returned HTTP " + response.statusCode());
+            }
+            return response.body();
+        };
     }
 }

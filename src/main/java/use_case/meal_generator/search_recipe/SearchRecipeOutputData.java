@@ -1,6 +1,7 @@
 package use_case.meal_generator.search_recipe;
 
 import java.util.List;
+import java.util.Objects;
 
 /** Carries recipe portions and missing ingredients. Total calories are null when scaling is unavailable. */
 public final class SearchRecipeOutputData {
@@ -26,10 +27,10 @@ public final class SearchRecipeOutputData {
         public final String originalMeasure;
 
         public Row(String ingredient, Double grams, Double calories, String originalMeasure) {
-            this.ingredient = ingredient;
+            this.ingredient = Objects.requireNonNull(ingredient);
             this.grams = grams;
             this.calories = calories;
-            this.originalMeasure = originalMeasure;
+            this.originalMeasure = Objects.requireNonNullElse(originalMeasure, "");
         }
     }
 }

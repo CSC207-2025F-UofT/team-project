@@ -140,7 +140,7 @@ class GenerateMealInteractorTest {
         private RecipeFailureReason failure;
 
         @Override
-        public void prepareIngredientChoices(GenerateMealOutputData choices) {
+        public void prepareIngredientChoices(GenerateMealOutputData.IngredientChoices choices) {
             this.choices = choices.getOptions();
         }
 
