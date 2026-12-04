@@ -1,20 +1,21 @@
 package use_case.saved_queries;
 
 import entity.EphemerisData;
+
+import java.io.UncheckedIOException;
 import java.util.List;
 
 /**
- * Retrieves the saved observations of the current user
- * and handles the selection of a saved observation.
+ * Retrieves and selects saved observations of the current user.
  */
 public class SavedQueriesInteractor implements SavedQueriesInputBoundary {
     private final SavedQueriesDataAccessInterface dataAccess;
     private final SavedQueriesOutputBoundary presenter;
 
     /**
-     * Creates a SavedQueriesInteractor with the given data access and presenter.
+     * Creates a SavedQueriesInteractor.
      * @param dataAccess The data access interface for saved queries.
-     * @param presenter The output boundary for presenting saved queries.
+     * @param presenter The output boundary of the use case.
      */
     public SavedQueriesInteractor(
             SavedQueriesDataAccessInterface dataAccess,
@@ -24,31 +25,37 @@ public class SavedQueriesInteractor implements SavedQueriesInputBoundary {
     }
 
     /**
-     * Retrieves the current user's saved observations
-     * and presents them without selecting an observation.
+     * Retrieves the current user's saved observations.
      */
     @Override
     public void execute() {
-        String username = dataAccess.getCurrentUsername();
-
-        List<EphemerisData> results =
-                dataAccess.getSavedQueries(username);
-
-        presenter.presentList(
-                new SavedQueriesOutputData(results, -1));
+        load(-1);
     }
 
     /**
-     * Selects a saved observation at the given index.
-     * Presents the list without a selection if the index is invalid.
+     * Selects a saved observation.
      * @param index The index of the selected observation.
      */
     @Override
     public void select(int index) {
-        String username = dataAccess.getCurrentUsername();
+        load(index);
+    }
 
-        List<EphemerisData> results =
-                dataAccess.getSavedQueries(username);
+    /**
+     * Retrieves and presents the saved observations.
+     * @param index The selected index, or -1 for no selection.
+     */
+    private void load(int index) {
+        final List<EphemerisData> results;
+
+        try {
+            String username = dataAccess.getCurrentUsername();
+            results = dataAccess.getSavedQueries(username);
+        }
+        catch (IllegalStateException | UncheckedIOException ex) {
+            presenter.presentError("Could not load saved queries.");
+            return;
+        }
 
         if (index >= 0 && index < results.size()) {
             presenter.presentSelection(

@@ -7,6 +7,7 @@ import use_case.saved_queries.SavedQueriesOutputData;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -46,6 +47,19 @@ public class SavedQueriesPresenter implements SavedQueriesOutputBoundary {
     @Override
     public void presentSelection(SavedQueriesOutputData data) {
         updateState(data);
+    }
+
+    /**
+     * Displays an error when saved observations cannot be retrieved.
+     * @param message The error message to be displayed.
+     */
+    @Override
+    public void presentError(String message) {
+        viewModel.setState(new SavedQueriesState(
+                Collections.emptyList(), -1, "", message));
+
+        viewManagerModel.setState(SavedQueriesViewModel.VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
     }
 
     /**

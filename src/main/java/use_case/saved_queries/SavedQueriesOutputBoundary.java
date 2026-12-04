@@ -16,4 +16,9 @@ public interface SavedQueriesOutputBoundary {
      * @param data The saved observations and selected index.
      */
     void presentSelection(SavedQueriesOutputData data);
+    /**
+     * Presents an error message.
+     * @param message The error message to be displayed.
+     */
+    void presentError(String message);
 }
