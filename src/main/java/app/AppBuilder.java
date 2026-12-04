@@ -4,6 +4,7 @@ import data_access.ClosetData;
 import data_access.UserImages;
 import entity.Category;
 import entity.ClothingItem;
+import entity.user.UserSession;
 import data_access.UserDatabase;
 import data_access.SecurePasswordHasher;
 import interface_adapter.ViewManagerModel;
@@ -23,6 +24,9 @@ import interface_adapter.SignUp.SignUpViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
+import interface_adapter.profile.ProfileController;
+import interface_adapter.profile.ProfilePresenter;
+import interface_adapter.profile.ProfileViewModel;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
@@ -35,6 +39,9 @@ import use_case.sign_up.PasswordHasher;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginInteractor;
+import use_case.profile.ProfileInputBoundary;
+import use_case.profile.ProfileOutputBoundary;
+import use_case.profile.ProfileInteractor;
 
 import view.AddClothingView;
 import view.ClosetView;
@@ -43,6 +50,7 @@ import view.WelcomeView;
 import view.GenerateOutfitView;
 import view.SignUpView;
 import view.LoginView;
+import view.ProfileView;
 
 import javax.swing.*;
 import java.awt.*;
@@ -113,10 +121,48 @@ public class AppBuilder {
 
     public AppBuilder addLoginUseCase(){
         final LoginOutputBoundary presenter = new LoginPresenter(loginViewModel, viewManagerModel);
-        final LoginInputBoundary interactor = new LoginInteractor(userDatabase, presenter, passwordHasher);
+        final LoginInputBoundary interactor = new LoginInteractor(userDatabase, presenter, passwordHasher, userSession);
         final LoginController controller = new LoginController(interactor);
 
         loginView.setLoginController(controller);
+
+        return this;
+    }
+
+    //profile screen
+    private ProfileViewModel profileViewModel;
+    private ProfileView profileView;
+
+    private final UserSession userSession = new UserSession();
+
+    public AppBuilder addProfileView(){
+        profileViewModel = new ProfileViewModel();
+        profileView = new ProfileView(profileViewModel);
+
+        cardPanel.add(profileView, profileView.getViewName());
+
+        profileView.setBackAction(() -> {
+            viewManagerModel.setState(ViewNames.WELCOME);
+            viewManagerModel.firePropertyChanged();
+        });
+
+        return this;
+    }
+
+    public AppBuilder addProfileUseCase(){
+        final ProfileOutputBoundary presenter = new ProfilePresenter(profileViewModel, viewManagerModel);
+        final ProfileInputBoundary interactor = new ProfileInteractor(userDatabase, presenter, userSession);
+        final ProfileController controller = new ProfileController(interactor);
+
+        profileView.setProfileController(controller);
+
+        profileView.addHierarchyListener(event -> {
+            if ((event.getChangeFlags()
+                    & HierarchyEvent.SHOWING_CHANGED) != 0
+                    && profileView.isShowing()) {
+                controller.loadProfile();
+            }
+        });
 
         return this;
     }
