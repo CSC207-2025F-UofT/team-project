@@ -1,6 +1,7 @@
 package view;
 import ViewManager.ViewManagerModel;
 import interface_adapter.Loggedin.LoggedinViewModel;
+import interface_adapter.add_productivity.AddProductivityState;
 import interface_adapter.add_productivity.*;
 
 
@@ -84,8 +85,12 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
             // Get the date and rating entered by the user
             String addedDate = dateInput.getText();
             String addedRating = ratingInput.getText();
-
-            this.controller.execute(this.username, addedDate, addedRating);
+            final AddProductivityState currentState = viewModel.getState();
+            this.controller.execute(
+                    currentState.getUsername(),
+                    addedDate,
+                    addedRating
+            );
 
         } else if (e.getSource().equals(this.cancel)){
             this.controller.switchToHomeScreen();

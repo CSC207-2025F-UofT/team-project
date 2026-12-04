@@ -4,19 +4,19 @@ import entities.CognitiveData;
 import java.time.*;
 
 public class AddMoodOutputData {
-    private final String mood;
-    private final LocalDate date;
     private final String username;
+    private final LocalDate date;
+    private final String mood;
 
     public AddMoodOutputData(LocalDate date, String username){
         this.mood = "none";
         this.date = date;
         this.username = username;
     }
-    public AddMoodOutputData(String mood, LocalDate date, String username){
-        this.mood = mood;
-        this.date = date;
+    public AddMoodOutputData(String username, LocalDate date, String mood){
         this.username = username;
+        this.date = date;
+        this.mood = mood;
     }
 
     public String getMood() {return this.mood;}
