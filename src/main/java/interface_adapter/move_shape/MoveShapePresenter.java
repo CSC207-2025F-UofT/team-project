@@ -6,7 +6,7 @@ import use_case.move_shape.MoveShapeOutputBoundary;
 import use_case.move_shape.MoveShapeOutputData;
 
 /**
- * The Presenter for the Move Shape Use Case and updates the same view model as Draw Shape.
+ * Updates the same view model as Draw Shape.
  */
 public class MoveShapePresenter implements MoveShapeOutputBoundary {
 

@@ -11,7 +11,7 @@ public class MoveShapeController {
     }
 
     /**
-     * Executes the Move Shape Use Case.
+     * Moves a shape to a new position on the canvas.
      * @param layerId the id of the shape's layer
      * @param newX the new x position of the shape's top-left corner
      * @param newY the new y position of the shape's top-left corner
