@@ -29,4 +29,20 @@ public abstract class ParameterSet {
         parameters.add(parameter);
         return parameter;
     }
+
+    public void copyValuesFrom(ParameterSet other) {
+        for (Parameter saved : other.getParameters()) {
+            for (Parameter mine : getParameters()) {
+                if (mine.label.equals(saved.label)) {
+                    switch (mine) {
+                        case NumberParameter t when saved instanceof NumberParameter s -> t.setValue(s.getValue());
+                        case BooleanParameter t when saved instanceof BooleanParameter s -> t.setValue(s.getValue());
+                        case CoordinateParameter t when saved instanceof CoordinateParameter s -> t.set(s.getX(), s.getY());
+                        default -> { }
+                    }
+                    break;
+                }
+            }
+        }
+    }
 }

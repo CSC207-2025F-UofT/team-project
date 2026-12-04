@@ -8,17 +8,49 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import com.terrain.entity.model.TerrainMap;
-import com.terrain.entity.model.Tile;
-import com.terrain.entity.model.TileType;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.terrain.entity.model.feature.parameter.*;
+import com.terrain.use_case.apply_features.*;
 import com.terrain.use_case.save_data.DataAccessInterface;
 
 public class TerrainBinaryStorage implements DataAccessInterface {
     private static final byte[] MAGIC = {'T', 'M', 'A', 'P'};
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
+    private static final int TAG_NUMBER = 0;
+    private static final int TAG_COORDINATE = 1;
+    private static final int TAG_BOOLEAN = 2;
+
+    // writes all parameters
+    private void writeParameters(DataOutputStream out, List<Parameter> params) throws IOException {
+        out.writeInt(params.size());
+        for (Parameter p : params) {
+            switch (p) {
+                case NumberParameter n -> {
+                    out.writeByte(TAG_NUMBER);
+                    out.writeUTF(n.label);
+                    out.writeDouble(n.getValue());
+                    out.writeDouble(n.min);
+                    out.writeDouble(n.max);
+                }
+                case CoordinateParameter c -> {
+                    out.writeByte(TAG_COORDINATE);
+                    out.writeUTF(c.label);
+                    out.writeDouble(c.getX());
+                    out.writeDouble(c.getY());
+                }
+                case BooleanParameter b -> {
+                    out.writeByte(TAG_BOOLEAN);
+                    out.writeUTF(b.label);
+                    out.writeBoolean(b.getValue());
+                }
+            }
+        }
+    }
 
     @Override
-    public void save(TerrainMap map, File file) throws IOException {
+    public void save(GenerationSettings settings, File file) throws IOException {
         try (DataOutputStream out = new DataOutputStream(
                 new BufferedOutputStream(new FileOutputStream(file)))) {
 
@@ -27,24 +59,59 @@ public class TerrainBinaryStorage implements DataAccessInterface {
             out.writeInt(VERSION);
 
             // 2. Map metadata
-            int width = map.getWidth();
-            int height = map.getHeight();
-            out.writeInt(width);
-            out.writeInt(height);
+            long seed = settings.seed;
+            out.writeLong(seed);
+            writeParameters(out, settings.world.getParameters());
+            writeParameters(out, settings.world.island.getParameters());
 
-            // 3. Tiles in row-major order
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    Tile tile = map.getTile(x, y);
-                    out.writeInt(tile.getType().ordinal()); // or a custom ID
-                    out.writeDouble(tile.getElevation());
+            // 3. Features in order
+            int featureCount = settings.features.size();
+            out.writeInt(featureCount);
+            for (Feature feature : settings.features) {
+                out.writeUTF(feature.getName()); // e.g. "Desert", "Forest"
+                writeParameters(out, feature.getParameters());
+            }
+        }
+    }
+
+    private List<Parameter> readParameters(DataInputStream in) throws IOException {
+        int count = in.readInt();
+        List<Parameter> list = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            list.add(readParameter(in));
+        }
+        return list;
+    }
+
+    private Parameter readParameter(DataInputStream in) throws IOException {
+        int tag = in.readUnsignedByte();
+        String label = in.readUTF();
+        return switch (tag) {
+            case TAG_NUMBER     -> new NumberParameter(label, in.readDouble(), in.readDouble(), in.readDouble());
+            case TAG_COORDINATE -> new CoordinateParameter(label, in.readDouble(), in.readDouble());
+            case TAG_BOOLEAN    -> new BooleanParameter(label, in.readBoolean());
+            default -> throw new IOException("Unknown parameter tag: " + tag);
+        };
+    }
+
+    private void applyAll(ParameterSet target, List<Parameter> savedParams) {
+        for (Parameter saved : savedParams) {
+            for (Parameter fresh : target.getParameters()) {
+                if (fresh.label.equals(saved.label)) {
+                    switch (fresh) {
+                        case NumberParameter t when saved instanceof NumberParameter s -> t.setValue(s.getValue());
+                        case BooleanParameter t when saved instanceof BooleanParameter s -> t.setValue(s.getValue());
+                        case CoordinateParameter t when saved instanceof CoordinateParameter s -> t.set(s.getX(), s.getY());
+                        default -> { }
+                    }
+                    break;
                 }
             }
         }
     }
 
     @Override
-    public TerrainMap load(File file) throws IOException {
+    public GenerationSettings load(File file) throws IOException {
         try (DataInputStream in = new DataInputStream(
                 new BufferedInputStream(new FileInputStream(file)))) {
 
@@ -61,25 +128,31 @@ public class TerrainBinaryStorage implements DataAccessInterface {
             }
 
             // 2. Map metadata
-            int width = in.readInt();
-            int height = in.readInt();
+            long seed = in.readLong();
+            GenerationSettings settings = new GenerationSettings();
+            settings.seed = seed;
+            applyAll(settings.world, readParameters(in));
+            applyAll(settings.world.island, readParameters(in));
 
-            TerrainMap map = new TerrainMap(width, height);
-            // 3. Reconstruct tiles
-            TileType[] types = TileType.values();
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    int typeOrdinal = in.readInt();
-                    if (typeOrdinal < 0 || typeOrdinal >= types.length) {
-                        throw new IOException("Unknown tile type ordinal: " + typeOrdinal);
-                    }
-                    double elevation = in.readDouble();
-                    map.getTile(x,y).setElevation(elevation);
-                    map.getTile(x,y).setType(types[typeOrdinal]);
-                }
+            // 3. Reconstruct settings
+            int featureCount = in.readInt();
+            for (int i = 0; i < featureCount; i++) {
+                String name = in.readUTF();
+                List<Parameter> savedParams = readParameters(in);
+
+                Feature feature = switch (name) {
+                    case "River"    -> new RiverFeature();
+                    case "Mountain" -> new MountainFeature();
+                    case "Forest" -> new ForestFeature();
+                    case "Desert" -> new DesertFeature();
+                    case "Lake" -> new LakeFeature();
+                    default -> throw new IOException("Unknown feature: " + name);
+                };
+
+                applyAll(feature, savedParams);
+                settings.features.add(feature);
             }
-            return map;
+            return settings;
         }
-
     }
 }
