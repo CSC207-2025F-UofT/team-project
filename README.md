@@ -105,7 +105,7 @@ and the system can keep track of my information.
 **Main success scenario:**
 1. The user opens the gallery.
 2. The system shows available pets managed by the shelter and available cats from RescueGroups.org within 50 miles of Toronto. Cards show the photo, name, breed, age and sex when those details are available.
-3. The user chooses filters (breed, age, sex, color, hair length or vaccination status).
+3. The user chooses filters (breed, age, sex, color, hair length, temperament or vaccination status).
 4. The system shows only the pets that match every chosen filter.
 5. The user chooses a pet and the system shows its photo and profile. RescueGroups.org profiles also show the rescue's description and link to the rescue's website when provided.
 6. A signed-in adopter presses Mark on a shelter-managed pet; the pet is saved to the adopter's Marked page and the button reads "Marked". Pressing it again removes the mark.
@@ -256,9 +256,16 @@ canHandlePregnantAnimal and preferredSpecies (kept in the entity for the user fi
 | UC2 — Add / Edit / Remove a Pet | [The Cat API](https://docs.thecatapi.com/) | Breed temperament and a reference photo for the admin form | `THE_CAT_API_KEY` |
 | UC3 — Browse and Filter Pets | [RescueGroups.org API v5](https://api.rescuegroups.org/v5/public/docs) | Live cat listings, photos and descriptions supplied by rescues within 50 miles of Toronto | `RESCUEGROUPS_API_KEY` |
 
-Request a key for each API you use. In IntelliJ, open **Run → Edit Configurations**, select `Main`,
-and set the corresponding variables under **Environment variables**. Keep both keys out of Git.
-The tests use sample data and do not call either live API.
+RescueGroups listings load when PawPortal opens and refresh every 24 hours while it stays open.
+
+Optional [DeepSeek](https://api-docs.deepseek.com/guides/json_mode/) reformats About text and extracts temperament
+and quoted health details. Enable it only after disclosing DeepSeek processing in the RescueGroups API key details
+and confirming the organizations allow AI processing under the [RescueGroups API terms](https://rescuegroups.org/api-terms-of-service/).
+Set `DEEPSEEK_API_KEY` and `DEEPSEEK_RESCUEGROUPS_ORG_IDS` (comma-separated IDs of those organizations).
+Other listings use local text cleanup and temperament matching.
+
+In IntelliJ, open **Run → Edit Configurations**, select `Main`, and set keys under **Environment variables**.
+Keep API keys out of Git. The tests use fictional listings and sample API responses.
 
 ---
 ## Design Diagrams

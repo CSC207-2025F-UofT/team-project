@@ -138,6 +138,7 @@ public final class AppBuilder {
     private PetDetailViewModel petDetailViewModel;
     private boolean returnToPetAfterSave;
     private GalleryView galleryView;
+    private boolean refreshingListings;
     private ViewPetDetailsController detailsController;
     private ListMarkedPetsController listMarkedController;
 
@@ -200,11 +201,17 @@ public final class AppBuilder {
     }
 
     void loadExternalListings(RescueGroupsPetDataAccess externalPets) {
+        if (refreshingListings) {
+            return;
+        }
         if (!externalPets.isConfigured()) {
             galleryView.setFeedStatus("RescueGroups listings need a RESCUEGROUPS_API_KEY.");
             return;
         }
-        galleryView.setFeedStatus("Loading Toronto-area cats from RescueGroups…");
+        refreshingListings = true;
+        if (externalPets.getAvailablePets().isEmpty()) {
+            galleryView.setFeedStatus("Loading Toronto-area cats from RescueGroups…");
+        }
         new SwingWorker<String, Void>() {
             @Override
             protected String doInBackground() {
@@ -213,7 +220,7 @@ public final class AppBuilder {
                     return externalPets.getAvailablePets().isEmpty()
                             ? "RescueGroups has no available cats near Toronto right now." : "";
                 } catch (IOException exception) {
-                    return "Could not load RescueGroups listings. Try restarting PawPortal.";
+                    return "Could not refresh RescueGroups listings. PawPortal will try again tomorrow.";
                 }
             }
 
@@ -227,6 +234,8 @@ public final class AppBuilder {
                     Thread.currentThread().interrupt();
                 } catch (java.util.concurrent.ExecutionException exception) {
                     galleryView.setFeedStatus("Could not load RescueGroups listings.");
+                } finally {
+                    refreshingListings = false;
                 }
             }
         }.execute();

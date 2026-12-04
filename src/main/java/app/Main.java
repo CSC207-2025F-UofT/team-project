@@ -2,11 +2,14 @@ package app;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.Duration;
 
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 
+import data_access.DeepSeekProfileEditor;
 import data_access.RescueGroupsPetDataAccess;
 
 /**
@@ -38,14 +41,20 @@ public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             final Path dataDirectory = dataDirectory(System.getenv("PAWPORTAL_DATA_DIR"));
+            final DeepSeekProfileEditor editor = new DeepSeekProfileEditor(
+                    System.getenv("DEEPSEEK_API_KEY"), System.getenv("DEEPSEEK_RESCUEGROUPS_ORG_IDS"));
             final RescueGroupsPetDataAccess listings =
-                    new RescueGroupsPetDataAccess(System.getenv("RESCUEGROUPS_API_KEY"));
+                    new RescueGroupsPetDataAccess(System.getenv("RESCUEGROUPS_API_KEY"), editor);
             try {
                 final AppBuilder builder = AppBuilder.forDataDirectory(dataDirectory, Path.of("."),
                         DEFAULT_INVITE_CODE, listings);
                 final JFrame frame = builder.build();
                 frame.setVisible(true);
                 builder.loadExternalListings(listings);
+                if (listings.isConfigured()) {
+                    final int daily = Math.toIntExact(Duration.ofDays(1).toMillis());
+                    new Timer(daily, event -> builder.loadExternalListings(listings)).start();
+                }
             } catch (IOException | IllegalStateException exception) {
                 JOptionPane.showMessageDialog(null, "Could not open PawPortal data in " +
                                 dataDirectory + ".",
