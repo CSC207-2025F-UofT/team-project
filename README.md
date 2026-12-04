@@ -56,6 +56,21 @@ Say the user rated *Arrival* 4 stars, *Interstellar* 4 stars and *Inception* 5 s
 *Contact* ranks above *Tenet*: two favourites agreeing on it counts for more than one favourite, even the
 highest-rated one. If two movies have the same score, the one TMDB lists as more relevant comes first.
 
+### Use Case 5: View Stats (MVP, lead: Aarit Dua)
+
+**Actor:** User
+
+**Main flow:**
+1. The user opens the Stats page and asks to refresh their statistics.
+2. The app looks at every movie saved in the user's diary.
+3. The app shows the number of movies watched, the average rating, the highest rated genre and the total minutes watched.
+4. The app shows the minutes watched in each month, oldest month first.
+
+**Alternative flows:**
+- 2a. The user has no movies saved: the app shows zero movies and minutes, no highest rated genre, and a message that there are no dated entries yet.
+- 3a. Two genres have the same average rating: the one with more movies wins; if they are still tied, the first alphabetically wins.
+- 4a. A movie has no date watched: it counts toward the totals but not toward any month.
+
 ## Technology and API
 
 - **Java 11**, **Swing**, and **Maven**.
