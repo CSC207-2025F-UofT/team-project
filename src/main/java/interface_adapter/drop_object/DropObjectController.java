@@ -25,10 +25,18 @@ public class DropObjectController {
     }
 
     public void execute(int presetIndex, double x, double y, double dropSpeed) {
-        execute(presets[presetIndex], x, y, dropSpeed);
+        execute(presetIndex, x, y, dropSpeed, 0);
+    }
+
+    public void execute(int presetIndex, double x, double y, double dropSpeed, double dropHeight) {
+        execute(presets[presetIndex], x, y, dropSpeed, dropHeight);
     }
 
     public void execute(ObjectPreset preset, double x, double y, double dropSpeed) {
-        dropObjectUseCase.execute(new DropObjectInputData(dropSpeed, x, y, preset));
+        execute(preset, x, y, dropSpeed, 0);
+    }
+
+    public void execute(ObjectPreset preset, double x, double y, double dropSpeed, double dropHeight) {
+        dropObjectUseCase.execute(new DropObjectInputData(dropSpeed, x, y, preset, dropHeight));
     }
 }

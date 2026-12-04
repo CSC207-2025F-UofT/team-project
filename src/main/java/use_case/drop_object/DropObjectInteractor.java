@@ -40,9 +40,9 @@ public final class DropObjectInteractor implements DropObjectInputBoundary {
             return;
         }
 
-        double surfaceHeight = dataAccess.getSurfaceHeightAt(x, y);
+        double bottomHeight = dataAccess.getSurfaceHeightAt(x, y) + inputData.getDropHeight();
         Ball ball = ballFactory.createDroppedBall(
-                inputData.getPreset(), x, y, surfaceHeight, inputData.getDropSpeed());
+                inputData.getPreset(), x, y, bottomHeight, inputData.getDropSpeed());
         scene.addBall(ball);
         dataAccess.saveCurrentScene(scene);
         outputBoundary.presentDropResult(new DropObjectOutputData(true, SceneViewData.from(scene)));
