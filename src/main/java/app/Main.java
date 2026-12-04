@@ -20,6 +20,7 @@ import use_case.save_result.SaveResultInteractor;
 import use_case.take_quiz.TakeQuizInteractor;
 import use_case.view_history.ViewHistoryInteractor;
 import view.EditQuizView;
+import view.HomeView;
 import view.SaveResultView;
 import view.TakeQuizView;
 
@@ -63,9 +64,12 @@ public class Main {
             ViewHistoryInteractor viewHistoryInteractor = new ViewHistoryInteractor(viewHistoryPresenter, resultDAO);
             ViewHistoryController viewHistoryController = new ViewHistoryController(viewHistoryInteractor);
 
-            // One shared view for both use cases
+            // One shared strip for both use cases, shown under the quiz result
             SaveResultView saveResultView = new SaveResultView(saveResultViewModel, saveResultController,
                     viewHistoryViewModel, viewHistoryController);
+            takeQuizView.addBelowResult(saveResultView);
+
+            HomeView homeView = new HomeView();
 
             // Edit quiz
             EditQuizViewModel editQuizViewModel = new EditQuizViewModel();
@@ -77,18 +81,30 @@ public class Main {
             // Screens: one card per view, switched by name
             CardLayout cardLayout = new CardLayout();
             JPanel views = new JPanel(cardLayout);
+            views.add(homeView, HomeView.VIEW_NAME);
             views.add(takeQuizView, TakeQuizViewModel.VIEW_NAME);
-            views.add(saveResultView, SaveResultViewModel.VIEW_NAME);
             views.add(editQuizView, EditQuizViewModel.VIEW_NAME);
 
-            // Take quiz -> Save result: pass on the answers and matched library, then switch screens
-            takeQuizView.addContinueListener(e -> {
-                saveResultView.setResult(takeQuizViewModel.getChosenIndices(),
-                        Library.valueOf(takeQuizViewModel.getMatchedLibraryId()));
-                cardLayout.show(views, SaveResultViewModel.VIEW_NAME);
+            // Home -> Take quiz: remember the name, start from the first question
+            homeView.setOnStart(name -> {
+                saveResultView.setUsername(name);
+                takeQuizController.execute(List.of());
+                cardLayout.show(views, TakeQuizViewModel.VIEW_NAME);
             });
 
-            // Quiz menu: Take quiz / Edit quiz.
+
+            // Save my result -> save the answers and matched library under the home page name
+            takeQuizView.addContinueListener(e -> saveResultView.save(takeQuizViewModel.getChosenIndices(),
+                    Library.valueOf(takeQuizViewModel.getMatchedLibraryId())));
+
+            // Retake -> clear the old save message and past results, back to the home page for a new name
+            takeQuizView.addRetakeListener(e -> {
+                saveResultView.reset();
+                homeView.clear();
+                cardLayout.show(views, HomeView.VIEW_NAME);
+            });
+
+            // Quiz menu: Take quiz / Edit quiz. The item for the screen you are on is greyed out.
             JMenuItem takeQuizItem = new JMenuItem("Take quiz");
             JMenuItem editQuizItem = new JMenuItem("Edit quiz");
             takeQuizItem.setEnabled(false);
@@ -101,7 +117,7 @@ public class Main {
             // The screen that was showing before Edit quiz
             Component[] screenBeforeEdit = new Component[1];
 
-            // Quiz -> Edit quiz:
+            // Quiz -> Edit quiz: remember where we were, load the saved quiz, switch screens
             editQuizItem.addActionListener(e -> {
                 for (Component screen : views.getComponents()) {
                     if (screen.isVisible()) {
@@ -110,20 +126,20 @@ public class Main {
                 }
                 editQuizView.open();
                 cardLayout.show(views, EditQuizViewModel.VIEW_NAME);
-                // The question is now loaded, so the window can grow to fit the editor
-                SwingUtilities.getWindowAncestor(views).pack();
                 editQuizItem.setEnabled(false);
                 takeQuizItem.setEnabled(true);
             });
 
-            // Quiz -> Take quiz while editing:
+            // Quiz -> Take quiz while editing: same as the Back to quiz button
             takeQuizItem.addActionListener(e -> editQuizView.requestBackToQuiz());
 
-            // Leaving Edit quiz:
+            // Leaving Edit quiz: if the quiz was saved, start again from the home page (like Retake);
+            // otherwise go back to the screen we came from
             editQuizView.addBackToQuizListener(e -> {
                 if (editQuizView.savedSinceOpened()) {
-                    takeQuizController.execute(List.of());
-                    cardLayout.show(views, TakeQuizViewModel.VIEW_NAME);
+                    saveResultView.reset();
+                    homeView.clear();
+                    cardLayout.show(views, HomeView.VIEW_NAME);
                 } else {
                     // CardLayout can only show a card by name or by stepping, so step until it is visible
                     cardLayout.first(views);
@@ -135,13 +151,17 @@ public class Main {
                 takeQuizItem.setEnabled(false);
             });
 
-            // Load the first question
+            // Load the first question so the quiz screen has its size before the window is packed
             takeQuizController.execute(List.of());
+
+            // Load the quiz into Edit quiz too, so the fixed window also fits the editor
+            editQuizView.open();
 
             JFrame frame = new JFrame("Which UofT library will you meet the love of your life?");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             frame.setJMenuBar(menuBar);
             frame.add(views);
+            frame.setResizable(false);   // fixed size, so the centred layouts stay as designed
             frame.pack();
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
