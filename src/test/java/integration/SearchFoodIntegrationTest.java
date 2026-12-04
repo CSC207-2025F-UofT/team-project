@@ -11,6 +11,7 @@ import interface_adapter.add_food.AddFoodViewModel;
 import interface_adapter.search_food.SearchFoodController;
 import interface_adapter.search_food.SearchFoodPresenter;
 import interface_adapter.search_food.SearchFoodViewModel;
+import interface_adapter.search_food.SearchFoodViewModel.FoodData;
 
 import interface_adapter.view_food_bank.ViewFoodBankController;
 import interface_adapter.view_food_bank.ViewFoodBankPresenter;
@@ -21,7 +22,6 @@ import org.junit.jupiter.api.Test;
 
 import use_case.add_food.AddFoodInteractor;
 import use_case.search_food.SearchFoodInteractor;
-import use_case.search_food.SearchFoodOutputData.FoodData;
 import use_case.view_food_bank.ViewFoodBankInteractor;
 
 import java.util.List;

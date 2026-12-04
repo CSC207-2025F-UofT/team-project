@@ -14,7 +14,7 @@ import interface_adapter.search_food.SearchFoodViewModel;
 import interface_adapter.view_food_bank.ViewFoodBankController;
 import interface_adapter.view_food_bank.ViewFoodBankViewModel;
 
-import use_case.search_food.SearchFoodOutputData.FoodData;
+import interface_adapter.search_food.SearchFoodViewModel.FoodData;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -39,15 +39,16 @@ import java.awt.Window;
 import java.awt.event.InputEvent;
 import java.awt.event.MouseEvent;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Swing view for the Food Bank Management feature.
  *
  * <p>Provides a unified interface for viewing, searching,
- * adding, editing, and deleting foods.</p>
+ * adding, editing, deleting, and importing foods.</p>
  *
  * <p>Integrates the View Food Bank, Search Food, Add Food,
- * Edit Food, and Delete Food use cases.</p>
+ * Edit Food, Delete Food, and Import Food use cases.</p>
  *
  * <p>The food table displays nutritional information per
  * 100 grams. Each entry retains its unique food identifier
@@ -112,6 +113,12 @@ public class FoodBankView extends JPanel {
     /** View model containing Delete Food results. */
     private final DeleteFoodViewModel deleteViewModel;
 
+    /** Creates an Import Food dialog for the given owner. */
+    private final Function<Window, ImportFoodDialog> importDialogFactory;
+
+    /** Whether the external nutrition API is configured. */
+    private final boolean importFoodAvailable;
+
     /** Table model storing displayed food information. */
     private final DefaultTableModel tableModel;
 
@@ -158,6 +165,8 @@ public class FoodBankView extends JPanel {
      * @param editViewModel view model for Edit Food
      * @param deleteController controller for Delete Food
      * @param deleteViewModel view model for Delete Food
+     * @param importDialogFactory factory for a fresh Import Food dialog
+     * @param importFoodAvailable whether the USDA API is configured
      * @throws IllegalArgumentException if a dependency is null
      */
     public FoodBankView(
@@ -170,7 +179,9 @@ public class FoodBankView extends JPanel {
             EditFoodController editController,
             EditFoodViewModel editViewModel,
             DeleteFoodController deleteController,
-            DeleteFoodViewModel deleteViewModel) {
+            DeleteFoodViewModel deleteViewModel,
+            Function<Window, ImportFoodDialog> importDialogFactory,
+            boolean importFoodAvailable) {
 
         if (viewController == null
                 || viewViewModel == null
@@ -181,7 +192,8 @@ public class FoodBankView extends JPanel {
                 || editController == null
                 || editViewModel == null
                 || deleteController == null
-                || deleteViewModel == null) {
+                || deleteViewModel == null
+                || importDialogFactory == null) {
 
             throw new IllegalArgumentException(
                     "Food Bank view dependencies cannot be null.");
@@ -197,6 +209,8 @@ public class FoodBankView extends JPanel {
         this.editViewModel = editViewModel;
         this.deleteController = deleteController;
         this.deleteViewModel = deleteViewModel;
+        this.importDialogFactory = importDialogFactory;
+        this.importFoodAvailable = importFoodAvailable;
 
         String[] columns = {
                 "Food Name",
@@ -432,8 +446,9 @@ public class FoodBankView extends JPanel {
     /**
      * Creates the Add Food button and its popup menu.
      *
-     * <p>Manual Entry opens the Add Food dialog. External
-     * database lookup remains disabled until implemented.</p>
+     * <p>Manual Entry opens the existing Add Food dialog.
+     * Auto-fill from Database opens Import Food when a
+     * USDA API key is configured.</p>
      *
      * @return configured Add Food button
      */
@@ -446,9 +461,11 @@ public class FoodBankView extends JPanel {
 
         JMenuItem externalSearchItem =
                 new JMenuItem("Auto-fill from Database");
-        externalSearchItem.setEnabled(false);
-        externalSearchItem.setToolTipText(
-                "External nutrition lookup is not implemented yet.");
+        externalSearchItem.setEnabled(importFoodAvailable);
+        externalSearchItem.setToolTipText(importFoodAvailable
+                ? "Search USDA FoodData Central for nutritional information."
+                : "Configure USDA_API_KEY to enable external food searching.");
+        externalSearchItem.addActionListener(event -> openImportFoodDialog());
 
         addMenu.add(manualAddItem);
         addMenu.add(externalSearchItem);
@@ -586,6 +603,30 @@ public class FoodBankView extends JPanel {
 
             refreshFoodBank();
 
+            messageLabel.setText(successMessage);
+        }
+    }
+
+    /**
+     * Opens the Import Food dialog for external nutrition lookup.
+     *
+     * <p>The selected food is saved through the existing Add Food
+     * use case, and the Food Bank is refreshed only after a
+     * successful import. The active local search is preserved.</p>
+     */
+    private void openImportFoodDialog() {
+        if (!importFoodAvailable) {
+            return;
+        }
+
+        Window owner = SwingUtilities.getWindowAncestor(this);
+        ImportFoodDialog dialog = importDialogFactory.apply(owner);
+
+        dialog.setVisible(true);
+
+        if (dialog.isAdded()) {
+            String successMessage = addViewModel.getMessage();
+            refreshFoodBank();
             messageLabel.setText(successMessage);
         }
     }
