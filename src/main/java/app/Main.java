@@ -26,7 +26,6 @@ public class Main {
                     .addAttentionTestUseCase()
                     .addTestSelectionUseCase()
 
-                    // must be last
                     .addGetDataUseCase()
                     .build();
 

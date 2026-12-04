@@ -127,7 +127,7 @@ public class AddProductivityInteractor implements AddProductivityInputBoundary{
         // We have already validated the date and checked if the date was one they wanted to modify
         // We have also validated that it is a valid rating that they have added.
         // Now all we have to do is call prepareSuccessView and add the data to the productivity data access interface
-        this.dataAccessInterface.updateProductivity(username, date, (Double) rating);
+        dataAccessInterface.updateProductivity(username, date, (Double) rating);
         presenter.prepareSuccessView(new AddProductivityOutputData(rating, date, username));
     }
 

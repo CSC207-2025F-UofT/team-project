@@ -2,14 +2,14 @@ package use_case.add_mood;
 
 
 public class AddMoodInputData {
-    private final String mood;
-    private final String date;
     private final String username;
+    private final String date;
+    private final String mood;
 
-    public AddMoodInputData(String mood, String date, String username){
-        this.mood = mood;
-        this.date = date;
+    public AddMoodInputData(String username, String date, String mood){
         this.username = username;
+        this.date = date;
+        this.mood = mood;
     }
 
     public String getMood() {return mood;}
