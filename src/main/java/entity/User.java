@@ -3,6 +3,7 @@ package entity;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 public class User {
 
@@ -20,24 +21,15 @@ public class User {
    * @param password the user's password, kept as a plain string for this course project
    * @param outfitList a map from outfit name to the IDs of the products in that outfit
    */
-  private User(String username, String password,
-               HashMap<String, HashSet<String>> outfitList) {
+  User(String username, String password,
+       Map<String, ? extends Set<String>> outfitList) {
     this.username = username;
     this.password = password;
     this.outfitList = new HashMap<>();
-    for (Map.Entry<String, HashSet<String>> entry : outfitList.entrySet()) {
+    for (Map.Entry<String, ? extends Set<String>> entry : outfitList.entrySet()) {
       this.outfitList.put(entry.getKey(), new HashSet<>(entry.getValue()));
     }
     this.outfitList.putIfAbsent(SAVED, new HashSet<>());
-  }
-
-  public static User register(String username, String password) {
-    return new User(username, password, new HashMap<>());
-  }
-
-  public static User reconstitute(String username, String password,
-                                  HashMap<String, HashSet<String>> items) {
-    return new User(username, password, new HashMap<>(items));
   }
 
   public String getUsername() {

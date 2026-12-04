@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import entity.User;
+import entity.UserFactory;
 import uses.signup.SignupDataAccessInterface;
 
 import java.util.HashMap;
@@ -28,6 +29,7 @@ public final class CosmosUserDataBase implements SignupDataAccessInterface {
     private static final int NOT_FOUND = 404;
 
     private final CosmosContainer container;
+    private final UserFactory userFactory;
 
     /**
      * Connects to the given Cosmos DB container.
@@ -35,9 +37,11 @@ public final class CosmosUserDataBase implements SignupDataAccessInterface {
      * @param key the account key
      * @param databaseName the database name
      * @param containerName the container holding the users
+     * @param userFactory rebuilds users from stored documents
      */
     public CosmosUserDataBase(String endpoint, String key, String databaseName,
-                              String containerName) {
+                              String containerName, UserFactory userFactory) {
+        this.userFactory = userFactory;
         this.container = new CosmosClientBuilder().endpoint(endpoint).key(key).buildClient()
                 .getDatabase(databaseName).getContainer(containerName);
     }
@@ -56,7 +60,7 @@ public final class CosmosUserDataBase implements SignupDataAccessInterface {
         try {
             JsonNode document = container.readItem(
                     username, new PartitionKey(username), JsonNode.class).getItem();
-            return Optional.of(fromDocument(document));
+            return Optional.of(fromDocument(document, userFactory));
         } catch (CosmosException exception) {
             if (exception.getStatusCode() == NOT_FOUND) {
                 return Optional.empty();
@@ -86,7 +90,7 @@ public final class CosmosUserDataBase implements SignupDataAccessInterface {
         return document;
     }
 
-    static User fromDocument(JsonNode document) {
+    static User fromDocument(JsonNode document, UserFactory userFactory) {
         HashMap<String, HashSet<String>> outfits = new HashMap<>();
         Iterator<Map.Entry<String, JsonNode>> fields = document.path("outfits").fields();
         while (fields.hasNext()) {
@@ -95,7 +99,7 @@ public final class CosmosUserDataBase implements SignupDataAccessInterface {
             outfit.getValue().forEach(productId -> productIds.add(productId.asText()));
             outfits.put(outfit.getKey(), productIds);
         }
-        return User.reconstitute(document.path("username").asText(),
+        return userFactory.reconstitute(document.path("username").asText(),
                 document.path("password").asText(), outfits);
     }
 }

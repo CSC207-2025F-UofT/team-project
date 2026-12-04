@@ -41,18 +41,20 @@ public class AppBuilder {
         BrowseView browseView = new BrowseView(viewModel);
         browseView.setController(controller);
 
+        UserFactory userFactory = new UserFactory();
         CosmosUserDataBase userDataBase = new CosmosUserDataBase(
                 requiredEnvironmentVariable("COSMOS_ENDPOINT"),
                 requiredEnvironmentVariable("COSMOS_KEY"),
                 requiredEnvironmentVariable("COSMOS_DATABASE"),
-                requiredEnvironmentVariable("COSMOS_USER_CONTAINER"));
+                requiredEnvironmentVariable("COSMOS_USER_CONTAINER"),
+                userFactory);
 
         ViewManagerModel viewManagerModel = new ViewManagerModel();
         SignupViewModel signupViewModel = new SignupViewModel();
         SignupPresenter signupPresenter = new SignupPresenter(
                 signupViewModel, viewManagerModel, viewModel.getViewName());
         SignupInteractor signupInteractor = new SignupInteractor(
-                userDataBase, signupPresenter, new UserFactory());
+                userDataBase, signupPresenter, userFactory);
         SignupView signupView = new SignupView(
                 new SignupController(signupInteractor), signupViewModel);
 

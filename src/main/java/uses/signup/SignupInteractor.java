@@ -47,7 +47,7 @@ public class SignupInteractor implements SignupInputBoundary {
                 outputBoundary.prepareFailView("Username taken.");
                 return;
             }
-            newUser = userFactory.createNewUser(
+            newUser = userFactory.register(
                     inputData.getUsername(), inputData.getPassword());
             userRepository.save(newUser);
         } catch (RuntimeException exception) {
