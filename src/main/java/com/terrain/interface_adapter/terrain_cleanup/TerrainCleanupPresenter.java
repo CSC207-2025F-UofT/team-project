@@ -16,28 +16,7 @@ public class TerrainCleanupPresenter implements TerrainCleanupOutputDataBoundary
 
     @Override
     public void prepareSuccessView(TerrainCleanupOutputData outputData) {
-        String[][] types = outputData.getFinalTypes();
-        double[][] elevations = outputData.getElevations();
-        int width = types.length;
-        int height = width == 0 ? 0 : types[0].length;
-
-        double min = Double.POSITIVE_INFINITY;
-        double max = Double.NEGATIVE_INFINITY;
-        for (double[] column : elevations) {
-            for (double elevation : column) {
-                min = Math.min(min, elevation);
-                max = Math.max(max, elevation);
-            }
-        }
-
-        ColorPalette.Rgb[][] colors = new ColorPalette.Rgb[width][height];
-        for (int x = 0; x < width; x++) {
-            for (int y = 0; y < height; y++) {
-                colors[x][y] = ColorPalette.colorAt(types[x][y], elevations[x][y], min, max);
-            }
-        }
-
-        viewModel.setColors(colors);
+        viewModel.setColors(ColorPalette.colorGrid(outputData.getFinalTypes(), outputData.getElevations()));
         viewModel.setSummary(outputData.getTreesRemovedFromWater() + " trees removed from water, "
                 + outputData.getTreesRemovedAboveTreeLine() + " removed above the tree line");
         viewModel.setError("");

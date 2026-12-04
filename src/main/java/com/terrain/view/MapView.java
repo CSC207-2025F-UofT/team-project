@@ -1,7 +1,5 @@
 package com.terrain.view;
 
-import com.terrain.entity.model.TerrainMap;
-
 import com.terrain.interface_adapter.ColorPalette;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
@@ -53,35 +51,9 @@ public class MapView extends StackPane {
         return Color.color(rgb.red(), rgb.green(), rgb.blue());
     }
 
-    // displays the given TerrainMap on the canvas, scaling it to fit the view
-    public void display(TerrainMap map) {
-        int width = map.getWidth();
-        int height = map.getHeight();
-
-        // init canvas size and clear it
-        canvas.setWidth(width);
-        canvas.setHeight(height);
-        canvas.getGraphicsContext2D().clearRect(0, 0, width, height);
-
-        // get the elevation bounds for color mapping
-        map.getElevationBounds();
-        double maxElevation = map.getMaxElevation();
-        double minElevation = map.getMinElevation();
-
-
-        // draw the terrain map on the canvas
-        for (int x = 0; x < width; x++) {
-            for (int y = 0; y < height; y++) {
-                var tile = map.getTile(x, y);
-
-                double elevation = tile.getElevation();
-                var color = ColorPalette.colorAt(tile.getType().name(), elevation, minElevation, maxElevation);
-                canvas.getGraphicsContext2D().setFill(toColor(color));
-                canvas.getGraphicsContext2D().fillRect(x, y, 1, 1);
-            }
-        }
-
-        // reset the view to fit the canvas
+    // displays a precomputed colour per tile (indexed [x][y]) and resets the view to fit the canvas
+    public void display(ColorPalette.Rgb[][] colors) {
+        displayColors(colors);
         canvas.setTranslateX(0);
         canvas.setTranslateY(0);
         dragPosition = null;

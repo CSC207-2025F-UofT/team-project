@@ -4,12 +4,16 @@ import com.terrain.data_access.InMemoryTerrainDataAccess;
 import com.terrain.data_access.TerrainBinaryStorage;
 import com.terrain.use_case.apply_features.GenerationSettings;
 import com.terrain.interface_adapter.Controller;
+import com.terrain.interface_adapter.generate_terrain.GenerateTerrainController;
+import com.terrain.interface_adapter.generate_terrain.GenerateTerrainPresenter;
+import com.terrain.interface_adapter.generate_terrain.GenerateTerrainViewModel;
 import com.terrain.interface_adapter.save_data.SaveDataController;
 import com.terrain.interface_adapter.save_data.SaveDataPresenter;
 import com.terrain.interface_adapter.save_data.SaveDataViewModel;
 import com.terrain.interface_adapter.terrain_cleanup.TerrainCleanupController;
 import com.terrain.interface_adapter.terrain_cleanup.TerrainCleanupPresenter;
 import com.terrain.interface_adapter.terrain_cleanup.TerrainCleanupViewModel;
+import com.terrain.use_case.generate_terrain.GenerateTerrainInteractor;
 import com.terrain.use_case.save_data.SaveDataInteractor;
 import com.terrain.use_case.terrain_cleanup.TerrainCleanupInteractor;
 import com.terrain.view.MainView;
@@ -30,11 +34,17 @@ public class AppBuilder {
         GenerationSettings settings = new GenerationSettings();
         InMemoryTerrainDataAccess currentTerrain = new InMemoryTerrainDataAccess();
 
-        // create the controller and connect it to the view
-        Controller controller = new Controller(settings, currentTerrain, settingsPanel, mapView);
+        // create the feature settings controller and connect it to the view
+        Controller controller = new Controller(settings, settingsPanel);
         settingsPanel.setOnAddFeature(controller::onNewFeature);
         settingsPanel.setOnRemoveFeature(controller::onRemoveFeature);
-        settingsPanel.setOnGenerate(controller::onGenerate);
+
+        // create the generate terrain use case and connect it to the view
+        GenerateTerrainViewModel generateViewModel = new GenerateTerrainViewModel();
+        GenerateTerrainPresenter generatePresenter = new GenerateTerrainPresenter(generateViewModel);
+        GenerateTerrainInteractor generateInteractor = new GenerateTerrainInteractor(currentTerrain, generatePresenter);
+        GenerateTerrainController generateController = new GenerateTerrainController(generateInteractor, settings);
+        settingsPanel.setOnGenerate(generateController::execute);
 
         // create the save data use case and connect it to the view
         TerrainBinaryStorage dataAccess = new TerrainBinaryStorage();
@@ -54,6 +64,7 @@ public class AppBuilder {
                 settings.world.seaLevel.getValue(), TREE_LINE, SNOW_LINE));
 
         // returns the main view to main, which will display it in a window
-        return new MainView(settingsPanel, mapView, cleanupViewModel, saveDataViewModel);
+        return new MainView(settingsPanel, mapView, cleanupViewModel, saveDataViewModel,
+                generateViewModel);
     }
 }

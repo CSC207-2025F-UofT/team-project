@@ -7,6 +7,32 @@ public final class ColorPalette {
     private ColorPalette() {
     }
 
+    // colours a whole grid of tile type names and elevations
+    // using matrices indexed [x][y], returns a matrix of RGB values from elevation data
+    public static Rgb[][] colorGrid(String[][] types, double[][] elevations) {
+        int width = types.length;
+        int height = width == 0 ? 0 : types[0].length;
+
+        double min = Double.POSITIVE_INFINITY;
+        double max = Double.NEGATIVE_INFINITY;
+
+        // finding the min and max elevations to normalize the colors
+        for (double[] column : elevations) {
+            for (double elevation : column) {
+                min = Math.min(min, elevation);
+                max = Math.max(max, elevation);
+            }
+        }
+
+        Rgb[][] colors = new Rgb[width][height];
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                colors[x][y] = colorAt(types[x][y], elevations[x][y], min, max);
+            }
+        }
+        return colors;
+    }
+
     // returns the color of the named tile type at a given elevation, normalized for elevation range
     public static Rgb colorAt(String tileType, double elevation, double minElevation, double maxElevation) {
         double t = maxElevation == minElevation ? 0.0 : (elevation - minElevation) / (maxElevation - minElevation);

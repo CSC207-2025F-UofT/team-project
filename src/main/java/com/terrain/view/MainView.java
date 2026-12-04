@@ -1,5 +1,6 @@
 package com.terrain.view;
 
+import com.terrain.interface_adapter.generate_terrain.GenerateTerrainViewModel;
 import com.terrain.interface_adapter.save_data.SaveDataViewModel;
 import com.terrain.interface_adapter.terrain_cleanup.TerrainCleanupViewModel;
 import javafx.scene.control.Alert;
@@ -11,7 +12,7 @@ public class MainView extends SplitPane {
     private final MapView mapView;
 
     public MainView(SettingsPanel settingsPanel, MapView mapView, TerrainCleanupViewModel cleanupViewModel,
-                    SaveDataViewModel saveDataViewModel) {
+                    SaveDataViewModel saveDataViewModel, GenerateTerrainViewModel generateViewModel) {
         this.settingsPanel = settingsPanel;
         this.mapView = mapView;
 
@@ -23,6 +24,12 @@ public class MainView extends SplitPane {
             } else if (TerrainCleanupViewModel.ERROR.equals(evt.getPropertyName())) {
                 settingsPanel.setCleanupStatus("");
                 new Alert(Alert.AlertType.ERROR, cleanupViewModel.getError()).showAndWait();
+            }
+        });
+
+        generateViewModel.addPropertyChangeListener(evt -> {
+            if (GenerateTerrainViewModel.GENERATED.equals(evt.getPropertyName())) {
+                mapView.display(generateViewModel.getColors());
             }
         });
 

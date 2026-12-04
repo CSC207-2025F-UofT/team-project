@@ -1,4 +1,4 @@
-package com.terrain.generation;
+package com.terrain.use_case.generate_terrain;
 
 import java.util.Random;
 
