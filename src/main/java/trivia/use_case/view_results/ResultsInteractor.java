@@ -32,6 +32,7 @@ public class ResultsInteractor implements ResultsInputBoundary{
         List<QuizResult> results = quizResultDataAccessObject.getAllById(quiz_id);
         if (results.isEmpty()) {
             resultsPresenter.prepareError("No results for that quiz");
+            return;
         }
         String quiz_name = results.get(0).getQuizTitle();
         List<String> resultIds = new ArrayList<>();

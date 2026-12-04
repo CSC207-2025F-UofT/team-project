@@ -15,12 +15,12 @@ public class ResultsPresenter implements ResultsOutputBoundary {
 
     @Override
     public void prepareResults(ResultsOutputData output) {
-        ResultsState resultsState = new ResultsState();
-        resultsState.setParticipantNames(output.getParticipantNames());
-        resultsState.setQuiz_name(output.getQuiz_name());
-        resultsState.setResultIds(output.getResultIds());
-        resultsState.setScores(output.getScores());
-        resultsState.setTotalQuestions(output.getTotalQuestions());
+        resultsViewModel.setState(new ResultsState());
+        resultsViewModel.getState().setParticipantNames(output.getParticipantNames());
+        resultsViewModel.getState().setQuiz_name(output.getQuiz_name());
+        resultsViewModel.getState().setResultIds(output.getResultIds());
+        resultsViewModel.getState().setScores(output.getScores());
+        resultsViewModel.getState().setTotalQuestions(output.getTotalQuestions());
         resultsViewModel.notifyStateChanged();
 
     }

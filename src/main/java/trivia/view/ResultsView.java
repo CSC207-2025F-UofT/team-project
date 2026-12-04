@@ -1,14 +1,16 @@
 package trivia.view;
 
 import trivia.interface_adapter.view_results.ResultsController;
+import trivia.interface_adapter.view_results.ResultsState;
 import trivia.interface_adapter.view_results.ResultsViewModel;
 import trivia.interface_adapter.view_results.ResultsViewModelListener;
-import trivia.use_case.view_results.ResultsInteractor;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 
 public class ResultsView extends JPanel implements ResultsViewModelListener {
@@ -20,43 +22,71 @@ public class ResultsView extends JPanel implements ResultsViewModelListener {
     private final JList<String> quizList = new JList<>(quizListModel);
 
     private final JButton viewResultsButton;
-    private final JButton refreshButton;
-    private final JButton cancelButton;
+
+    private List<String> availableQuizIds = new ArrayList<>();
 
     public ResultsView(ResultsController controller, ResultsViewModel resultsViewModel) {
         this.resultsViewModel = resultsViewModel;
         this.controller = controller;
         this.resultsViewModel.addListener(this);
 
-        JPanel panel = new JPanel();
-
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        this.setLayout(new BorderLayout(10, 10));
+        this.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         quizList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        add(new JScrollPane(quizList), BorderLayout.CENTER);
+        this.add(new JScrollPane(quizList), BorderLayout.CENTER);
 
         this.viewResultsButton = new JButton("View Results");
-        this.refreshButton = new JButton("Refresh");
-        this.cancelButton = new JButton("Cancel");
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        buttons.add(viewResultsButton);
-        buttons.add(refreshButton);
-        buttons.add(cancelButton);
-        add(buttons, BorderLayout.SOUTH);
+        this.add(viewResultsButton, BorderLayout.SOUTH);
+
+        viewResultsButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                controller.execute(availableQuizIds.get(quizList.getSelectedIndex()));
+            }
+        });
 
 
 
     }
+    // Will probably need to refactor to make UI more modular
+    public void display(List<String> quiz_name_list, List<String> quiz_id_list){
+        JFrame window = new JFrame();
+        window.setSize(400,400);
+        window.add(this);
+        window.setVisible(true);
+
+        String[] name_list = new String[quiz_id_list.size()];
+        for (int i = 0; i < quiz_id_list.size(); i ++){
+            name_list[i] = quiz_name_list.get(i);
+        }
+        this.quizList.setListData(name_list);
+        this.availableQuizIds = quiz_id_list;
+    }
 
     @Override
     public void stateChanged() {
-        String errorMessage =  resultsViewModel.getState().getErrorMessage();
+        ResultsState state = resultsViewModel.getState();
+        String errorMessage =  state.getErrorMessage();
         if (errorMessage.isEmpty()){
+            JFrame reviewWindow = new JFrame();
+            reviewWindow.setTitle("The " + state.getQuiz_name() + " quiz with a total of "
+                    + state.getTotalQuestions() + " questions");
+            reviewWindow.setSize(600,500);
 
-        }else {
+            JTable table = new JTable(state.getParticipantNames().size(), 2);
+            for (int i = 0; i < state.getResultIds().size(); i++) {
+                table.setValueAt(state.getParticipantNames().get(i), i, 0);
+            }
+            for (int i = 0; i < state.getResultIds().size(); i++) {
+                table.setValueAt(state.getScores().get(i), i, 1);
+            }
 
+            reviewWindow.add(table);
+            reviewWindow.setVisible(true);
+        } else {
+            new JOptionPane(errorMessage);
         }
 
     }

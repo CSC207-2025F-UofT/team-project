@@ -7,6 +7,8 @@ import trivia.entity.SubmittedAnswer;
 import trivia.use_case.take_quiz.QuizResultDataAccessInterface;
 import trivia.use_case.view_results.ResultsQuizResultDataAccessInterface;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -84,12 +86,12 @@ public final class JsonFileQuizResultDataAccessObject implements QuizResultDataA
     public List<QuizResult> getAllById(String quiz_id) {
         List<QuizResult> quizzes = new ArrayList<>();
         try {
-            String content = Files.readString(file);
-            JSONArray results = new JSONArray(content);
-            for (int i = 0; i < results.length(); i++) {
-                JSONObject obj = results.getJSONObject(1);
-                if (Objects.equals(obj.getString("quiz_id"), quiz_id)){
-                    String resultId = obj.getString("resulId");
+            BufferedReader in = new BufferedReader(new FileReader(file.toFile()));
+            String content;
+            while ((content = in.readLine()) != null) {
+                JSONObject obj = new JSONObject(content);
+                if (Objects.equals(obj.getString("quizId"), quiz_id)){
+                    String resultId = obj.getString("resultId");
                     String participantName = obj.getString("participantName");
                     String quizId = obj.getString("quizId");
                     String quizTitle = obj.getString("quizTitle");
