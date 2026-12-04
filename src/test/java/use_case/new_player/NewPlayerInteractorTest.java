@@ -103,4 +103,32 @@ class NewPlayerInteractorTest {
         assertNull(presenter.successData);
         assertEquals(0, dao.saveCount);
     }
+    private String failureFor(String username) {
+        final FakeDataAccess dao = new FakeDataAccess();
+        final RecordingPresenter presenter = new RecordingPresenter();
+        new NewPlayerInteractor(dao, presenter, new PlayerFactory())
+                .execute(new NewPlayerInputData(username));
+        assertNull(presenter.successData);
+        assertEquals(0, dao.saveCount);
+        return presenter.failMessage;
+    }
+
+    @Test
+    void spacesOnlyUsernameFails() {
+        assertEquals("Username cannot only be spaces", failureFor(" "));
+        assertEquals("Username cannot only be spaces", failureFor("     "));
+    }
+
+    @Test
+    void usernameOverTwentyCharactersFails() {
+        assertEquals("Username cannot exceed 20 characters", failureFor("a".repeat(21)));
+    }
+
+    @Test
+    void usernameOfExactlyTwentyCharactersIsAccepted() {
+        final RecordingPresenter presenter = new RecordingPresenter();
+        new NewPlayerInteractor(new FakeDataAccess(), presenter, new PlayerFactory())
+                .execute(new NewPlayerInputData("a".repeat(20)));
+        assertNull(presenter.failMessage);
+    }
 }
