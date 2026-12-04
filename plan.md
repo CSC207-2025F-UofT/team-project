@@ -367,8 +367,11 @@ Whoever needs it first creates it. Others add their methods in their own PR.
 - On the ground: it speeds up along the slope under it. Steeper slope means faster.
 - Friction (from the preset) slows it down so it stops in valleys.
 - Landing: when it hits the ground, flip the downward speed and multiply by the preset's bounciness.
-- Walls (city blocks): if the next step would climb more than a fixed amount, bounce the ball back
+- Steep ground: if the next step would climb more than a fixed amount, bounce the ball back
   instead of letting it go up. This is a cheap trick, not real wall collision.
+- Buildings and trees (`Obstacle`) are solid. A ball that overlaps a building box, a tree trunk or
+  a canopy is pushed back out and bounces by the same rule as the ground. Roofs count as ground,
+  so balls can land, roll and settle on them (`ObstacleCollisions`).
 - Use a small fixed time step. After each step, if a ball is under the ground, put it back on top.
   This stops balls sinking or flying off.
 - At the grid edge, clamp the ball inside the terrain and zero the velocity component pointing outward. Keep the ball in the scene, as implemented by `SimplePhysicsEngine`.

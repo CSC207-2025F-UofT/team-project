@@ -3,7 +3,10 @@ package entity;
 import entity.TerrainFeature.Kind;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SimplePhysicsEngineTest {
@@ -31,6 +34,21 @@ class SimplePhysicsEngineTest {
         for (double time = 0; time < seconds; time += TICK) {
             engine.step(scene, TICK);
         }
+    }
+
+    /** A flat 38 m x 38 m street with one obstacle standing in the middle at (20, 20). */
+    private static Terrain flatWith(Obstacle obstacle) {
+        return new Terrain("Street", 2, new double[20][20], List.of(obstacle));
+    }
+
+    /** A 4 m x 4 m building, 6 m tall: walls at x = 18 and 22, y = 18 and 22. */
+    private static Obstacle building() {
+        return new Obstacle(Obstacle.Kind.BUILDING, 20, 20, 4, 4, 0, 6);
+    }
+
+    /** A tree 8 m tall with a 2 m canopy radius: the canopy centre and trunk top are at z = 6. */
+    private static Obstacle tree() {
+        return new Obstacle(Obstacle.Kind.TREE, 20, 20, 4, 4, 0, 8);
     }
 
     @Test
@@ -142,5 +160,95 @@ class SimplePhysicsEngineTest {
         engine.step(empty, 1);
         engine.step(sceneWith(flat(), ball), 0);
         assertEquals(3, ball.getPosition().getZ(), DELTA);
+    }
+    @Test
+    void ballBouncesOffABuildingWall() {
+        Terrain street = flatWith(building());
+        Ball ball = new Ball(new Vector3D(14, 20, 0.5), new Vector3D(6, 0, 0), preset(0.5, 0));
+        Scene scene = sceneWith(street, ball);
+        for (int tick = 0; tick < 120; tick++) {
+            engine.step(scene, TICK);
+            assertTrue(ball.getPosition().getX() <= 17.5 + DELTA, "ball never enters the wall");
+        }
+        assertTrue(ball.getVelocity().getX() < 0, "ball should be heading back");
+        assertEquals(0.5, ball.getPosition().getZ(), 1e-3, "ball stays on the street");
+    }
+
+    @Test
+    void deadBallStopsAtTheWall() {
+        Ball ball = new Ball(new Vector3D(14, 20, 0.5), new Vector3D(6, 0, 0), preset(0, 0));
+        run(sceneWith(flatWith(building()), ball), 2);
+        assertEquals(17.5, ball.getPosition().getX(), 1e-3);
+        assertEquals(0, ball.getVelocity().getX(), 1e-3);
+    }
+
+    @Test
+    void ballLandsAndRestsOnARoof() {
+        Terrain street = flatWith(building());
+        Ball ball = new Ball(new Vector3D(20, 20, 10), Vector3D.ZERO, preset(0, 0.4));
+        run(sceneWith(street, ball), 2);
+        assertEquals(6.5, ball.getPosition().getZ(), 1e-3);
+        assertEquals(20, ball.getPosition().getX(), 1e-3);
+        assertTrue(ball.isOnGround(street), "a roof counts as ground");
+    }
+
+    @Test
+    void ballRollsOffTheRoofEdgeOntoTheStreet() {
+        Ball ball = new Ball(new Vector3D(20, 20, 6.5), new Vector3D(3, 0, 0), preset(0, 0));
+        Scene scene = sceneWith(flatWith(building()), ball);
+        run(scene, 0.5);
+        assertEquals(6.5, ball.getPosition().getZ(), 1e-3, "ball rolls along the roof first");
+        run(scene, 2.5);
+        assertTrue(ball.getPosition().getX() > 22.5, "ball left the roof");
+        assertEquals(0.5, ball.getPosition().getZ(), 1e-3, "ball landed on the street");
+    }
+
+    @Test
+    void ballBouncesOffATreeTrunk() {
+        Ball ball = new Ball(new Vector3D(14, 20, 0.5), new Vector3D(6, 0, 0), preset(0.5, 0));
+        Scene scene = sceneWith(flatWith(tree()), ball);
+        for (int tick = 0; tick < 120; tick++) {
+            engine.step(scene, TICK);
+            assertTrue(ball.getPosition().getX() <= 20 - Obstacle.TRUNK_RADIUS - 0.5 + DELTA,
+                    "ball never enters the trunk");
+        }
+        assertTrue(ball.getVelocity().getX() < 0, "ball should be heading back");
+    }
+
+    @Test
+    void ballBouncesOffATreeCanopy() {
+        Ball ball = new Ball(new Vector3D(20, 20, 15), Vector3D.ZERO, preset(0.8, 0));
+        Scene scene = sceneWith(flatWith(tree()), ball);
+        boolean bouncedAboveTheTree = false;
+        for (int tick = 0; tick < 120 && !bouncedAboveTheTree; tick++) {
+            engine.step(scene, TICK);
+            bouncedAboveTheTree = ball.getVelocity().getZ() > 0 && ball.getPosition().getZ() > 8;
+        }
+        assertTrue(bouncedAboveTheTree);
+    }
+
+    @Test
+    void ballsNeverEndUpInsideBuildings() {
+        Terrain town = SampleTerrains.town();
+        Scene scene = new Scene(town);
+        for (int i = 0; i < 12; i++) {
+            double angle = i * Math.PI / 6;
+            scene.addBall(new Ball(new Vector3D(74, 34, 25),
+                    new Vector3D(14 * Math.cos(angle), 14 * Math.sin(angle), -3), preset(0.6, 0.2)));
+        }
+        for (int tick = 0; tick < 600; tick++) {
+            engine.step(scene, TICK);
+            for (Ball ball : scene.getBalls()) {
+                Vector3D p = ball.getPosition();
+                for (Obstacle o : town.getObstacles()) {
+                    if (o.getKind() == Obstacle.Kind.BUILDING) {
+                        boolean inside = Math.abs(p.getX() - o.getX()) < o.getWidth() / 2
+                                && Math.abs(p.getY() - o.getY()) < o.getDepth() / 2
+                                && p.getZ() > o.getBase() && p.getZ() < o.top();
+                        assertFalse(inside, "ball centre inside " + o + " at tick " + tick);
+                    }
+                }
+            }
+        }
     }
 }
