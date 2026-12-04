@@ -1,7 +1,6 @@
 package view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
@@ -62,13 +61,15 @@ class GalleryViewMarkTest {
     }
 
     @Test
-    void rescueGroupsCardsDoNotHaveAMarkButton() {
+    void rescueGroupsCardsCanBeMarked() {
         final ExternalPetListing source = new ExternalPetListing("Sample Rescue", "", "", "Adult", false,
                 PetAgeGroup.ADULT, null, null);
         open(new Pet("2", "Fern", Species.CAT, "Tabby", 0, PetSex.FEMALE, List.of(), "", false, false, false,
                 null, "", PetStatus.AVAILABLE, PetProfileDetails.UNLISTED, source));
 
-        assertNull(markButton(view));
+        markButton(view).doClick();
+
+        assertEquals(List.of("2"), marked);
     }
 
     private MarkButton markButton(Container container) {

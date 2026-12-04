@@ -212,8 +212,9 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         final PetDetailState state = viewModel.getState();
         applyButton.setVisible(applyHandler != null && !state.getPetId().isEmpty()
                 && state.getErrorMessage().isEmpty() && state.getOrganization().isEmpty());
+        // Any cat can be marked, including a rescue's: only its id is saved. Applying stays for shelter cats.
         markButton.setVisible(markHandler != null && !state.getPetId().isEmpty()
-                && state.getErrorMessage().isEmpty() && state.getOrganization().isEmpty());
+                && state.getErrorMessage().isEmpty());
     }
 
     @Override

@@ -326,9 +326,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         buttons.setOpaque(false);
         buttons.add(detailsButton);
-        if (data.getOrganization().isEmpty()) {
-            buttons.add(buildMarkButton(data));
-        }
+        buttons.add(buildMarkButton(data));
         card.add(Box.createVerticalStrut(6));
         card.add(buttons);
         for (Component component : card.getComponents()) {
