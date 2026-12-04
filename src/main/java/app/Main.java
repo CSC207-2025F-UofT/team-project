@@ -19,6 +19,8 @@ public class Main {
 
     /** Used when PAWPORTAL_ADMIN_INVITE_CODE is not set, so the team can create admin accounts. */
     private static final String DEFAULT_INVITE_CODE = "pawportal2026";
+    /** The saved rescue cats live in the repository so every teammate sees the same listings. */
+    private static final Path SAVED_LISTINGS = Path.of("data", "rescuegroups-listings.json");
 
     /**
      * Returns the folder that holds every saved file: users, pets, preferences and applications.
@@ -43,8 +45,8 @@ public class Main {
             final Path dataDirectory = dataDirectory(System.getenv("PAWPORTAL_DATA_DIR"));
             final DeepSeekProfileEditor editor = new DeepSeekProfileEditor(
                     System.getenv("DEEPSEEK_API_KEY"), System.getenv("DEEPSEEK_RESCUEGROUPS_ORG_IDS"));
-            final RescueGroupsPetDataAccess listings =
-                    new RescueGroupsPetDataAccess(System.getenv("RESCUEGROUPS_API_KEY"), editor);
+            final RescueGroupsPetDataAccess listings = new RescueGroupsPetDataAccess(
+                    System.getenv("RESCUEGROUPS_API_KEY"), editor, SAVED_LISTINGS);
             try {
                 final AppBuilder builder = AppBuilder.forDataDirectory(dataDirectory, Path.of("."),
                         DEFAULT_INVITE_CODE, listings);
@@ -52,8 +54,9 @@ public class Main {
                 frame.setVisible(true);
                 builder.loadExternalListings(listings);
                 if (listings.isConfigured()) {
-                    final int weekly = Math.toIntExact(Duration.ofDays(7).toMillis());
-                    new Timer(weekly, event -> builder.loadExternalListings(listings)).start();
+                    // Checks once a day; the listings are downloaded again only when the saved copy is a week old.
+                    final int daily = Math.toIntExact(Duration.ofDays(1).toMillis());
+                    new Timer(daily, event -> builder.loadExternalListings(listings)).start();
                 }
             } catch (IOException | IllegalStateException exception) {
                 JOptionPane.showMessageDialog(null, "Could not open PawPortal data in " +
