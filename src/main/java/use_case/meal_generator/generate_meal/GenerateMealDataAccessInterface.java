@@ -1,11 +1,11 @@
-package use_case.meal_generator.generate;
+package use_case.meal_generator.generate_meal;
 
 import entity.FoodItem;
 
 import java.util.List;
 
 /** Defines the Food Bank queries required by the Meal Generator use case. */
-public interface MealGeneratorDataAccessInterface {
+public interface GenerateMealDataAccessInterface {
     List<FoodItem> getAllFoods();
 
     /** Returns the current food, or null if its ID is absent. */

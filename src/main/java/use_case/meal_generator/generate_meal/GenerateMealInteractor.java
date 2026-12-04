@@ -1,0 +1,86 @@
+package use_case.meal_generator.generate_meal;
+
+import entity.FoodItem;
+import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary.RecipeFailureReason;
+import use_case.meal_generator.generate_meal.GenerateMealOutputData.Option;
+import use_case.meal_generator.search_recipe.SearchRecipeInputBoundary;
+import use_case.meal_generator.search_recipe.SearchRecipeInputData;
+import use_case.meal_generator.search_recipe.SearchRecipeOutputBoundary;
+import use_case.meal_generator.search_recipe.SearchRecipeOutputData;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/** Loads ingredient choices, validates generation requests, and delegates recipe search. */
+public final class GenerateMealInteractor implements GenerateMealInputBoundary {
+    private final GenerateMealDataAccessInterface foodBank;
+    private final GenerateMealOutputBoundary outputBoundary;
+    private final SearchRecipeInputBoundary recipeSearch;
+
+    public GenerateMealInteractor(GenerateMealDataAccessInterface foodBank,
+                                   GenerateMealOutputBoundary outputBoundary,
+                                   SearchRecipeInputBoundary recipeSearch) {
+        this.foodBank = foodBank;
+        this.outputBoundary = outputBoundary;
+        this.recipeSearch = recipeSearch;
+    }
+
+    @Override
+    public void loadIngredients() {
+        List<Option> choices = foodBank.getAllFoods().stream()
+                .sorted(Comparator.comparing(FoodItem::getName, String.CASE_INSENSITIVE_ORDER))
+                .map(food -> new Option(food.getId(), food.getName(),
+                        food.getNutritionPer100g().getCalories()))
+                .collect(Collectors.toList());
+        outputBoundary.prepareIngredientChoices(GenerateMealOutputData.forOptions(choices));
+    }
+
+    @Override
+    public void execute(GenerateMealInputData inputData) throws InterruptedException {
+        if (inputData == null) {
+            outputBoundary.prepareFailView(RecipeFailureReason.INVALID_REQUEST);
+            return;
+        }
+
+        List<String> foodIds = inputData.getFoodIds();
+        if (foodIds == null || foodIds.isEmpty() || foodIds.stream().anyMatch(id -> id == null || id.isBlank())) {
+            outputBoundary.prepareFailView(RecipeFailureReason.INVALID_INGREDIENT_SELECTION);
+            return;
+        }
+
+        double target = inputData.getTargetCalories();
+        if (!Double.isFinite(target) || target <= 0) {
+            outputBoundary.prepareFailView(RecipeFailureReason.INVALID_TARGET);
+            return;
+        }
+
+        List<FoodItem> ingredients = new ArrayList<>(foodIds.size());
+        for (String foodId : foodIds) {
+            FoodItem food = foodBank.getFoodById(foodId);
+            if (food == null) {
+                outputBoundary.prepareFailView(RecipeFailureReason.STALE_FOOD_SELECTION);
+                return;
+            }
+            ingredients.add(food);
+        }
+
+        recipeSearch.execute(new SearchRecipeInputData(ingredients, target), new SearchRecipeOutputBoundary() {
+            @Override
+            public void prepareSuccessView(SearchRecipeOutputData result) {
+                List<GenerateMealOutputData.Row> rows = result.rows.stream()
+                        .map(row -> new GenerateMealOutputData.Row(
+                                row.ingredient, row.grams, row.calories, row.originalMeasure))
+                        .collect(Collectors.toList());
+                outputBoundary.prepareSuccessView(GenerateMealOutputData.forRecipe(
+                        result.source, result.title, result.missingIngredientNames, rows, result.calories));
+            }
+
+            @Override
+            public void prepareFailView(String errorMessage) {
+                outputBoundary.prepareFailView(RecipeFailureReason.SEARCH_FAILED);
+            }
+        });
+    }
+}

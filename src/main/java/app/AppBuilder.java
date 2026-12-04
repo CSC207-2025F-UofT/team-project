@@ -21,9 +21,9 @@ import interface_adapter.edit_planned_meal.RemovePlannedPortionController;
 import interface_adapter.edit_planned_meal.RemovePlannedPortionPresenter;
 import interface_adapter.edit_planned_meal.SwapPlannedMealsController;
 import interface_adapter.edit_planned_meal.SwapPlannedMealsPresenter;
-import interface_adapter.meal_generator.MealGeneratorController;
-import interface_adapter.meal_generator.MealGeneratorPresenter;
-import interface_adapter.meal_generator.MealGeneratorViewModel;
+import interface_adapter.generate_meal.GenerateMealController;
+import interface_adapter.generate_meal.GenerateMealPresenter;
+import interface_adapter.generate_meal.GenerateMealViewModel;
 import interface_adapter.meal_planning.AddPlannedMealController;
 import interface_adapter.meal_planning.AddPlannedMealPresenter;
 import interface_adapter.meal_planning.AddPlannedMealViewModel;
@@ -49,12 +49,12 @@ import use_case.daily_summary.DailySummaryOutputBoundary;
 import use_case.edit_food.EditFoodInputBoundary;
 import use_case.edit_food.EditFoodInteractor;
 import use_case.edit_food.EditFoodOutputBoundary;
-import use_case.meal_generator.generate.MealGeneratorInputBoundary;
-import use_case.meal_generator.generate.MealGeneratorInteractor;
-import use_case.meal_generator.generate.MealGeneratorOutputBoundary;
-import use_case.meal_generator.recipe.RecipeDataAccessInterface;
-import use_case.meal_generator.RecipeSearch;
-import use_case.meal_generator.recipe.RecipeSearchService;
+import use_case.meal_generator.generate_meal.GenerateMealInputBoundary;
+import use_case.meal_generator.generate_meal.GenerateMealInteractor;
+import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary;
+import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
+import use_case.meal_generator.search_recipe.SearchRecipeInputBoundary;
+import use_case.meal_generator.search_recipe.SearchRecipeInteractor;
 import use_case.search_food.SearchFoodInputBoundary;
 import use_case.search_food.SearchFoodInteractor;
 import use_case.search_food.SearchFoodOutputBoundary;
@@ -85,7 +85,7 @@ import view.AddPlannedMealView;
 import view.CreatePlanView;
 import view.DailySummaryView;
 import view.FoodBankView;
-import view.MealGeneratorView;
+import view.GenerateMealView;
 
 import javax.swing.SwingUtilities;
 import java.util.ArrayList;
@@ -215,11 +215,11 @@ public class AppBuilder {
     }
 
     /** Builds the Meal Generator with TheMealDB and optionally Spoonacular. */
-    public MealGeneratorView buildMealGeneratorView() {
+    public GenerateMealView buildGenerateMealView() {
         String spoonacularKey = System.getenv("SPOONACULAR_API_KEY");
         SpoonacularRecipeClient spoonacular = spoonacularKey == null || spoonacularKey.isBlank()
                 ? null : new SpoonacularRecipeClient(spoonacularKey);
-        List<RecipeDataAccessInterface> gateways = new ArrayList<>();
+        List<SearchRecipeDataAccessInterface> gateways = new ArrayList<>();
         try {
             gateways.add(new TheMealDbClient(System.getenv("THEMEALDB_API_KEY")));
         } catch (IllegalArgumentException exception) {
@@ -229,12 +229,12 @@ public class AppBuilder {
         if (spoonacular != null) {
             gateways.add(spoonacular);
         }
-        return buildMealGeneratorView(new RecipeSearchService(gateways, spoonacular));
+        return buildGenerateMealView(new SearchRecipeInteractor(gateways, spoonacular));
     }
 
     /** Builds Meal Generator with the supplied recipe search and the shared Food Bank. */
-    public MealGeneratorView buildMealGeneratorView(RecipeSearch recipeSearch) {
-        MealGeneratorViewModel viewModel = new MealGeneratorViewModel();
+    public GenerateMealView buildGenerateMealView(SearchRecipeInputBoundary recipeSearch) {
+        GenerateMealViewModel viewModel = new GenerateMealViewModel();
         Executor uiExecutor = task -> {
             if (SwingUtilities.isEventDispatchThread()) {
                 task.run();
@@ -242,10 +242,10 @@ public class AppBuilder {
                 SwingUtilities.invokeLater(task);
             }
         };
-        MealGeneratorOutputBoundary presenter = new MealGeneratorPresenter(viewModel, uiExecutor);
-        MealGeneratorInputBoundary interactor = new MealGeneratorInteractor(foodDataAccess, presenter, recipeSearch);
-        MealGeneratorController controller = new MealGeneratorController(interactor);
-        return new MealGeneratorView(controller, viewModel);
+        GenerateMealOutputBoundary presenter = new GenerateMealPresenter(viewModel, uiExecutor);
+        GenerateMealInputBoundary interactor = new GenerateMealInteractor(foodDataAccess, presenter, recipeSearch);
+        GenerateMealController controller = new GenerateMealController(interactor);
+        return new GenerateMealView(controller, viewModel);
     }
 
     /**

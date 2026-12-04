@@ -1,8 +1,7 @@
 package data_access.external;
 
-import use_case.meal_generator.RecipeCuisine;
-import use_case.meal_generator.recipe.RecipeDataAccessInterface;
-import use_case.meal_generator.recipe.RecipePortionDataAccessInterface;
+import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
+import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.PortionDataAccess;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -21,13 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Uses Spoonacular to search recipes, load ingredients, and estimate portions. */
-public final class SpoonacularRecipeClient implements RecipeDataAccessInterface, RecipePortionDataAccessInterface {
-    private static final Map<RecipeCuisine, String> CUISINE_PARAMETERS = Map.of(
-            RecipeCuisine.CHINESE, "Chinese",
-            RecipeCuisine.JAPANESE, "Japanese",
-            RecipeCuisine.WESTERN, "American,British,French,Italian,Spanish",
-            RecipeCuisine.THAI, "Thai"
-    );
+public final class SpoonacularRecipeClient implements SearchRecipeDataAccessInterface, PortionDataAccess {
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(3))
             .build();
@@ -46,25 +39,14 @@ public final class SpoonacularRecipeClient implements RecipeDataAccessInterface,
     }
 
     @Override
-    public List<Match> findRecipes(List<String> terms, RecipeCuisine cuisine)
+    public List<Match> findRecipes(List<String> terms)
             throws IOException, InterruptedException {
         if (terms.isEmpty()) {
             return List.of();
         }
         String ingredients = URLEncoder.encode(String.join(",", terms), StandardCharsets.UTF_8);
-        JsonArray results;
-        if (cuisine == RecipeCuisine.ANY) {
-            results = ApiJson.requireArray(get("/recipes/findByIngredients?ingredients=" + ingredients
-                    + "&number=5&ranking=2&ignorePantry=false"), source());
-        } else {
-            String areas = CUISINE_PARAMETERS.get(cuisine);
-            JsonObject response = ApiJson.requireObject(get("/recipes/complexSearch?cuisine="
-                    + URLEncoder.encode(areas, StandardCharsets.UTF_8)
-                    + "&includeIngredients=" + ingredients
-                    + "&fillIngredients=true&ignorePantry=false"
-                    + "&sort=min-missing-ingredients&number=5"), source());
-            results = ApiJson.array(response, "results");
-        }
+        JsonArray results = ApiJson.requireArray(get("/recipes/findByIngredients?ingredients=" + ingredients
+                + "&number=5&ranking=2&ignorePantry=false"), source());
 
         List<Match> matches = new ArrayList<>();
         for (JsonElement entry : results) {

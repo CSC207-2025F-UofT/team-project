@@ -1,7 +1,6 @@
 package data_access.external;
 
 import org.junit.jupiter.api.Test;
-import use_case.meal_generator.RecipeCuisine;
 
 import java.io.IOException;
 import java.net.URI;
@@ -30,7 +29,7 @@ class TheMealDbClientTest {
         });
 
         var recipes = client.findRecipes(
-                List.of("egg", "milk", "flour", "butter", "salt", "chicken breast", "rice"), RecipeCuisine.ANY);
+                List.of("egg", "milk", "flour", "butter", "salt", "chicken breast", "rice"));
 
         assertEquals(3, recipes.size());
         assertEquals(List.of(
@@ -53,7 +52,7 @@ class TheMealDbClientTest {
                         ? "{\"meals\":[{\"idMeal\":\"201\",\"strMeal\":\"Omelette\"}]}"
                         : "{\"meals\":null}");
 
-        var recipes = client.findRecipes(List.of("omelette"), RecipeCuisine.ANY);
+        var recipes = client.findRecipes(List.of("omelette"));
 
         assertEquals(1, recipes.size());
         assertEquals("Omelette", recipes.get(0).title);
@@ -68,7 +67,7 @@ class TheMealDbClientTest {
         TheMealDbClient client = clientReturning(request -> "{\"meals\":");
 
         IOException failure = assertThrows(IOException.class,
-                () -> client.findRecipes(List.of("egg"), RecipeCuisine.ANY));
+                () -> client.findRecipes(List.of("egg")));
 
         assertTrue(failure.getMessage().contains("invalid JSON"));
     }
@@ -78,7 +77,7 @@ class TheMealDbClientTest {
         TheMealDbClient client = clientReturning(request -> "[]");
 
         IOException failure = assertThrows(IOException.class,
-                () -> client.findRecipes(List.of("egg"), RecipeCuisine.ANY));
+                () -> client.findRecipes(List.of("egg")));
 
         assertTrue(failure.getMessage().contains("unexpected response"));
     }
@@ -87,7 +86,7 @@ class TheMealDbClientTest {
     void returnsNoRecipesWhenMealsAreAbsent() throws Exception {
         TheMealDbClient client = clientReturning(request -> "{}");
 
-        assertTrue(client.findRecipes(List.of("egg"), RecipeCuisine.ANY).isEmpty());
+        assertTrue(client.findRecipes(List.of("egg")).isEmpty());
     }
 
     @Test
@@ -97,7 +96,7 @@ class TheMealDbClientTest {
         });
 
         IOException failure = assertThrows(IOException.class,
-                () -> client.findRecipes(List.of("egg"), RecipeCuisine.ANY));
+                () -> client.findRecipes(List.of("egg")));
 
         assertEquals("HTTP 503", failure.getMessage());
     }

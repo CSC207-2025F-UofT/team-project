@@ -4,7 +4,7 @@ package data_access;
 import entity.FoodItem;
 import use_case.add_food.AddFoodDataAccessInterface;
 import use_case.edit_food.EditFoodDataAccessInterface;
-import use_case.meal_generator.generate.MealGeneratorDataAccessInterface;
+import use_case.meal_generator.generate_meal.GenerateMealDataAccessInterface;
 import use_case.search_food.SearchFoodDataAccessInterface;
 import use_case.view_food_bank.ViewFoodBankDataAccessInterface;
 
@@ -34,7 +34,7 @@ import java.util.Map;
 public class InMemoryFoodDataAccessObject
         implements AddFoodDataAccessInterface,
         ViewFoodBankDataAccessInterface,
-        MealGeneratorDataAccessInterface,
+        GenerateMealDataAccessInterface,
         SearchFoodDataAccessInterface,
         EditFoodDataAccessInterface {
 

@@ -1,11 +1,11 @@
-package interface_adapter.meal_generator;
+package interface_adapter.generate_meal;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.List;
 
 /** Stores display-ready ingredient choices, recipe rows, and status text for the view. */
-public final class MealGeneratorViewModel {
+public final class GenerateMealViewModel {
     private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
     private List<Ingredient> ingredients = List.of();
     private String tableTitle = "Generated portions";

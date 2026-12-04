@@ -56,7 +56,7 @@ Adherence percentages and bar charts illustrate how closely actual nutritional i
 
 ### User Story 5 — Meal Generator
 
-As a user planning a meal, I want to select foods from my Food Bank, enter a calorie target, and optionally choose a cuisine, so that I can find a recipe that uses ingredients I already have and see how much of each ingredient to use.
+As a user planning a meal, I want to select foods from my Food Bank and enter a calorie target, so that I can find a recipe that uses ingredients I already have and see how much of each ingredient to use.
 
 ---
 
@@ -101,7 +101,7 @@ Allow users to retrieve food information from an external nutrition API, review 
 
 **Main flow**
 
-1. The user enters a positive calorie target, optionally selects a cuisine, and clicks **Generate meal**.
+1. The user enters a positive calorie target and clicks **Generate meal**.
 2. The application searches for recipes that use the selected ingredients.
 3. When nutrition data is available, the application scales the portions so that the estimated calories of the main ingredients add up to the target.
 4. The application displays the recipe, the amount and available calories for each ingredient, and any recipe ingredients missing from the user's selection.
@@ -110,7 +110,6 @@ To use a generated amount in a plan, select the saved food and enter the amount 
 
 **Alternative flows**
 
-- If no usable recipe is found in the selected cuisine, the application searches across all cuisines.
 - If a recipe is found but its nutrition cannot be calculated completely, the application shows the available original amounts and explains that the nutrition estimate is incomplete.
 - If the selection or calorie target is invalid, or no recipe can be found, the application displays a message.
 

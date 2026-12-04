@@ -2,7 +2,7 @@ package app;
 
 import view.DailySummaryView;
 import view.FoodBankView;
-import view.MealGeneratorView;
+import view.GenerateMealView;
 
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
@@ -27,7 +27,7 @@ public class Main {
 
             FoodBankView foodBankView =
                     appBuilder.buildFoodBankView();
-            MealGeneratorView mealGeneratorView = appBuilder.buildMealGeneratorView();
+            GenerateMealView generateMealView = appBuilder.buildGenerateMealView();
 
             DailySummaryView dailySummaryView =
                     appBuilder.buildDailySummaryView();
@@ -39,7 +39,7 @@ public class Main {
             tabs.addTab("Create Plan", appBuilder.buildCreatePlanView());
             tabs.addTab("Add Planned Meal",
                     appBuilder.buildAddPlannedMealView());
-            tabs.addTab("Meal Generator", mealGeneratorView);
+            tabs.addTab("Meal Generator", generateMealView);
 
             tabs.addTab("Daily Summary", dailySummaryView);
 
@@ -52,8 +52,8 @@ public class Main {
             tabs.addChangeListener(event -> {
                 if (tabs.getSelectedComponent() == foodBankView) {
                     foodBankView.refreshFoodBank();
-                } else if (tabs.getSelectedComponent() == mealGeneratorView) {
-                    mealGeneratorView.refreshIngredients();
+                } else if (tabs.getSelectedComponent() == generateMealView) {
+                    generateMealView.refreshIngredients();
                 }
                 else if (tabs.getSelectedComponent() == dailySummaryView) {
                     dailySummaryView.refreshSummary();

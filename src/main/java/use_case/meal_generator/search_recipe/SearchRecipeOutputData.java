@@ -1,16 +1,16 @@
-package use_case.meal_generator.generate;
+package use_case.meal_generator.search_recipe;
 
 import java.util.List;
 
 /** Carries recipe portions and missing ingredients. Total calories are null when scaling is unavailable. */
-public final class MealGeneratorOutputData {
+public final class SearchRecipeOutputData {
     public final String source;
     public final String title;
     public final List<String> missingIngredientNames;
     public final List<Row> rows;
     public final Double calories;
 
-    public MealGeneratorOutputData(String source, String title, List<String> missingIngredientNames,
+    public SearchRecipeOutputData(String source, String title, List<String> missingIngredientNames,
                                    List<Row> rows, Double calories) {
         this.source = source;
         this.title = title;

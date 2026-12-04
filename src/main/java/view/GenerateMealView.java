@@ -1,14 +1,12 @@
 package view;
 
-import interface_adapter.meal_generator.MealGeneratorController;
-import interface_adapter.meal_generator.MealGeneratorViewModel;
-import use_case.meal_generator.RecipeCuisine;
+import interface_adapter.generate_meal.GenerateMealController;
+import interface_adapter.generate_meal.GenerateMealViewModel;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -34,9 +32,9 @@ import java.util.Set;
 import java.util.concurrent.ExecutionException;
 
 /** Collects recipe preferences and displays generated ingredient portions in Swing. */
-public final class MealGeneratorView extends JPanel {
-    private final MealGeneratorController controller;
-    private final MealGeneratorViewModel viewModel;
+public final class GenerateMealView extends JPanel {
+    private final GenerateMealController controller;
+    private final GenerateMealViewModel viewModel;
 
     // Report the height of the wrapped rows to the scroll pane.
     private final JPanel choices = new JPanel() {
@@ -72,8 +70,6 @@ public final class MealGeneratorView extends JPanel {
     private final JTextField ingredientSearch = new JTextField(18);
     private final JLabel selectedCount = new JLabel("0 selected");
     private final JTextField calorieTarget = new JTextField(8);
-    private final JComboBox<CuisineOption> cuisineChoice =
-            new JComboBox<>(CuisineOption.values());
 
     private final JLabel recipeTitle = new JLabel();
     private final JLabel status = new JLabel(" ");
@@ -91,7 +87,7 @@ public final class MealGeneratorView extends JPanel {
 
     private final JScrollPane resultList;
 
-    public MealGeneratorView(MealGeneratorController controller, MealGeneratorViewModel viewModel) {
+    public GenerateMealView(GenerateMealController controller, GenerateMealViewModel viewModel) {
         super(new BorderLayout(0, 12));
         this.controller = controller;
         this.viewModel = viewModel;
@@ -111,10 +107,6 @@ public final class MealGeneratorView extends JPanel {
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
         controls.add(targetLabel);
         controls.add(calorieTarget);
-        JLabel cuisineLabel = new JLabel("Cuisine");
-        cuisineLabel.setLabelFor(cuisineChoice);
-        controls.add(cuisineLabel);
-        controls.add(cuisineChoice);
         controls.add(generate);
 
         JPanel inputs = new JPanel(new BorderLayout(0, 12));
@@ -199,7 +191,7 @@ public final class MealGeneratorView extends JPanel {
         ingredients.clear();
         // Keep the label available for both an empty Food Bank and a search with no matches.
         choices.add(emptyCatalog);
-        for (MealGeneratorViewModel.Ingredient ingredient : viewModel.getIngredients()) {
+        for (GenerateMealViewModel.Ingredient ingredient : viewModel.getIngredients()) {
             String foodId = ingredient.getFoodId();
             JCheckBox checkbox = new JCheckBox(ingredient.getLabel(), selectedIds.contains(foodId));
             checkbox.addItemListener(event -> updateIngredientTools());
@@ -272,12 +264,10 @@ public final class MealGeneratorView extends JPanel {
         status.setToolTipText(null);
 
         // Run recipe generation off the Swing event dispatch thread to keep the UI responsive.
-        CuisineOption selectedOption = (CuisineOption) cuisineChoice.getSelectedItem();
-        RecipeCuisine selectedCuisine = selectedOption == null ? null : selectedOption.cuisine;
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() throws Exception {
-                controller.searchRecipes(selectedFoodIds, target, selectedCuisine);
+                controller.searchRecipes(selectedFoodIds, target);
                 return null;
             }
 
@@ -298,27 +288,6 @@ public final class MealGeneratorView extends JPanel {
         }.execute();
     }
 
-    private enum CuisineOption {
-        ANY(RecipeCuisine.ANY, "All cuisines"),
-        CHINESE(RecipeCuisine.CHINESE, "Chinese"),
-        JAPANESE(RecipeCuisine.JAPANESE, "Japanese"),
-        WESTERN(RecipeCuisine.WESTERN, "Western"),
-        THAI(RecipeCuisine.THAI, "Thai");
-
-        private final RecipeCuisine cuisine;
-        private final String label;
-
-        CuisineOption(RecipeCuisine cuisine, String label) {
-            this.cuisine = cuisine;
-            this.label = label;
-        }
-
-        @Override
-        public String toString() {
-            return label;
-        }
-    }
-
     private void renderRecipe() {
         portions.setRowCount(0);
         resultBorder.setTitle(viewModel.getTableTitle());
@@ -336,7 +305,7 @@ public final class MealGeneratorView extends JPanel {
         missingIngredients.setToolTipText(missing.isBlank() ? null : missing);
         missingIngredients.setVisible(!missing.isBlank());
 
-        for (MealGeneratorViewModel.Row row : viewModel.getRows()) {
+        for (GenerateMealViewModel.Row row : viewModel.getRows()) {
             portions.addRow(new Object[]{row.ingredient, row.amount, row.calories});
         }
 

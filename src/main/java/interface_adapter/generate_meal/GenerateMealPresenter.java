@@ -1,9 +1,7 @@
-package interface_adapter.meal_generator;
-import use_case.meal_generator.generate.MealGeneratorOutputBoundary.RecipeFailureReason;
+package interface_adapter.generate_meal;
 
-import use_case.meal_generator.generate.MealGeneratorOptionsOutputData;
-import use_case.meal_generator.generate.MealGeneratorOutputBoundary;
-import use_case.meal_generator.generate.MealGeneratorOutputData;
+import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary;
+import use_case.meal_generator.generate_meal.GenerateMealOutputData;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -14,19 +12,19 @@ import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
 /** Converts meal generator output into text and rows for the Swing view. */
-public final class MealGeneratorPresenter implements MealGeneratorOutputBoundary {
-    private final MealGeneratorViewModel viewModel;
+public final class GenerateMealPresenter implements GenerateMealOutputBoundary {
+    private final GenerateMealViewModel viewModel;
     private final Executor uiExecutor;
 
-    public MealGeneratorPresenter(MealGeneratorViewModel viewModel, Executor uiExecutor) {
+    public GenerateMealPresenter(GenerateMealViewModel viewModel, Executor uiExecutor) {
         this.viewModel = viewModel;
         this.uiExecutor = uiExecutor;
     }
 
     @Override
-    public void prepareIngredientChoices(MealGeneratorOptionsOutputData choices) {
-        List<MealGeneratorViewModel.Ingredient> ingredients = choices.getOptions().stream()
-                .map(choice -> new MealGeneratorViewModel.Ingredient(
+    public void prepareIngredientChoices(GenerateMealOutputData choices) {
+        List<GenerateMealViewModel.Ingredient> ingredients = choices.getOptions().stream()
+                .map(choice -> new GenerateMealViewModel.Ingredient(
                         choice.getFoodId(),
                         choice.getName() + " (" + format(choice.getCaloriesPer100g()) + " kcal/100 g)"))
                 .collect(Collectors.toList());
@@ -35,7 +33,7 @@ public final class MealGeneratorPresenter implements MealGeneratorOutputBoundary
     }
 
     @Override
-    public void prepareRecipeFailure(RecipeFailureReason reason) {
+    public void prepareFailView(RecipeFailureReason reason) {
         String message;
         switch (reason) {
             case INVALID_REQUEST:
@@ -62,8 +60,9 @@ public final class MealGeneratorPresenter implements MealGeneratorOutputBoundary
         publishResult("Generated portions", "Could not generate a meal. " + message,
                 "", "", List.of());
     }
+
     @Override
-    public void prepareRecipeView(MealGeneratorOutputData result) {
+    public void prepareSuccessView(GenerateMealOutputData result) {
         String tableTitle = result.calories == null
                 ? "Original recipe amounts" : "Scaled recipe amounts";
         String recipeTitle = result.title + " (" + result.source + ")";
@@ -77,8 +76,8 @@ public final class MealGeneratorPresenter implements MealGeneratorOutputBoundary
                 ? ""
                 : "Missing ingredients: " + String.join(", ", result.missingIngredientNames);
 
-        List<MealGeneratorViewModel.Row> rows = new ArrayList<>();
-        for (MealGeneratorOutputData.Row row : result.rows) {
+        List<GenerateMealViewModel.Row> rows = new ArrayList<>();
+        for (GenerateMealOutputData.Row row : result.rows) {
             String amount;
             if (row.grams != null) {
                 amount = format(row.grams) + " g";
@@ -93,14 +92,14 @@ public final class MealGeneratorPresenter implements MealGeneratorOutputBoundary
             }
 
             String calories = row.calories == null ? "—" : format(row.calories);
-            rows.add(new MealGeneratorViewModel.Row(row.ingredient, amount, calories));
+            rows.add(new GenerateMealViewModel.Row(row.ingredient, amount, calories));
         }
 
         publishResult(tableTitle, summary, recipeTitle, missingIngredients, rows);
     }
 
     private void publishResult(String tableTitle, String status, String recipeTitle,
-                               String missingIngredients, List<MealGeneratorViewModel.Row> rows) {
+                               String missingIngredients, List<GenerateMealViewModel.Row> rows) {
         // Publish the complete result in one update on the UI executor.
         uiExecutor.execute(() ->
                 viewModel.setResult(tableTitle, status, recipeTitle, missingIngredients, rows));

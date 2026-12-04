@@ -1,13 +1,10 @@
 package data_access.external;
 
-import use_case.meal_generator.RecipeCuisine;
-import use_case.meal_generator.recipe.RecipeDataAccessInterface;
+import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.util.HashSet;
-import java.util.Set;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -22,16 +19,9 @@ import java.util.List;
 import java.util.Map;
 
 /** Searches TheMealDB and maps its meal records into recipe matches and ingredient details. */
-public final class TheMealDbClient implements RecipeDataAccessInterface {
+public final class TheMealDbClient implements SearchRecipeDataAccessInterface {
     private static final int MAX_SEARCH_TERMS = 6;
     private static final int MAX_LOOKUPS = 3;
-    private static final Map<RecipeCuisine, List<String>> CUISINE_AREAS = Map.of(
-            RecipeCuisine.ANY, List.of(),
-            RecipeCuisine.CHINESE, List.of("Chinese"),
-            RecipeCuisine.JAPANESE, List.of("Japanese"),
-            RecipeCuisine.WESTERN, List.of("American", "British", "French", "Italian", "Spanish"),
-            RecipeCuisine.THAI, List.of("Thai")
-    );
     private final String baseUrl;
     private final ResponseBody responseBody;
 
@@ -59,12 +49,10 @@ public final class TheMealDbClient implements RecipeDataAccessInterface {
     }
 
     @Override
-    public List<Match> findRecipes(List<String> terms, RecipeCuisine cuisine)
+    public List<Match> findRecipes(List<String> terms)
             throws IOException, InterruptedException {
-        List<String> areas = CUISINE_AREAS.get(cuisine);
-
         List<Match> matches = new ArrayList<>();
-        for (JsonObject meal : fetchRecipes(terms, areas)) {
+        for (JsonObject meal : fetchRecipes(terms)) {
             List<Ingredient> ingredients = new ArrayList<>();
             for (int index = 1; index <= 20; index++) {
                 String name = ApiJson.text(meal, "strIngredient" + index);
@@ -78,20 +66,8 @@ public final class TheMealDbClient implements RecipeDataAccessInterface {
         return matches;
     }
 
-    private List<JsonObject> fetchRecipes(List<String> terms, List<String> areas)
+    private List<JsonObject> fetchRecipes(List<String> terms)
             throws IOException, InterruptedException {
-        Set<String> allowedIds = new HashSet<>();
-        for (String area : areas) {
-            for (JsonElement entry : request("filter.php?a=", area)) {
-                String id = ApiJson.text(entry.getAsJsonObject(), "idMeal");
-                if (!id.isEmpty()) {
-                    allowedIds.add(id);
-                }
-            }
-        }
-        if (!areas.isEmpty() && allowedIds.isEmpty()) {
-            return List.of();
-        }
         Map<String, JsonObject> meals = new LinkedHashMap<>();
         Map<String, Integer> ingredientMatches = new LinkedHashMap<>();
         for (String term : terms.subList(0, Math.min(terms.size(), MAX_SEARCH_TERMS))) {
@@ -99,7 +75,7 @@ public final class TheMealDbClient implements RecipeDataAccessInterface {
 
             for (JsonElement entry : filtered) {
                 String id = ApiJson.text(entry.getAsJsonObject(), "idMeal");
-                if (!id.isEmpty() && (areas.isEmpty() || allowedIds.contains(id))) {
+                if (!id.isEmpty()) {
                     ingredientMatches.merge(id, 1, Integer::sum);
                 }
             }
@@ -109,7 +85,7 @@ public final class TheMealDbClient implements RecipeDataAccessInterface {
                 for (JsonElement entry : named) {
                     JsonObject meal = entry.getAsJsonObject();
                     String id = ApiJson.text(meal, "idMeal");
-                    if (!id.isEmpty() && (areas.isEmpty() || allowedIds.contains(id))) {
+                    if (!id.isEmpty()) {
                         meals.putIfAbsent(id, meal);
                     }
                 }
