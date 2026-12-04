@@ -3,6 +3,8 @@ package use_case.open_document;
 import entity.Document;
 import entity.User;
 
+import java.util.List;
+
 public interface OpeningDataAccessInterface {
 
     /**
@@ -31,4 +33,11 @@ public interface OpeningDataAccessInterface {
      * @return the user
      */
     User getUser(String username);
+
+    /**
+     * Gets a list of the documents the given user can access
+     * @param username
+     * @return the names of the documents the user can access
+     */
+    List<String> getAccessibleDocumentNames(String username);
 }

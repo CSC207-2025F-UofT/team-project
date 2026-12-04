@@ -1,6 +1,8 @@
 package interface_adapter.create_document;
 
 import interface_adapter.ViewManagerModel;
+import interface_adapter.open_document.OpeningViewModel;
+import interface_adapter.editor.EditorViewModel;
 import use_case.create_document.CreationOutputBoundary;
 import use_case.create_document.CreationOutputData;
 
@@ -10,25 +12,25 @@ import use_case.create_document.CreationOutputData;
 public class CreationPresenter implements CreationOutputBoundary {
 
     private final CreationViewModel creationViewModel;
-    private final NewDocumentViewModel newDocumentViewModel;
+    private final OpeningViewModel openingViewModel;
     private final ViewManagerModel viewManagerModel;
 
     public CreationPresenter(ViewManagerModel viewManagerModel,
                            CreationViewModel creationViewModel,
-                           NewDocumentViewModel newDocumentViewModel) {
+                           OpeningViewModel openingViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.creationViewModel = creationViewModel;
-        this.newDocumentViewModel = newDocumentViewModel;
+        this.openingViewModel = openingViewModel;
     }
 
     @Override
     public void prepareSuccessView(CreationOutputData creationOutputData) {
         // On success, switch to the new document view.
-        final NewDocumentState newDocumentState = newDocumentViewModel.getState();
-        newDocumentState.setName(creationOutputData.getDocument().getName());
-        newDocumentViewModel.notifyStateChanged();
+        String documentName = creationOutputData.getDocument().getName();
+        openingViewModel.addAccessibleDocumentName(documentName);
+        openingViewModel.setCurrentDocument(documentName, "");
 
-        viewManagerModel.setState(NewDocumentViewModel.VIEW_NAME);
+        viewManagerModel.setState(EditorViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
     }
 
@@ -41,7 +43,7 @@ public class CreationPresenter implements CreationOutputBoundary {
 
     @Override
     public void switchToNewDocumentView() {
-        viewManagerModel.setState(CreationViewModel.VIEW_NAME);
+        viewManagerModel.setState(NewDocumentViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
     }
 }

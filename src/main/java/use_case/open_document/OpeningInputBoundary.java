@@ -11,4 +11,6 @@ public interface OpeningInputBoundary {
      */
     void execute(OpeningInputData openingInputData);
 
+    void loadAccessibleDocuments(String username);
+
 }
