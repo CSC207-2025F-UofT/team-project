@@ -6,6 +6,9 @@ package use_case.talk_to_npc;
  */
 public interface TalkToNpcOutputBoundary {
 
+    /** Who is at the player's building: show a Talk button for each of them. */
+    void prepareNpcsHereView(NpcsHereOutputData outputData);
+
     /**
      * A conversation started, or a response led to its next step: show
      * what the character says and the responses.

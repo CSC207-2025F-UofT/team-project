@@ -38,6 +38,7 @@ import interface_adapter.persistence.PersistenceController;
 import interface_adapter.persistence.PersistencePresenter;
 import interface_adapter.persistence.PersistenceViewModel;
 import interface_adapter.talk_to_npc.DialogueViewModel;
+import interface_adapter.talk_to_npc.NpcsHereViewModel;
 import interface_adapter.talk_to_npc.TalkToNpcController;
 import interface_adapter.talk_to_npc.TalkToNpcPresenter;
 import interface_adapter.end_day.EndDayController;
@@ -114,6 +115,7 @@ public class AppBuilder {
     private SignupView signupView;
     private DialogueViewModel dialogueViewModel;
     private DialogueView dialogueView;
+    private final NpcsHereViewModel npcsHereViewModel = new NpcsHereViewModel();
     private ResultViewModel resultViewModel;
     private ResultView resultView;
     private AutoSave autoSave;
@@ -178,7 +180,8 @@ public class AppBuilder {
         DialogueDataAccessInterface dialogueDataAccessObject =
                 new JsonDialogueDataAccessObject("dialogues.json");
         TalkToNpcOutputBoundary presenter = new TalkToNpcPresenter(
-                dialogueViewModel, hudViewModel, viewManagerModel, gameView.getViewName(), resultViewModel);
+                dialogueViewModel, npcsHereViewModel, hudViewModel, viewManagerModel,
+                gameView.getViewName(), resultViewModel);
         TalkToNpcInputBoundary interactor = new TalkToNpcInteractor(
                 gameStateDataAccessObject, dialogueDataAccessObject, locationDataAccessObject,
                 presenter, autoSave);

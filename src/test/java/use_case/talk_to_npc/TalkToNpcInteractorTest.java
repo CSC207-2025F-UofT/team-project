@@ -138,10 +138,16 @@ class TalkToNpcInteractorTest {
 
     /** Fake presenter: remembers what the interactor told it. */
     private static class FakePresenter implements TalkToNpcOutputBoundary {
+        private NpcsHereOutputData npcsHereData;
         private StartTalkOutputData dialogueData;
         private ChooseOptionOutputData resultData;
         private String errorMessage;
         private boolean wentBackToGame = false;
+
+        @Override
+        public void prepareNpcsHereView(NpcsHereOutputData outputData) {
+            npcsHereData = outputData;
+        }
 
         @Override
         public void prepareDialogueView(StartTalkOutputData outputData) {
@@ -236,6 +242,75 @@ class TalkToNpcInteractorTest {
 
         interactor = new TalkToNpcInteractor(
                 gameStateDataAccess, new FakeDialogueDataAccess(guide), locationDataAccess, presenter);
+    }
+
+    // ---------- lookAround ----------
+
+    @Test
+    void lookAroundFindsTheCharacterAtThePlayersBuilding() {
+        // A new game starts at the Residence, where the vendor is. The
+        // fake campus also lists "broken" and "guide" there, but the fake
+        // dialogue store only knows the vendor, so they are left out.
+        interactor.lookAround();
+
+        NpcsHereOutputData output = presenter.npcsHereData;
+        assertNotNull(output);
+        assertEquals(1, output.getNpcIds().size());
+        assertEquals("vendor", output.getNpcIds().get(0));
+        assertEquals("Vendor", output.getNpcNames().get(0));
+        assertNull(presenter.errorMessage);
+    }
+
+    @Test
+    void lookAroundFindsNobodyAtAnEmptyBuilding() {
+        gameStateDataAccess.gameState = new GameState(1, Player.createNew(), "robarts");
+
+        interactor.lookAround();
+
+        assertEquals(0, presenter.npcsHereData.getNpcIds().size());
+        assertEquals(0, presenter.npcsHereData.getNpcNames().size());
+    }
+
+    @Test
+    void lookAroundFindsNobodyWhenThereIsNoGameAndDoesNotComplain() {
+        gameStateDataAccess.gameState = null;
+
+        interactor.lookAround();
+
+        assertEquals(0, presenter.npcsHereData.getNpcIds().size());
+        // This runs by itself in the background, so it must never pop up an error.
+        assertNull(presenter.errorMessage);
+    }
+
+    @Test
+    void lookAroundFindsNobodyOnceTheGameIsLost() {
+        GameState lostGame = new GameState(1, new Player(5, 50, 50, 50), "residence");
+        lostGame.apply(new Outcome.Builder().effects(new StatEffects(-5, 0, 0, 0)).build());
+        gameStateDataAccess.gameState = lostGame;
+
+        interactor.lookAround();
+
+        assertEquals(0, presenter.npcsHereData.getNpcIds().size());
+        assertNull(presenter.errorMessage);
+    }
+
+    @Test
+    void lookAroundFindsNobodyWhenThePlayerIsSomewhereThatIsNotOnTheMap() {
+        gameStateDataAccess.gameState = new GameState(1, Player.createNew(), "the_moon");
+
+        interactor.lookAround();
+
+        assertEquals(0, presenter.npcsHereData.getNpcIds().size());
+    }
+
+    @Test
+    void lookAroundDoesNotChangeTheGame() {
+        interactor.lookAround();
+
+        GameState game = gameStateDataAccess.getGameState();
+        assertEquals(100, game.getPlayer().getEnergy());
+        assertEquals(3, game.getRemainingTimeBlocks());
+        assertEquals(0, gameStateDataAccess.timesSaved);
     }
 
     // ---------- start ----------

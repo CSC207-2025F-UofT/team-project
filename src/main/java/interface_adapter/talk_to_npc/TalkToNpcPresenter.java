@@ -6,12 +6,14 @@ import interface_adapter.hud.HudViewModel;
 import interface_adapter.result.ResultState;
 import interface_adapter.result.ResultViewModel;
 import use_case.talk_to_npc.ChooseOptionOutputData;
+import use_case.talk_to_npc.NpcsHereOutputData;
 import use_case.talk_to_npc.StartTalkOutputData;
 import use_case.talk_to_npc.TalkToNpcOutputBoundary;
 
 /**
- * Shows what the talk use case did: fills in the dialogue screen,
- * refreshes the stats panel after a response, and switches screens.
+ * Shows what the talk use case did: lists who can be talked to, fills
+ * in the dialogue screen, refreshes the stats panel after a response,
+ * and switches screens.
  */
 public class TalkToNpcPresenter implements TalkToNpcOutputBoundary {
 
@@ -22,6 +24,7 @@ public class TalkToNpcPresenter implements TalkToNpcOutputBoundary {
     }
 
     private final DialogueViewModel dialogueViewModel;
+    private final NpcsHereViewModel npcsHereViewModel;
     private final HudViewModel hudViewModel;
     private final ViewManagerModel viewManagerModel;
     private final String gameViewName;
@@ -31,13 +34,24 @@ public class TalkToNpcPresenter implements TalkToNpcOutputBoundary {
      * @param gameViewName the card name of the game screen, passed in by
      *                     AppBuilder so this presenter does not depend on the view layer
      */
-    public TalkToNpcPresenter(DialogueViewModel dialogueViewModel, HudViewModel hudViewModel,
-                              ViewManagerModel viewManagerModel, String gameViewName, ResultViewModel resultViewModel) {
+    public TalkToNpcPresenter(DialogueViewModel dialogueViewModel, NpcsHereViewModel npcsHereViewModel,
+                              HudViewModel hudViewModel, ViewManagerModel viewManagerModel,
+                              String gameViewName, ResultViewModel resultViewModel) {
         this.dialogueViewModel = dialogueViewModel;
+        this.npcsHereViewModel = npcsHereViewModel;
         this.hudViewModel = hudViewModel;
         this.viewManagerModel = viewManagerModel;
         this.gameViewName = gameViewName;
         this.resultViewModel = resultViewModel;
+    }
+
+    @Override
+    public void prepareNpcsHereView(NpcsHereOutputData outputData) {
+        NpcsHereState state = new NpcsHereState();
+        state.setNpcIds(outputData.getNpcIds());
+        state.setNpcNames(outputData.getNpcNames());
+        npcsHereViewModel.setState(state);
+        npcsHereViewModel.firePropertyChanged();
     }
 
     @Override

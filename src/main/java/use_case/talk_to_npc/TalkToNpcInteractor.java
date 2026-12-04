@@ -53,6 +53,32 @@ public class TalkToNpcInteractor implements TalkToNpcInputBoundary {
     }
 
     @Override
+    public void lookAround() {
+        List<String> npcIds = new ArrayList<String>();
+        List<String> npcNames = new ArrayList<String>();
+
+        // With no game, or a game that is over, there is nobody to talk
+        // to, so the lists just stay empty.
+        GameState gameState = gameStateDataAccess.getGameState();
+        if (findProblemWithGame(gameState) == null) {
+            Location location = locationDataAccess.getLocation(gameState.getCurrentLocationId());
+            if (location != null) {
+                List<String> idsHere = location.getNpcIds();
+                for (int i = 0; i < idsHere.size(); i++) {
+                    // Skip anyone the map mentions but who has no conversation.
+                    NPC npc = dialogueDataAccess.getNpc(idsHere.get(i));
+                    if (npc != null) {
+                        npcIds.add(npc.getId());
+                        npcNames.add(npc.getName());
+                    }
+                }
+            }
+        }
+
+        presenter.prepareNpcsHereView(new NpcsHereOutputData(npcIds, npcNames));
+    }
+
+    @Override
     public void start(StartTalkInputData inputData) {
         GameState gameState = gameStateDataAccess.getGameState();
         String problem = findProblemWithGame(gameState);
