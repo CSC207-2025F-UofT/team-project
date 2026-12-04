@@ -43,6 +43,10 @@ work on them later.
 As a user, I want to remove internship postings from my shortlist so that I can keep my shortlist updated and focus on 
 opportunities I am still interested in.
 
+### User Story 8
+As a user, I want to use AI to analyze my saved résumé against a shortlisted internship posting so that I can identify 
+matching and missing skills and receive suggestions to tailor my résumé to the position.
+
 ---
 ## Use Cases
 ### Use Case 1
@@ -349,6 +353,85 @@ Extensions:
 6a. The shortlist cannot be updated because of a system or data-storage error.
 - The system informs the user that the posting could not be removed. 
 - The previously saved shortlist remains unchanged.
+
+### Use Case 13: AI Resume Tailoring for a Shortlisted Internship
+
+Owner: Rui Zhou
+
+MVP: No, additional functionality extending UC8 and UC11
+
+Primary actor: User
+
+Supporting actor: OpenAI API
+
+Preconditions:
+- The application is running.
+- The user has a saved profile.
+- The user has at least one internship posting in their shortlist.
+- The user has at least one saved resume in PDF format.
+- The OpenAI API is configured and available.
+
+Trigger: The user selects an internship posting in the Shortlist tab and clicks the "Tailor Resume" button.
+
+Success outcome:
+- The system analyzes the selected resume against the internship posting's description.
+- The system displays skills from the resume that match the internship requirements.
+- The system identifies relevant skills that are missing from the resume.
+- The system provides suggested improvements to existing resume text, along with explanations.
+- The user can copy the suggested improvements.
+- The original resume PDF remains unchanged.
+
+Main Success Scenario:
+1. The user opens the Shortlist tab.
+2. The user selects an internship posting from their shortlist.
+3. The user clicks the "Tailor Resume" button.
+4. The system retrieves the user's saved resumes and asks for consent to send resume text and the internship description to OpenAI.
+5. The user provides consent and selects a saved resume.
+6. The user clicks the "Analyze Resume" button.
+7. The system identifies the user and verifies that the selected internship belongs to their shortlist and that the selected resume belongs to them.
+8. The system extracts text from the saved PDF resume.
+9. The system sends the extracted resume text and internship description to the OpenAI API for analysis.
+10. The system receives the analysis and identifies matched skills, missing skills, and suggested resume improvements.
+11. The system displays the analysis results, including the original text, suggested text, and explanation for each improvement.
+12. The user reviews the suggestions and may copy them for use in their resume.
+
+Extensions:
+
+2a. No internship posting is selected.
+- The "Tailor Resume" button remains disabled.
+- No analysis is performed.
+
+4a. The user has no saved resumes.
+- The system informs the user that they must save or upload a resume first.
+- No analysis is performed.
+
+5a. The user declines consent.
+- The tailoring window does not open.
+- No resume information is transmitted to OpenAI.
+
+7a. The selected internship or resume does not belong to the user.
+- The system rejects the analysis request.
+- No resume text is sent to OpenAI.
+
+8a. The PDF cannot be processed or contains no extractable text.
+- The system reports that the resume could not be analyzed.
+- The original PDF remains unchanged.
+
+9a. The OpenAI API is unavailable, incorrectly configured, or returns an error.
+- The system displays an error message.
+- The user may retry the analysis.
+- No resume modifications are made.
+
+10a. The AI produces no applicable suggestions.
+- The system displays any available analysis results without inventing resume content.
+
+Additional Notes:
+- AI-generated suggestions are recommendations only and must be reviewed by the user.
+- The system does not automatically modify or overwrite the original PDF.
+- The user can copy suggested text, but applying changes is outside the scope of UC13.
+- API requests are performed asynchronously to keep the Swing interface responsive.
+- The implementation follows Clean Architecture, separating the Swing view, interface adapters, use-case interactor, 
+and external API/data-access services.
 
 ---
 ## Minimal Viable Product (MVP)
