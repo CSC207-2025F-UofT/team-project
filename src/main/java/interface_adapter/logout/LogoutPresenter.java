@@ -1,6 +1,7 @@
 package interface_adapter.logout;
 
 import interface_adapter.ViewManagerModel;
+import interface_adapter.find_restaurants.FindRestaurantsViewModel;
 import interface_adapter.home.HomeState;
 import interface_adapter.home.HomeViewModel;
 import interface_adapter.login.LoginState;
@@ -28,18 +29,21 @@ public class LogoutPresenter implements LogoutOutputBoundary {
     private final ProfileViewModel profileViewModel;
     private final ViewManagerModel viewManagerModel;
     private final LoginViewModel loginViewModel;
+    private final FindRestaurantsViewModel findRestaurantsViewModel;
     private final AccountSettingsViewModel accountSettingsViewModel;
 
     public LogoutPresenter(ViewManagerModel viewManagerModel,
                            HomeViewModel homeViewModel,
                            ProfileViewModel profileViewModel,
                            AccountSettingsViewModel accountSettingsViewModel,
-                           LoginViewModel loginViewModel) {
+                           LoginViewModel loginViewModel,
+                           FindRestaurantsViewModel findRestaurantsViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.homeViewModel = homeViewModel;
         this.profileViewModel = profileViewModel;
         this.accountSettingsViewModel = accountSettingsViewModel;
         this.loginViewModel = loginViewModel;
+        this.findRestaurantsViewModel = findRestaurantsViewModel;
     }
 
     @Override
@@ -64,5 +68,8 @@ public class LogoutPresenter implements LogoutOutputBoundary {
 
         this.viewManagerModel.setState(LoginViewModel.VIEW_NAME);
         this.viewManagerModel.notifyViewChanged();
+
+        // Clear the previous user's Find Restaurants address and results
+        findRestaurantsViewModel.reset();
     }
 }

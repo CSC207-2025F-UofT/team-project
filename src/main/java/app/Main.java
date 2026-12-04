@@ -23,6 +23,7 @@ public class Main {
                 .addProfileView()
                 .addAccountSettingsView()
                 .addDiscoverDishesView()
+                .addFindRestaurantsView()
                 .addSignupUseCase()
                 .addLoginUseCase()
                 .addLogoutUseCase()
@@ -32,6 +33,7 @@ public class Main {
                 .addViewProfileUseCase()
                 .addExportStatsUseCase()
                 .addDiscoverDishesUseCase()
+                .addFindRestaurantsUseCase()
                 .build();
         application.pack();
         application.setLocationRelativeTo(null);

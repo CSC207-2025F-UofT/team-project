@@ -41,6 +41,13 @@ import use_case.search_dish.SearchDishInteractor;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
+import data_access.AreaCountryMappingGateway;
+import data_access.NominatimGeocodingGateway;
+import data_access.OverpassPlacesGateway;
+import interface_adapter.find_restaurants.FindRestaurantsController;
+import interface_adapter.find_restaurants.FindRestaurantsPresenter;
+import interface_adapter.find_restaurants.FindRestaurantsViewModel;
+import use_case.find_restaurants.FindRestaurantsInteractor;
 import use_case.stamp_dish.CountryListDataAccessInterface;
 import use_case.stamp_dish.StampDishDataAccessInterface;
 import use_case.stamp_dish.StampDishInteractor;
@@ -121,6 +128,8 @@ public class AppBuilder {
     private final AddStampViewModel addStampViewModel = new AddStampViewModel();
     private DiscoverDishesViewModel discoverDishesViewModel;
     private DiscoverDishesView discoverDishesView;
+    private FindRestaurantsViewModel findRestaurantsViewModel;
+    private FindRestaurantsView findRestaurantsView;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -238,7 +247,7 @@ public class AppBuilder {
      */
     public AppBuilder addLogoutUseCase() {
         final LogoutOutputBoundary logoutOutputBoundary = new LogoutPresenter(viewManagerModel, homeViewModel,
-                profileViewModel, accountSettingsViewModel, loginViewModel);
+                profileViewModel, accountSettingsViewModel, loginViewModel, findRestaurantsViewModel);
 
         final LogoutInputBoundary logoutInteractor =
                 new LogoutInteractor(userDataAccessObject, logoutOutputBoundary);
@@ -335,6 +344,10 @@ public class AppBuilder {
         discoverDishesViewModel = new DiscoverDishesViewModel();
         discoverDishesView = new DiscoverDishesView(discoverDishesViewModel, countryMapping.getCountryNamesByCode());
         discoverDishesView.addBackToProfileButton(() -> switchTo(HomeViewModel.VIEW_NAME));
+        discoverDishesView.setOnFindRestaurants(countryCode -> {
+            findRestaurantsViewModel.showFrom(true, countryCode);
+            switchTo(FindRestaurantsViewModel.VIEW_NAME);
+        });
         cardPanel.add(discoverDishesView, DiscoverDishesViewModel.VIEW_NAME);
         return this;
     }
@@ -346,6 +359,27 @@ public class AppBuilder {
                 new DiscoverDishesInteractor(mealDbClient, presenter);
         final DiscoverDishesController controller = new DiscoverDishesController(interactor);
         discoverDishesView.setDiscoverDishesController(controller);
+        return this;
+    }
+
+    public AppBuilder addFindRestaurantsView() {
+        findRestaurantsViewModel = new FindRestaurantsViewModel();
+        findRestaurantsView = new FindRestaurantsView(findRestaurantsViewModel, countryMapping.getCountryNamesByCode());
+        findRestaurantsView.setOnBack(() -> switchTo(HomeViewModel.VIEW_NAME));
+        findRestaurantsView.setOnBackToDiscover(() -> switchTo(DiscoverDishesViewModel.VIEW_NAME));
+        cardPanel.add(findRestaurantsView, FindRestaurantsViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addFindRestaurantsUseCase() {
+        final FindRestaurantsPresenter presenter = new FindRestaurantsPresenter(findRestaurantsViewModel);
+        final FindRestaurantsInteractor interactor = new FindRestaurantsInteractor(
+                new AreaCountryMappingGateway(countryMapping),
+                new NominatimGeocodingGateway(),
+                new OverpassPlacesGateway(),
+                presenter);
+        final FindRestaurantsController controller = new FindRestaurantsController(interactor);
+        findRestaurantsView.setFindRestaurantsController(controller);
         return this;
     }
 
