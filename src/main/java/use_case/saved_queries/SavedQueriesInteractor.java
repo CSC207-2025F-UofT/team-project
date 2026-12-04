@@ -3,6 +3,7 @@ package use_case.saved_queries;
 import entity.EphemerisData;
 
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -57,13 +58,24 @@ public class SavedQueriesInteractor implements SavedQueriesInputBoundary {
             return;
         }
 
-        if (index >= 0 && index < results.size()) {
+        // Convert entities into the values needed by the presenter.
+        List<SavedQueriesOutputData.ObservationData> observations = new ArrayList<>();
+        for (EphemerisData result : results) {
+            List<Float> location = result.getObservationLocation();
+            List<Float> position = result.getObservedObjectLocation();
+            observations.add(new SavedQueriesOutputData.ObservationData(
+                    result.getName(), result.getTime(),
+                    location.get(0), location.get(1),
+                    position.get(0), position.get(1)));
+        }
+
+        if (index >= 0 && index < observations.size()) {
             presenter.presentSelection(
-                    new SavedQueriesOutputData(results, index));
+                    new SavedQueriesOutputData(observations, index));
         }
         else {
             presenter.presentList(
-                    new SavedQueriesOutputData(results, -1));
+                    new SavedQueriesOutputData(observations, -1));
         }
     }
 }

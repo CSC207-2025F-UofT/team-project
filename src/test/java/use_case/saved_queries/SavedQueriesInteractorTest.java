@@ -49,9 +49,9 @@ class SavedQueriesInteractorTest {
         SavedQueriesOutputBoundary presenter = new FailOnUnexpectedPresenter() {
             @Override
             public void presentSelection(SavedQueriesOutputData data) {
-                assertEquals(userRepository.results, data.getResults());
+                assertObservations(data);
                 assertEquals(1, data.getSelectedIndex());
-                assertEquals(jupiter, data.getResults().get(1));
+                assertEquals("Jupiter", data.getResults().get(1).getName());
                 selectionCalled[0] = true;
             }
         };
@@ -93,7 +93,7 @@ class SavedQueriesInteractorTest {
         SavedQueriesOutputBoundary presenter = new FailOnUnexpectedPresenter() {
             @Override
             public void presentList(SavedQueriesOutputData data) {
-                assertEquals(userRepository.results, data.getResults());
+                assertObservations(data);
                 assertEquals(-1, data.getSelectedIndex());
                 listCalled[0] = true;
             }
@@ -107,6 +107,24 @@ class SavedQueriesInteractorTest {
             interactor.execute();
         }
         assertTrue(listCalled[0], "presentList was not called.");
+    }
+
+    /**
+     * Checks that the interactor passes all six values without passing entities.
+     * @param data The output data sent to the presenter.
+     */
+    private void assertObservations(SavedQueriesOutputData data) {
+        assertEquals(userRepository.results.size(), data.getResults().size());
+        for (int i = 0; i < userRepository.results.size(); i++) {
+            EphemerisData expected = userRepository.results.get(i);
+            SavedQueriesOutputData.ObservationData actual = data.getResults().get(i);
+            assertEquals(expected.getName(), actual.getName());
+            assertEquals(expected.getTime(), actual.getTime());
+            assertEquals(expected.getObservationLocation().get(0).floatValue(), actual.getLongitude());
+            assertEquals(expected.getObservationLocation().get(1).floatValue(), actual.getLatitude());
+            assertEquals(expected.getObservedObjectLocation().get(0).floatValue(), actual.getAzimuth());
+            assertEquals(expected.getObservedObjectLocation().get(1).floatValue(), actual.getAltitude());
+        }
     }
 
     /**

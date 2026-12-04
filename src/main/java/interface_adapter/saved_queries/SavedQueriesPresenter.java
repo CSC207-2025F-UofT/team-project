@@ -1,9 +1,9 @@
 package interface_adapter.saved_queries;
 
-import entity.EphemerisData;
 import interface_adapter.ViewManagerModel;
 import use_case.saved_queries.SavedQueriesOutputBoundary;
 import use_case.saved_queries.SavedQueriesOutputData;
+import use_case.saved_queries.SavedQueriesOutputData.ObservationData;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -70,7 +70,7 @@ public class SavedQueriesPresenter implements SavedQueriesOutputBoundary {
     private void updateState(SavedQueriesOutputData data) {
         List<String> summaries = new ArrayList<>();
 
-        for (EphemerisData result : data.getResults()) {
+        for (ObservationData result : data.getResults()) {
             summaries.add(result.getName() + " | "
                     + Instant.ofEpochSecond(result.getTime()));
         }
@@ -93,15 +93,12 @@ public class SavedQueriesPresenter implements SavedQueriesOutputBoundary {
      * @param data The observation to be displayed.
      * @return The name, time, observation location, azimuth and altitude.
      */
-    private String createDetails(EphemerisData data) {
-        List<Float> location = data.getObservationLocation();
-        List<Float> position = data.getObservedObjectLocation();
-
+    private String createDetails(ObservationData data) {
         return "Object: " + data.getName()
                 + "\nTime (UTC): " + Instant.ofEpochSecond(data.getTime())
-                + "\nLongitude: " + location.get(0)
-                + "\nLatitude: " + location.get(1)
-                + "\nAzimuth: " + position.get(0) + "°"
-                + "\nAltitude: " + position.get(1) + "°";
+                + "\nLongitude: " + data.getLongitude()
+                + "\nLatitude: " + data.getLatitude()
+                + "\nAzimuth: " + data.getAzimuth() + "°"
+                + "\nAltitude: " + data.getAltitude() + "°";
     }
 }
