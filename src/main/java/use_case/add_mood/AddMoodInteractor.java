@@ -22,9 +22,10 @@ public class AddMoodInteractor implements AddMoodInputBoundary{
     @Override
     public void execute(AddMoodInputData moodInputData){
         //Get the input data from our InputData object
-        final String username = moodInputData.getUsername();
-        final String string_date = moodInputData.getDate();
         final String mood = moodInputData.getMood();
+        final String string_date = moodInputData.getDate();
+        final String username = moodInputData.getUsername();
+
         //Temporary LocalDate object
         LocalDate date = LocalDate.now();
 
@@ -90,7 +91,7 @@ public class AddMoodInteractor implements AddMoodInputBoundary{
 
                 // The date is correctly formatted - now we can check if there is a current mood entry for this date in
                 // the cognitive data access object
-                List<CognitiveData> cogData = this.moodDataAccessInterface.fetchByUsername(username);
+                List<CognitiveData> cogData = moodDataAccessInterface.fetchByUsername(username);
 
                 // Check if there are any entries for the date for that user
                 for (CognitiveData cognitiveData: cogData){
@@ -109,7 +110,7 @@ public class AddMoodInteractor implements AddMoodInputBoundary{
 
         // We have already validated the date and checked if the date was one they wanted to modify
         // Now all we have to do is call prepareSuccessView and add the data to the mood data access interface
-        this.moodDataAccessInterface.updateMood(username, date, mood);
+        moodDataAccessInterface.updateMood(username, date, mood);
         presenter.prepareSuccessView(new AddMoodOutputData(mood, date, username));
     }
 

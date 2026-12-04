@@ -1,7 +1,9 @@
 package view;
 import ViewManager.ViewManagerModel;
 import interface_adapter.Loggedin.LoggedinViewModel;
+import interface_adapter.add_mood.AddMoodState;
 import interface_adapter.add_mood.*;
+import interface_adapter.add_productivity.AddProductivityState;
 
 import java.awt.*;
 import java.awt.event.ActionEvent;
@@ -112,8 +114,12 @@ public class MoodInputView extends JPanel implements ActionListener, MoodInputVi
             // Retrieve the user's selected mood
             String selectedMood =
                     (String) moodOptions.getSelectedItem();
-
-            this.controller.execute(this.username, addedDate, selectedMood);
+            final AddMoodState currentState = viewModel.getState();
+            this.controller.execute(
+                    currentState.getUsername(),
+                    addedDate,
+                    selectedMood
+            );
 
         } else if (e.getSource().equals(cancel)) {
             this.controller.switchToHomeScreen();

@@ -23,7 +23,6 @@ public class Main {
                     .addTestSelectionView()
                     .addTestSelectionUseCase()
 
-                    // must be last
                     .addGetDataUseCase()
                     .build();
 
