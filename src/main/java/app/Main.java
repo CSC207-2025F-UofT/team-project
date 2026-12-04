@@ -23,6 +23,7 @@ public class Main {
                 .addSignupView()
                 .addMainView()
                 .addUserView()
+                .addSavedQueriesView()
                 .addSignupUseCase()
                 .addLoginUseCase()
                 .addLogoutUseCase()

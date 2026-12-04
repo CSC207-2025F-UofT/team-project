@@ -16,6 +16,8 @@ import java.awt.*;
 public class SavedQueriesView extends JPanel {
 
     private final SavedQueriesViewModel viewModel;
+    private SavedQueriesController savedQueriesController;
+    private ViewSwitchController viewSwitchController;
 
     private final DefaultListModel<String> listModel =
             new DefaultListModel<>();
@@ -27,15 +29,10 @@ public class SavedQueriesView extends JPanel {
     private boolean updating;
 
     /**
-     * Creates a SavedQueriesView with the given view model,
-     * controller and navigation controller.
+     * Creates a SavedQueriesView with the given view model.
      * @param viewModel The view model containing the display information.
-     * @param controller The controller of the saved queries use case.
-     * @param navigation The controller used to switch between views.
      */
-    public SavedQueriesView(SavedQueriesViewModel viewModel,
-                            SavedQueriesController controller,
-                            ViewSwitchController navigation) {
+    public SavedQueriesView(SavedQueriesViewModel viewModel) {
         this.viewModel = viewModel;
 
         setLayout(new BorderLayout());
@@ -67,18 +64,34 @@ public class SavedQueriesView extends JPanel {
 
         back.addActionListener(event -> {
             viewModel.clear();
-            navigation.switchTo(LoggedInViewModel.USER_VIEW_NAME);
+            viewSwitchController.switchTo(LoggedInViewModel.USER_VIEW_NAME);
         });
 
         results.addListSelectionListener(event -> {
             if (!updating && !event.getValueIsAdjusting()
                     && results.getSelectedIndex() >= 0) {
-                controller.select(results.getSelectedIndex());
+                savedQueriesController.select(results.getSelectedIndex());
             }
         });
 
         viewModel.addListener(this::stateChanged);
         stateChanged();
+    }
+
+    /**
+     * Sets the controller for the saved queries use case.
+     * @param savedQueriesController The controller of the saved queries use case.
+     */
+    public void setSavedQueriesController(SavedQueriesController savedQueriesController) {
+        this.savedQueriesController = savedQueriesController;
+    }
+
+    /**
+     * Sets the controller used to switch between views.
+     * @param viewSwitchController The navigation controller.
+     */
+    public void setViewSwitchController(ViewSwitchController viewSwitchController) {
+        this.viewSwitchController = viewSwitchController;
     }
 
     /**

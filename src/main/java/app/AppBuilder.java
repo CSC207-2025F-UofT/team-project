@@ -59,6 +59,8 @@ public class AppBuilder {
     private UserView userView;
     private SignupViewModel signupViewModel;
     private SignupView signupView;
+    private SavedQueriesViewModel savedQueriesViewModel;
+    private SavedQueriesView savedQueriesView;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -97,6 +99,19 @@ public class AppBuilder {
     }
 
     /**
+     * Adds the saved queries view. Must be called after addMainView().
+     * @return this builder
+     */
+    public AppBuilder addSavedQueriesView() {
+        savedQueriesViewModel = new SavedQueriesViewModel();
+        savedQueriesView = new SavedQueriesView(savedQueriesViewModel);
+        cardPanel.add(savedQueriesView, SavedQueriesViewModel.VIEW_NAME);
+        // Clears the displayed observations when the logged-in state changes.
+        loggedInViewModel.addListener(savedQueriesViewModel::clear);
+        return this;
+    }
+
+    /**
      * Connects the navigation buttons (e.g. Sign up, User, Back) to the view manager.
      * @return this builder
      */
@@ -105,6 +120,7 @@ public class AppBuilder {
         loginView.setViewSwitchController(viewSwitchController);
         mainView.setViewSwitchController(viewSwitchController);
         userView.setViewSwitchController(viewSwitchController);
+        savedQueriesView.setViewSwitchController(viewSwitchController);
         return this;
     }
 
@@ -143,15 +159,11 @@ public class AppBuilder {
 
     /**
      * Adds the saved queries use case to the application.
-     * Creates and connects the required view model, presenter,
-     * interactor, controller and view.
-     * Must be called after addUserView().
+     * Connects the presenter, interactor and controller to the views.
+     * Must be called after addUserView() and addSavedQueriesView().
      * @return this builder
      */
     public AppBuilder addSavedQueriesUseCase() {
-        final SavedQueriesViewModel savedQueriesViewModel =
-                new SavedQueriesViewModel();
-
         final SavedQueriesOutputBoundary savedQueriesOutputBoundary =
                 new SavedQueriesPresenter(
                         savedQueriesViewModel, viewManagerModel);
@@ -163,21 +175,8 @@ public class AppBuilder {
         final SavedQueriesController savedQueriesController =
                 new SavedQueriesController(savedQueriesInteractor);
 
-        final ViewSwitchController navigation =
-                new ViewSwitchController(viewManagerModel);
-
-        final SavedQueriesView savedQueriesView =
-                new SavedQueriesView(
-                        savedQueriesViewModel,
-                        savedQueriesController,
-                        navigation);
-
-        cardPanel.add(savedQueriesView, SavedQueriesViewModel.VIEW_NAME);
-
+        savedQueriesView.setSavedQueriesController(savedQueriesController);
         userView.setSavedQueriesController(savedQueriesController);
-
-        // Clears the saved observations when the logged-in state changes.
-        loggedInViewModel.addListener(savedQueriesViewModel::clear);
 
         return this;
     }
