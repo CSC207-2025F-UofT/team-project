@@ -19,25 +19,51 @@ public final class AnnotationSidebarPanel extends JPanel {
   private static final int EDITOR_ROWS = 5;
   private static final int EDITOR_COLUMNS = 24;
 
+  /** Receives a request to add an annotation with the entered content. */
+  public interface AddRequestListener {
+    /**
+     * Called when the user confirms an annotation.
+     *
+     * @param content the entered text or LaTeX content
+     * @param latex true if the content is LaTeX, false for plain text
+     */
+    void onAddAnnotationRequested(String content, boolean latex);
+  }
+
   private final JTabbedPane tabs = new JTabbedPane();
   private final DefaultListModel<String> annotationListModel = new DefaultListModel<>();
   private final JTextArea annotationEditor = new JTextArea(EDITOR_ROWS, EDITOR_COLUMNS);
   private final JRadioButton textKind = new JRadioButton("Text", true);
   private final JRadioButton latexKind = new JRadioButton("LaTeX");
+  private final Consumer<String> statusSink;
+  private final AddRequestListener addRequestListener;
 
   /**
-   * Builds the sidebar.
+   * Builds the sidebar backed by a real annotation request listener.
+   *
+   * @param statusSink callback used to report placeholder actions to the status bar
+   * @param listener callback that forwards add requests to the annotation controller
+   */
+  public AnnotationSidebarPanel(
+      final Consumer<String> statusSink, final AddRequestListener listener) {
+    this.statusSink = statusSink;
+    this.addRequestListener = listener;
+    setLayout(new BorderLayout());
+    tabs.addTab("Annotations", buildAnnotationTab());
+    tabs.addTab("Reference lookup", buildLookupTab());
+    add(tabs, BorderLayout.CENTER);
+  }
+
+  /**
+   * Builds a standalone sidebar with no backend; add requests update the local list only.
    *
    * @param statusSink callback used to report placeholder actions to the status bar
    */
   public AnnotationSidebarPanel(final Consumer<String> statusSink) {
-    setLayout(new BorderLayout());
-    tabs.addTab("Annotations", buildAnnotationTab(statusSink));
-    tabs.addTab("Reference lookup", buildLookupTab(statusSink));
-    add(tabs, BorderLayout.CENTER);
+    this(statusSink, null);
   }
 
-  private JPanel buildAnnotationTab(final Consumer<String> statusSink) {
+  private JPanel buildAnnotationTab() {
     final JPanel tab = new JPanel(new BorderLayout());
 
     final JPanel kindGroup = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -52,25 +78,14 @@ public final class AnnotationSidebarPanel extends JPanel {
 
     final JPanel footer = new JPanel(new BorderLayout());
     final JButton addButton = new JButton("Add annotation");
-    addButton.addActionListener(
-        event -> {
-          final String content = annotationEditor.getText().trim();
-          if (content.isEmpty()) {
-            statusSink.accept("[wireframe] Type a note before adding an annotation");
-            return;
-          }
-          final String kind = latexKind.isSelected() ? "LaTeX" : "Text";
-          annotationListModel.addElement(kind + ": " + content);
-          annotationEditor.setText("");
-          statusSink.accept("[wireframe] Added a " + kind + " annotation (not yet persisted)");
-        });
+    addButton.addActionListener(event -> handleAdd());
     footer.add(addButton, BorderLayout.NORTH);
     footer.add(new JScrollPane(new JList<>(annotationListModel)), BorderLayout.CENTER);
     tab.add(footer, BorderLayout.SOUTH);
     return tab;
   }
 
-  private JPanel buildLookupTab(final Consumer<String> statusSink) {
+  private JPanel buildLookupTab() {
     final JPanel tab = new JPanel(new BorderLayout());
     final DefaultListModel<String> markers = new DefaultListModel<>();
     markers.addElement("Lemma 3.2");
@@ -96,6 +111,36 @@ public final class AnnotationSidebarPanel extends JPanel {
         });
     tab.add(lookupButton, BorderLayout.SOUTH);
     return tab;
+  }
+
+  private void handleAdd() {
+    final String content = annotationEditor.getText().trim();
+    if (content.isEmpty()) {
+      statusSink.accept("[wireframe] Type a note before adding an annotation");
+      return;
+    }
+    final boolean latex = latexKind.isSelected();
+    if (addRequestListener != null) {
+      addRequestListener.onAddAnnotationRequested(content, latex);
+    } else {
+      annotationListModel.addElement((latex ? "LaTeX: " : "Text: ") + content);
+      annotationEditor.setText("");
+      statusSink.accept("[wireframe] Added an annotation (backend not wired)");
+    }
+  }
+
+  /**
+   * Appends a successfully saved annotation to the display list.
+   *
+   * @param displayText the text to show in the list
+   */
+  public void addSavedEntry(final String displayText) {
+    annotationListModel.addElement(displayText);
+  }
+
+  /** Clears the annotation editor after a successful save. */
+  public void clearEditor() {
+    annotationEditor.setText("");
   }
 
   /** Switches the sidebar to the reference-lookup tab. */
