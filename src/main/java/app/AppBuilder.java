@@ -162,7 +162,7 @@ public class AppBuilder {
         frame.add(cardPanel);
         frame.pack();
 
-        viewManagerModel.setState(ViewNames.WELCOME);
+        viewManagerModel.setState(ViewNames.ADD_CLOTHING);
         viewManagerModel.firePropertyChanged();
         return frame;
     }
