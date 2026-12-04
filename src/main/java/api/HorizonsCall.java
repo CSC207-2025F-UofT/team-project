@@ -35,7 +35,7 @@ public class HorizonsCall implements HorizonsCallBoundary {
             final String version = responseBody.getJSONObject("signature").optString("version", "");
 
             if (!version.isEmpty() && responseBody.has(RESULT)) {
-                return responseBody.getString(RESULT).replaceAll("(?m)\\h+$", "");
+                return responseBody.getString(RESULT); // .replaceAll("(?m)\\h+$", "");
             }
         } catch (IOException | JSONException event) {
             throw new RuntimeException(event);
