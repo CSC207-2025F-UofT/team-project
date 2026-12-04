@@ -1,18 +1,19 @@
 import argparse
 from pathlib import Path
 
-
-DEFAULT_INPUT = Path(__file__).parent / "src" / "main" / "resources" / "english-nouns.txt"
+DEFAULT_TARGET = "english-adjectives.txt"
+DEFAULT_DUMP = "english-adjectives-capitalized.txt"
+DEFAULT_INPUT = Path(__file__).parent.parent / "src" / "main" / "resources" / DEFAULT_TARGET
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Capitalize each noun in a line-based text file.")
+    parser = argparse.ArgumentParser(description="Capitalize each word in a line-based text file.")
     parser.add_argument("input", nargs="?", type=Path, default=DEFAULT_INPUT)
     parser.add_argument(
         "output",
         nargs="?",
         type=Path,
-        default=DEFAULT_INPUT.with_name("english-nouns-capitalized.txt"),
+        default=DEFAULT_INPUT.with_name(DEFAULT_DUMP),
     )
     args = parser.parse_args()
 
