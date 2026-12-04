@@ -277,6 +277,10 @@ class GreenhouseJobSourceTest {
     source.fetch();
     assertEquals(2, good.get());
     assertEquals(2, flaky.get());
+    source.refresh((jobs, done, total) -> {});
+    source.fetch();
+    assertEquals(3, good.get());
+    assertEquals(3, flaky.get());
   }
 
   @Test

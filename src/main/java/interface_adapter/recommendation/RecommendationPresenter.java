@@ -46,6 +46,18 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
   }
 
   @Override
+  public void presentRefresh(int checked, int total, boolean failed) {
+    if (failed) {
+      ui.execute(() -> model.display(model.getState().getRows(), "Showing previous results.",
+          "Could not refresh job postings. Please try again."));
+    } else {
+      String progress = total == 0 ? "" : " Checked " + checked + " of " + total + " boards.";
+      ui.execute(() -> model.preview(model.getState().getRows(),
+          "Refreshing job postings. Showing previous results." + progress));
+    }
+  }
+
+  @Override
   public void presentError(String message) {
     ui.execute(() -> model.failed(message));
   }

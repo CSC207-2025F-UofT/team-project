@@ -41,6 +41,11 @@ public final class RecommendationPostingOutputDecorator
   }
 
   @Override
+  public void presentRefresh(int checked, int total, boolean failed) {
+    delegate.presentRefresh(checked, total, failed);
+  }
+
+  @Override
   public void presentError(String message) {
     lookup.replaceResults(List.of());
     delegate.presentError(message);

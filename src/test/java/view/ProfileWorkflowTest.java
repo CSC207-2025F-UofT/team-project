@@ -311,7 +311,7 @@ class ProfileWorkflowTest {
           assertEquals(0, fetches.get());
 
           Files.delete(file);
-          button(results, "Refresh recommendations").doClick();
+          button(results, "Refresh job postings").doClick();
           assertTrue(shows(results, "Create and save a profile"));
           assertEquals(0, fetches.get());
           button(results, "Edit profile").doClick();
@@ -385,13 +385,14 @@ class ProfileWorkflowTest {
           assertEquals(
               "https://example.com/internships/data", field(results, "Application URL").getText());
 
-          button(results, "Refresh recommendations").doClick();
-          assertTrue(shows(results, "Could not retrieve job postings."));
-          assertFalse(shows(results, "No matching internships."));
-          assertEquals(0, table(results).getRowCount());
-          assertFalse(button(results, "Open application page").isEnabled());
+          button(results, "Refresh job postings").doClick();
+          assertTrue(shows(results, "Could not refresh job postings."));
+          assertTrue(shows(results, "Showing previous results."));
+          assertEquals(1, table(results).getRowCount());
+          assertEquals(0, table(results).getSelectedRow());
+          assertTrue(button(results, "Open application page").isEnabled());
 
-          button(results, "Refresh recommendations").doClick();
+          button(results, "Refresh job postings").doClick();
           assertTrue(shows(results, "No matching internships."));
           assertTrue(shows(results, "Results are incomplete. Unavailable boards: second-board"));
           return null;
@@ -420,7 +421,7 @@ class ProfileWorkflowTest {
           field(profile, "Skills").setText("SQL");
           button(profile, "Save changes").doClick();
           show(tabs, "Recommendations");
-          assertFalse(button(results, "Refresh recommendations").isEnabled());
+          assertFalse(button(results, "Refresh job postings").isEnabled());
           while (!work.isEmpty()) {
             work.removeFirst().run();
           }
@@ -456,7 +457,7 @@ class ProfileWorkflowTest {
                 assertEquals(1, table(results).getRowCount());
                 table(results).setRowSelectionInterval(0, 0);
                 assertTrue(button(results, "Save to Shortlist").isEnabled());
-                assertFalse(button(results, "Refresh recommendations").isEnabled());
+                assertFalse(button(results, "Refresh job postings").isEnabled());
                 Container form = show(tabs, "Profile");
                 field(form, "Program of study").setText("Math");
                 button(form, "Save changes").doClick();
@@ -484,7 +485,7 @@ class ProfileWorkflowTest {
           () -> {
             assertEquals(2, table(results).getRowCount());
             assertEquals(1, table(results).getSelectedRow());
-            assertTrue(button(results, "Refresh recommendations").isEnabled());
+            assertTrue(button(results, "Refresh job postings").isEnabled());
             return null;
           });
     } finally {
@@ -524,7 +525,7 @@ class ProfileWorkflowTest {
                 matched.countDown();
               }
             });
-            button(results, "Refresh recommendations").addPropertyChangeListener(
+            button(results, "Refresh job postings").addPropertyChangeListener(
                 "enabled", event -> ranked.countDown());
             Container profile = show(tabs, "Profile");
             field(profile, "Skills").setText("SQL");
@@ -538,7 +539,7 @@ class ProfileWorkflowTest {
             show(tabs, "Recommendations");
             assertTrue(shows(results, "Checked 1 of 2 boards"));
             assertEquals("Data Science Co-op", table(results).getValueAt(0, 0));
-            assertFalse(button(results, "Refresh recommendations").isEnabled());
+            assertFalse(button(results, "Refresh job postings").isEnabled());
             return null;
           });
       finish.countDown();
@@ -554,6 +555,46 @@ class ProfileWorkflowTest {
       searches.shutdownNow();
       local.shutdownNow();
     }
+  }
+
+  @Test
+  void manualRefreshKeepsSelectionUntilFreshPostingsReplaceTheOldList() throws Exception {
+    Path file = directory.resolve("profile.json");
+    new FileProfileDataAccess(file)
+        .create(new ProfileData("CS", "", "SQL", "", "", "ANY").toProfile(new User()));
+    onEdt(
+        () -> {
+          JobSource jobs = new JobSource() {
+            @Override
+            public JobFetchResult fetch() throws JobSourceException {
+              return new DemoJobSource().fetch();
+            }
+
+            @Override
+            public JobFetchResult refresh(BoardProgress progress) {
+              progress.onBoard(List.of(), 1, 2);
+              return new JobFetchResult(List.of(), List.of("example"), List.of());
+            }
+          };
+          Deque<Runnable> work = new ArrayDeque<>();
+          JTabbedPane tabs = ProfileApplication.createTabs(
+              jobs, new FileProfileDataAccess(file), work::addLast, Runnable::run,
+              url -> {}, "Test boards");
+          work.removeFirst().run();
+          Container results = show(tabs, "Recommendations");
+          work.removeFirst().run();
+          table(results).setRowSelectionInterval(0, 0);
+          JButton refresh = button(results, "Refresh job postings");
+          refresh.doClick();
+          assertFalse(refresh.isEnabled());
+          assertEquals(0, table(results).getSelectedRow());
+          assertTrue(button(results, "Open application page").isEnabled());
+          work.removeFirst().run();
+          assertTrue(refresh.isEnabled());
+          assertEquals(0, table(results).getRowCount());
+          assertFalse(button(results, "Open application page").isEnabled());
+          return null;
+        });
   }
 
   @Test
@@ -581,7 +622,7 @@ class ProfileWorkflowTest {
           show(tabs, "Recommendations");
           assertEquals("Data Science Co-op", table(results).getValueAt(0, 0));
           assertEquals(1, fetches.get());
-          button(results, "Refresh recommendations").doClick();
+          button(results, "Refresh job postings").doClick();
           assertEquals(2, fetches.get());
           return null;
         });
@@ -643,7 +684,7 @@ class ProfileWorkflowTest {
       onEdt(
           () -> {
             assertEquals(1, table(results).getRowCount());
-            assertTrue(button(results, "Refresh recommendations").isEnabled());
+            assertTrue(button(results, "Refresh job postings").isEnabled());
             return null;
           });
     } finally {

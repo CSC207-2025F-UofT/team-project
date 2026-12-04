@@ -37,7 +37,7 @@ public final class RecommendationController {
   /** Explicitly requests another directory search. */
   public void execute() {
     if (!model.getState().isLoading()) {
-      model.loading();
+      model.preview(model.getState().getRows(), "Refreshing job postings…");
       run(true);
     }
   }

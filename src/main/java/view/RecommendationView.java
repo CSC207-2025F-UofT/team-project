@@ -33,12 +33,13 @@ public final class RecommendationView extends JPanel {
         }
       };
   private final JTable table = new JTable(rows);
+  private final JScrollPane results = new JScrollPane(table);
   private final JLabel status = new JLabel();
   private final JLabel warning = new JLabel();
   private final JTextArea comparison = new JTextArea(6, 40);
   private final JTextField url = new JTextField();
   private final JButton open = new JButton("Open application page");
-  private final JButton refresh = new JButton("Refresh recommendations");
+  private final JButton refresh = new JButton("Refresh job postings");
   private final JButton saveToShortlist = new JButton("Save to Shortlist");
   private final Consumer<String> onSaveToShortlist;
   private List<RecommendationRow> displayed = List.of();
@@ -82,7 +83,6 @@ public final class RecommendationView extends JPanel {
             setToolTipText(getText());
           }
         });
-    JScrollPane results = new JScrollPane(table);
     results.setColumnHeaderView(table.getTableHeader());
     add(results, BorderLayout.CENTER);
     url.setEditable(false);
@@ -140,16 +140,28 @@ public final class RecommendationView extends JPanel {
     refresh.addActionListener(event -> controller.execute());
     edit.addActionListener(event -> editProfile.run());
     model.addPropertyChangeListener(event -> render(model.getState()));
+    selectRow();
     render(model.getState());
   }
 
   private void render(RecommendationViewModel.State state) {
+    if (!displayed.equals(state.getRows())) {
+      replaceRows(state.getRows());
+    }
+    status.setText(state.getMessage());
+    warning.setText(state.getWarning());
+    warning.setVisible(!state.getWarning().isEmpty());
+    refresh.setEnabled(!state.isLoading());
+  }
+
+  private void replaceRows(List<RecommendationRow> next) {
+    final int scroll = results.getVerticalScrollBar().getValue();
     int selected = table.getSelectedRow();
     final String selectedId =
         selected < 0 ? null : displayed.get(table.convertRowIndexToModel(selected)).getStableId();
     table.clearSelection();
     rows.setRowCount(0);
-    displayed = state.getRows();
+    displayed = next;
     for (RecommendationRow row : displayed) {
       rows.addRow(
           new Object[] {
@@ -172,10 +184,7 @@ public final class RecommendationView extends JPanel {
       }
     }
     selectRow();
-    status.setText(state.getMessage());
-    warning.setText(state.getWarning());
-    warning.setVisible(!state.getWarning().isEmpty());
-    refresh.setEnabled(!state.isLoading());
+    results.getVerticalScrollBar().setValue(scroll);
   }
 
   private void selectRow() {

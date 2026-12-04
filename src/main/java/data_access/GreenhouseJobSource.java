@@ -93,7 +93,7 @@ public final class GreenhouseJobSource implements CompanyBoardSource {
       throw new JobSourceException("Enter a Greenhouse board token or a hosted board URL.");
     }
     String name = getCompanies().getOrDefault(token, token);
-    return fetchBoards(List.of(new JobBoard(token, name)), (jobs, done, total) -> {});
+    return fetchBoards(List.of(new JobBoard(token, name)), (jobs, done, total) -> {}, false);
   }
 
   @Override
@@ -103,10 +103,16 @@ public final class GreenhouseJobSource implements CompanyBoardSource {
 
   @Override
   public JobFetchResult fetch(BoardProgress progress) throws JobSourceException {
-    return fetchBoards(boards, progress);
+    return fetchBoards(boards, progress, false);
   }
 
-  private JobFetchResult fetchBoards(List<JobBoard> selected, BoardProgress progress)
+  @Override
+  public JobFetchResult refresh(BoardProgress progress) throws JobSourceException {
+    return fetchBoards(boards, progress, true);
+  }
+
+  private JobFetchResult fetchBoards(
+      List<JobBoard> selected, BoardProgress progress, boolean refresh)
       throws JobSourceException {
     long now = nanoTime.getAsLong();
     cache.entrySet().removeIf(entry -> now - entry.getValue().fetchedAt >= FRESH_NANOS);
@@ -117,7 +123,7 @@ public final class GreenhouseJobSource implements CompanyBoardSource {
       for (int done = 0; done < selected.size(); done++) {
         while (submitted.size() < Math.min(selected.size(), done + PARALLELISM)) {
           JobBoard board = selected.get(submitted.size());
-          submitted.add(finished.submit(() -> load(board)));
+          submitted.add(finished.submit(() -> load(board, refresh)));
         }
         BoardResult result = finished.take().get();
         progress.onBoard(result.jobs, done + 1, selected.size());
@@ -161,13 +167,14 @@ public final class GreenhouseJobSource implements CompanyBoardSource {
     return new JobFetchResult(jobs, successes, failures);
   }
 
-  private BoardResult load(JobBoard board) {
+  private BoardResult load(JobBoard board, boolean refresh) {
     String token = board.getToken();
     BoardResult result =
         cache.compute(
             token,
             (key, cached) -> {
-              if (cached != null
+              if (!refresh
+                  && cached != null
                   && cached.failure == null
                   && nanoTime.getAsLong() - cached.fetchedAt < FRESH_NANOS) {
                 return cached;

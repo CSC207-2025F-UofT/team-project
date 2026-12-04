@@ -48,7 +48,7 @@ public final class RecommendationInteractor implements RecommendationInputBounda
     }
     // Never hold the lock during network waits. A save can rematch between any two boards.
     try {
-      finish(jobs.fetch(this::onBoard));
+      finish(refreshPostings ? jobs.refresh(this::onBoard) : jobs.fetch(this::onBoard));
     } catch (JobSourceException | RuntimeException exception) {
       failSearch();
     }
@@ -71,7 +71,10 @@ public final class RecommendationInteractor implements RecommendationInputBounda
     boolean changed = current == null || !latest.getRevision().equals(current.getRevision());
     current = latest;
     if (fetching) {
-      if (changed && total > 0) {
+      if (changed && completed != null) {
+        showCompleted();
+        output.presentRefresh(checked, total, false);
+      } else if (changed && total > 0) {
         preview.clear();
         addMatches(received);
         showPreview();
@@ -84,8 +87,11 @@ public final class RecommendationInteractor implements RecommendationInputBounda
       }
       return false;
     }
+    if (changed && completed != null) {
+      showCompleted();
+      output.presentRefresh(0, 0, false);
+    }
     fetching = true;
-    completed = null;
     total = 0;
     checked = 0;
     return true;
@@ -95,6 +101,12 @@ public final class RecommendationInteractor implements RecommendationInputBounda
     received.addAll(postings);
     checked = done;
     total = count;
+    if (completed != null) {
+      if (done == 1 || done % 10 == 0) {
+        output.presentRefresh(done, count, false);
+      }
+      return;
+    }
     if (current != null) {
       boolean wasEmpty = preview.isEmpty();
       addMatches(postings);
@@ -118,11 +130,13 @@ public final class RecommendationInteractor implements RecommendationInputBounda
   }
 
   private synchronized void finish(JobFetchResult result) {
+    boolean firstLoad = completed == null;
     completed = result;
     if (current != null) {
       // Greenhouse returns the same snapshots in directory order. Reuse their matches.
       // Sources without progress callbacks still need to be matched here.
-      if (total > 0 && new HashSet<>(received).equals(new HashSet<>(result.getJobs()))) {
+      if (firstLoad && total > 0
+          && new HashSet<>(received).equals(new HashSet<>(result.getJobs()))) {
         presentCompleted(InternshipMatch.ranked(preview.values()));
       } else {
         showCompleted();
@@ -145,8 +159,11 @@ public final class RecommendationInteractor implements RecommendationInputBounda
 
   private synchronized void failSearch() {
     clearProgress();
-    completed = null;
-    output.presentError("Could not retrieve job postings. Please refresh to try again.");
+    if (completed != null && current != null) {
+      output.presentRefresh(checked, total, true);
+    } else {
+      output.presentError("Could not retrieve job postings. Please refresh to try again.");
+    }
   }
 
   private void clearProgress() {
