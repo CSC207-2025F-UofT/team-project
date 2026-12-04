@@ -20,7 +20,7 @@ Food & lifestyle / personal data tracking
 ### Specification
 Food Passport is a desktop app for people who want to explore the world through food. Each time a user eats a dish, whether at a restaurant, at a friend's place, or while travelling, they **log it as a dish stamp**: the dish, the country it comes from, where and when they had it, a rating, and notes.
 
-Countries are never stamped directly. A country counts as "tried" when the user has at least one dish stamp from it. A **world map** colours every country by how many dish stamps it has, and clicking a country shows those dishes. Users can **discover dishes** from countries they haven't tried yet and save them to a **bucket list**. From any dish or country, they can **find restaurants nearby** that serve that country's food. Each user has their own **account**, and a **profile** page shows their world and continent coverage, top-rated countries, and a country → dish breakdown, with an option to export a stats card to share.
+Countries are never stamped directly. A country counts as "tried" when the user has at least one dish stamp from it. A **world map** colours every country by how many dish stamps it has, and clicking a country shows those dishes. Users can **discover dishes** from countries they haven't tried yet and save them to a **bucket list**. Nearby restaurant search uses a country's cuisine to find places to eat. Each user has their own **account**, and a **profile** page shows their world and continent coverage, top-rated countries, and a country → dish breakdown, with an option to export a stats card to share.
 
 Our two food data sources classify food differently. TheMealDB labels each dish with an *area* (e.g. `Japanese`, `Mexican`). OpenStreetMap labels each restaurant with free-form *cuisine tags* (e.g. `sushi`, `italian;pizza`, `ice_cream`). Neither source knows about the other, so we use our own **country mapping table** to translate both into one shared list of countries. Tags we can't map confidently to a country (e.g. `ice_cream`, `burger`) are excluded.
 
@@ -107,15 +107,15 @@ This use case covers everything tied to the user's account: authentication, acco
 
 **Alternative flows**
 - Click lands on ocean → nothing happens.
-- Country with no stamps → panel shows "Not tried yet", with a button that opens Use Case 4 for that country.
+- Country with no stamps → panel shows "Not tried yet".
 
 ### Use Case 4: Discover Dishes and Manage Bucket List
 **Main flow**
-1. User selects a country (from the map, or by searching).
+1. From Home, open **Discover**. Select a country or enter a dish name, then click **Search**.
 2. System looks up that country's area in the mapping table, fetches its dishes from TheMealDB, and shows them as cards (photo, name, category).
-3. User adds dishes to their bucket list.
-4. From a dish card or the bucket list, user can click **Find nearby**, which opens Use Case 5 for that dish's country.
-5. Later, user marks a bucket-list item as eaten. The system opens Use Case 2, pre-filled.
+3. Choose **Recipe** to read the instructions, or click the star to save the dish.
+4. Open **View my bucket list** to see saved dishes and the date each was added. Each saved card offers the recipe and a star to remove it.
+5. To record a dish you have eaten, return to Home and open **Add Stamp**.
 
 **Alternative flows**
 - No TheMealDB area maps to that country → system shows "No dishes yet for this country".
@@ -123,7 +123,7 @@ This use case covers everything tied to the user's account: authentication, acco
 
 ### Use Case 5: Find Restaurants Nearby
 **Main flow**
-1. User arrives with a country (from Use Case 4) and enters an address or neighbourhood and a radius in km.
+1. User chooses a country and enters an address or neighbourhood and a radius in km.
 2. System geocodes the address (Nominatim).
 3. System uses the mapping table to get the OSM cuisine tags for that country (e.g. Japan → `japanese`, `sushi`, `ramen`), then queries OpenStreetMap (Overpass) for restaurants with any of those tags.
 4. System lists results sorted by distance, with name, address, matching tags, and distance in km.
