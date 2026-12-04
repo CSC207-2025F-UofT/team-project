@@ -1,6 +1,6 @@
 package com.terrain.interface_adapter.terrain_cleanup;
 
-import com.terrain.entity.model.TileType;
+import com.terrain.interface_adapter.ColorPalette;
 import com.terrain.use_case.terrain_cleanup.TerrainCleanupOutputData;
 import com.terrain.use_case.terrain_cleanup.TerrainCleanupOutputDataBoundary;
 
@@ -16,7 +16,7 @@ public class TerrainCleanupPresenter implements TerrainCleanupOutputDataBoundary
 
     @Override
     public void prepareSuccessView(TerrainCleanupOutputData outputData) {
-        TileType[][] types = outputData.getFinalTypes();
+        String[][] types = outputData.getFinalTypes();
         double[][] elevations = outputData.getElevations();
         int width = types.length;
         int height = width == 0 ? 0 : types[0].length;
@@ -30,10 +30,10 @@ public class TerrainCleanupPresenter implements TerrainCleanupOutputDataBoundary
             }
         }
 
-        TileType.Rgb[][] colors = new TileType.Rgb[width][height];
+        ColorPalette.Rgb[][] colors = new ColorPalette.Rgb[width][height];
         for (int x = 0; x < width; x++) {
             for (int y = 0; y < height; y++) {
-                colors[x][y] = types[x][y].colorAt(elevations[x][y], min, max);
+                colors[x][y] = ColorPalette.colorAt(types[x][y], elevations[x][y], min, max);
             }
         }
 
