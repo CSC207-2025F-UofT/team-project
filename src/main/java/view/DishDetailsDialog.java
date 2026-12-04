@@ -1,11 +1,7 @@
 package view;
 
-import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.net.URL;
 
 public class DishDetailsDialog extends JDialog {
 
@@ -26,26 +22,13 @@ public class DishDetailsDialog extends JDialog {
         JLabel countryLabel = new JLabel(country);
         countryLabel.setBounds(15, 40, 450, 45);
 
-        if (imageUrl != null){
-            JLabel imageLabel = new JLabel();
-            try {
-                BufferedImage image = ImageIO.read(new URL(imageUrl));
-                if (image == null) {
-                    throw new IOException("Unsupported image");
-                }
-                Image scaledImage = image.getScaledInstance(
-                        270, 240, Image.SCALE_SMOOTH);
-                imageLabel.setIcon(new ImageIcon(scaledImage));
-            } catch (IOException e) {
-                imageLabel.setText("Image unavailable");
-            }
-            imageLabel.setBounds(15, 90, 270,240);
+        if (imageUrl != null && !imageUrl.isBlank()) {
+            JLabel imageLabel = new DishImageLabel(imageUrl, 270, 240);
+            imageLabel.setBounds(15, 90, 270, 240);
             this.add(imageLabel);
         }
 
-        JLabel instructionLabel = new JLabel("<html><body style='width: 215px;'>" + dishInstruction + "<html>");
-        instructionLabel.setVerticalAlignment(SwingConstants.TOP);
-        JScrollPane instructionScrollPane = new JScrollPane(instructionLabel);
+        JScrollPane instructionScrollPane = new JScrollPane(instructionText(dishInstruction));
 
         instructionScrollPane.setBounds(300, 90, 300, 250);
         JLabel instructionTitle = new JLabel("Instructions");
@@ -59,5 +42,16 @@ public class DishDetailsDialog extends JDialog {
 
         setLocationRelativeTo(owner);
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+    }
+
+    static JTextArea instructionText(String recipe) {
+        String text = recipe == null ? "" : recipe.replace("\r\n", "\n").replace('\r', '\n');
+        JTextArea instructions = new JTextArea(text);
+        instructions.setEditable(false);
+        instructions.setLineWrap(true);
+        instructions.setWrapStyleWord(true);
+        instructions.setFont(UIManager.getFont("Label.font"));
+        instructions.setCaretPosition(0);
+        return instructions;
     }
 }
