@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 import entity.PetAgeGroup;
@@ -16,13 +17,18 @@ interface RescueGroupsProfileEditor {
     Pattern HEALTH = Pattern.compile(
             "\\b(?:needs?|requires?|takes?|receives?)\\s+(?:a\\s+)?(?:daily\\s+)?(?:medication|special diet)\\b",
             Pattern.CASE_INSENSITIVE);
+    /** How listings usually say a cat is good with kids or other animals, since nobody writes the tag names. */
+    Map<Temperament, Pattern> PHRASES = Map.of(
+            Temperament.GOOD_WITH_KIDS, phrase("kids?|children|child|toddlers?"),
+            Temperament.GOOD_WITH_OTHER_PETS, phrase("cats?|dogs?|pets?|animals|kitties|kittens|felines"));
 
     Profile edit(String organizationId, String description, Facts facts);
 
     static Profile locally(String organizationId, String description) {
         final List<Temperament> tags = new ArrayList<>();
         for (Temperament tag : Temperament.values()) {
-            final Pattern word = Pattern.compile("\\b" + tag.name().toLowerCase(Locale.ROOT) + "\\b");
+            final Pattern word = PHRASES.getOrDefault(tag,
+                    Pattern.compile("\\b" + tag.name().toLowerCase(Locale.ROOT) + "\\b"));
             for (String clause : description.toLowerCase(Locale.ROOT).split("[.!?;\\n]")) {
                 if (word.matcher(clause).find() && !NEGATION.matcher(clause).find()) {
                     tags.add(tag);
@@ -36,6 +42,17 @@ interface RescueGroupsProfileEditor {
                         && !NEGATION.matcher(sentence.toLowerCase(Locale.ROOT)).find())
                 .findFirst().orElse("");
         return new Profile(description, List.copyOf(tags), health);
+    }
+
+    /**
+     * Matches phrases such as "great with kids", "gets along with other cats", "loves children" and
+     * "dog-friendly" for the given nouns.
+     */
+    private static Pattern phrase(String nouns) {
+        return Pattern.compile("\\b(?:(?:good|great|gentle|fine|wonderful|ok|okay|friendly|excellent|sweet)"
+                + "\\s+(?:with|around)|gets?\\s+along(?:\\s+well)?\\s+with|(?:loves|adores|likes|enjoys))"
+                + "\\s+(?:(?:other|older|younger|small|young|resident|the|all)\\s+)*(?:" + nouns + ")\\b"
+                + "|\\b(?:" + nouns + ")[\\s-]friendly\\b");
     }
 
     record Profile(String description, List<Temperament> temperament, String healthNotes) {
