@@ -1,0 +1,33 @@
+---
+title: View sequence | Show saved resumes and open one
+---
+sequenceDiagram
+  actor U as User
+  participant F as ResumeFeatureFactory
+  participant C as controller :<br/>ViewResumeController
+  participant I as interactor :<br/>ViewResumeInteractor
+  participant D as dao :<br/>ViewResumeDataAccessInterface<br/>(FileResumeDataAccess)
+  participant P as output :<br/>ViewResumeOutputBoundary<br/>(ViewResumePresenter)
+  participant VM as SavedResumeViewModel
+  participant V as view : SavedResumeView
+
+  U->>F: click Back or Save (builder / completed screen)
+  F->>C: execute()
+  C->>I: execute()
+  I->>D: findAllByOwner(owner.getUserId())
+  D-->>I: List#lt;Resume#gt; (empty if no file yet)
+  I->>P: prepareSuccessView(ViewResumeOutputData(resumes))
+  P->>VM: new SavedResumeState, setResumes(resumes), setError(""), notifyListeners()
+  VM->>V: stateChanged()
+  V->>V: redraw resume cards (name, date)
+  F->>F: goTo(SAVED_VIEW)
+
+  opt User opens a resume
+    U->>V: select card, click View PDF (or double-click)
+    alt PDF can be opened
+      V->>V: write pdf bytes to temp file
+      V->>U: Desktop.open(tempFile)
+    else Desktop unsupported or IOException
+      V->>V: errorLabel shows the problem
+    end
+  end

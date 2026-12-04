@@ -1,0 +1,33 @@
+---
+title: UC2 sequence | Import a resume PDF
+---
+sequenceDiagram
+  actor U as User
+  participant V as view : ResumeBuilderView
+  participant C as controller :<br/>ImportResumeController
+  participant I as interactor :<br/>ImportResumeInteractor
+  participant D as dao :<br/>ImportResumeDataAccessInterface<br/>(FileResumeDataAccess)
+  participant P as output :<br/>ImportResumeOutputBoundary<br/>(ImportResumePresenter)
+  participant VM as ResumeBuilderViewModel /<br/>CompletedResumeViewModel
+
+  U->>V: click Import, choose PDF in JFileChooser
+  V->>V: read file bytes, default name = file name
+  V->>C: importResume(name, pdfBytes)
+  C->>I: execute(new ImportResumeInputData(name, pdf))
+
+  alt Name is null or blank
+    I->>P: prepareFailView("Resume name cannot be empty.")
+    P->>VM: builder state.setError(...), notifyListeners()
+  else Bytes do not start with "%PDF-"
+    I->>P: prepareFailView("Invalid PDF file.")
+    P->>VM: builder state.setError(...), notifyListeners()
+  else Valid PDF
+    Note over I: id = UUID.randomUUID()<br/>date = LocalDate.now()
+    I->>I: new Resume(id, owner, name, date, pdf)
+    I->>D: save(resume)
+    D-->>I: written to resumes JSON file
+    I->>P: prepareSuccessView(ImportResumeOutputData(id, name, date))
+    P->>VM: CompletedResumeState(id, name, date, pdf), notifyListeners()
+    P->>VM: clear builder error, notifyListeners()
+    VM-->>V: listener switches to Completed Resume screen
+  end
