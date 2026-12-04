@@ -14,6 +14,10 @@ public class AnswerQuestionInputData {
     this.choiceIndex = choiceIndex;
   }
 
+  /**
+   * Returns the answer the player chose.
+   * @return the 0-based index of the chosen answer, or -1 if the question was skipped
+   */
   public int getChoiceIndex() {
     return choiceIndex;
   }

@@ -8,6 +8,9 @@ import interface_adapter.ViewModel;
 public class PlayQuizViewModel extends ViewModel<PlayQuizState> {
   public static final String VIEW_NAME = "play quiz";
 
+  /**
+   * Creates the view model with an empty state.
+   */
   public PlayQuizViewModel() {
     super(VIEW_NAME);
     setState(new PlayQuizState());

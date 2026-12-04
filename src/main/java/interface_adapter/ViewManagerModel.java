@@ -5,6 +5,9 @@ package interface_adapter;
  */
 public class ViewManagerModel extends ViewModel<String> {
 
+  /**
+   * Creates the model with no view selected yet.
+   */
   public ViewManagerModel() {
     super("view manager");
     this.setState("");
