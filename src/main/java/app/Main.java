@@ -12,6 +12,7 @@ public class Main {
                 .addStartView()
                 .addLoginUseCase()
                 .addSignupUseCase()
+                .addViewDoctorCalendarUseCase()
                 .build();
 
         application.pack();

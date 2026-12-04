@@ -1,6 +1,12 @@
 package app;
 
+import data_access.CalDataAccessObject;
+import interface_adapter.doctor_calendar.ViewDoctorCalendarController;
+import interface_adapter.doctor_calendar.ViewDoctorCalendarPresenter;
 import interface_adapter.signup.SignupPresenter;
+import use_case.doctor_calendar.ViewDoctorCalendarInputBoundary;
+import use_case.doctor_calendar.ViewDoctorCalendarInteractor;
+import use_case.doctor_calendar.ViewDoctorCalendarOutputBoundary;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
@@ -32,6 +38,7 @@ public class AppBuilder {
     ViewManager viewManager = new ViewManager(mainPanel, cardLayout, viewManagerModel);
 
     final SQLiteDataAccessObject userDataAccessObject = new SQLiteDataAccessObject();
+    final CalDataAccessObject calDataAccessObject = new CalDataAccessObject();
 
     private StartView startView;
 
@@ -91,6 +98,18 @@ public class AppBuilder {
 
         SignupController signupController = new SignupController(signupInteractor);
         signupView.setSignupController(signupController);
+        return this;
+    }
+
+    public AppBuilder addViewDoctorCalendarUseCase(){
+        final ViewDoctorCalendarOutputBoundary viewDoctorCalendarOutputBoundary = new
+                ViewDoctorCalendarPresenter(calendarViewModel, viewManagerModel);
+        final ViewDoctorCalendarInputBoundary viewDoctorCalendarInteractor = new
+                ViewDoctorCalendarInteractor(calDataAccessObject, viewDoctorCalendarOutputBoundary);
+
+        ViewDoctorCalendarController viewDoctorCalendarController = new
+                ViewDoctorCalendarController(viewDoctorCalendarInteractor);
+        doctorCalendarView.setViewDoctorCalendarController(viewDoctorCalendarController);
         return this;
     }
 
