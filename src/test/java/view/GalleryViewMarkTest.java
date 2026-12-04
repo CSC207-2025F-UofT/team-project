@@ -1,6 +1,7 @@
 package view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
@@ -15,7 +16,10 @@ import javax.swing.JPanel;
 import org.junit.jupiter.api.Test;
 
 import data_access.InMemoryPetDataAccess;
+import entity.ExternalPetListing;
 import entity.Pet;
+import entity.PetAgeGroup;
+import entity.PetProfileDetails;
 import entity.PetSex;
 import entity.PetStatus;
 import entity.Species;
@@ -39,9 +43,12 @@ class GalleryViewMarkTest {
     private GalleryView view;
 
     private void open() {
-        final InMemoryPetDataAccess data = new InMemoryPetDataAccess(List.of(
-                new Pet("1", "Miso", Species.CAT, "Tabby", 2, PetSex.FEMALE, List.of(), "", false, true, true,
-                        java.math.BigDecimal.TEN, "", PetStatus.AVAILABLE)));
+        open(new Pet("1", "Miso", Species.CAT, "Tabby", 2, PetSex.FEMALE, List.of(), "", false, true, true,
+                java.math.BigDecimal.TEN, "", PetStatus.AVAILABLE));
+    }
+
+    private void open(Pet pet) {
+        final InMemoryPetDataAccess data = new InMemoryPetDataAccess(List.of(pet));
         final GalleryViewModel viewModel = new GalleryViewModel();
         final List<FilterSpec> specs = FilterSpecs.loadRegistered();
         final BrowsePetsController controller = new BrowsePetsController(
@@ -52,6 +59,16 @@ class GalleryViewMarkTest {
         view.setMarkHandler(marked::add);
         view.setMarkedViewModel(markedViewModel);
         view.loadAll();
+    }
+
+    @Test
+    void rescueGroupsCardsDoNotHaveAMarkButton() {
+        final ExternalPetListing source = new ExternalPetListing("Sample Rescue", "", "", "Adult", false,
+                PetAgeGroup.ADULT, null, null);
+        open(new Pet("2", "Fern", Species.CAT, "Tabby", 0, PetSex.FEMALE, List.of(), "", false, false, false,
+                null, "", PetStatus.AVAILABLE, PetProfileDetails.UNLISTED, source));
+
+        assertNull(markButton(view));
     }
 
     private MarkButton markButton(Container container) {

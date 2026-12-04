@@ -1,9 +1,13 @@
 package view;
 
+import java.awt.Cursor;
 import java.awt.Desktop;
+import java.awt.font.TextAttribute;
 import java.io.IOException;
 import java.net.URI;
+import java.util.Map;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -25,6 +29,10 @@ final class RescueWebsite {
         final JButton link = new JButton();
         link.putClientProperty("html.disable", true);
         link.setText(organization);
+        link.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
+        link.setContentAreaFilled(false);
+        link.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        link.setFont(link.getFont().deriveFont(Map.of(TextAttribute.UNDERLINE, TextAttribute.UNDERLINE_ON)));
         link.setToolTipText("Visit " + organization);
         link.getAccessibleContext().setAccessibleName("Visit " + organization);
         link.addActionListener(event -> open(link, website));

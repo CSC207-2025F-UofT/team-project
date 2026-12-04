@@ -41,7 +41,8 @@ public class ViewPetDetailsInteractor implements ViewPetDetailsInputBoundary {
         final PetProfileDetails details = pet.getProfileDetails();
         final ExternalPetListing listing = pet.getExternalListing();
         final PetProfile.Source source = listing == null ? null : new PetProfile.Source(listing.organization(),
-                listing.website(), listing.description(), listing.ageLabel(), listing.vaccinated(),
+                listing.website(), listing.description(), listing.ageLabel(), pet.getAgeGroup().name(),
+                listing.vaccinated(),
                 listing.spayedNeutered());
         return new PetProfile(pet.getId(), pet.getName(), pet.getSpecies().name(), pet.getBreed(),
                 pet.getAgeYears(), pet.getSex().name(),

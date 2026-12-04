@@ -1,56 +1,81 @@
 package interface_adapter.browse_pets;
 
-import java.util.ArrayList;
 import java.util.List;
 
-import use_case.browse_pets.HealthNeedsFilter;
+import use_case.browse_pets.ListingHealthFilter;
+import use_case.browse_pets.ListingHealthFilter.Field;
 import use_case.browse_pets.PetFilter;
-import use_case.browse_pets.SpayedNeuteredFilter;
-import use_case.browse_pets.VaccinatedFilter;
 
-/**
- * The health tick boxes: no medical needs, vaccinated, spayed or neutered.
- */
-public class HealthFilterSpec implements FilterSpec {
-    private static final String NO_MEDICAL_NEEDS = "NO_MEDICAL_NEEDS";
-    private static final String VACCINATED = "VACCINATED";
-    private static final String SPAYED_NEUTERED = "SPAYED_NEUTERED";
+/** The shared choices for the health facts shown on a cat's profile. */
+public abstract class HealthFilterSpec implements FilterSpec {
+    private static final List<FilterOption> OPTIONS = List.of(
+            new FilterOption("ANY", "Any"), new FilterOption("YES", "Yes"),
+            new FilterOption("NO", "No"), new FilterOption("NOT_LISTED", "Not listed"));
+
+    private final String id;
+    private final String label;
+    private final Field field;
+
+    private HealthFilterSpec(String id, String label, Field field) {
+        this.id = id;
+        this.label = label;
+        this.field = field;
+    }
 
     @Override
     public String getId() {
-        return "health";
+        return id;
     }
 
     @Override
     public String getLabel() {
-        return "Health";
+        return label;
     }
 
     @Override
     public Control getControl() {
-        return Control.MULTI_CHOICE;
+        return Control.SINGLE_CHOICE;
     }
 
     @Override
     public List<FilterOption> getOptions() {
-        return List.of(
-                new FilterOption(NO_MEDICAL_NEEDS, "Only cats with no medical needs"),
-                new FilterOption(VACCINATED, "Only vaccinated cats"),
-                new FilterOption(SPAYED_NEUTERED, "Only spayed or neutered cats"));
+        return OPTIONS;
     }
 
     @Override
     public List<PetFilter> toFilters(List<String> chosen) {
-        final List<PetFilter> filters = new ArrayList<>();
-        if (chosen.contains(NO_MEDICAL_NEEDS)) {
-            filters.add(new HealthNeedsFilter(false));
+        if (chosen.isEmpty()) {
+            return List.of();
         }
-        if (chosen.contains(VACCINATED)) {
-            filters.add(new VaccinatedFilter());
+        return switch (chosen.get(0)) {
+            case "YES" -> List.of(new ListingHealthFilter(field, true));
+            case "NO" -> List.of(new ListingHealthFilter(field, false));
+            case "NOT_LISTED" -> List.of(new ListingHealthFilter(field, null));
+            default -> List.of();
+        };
+    }
+
+    /** Filters by reported microchip status. */
+    public static final class Microchipped extends HealthFilterSpec {
+        /** Creates the microchip status filter control. */
+        public Microchipped() {
+            super("microchipped", "Microchipped", Field.MICROCHIPPED);
         }
-        if (chosen.contains(SPAYED_NEUTERED)) {
-            filters.add(new SpayedNeuteredFilter());
+    }
+
+    /** Filters by reported vaccination status. */
+    public static final class Vaccinated extends HealthFilterSpec {
+        /** Creates the vaccination status filter control. */
+        public Vaccinated() {
+            super("vaccinated", "Vaccinated", Field.VACCINATED);
         }
-        return filters;
+    }
+
+    /** Filters by reported spay or neuter status. */
+    public static final class SpayedNeutered extends HealthFilterSpec {
+        /** Creates the spay or neuter status filter control. */
+        public SpayedNeutered() {
+            super("spayedNeutered", "Spayed or neutered", Field.SPAYED_NEUTERED);
+        }
     }
 }

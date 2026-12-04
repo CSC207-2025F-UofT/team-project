@@ -28,7 +28,7 @@ public class PetProfile {
 
     /** Public details supplied by the rescue, with null health flags for unreported values. */
     public record Source(String organization, String website, String description, String ageLabel,
-                         Boolean vaccinated, Boolean spayedNeutered) {
+                         String ageGroup, Boolean vaccinated, Boolean spayedNeutered) {
     }
 
     /**

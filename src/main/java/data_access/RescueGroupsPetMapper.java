@@ -18,6 +18,7 @@ import org.json.JSONObject;
 
 import entity.ExternalPetListing;
 import entity.Pet;
+import entity.PetAgeGroup;
 import entity.PetProfileDetails;
 import entity.PetSex;
 import entity.PetStatus;
@@ -68,9 +69,11 @@ final class RescueGroupsPetMapper {
                 "Age not listed");
         final Boolean vaccinated = reportedFlag(pet, "isCurrentVaccinations");
         final Boolean altered = reportedFlag(pet, "isAltered");
+        final String description = firstText(RescueGroupsDescription.clean(pet.optString("descriptionText")),
+                RescueGroupsDescription.clean(pet.optString("summary")));
+        final PetAgeGroup ageGroup = ageGroup(pet.optString("ageGroup"), age);
         final ExternalPetListing source = new ExternalPetListing(rescue, webUrl(organization.optString("url")),
-                firstText(pet.optString("descriptionText"), pet.optString("summary")), ageLabel, age >= 0,
-                vaccinated, altered);
+                description, ageLabel, age >= 0, ageGroup, vaccinated, altered);
         final String color = firstText(pet.optString("colorDetails"),
                 related(relationships, "colors", included).stream()
                         .findFirst().map(record -> record.optString("name")).orElse(""));
@@ -171,6 +174,16 @@ final class RescueGroupsPetMapper {
             return "";
         }
         return age == 1 ? "1 year old" : age + " years old";
+    }
+
+    private static PetAgeGroup ageGroup(String reportedGroup, int age) {
+        return switch (reportedGroup.strip().toLowerCase(Locale.ROOT)) {
+            case "baby", "kitten" -> PetAgeGroup.KITTEN;
+            case "young" -> PetAgeGroup.YOUNG;
+            case "adult" -> PetAgeGroup.ADULT;
+            case "senior" -> PetAgeGroup.SENIOR;
+            default -> PetAgeGroup.fromYears(age);
+        };
     }
 
     private static PetSex sex(String sex) {

@@ -139,6 +139,11 @@ public final class Pet {
         return ageYears;
     }
 
+    /** Returns the same life stage for profile display and gallery filtering. */
+    public PetAgeGroup getAgeGroup() {
+        return externalListing == null ? PetAgeGroup.fromYears(ageYears) : externalListing.ageGroup();
+    }
+
     public PetSex getSex() {
         return sex;
     }

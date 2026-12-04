@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import interface_adapter.ViewManagerModel;
-import interface_adapter.browse_pets.AgeFilterOption;
+import entity.PetAgeGroup;
 import interface_adapter.browse_pets.FilterLabels;
 import use_case.view_pet_details.PetProfile;
 import use_case.view_pet_details.ViewPetDetailsOutputBoundary;
@@ -77,7 +77,8 @@ public class ViewPetDetailsPresenter implements ViewPetDetailsOutputBoundary {
 
     private static List<String> basicInfoOf(PetProfile pet) {
         final PetProfile.Source source = pet.getSource();
-        final String age = source == null ? AgeFilterOption.forAge(pet.getAgeYears()).getLabel() : source.ageLabel();
+        final String group = source == null ? PetAgeGroup.fromYears(pet.getAgeYears()).name() : source.ageGroup();
+        final String age = PetAgeGroup.UNKNOWN.name().equals(group) ? NOT_LISTED : capitalize(group);
         return List.of(
                 "Breed: " + pet.getBreed(),
                 "Age: " + age,

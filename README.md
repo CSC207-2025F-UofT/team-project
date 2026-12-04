@@ -105,10 +105,10 @@ and the system can keep track of my information.
 **Main success scenario:**
 1. The user opens the gallery.
 2. The system shows available pets managed by the shelter and available cats from RescueGroups.org within 50 miles of Toronto. Cards show the photo, name, breed, age and sex when those details are available.
-3. The user chooses filters (age, breed, sex, color, hair length, temperament, health needs).
+3. The user chooses filters (breed, age, sex, color, hair length, microchip, vaccination or spay/neuter status).
 4. The system shows only the pets that match every chosen filter.
 5. The user chooses a pet and the system shows its photo and profile. RescueGroups.org profiles also show the rescue's description and link to the rescue's website when provided.
-6. A signed-in adopter presses Mark; the pet is saved to the adopter's Marked page and the button reads "Marked". Pressing it again removes the mark.
+6. A signed-in adopter presses Mark on a shelter-managed pet; the pet is saved to the adopter's Marked page and the button reads "Marked". Pressing it again removes the mark.
 
 **Extensions:**
 - 2a. No pet is available at all: the system says so.

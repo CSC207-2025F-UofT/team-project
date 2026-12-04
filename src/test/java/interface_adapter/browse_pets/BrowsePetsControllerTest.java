@@ -9,11 +9,13 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import entity.ExternalPetListing;
 import entity.Pet;
+import entity.PetAgeGroup;
+import entity.PetProfileDetails;
 import entity.PetSex;
 import entity.PetStatus;
 import entity.Species;
-import entity.Temperament;
 import use_case.browse_pets.BrowsePetsInputBoundary;
 import use_case.browse_pets.BrowsePetsInputData;
 import use_case.browse_pets.PetFilter;
@@ -34,8 +36,8 @@ class BrowsePetsControllerTest {
             new BrowsePetsController(interactor, FilterSpecs.loadRegistered());
 
     private Pet pet(String breed, int age, PetSex sex, boolean needsMedication, boolean vaccinated,
-                    boolean spayedNeutered, Temperament... tags) {
-        return new Pet("1", "Miso", Species.CAT, breed, age, sex, List.of(tags), "", needsMedication, vaccinated,
+                    boolean spayedNeutered) {
+        return new Pet("1", "Miso", Species.CAT, breed, age, sex, List.of(), "", needsMedication, vaccinated,
                 spayedNeutered, BigDecimal.TEN, "", PetStatus.AVAILABLE);
     }
 
@@ -57,7 +59,8 @@ class BrowsePetsControllerTest {
     @Test
     void choicesThatMeanNoFilterSendNoFilters() {
         controller.browse(Map.of("age", List.of("ANY"), "sex", List.of("ANY"), "breed", List.of(" "),
-                "color", List.of(""), "hairLength", List.of("ANY"), "temperament", List.of(), "health", List.of()));
+                "color", List.of(""), "hairLength", List.of("ANY"), "microchipped", List.of("ANY"),
+                "vaccinated", List.of("ANY"), "spayedNeutered", List.of("ANY")));
 
         assertTrue(interactor.received.getFilters().isEmpty());
     }
@@ -88,22 +91,29 @@ class BrowsePetsControllerTest {
     }
 
     @Test
-    void temperamentChoicesBecomeOneTemperamentFilter() {
-        controller.browse(Map.of("temperament", List.of("CALM", "SHY")));
+    void reportedLifeStageMatchesEvenWhenTheRescueHasNoExactAge() {
+        controller.browse(Map.of("age", List.of("FOUR_TO_SEVEN")));
 
         assertEquals(1, interactor.received.getFilters().size());
-        assertEquals(1, matchCount(pet("Tabby", 2, PetSex.FEMALE, false, true, true,
-                Temperament.CALM, Temperament.SHY)));
-        assertEquals(0, matchCount(pet("Tabby", 2, PetSex.FEMALE, false, true, true, Temperament.CALM)));
+        assertEquals(1, matchCount(rescueCat()));
+        assertEquals(0, matchCount(pet()));
     }
 
     @Test
-    void eachTickedHealthBoxBecomesAFilter() {
-        controller.browse(Map.of("health", List.of("NO_MEDICAL_NEEDS", "VACCINATED", "SPAYED_NEUTERED")));
+    void theHealthChoicesUseTheSameReportedValuesAsTheProfile() {
+        controller.browse(Map.of("microchipped", List.of("YES"), "vaccinated", List.of("NOT_LISTED"),
+                "spayedNeutered", List.of("NO")));
 
         assertEquals(3, interactor.received.getFilters().size());
-        assertEquals(3, matchCount(pet()));
-        assertEquals(2, matchCount(pet("Tabby", 2, PetSex.FEMALE, true, true, true)));
+        assertEquals(3, matchCount(rescueCat()));
+        assertEquals(0, matchCount(pet()));
+    }
+
+    private Pet rescueCat() {
+        final ExternalPetListing source = new ExternalPetListing("A rescue", "", "", "Adult",
+                false, PetAgeGroup.ADULT, null, false);
+        return new Pet("rg1", "Fern", Species.CAT, "Tabby", 0, PetSex.UNKNOWN, List.of(), "", false, false, false,
+                null, "", PetStatus.AVAILABLE, new PetProfileDetails("", "", true), source);
     }
 
     @Test
