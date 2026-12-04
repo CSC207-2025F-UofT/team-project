@@ -116,7 +116,10 @@ public final class CompanionPanel extends JPanel {
         lunaButton.setToolTipText("Interact with Luna");
         lunaButton.setOpaque(false);
         lunaButton.setContentAreaFilled(false);
-        lunaButton.setBorder(BorderFactory.createLineBorder(new Color(99, 78, 68), 3, true));
+        lunaButton.setRequestFocusEnabled(false);
+        lunaButton.setFocusPainted(false);
+        // Keep a keyboard focus cue without drawing a frame around Luna.
+        lunaButton.setBorder(BorderFactory.createMatteBorder(0, 0, 3, 0, new Color(99, 78, 68)));
         lunaButton.setBorderPainted(false);
         lunaButton.addFocusListener(new java.awt.event.FocusAdapter() {
             @Override
