@@ -1,6 +1,7 @@
 package use_case.play_quiz;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -198,5 +199,21 @@ class PlayQuizInteractorTest {
 
     assertEquals(1, presenter.quitViews);
     assertNull(presenter.error);
+  }
+  @Test
+  void playingAgainSavesASecondSeparateAttempt() {
+    interactor.startQuiz(new StartQuizInputData("q1"));
+    interactor.answerQuestion(new AnswerQuestionInputData(1));
+    interactor.answerQuestion(new AnswerQuestionInputData(0));
+
+    interactor.startQuiz(new StartQuizInputData(presenter.completed.getQuizId()));
+    interactor.answerQuestion(new AnswerQuestionInputData(0));
+    interactor.answerQuestion(new AnswerQuestionInputData(QuizSession.SKIPPED));
+
+    final List<Attempt> saved = dataAccessObject.getSavedAttempts();
+    assertEquals(2, saved.size());
+    assertNotEquals(saved.get(0).getId(), saved.get(1).getId());
+    assertEquals(2, saved.get(0).getScore());
+    assertEquals(0, saved.get(1).getScore());
   }
 }
