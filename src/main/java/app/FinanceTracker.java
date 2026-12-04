@@ -53,7 +53,14 @@ public final class FinanceTracker {
         ChangeCurrencyController currencyController = new ChangeCurrencyController(currencyInteractor);
 
         new FinanceTrackerView(dashboardController, dashboardModel, profileId, profileName,
-            currencyController, currencyViewModel);
+            currencyController, currencyViewModel, () -> {
+                try {
+                    launch();
+                } catch (IOException | InterruptedException exception) {
+                    if (exception instanceof InterruptedException) Thread.currentThread().interrupt();
+                    throw new RuntimeException(exception);
+                }
+            });
     }
 
     public static void main(String[] args) {
