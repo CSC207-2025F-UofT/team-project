@@ -1,5 +1,6 @@
 package interfaceadapter.tradehistory;
 
+import entity.OrderSide;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -35,6 +36,7 @@ public class TradeHistoryPresenter implements TradeHistoryOutputBoundary {
     List<TradeHistoryState.Row> rows = outputData.rows().stream()
         .map(row -> new TradeHistoryState.Row(
             row.ticker(),
+            row.side() == OrderSide.BUY ? "Buy" : "Sell",
             row.quantity(),
             row.pricePerShare().toCents(),
             row.total().toCents(),

@@ -38,7 +38,7 @@ class JournalEntryFactoryTest {
   @Test
   void forBuy_withCommission_matchesTheLedgerDocExample() {
     // Inputs: docs/ledger.md, "Buy 10 AAPL at $150 with a $1 fee"
-    Trade trade = new Trade("AAPL", 10, Money.of("150.00"), NOW, "acc-1", "trade-1");
+    Trade trade = new Trade("AAPL", OrderSide.BUY, 10, Money.of("150.00"), NOW, "acc-1", "trade-1");
 
     // Action
     JournalEntry entry = JournalEntryFactory.forBuy("entry-1", NOW, trade, Money.of("1.00"));
@@ -52,9 +52,20 @@ class JournalEntryFactoryTest {
   }
 
   @Test
+  void forBuy_sellTrade_throws() {
+    // Inputs
+    Trade sell = new Trade(
+        "AAPL", OrderSide.SELL, 10, Money.of("190.00"), NOW, "acc-1", "trade-1");
+
+    // Action / Assertion
+    assertThrows(IllegalArgumentException.class,
+        () -> JournalEntryFactory.forBuy("entry-1", NOW, sell, Money.ZERO));
+  }
+
+  @Test
   void forBuy_zeroCommission_leavesOutTheCommissionLine() {
     // Inputs
-    Trade trade = new Trade("AAPL", 10, Money.of("190.00"), NOW, "acc-1", "trade-1");
+    Trade trade = new Trade("AAPL", OrderSide.BUY, 10, Money.of("190.00"), NOW, "acc-1", "trade-1");
 
     // Action
     JournalEntry entry = JournalEntryFactory.forBuy("entry-1", NOW, trade, Money.ZERO);
@@ -69,7 +80,7 @@ class JournalEntryFactoryTest {
   @Test
   void forBuy_trade_takesAccountAndDescriptionFromIt() {
     // Inputs
-    Trade trade = new Trade("AAPL", 10, Money.of("190.00"), NOW, "acc-1", "trade-1");
+    Trade trade = new Trade("AAPL", OrderSide.BUY, 10, Money.of("190.00"), NOW, "acc-1", "trade-1");
 
     // Action
     JournalEntry entry = JournalEntryFactory.forBuy("entry-1", NOW, trade, Money.ZERO);
@@ -86,7 +97,7 @@ class JournalEntryFactoryTest {
     // Inputs
     JournalEntry deposit =
         JournalEntryFactory.forOpeningDeposit("entry-0", "acc-1", NOW, Money.of("10000.00"));
-    Trade trade = new Trade("AAPL", 10, Money.of("150.00"), NOW, "acc-1", "trade-1");
+    Trade trade = new Trade("AAPL", OrderSide.BUY, 10, Money.of("150.00"), NOW, "acc-1", "trade-1");
 
     // Action
     JournalEntry buy = JournalEntryFactory.forBuy("entry-1", NOW, trade, Money.of("1.00"));
@@ -101,7 +112,7 @@ class JournalEntryFactoryTest {
   @Test
   void forBuy_negativeCommission_throws() {
     // Inputs
-    Trade trade = new Trade("AAPL", 10, Money.of("190.00"), NOW, "acc-1", "trade-1");
+    Trade trade = new Trade("AAPL", OrderSide.BUY, 10, Money.of("190.00"), NOW, "acc-1", "trade-1");
 
     // Action / Assertion
     assertThrows(IllegalArgumentException.class,

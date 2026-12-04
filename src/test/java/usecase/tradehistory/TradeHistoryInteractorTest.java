@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dataaccess.InMemorySessionHolder;
 import entity.Account;
 import entity.Money;
+import entity.OrderSide;
 import entity.Trade;
 import entity.User;
 import java.time.Instant;
@@ -243,6 +244,6 @@ class TradeHistoryInteractorTest {
   }
 
   private static Trade trade(String ticker, Instant at) {
-    return new Trade(ticker, 10, price(), at, "acc-1", "t-" + ticker);
+    return new Trade(ticker, OrderSide.BUY, 10, price(), at, "acc-1", "t-" + ticker);
   }
 }

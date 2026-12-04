@@ -68,13 +68,10 @@ public class Account {
      *
      * @param trade The trade record to add shares from.
      * @return A long representing the updated number of held shares from the traded ticker.
-     * @throws TradeException If this account is not the trade's buyer.
+     * @throws TradeException If the trade isn't this account's, or isn't a buy.
      */
     public synchronized Long addPosition(Trade trade){
-        if (!trade.buyerId().equals(id)) {
-            throw new TradeException(TradeException.Reason.BUYER_ID_DOESNT_MATCH,
-                    "Buyer's id differs from buyerId in trade");
-        }
+        requireOwnTrade(trade, OrderSide.BUY);
 
         Position pos = positions.get(trade.ticker());
         if (pos == null){
@@ -93,9 +90,11 @@ public class Account {
      *
      * @param trade The trade record to remove shares by.
      * @return The updated number of held shares of the same ticker.
-     * @throws TradeException If the account doesn't hold the ticker or doesn't hold enough shares.
+     * @throws TradeException If the trade isn't this account's or isn't a sell, or the account
+     *     doesn't hold the ticker or doesn't hold enough shares.
      */
     public synchronized Long popPosition(Trade trade){
+        requireOwnTrade(trade, OrderSide.SELL);
         Position pos = positions.get(trade.ticker());
 
         if (pos == null){
@@ -113,6 +112,25 @@ public class Account {
         }
         return getTotalTicketHeld(trade.ticker());
         // make sure account's money is updated somehow
+    }
+
+    /**
+     * Refuses a trade made by another account, or on the wrong side.
+     *
+     * @param trade the trade to check
+     * @param side the side the trade must be on
+     * @throws TradeException if the trade isn't this account's or isn't on {@code side}
+     */
+    private void requireOwnTrade(Trade trade, OrderSide side){
+        if (!trade.accountId().equals(id)) {
+            throw new TradeException(TradeException.Reason.ACCOUNT_ID_DOESNT_MATCH,
+                    "Trade " + trade.id() + " belongs to account " + trade.accountId()
+                            + ", not " + id);
+        }
+        if (trade.side() != side) {
+            throw new TradeException(TradeException.Reason.WRONG_SIDE,
+                    "Trade " + trade.id() + " is a " + trade.side() + ", not a " + side);
+        }
     }
 
     /**

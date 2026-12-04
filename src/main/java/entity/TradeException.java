@@ -9,7 +9,8 @@ public class TradeException extends RuntimeException {
     public enum Reason {
         SELL_LESS_THAN_HELD,                    // A class should handle splitting large buy order into smaller ones.
                                                 // This simply handles race condition.
-        BUYER_ID_DOESNT_MATCH,
+        ACCOUNT_ID_DOESNT_MATCH,                // The trade belongs to another account.
+        WRONG_SIDE,                             // A sell to addPosition, or a buy to popPosition.
         SELLER_DOES_NOT_HOLD_TICKER
     }
 

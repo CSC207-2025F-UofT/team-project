@@ -13,6 +13,7 @@ import entity.LedgerAccount;
 import entity.LedgerLine;
 import entity.Money;
 import entity.Order;
+import entity.OrderSide;
 import entity.Trade;
 import entity.User;
 import java.time.Instant;
@@ -203,7 +204,7 @@ class InMemoryUserDataAccessObjectBuyTest {
 
   /** A trade of 10 AAPL at $190.00 for account acc-1. */
   private static Trade trade(String tradeId) {
-    return new Trade("AAPL", 10, Money.of("190.00"), NOW, "acc-1", tradeId);
+    return new Trade("AAPL", OrderSide.BUY, 10, Money.of("190.00"), NOW, "acc-1", tradeId);
   }
 
   /** The ledger entry for a $1,900.00 buy with no commission. */
