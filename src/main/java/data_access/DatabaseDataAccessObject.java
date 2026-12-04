@@ -92,7 +92,9 @@ public class DatabaseDataAccessObject implements AddQuestionDataAccessInterface,
                     nextQuestion.getInteger("score (" + i + ")")
             );
         }
-        return questionBuilder.toQuestion();
+        Question question = questionBuilder.toQuestion();
+        this.currentBoard.setCurrentQuestion(question);
+        return question;
     }
 
 
@@ -161,5 +163,7 @@ public class DatabaseDataAccessObject implements AddQuestionDataAccessInterface,
             Document team2Document = new Document("name", this.team2Name).append("score", 0);
             this.teamCollection.insertOne(team2Document);
         }
+        this.currentBoard.setTeam1(this.getTeam(team1));
+        this.currentBoard.setTeam2(this.getTeam(team2));
     }
 }
