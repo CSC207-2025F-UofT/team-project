@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import app.ProfileApplication;
 import data_access.DemoJobSource;
 import data_access.FileProfileDataAccess;
+import data_access.FileShortlistDataAccessObject;
 import entity.User;
 import java.awt.Component;
 import java.awt.Container;
@@ -39,6 +40,7 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import use_case.port.BoardProgress;
 import use_case.port.JobFetchResult;
 import use_case.port.JobSource;
 import use_case.port.JobSourceException;
@@ -427,6 +429,96 @@ class ProfileWorkflowTest {
           assertEquals("Data Science Co-op", table(results).getValueAt(0, 0));
           return null;
         });
+  }
+
+  @Test
+  void slowBoardsAllowEarlyMatchesProfileSavesReloadsAndShortlistAccess() throws Exception {
+    FileProfileDataAccess store = new FileProfileDataAccess(directory.resolve("profile.json"));
+    store.create(new ProfileData("CS", "", "Java, Python", "", "", "ANY").toProfile(new User()));
+    FileShortlistDataAccessObject shortlist =
+        new FileShortlistDataAccessObject(directory.resolve("shortlist.json"));
+    CountDownLatch firstBoard = new CountDownLatch(1);
+    CountDownLatch finish = new CountDownLatch(1);
+    JobSource slow = delayedBoards(firstBoard, finish);
+    ExecutorService local = Executors.newSingleThreadExecutor();
+    ExecutorService searches = Executors.newSingleThreadExecutor();
+    try {
+      JTabbedPane tabs =
+          onEdt(
+              () -> ProfileApplication.createLiveTabs(
+                  slow, store, local, searches, SwingUtilities::invokeLater, url -> {},
+                  "Test boards", Optional.empty(), shortlist, shortlist));
+      Container results = onEdt(() -> show(tabs, "Recommendations"));
+      assertTrue(firstBoard.await(5, TimeUnit.SECONDS));
+      Container profile =
+          onEdt(
+              () -> {
+                assertTrue(shows(results, "Checked 1 of 2 boards"));
+                assertEquals(1, table(results).getRowCount());
+                table(results).setRowSelectionInterval(0, 0);
+                assertTrue(button(results, "Save to Shortlist").isEnabled());
+                assertFalse(button(results, "Refresh recommendations").isEnabled());
+                Container form = show(tabs, "Profile");
+                field(form, "Program of study").setText("Math");
+                button(form, "Save changes").doClick();
+                return form;
+              });
+      local.submit(() -> {}).get(5, TimeUnit.SECONDS);
+      assertEquals("Math", store.load().orElseThrow().getProgram());
+      Container saved =
+          onEdt(
+              () -> {
+                field(profile, "Program of study").setText("Unsaved");
+                button(profile, "Reload profile").doClick();
+                return show(tabs, "Shortlist");
+              });
+      local.submit(() -> {}).get(5, TimeUnit.SECONDS);
+      onEdt(
+          () -> {
+            assertEquals("Math", field(profile, "Program of study").getText());
+            assertTrue(shows(saved, "No internship postings saved yet."));
+            return null;
+          });
+      finish.countDown();
+      searches.submit(() -> {}).get(5, TimeUnit.SECONDS);
+      onEdt(
+          () -> {
+            assertEquals(2, table(results).getRowCount());
+            assertEquals(1, table(results).getSelectedRow());
+            assertTrue(button(results, "Refresh recommendations").isEnabled());
+            return null;
+          });
+    } finally {
+      finish.countDown();
+      searches.shutdownNow();
+      local.shutdownNow();
+    }
+  }
+
+  private static JobSource delayedBoards(CountDownLatch firstBoard, CountDownLatch finish) {
+    return new JobSource() {
+      @Override
+      public JobFetchResult fetch() throws JobSourceException {
+        return new DemoJobSource().fetch();
+      }
+
+      @Override
+      public JobFetchResult fetch(BoardProgress progress) throws JobSourceException {
+        JobFetchResult all = fetch();
+        progress.onBoard(List.of(all.getJobs().get(1)), 1, 2);
+        firstBoard.countDown();
+        try {
+          if (!finish.await(20, TimeUnit.SECONDS)) {
+            throw new JobSourceException("Test board timed out.");
+          }
+        } catch (InterruptedException exception) {
+          Thread.currentThread().interrupt();
+          throw new JobSourceException("Test interrupted.");
+        }
+        progress.onBoard(List.of(all.getJobs().get(0)), 2, 2);
+        return all;
+      }
+    };
   }
 
   @Test

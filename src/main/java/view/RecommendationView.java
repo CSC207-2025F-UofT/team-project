@@ -41,7 +41,6 @@ public final class RecommendationView extends JPanel {
   private final JButton refresh = new JButton("Refresh recommendations");
   private final JButton saveToShortlist = new JButton("Save to Shortlist");
   private final Consumer<String> onSaveToShortlist;
-  private boolean loading;
   private List<RecommendationRow> displayed = List.of();
 
   /** Builds the Recommendations page with an optional shortlist action. */
@@ -97,7 +96,7 @@ public final class RecommendationView extends JPanel {
       saveToShortlist.addActionListener(
           event -> {
             int selected = table.getSelectedRow();
-            if (selected < 0 || loading) {
+            if (selected < 0) {
               return;
             }
 
@@ -140,7 +139,9 @@ public final class RecommendationView extends JPanel {
   }
 
   private void render(RecommendationViewModel.State state) {
-    loading = state.isLoading();
+    int selected = table.getSelectedRow();
+    final String selectedId =
+        selected < 0 ? null : displayed.get(table.convertRowIndexToModel(selected)).getStableId();
     table.clearSelection();
     rows.setRowCount(0);
     displayed = state.getRows();
@@ -152,6 +153,18 @@ public final class RecommendationView extends JPanel {
             row.getLocation(),
             row.getCoverage()
           });
+    }
+    // Board updates can reorder the table. Keep the same posting selected by identity.
+    if (selectedId != null) {
+      for (int index = 0; index < displayed.size(); index++) {
+        if (selectedId.equals(displayed.get(index).getStableId())) {
+          int visible = table.convertRowIndexToView(index);
+          if (visible >= 0) {
+            table.setRowSelectionInterval(visible, visible);
+          }
+          break;
+        }
+      }
     }
     selectRow();
     status.setText(state.getMessage());
@@ -187,7 +200,6 @@ public final class RecommendationView extends JPanel {
 
     boolean canSave =
         valid
-            && !loading
             && onSaveToShortlist != null
             && displayed.get(index).getStableId() != null
             && !displayed.get(index).getStableId().isBlank();

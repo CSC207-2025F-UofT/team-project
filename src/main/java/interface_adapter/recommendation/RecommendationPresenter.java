@@ -26,6 +26,13 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
         result.getMatches().stream()
             .map(match -> row(match, result))
             .collect(Collectors.toList());
+    if (result.getTotalBoards() > 0) {
+      String progress =
+          "Checked " + result.getCompletedBoards() + " of " + result.getTotalBoards()
+              + " boards. Matches so far: " + rows.size() + ". Final ranking pending.";
+      ui.execute(() -> model.preview(rows, progress));
+      return;
+    }
     String message =
         rows.isEmpty()
             ? "No matching internships. You can edit your skills or preferences."

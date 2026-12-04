@@ -1,6 +1,9 @@
 package use_case.recommendation;
 
 import entity.QualificationProfile;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import use_case.port.JobFetchResult;
 import use_case.port.JobSource;
@@ -36,7 +39,23 @@ public final class RecommendationInteractor implements RecommendationInputBounda
         return;
       }
       QualificationProfile current = profile.get();
-      JobFetchResult fetched = jobs.fetch();
+      Map<String, InternshipMatch> preview = new LinkedHashMap<>();
+      JobFetchResult fetched =
+          jobs.fetch(
+              (postings, done, total) -> {
+                boolean wasEmpty = preview.isEmpty();
+                for (InternshipMatch match : matcher.rank(current, postings)) {
+                  preview.putIfAbsent(match.getPosting().getStableId(), match);
+                }
+                // Show the first match promptly, then batch updates to avoid flooding Swing.
+                if (done == 1 || done % 10 == 0 || (wasEmpty && !preview.isEmpty())) {
+                  output.presentResults(
+                      new RecommendationOutputData(
+                          List.copyOf(preview.values()), List.of(),
+                          current.getPreferredArrangement(), done, total));
+                }
+              });
+      // The full result determines the final order, independent of board completion order.
       output.presentResults(
           new RecommendationOutputData(
               matcher.rank(current, fetched.getJobs()),

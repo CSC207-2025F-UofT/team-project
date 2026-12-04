@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
@@ -105,13 +106,10 @@ public final class Main {
   }
 
   private static void showWindow(JobSource source, String sourceLabel, boolean offline) {
-    ExecutorService worker =
-        Executors.newSingleThreadExecutor(
-            task -> {
-              Thread thread = new Thread(task, "finder-search");
-              thread.setDaemon(true);
-              return thread;
-            });
+    // Keep file operations ordered and independent of slow network requests.
+    ExecutorService worker = Executors.newSingleThreadExecutor(daemonThreads("local-storage"));
+    // One search can be active in each of the two Finder panels and Recommendations.
+    ExecutorService searches = Executors.newFixedThreadPool(3, daemonThreads("job-search"));
     JFrame window = new JFrame("Internship Finder and Tracker");
     window.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
     Path defaultProfile =
@@ -142,6 +140,7 @@ public final class Main {
               source,
               profiles,
               worker,
+              searches,
               SwingUtilities::invokeLater,
               links,
               sourceLabel,
@@ -160,11 +159,20 @@ public final class Main {
         new WindowAdapter() {
           @Override
           public void windowClosed(WindowEvent event) {
-            worker.shutdownNow();
+            searches.shutdownNow();
+            worker.shutdown();
           }
         });
     window.pack();
     window.setLocationRelativeTo(null);
     window.setVisible(true);
+  }
+
+  private static ThreadFactory daemonThreads(String name) {
+    return task -> {
+      Thread thread = new Thread(task, name);
+      thread.setDaemon(true);
+      return thread;
+    };
   }
 }

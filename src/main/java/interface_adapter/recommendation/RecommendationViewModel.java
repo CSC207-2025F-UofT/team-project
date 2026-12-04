@@ -47,6 +47,11 @@ public final class RecommendationViewModel
     publish(new State(List.of(), "Finding recommendations…", "", true));
   }
 
+  /** Keeps refresh disabled while allowing the student to inspect early matches. */
+  public void preview(List<RecommendationRow> rows, String message) {
+    publish(new State(rows, message, "", true));
+  }
+
   /** Shows the completed response with a separate partial-source warning, if present. */
   public void display(List<RecommendationRow> rows, String message, String warning) {
     publish(new State(rows, message, warning, false));

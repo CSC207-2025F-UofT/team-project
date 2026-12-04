@@ -49,7 +49,7 @@ public final class ProfileApplication {
       LinkOpener links,
       String sourceLabel) {
     JComponent finder = FinderApplication.createView(jobs, worker, ui, links, sourceLabel);
-    return withFinder(finder, jobs, profiles, worker, ui, links, sourceLabel, null);
+    return withFinder(finder, jobs, profiles, worker, worker, ui, links, sourceLabel, null);
   }
 
   /** Builds desktop tabs with an enabled shortlist action for the offline Finder. */
@@ -74,7 +74,7 @@ public final class ProfileApplication {
             connections.saveFromBoards);
 
     JTabbedPane tabs = withFinder(
-        finder, jobs, profiles, worker, ui, links, sourceLabel, connections);
+        finder, jobs, profiles, worker, worker, ui, links, sourceLabel, connections);
 
     ShortlistTabApplication.addTab(
         tabs, profiles, shortlist, worker, ui, links);
@@ -107,7 +107,7 @@ public final class ProfileApplication {
             connections.saveFromBoards);
 
     JTabbedPane tabs = withFinder(
-        finder, jobs, profiles, worker, ui, links, sourceLabel, connections);
+        finder, jobs, profiles, worker, worker, ui, links, sourceLabel, connections);
 
     ShortlistTabApplication.addTab(
         tabs, profiles, shortlist, removal, worker, ui, links);
@@ -126,7 +126,7 @@ public final class ProfileApplication {
       Optional<PagedJobSearchSource> jooble) {
     JComponent finder =
         FinderApplication.createLiveView(jobs, jooble, worker, ui, links, sourceLabel);
-    return withFinder(finder, jobs, profiles, worker, ui, links, sourceLabel, null);
+    return withFinder(finder, jobs, profiles, worker, worker, ui, links, sourceLabel, null);
   }
 
   /** Builds live Finder tabs with shortlist actions for both search sources. */
@@ -157,7 +157,7 @@ public final class ProfileApplication {
             connections.saveFromJooble);
 
     JTabbedPane tabs = withFinder(
-        finder, jobs, profiles, worker, ui, links, sourceLabel, connections);
+        finder, jobs, profiles, worker, worker, ui, links, sourceLabel, connections);
 
     ShortlistTabApplication.addTab(
         tabs, profiles, shortlist, worker, ui, links);
@@ -170,6 +170,7 @@ public final class ProfileApplication {
       JobSource jobs,
       ProfileRepository profiles,
       Executor worker,
+      Executor searches,
       Executor ui,
       LinkOpener links,
       String sourceLabel,
@@ -184,7 +185,7 @@ public final class ProfileApplication {
         FinderApplication.createLiveView(
             jobs,
             jooble,
-            worker,
+            searches,
             ui,
             links,
             sourceLabel,
@@ -193,8 +194,10 @@ public final class ProfileApplication {
             connections.saveFromBoards,
             connections.saveFromJooble);
 
+    // Start after pending profile saves, then release the storage worker during the search.
+    Executor recommendations = task -> worker.execute(() -> searches.execute(task));
     JTabbedPane tabs = withFinder(
-        finder, jobs, profiles, worker, ui, links, sourceLabel, connections);
+        finder, jobs, profiles, worker, recommendations, ui, links, sourceLabel, connections);
 
     ShortlistTabApplication.addTab(
         tabs, profiles, shortlist, removal, worker, ui, links);
@@ -207,6 +210,7 @@ public final class ProfileApplication {
       JobSource jobs,
       ProfileRepository profiles,
       Executor worker,
+      Executor searches,
       Executor ui,
       LinkOpener links,
       String sourceLabel,
@@ -248,7 +252,7 @@ public final class ProfileApplication {
                 new KeywordInternshipMatcher(),
                 recommendationOutput),
             results,
-            tasks);
+            new UiTasks(searches, ui));
 
     JTabbedPane tabs = new JTabbedPane();
     tabs.addTab("Finder", finder);
