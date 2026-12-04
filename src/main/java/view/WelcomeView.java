@@ -30,7 +30,7 @@ public class WelcomeView extends JPanel implements WelcomeViewModelListener {
         this.welcomeViewModel.addListener(this);
 
         final JPanel titlePanel = new JPanel();
-        titlePanel.add(new JLabel("Welcome to CityGuesser"));
+        titlePanel.add(new JLabel("Welcome to Birdle"));
 
         final JPanel greetingPanel = new JPanel();
         greetingPanel.add(greetingLabel);

@@ -46,7 +46,7 @@ public class NewPlayerView extends JPanel implements NewPlayerViewModelListener{
         final JButton next = new JButton("Next");
         buttonPanel.add(next);
 
-        next.addActionListener(new ActionListener() {
+        final ActionListener submitName = new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 final NewPlayerState state = newPlayerViewModel.getState();
@@ -54,9 +54,10 @@ public class NewPlayerView extends JPanel implements NewPlayerViewModelListener{
                 state.setUsernameError(null);
                 newPlayerController.execute(state.getUsername());
             }
-        });
-
-        // TODO: add View Stats once that use case exists.
+        };
+        next.addActionListener(submitName);
+        // Pressing Enter in the username box does the same as clicking Next
+        usernameField.addActionListener(submitName);
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         add(welcomePanel);
