@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.json.JSONObject;
@@ -64,9 +65,13 @@ class RescueGroupsPetMapperTest {
                     {"id": "1", "attributes": {"name": "Pip"}},
                     {"id": "2", "attributes": {"name": "Juniper", "isAdoptionPending": true},
                       "relationships": {"orgs": {"data": [{"type": "orgs", "id": "3"}]}}},
-                    {"id": "3", "attributes": {"name": "Clove"},
+                    {"id": "3", "attributes": {"name": "Clove", "descriptionText": "A visit is pending."},
                       "relationships": {"orgs": {"data": [{"type": "orgs", "id": "3"}]}}},
                     {"id": "4", "attributes": {"name": "Violet", "ageGroup": "Adult"},
+                      "relationships": {"orgs": {"data": [{"type": "orgs", "id": "3"}]}}},
+                    {"id": "5", "attributes": {"name": "Coming&nbsp;Soon: Fern"},
+                      "relationships": {"orgs": {"data": [{"type": "orgs", "id": "3"}]}}},
+                    {"id": "6", "attributes": {"name": "Basil (PENDING)", "isAdoptionPending": false},
                       "relationships": {"orgs": {"data": [{"type": "orgs", "id": "3"}]}}}
                   ],
                   "included": [{"type": "orgs", "id": "3", "attributes": {"name": "Sample Rescue"}}]
@@ -85,5 +90,14 @@ class RescueGroupsPetMapperTest {
     void stripsWebsiteUrlsAndDecodesRepeatedEntitiesInDescriptions() {
         assertEquals("Loves naps.\n\nSlow & gentle.",
                 RescueGroupsDescription.clean("Loves&nbsp;naps.\nhttps://example.test/adopt\n\nSlow &amp;amp; gentle."));
+    }
+
+    @Test
+    void repairsMisencodedPunctuationAndRemovesStrayControlCharacters() {
+        final String punctuation = "– she’s playful.";
+        final String misencoded = new String(punctuation.getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1);
+
+        assertEquals("Café – she’s playful.\n\nPurrs. 🐾", RescueGroupsDescription.clean(
+                "Café " + misencoded + "\n\nPurrs.\u0080 \u200B🐾\uFFFD"));
     }
 }

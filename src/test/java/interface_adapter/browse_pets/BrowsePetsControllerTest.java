@@ -59,8 +59,7 @@ class BrowsePetsControllerTest {
     @Test
     void choicesThatMeanNoFilterSendNoFilters() {
         controller.browse(Map.of("age", List.of("ANY"), "sex", List.of("ANY"), "breed", List.of(" "),
-                "color", List.of(""), "hairLength", List.of("ANY"), "microchipped", List.of("ANY"),
-                "vaccinated", List.of("ANY"), "spayedNeutered", List.of("ANY")));
+                "color", List.of(""), "hairLength", List.of("ANY"), "vaccinated", List.of("ANY")));
 
         assertTrue(interactor.received.getFilters().isEmpty());
     }
@@ -100,13 +99,20 @@ class BrowsePetsControllerTest {
     }
 
     @Test
-    void theHealthChoicesUseTheSameReportedValuesAsTheProfile() {
+    void onlyVaccinationRemainsInTheGalleryHealthFilters() {
         controller.browse(Map.of("microchipped", List.of("YES"), "vaccinated", List.of("NOT_LISTED"),
                 "spayedNeutered", List.of("NO")));
 
-        assertEquals(3, interactor.received.getFilters().size());
-        assertEquals(3, matchCount(rescueCat()));
+        assertEquals(1, interactor.received.getFilters().size());
+        assertEquals(1, matchCount(rescueCat()));
         assertEquals(0, matchCount(pet()));
+
+        controller.browse(Map.of("vaccinated", List.of("NO")));
+
+        assertEquals(1, interactor.received.getFilters().size());
+        assertEquals(0, matchCount(rescueCat()));
+        assertEquals(0, matchCount(pet()));
+        assertEquals(1, matchCount(pet("Tabby", 2, PetSex.FEMALE, false, false, true)));
     }
 
     private Pet rescueCat() {

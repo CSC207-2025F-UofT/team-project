@@ -28,6 +28,9 @@ import entity.Species;
 final class RescueGroupsPetMapper {
     private static final Pattern REPORTED_AGE =
             Pattern.compile("\\b([0-9]{1,3})\\s*(years?|yrs?|months?|mos?)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern UNAVAILABLE_NAME = Pattern.compile(
+            "\\b(?:coming[\\s_\\p{Pd}]+soon|pending|not[\\s_\\p{Pd}]+(?:yet[\\s_\\p{Pd}]+)?available)\\b",
+            Pattern.CASE_INSENSITIVE);
 
     private RescueGroupsPetMapper() {
     }
@@ -57,10 +60,11 @@ final class RescueGroupsPetMapper {
         final JSONObject relationships = animal.optJSONObject("relationships", new JSONObject());
         final JSONObject organization = related(relationships, "orgs", included).stream()
                 .findFirst().orElseGet(JSONObject::new);
-        final String name = pet.optString("name").strip();
+        final String name = RescueGroupsDescription.clean(pet.optString("name"));
         final String rescue = organization.optString("name").strip();
         final String id = animal.optString("id").strip();
-        if (id.isEmpty() || name.isEmpty() || rescue.isEmpty() || pet.optBoolean("isAdoptionPending")) {
+        if (id.isEmpty() || name.isEmpty() || rescue.isEmpty() || pet.optBoolean("isAdoptionPending")
+                || UNAVAILABLE_NAME.matcher(name).find()) {
             return null;
         }
 
@@ -81,7 +85,7 @@ final class RescueGroupsPetMapper {
                 reportedFlag(pet, "isMicrochipped"));
         final String breed = firstText(pet.optString("breedString"), pet.optString("breedPrimary"),
                 "Breed not listed");
-        final String healthNotes = firstText(pet.optString("specialNeedsDetails"),
+        final String healthNotes = firstText(RescueGroupsDescription.clean(pet.optString("specialNeedsDetails")),
                 pet.optBoolean("isSpecialNeeds") ? "Special needs reported" : "");
         return new Pet("rescuegroups:" + id, name, Species.CAT, breed, Math.max(age, 0), sex(pet.optString("sex")),
                 List.of(), healthNotes, false, Boolean.TRUE.equals(vaccinated), Boolean.TRUE.equals(altered), null,
