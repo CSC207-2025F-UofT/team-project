@@ -32,7 +32,7 @@ class GalleryScrollSpeedTest {
     @Test
     void everyScrollPaneOfTheGalleryUsesTheFasterSteps() {
         final data_access.InMemoryPetDataAccess data =
-                new data_access.InMemoryPetDataAccess(data_access.StarterPetCatalog.createPets());
+                new data_access.InMemoryPetDataAccess(test_support.CatProfiles.createPets());
         final interface_adapter.browse_pets.GalleryViewModel viewModel =
                 new interface_adapter.browse_pets.GalleryViewModel();
         final java.util.List<interface_adapter.browse_pets.FilterSpec> specs =

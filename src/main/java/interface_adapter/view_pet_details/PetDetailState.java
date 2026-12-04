@@ -15,6 +15,33 @@ public class PetDetailState {
     private List<String> detailLines = new ArrayList<>();
     private String errorMessage = "";
     private String photoPath = "";
+    private String organization = "";
+    private String website = "";
+    private String description = "";
+
+    public String getOrganization() {
+        return organization;
+    }
+
+    public void setOrganization(String organization) {
+        this.organization = organization;
+    }
+
+    public String getWebsite() {
+        return website;
+    }
+
+    public void setWebsite(String website) {
+        this.website = website;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
 
     public String getPhotoPath() {
         return photoPath;

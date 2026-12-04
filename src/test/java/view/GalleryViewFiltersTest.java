@@ -14,7 +14,6 @@ import javax.swing.JTextField;
 import org.junit.jupiter.api.Test;
 
 import data_access.InMemoryPetDataAccess;
-import data_access.StarterPetCatalog;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.browse_pets.BrowsePetsController;
 import interface_adapter.browse_pets.BrowsePetsPresenter;
@@ -24,6 +23,7 @@ import interface_adapter.browse_pets.FilterSpecs;
 import interface_adapter.view_pet_details.ViewPetDetailsController;
 import interface_adapter.view_pet_details.ViewPetDetailsPresenter;
 import interface_adapter.view_pet_details.PetDetailViewModel;
+import test_support.CatProfiles;
 import use_case.browse_pets.BrowsePetsInteractor;
 import use_case.view_pet_details.ViewPetDetailsInteractor;
 
@@ -31,7 +31,7 @@ class GalleryViewFiltersTest {
     private final GalleryView view = buildView();
 
     private GalleryView buildView() {
-        final InMemoryPetDataAccess data = new InMemoryPetDataAccess(StarterPetCatalog.createPets());
+        final InMemoryPetDataAccess data = new InMemoryPetDataAccess(CatProfiles.createPets());
         final GalleryViewModel viewModel = new GalleryViewModel();
         final java.util.List<FilterSpec> specs = FilterSpecs.loadRegistered();
         final BrowsePetsController controller = new BrowsePetsController(

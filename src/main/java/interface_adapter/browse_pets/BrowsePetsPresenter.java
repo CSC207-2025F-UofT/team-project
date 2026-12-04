@@ -45,10 +45,12 @@ public class BrowsePetsPresenter implements BrowsePetsOutputBoundary {
     }
 
     private PetCardData toCard(PetSummary pet) {
-        final String age = pet.getAgeYears() == 1 ? "1 year old" : pet.getAgeYears() + " years old";
+        final String age = pet.getReportedAge().isEmpty()
+                ? (pet.getAgeYears() == 1 ? "1 year old" : pet.getAgeYears() + " years old") : pet.getReportedAge();
         final String sex = "UNKNOWN".equals(pet.getSex()) ? "" : ", " + capitalize(pet.getSex());
         final String summary = capitalize(pet.getSpecies()) + ", " + pet.getBreed() + ", " + age + sex;
-        return new PetCardData(pet.getPetId(), pet.getName(), summary, statusText(pet.getStatus()), pet.getPhotoPath());
+        return new PetCardData(pet.getPetId(), pet.getName(), summary, statusText(pet.getStatus()), pet.getPhotoPath(),
+                pet.getOrganization(), pet.getWebsite());
     }
 
     private String statusText(String status) {
