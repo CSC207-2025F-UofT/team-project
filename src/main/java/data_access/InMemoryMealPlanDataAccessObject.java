@@ -5,12 +5,12 @@ import entity.MealSchedule;
 import use_case.create_plan.CreatePlanDataAccessException;
 import use_case.create_plan.CreatePlanDataAccessInterface;
 
-import data_access.InMemoryFoodDataAccessObject;
 import entity.FoodItem;
 import entity.PlannedMeal;
 import use_case.edit_meal.PlannedMealDataAccessException;
 import use_case.edit_meal.PlannedMealDataAccessInterface;
 import use_case.edit_meal.slot.MealSlotDataAccessInterface;
+import use_case.food_bank.FoodBankLookup;
 
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -27,10 +27,10 @@ public class InMemoryMealPlanDataAccessObject
             new HashMap<>();
     private final Map<String, MealSchedule> schedulesByPlanId =
             new HashMap<>();
-    private final InMemoryFoodDataAccessObject foodDataAccess;
+    private final FoodBankLookup foodDataAccess;
 
     public InMemoryMealPlanDataAccessObject(
-            InMemoryFoodDataAccessObject foodDataAccess) {
+            FoodBankLookup foodDataAccess) {
         this.foodDataAccess = foodDataAccess;
     }
     @Override

@@ -2,14 +2,14 @@ package integration;
 
 import data_access.InMemoryFoodDataAccessObject;
 import entity.FoodItem;
-import interface_adapter.add_food.AddFoodController;
-import interface_adapter.add_food.AddFoodPresenter;
-import interface_adapter.add_food.AddFoodViewModel;
+import interface_adapter.food_bank.add_food.AddFoodController;
+import interface_adapter.food_bank.add_food.AddFoodPresenter;
+import interface_adapter.food_bank.add_food.AddFoodViewModel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import use_case.add_food.AddFoodInputBoundary;
-import use_case.add_food.AddFoodInteractor;
-import use_case.add_food.AddFoodOutputBoundary;
+import use_case.food_bank.add_food.AddFoodInputBoundary;
+import use_case.food_bank.add_food.AddFoodInteractor;
+import use_case.food_bank.add_food.AddFoodOutputBoundary;
 
 import java.util.concurrent.atomic.AtomicInteger;
 

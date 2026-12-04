@@ -4,25 +4,25 @@ import data_access.InMemoryFoodDataAccessObject;
 
 import entity.FoodItem;
 
-import interface_adapter.add_food.AddFoodController;
-import interface_adapter.add_food.AddFoodPresenter;
-import interface_adapter.add_food.AddFoodViewModel;
+import interface_adapter.food_bank.add_food.AddFoodController;
+import interface_adapter.food_bank.add_food.AddFoodPresenter;
+import interface_adapter.food_bank.add_food.AddFoodViewModel;
 
-import interface_adapter.search_food.SearchFoodController;
-import interface_adapter.search_food.SearchFoodPresenter;
-import interface_adapter.search_food.SearchFoodViewModel;
-import interface_adapter.search_food.SearchFoodViewModel.FoodData;
+import interface_adapter.food_bank.search_food.SearchFoodController;
+import interface_adapter.food_bank.search_food.SearchFoodPresenter;
+import interface_adapter.food_bank.search_food.SearchFoodViewModel;
+import interface_adapter.food_bank.search_food.SearchFoodViewModel.FoodData;
 
-import interface_adapter.view_food_bank.ViewFoodBankController;
-import interface_adapter.view_food_bank.ViewFoodBankPresenter;
-import interface_adapter.view_food_bank.ViewFoodBankViewModel;
+import interface_adapter.food_bank.view_food_bank.ViewFoodBankController;
+import interface_adapter.food_bank.view_food_bank.ViewFoodBankPresenter;
+import interface_adapter.food_bank.view_food_bank.ViewFoodBankViewModel;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import use_case.add_food.AddFoodInteractor;
-import use_case.search_food.SearchFoodInteractor;
-import use_case.view_food_bank.ViewFoodBankInteractor;
+import use_case.food_bank.add_food.AddFoodInteractor;
+import use_case.food_bank.search_food.SearchFoodInteractor;
+import use_case.food_bank.view_food_bank.ViewFoodBankInteractor;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;

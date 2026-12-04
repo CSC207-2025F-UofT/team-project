@@ -1,11 +1,12 @@
 package data_access;
 
 import entity.FoodItem;
-import use_case.add_food.AddFoodDataAccessInterface;
-import use_case.delete_food.DeleteFoodDataAccessInterface;
-import use_case.edit_food.EditFoodDataAccessInterface;
-import use_case.search_food.SearchFoodDataAccessInterface;
-import use_case.view_food_bank.ViewFoodBankDataAccessInterface;
+import use_case.food_bank.FoodBankLookup;
+import use_case.food_bank.add_food.AddFoodDataAccessInterface;
+import use_case.food_bank.delete_food.DeleteFoodDataAccessInterface;
+import use_case.food_bank.edit_food.EditFoodDataAccessInterface;
+import use_case.food_bank.search_food.SearchFoodDataAccessInterface;
+import use_case.food_bank.view_food_bank.ViewFoodBankDataAccessInterface;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -37,7 +38,8 @@ public class InMemoryFoodDataAccessObject
         ViewFoodBankDataAccessInterface,
         SearchFoodDataAccessInterface,
         EditFoodDataAccessInterface,
-        DeleteFoodDataAccessInterface {
+        DeleteFoodDataAccessInterface,
+        FoodBankLookup {
 
     /** Stores food items using their unique identifiers. */
     private final Map<String, FoodItem> foods = new HashMap<>();
