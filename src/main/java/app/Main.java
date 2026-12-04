@@ -126,15 +126,14 @@ public class Main {
             final FinishRoundView finishRoundView = new FinishRoundView(finishRoundViewModel);
             final CheckStatsView checkStatsView = new CheckStatsView(checkStatsViewModel);
 
-            // Connect controllers to views
+            // Connect controllers and the mediator to views
             newPlayerView.setNewPlayerController(new NewPlayerController(newPlayerInteractor));
-            welcomeView.setWelcomeController(welcomeController);
+            welcomeView.setMediator(mediator);
 
             finishRoundView.setStartRoundController(startRoundController);
             finishRoundView.setCheckStatsController(checkStatsController);
 
 
-            welcomeView.setCheckStatsController(checkStatsController);
             checkStatsView.setCheckStatsController(checkStatsController);
             submitGuessView.setController(submitGuessController);
 
