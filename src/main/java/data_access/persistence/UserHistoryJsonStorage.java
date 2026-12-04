@@ -119,13 +119,38 @@ public final class UserHistoryJsonStorage {
                     StandardCopyOption.REPLACE_EXISTING
             );
 
+        } catch (IOException exception) {
+
+            cleanupTemporaryFile(temporaryFile, exception);
+            throw exception;
+
         } catch (RuntimeException exception) {
-            throw new IOException(
+
+            IOException failure = new IOException(
                     "Unable to serialize user history.",
                     exception);
 
-        } finally {
+            cleanupTemporaryFile(temporaryFile, failure);
+            throw failure;
+        }
+    }
+
+    /**
+     * Removes a temporary file after a failed save without
+     * masking the original persistence error.
+     *
+     * @param temporaryFile temporary file to remove
+     * @param failure original persistence failure
+     */
+    private static void cleanupTemporaryFile(
+            Path temporaryFile,
+            IOException failure) {
+
+        try {
             Files.deleteIfExists(temporaryFile);
+
+        } catch (IOException | RuntimeException cleanupFailure) {
+            failure.addSuppressed(cleanupFailure);
         }
     }
 
