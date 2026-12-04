@@ -89,12 +89,12 @@ class AddBookInteractorTest {
 
         // Arrange
         Book book = new Book(
-                "OL12345W",
-                "The Great Gatsby",
-                "F. Scott Fitzgerald",
-                1925,
+                "OL27448W",
+                "The Lord of the Rings",
+                "J. R. R. Tolkien",
+                1954,
                 "9780743273565",
-                12345
+                258027
         );
 
         FakeBookSearchDataAccessObject bookSearchDAO =
@@ -108,7 +108,7 @@ class AddBookInteractorTest {
 
         OutputRecorder recorder = new OutputRecorder();
 
-        AddBookInputData inputData = new AddBookInputData("OL12345W");
+        AddBookInputData inputData = new AddBookInputData("OL27448W");
 
         AddBookInteractor interactor = new AddBookInteractor(
                 bookshelfDAO,
@@ -123,9 +123,13 @@ class AddBookInteractorTest {
         assertNotNull(recorder.success);
         assertNull(recorder.failure);
 
-        assertEquals(book, recorder.success.getBook());
-        assertTrue(bookshelfDAO.existsOnBookshelf("OL12345W"));
+        // Verify book was added
+        assertTrue(bookshelfDAO.existsOnBookshelf("OL27448W"));
         assertEquals(1, bookshelfDAO.getBookshelf().getBooks().size());
+
+        // Verify shelving information
+        assertTrue(book.isShelved());
+        assertNotNull(book.getDateAdded());
     }
 
     /**

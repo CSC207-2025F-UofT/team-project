@@ -99,6 +99,7 @@ public class AppBuilder {
      * @return this builder
      */
     public AppBuilder addSearchView() {
+        inMemoryBookDataAccessObject = new InMemoryBookDataAccessObject();
         searchViewModel = new SearchViewModel();
         searchView = new SearchView(searchViewModel, bookViewModel, viewManagerModel);
         cardPanel.add(searchView, SearchViewModel.VIEW_NAME);
@@ -152,6 +153,7 @@ public class AppBuilder {
      */
     public AppBuilder addAddBookUseCase() {
         final AddBookOutputBoundary addBookOutputBoundary = new AddBookPresenter(addBookViewModel);
+
         final AddBookInputBoundary addBookInteractor = new AddBookInteractor(
                 bookDataAccessObject, addBookOutputBoundary, inMemoryBookDataAccessObject);
 
