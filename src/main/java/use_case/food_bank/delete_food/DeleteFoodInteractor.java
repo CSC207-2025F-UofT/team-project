@@ -2,6 +2,7 @@ package use_case.food_bank.delete_food;
 
 import entity.FoodItem;
 
+import java.io.UncheckedIOException;
 import java.util.Objects;
 
 /**
@@ -59,7 +60,7 @@ public class DeleteFoodInteractor
      * <p>The food's ID and name are retrieved before removal
      * so they can be included in the successful output data.</p>
      *
-     * <p>If validation or deletion fails, the interactor
+     * <p>If validation or persistence fails, the interactor
      * reports the failure through the output boundary.</p>
      *
      * @param inputData request identifying the food to delete
@@ -101,15 +102,23 @@ public class DeleteFoodInteractor
             // Remove the food from the repository.
             dataAccess.deleteFood(deletedFoodId);
 
-            // Report success only after deletion completes.
+            // Report success only after persistence succeeds.
             presenter.prepareSuccessView(
                     new DeleteFoodOutputData(
                             deletedFoodId,
                             deletedFoodName));
 
-        } catch (RuntimeException exception) {
+        } catch (IllegalArgumentException exception) {
+            // Handle validation and repository errors.
             presenter.prepareFailView(
-                    "Unable to delete the food. Please try again.");
+                    exception.getMessage());
+
+        } catch (UncheckedIOException exception) {
+            // Handle failures when deleting from persistent storage.
+            // Do not expose filesystem paths or technical details.
+            presenter.prepareFailView(
+                    "Unable to delete the food. "
+                            + "Please check your storage and try again.");
         }
     }
 }

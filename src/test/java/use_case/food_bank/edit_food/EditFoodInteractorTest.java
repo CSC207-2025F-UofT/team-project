@@ -1,4 +1,3 @@
-
 package use_case.food_bank.edit_food;
 
 import entity.FoodItem;
@@ -6,6 +5,8 @@ import entity.NutritionTotals;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -15,12 +16,12 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Unit tests for the Edit Food interactor.
  *
- * <p>Uses a fake data access implementation and a fake presenter
- * to verify business rules without depending on Swing components
- * or the production database.</p>
+ * Uses fake implementations of the data access and output
+ * boundaries to test business rules independently of Swing
+ * and persistent storage.
  *
- * <p>Tests successful edits, identity preservation, duplicate-name
- * validation, nutritional validation, and persistence failures.</p>
+ * Tests successful editing, ID preservation, duplicate-name
+ * detection, nutritional validation, and storage failures.
  */
 class EditFoodInteractorTest {
 
@@ -33,7 +34,7 @@ class EditFoodInteractorTest {
     private EditFoodInteractor interactor;
 
     /**
-     * Creates a fresh repository and interactor before each test.
+     * Initializes fresh dependencies before each test.
      */
     @BeforeEach
     void setUp() {
@@ -52,12 +53,12 @@ class EditFoodInteractorTest {
                 new NutritionTotals(111, 2.6, 23, 0.9)
         ));
 
-        interactor = new EditFoodInteractor(dataAccess, presenter);
+        interactor = new EditFoodInteractor(
+                dataAccess, presenter);
     }
 
     /**
-     * Verifies that an existing food can be renamed and its
-     * nutritional information updated.
+     * Verifies that a food can be renamed and updated.
      */
     @Test
     void editsExistingFoodSuccessfully() {
@@ -75,15 +76,13 @@ class EditFoodInteractorTest {
         assertEquals("Grilled Chicken", updated.getName());
         assertNutrition(
                 updated.getNutritionPer100g(),
-                180, 32, 1, 4
-        );
+                180, 32, 1, 4);
 
         assertEquals(1, dataAccess.updateCount);
     }
 
     /**
-     * Verifies that editing a food does not change its ID
-     * or create an additional repository entry.
+     * Verifies that editing preserves the existing food ID.
      */
     @Test
     void preservesFoodIdAndRepositorySize() {
@@ -95,18 +94,26 @@ class EditFoodInteractorTest {
         ));
 
         assertTrue(presenter.success);
-        assertEquals(CHICKEN_ID, presenter.outputData.getFoodId());
-        assertEquals(CHICKEN_ID,
+        assertEquals(
+                CHICKEN_ID,
+                presenter.outputData.getFoodId());
+
+        assertEquals(
+                CHICKEN_ID,
                 dataAccess.getFoodById(CHICKEN_ID).getId());
-        assertEquals(originalSize, dataAccess.foods.size());
+
+        assertEquals(
+                originalSize,
+                dataAccess.foods.size());
     }
 
     /**
-     * Verifies that editing one food does not modify another.
+     * Verifies that editing one food leaves others unchanged.
      */
     @Test
     void doesNotChangeOtherFoods() {
-        FoodItem originalRice = dataAccess.getFoodById(RICE_ID);
+        FoodItem originalRice =
+                dataAccess.getFoodById(RICE_ID);
 
         interactor.execute(new EditFoodInputData(
                 CHICKEN_ID, "Chicken",
@@ -114,14 +121,18 @@ class EditFoodInteractorTest {
         ));
 
         assertTrue(presenter.success);
-        assertSame(originalRice, dataAccess.getFoodById(RICE_ID));
-        assertEquals("Brown Rice",
+
+        assertSame(
+                originalRice,
+                dataAccess.getFoodById(RICE_ID));
+
+        assertEquals(
+                "Brown Rice",
                 dataAccess.getFoodById(RICE_ID).getName());
     }
 
     /**
-     * Verifies that leading and trailing spaces are removed
-     * from the updated food name.
+     * Verifies that surrounding whitespace is removed.
      */
     @Test
     void trimsUpdatedFoodName() {
@@ -131,13 +142,14 @@ class EditFoodInteractorTest {
         ));
 
         assertTrue(presenter.success);
-        assertEquals("Grilled Chicken",
+
+        assertEquals(
+                "Grilled Chicken",
                 dataAccess.getFoodById(CHICKEN_ID).getName());
     }
 
     /**
-     * Verifies that a food can retain its existing name,
-     * including changes to capitalization.
+     * Verifies that capitalization-only changes are allowed.
      */
     @Test
     void allowsCaseOnlyNameChanges() {
@@ -147,17 +159,19 @@ class EditFoodInteractorTest {
         ));
 
         assertTrue(presenter.success);
-        assertEquals("chicken breast",
+
+        assertEquals(
+                "chicken breast",
                 dataAccess.getFoodById(CHICKEN_ID).getName());
     }
 
     /**
-     * Verifies that a name already used by another food
-     * is rejected regardless of capitalization.
+     * Verifies that duplicate names are rejected.
      */
     @Test
     void rejectsDuplicateNamesIgnoringCase() {
-        FoodItem original = dataAccess.getFoodById(CHICKEN_ID);
+        FoodItem original =
+                dataAccess.getFoodById(CHICKEN_ID);
 
         interactor.execute(new EditFoodInputData(
                 CHICKEN_ID, "brown rice",
@@ -167,12 +181,16 @@ class EditFoodInteractorTest {
         assertFalse(presenter.success);
         assertNotNull(presenter.errorMessage);
         assertNull(presenter.outputData);
-        assertSame(original, dataAccess.getFoodById(CHICKEN_ID));
+
+        assertSame(
+                original,
+                dataAccess.getFoodById(CHICKEN_ID));
+
         assertEquals(0, dataAccess.updateCount);
     }
 
     /**
-     * Verifies that a null request is rejected.
+     * Verifies that null input is rejected.
      */
     @Test
     void rejectsNullInput() {
@@ -210,8 +228,7 @@ class EditFoodInteractorTest {
     }
 
     /**
-     * Verifies that editing a nonexistent food fails
-     * without creating a new food entry.
+     * Verifies that nonexistent foods cannot be edited.
      */
     @Test
     void rejectsNonexistentFood() {
@@ -242,9 +259,12 @@ class EditFoodInteractorTest {
             presenter.reset();
 
             interactor.execute(new EditFoodInputData(
-                    CHICKEN_ID, "Chicken",
-                    values[0], values[1],
-                    values[2], values[3]
+                    CHICKEN_ID,
+                    "Chicken",
+                    values[0],
+                    values[1],
+                    values[2],
+                    values[3]
             ));
 
             assertFalse(presenter.success);
@@ -270,9 +290,12 @@ class EditFoodInteractorTest {
             presenter.reset();
 
             interactor.execute(new EditFoodInputData(
-                    CHICKEN_ID, "Chicken",
-                    values[0], values[1],
-                    values[2], values[3]
+                    CHICKEN_ID,
+                    "Chicken",
+                    values[0],
+                    values[1],
+                    values[2],
+                    values[3]
             ));
 
             assertFalse(presenter.success);
@@ -293,20 +316,22 @@ class EditFoodInteractorTest {
         ));
 
         assertTrue(presenter.success);
+
         assertNutrition(
                 dataAccess.getFoodById(CHICKEN_ID)
                         .getNutritionPer100g(),
-                0, 0, 0, 0
-        );
+                0, 0, 0, 0);
     }
 
     /**
-     * Verifies that failed persistence leaves the original
-     * repository entry unchanged.
+     * Verifies that an I/O failure does not modify the
+     * original food and is reported through the presenter.
      */
     @Test
     void failedUpdatePreservesOriginalFood() {
-        FoodItem original = dataAccess.getFoodById(CHICKEN_ID);
+        FoodItem original =
+                dataAccess.getFoodById(CHICKEN_ID);
+
         dataAccess.failUpdates = true;
 
         interactor.execute(new EditFoodInputData(
@@ -318,14 +343,21 @@ class EditFoodInteractorTest {
         assertNotNull(presenter.errorMessage);
         assertNull(presenter.outputData);
 
-        assertSame(original, dataAccess.getFoodById(CHICKEN_ID));
+        assertEquals(
+                "Unable to update the food. "
+                        + "Please check your storage and try again.",
+                presenter.errorMessage);
+
+        assertSame(
+                original,
+                dataAccess.getFoodById(CHICKEN_ID));
+
         assertEquals("Chicken Breast", original.getName());
         assertEquals(0, dataAccess.updateCount);
     }
 
     /**
-     * Verifies that the output DTO contains the persisted
-     * food's ID, name, and nutritional information.
+     * Verifies that successful output contains updated values.
      */
     @Test
     void successOutputContainsUpdatedValues() {
@@ -350,17 +382,19 @@ class EditFoodInteractorTest {
      */
     @Test
     void rejectsNullDependencies() {
-        assertThrows(NullPointerException.class,
+        assertThrows(
+                NullPointerException.class,
                 () -> new EditFoodInteractor(null, presenter));
 
-        assertThrows(NullPointerException.class,
+        assertThrows(
+                NullPointerException.class,
                 () -> new EditFoodInteractor(dataAccess, null));
     }
 
     /**
-     * Compares all nutritional values with a small tolerance.
+     * Compares nutritional values with a small tolerance.
      *
-     * @param totals nutritional information to check
+     * @param totals actual nutrition
      * @param calories expected calories
      * @param protein expected protein
      * @param carbs expected carbohydrates
@@ -380,8 +414,7 @@ class EditFoodInteractorTest {
     }
 
     /**
-     * Fake repository implementing the Edit Food data
-     * access interface.
+     * Fake repository for Edit Food tests.
      */
     private static class FakeFoodDataAccess
             implements EditFoodDataAccessInterface {
@@ -393,16 +426,16 @@ class EditFoodInteractorTest {
         private int updateCount;
 
         /**
-         * Inserts a food directly as test setup.
+         * Inserts a food as test setup.
          *
-         * @param food food to insert
+         * @param food initial food
          */
         void addInitialFood(FoodItem food) {
             foods.put(food.getId(), food);
         }
 
         /**
-         * Retrieves a food by ID.
+         * Finds a food by its ID.
          *
          * @param foodId food identifier
          * @return matching food or null
@@ -413,12 +446,12 @@ class EditFoodInteractorTest {
         }
 
         /**
-         * Checks for a conflicting food name, excluding
-         * the food being edited.
+         * Checks for a duplicate name, excluding the
+         * food currently being edited.
          *
          * @param name proposed food name
          * @param excludedFoodId food ID to exclude
-         * @return true if another food has the same name
+         * @return true when another food has the name
          */
         @Override
         public boolean existsByNameExcludingId(
@@ -437,15 +470,19 @@ class EditFoodInteractorTest {
         }
 
         /**
-         * Replaces an existing food in the fake repository.
+         * Updates an existing food.
+         *
+         * Simulates the same unchecked I/O failure used
+         * by JsonFoodDataAccessObject when saving fails.
          *
          * @param updatedFood replacement food
          */
         @Override
         public void updateFood(FoodItem updatedFood) {
             if (failUpdates) {
-                throw new IllegalStateException(
-                        "Simulated persistence failure.");
+                throw new UncheckedIOException(
+                        new IOException(
+                                "Simulated persistence failure."));
             }
 
             if (updatedFood == null
@@ -460,7 +497,7 @@ class EditFoodInteractorTest {
     }
 
     /**
-     * Fake presenter capturing success and failure results.
+     * Fake presenter capturing success and failure.
      */
     private static class FakePresenter
             implements EditFoodOutputBoundary {
@@ -472,7 +509,7 @@ class EditFoodInteractorTest {
         /**
          * Captures successful output.
          *
-         * @param outputData updated food data
+         * @param outputData updated food information
          */
         @Override
         public void prepareSuccessView(
@@ -490,13 +527,14 @@ class EditFoodInteractorTest {
          */
         @Override
         public void prepareFailView(String errorMessage) {
+
             this.success = false;
             this.outputData = null;
             this.errorMessage = errorMessage;
         }
 
         /**
-         * Resets captured state between requests.
+         * Resets presenter state between requests.
          */
         void reset() {
             success = false;

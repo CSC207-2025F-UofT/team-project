@@ -3,6 +3,7 @@ package use_case.food_bank.edit_food;
 import entity.FoodItem;
 import entity.NutritionTotals;
 
+import java.io.UncheckedIOException;
 import java.util.Objects;
 
 /**
@@ -120,7 +121,6 @@ public class EditFoodInteractor
             }
 
             // Prevent collisions with other food names.
-            // The selected food is excluded from this check.
             if (dataAccess.existsByNameExcludingId(
                     name, foodId)) {
 
@@ -146,7 +146,7 @@ public class EditFoodInteractor
             // Persist the replacement food.
             dataAccess.updateFood(updatedFood);
 
-            // Report success using an immutable output DTO.
+            // Report success only after persistence succeeds.
             presenter.prepareSuccessView(
                     new EditFoodOutputData(
                             updatedFood.getId(),
@@ -156,9 +156,17 @@ public class EditFoodInteractor
                             updatedNutrition.getCarbs(),
                             updatedNutrition.getFat()));
 
-        } catch (RuntimeException exception) {
+        } catch (IllegalArgumentException exception) {
+            // Handle validation and repository errors.
             presenter.prepareFailView(
-                    "Unable to update the food. Please try again.");
+                    exception.getMessage());
+
+        } catch (UncheckedIOException exception) {
+            // Handle persistent storage failures without
+            // exposing low-level filesystem details.
+            presenter.prepareFailView(
+                    "Unable to update the food. "
+                            + "Please check your storage and try again.");
         }
     }
 

@@ -6,6 +6,8 @@ import entity.NutritionTotals;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -14,12 +16,12 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Unit tests for the Delete Food interactor.
  *
- * <p>Uses a fake data access implementation and a fake
- * presenter to verify business rules independently of
- * Swing components and the production database.</p>
+ * <p>Uses a fake data access implementation and presenter
+ * to verify business rules independently of Swing and
+ * persistent storage.</p>
  *
  * <p>Tests successful deletion, input validation,
- * nonexistent foods, deletion failures, and preservation
+ * nonexistent foods, persistence failures, and preservation
  * of unrelated food entries.</p>
  */
 class DeleteFoodInteractorTest {
@@ -27,13 +29,16 @@ class DeleteFoodInteractorTest {
     private static final String CHICKEN_ID = "food-1";
     private static final String RICE_ID = "food-2";
 
+    private static final String STORAGE_ERROR =
+            "Unable to delete the food. "
+                    + "Please check your storage and try again.";
+
     private FakeFoodDataAccess dataAccess;
     private FakePresenter presenter;
     private DeleteFoodInteractor interactor;
 
     /**
-     * Creates a fresh repository and interactor
-     * before each test.
+     * Creates fresh dependencies before each test.
      */
     @BeforeEach
     void setUp() {
@@ -82,8 +87,7 @@ class DeleteFoodInteractorTest {
         interactor.execute(
                 new DeleteFoodInputData(CHICKEN_ID));
 
-        DeleteFoodOutputData output =
-                presenter.outputData;
+        DeleteFoodOutputData output = presenter.outputData;
 
         assertNotNull(output);
         assertEquals(CHICKEN_ID, output.getFoodId());
@@ -92,7 +96,7 @@ class DeleteFoodInteractorTest {
 
     /**
      * Verifies that deleting one food does not
-     * remove or modify other foods.
+     * modify unrelated foods.
      */
     @Test
     void doesNotChangeOtherFoods() {
@@ -116,7 +120,7 @@ class DeleteFoodInteractorTest {
     }
 
     /**
-     * Verifies that a null input request is rejected.
+     * Verifies that null input is rejected.
      */
     @Test
     void rejectsNullInput() {
@@ -131,8 +135,7 @@ class DeleteFoodInteractorTest {
     }
 
     /**
-     * Verifies that null, empty, and whitespace-only
-     * food identifiers are rejected.
+     * Verifies that invalid food IDs are rejected.
      */
     @Test
     void rejectsInvalidFoodIds() {
@@ -158,8 +161,7 @@ class DeleteFoodInteractorTest {
     }
 
     /**
-     * Verifies that deleting a nonexistent food
-     * reports failure without changing the repository.
+     * Verifies that nonexistent foods cannot be deleted.
      */
     @Test
     void rejectsNonexistentFood() {
@@ -175,8 +177,8 @@ class DeleteFoodInteractorTest {
     }
 
     /**
-     * Verifies that a DAO deletion failure is reported
-     * without removing the original food.
+     * Verifies that failed persistence preserves the
+     * original food and reports a user-friendly error.
      */
     @Test
     void failedDeletionPreservesOriginalFood() {
@@ -189,7 +191,7 @@ class DeleteFoodInteractorTest {
                 new DeleteFoodInputData(CHICKEN_ID));
 
         assertFalse(presenter.success);
-        assertNotNull(presenter.errorMessage);
+        assertEquals(STORAGE_ERROR, presenter.errorMessage);
         assertNull(presenter.outputData);
 
         assertSame(
@@ -201,8 +203,8 @@ class DeleteFoodInteractorTest {
     }
 
     /**
-     * Verifies that a failure while retrieving the
-     * selected food is reported through the presenter.
+     * Verifies that a storage failure during retrieval
+     * is reported through the presenter.
      */
     @Test
     void failedRetrievalReportsFailure() {
@@ -212,7 +214,7 @@ class DeleteFoodInteractorTest {
                 new DeleteFoodInputData(CHICKEN_ID));
 
         assertFalse(presenter.success);
-        assertNotNull(presenter.errorMessage);
+        assertEquals(STORAGE_ERROR, presenter.errorMessage);
         assertNull(presenter.outputData);
 
         assertEquals(0, dataAccess.deleteCount);
@@ -220,8 +222,8 @@ class DeleteFoodInteractorTest {
     }
 
     /**
-     * Verifies that the interactor rejects
-     * null constructor dependencies.
+     * Verifies that null constructor dependencies
+     * are rejected.
      */
     @Test
     void rejectsNullDependencies() {
@@ -251,7 +253,7 @@ class DeleteFoodInteractorTest {
         private int deleteCount;
 
         /**
-         * Adds an initial food for test setup.
+         * Inserts a food for test setup.
          *
          * @param food food item to insert
          */
@@ -260,31 +262,33 @@ class DeleteFoodInteractorTest {
         }
 
         /**
-         * Retrieves a food by its identifier.
+         * Retrieves a food by ID.
          *
          * @param foodId identifier to look up
-         * @return existing food, or null if absent
+         * @return matching food or null
          */
         @Override
         public FoodItem getFoodById(String foodId) {
             if (failRetrievals) {
-                throw new IllegalStateException(
-                        "Simulated retrieval failure.");
+                throw new UncheckedIOException(
+                        new IOException(
+                                "Simulated retrieval failure."));
             }
 
             return foods.get(foodId);
         }
 
         /**
-         * Removes an existing food from the fake repository.
+         * Deletes a food from the fake repository.
          *
-         * @param foodId identifier of the food to delete
+         * @param foodId identifier of food to delete
          */
         @Override
         public void deleteFood(String foodId) {
             if (failDeletes) {
-                throw new IllegalStateException(
-                        "Simulated deletion failure.");
+                throw new UncheckedIOException(
+                        new IOException(
+                                "Simulated deletion failure."));
             }
 
             if (foodId == null
@@ -299,8 +303,7 @@ class DeleteFoodInteractorTest {
     }
 
     /**
-     * Fake presenter recording the result
-     * of the Delete Food use case.
+     * Fake presenter recording success and failure results.
      */
     private static class FakePresenter
             implements DeleteFoodOutputBoundary {
@@ -312,7 +315,7 @@ class DeleteFoodInteractorTest {
         /**
          * Records successful deletion.
          *
-         * @param outputData information about the deleted food
+         * @param outputData deleted food information
          */
         @Override
         public void prepareSuccessView(
@@ -324,19 +327,20 @@ class DeleteFoodInteractorTest {
         }
 
         /**
-         * Records unsuccessful deletion.
+         * Records a failed deletion.
          *
-         * @param errorMessage explanation of the failure
+         * @param errorMessage failure description
          */
         @Override
         public void prepareFailView(String errorMessage) {
+
             success = false;
             outputData = null;
             this.errorMessage = errorMessage;
         }
 
         /**
-         * Clears the recorded result.
+         * Resets the captured result.
          */
         void reset() {
             success = false;

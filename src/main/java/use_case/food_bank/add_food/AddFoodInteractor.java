@@ -3,6 +3,7 @@ package use_case.food_bank.add_food;
 import entity.FoodItem;
 import entity.NutritionTotals;
 
+import java.io.UncheckedIOException;
 import java.util.UUID;
 
 /**
@@ -77,7 +78,6 @@ public class AddFoodInteractor implements AddFoodInputBoundary {
             );
 
             // Prevent duplicate food names.
-            // The repository compares names case-insensitively.
             if (foodDataAccess.existsByName(name)) {
                 outputBoundary.prepareFailView(
                         "A food with this name already exists.");
@@ -112,13 +112,20 @@ public class AddFoodInteractor implements AddFoodInputBoundary {
                     nutrition.getFat()
             );
 
-            // Notify the presenter.
+            // Notify the presenter only after a successful save.
             outputBoundary.prepareSuccessView(outputData);
 
         } catch (IllegalArgumentException exception) {
             // Handle invalid input and repository uniqueness errors.
             outputBoundary.prepareFailView(
                     exception.getMessage());
+
+        } catch (UncheckedIOException exception) {
+            // Handle failures when saving to persistent storage.
+            // Do not expose technical details to the user.
+            outputBoundary.prepareFailView(
+                    "Unable to save the food. "
+                            + "Please check your storage and try again.");
         }
     }
 }
