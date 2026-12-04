@@ -1,31 +1,28 @@
 package com.terrain.use_case.save_data;
 
 import com.terrain.entity.model.TerrainMap;
+import com.terrain.use_case.apply_features.GenerationSettings;
 
 import java.io.File;
 import java.io.IOException;
 
 public class SaveDataInteractor implements SaveDataInputBoundary{
     private final DataAccessInterface dataAccess;
-    private final SaveDataTerrainAccessInterface terrainAccess;
+    public final GenerationSettings settings;
     private final SaveDataOutputBoundary saveDataPresenter;
 
-    public SaveDataInteractor(DataAccessInterface dataAccess, SaveDataTerrainAccessInterface terrainAccess,
+    public SaveDataInteractor(DataAccessInterface dataAccess, GenerationSettings settings,
                               SaveDataOutputBoundary saveDataPresenter) {
         this.dataAccess = dataAccess;
-        this.terrainAccess = terrainAccess;
+        this.settings = settings;
         this.saveDataPresenter = saveDataPresenter;
     }
 
     // SaveDataInputBoundary methods, called by controller on save/load
     @Override
     public void save(File file) {
-        if (!terrainAccess.hasTerrain()) {
-            saveDataPresenter.prepareSaveView("There is no terrain to save. Generate a terrain first.");
-            return;
-        }
         try {
-            dataAccess.save(terrainAccess.getTerrain(), file);
+            dataAccess.save(settings, file);
             saveDataPresenter.prepareSaveView("File saved successfully");
         } catch (IOException e) {
             saveDataPresenter.prepareSaveView("Error while saving TerrainMap: " + e.getMessage());
@@ -33,10 +30,10 @@ public class SaveDataInteractor implements SaveDataInputBoundary{
     }
 
     @Override
-    public void load(File file) {
+    public void load(GenerationSettings oldSettings, File file) {
         try {
-            TerrainMap loaded = dataAccess.load(file);
-            terrainAccess.setTerrain(loaded);
+            GenerationSettings loaded = dataAccess.load(file);
+            oldSettings.replaceWith(loaded);
             saveDataPresenter.prepareLoadView("File loaded successfully");
         } catch (IOException e) {
             saveDataPresenter.prepareLoadView("Error while loading TerrainMap: " + e.getMessage());
