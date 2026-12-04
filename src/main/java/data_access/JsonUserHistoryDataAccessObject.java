@@ -13,6 +13,8 @@ import use_case.edit_meal.PlannedMealDataAccessException;
 import use_case.edit_meal.PlannedMealDataAccessInterface;
 import use_case.edit_meal.slot.MealSlotDataAccessInterface;
 import use_case.food_bank.FoodBankLookup;
+import use_case.actual_meal.ActualMealDataAccessException;
+import use_case.actual_meal.ActualMealDataAccessInterface;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -32,7 +34,8 @@ public final class JsonUserHistoryDataAccessObject
         implements CreatePlanDataAccessInterface,
         PlannedMealDataAccessInterface,
         MealSlotDataAccessInterface,
-        DailySummaryDataAccessInterface {
+        DailySummaryDataAccessInterface,
+        ActualMealDataAccessInterface {
 
     private final UserHistoryJsonStorage storage;
     private final FoodBankLookup foodBankLookup;
@@ -202,10 +205,11 @@ public final class JsonUserHistoryDataAccessObject
      * Planned meal data remains unchanged.
      *
      * @param log complete daily food log
-     * @throws IOException if persistence fails
+     * @throws ActualMealDataAccessException if persistence fails
      */
+    @Override
     public synchronized void saveLog(DailyFoodLog log)
-            throws IOException {
+            throws ActualMealDataAccessException {
 
         try {
             UserHistoryState candidate = state.copy();
@@ -214,8 +218,8 @@ public final class JsonUserHistoryDataAccessObject
 
             commit(candidate);
 
-        } catch (RuntimeException exception) {
-            throw new IOException(
+        } catch (IOException | RuntimeException exception) {
+            throw new ActualMealDataAccessException(
                     "Unable to save the daily food log: "
                             + exception.getMessage(),
                     exception);

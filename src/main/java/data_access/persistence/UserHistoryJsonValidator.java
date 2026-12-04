@@ -109,6 +109,19 @@ public final class UserHistoryJsonValidator {
 
         requireString(foodLog, "id");
 
+        if (foodLog.has("actualSlots")) {
+
+            for (JsonElement slot :
+                    requireArray(foodLog, "actualSlots")) {
+
+                JsonObject slotObject = requireObject(
+                        slot, "Actual meal slot");
+
+                requireString(slotObject, "id");
+                requireString(slotObject, "name");
+            }
+        }
+
         for (JsonElement meal :
                 requireArray(foodLog, "recordedMeals")) {
 

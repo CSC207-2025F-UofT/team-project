@@ -7,6 +7,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Converts domain entities to and from JSON-compatible
@@ -253,7 +255,12 @@ public final class UserHistoryJsonMapper {
         FoodLogData data = new FoodLogData();
 
         data.id = log.getId();
+        data.actualSlots = new ArrayList<>();
         data.recordedMeals = new ArrayList<>();
+
+        for (MealSlot slot : log.getActualSlots()) {
+            data.actualSlots.add(toSlotData(slot));
+        }
 
         for (RecordedMeal meal : log.getRecordedMeals()) {
             data.recordedMeals.add(
@@ -267,17 +274,65 @@ public final class UserHistoryJsonMapper {
             LocalDate date,
             FoodLogData data) {
 
+        return toDailyFoodLog(date, data, null);
+    }
+
+    /**
+     * Restores a food log, including legacy logs without an
+     * explicit actual slot catalog.
+     *
+     * @param date date of the food log
+     * @param data persisted food log data
+     * @param plannedSchedule optional schedule for legacy slot names
+     * @return restored daily food log
+     */
+    public static DailyFoodLog toDailyFoodLog(
+            LocalDate date,
+            FoodLogData data,
+            MealSchedule plannedSchedule) {
+
         require(data, "Daily food log data");
         require(data.recordedMeals, "Recorded meal list");
 
         List<RecordedMeal> meals = new ArrayList<>();
+        List<MealSlot> slots = new ArrayList<>();
 
         for (RecordedMealData meal : data.recordedMeals) {
             meals.add(toRecordedMeal(meal));
         }
 
+        if (data.actualSlots != null) {
+
+            for (SlotData slot : data.actualSlots) {
+                slots.add(toMealSlot(slot));
+            }
+
+        } else {
+
+            Set<String> existingSlotIds = new HashSet<>();
+
+            for (RecordedMeal meal : meals) {
+
+                String slotId = meal.getMealSlotId();
+
+                if (existingSlotIds.add(slotId)) {
+
+                    MealSlot plannedSlot =
+                            plannedSchedule == null
+                                    ? null
+                                    : plannedSchedule.getSlotById(slotId);
+
+                    String slotName = plannedSlot == null
+                            ? slotId
+                            : plannedSlot.getName();
+
+                    slots.add(new MealSlot(slotId, slotName));
+                }
+            }
+        }
+
         return new DailyFoodLog(
-                data.id, date, meals);
+                data.id, date, slots, meals);
     }
 
     // ==================== Validation ====================

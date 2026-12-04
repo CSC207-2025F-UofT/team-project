@@ -34,6 +34,7 @@ public final class UserHistoryJsonData {
 
     public static final class FoodLogData {
         public String id;
+        public List<SlotData> actualSlots;
         public List<RecordedMealData> recordedMeals;
     }
 

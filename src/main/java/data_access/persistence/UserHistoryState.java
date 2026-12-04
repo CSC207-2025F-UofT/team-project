@@ -81,9 +81,16 @@ public final class UserHistoryState {
 
             if (day.foodLog != null) {
 
+                MealSchedule plannedSchedule =
+                        day.plan == null
+                                ? null
+                                : state.findScheduleByPlanId(day.plan.id);
+
                 DailyFoodLog log =
                         UserHistoryJsonMapper.toDailyFoodLog(
-                                date, day.foodLog);
+                                date,
+                                day.foodLog,
+                                plannedSchedule);
 
                 state.putFoodLog(log);
             }
