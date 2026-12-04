@@ -2,6 +2,7 @@ package org.example.citywatch.interface_adapter.saved_locations;
 
 import org.example.citywatch.use_case.saved_locations.SavedLocationsInputBoundary;
 import org.example.citywatch.use_case.saved_locations.SavedLocationsInputData;
+import org.example.citywatch.use_case.gateway.AddressGeocoder.Match;
 
 public final class SavedLocationsController {
     private final SavedLocationsInputBoundary interactor;
@@ -14,16 +15,15 @@ public final class SavedLocationsController {
         interactor.load();
     }
 
-    public void add(String label, String latitude,
-                    String longitude, String radiusMetres) {
-        interactor.add(new SavedLocationsInputData(
-                label, latitude, longitude, radiusMetres));
+    public void add(String label, String address,
+                    String radiusMetres, Match match) {
+        interactor.add(new SavedLocationsInputData(label, address, radiusMetres, match));
     }
 
-    public void edit(String id, String label, String latitude,
-                     String longitude, String radiusMetres) {
+    public void edit(String id, String label, String address,
+                     String radiusMetres, Match match) {
         interactor.edit(id, new SavedLocationsInputData(
-                label, latitude, longitude, radiusMetres));
+                label, address, radiusMetres, match));
     }
 
     public void delete(String id) {

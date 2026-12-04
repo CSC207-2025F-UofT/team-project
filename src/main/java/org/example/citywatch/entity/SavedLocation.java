@@ -5,21 +5,30 @@ import java.util.Objects;
 public final class SavedLocation {
     private final String id;
     private final String label;
+    private final String address;
     private final Coordinates coordinates;
     private final double radiusMetres;
 
     public SavedLocation(String id, String label,
                          Coordinates coordinates, double radiusMetres) {
+        this(id, label, "", coordinates, radiusMetres);
+    }
+
+    public SavedLocation(String id, String label, String address,
+                         Coordinates coordinates, double radiusMetres) {
         if (!Double.isFinite(radiusMetres) || radiusMetres <= 0) {
-            throw new IllegalArgumentException(
-                    "Radius must be finite and positive.");
+            throw new IllegalArgumentException("Radius must be finite and positive.");
         }
 
         this.id = Checks.text(id);
         this.label = Checks.text(label);
-        this.coordinates = Objects.requireNonNull(
-                coordinates, "Coordinates are required.");
+        this.address = Objects.requireNonNull(address);
+        this.coordinates = Objects.requireNonNull(coordinates, "Coordinates are required.");
         this.radiusMetres = radiusMetres;
+    }
+
+    public String getAddress() {
+        return address;
     }
 
     public String getId() {

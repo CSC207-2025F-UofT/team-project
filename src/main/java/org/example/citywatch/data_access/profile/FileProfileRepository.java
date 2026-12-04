@@ -186,6 +186,7 @@ public final class FileProfileRepository implements ProfileRepository {
             locations.add(new SavedLocation(
                     required(properties, base + "id"),
                     required(properties, base + "label"),
+                    properties.getProperty(base + "address", ""),
                     new Coordinates(
                             readNumber(properties, base + "latitude"),
                             readNumber(properties, base + "longitude")),
@@ -278,6 +279,7 @@ public final class FileProfileRepository implements ProfileRepository {
 
             properties.setProperty(base + "id", location.getId());
             properties.setProperty(base + "label", location.getLabel());
+            properties.setProperty(base + "address", location.getAddress());
             putNumber(properties, base + "latitude",
                     location.getCoordinates().getLatitude());
             putNumber(properties, base + "longitude",

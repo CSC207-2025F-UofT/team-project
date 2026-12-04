@@ -5,7 +5,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-import org.example.citywatch.entity.Coordinates;
+import org.example.citywatch.use_case.gateway.AddressGeocoder;
+import org.example.citywatch.use_case.gateway.AddressGeocoder.Match;
 import org.example.citywatch.entity.SavedLocation;
 import org.example.citywatch.entity.UserProfile;
 import org.example.citywatch.use_case.gateway.DataAccessException;
@@ -13,11 +14,14 @@ import org.example.citywatch.use_case.gateway.ProfileRepository;
 
 public final class SavedLocationsInteractor implements SavedLocationsInputBoundary {
     private final ProfileRepository repository;
+    private final AddressGeocoder geocoder;
     private final SavedLocationsOutputBoundary output;
 
     public SavedLocationsInteractor(ProfileRepository repository,
+                                    AddressGeocoder geocoder,
                                     SavedLocationsOutputBoundary output) {
         this.repository = repository;
+        this.geocoder = geocoder;
         this.output = output;
     }
 
@@ -38,17 +42,11 @@ public final class SavedLocationsInteractor implements SavedLocationsInputBounda
     }
 
     @Override
-    public void add(SavedLocationsInputData input) {
-        update(locations -> locations.add(
-                createLocation(UUID.randomUUID().toString(), input)));
-    }
+    public void add(SavedLocationsInputData input) { saveLocation(null, input, false); }
 
     @Override
     public void edit(String locationId, SavedLocationsInputData input) {
-        update(locations -> {
-            int index = findIndex(locations, locationId);
-            locations.set(index, createLocation(locationId, input));
-        });
+        saveLocation(locationId, input, true);
     }
 
     @Override
@@ -89,8 +87,35 @@ public final class SavedLocationsInteractor implements SavedLocationsInputBounda
                 new SavedLocationsOutputData(updatedProfile.getSavedLocations()));
     }
 
-    private static SavedLocation createLocation(
-            String id, SavedLocationsInputData input) {
+    private void saveLocation(String locationId, SavedLocationsInputData input, boolean editing) {
+        try {
+            SavedLocation previous = null;
+            if (editing) {
+                List<SavedLocation> locations = loadProfile().getSavedLocations();
+                previous = locations.get(findIndex(locations, locationId));
+            }
+
+            SavedLocation saved = resolveLocation(previous, input);
+            if (saved == null) {
+                return;
+            }
+
+            update(locations -> {
+                if (editing) {
+                    locations.set(findIndex(locations, locationId), saved);
+                }
+                else {
+                    locations.add(saved);
+                }
+            });
+        }
+        catch (IllegalArgumentException | DataAccessException exception) {
+            output.presentError(exception.getMessage());
+        }
+    }
+
+    private SavedLocation resolveLocation(SavedLocation previous, SavedLocationsInputData input)
+            throws DataAccessException {
         if (input == null) {
             throw new IllegalArgumentException("Enter the location details.");
         }
@@ -98,23 +123,45 @@ public final class SavedLocationsInteractor implements SavedLocationsInputBounda
             throw new IllegalArgumentException("Enter a location label.");
         }
 
-        double latitude = parseNumber(input.latitude, "Latitude");
-        double longitude = parseNumber(input.longitude, "Longitude");
-
-        if (latitude < -90 || latitude > 90) {
-            throw new IllegalArgumentException(
-                    "Latitude must be between -90 and 90.");
-        }
-        if (longitude < -180 || longitude > 180) {
-            throw new IllegalArgumentException(
-                    "Longitude must be between -180 and 180.");
+        String label = input.label.strip();
+        double radius = parseNumber(input.radiusMetres, "Radius");
+        if (radius <= 0) {
+            throw new IllegalArgumentException("Radius must be finite and positive.");
         }
 
-        return new SavedLocation(
-                id,
-                input.label.strip(),
-                new Coordinates(latitude, longitude),
-                parseNumber(input.radiusMetres, "Radius"));
+        String address = input.address == null ? "" : input.address.strip();
+        if (previous != null && address.equalsIgnoreCase(previous.getAddress())) {
+            return new SavedLocation(previous.getId(), label, previous.getAddress(),
+                    previous.getCoordinates(), radius);
+        }
+        if (address.isEmpty()) {
+            throw new IllegalArgumentException("Enter a Toronto street address.");
+        }
+
+        Match match = input.selectedMatch;
+        if (match == null) {
+            List<Match> choices = geocoder.lookup(address);
+            if (choices.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "No matching Toronto address found. Check the address and try again.");
+            }
+
+            List<Match> exact = new ArrayList<>();
+            for (Match choice : choices) {
+                if (choice.exact) {
+                    exact.add(choice);
+                }
+            }
+
+            if (exact.size() != 1) {
+                output.presentAddressChoices(exact.isEmpty() ? choices : exact);
+                return null;
+            }
+            match = exact.get(0);
+        }
+
+        String id = previous == null ? UUID.randomUUID().toString() : previous.getId();
+        return new SavedLocation(id, label, match.address, match.coordinates, radius);
     }
 
     private static double parseNumber(String value, String field) {
