@@ -1,10 +1,9 @@
 package view;
 
-import interface_adapter.check_stats.CheckStatsController;
 import interface_adapter.finish_round.FinishRoundState;
 import interface_adapter.finish_round.FinishRoundViewModel;
 import interface_adapter.finish_round.FinishRoundViewModelListener;
-import interface_adapter.start_round.StartRoundController;
+import interface_adapter.game_flow.GameMediator;
 
 import javax.swing.*;
 import java.awt.*;
@@ -15,8 +14,7 @@ import java.util.Objects;
  */
 public class FinishRoundView extends JPanel
         implements FinishRoundViewModelListener {
-    private CheckStatsController checkStatsController;
-    private StartRoundController startRoundController;
+    private GameMediator mediator;
 
     private final FinishRoundViewModel viewModel;
 
@@ -28,6 +26,7 @@ public class FinishRoundView extends JPanel
 
     private final JButton viewStatsButton = new JButton("View Stats");
     private final JButton playAgainButton = new JButton("Play Again");
+    private final JButton mainMenuButton = new JButton("Main Menu");
 
     public FinishRoundView(FinishRoundViewModel viewModel){
         this.viewModel = Objects.requireNonNull(viewModel);
@@ -51,6 +50,7 @@ public class FinishRoundView extends JPanel
         totalPointsLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         viewStatsButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         playAgainButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        mainMenuButton.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         content.add(saveWarningLabel);
         content.add(Box.createVerticalStrut(16));
@@ -65,17 +65,14 @@ public class FinishRoundView extends JPanel
         content.add(viewStatsButton);
         content.add(Box.createVerticalStrut(8));
         content.add(playAgainButton);
+        content.add(Box.createVerticalStrut(8));
+        content.add(mainMenuButton);
 
         add(content);
 
-        viewStatsButton.addActionListener(event -> {
-            String username = viewModel.getState().getUsername();
-            checkStatsController.execute(username);
-        });
-
-        playAgainButton.addActionListener(event -> {
-            startRoundController.execute();
-        });
+        viewStatsButton.addActionListener(event -> mediator.statsRequested());
+        playAgainButton.addActionListener(event -> mediator.playRequested());
+        mainMenuButton.addActionListener(event -> mediator.menuRequested());
         render();
     }
 
@@ -104,12 +101,7 @@ public class FinishRoundView extends JPanel
         totalPointsLabel.setText("Total Points: " + state.getTotalPoints());
     }
 
-    // note these need to be called during setup??
-    public void setCheckStatsController(CheckStatsController controller){
-        this.checkStatsController = controller;
-    }
-
-    public void setStartRoundController(StartRoundController controller){
-        this.startRoundController = controller;
+    public void setMediator(GameMediator mediator){
+        this.mediator = mediator;
     }
 }

@@ -32,10 +32,6 @@ class CheckStatsInteractorTest {
             public void prepareFailView(String errorMessage) {
                 fail("Use case failure is unexpected.");
             }
-
-            @Override
-            public void switchToWelcomeView() {
-            }
         };
 
         new CheckStatsInteractor(dao, presenter).execute(new CheckStatsInputData("nikola"));
@@ -59,10 +55,6 @@ class CheckStatsInteractorTest {
             public void prepareFailView(String errorMessage) {
                 fail("Use case failure is unexpected.");
             }
-
-            @Override
-            public void switchToWelcomeView() {
-            }
         };
 
         new CheckStatsInteractor(dao, presenter).execute(new CheckStatsInputData("newbie"));
@@ -84,10 +76,6 @@ class CheckStatsInteractorTest {
             public void prepareFailView(String errorMessage) {
                 called[0] = true;
                 assertEquals("Stats could not be loaded", errorMessage);
-            }
-
-            @Override
-            public void switchToWelcomeView() {
             }
         };
 

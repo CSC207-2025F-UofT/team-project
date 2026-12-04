@@ -4,8 +4,7 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
-import interface_adapter.check_stats.CheckStatsController;
-import interface_adapter.welcomeMenu.WelcomeController;
+import interface_adapter.game_flow.GameMediator;
 import interface_adapter.welcomeMenu.WelcomeState;
 import interface_adapter.welcomeMenu.WelcomeViewModel;
 import interface_adapter.welcomeMenu.WelcomeViewModelListener;
@@ -19,8 +18,7 @@ import java.awt.*;
 public class WelcomeView extends JPanel implements WelcomeViewModelListener {
 
     private final WelcomeViewModel welcomeViewModel;
-    private WelcomeController welcomeController;
-    private CheckStatsController checkStatsController;
+    private GameMediator mediator;
 
     private final JLabel greetingLabel = new JLabel();
     private final JLabel errorLabel = new JLabel();
@@ -32,7 +30,7 @@ public class WelcomeView extends JPanel implements WelcomeViewModelListener {
         this.welcomeViewModel.addListener(this);
 
         final JPanel titlePanel = new JPanel();
-        titlePanel.add(new JLabel("Welcome to CityGuesser"));
+        titlePanel.add(new JLabel("Welcome to Birdle"));
 
         final JPanel greetingPanel = new JPanel();
         greetingPanel.add(greetingLabel);
@@ -45,10 +43,9 @@ public class WelcomeView extends JPanel implements WelcomeViewModelListener {
         buttonPanel.add(playButton);
         buttonPanel.add(statsButton);
 
-        playButton.addActionListener(e -> welcomeController.startGame());
+        playButton.addActionListener(e -> mediator.playRequested());
 
-        statsButton.addActionListener(e ->
-                checkStatsController.execute(welcomeViewModel.getState().getUsername()));
+        statsButton.addActionListener(e -> mediator.statsRequested());
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         add(titlePanel);
@@ -73,12 +70,8 @@ public class WelcomeView extends JPanel implements WelcomeViewModelListener {
         return WelcomeViewModel.VIEW_NAME;
     }
 
-    public void setWelcomeController(WelcomeController welcomeController) {
-        this.welcomeController = welcomeController;
-    }
-
-    public void setCheckStatsController(CheckStatsController checkStatsController) {
-        this.checkStatsController = checkStatsController;
+    public void setMediator(GameMediator mediator) {
+        this.mediator = mediator;
     }
 
 }

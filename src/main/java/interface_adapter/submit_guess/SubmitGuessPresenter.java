@@ -1,36 +1,25 @@
 package interface_adapter.submit_guess;
 
-import entity.GuessResult;
-import interface_adapter.ViewManagerModel;
-import interface_adapter.finish_round.FinishRoundController;
-import interface_adapter.welcomeMenu.WelcomeViewModel;
 import use_case.submit_guess.SubmitGuessOutputBoundary;
 import use_case.submit_guess.SubmitGuessOutputData;
 
 import interface_adapter.game.GameState;
 import interface_adapter.game.GameViewModel;
-
-import java.util.ArrayList;
-import java.util.List;
+import interface_adapter.game_flow.GameMediator;
 
 /**
  * Presenter for the submit guess use case
  */
 public class SubmitGuessPresenter implements SubmitGuessOutputBoundary {
-  private final ViewManagerModel managerModel;
   private final SubmitGuessViewModel viewModel;
   private final GameViewModel gameViewModel;
-  private final FinishRoundController finishRoundController;
-  private final WelcomeViewModel welcomeViewModel;
+  private final GameMediator mediator;
 
-  public SubmitGuessPresenter(ViewManagerModel managerModel, SubmitGuessViewModel viewModel,
-                              GameViewModel gameViewModel, FinishRoundController finishRoundController,
-                              WelcomeViewModel welcomeViewModel) {
-    this.managerModel = managerModel;
+  public SubmitGuessPresenter(SubmitGuessViewModel viewModel, GameViewModel gameViewModel,
+                              GameMediator mediator) {
     this.viewModel = viewModel;
     this.gameViewModel = gameViewModel;
-    this.finishRoundController = finishRoundController;
-    this.welcomeViewModel = welcomeViewModel;
+    this.mediator = mediator;
   }
 
   @Override
@@ -62,13 +51,7 @@ public class SubmitGuessPresenter implements SubmitGuessOutputBoundary {
     gameViewModel.firePropertyChanged();
 
     if (outputData.isRoundOver()) {
-      List<String> guessNames = new ArrayList<>();
-      for (GuessResult result : outputData.getPreviouslyGuessed()) {
-        guessNames.add(result.getName());
-      }
-
-      finishRoundController.execute(welcomeViewModel.getState().getUsername(),
-              outputData.getRound(), outputData.getCorrectCityName());
+      mediator.roundFinished(outputData.getRound(), outputData.getCorrectCityName());
     }
   }
 }

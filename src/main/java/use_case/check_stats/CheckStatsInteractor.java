@@ -38,9 +38,4 @@ public class CheckStatsInteractor implements CheckStatsInputBoundary {
                 player.getGuessDistribution());
         presenter.prepareSuccessView(outputData);
     }
-
-    @Override
-    public void switchToWelcomeView() {
-        presenter.switchToWelcomeView();
-    }
 }

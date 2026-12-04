@@ -2,7 +2,6 @@ package interface_adapter.check_stats;
 
 import use_case.check_stats.CheckStatsOutputBoundary;
 import interface_adapter.ViewManagerModel;
-import interface_adapter.welcomeMenu.WelcomeViewModel;
 import use_case.check_stats.CheckStatsOutputData;
 
 /**
@@ -43,11 +42,5 @@ public class CheckStatsPresenter implements CheckStatsOutputBoundary {
         final CheckStatsState state = checkStatsViewModel.getState();
         state.setError(errorMessage);
         checkStatsViewModel.notifyStateChanged();
-    }
-
-    @Override
-    public void switchToWelcomeView() {
-        viewManagerModel.setState(WelcomeViewModel.VIEW_NAME);
-        viewManagerModel.notifyViewChanged();
     }
 }

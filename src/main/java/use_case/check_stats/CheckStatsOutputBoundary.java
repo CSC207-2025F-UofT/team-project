@@ -15,9 +15,4 @@ public interface CheckStatsOutputBoundary {
      * @param errorMessage the explanation of the failure
      */
     void prepareFailView(String errorMessage);
-
-    /**
-     * switches to the welcome view
-     */
-    void switchToWelcomeView();
 }
