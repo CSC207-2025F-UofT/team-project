@@ -26,7 +26,9 @@ public class Main {
                     .addRoutineAccessView()
                     .addRoutineAddExerciseView()
                     .addRoutineAccessUseCase()
+                    .addWorkoutDraftView()
                     .addRoutineCreationUseCase()
+                    .addUseRoutineUseCase()
                     .build();
 
             application.setVisible(true);

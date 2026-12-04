@@ -99,15 +99,16 @@ public class RoutineAccessView extends JPanel implements MasterViewListener, Rou
         return content;
     }
 
-    /** Render display names from a future routine-list presenter/view model. */
-    public void renderRoutines(List<String> routineNames) {
+    public void renderRoutines(List<String> routines) {
         routineContainer.removeAll();
-        if (routineNames.isEmpty()) {
+
+        if (routines.isEmpty()) {
             JLabel empty = new JLabel("No routines yet.");
             empty.setAlignmentX(Component.LEFT_ALIGNMENT);
             routineContainer.add(empty);
         }
-        for (String routineName : routineNames) {
+
+        for (String routineName : routines) {
             JPanel card = new JPanel(new BorderLayout()) {
                 @Override
                 protected void paintComponent(Graphics g) {
@@ -120,6 +121,7 @@ public class RoutineAccessView extends JPanel implements MasterViewListener, Rou
                     super.paintComponent(g);
                 }
             };
+
             card.setOpaque(false);
             card.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
             card.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -129,6 +131,7 @@ public class RoutineAccessView extends JPanel implements MasterViewListener, Rou
             routineContainer.add(card);
             routineContainer.add(Box.createVerticalStrut(12));
         }
+
         routineContainer.revalidate();
         routineContainer.repaint();
     }
