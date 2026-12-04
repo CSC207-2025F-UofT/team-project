@@ -1,12 +1,15 @@
 package data_access;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
 import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 
+import entity.PetAgeGroup;
+import entity.PetSex;
 import entity.Temperament;
 
 class DeepSeekProfileEditorTest {
@@ -23,6 +26,50 @@ class DeepSeekProfileEditorTest {
         assertEquals("She eats a special diet.", profile.healthNotes());
         response.put("healthQuote", "Her vaccinations are current.");
         assertEquals("", DeepSeekProfileEditor.parse(response, "She is shy.").healthNotes());
+    }
+
+    @Test
+    void sendsTheFilterValuesWithTheListingSoAboutCanMatchThem() {
+        final var facts = new RescueGroupsProfileEditor.Facts("Mochi", PetSex.FEMALE, PetAgeGroup.YOUNG,
+                "2 years old", null, true, "Tabby", "", "Medium");
+
+        final JSONObject message = DeepSeekProfileEditor.userMessage("Mochi is a senior boy.", facts);
+        final JSONObject sent = message.getJSONObject("facts");
+
+        assertEquals("Mochi is a senior boy.", message.getString("listing"));
+        assertEquals("Mochi", sent.getString("name"));
+        assertEquals("Female", sent.getString("sex"));
+        assertEquals("Young", sent.getString("lifeStage"));
+        assertEquals("2 years old", sent.getString("age"));
+        assertEquals("Not listed", sent.getString("vaccinated"));
+        assertEquals("Yes", sent.getString("spayedOrNeutered"));
+        assertEquals("Tabby", sent.getString("breed"));
+        assertEquals("Not listed", sent.getString("color"));
+        assertEquals("Medium", sent.getString("coatLength"));
+    }
+
+    @Test
+    void labelsEveryOtherFilterValue() {
+        final var facts = new RescueGroupsProfileEditor.Facts("Pip", PetSex.MALE, PetAgeGroup.KITTEN,
+                "", false, null, "Breed not listed", "Black", null);
+        final JSONObject sent = DeepSeekProfileEditor.userMessage("", facts).getJSONObject("facts");
+
+        assertEquals("Male", sent.getString("sex"));
+        assertEquals("Kitten", sent.getString("lifeStage"));
+        assertEquals("Not listed", sent.getString("age"));
+        assertEquals("No", sent.getString("vaccinated"));
+        assertEquals("Not listed", sent.getString("spayedOrNeutered"));
+        assertEquals("Not listed", sent.getString("coatLength"));
+        assertEquals("Not listed", DeepSeekProfileEditor.userMessage("", new RescueGroupsProfileEditor.Facts(
+                "Pip", PetSex.UNKNOWN, PetAgeGroup.UNKNOWN, "", null, null, "", "", ""))
+                .getJSONObject("facts").getString("lifeStage"));
+        assertEquals("Adult", DeepSeekProfileEditor.userMessage("", new RescueGroupsProfileEditor.Facts(
+                "Pip", PetSex.UNKNOWN, PetAgeGroup.ADULT, "", null, null, "", "", ""))
+                .getJSONObject("facts").getString("lifeStage"));
+        assertEquals("Senior", DeepSeekProfileEditor.userMessage("", new RescueGroupsProfileEditor.Facts(
+                "Pip", PetSex.UNKNOWN, PetAgeGroup.SENIOR, "", null, null, "", "", ""))
+                .getJSONObject("facts").getString("lifeStage"));
+        assertTrue(DeepSeekProfileEditor.userMessage("Hi", null).getJSONObject("facts").isEmpty());
     }
 
     @Test
