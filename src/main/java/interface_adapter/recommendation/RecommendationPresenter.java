@@ -78,17 +78,20 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
     if (mode != WorkArrangement.UNKNOWN && result.getPreferredArrangement().orElse(null) == mode) {
       arrangement += " (matches your preference)";
     }
+    RecommendationRow.Details details =
+        new RecommendationRow.Details(
+            arrangement,
+            coverage(match),
+            String.join(", ", match.getMatchedSkills()),
+            String.join(", ", match.getMissingSkills()),
+            match.getExcerpt());
     return new RecommendationRow(
         job.getStableId(),
         job.getTitle(),
         job.getCompany(),
         job.getLocation().isBlank() ? "Not specified" : job.getLocation(),
-        arrangement,
-        String.join(", ", match.getMatchedSkills()),
         job.getApplicationUrl(),
-        coverage(match),
-        String.join(", ", match.getMissingSkills()),
-        match.getExcerpt());
+        details);
   }
 
   private static String coverage(InternshipMatch match) {

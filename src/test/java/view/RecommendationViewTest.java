@@ -119,17 +119,10 @@ class RecommendationViewTest {
   }
 
   private static RecommendationRow createRow(String id, String title) {
+    RecommendationRow.Details details =
+        new RecommendationRow.Details("Not specified", "1 of 1 · Limited info", "Python", "", "");
     return new RecommendationRow(
-        id,
-        title,
-        "Example Company",
-        "Toronto",
-        "Not specified",
-        "Python",
-        "https://example.com/101",
-        "1 of 1 · Limited info",
-        "",
-        "");
+        id, title, "Example Company", "Toronto", "https://example.com/101", details);
   }
 
   private static RecommendationController createController(
