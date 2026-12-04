@@ -27,11 +27,11 @@ public final class InMemorySceneDataAccess implements SimulationDataAccessInterf
     }
 
     @Override
-    public double getTerrainHeightAt(double x, double y) {
+    public double getSurfaceHeightAt(double x, double y) {
         if (currentScene.getTerrain() == null || !currentScene.getTerrain().isInside(x, y)) {
             throw new IllegalArgumentException("Position is outside the current terrain");
         }
-        return currentScene.getTerrain().heightAt(x, y);
+        return currentScene.getTerrain().surfaceHeightAt(x, y);
     }
 
     @Override

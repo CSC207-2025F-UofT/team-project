@@ -2,6 +2,7 @@ package data_access;
 
 import entity.Ball;
 import entity.ObjectPreset;
+import entity.Obstacle;
 import entity.Scene;
 import entity.Terrain;
 import entity.Vector3D;
@@ -11,6 +12,7 @@ import use_case.scene.SceneFileException;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -61,6 +63,49 @@ class FileSceneDataAccessTest {
             assertEquals(ball.getPreset().getFriction(), copy.getPreset().getFriction());
             assertEquals(ball.getPreset().getColour(), copy.getPreset().getColour());
         }
+    }
+
+    @Test
+    void roundTripsBuildingsAndTreesThroughAFreshAdapter() throws Exception {
+        Terrain terrain = new Terrain("Town square", 2, new double[][] {{0, 0, 0}, {0, 0, 0}}, List.of(
+                new Obstacle(Obstacle.Kind.BUILDING, 1, 1, 2, 2, 0, 6),
+                new Obstacle(Obstacle.Kind.TREE, 3, 0.5, 1, 1, 0, 4)));
+        FileSceneDataAccess writer = new FileSceneDataAccess(
+                new InMemorySceneDataAccess(new Scene(terrain)), new SceneTerrainMapper());
+        Path file = directory.resolve("town.json");
+        writer.save(file.toString(), writer.getCurrentScene(), false);
+
+        FileSceneDataAccess reader = new FileSceneDataAccess(
+                new InMemorySceneDataAccess(new Scene()), new SceneTerrainMapper());
+        Scene restored = reader.load(file.toString());
+        List<Obstacle> obstacles = restored.getTerrain().getObstacles();
+
+        assertEquals(2, obstacles.size());
+        Obstacle building = obstacles.get(0);
+        assertEquals(Obstacle.Kind.BUILDING, building.getKind());
+        assertEquals(1, building.getX());
+        assertEquals(1, building.getY());
+        assertEquals(2, building.getWidth());
+        assertEquals(2, building.getDepth());
+        assertEquals(0, building.getBase());
+        assertEquals(6, building.getHeight());
+
+        Obstacle tree = obstacles.get(1);
+        assertEquals(Obstacle.Kind.TREE, tree.getKind());
+        assertEquals(3, tree.getX());
+        assertEquals(0.5, tree.getY());
+        assertEquals(4, tree.getHeight());
+    }
+
+    @Test
+    void sceneWithNoObstaclesRoundTripsWithAnEmptyList() throws Exception {
+        FileSceneDataAccess files = adapter();
+        Path file = directory.resolve("plain.json");
+        files.save(file.toString(), files.getCurrentScene(), false);
+
+        FileSceneDataAccess reader = new FileSceneDataAccess(
+                new InMemorySceneDataAccess(new Scene()), new SceneTerrainMapper());
+        assertTrue(reader.load(file.toString()).getTerrain().getObstacles().isEmpty());
     }
 
     @Test

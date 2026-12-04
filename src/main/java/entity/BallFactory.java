@@ -8,13 +8,13 @@ public final class BallFactory {
     }
 
     public Ball createDroppedBall(ObjectPreset preset, double x, double y,
-                                  double groundHeight, double dropSpeed) {
+                                  double surfaceHeight, double dropSpeed) {
         Objects.requireNonNull(preset, "preset");
         if (dropSpeed < 0) {
             throw new IllegalArgumentException("dropSpeed must be non-negative");
         }
 
-        Vector3D position = new Vector3D(x, y, groundHeight + preset.getRadius());
+        Vector3D position = new Vector3D(x, y, surfaceHeight + preset.getRadius());
         Vector3D velocity = new Vector3D(0, 0, -dropSpeed);
         return new Ball(position, velocity, preset);
     }

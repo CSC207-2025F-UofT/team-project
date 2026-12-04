@@ -2,6 +2,7 @@ package data_access;
 
 import entity.Ball;
 import entity.ObjectPreset;
+import entity.Obstacle;
 import entity.Scene;
 import entity.Terrain;
 import entity.Vector3D;
@@ -23,6 +24,8 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class FileSceneDataAccess implements SaveSceneDataAccessInterface, LoadSceneDataAccessInterface {
     private static final int FORMAT_VERSION = 1;
@@ -121,12 +124,24 @@ public final class FileSceneDataAccess implements SaveSceneDataAccessInterface, 
             }
             heights.put(samples);
         }
+        JSONArray obstacles = new JSONArray();
+        for (Obstacle obstacle : scene.getTerrain().getObstacles()) {
+            obstacles.put(new JSONObject()
+                    .put("kind", obstacle.getKind().name())
+                    .put("x", obstacle.getX())
+                    .put("y", obstacle.getY())
+                    .put("width", obstacle.getWidth())
+                    .put("depth", obstacle.getDepth())
+                    .put("base", obstacle.getBase())
+                    .put("height", obstacle.getHeight()));
+        }
         return new JSONObject()
                 .put("version", FORMAT_VERSION)
                 .put("terrain", new JSONObject()
                         .put("name", terrain.getName())
                         .put("cellSize", terrain.getCellSize())
-                        .put("heights", heights))
+                        .put("heights", heights)
+                        .put("obstacles", obstacles))
                 .put("balls", balls)
                 .put("gravity", scene.getGravity())
                 .put("simSpeed", scene.getSimSpeed());
@@ -145,7 +160,14 @@ public final class FileSceneDataAccess implements SaveSceneDataAccessInterface, 
         }
         HeightGrid grid = new HeightGrid(terrainData.getString("name"),
                 readDouble(terrainData, "cellSize"), heights);
-        Scene scene = new Scene(terrainMapper.toTerrain(grid));
+        Terrain terrain = terrainMapper.toTerrain(grid);
+        if (terrainData.has("obstacles")) {
+            List<Obstacle> obstacles = decodeObstacles(terrainData.getJSONArray("obstacles"));
+            if (!obstacles.isEmpty()) {
+                terrain = new Terrain(terrain.getName(), terrain.getCellSize(), terrain.getHeights(), obstacles);
+            }
+        }
+        Scene scene = new Scene(terrain);
         scene.setGravity(readDouble(document, "gravity"));
         scene.setSimSpeed(readDouble(document, "simSpeed"));
         JSONArray balls = document.getJSONArray("balls");
@@ -160,6 +182,18 @@ public final class FileSceneDataAccess implements SaveSceneDataAccessInterface, 
                     decodeVector(ball.getJSONObject("velocity")), preset));
         }
         return scene;
+    }
+
+    private static List<Obstacle> decodeObstacles(JSONArray obstacleData) {
+        List<Obstacle> obstacles = new ArrayList<>();
+        for (int index = 0; index < obstacleData.length(); index++) {
+            JSONObject data = obstacleData.getJSONObject(index);
+            Obstacle.Kind kind = Obstacle.Kind.valueOf(data.getString("kind"));
+            obstacles.add(new Obstacle(kind, readDouble(data, "x"), readDouble(data, "y"),
+                    readDouble(data, "width"), readDouble(data, "depth"),
+                    readDouble(data, "base"), readDouble(data, "height")));
+        }
+        return obstacles;
     }
 
     private static JSONObject encodeVector(Vector3D vector) {
