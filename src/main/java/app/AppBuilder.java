@@ -3,15 +3,14 @@ package app;
 import java.awt.CardLayout;
 import javax.swing.*;
 
-import data_access.InMemoryUserDataAccessObject;
-import entity.UserFactory;
+import database.InMemoryUserDataAccessObject;
+import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.logged_in.*;
 import interface_adapter.profile_creation.ProfileCreationController;
 import interface_adapter.profile_creation.ProfileCreationPresenter;
 import interface_adapter.profile_creation.ProfileCreationViewModel;
-import use_case.logged_in.StudentLoggedInInteractor;
-import use_case.logged_in.TutorLoggedInInteractor;
+import use_case.logged_in.LoggedInInteractor;
 import use_case.profile_creation.ProfileCreationInteractor;
 import view.MakeProfileView;
 import view.StudentLoggedInView;
@@ -46,15 +45,6 @@ public class AppBuilder {
         return this;
     }
 
-    public AppBuilder addStudentLoggedInUseCase() {
-        final StudentLoggedInPresenter presenter =
-                new StudentLoggedInPresenter(viewManagerModel, profileCreationViewModel);
-        final StudentLoggedInInteractor interactor = new StudentLoggedInInteractor(presenter);
-        final StudentLoggedInController controller = new StudentLoggedInController(interactor);
-        studentLoggedInView.setStudentLoggedInController(controller);
-        return this;
-    }
-
     private TutorLoggedInView tutorLoggedInView;
 
     public AppBuilder addTutorLoggedInView() {
@@ -63,12 +53,13 @@ public class AppBuilder {
         return this;
     }
 
-    public AppBuilder addTutorLoggedInUseCase() {
-        final TutorLoggedInPresenter presenter = new TutorLoggedInPresenter(
+    public AppBuilder addLoggedInUseCase() {
+        final LoggedInPresenter presenter = new LoggedInPresenter(
                 viewManagerModel, profileCreationViewModel, tutorLoggedInViewModel);
-        final TutorLoggedInInteractor interactor = new TutorLoggedInInteractor(presenter);
-        final TutorLoggedInController controller = new TutorLoggedInController(interactor);
-        tutorLoggedInView.setTutorLoggedInController(controller);
+        final LoggedInInteractor interactor = new LoggedInInteractor(presenter);
+        final LoggedInController controller = new LoggedInController(interactor);
+        studentLoggedInView.setLoggedInController(controller);
+        tutorLoggedInView.setLoggedInController(controller);
         return this;
     }
 

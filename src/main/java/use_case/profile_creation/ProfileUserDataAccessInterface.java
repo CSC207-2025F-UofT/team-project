@@ -1,5 +1,5 @@
 package use_case.profile_creation;
-import entity.Tutor;
+import entities.Tutor;
 
 /**
  * DAO interface for the Signup Use Case.

@@ -1,17 +1,13 @@
 package view;
 
-import interface_adapter.logged_in.TutorLoggedInController;
-import interface_adapter.logged_in.TutorLoggedInState;
-import interface_adapter.logged_in.TutorLoggedInViewModel;
-import interface_adapter.logged_in.TutorLoggedInViewModelListener;
-import interface_adapter.profile_creation.ProfileCreationViewModel;
+import interface_adapter.logged_in.*;
 
 import javax.swing.*;
 import java.awt.*;
 
 public class TutorLoggedInView extends JPanel implements TutorLoggedInViewModelListener {
     private final TutorLoggedInViewModel tutorLoggedInViewModel;
-    private TutorLoggedInController tutorLoggedInController;
+    private LoggedInController loggedInController;
     private final JLabel welcome = new JLabel("Welcome, Tutor!");
 
     public TutorLoggedInView(TutorLoggedInViewModel tutorLoggedInViewModel) {
@@ -33,6 +29,12 @@ public class TutorLoggedInView extends JPanel implements TutorLoggedInViewModelL
         panel.add(search);
         panel.add(Box.createRigidArea(new Dimension(0, 10)));
 
+        JButton saved = new JButton("Saved Tutors");
+        saved.setSize(30, 20);
+        saved.setAlignmentX(JComponent.CENTER_ALIGNMENT);
+        panel.add(saved);
+        panel.add(Box.createRigidArea(new Dimension(0, 10)));
+
         JButton view = new JButton("View Profile");
         view.setSize(30, 20);
         view.setAlignmentX(JComponent.CENTER_ALIGNMENT);
@@ -42,7 +44,7 @@ public class TutorLoggedInView extends JPanel implements TutorLoggedInViewModelL
         JButton edit = new JButton("Edit Profile");
         edit.setAlignmentX(JComponent.CENTER_ALIGNMENT);
         edit.setSize(30, 20);
-        edit.addActionListener(e -> tutorLoggedInController.switchToEditProfileView());
+        edit.addActionListener(e -> loggedInController.switchToEditProfileView());
         panel.add(edit);
         panel.add(Box.createRigidArea(new Dimension(0, 10)));
 
@@ -70,8 +72,8 @@ public class TutorLoggedInView extends JPanel implements TutorLoggedInViewModelL
         return TutorLoggedInViewModel.VIEW_NAME;
     }
 
-    public void setTutorLoggedInController(TutorLoggedInController controller) {
-        this.tutorLoggedInController = controller;
+    public void setLoggedInController(LoggedInController controller) {
+        this.loggedInController = controller;
     }
 
     @Override

@@ -9,7 +9,9 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 
 public class MakeProfileView extends JPanel implements ProfileCreationViewModelListener {
     private final ProfileCreationViewModel profileCreationViewModel;
@@ -23,16 +25,18 @@ public class MakeProfileView extends JPanel implements ProfileCreationViewModelL
     JTextField courseField = new JTextField(6);
     private final JTextArea description = new JTextArea(9, 6);
     private final JTextField contactField = new JTextField(30);
-    private ArrayList<String> programList = new ArrayList<String>();
-    private final ArrayList<String> courseList = new ArrayList<>();
+    private final ItemList programList = new ItemList();
+    private final ItemList courseList = new ItemList();
+    private final Deque<ItemList.Memento> programHistory = new ArrayDeque<>();
+    private final Deque<ItemList.Memento> courseHistory = new ArrayDeque<>();
+    private final JLabel pro = new JLabel(" ");
+    private final JLabel crs = new JLabel(" ");
+    private final JButton undoProgramsButton = new JButton("UNDO");
+    private final JButton undoCoursesButton = new JButton("UNDO");
 
     public MakeProfileView(ProfileCreationViewModel profileCreationViewModel) {
         this.profileCreationViewModel = profileCreationViewModel;
         this.profileCreationViewModel.addListener(this);
-
-        // lists that the +ADD buttons fill up
-        ArrayList<String> programList = new ArrayList<>();
-        ArrayList<String> courseList = new ArrayList<>();
 
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
@@ -56,26 +60,49 @@ public class MakeProfileView extends JPanel implements ProfileCreationViewModelL
         JLabel occup = new JLabel("Add Programs:");
         occup.setAlignmentX(Component.LEFT_ALIGNMENT);
         panel.add(occup);
-        panel.add(Box.createRigidArea(new Dimension(0, 3)));
 
         JPanel programs = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 5));
         programs.setAlignmentX(Component.LEFT_ALIGNMENT);
         JTextField enterPro = new JTextField(10);
         JButton adderButton = new JButton("+ADD");
+        JButton clearProgramsButton = new JButton("CLEAR");
+        undoProgramsButton.setEnabled(false);
+
         adderButton.addActionListener(e -> {
             String program = enterPro.getText().trim();
-            if (!program.isEmpty()) {
+            if (!program.isEmpty() && programList.size() < 3) {
+                programHistory.push(programList.createMemento());   // snapshot first
                 programList.add(program);
                 enterPro.setText("");
+                showLists();
+            }
+        });
+
+        clearProgramsButton.addActionListener(e -> {
+            if (!programList.isEmpty()) {                            // no snapshot for a no-op
+                programHistory.push(programList.createMemento());
+                programList.clear();
+                showLists();
+            }
+        });
+
+        undoProgramsButton.addActionListener(e -> {
+            if (!programHistory.isEmpty()) {
+                programList.restore(programHistory.pop());
+                showLists();
             }
         });
 
         programs.add(enterPro);
         programs.add(adderButton);
+        programs.add(clearProgramsButton);
+        programs.add(undoProgramsButton);
+        panel.add(Box.createRigidArea(new Dimension(0, 10)));
         programs.setMaximumSize(new Dimension(Integer.MAX_VALUE, programs.getPreferredSize().height));
         // bug fix: keep the FlowLayout from expanding
         panel.add(programs);
-        panel.add(Box.createRigidArea(new Dimension(0, 40)));
+        panel.add(pro);
+        pro.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel year = new JLabel("Year:");
         year.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -106,25 +133,48 @@ public class MakeProfileView extends JPanel implements ProfileCreationViewModelL
 
         JPanel coursediff = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 5));
         coursediff.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JTextField courseField = new JTextField(6);
         JButton addButton = new JButton("+ADD");
+        JButton clearCoursesButton = new JButton("CLEAR");
+        undoCoursesButton.setEnabled(false);
+
         addButton.addActionListener(e -> {
             String course = courseField.getText().trim();
             if (!course.isEmpty()) {
+                courseHistory.push(courseList.createMemento());   // snapshot first
                 courseList.add(course);
                 courseField.setText("");
+                showLists();
             }
         });
+
+        clearCoursesButton.addActionListener(e -> {
+            if (!courseList.isEmpty()) {
+                courseHistory.push(courseList.createMemento());
+                courseList.clear();
+                showLists();
+            }
+        });
+
+        undoCoursesButton.addActionListener(e -> {
+            if (!courseHistory.isEmpty()) {
+                courseList.restore(courseHistory.pop());
+                showLists();
+            }
+        });
+
         coursediff.add(courseField);
         coursediff.add(addButton);
+        coursediff.add(clearCoursesButton);
+        coursediff.add(undoCoursesButton);
         coursediff.setMaximumSize(new Dimension(Integer.MAX_VALUE, coursediff.getPreferredSize().height));
-        // bug fix: keep the FlowLayout from expanding
         panel.add(coursediff);
-        panel.add(Box.createRigidArea(new Dimension(0, 40)));
-        // ...but still put space between for courses to pop up!
+        panel.add(crs);
+        coursediff.setMaximumSize(new Dimension(Integer.MAX_VALUE, coursediff.getPreferredSize().height));
+        panel.add(Box.createRigidArea(new Dimension(0, 3)));
 
         JLabel describe = new JLabel("Description:");
         describe.setAlignmentX(Component.LEFT_ALIGNMENT);
-        panel.add(Box.createRigidArea(new Dimension(0, 3)));
         panel.add(describe);
         JTextArea description = new JTextArea(9, 6);
         description.setLineWrap(true);
@@ -186,6 +236,13 @@ public class MakeProfileView extends JPanel implements ProfileCreationViewModelL
         add(panel, BorderLayout.CENTER);
     }
 
+    private void showLists() {
+        pro.setText(programList.isEmpty() ? " " : String.join("  ", programList));
+        crs.setText(courseList.isEmpty() ? " " : String.join("  ", courseList));
+        undoProgramsButton.setEnabled(!programHistory.isEmpty());
+        undoCoursesButton.setEnabled(!courseHistory.isEmpty());
+    }
+
     public String getViewName() {
         return ProfileCreationViewModel.VIEW_NAME;
     }
@@ -196,22 +253,31 @@ public class MakeProfileView extends JPanel implements ProfileCreationViewModelL
 
     @Override
     public void stateChanged() {
-            final ProfileCreationState s = profileCreationViewModel.getState();
-            if (s.isPrefill()) {
-                nameField.setText(s.getName());
-                yearField.setText(s.getYear());
-                priceField.setText(String.valueOf(s.getRate()));
-                description.setText(s.getDescription());
-                contactField.setText(s.getContact());
-                programList.clear();
-                programList.addAll(s.getProgram());
-                courseList.clear();
-                courseList.addAll(s.getCourses());
-                title.setText(s.isEditing() ? "Edit Profile" : "Profile Information");
-                s.setPrefill(false);
-            }
-            errorLabel.setText(s.getError().isEmpty() ? " " : s.getError());
-            String error = profileCreationViewModel.getState().getError();
-            errorLabel.setText(error.isEmpty() ? " " : error);
+        final ProfileCreationState s = profileCreationViewModel.getState();
+
+        if (s.isPrefill()) {
+            nameField.setText(s.getName());
+            yearField.setText(s.getYear());
+            priceField.setText(String.valueOf(s.getRate()));
+            description.setText(s.getDescription());
+            contactField.setText(s.getContact());
+
+            final ArrayList<String> programs = new ArrayList<String>(s.getProgram());
+            programList.clear();
+            programList.addAll(programs);
+            final ArrayList<String> courses = new ArrayList<String>(s.getCourses());
+            courseList.clear();
+            courseList.addAll(courses);
+            showLists();
+
+            title.setText(s.isEditing() ? "Edit Profile" : "Profile Information");
+
+            undoProgramsButton.setEnabled(false);
+            undoCoursesButton.setEnabled(false);
+
+            s.setPrefill(false);
         }
+
+        errorLabel.setText(s.getError().isEmpty() ? " " : s.getError());
+    }
     }

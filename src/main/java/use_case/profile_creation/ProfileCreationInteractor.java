@@ -1,8 +1,8 @@
 package use_case.profile_creation;
 
-import data_access.InMemoryUserDataAccessObject;
-import entity.Tutor;
-import entity.UserFactory;
+import database.InMemoryUserDataAccessObject;
+import entities.Tutor;
+import entities.UserFactory;
 
 /**
  * The Signup Interactor.
@@ -23,7 +23,10 @@ public class ProfileCreationInteractor implements ProfileInputBoundary {
     @Override
     public void execute(ProfileInputData profileInputData) {
         if ("".equals(profileInputData.getTutorName())) {
-            userPresenter.prepareFailView("New password cannot be empty");
+            userPresenter.prepareFailView("Please enter a valid name.");
+        }
+        else if (profileInputData.getProgram().size() > 3) {
+            userPresenter.prepareFailView("Maximum of 3 programs at UofT.");
         }
         else if (profileInputData.getRate()==0) {
             userPresenter.prepareFailView("Please enter a valid hourly charge.");

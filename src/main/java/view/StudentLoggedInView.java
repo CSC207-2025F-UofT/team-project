@@ -1,6 +1,6 @@
 package view;
 
-import interface_adapter.logged_in.StudentLoggedInController;
+import interface_adapter.logged_in.LoggedInController;
 import interface_adapter.logged_in.StudentLoggedInViewModel;
 import interface_adapter.logged_in.StudentLoggedInViewModelListener;
 
@@ -9,7 +9,7 @@ import java.awt.*;
 
 public class StudentLoggedInView extends JPanel implements StudentLoggedInViewModelListener {
     private final StudentLoggedInViewModel studentLoggedInViewModel;
-    private StudentLoggedInController studentLoggedInController;
+    private LoggedInController loggedInController;
     private final JLabel welcome = new JLabel("Welcome, Student!");
 
     public StudentLoggedInView(StudentLoggedInViewModel studentLoggedInViewModel) {
@@ -40,7 +40,7 @@ public class StudentLoggedInView extends JPanel implements StudentLoggedInViewMo
         JButton status = new JButton("Become a Tutor");
         status.setSize(30, 20);
         status.setAlignmentX(JComponent.CENTER_ALIGNMENT);
-        status.addActionListener(e -> studentLoggedInController.switchToProfileCreationView());
+        status.addActionListener(e -> loggedInController.switchToProfileCreationView());
         panel.add(status);
         panel.add(Box.createRigidArea(new Dimension(0, 10)));
 
@@ -60,8 +60,8 @@ public class StudentLoggedInView extends JPanel implements StudentLoggedInViewMo
         return StudentLoggedInViewModel.VIEW_NAME;
     }
 
-    public void setStudentLoggedInController(StudentLoggedInController controller) {
-        this.studentLoggedInController = controller;
+    public void setLoggedInController(LoggedInController controller) {
+        this.loggedInController = controller;
     }
 
     @Override

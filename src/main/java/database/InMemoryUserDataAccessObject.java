@@ -1,7 +1,7 @@
-package data_access;
+package database;
 
-import entity.Tutor;
-import entity.User;
+import entities.Tutor;
+import entities.User;
 import use_case.profile_creation.ProfileUserDataAccessInterface;
 
 import java.util.HashMap;

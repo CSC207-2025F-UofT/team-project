@@ -7,11 +7,10 @@ public class Main {
         AppBuilder appBuilder = new AppBuilder();
         JFrame application = appBuilder
                 .addStudentLoggedInView()
-                .addStudentLoggedInUseCase()
-                .addProfileCreationView()
-                .addProfileCreationUseCase()
                 .addTutorLoggedInView()
-                .addTutorLoggedInUseCase()
+                .addProfileCreationView()
+                .addLoggedInUseCase()
+                .addProfileCreationUseCase()
                 .build();
         application.pack();
         application.setVisible(true);

@@ -1,24 +1,29 @@
 package interface_adapter.logged_in;
 
-import java.util.ArrayList;
-
 import interface_adapter.ViewManagerModel;
 import interface_adapter.profile_creation.ProfileCreationState;
 import interface_adapter.profile_creation.ProfileCreationViewModel;
-import use_case.logged_in.TutorLoggedInOutputBoundary;
+import use_case.logged_in.LoggedInOutputBoundary;
 import use_case.profile_creation.ProfileOutputData;
 
-public class TutorLoggedInPresenter implements TutorLoggedInOutputBoundary {
+import java.util.ArrayList;
+
+public class LoggedInPresenter implements LoggedInOutputBoundary {
     private final ViewManagerModel viewManagerModel;
     private final ProfileCreationViewModel profileCreationViewModel;
     private final TutorLoggedInViewModel tutorLoggedInViewModel;
 
-    public TutorLoggedInPresenter(ViewManagerModel viewManagerModel,
-                                  ProfileCreationViewModel profileCreationViewModel,
-                                  TutorLoggedInViewModel tutorLoggedInViewModel) {
+    public LoggedInPresenter(ViewManagerModel viewManagerModel,
+                                    ProfileCreationViewModel profileCreationViewModel, TutorLoggedInViewModel tutorLoggedInViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.profileCreationViewModel = profileCreationViewModel;
         this.tutorLoggedInViewModel = tutorLoggedInViewModel;
+    }
+
+    @Override
+    public void switchToProfileCreationView() {
+        viewManagerModel.setState(profileCreationViewModel.getViewName());
+        viewManagerModel.notifyViewChanged();
     }
 
     public void switchToEditProfileView() {
@@ -42,7 +47,6 @@ public class TutorLoggedInPresenter implements TutorLoggedInOutputBoundary {
         viewManagerModel.notifyViewChanged();
     }
 
-    @Override
     public void prepareSuccessView(ProfileOutputData outputData) {
         // 1. fill the tutor home's state (the profile popup reads from this)
         final TutorLoggedInState state = tutorLoggedInViewModel.getState();

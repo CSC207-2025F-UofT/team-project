@@ -1,4 +1,4 @@
-package data_access;
+package database;
 
 public class FileUserDataAccessObject {
 }

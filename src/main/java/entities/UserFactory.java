@@ -1,7 +1,6 @@
-package entity;
+package entities;
 
 import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Factory for creating User objects
