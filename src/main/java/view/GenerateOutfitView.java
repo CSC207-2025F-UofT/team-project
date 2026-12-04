@@ -21,13 +21,14 @@ public class GenerateOutfitView {
     public void setController(GenerateOutfitController controller) {
         this.controller = controller;
     }
+    private final Color darkest = Color.decode("#d45776");
+    private final Color lightest = Color.decode("#fffcfd");
 
 //    private AlgortihmController algorithmController;
 //    public void setAlgorithmController(AlgortihmController controller) {this.algorithmController = controller;}
 
     public JPanel GeneratePage() {
-        Color darkest = Color.decode("#d45776");
-        Color lightest = Color.decode("#fffcfd");
+
 
         JPanel titlePanel = new JPanel();
         titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));

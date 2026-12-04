@@ -10,6 +10,7 @@ import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.Arrays;
+import java.util.Objects;
 
 public class LoginView extends JPanel implements PropertyChangeListener {
     private final LoginViewModel viewModel;
@@ -43,38 +44,64 @@ public class LoginView extends JPanel implements PropertyChangeListener {
         signUpButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
+        Color darkest = Color.decode("#d45776");
+        Color lightest = Color.decode("#fffcfd");
+        loginButton.setForeground(darkest);
+        signUpButton.setForeground(darkest);
+
+
         JLabel title = new JLabel("Welcome Back");
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 28f));
+        title.setFont(new Font("Apple Chancery", Font.BOLD, 30));
+        title.setForeground(darkest);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         add(title);
-        add(Box.createVerticalStrut(25));
+        add(Box.createVerticalStrut(10));
 
         JLabel usernameLabel = new JLabel("Username");
         usernameLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        add(usernameLabel);
-
-        add(usernameField);
-        add(Box.createVerticalStrut(12));
+        usernameLabel.setForeground(darkest);
 
         JLabel passwordLabel = new JLabel("Password");
         passwordLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        add(passwordLabel);
+        passwordLabel.setForeground(darkest);
 
-        add(passwordField);
-        add(Box.createVerticalStrut(20));
 
-        add(loginButton);
-        add(Box.createVerticalStrut(10));
+        JPanel infoBox = new JPanel();
+        infoBox.setLayout(new BoxLayout(infoBox, BoxLayout.Y_AXIS));
+        infoBox.add(Box.createVerticalStrut(15));
+        infoBox.add(usernameLabel);
+        infoBox.add(usernameField);
+        infoBox.add(Box.createVerticalStrut(12));
+        infoBox.add(passwordLabel);
+        infoBox.add(passwordField);
+        infoBox.add(Box.createVerticalStrut(15));
+        infoBox.add(loginButton);
+        infoBox.add(Box.createVerticalStrut(10));
+        infoBox.add(messageLabel);
+        infoBox.add(Box.createVerticalStrut(10));
+        infoBox.setBackground(lightest);
+        infoBox.setMaximumSize(new java.awt.Dimension(
+                Integer.MAX_VALUE, infoBox.getPreferredSize().height));
+        infoBox.setBorder(BorderFactory.createLineBorder(darkest, 3, true));
+        add(infoBox);
 
-        add(messageLabel);
-        add(Box.createVerticalStrut(15));
-
-        JLabel signUpLabel = new JLabel("Don't have a account ?");
+        JLabel signUpLabel = new JLabel("Don't have an account ?");
         signUpLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        add(signUpLabel);
+        signUpLabel.setForeground(Color.decode("#9c4359"));
 
-        add(signUpButton);
+        JPanel signUpBox = new JPanel();
+        signUpBox.setLayout(new BoxLayout(signUpBox, BoxLayout.X_AXIS));
+        signUpBox.add(Box.createVerticalStrut(15));
+        signUpBox.add(signUpLabel);
+        signUpBox.add(Box.createHorizontalStrut(15));
+        signUpBox.add(signUpButton);
+        signUpBox.add(Box.createVerticalStrut(15));
+        signUpBox.setOpaque(false);
+        signUpBox.setBorder(BorderFactory.createEmptyBorder(15, 0, 15, 0));
+        signUpBox.setMaximumSize(new java.awt.Dimension(
+                Integer.MAX_VALUE, signUpBox.getPreferredSize().height));
+        add(signUpBox);
 
         loginButton.addActionListener(e -> submit());
         passwordField.addActionListener(e -> submit());
@@ -119,5 +146,15 @@ public class LoginView extends JPanel implements PropertyChangeListener {
         }
 
 
+    }
+
+    private final Image background = new ImageIcon(
+            Objects.requireNonNull(getClass().getResource("/background.JPEG"))
+    ).getImage();
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        g.drawImage(background, 0, 0, getWidth(), getHeight(), this);
     }
 }
