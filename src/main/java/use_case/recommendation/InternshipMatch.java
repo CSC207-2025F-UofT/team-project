@@ -7,11 +7,29 @@ import java.util.List;
 public final class InternshipMatch {
   private final JobPosting posting;
   private final List<String> matchedSkills;
+  private final List<String> missingSkills;
 
   /** Preserves the posting and matched skills in profile order. */
   public InternshipMatch(JobPosting posting, List<String> matchedSkills) {
+    this(posting, matchedSkills, List.of());
+  }
+
+  /** Records detected posting skills alongside the skills listed in the profile. */
+  public InternshipMatch(
+      JobPosting posting, List<String> matchedSkills, List<String> missingSkills) {
+    this.missingSkills = List.copyOf(missingSkills);
     this.posting = posting;
     this.matchedSkills = List.copyOf(matchedSkills);
+  }
+
+  public List<String> getMissingSkills() {
+    return missingSkills;
+  }
+
+  /** Percentage of distinct detected posting skills listed in the profile. */
+  public int getCoveragePercent() {
+    int total = matchedSkills.size() + missingSkills.size();
+    return total == 0 ? 0 : (int) Math.round(100.0 * matchedSkills.size() / total);
   }
 
   public JobPosting getPosting() {
