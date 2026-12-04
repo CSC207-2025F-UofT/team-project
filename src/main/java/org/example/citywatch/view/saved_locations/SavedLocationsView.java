@@ -70,7 +70,11 @@ public final class SavedLocationsView extends JPanel {
             JLabel label = (JLabel) renderer.getListCellRendererComponent(
                     list, value, index, selected, focused);
             label.putClientProperty("html.disable", Boolean.TRUE);
-            label.setText(value.label + " | " + value.radiusMetres + " m");
+            String address = value.address.isBlank() ? "Address unavailable" : value.address;
+            CoveragePreset coverage = CoveragePreset.fromRadius(value.radiusMetres);
+            String coverageLabel = coverage == null ? "Custom coverage" : coverage.label;
+
+            label.setText(value.label + " | " + address + " | " + coverageLabel);
             return label;
         });
 
@@ -260,15 +264,17 @@ public final class SavedLocationsView extends JPanel {
     }
 
     private enum CoveragePreset {
-        IMMEDIATE_AREA("Immediate area (500 m)", 500),
-        NEIGHBORHOOD("Neighborhood (1 km)", 1000),
-        WIDER_AREA("Wider area (3 km)", 3000);
+        IMMEDIATE_AREA("Immediate area", "500 m", 500),
+        NEIGHBORHOOD("Neighborhood", "1 km", 1000),
+        WIDER_AREA("Wider area", "3 km", 3000);
 
         private final String label;
+        private final String distanceLabel;
         private final double radiusMetres;
 
-        CoveragePreset(String label, double radiusMetres) {
+        CoveragePreset(String label, String distanceLabel, double radiusMetres) {
             this.label = label;
+            this.distanceLabel = distanceLabel;
             this.radiusMetres = radiusMetres;
         }
 
@@ -283,7 +289,7 @@ public final class SavedLocationsView extends JPanel {
 
         @Override
         public String toString() {
-            return label;
+            return label + " (" + distanceLabel + ") ";
         }
     }
 }
