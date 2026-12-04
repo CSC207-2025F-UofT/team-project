@@ -176,9 +176,9 @@ public final class JsonTransactionDataAccess implements TransactionDataAccessInt
         LocalDateTime createdAt = LocalDateTime.parse(row.getString("createdAt"));
         switch (AccountType.valueOf(row.getString("type"))) {
             case SAVINGS: return new SavingsAccount(id, ownerId, name, balance, currency,
-                new BigDecimal(row.optString("annualInterestRate", "0")), createdAt);
+                new BigDecimal(row.optString("annualInterestRate", "0.04")), createdAt);
             case CHEQUING: return new ChequingAccount(id, ownerId, name, balance, currency,
-                new BigDecimal(row.optString("overdraftLimit", "0")), createdAt);
+                new BigDecimal(row.optString("overdraftLimit", "1000")), createdAt);
             case CASH: return new CashAccount(id, ownerId, name, balance, currency,
                 row.optString("storageLocation", "Wallet"), createdAt);
             default: throw new IllegalArgumentException("Unsupported account type.");
