@@ -17,6 +17,8 @@ import interface_adapter.free_draw.FreeDrawPresenter;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
 import interface_adapter.import_image.ImportImagePresenter;
+import interface_adapter.manage_layers.ManageLayersController;
+import interface_adapter.manage_layers.ManageLayersPresenter;
 import use_case.free_draw.FreeDrawInputBoundary;
 import use_case.free_draw.FreeDrawInteractor;
 import use_case.free_draw.FreeDrawOutputBoundary;
@@ -29,6 +31,10 @@ import use_case.import_image.ImportImageOutputBoundary;
 import use_case.save_palette.SavePaletteInputBoundary;
 import use_case.save_palette.SavePaletteInteractor;
 import use_case.save_palette.SavePaletteOutputBoundary;
+import use_case.manage_layers.ManageLayersInputBoundary;            // <- ADD
+import use_case.manage_layers.ManageLayersInteractor;               // <- ADD
+import use_case.manage_layers.ManageLayersOutputBoundary;           // <- ADD
+import use_case.undo_redo.EditHistory;
 import view.CanvasView;
 
 import javax.swing.*;
@@ -90,6 +96,13 @@ public class CanvasViewPreview {
             SavePaletteInputBoundary savePaletteInteractor =
                     new SavePaletteInteractor(projectDataAccessObject, savePalettePresenter);
             SavePaletteController savePaletteController = new SavePaletteController(savePaletteInteractor);
+            // Manage Layers
+            EditHistory editHistory = new EditHistory();
+            ManageLayersOutputBoundary manageLayersPresenter = new ManageLayersPresenter(viewModel);
+            ManageLayersInputBoundary manageLayersInteractor =
+                    new ManageLayersInteractor(loadedProjects, editHistory, manageLayersPresenter);
+            ManageLayersController manageLayersController =
+                    new ManageLayersController(manageLayersInteractor);
 
             // Create the view
             CanvasView canvasView = new CanvasView(viewModel, freeDrawViewModel, colourPaletteViewModel);
@@ -97,6 +110,7 @@ public class CanvasViewPreview {
             canvasView.setImportImageController(importImageController);
             canvasView.setGeneratePaletteController(generatePaletteController);
             canvasView.setSavePaletteController(savePaletteController);
+            canvasView.setManageLayersController(manageLayersController);
 
             JFrame frame = new JFrame("Canvas Preview");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
