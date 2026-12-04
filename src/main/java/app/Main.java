@@ -12,17 +12,21 @@ public class Main {
                     .addLoggedinView()
                     .addMoodInputView()
                     .addProductivityInputView()
+                    .addViewGraphView()
+                    .addMemoryTestView()
+                    .addAttentionTestView()
+                    .addTestSelectionView()
+
                     .addSignupUseCase()
                     .addLoginUseCase()
-                    .addGetDataUseCase()
                     .addMoodInputUseCase()
                     .addProductivityUseCase()
-                    .addMemoryTestView()
+                    .addViewGraphUseCase()
                     .addMemoryTestUseCase()
-                    .addAttentionTestView()
                     .addAttentionTestUseCase()
-                    .addTestSelectionView()
                     .addTestSelectionUseCase()
+
+                    .addGetDataUseCase()
                     .build();
 
             application.pack();

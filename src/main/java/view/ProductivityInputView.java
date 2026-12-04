@@ -1,6 +1,7 @@
 package view;
 import ViewManager.ViewManagerModel;
 import interface_adapter.Loggedin.LoggedinViewModel;
+import interface_adapter.add_productivity.AddProductivityState;
 import interface_adapter.add_productivity.*;
 
 
@@ -14,8 +15,6 @@ import javax.swing.*;
 public class ProductivityInputView extends JPanel implements ActionListener, ProductivityInputViewModelListener{
     private final ProductivityInputViewModel viewModel;
     private AddProductivityController controller;
-    private final ViewManagerModel viewManagerModel;
-    private final LoggedinViewModel loggedinViewModel;
 
     // The input fields for the rating
     private final JTextField dateInput = new JTextField(10);
@@ -27,14 +26,15 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
 
     // For any error
     private final JLabel dateError = new JLabel();
+    private final JLabel ratingError = new JLabel();
+
+    // username
+    private String username;
 
 
-    public ProductivityInputView(ProductivityInputViewModel viewModel,
-                                 LoggedinViewModel loggedinViewModel, ViewManagerModel viewManagerModel){
+    public ProductivityInputView(ProductivityInputViewModel viewModel){
         this.viewModel = viewModel;
-        this.viewManagerModel = viewManagerModel;
         this.viewModel.addListener(this);
-        this.loggedinViewModel = loggedinViewModel;
 
         // Title and instructions as usual
         final JLabel title = new JLabel("Add Your Productivity Rating");
@@ -46,12 +46,10 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
 
         // Getting the date
         final JPanel dateInfo = new JPanel();
-        dateInfo.add(new JLabel("Date (DD/MM/YYYY): "));
         dateInfo.add(this.dateInput);
 
         // Getting the productivity
         final JPanel ratingInfo = new JPanel();
-        ratingInfo.add(new JLabel("Rating: "));
         ratingInfo.add(this.ratingInput);
 
         // Buttons
@@ -67,15 +65,18 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
 
         // Error messages
         dateError.setForeground(Color.RED);
+        ratingError.setForeground(Color.RED);
 
         // Add components to the screen
+        this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         this.add(title);
         this.add(date_instructions);
-        this.add(rating_instructions);
-        this.add(dateError);
-        this.add(buttons);
-        this.add(ratingInfo);
         this.add(dateInfo);
+        this.add(dateError);
+        this.add(rating_instructions);
+        this.add(ratingInfo);
+        this.add(ratingError);
+        this.add(buttons);
     }
 
     @Override
@@ -84,15 +85,15 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
             // Get the date and rating entered by the user
             String addedDate = dateInput.getText();
             String addedRating = ratingInput.getText();
-
-            // Get the username
-            String username = this.loggedinViewModel.getState().getUsername();
-
-            this.controller.execute(username, addedDate, addedRating);
+            final AddProductivityState currentState = viewModel.getState();
+            this.controller.execute(
+                    currentState.getUsername(),
+                    addedDate,
+                    addedRating
+            );
 
         } else if (e.getSource().equals(this.cancel)){
-            this.viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
-            this.viewManagerModel.notifyViewChanged();
+            this.controller.switchToHomeScreen();
         }
     }
 
@@ -100,10 +101,24 @@ public class ProductivityInputView extends JPanel implements ActionListener, Pro
     public void stateChanged(){
         AddProductivityState state = this.viewModel.getState();
 
+        // set the errors automatically
         dateError.setText(state.getError());
+        ratingError.setText(state.getError());
+
+        // get rid of any wrong error text
+        if (!state.getError().isEmpty()){
+            if (!state.getError().toString().equals("The date you entered is invalid. Please try again!")){
+                if (!state.getError().startsWith("You already have added")) {
+                    dateError.setText("");
+                }
+            }  else {
+                ratingError.setText("");    // The error text is to do with the date
+            }
+        }
     }
 
     public void setController(AddProductivityController controller){
         this.controller = controller;
     }
+    public void setUsername(String username) {this.username = username;}
 }

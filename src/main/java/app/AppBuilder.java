@@ -12,9 +12,9 @@ import data_access.*;
 import interface_adapter.AttentionTest.*;
 import data_access.SupabaseCognitiveDataAccessObject;
 import data_access.SupabaseUserDataAccessObject;
+import interface_adapter.Loggedin.LoggedInPresenter;
 import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.Loggedin.get_dataController;
-import interface_adapter.Loggedin.get_dataPresenter;
 import interface_adapter.Login.LoginController;
 import interface_adapter.Login.LoginPresenter;
 import interface_adapter.Login.LoginViewModel;
@@ -22,6 +22,8 @@ import interface_adapter.MemoryTest.*;
 import interface_adapter.Signup.SignupController;
 import interface_adapter.Signup.SignupPresenter;
 import interface_adapter.Signup.SignupViewModel;
+import interface_adapter.add_mood.*;
+import interface_adapter.add_productivity.*;
 import interface_adapter.add_mood.AddMoodPresenter;
 import interface_adapter.add_mood.AddMoodController;
 import interface_adapter.add_mood.MoodInputViewModel;
@@ -40,6 +42,15 @@ import use_case.MemoryTest.MemoryTestOutputBoundary;
 import use_case.TestSelection.TestSelectionInputBoundary;
 import use_case.TestSelection.TestSelectionInteractor;
 import use_case.TestSelection.TestSelectionOutputBoundary;
+import interface_adapter.add_mood.*;
+import interface_adapter.add_productivity.*;
+import interface_adapter.view_graph.ViewGraphController;
+import interface_adapter.view_graph.ViewGraphPresenter;
+import interface_adapter.view_graph.ViewGraphViewModel;
+import use_case.view_graph.ViewGraphInputBoundry;
+import use_case.view_graph.ViewGraphInteractor;
+import use_case.view_graph.ViewGraphOutputBoundry;
+import use_case.view_graph.ViewGraphOutputData;
 import use_case.get_data.get_dataInputBoundary;
 import use_case.get_data.get_dataInteractor;
 import use_case.get_data.get_dataOutputBoundary;
@@ -60,7 +71,7 @@ import view.*;
  * Builds the application: views, view models, use cases and data access.
  */
 public class AppBuilder {
-
+    // TODO nika here, i had an idea that we can intentionally make big fonts to make our porgram more accessible. do this if we have enough time?
     private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
 
@@ -89,8 +100,11 @@ public class AppBuilder {
     private ProductivityInputViewModel productivityInputViewModel;
 
 
-    // cognitive tests views, view models
+    // user view graph view model
+    private ViewGraphViewModel viewGraphViewModel;
+    private UserViewGraphView viewGraphView;
 
+    // cognitive tests views, view models
     private TestSelectionView testSelectionView;
     private TestSelectionViewModel testSelectionViewModel;
     private MemoryTestViewModel memoryTestViewModel;
@@ -121,22 +135,28 @@ public class AppBuilder {
 
     public AppBuilder addLoggedinView() {
         loggedinViewModel = new LoggedinViewModel();
-        loggedinView = new LoggedinView(loggedinViewModel, viewManagerModel);
+        loggedinView = new LoggedinView(loggedinViewModel);
         cardPanel.add(loggedinView, LoggedinViewModel.VIEW_NAME);
         return this;
     }
 
     public AppBuilder addMoodInputView() {
         moodInputViewModel = new MoodInputViewModel();
-        moodInputView = new MoodInputView(moodInputViewModel, loggedinViewModel, viewManagerModel);
+        moodInputView = new MoodInputView(moodInputViewModel);
         cardPanel.add(moodInputView, MoodInputViewModel.VIEW_NAME);
         return this;
     }
     public AppBuilder addProductivityInputView() {
         productivityInputViewModel = new ProductivityInputViewModel();
-        productivityInputView = new ProductivityInputView(productivityInputViewModel, loggedinViewModel,
-                viewManagerModel);
+        productivityInputView = new ProductivityInputView(productivityInputViewModel);
         cardPanel.add(productivityInputView, ProductivityInputViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addViewGraphView() {
+        viewGraphViewModel = new ViewGraphViewModel();
+        viewGraphView = new UserViewGraphView(viewGraphViewModel, viewManagerModel);
+        cardPanel.add(viewGraphView, ViewGraphViewModel.VIEW_NAME);
         return this;
     }
 
@@ -157,7 +177,8 @@ public class AppBuilder {
     }
 
     public AppBuilder addGetDataUseCase() {
-        final get_dataOutputBoundary presenter = new get_dataPresenter(loggedinViewModel);
+        final get_dataOutputBoundary presenter = new LoggedInPresenter(viewManagerModel, loggedinViewModel,
+                moodInputViewModel, productivityInputViewModel, testSelectionViewModel, viewGraphViewModel);
         final get_dataInputBoundary interactor = new get_dataInteractor(cognitiveDataAccessObject, presenter);
         loggedinView.setGetDataController(new get_dataController(interactor));
         return this;
@@ -177,6 +198,15 @@ public class AppBuilder {
         final AddProductivityInputBoundary interactor = new AddProductivityInteractor(cognitiveDataAccessObject,
                 presenter);
         productivityInputView.setController(new AddProductivityController(interactor));
+        return this;
+    }
+
+    public AppBuilder addViewGraphUseCase() {
+        final ViewGraphOutputBoundry presenter = new ViewGraphPresenter(viewManagerModel,
+                viewGraphViewModel, loggedinViewModel);
+        final ViewGraphInputBoundry interactor = new ViewGraphInteractor(cognitiveDataAccessObject,
+                presenter);
+        viewGraphView.setController(new ViewGraphController(interactor));
         return this;
     }
 

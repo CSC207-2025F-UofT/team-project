@@ -1,4 +1,6 @@
 package view;
+import ViewManager.ViewManagerModel;
+import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.graphs.GraphData;
 import interface_adapter.view_graph.*;
 import javafx.embed.swing.JFXPanel;
@@ -21,13 +23,15 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
     private JFrame graphFrame = new JFrame();
 
     private ViewGraphController viewGraphController;
-    private ViewGraphViewModel viewGraphViewModel;
+    private final ViewGraphViewModel viewGraphViewModel;
+    private final ViewManagerModel viewManagerModel;
 
     JLabel testLabel = new JLabel("to test");
 
-    public UserViewGraphView(ViewGraphViewModel viewGraphViewModel, ViewGraphController viewGraphController) {
+    public UserViewGraphView(ViewGraphViewModel viewGraphViewModel, ViewManagerModel viewManagerModel) {
         this.viewGraphViewModel = viewGraphViewModel;
-        this.viewGraphController = viewGraphController;
+        this.viewManagerModel = viewManagerModel;
+        this.viewGraphViewModel.addListener(this);
 
 
         // set button texts
@@ -35,6 +39,7 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
         moodButton = new JButton(viewGraphViewModel.MOOD_LABEL);
         scoreButton = new JButton(viewGraphViewModel.SCORE_LABEL);
         returnButton = new JButton(viewGraphViewModel.RETURN);
+        returnButton.addActionListener(this);
 
 
         // set the overall layout
@@ -64,17 +69,13 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
         this.add(graphPanel);
         this.add(bottomPanel);
 
-        // add listeners to buttons
+//         add listeners to buttons
         moodButton.addActionListener(
                 new ActionListener() {
                     public void actionPerformed(ActionEvent evt) {
-                        testLabel.setText("Mood Bar Graph Here");
 
                         String typeChoice = "mood";
-                        // temporary way of getting username. Should check with state to get.
-                        // username is needed to get their data
-                        String username = "TEMPORARY";
-
+                        String username = viewGraphViewModel.getState().getUsername();
 
                         viewGraphController.execute(username, typeChoice);
                     }
@@ -84,13 +85,9 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
         scoreButton.addActionListener(
                 new ActionListener() {
                     public void actionPerformed(ActionEvent e) {
-                        testLabel.setText("Scores Line Graph Here");
 
                         String typeChoice = "score";
-                        // temporary way of getting username. Should check with state to get.
-                        // username is needed to get their data
-                        String username = "TEMPORARY";
-
+                        String username = viewGraphViewModel.getState().getUsername();
 
                         viewGraphController.execute(username, typeChoice);
                     }
@@ -100,9 +97,7 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
         returnButton.addActionListener(
                 new ActionListener() {
                     public void actionPerformed(ActionEvent e) {
-                        testLabel.setText("Return to home view");
-
-                        // remove graphFrame
+                        testLabel.setText("Graph Status here");
                     }
                 }
         );
@@ -113,56 +108,66 @@ public class UserViewGraphView extends JPanel implements ActionListener, ViewGra
      */
     public void stateChanged() {
         ViewGraphState state = viewGraphViewModel.getState();
+        this.testLabel.setText(state.getMessage());
+
         if (state.needGraph()) {
             // call to graph maker
-            this.testLabel.setText("success");
             graphFrame.setVisible(false);
 
             GraphGenerator GraphMaker = new GraphGenerator();
 
-            switch(viewGraphViewModel.getState().getType()) {
-                case "bar" :
-                    GraphData dataBar = new GraphData.GraphDataBuilder(GraphData.GraphType.BAR)
-                            .title(state.getTitle())
-                            .xAxisTitle(state.getxTitle())
-                            .yAxisTitle(state.getyTitle())
-                            .yValuesLine(state.getyValues())
-                            .xValuesBar((List<String>)(Object)state.getxValues())
-                            .build();
+            if (viewGraphViewModel.getState().getType().equals("bar")) {
+                GraphData dataBar = new GraphData.GraphDataBuilder(GraphData.GraphType.BAR)
+                        .title(state.getTitle())
+                        .xAxisTitle(state.getxTitle())
+                        .yAxisTitle(state.getyTitle())
+                        .yValuesLine(state.getyValues())
+                        .xValuesBar((List<String>) (Object) state.getxValues())
+                        .build();
 
-                    // construct graph
-                    try {
-                        JFXPanel graphBar = GraphMaker.generateGraph(dataBar);
-                        // show in frame
-                        graphFrame.setContentPane(graphBar);
-                        graphFrame.validate();
-                        graphFrame.setVisible(true);
-                    } catch (IllegalAccessException e) {
-                        testLabel.setText(e.getMessage());
-                    }
+                // construct graph
+                try {
+                    JFXPanel graphBar = GraphMaker.generateGraph(dataBar);
+                    // show in frame
+                    graphFrame.setContentPane(graphBar);
+                    graphFrame.validate();
+                    graphFrame.setVisible(true);
+                } catch (IllegalAccessException e) {
+                    testLabel.setText(e.getMessage());
+                }
+            } else if (viewGraphViewModel.getState().getType().equals("line")) {
+                GraphData dataLine = new GraphData.GraphDataBuilder(GraphData.GraphType.LINE)
+                        .title(state.getTitle())
+                        .xAxisTitle(state.getxTitle())
+                        .yAxisTitle(state.getyTitle())
+                        .yValuesLine(state.getyValues())
+                        .xValuesLine((List<Double>)(Object)state.getxValues())
+                        .build();
 
-                case "line" :
-                    GraphData dataLine = new GraphData.GraphDataBuilder(GraphData.GraphType.LINE)
-                            .title(state.getTitle())
-                            .xAxisTitle(state.getxTitle())
-                            .yAxisTitle(state.getyTitle())
-                            .yValuesLine(state.getyValues())
-                            .xValuesLine((List<Double>)(Object)state.getxValues())
-                            .build();
-
-                    // construct graph
-                    try {
-                        JFXPanel graphLine = GraphMaker.generateGraph(dataLine);
-                        // show in frame
-                        graphFrame.setContentPane(graphLine);
-                        graphFrame.validate();
-                        graphFrame.setVisible(true);
-                    } catch (IllegalAccessException e) {
-                        testLabel.setText(e.getMessage());
-                    }
+                // construct graph
+                try {
+                    JFXPanel graphLine = GraphMaker.generateGraph(dataLine);
+                    // show in frame
+                    graphFrame.setContentPane(graphLine);
+                    graphFrame.validate();
+                    graphFrame.setVisible(true);
+                } catch (IllegalAccessException e) {
+                    testLabel.setText(e.getMessage());
+                }
             }
+        }
+    }
+
+    @Override
+    public void actionPerformed(ActionEvent evt){
+        if (evt.getSource().equals(returnButton)) {
+            graphFrame.setVisible(false);
+
+            this.viewGraphController.returnToHome();
         }
     };
 
-    public void actionPerformed(ActionEvent evt){};
+    public void setController(ViewGraphController viewGraphController) {
+        this.viewGraphController = viewGraphController;
+    }
 }

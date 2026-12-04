@@ -9,4 +9,6 @@ public interface ViewGraphInputBoundry {
      * @param inputData the required information for the use case
      */
     public void execute(ViewGraphInputData inputData);
+
+    public void returnToHome();
 }
