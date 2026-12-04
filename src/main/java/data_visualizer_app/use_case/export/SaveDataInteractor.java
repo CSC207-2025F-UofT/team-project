@@ -12,21 +12,30 @@ public class SaveDataInteractor implements SaveDataInputBoundary {
 
     @Override
     public void excute(SaveDataInputData saveDataInputData) {
-        if (saveDataInputData.getFilepath() == null ||
-                saveDataInputData.getFilepath().trim().isEmpty()) {
+        if (saveDataInputData.getFilepath() == null || saveDataInputData.getFilepath().trim().isEmpty()) {
             userPresenter.prepareFailView("Export failed: File path cannot be empty.");
         }
-        else if (saveDataInputData.getCleanedData() == null ||
-                saveDataInputData.getCleanedData().isEmpty()) {
+        // csv or pdf, data cannot be empty
+        else if ((saveDataInputData.getExportType() == ExportType.CSV_DATA || saveDataInputData.getExportType() == ExportType.PDF_WITH_CHART)
+                && (saveDataInputData.getCleanedData() == null || saveDataInputData.getCleanedData().isEmpty())) {
             userPresenter.prepareFailView("Export failed: No data to export.");
         }
-        else {
-            dataAccessObject.saveData(saveDataInputData.getCleanedData(),
-                    saveDataInputData.getFilepath());
-
+        // jpg or pdf, chart can not be empty
+        else if ((saveDataInputData.getExportType() == ExportType.JPG_CHART_ONLY || saveDataInputData.getExportType() == ExportType.PDF_WITH_CHART)
+                && saveDataInputData.getChartImage() == null) {
+            userPresenter.prepareFailView("Export failed: No chart image to export.");
         }
+        // all passed
+        else {
+            if (saveDataInputData.getExportType() == ExportType.CSV_DATA) {
+                dataAccessObject.saveCsv(saveDataInputData.getCleanedData(), saveDataInputData.getFilepath());
+            } else if (saveDataInputData.getExportType() == ExportType.JPG_CHART_ONLY) {
+                dataAccessObject.saveJpg(saveDataInputData.getChartImage(), saveDataInputData.getFilepath());
+            } else if (saveDataInputData.getExportType() == ExportType.PDF_WITH_CHART) {
+                dataAccessObject.savePdf(saveDataInputData.getCleanedData(), saveDataInputData.getChartImage(), saveDataInputData.getFilepath());
+            }
 
-        final SaveDataOutputData saveDataOutputData = new SaveDataOutputData("Data exported successfully to: " + saveDataInputData.getFilepath());
-        userPresenter.prepareSuccessView(saveDataOutputData);
+            userPresenter.prepareSuccessView(new SaveDataOutputData("Export successful!"));
+        }
     }
 }

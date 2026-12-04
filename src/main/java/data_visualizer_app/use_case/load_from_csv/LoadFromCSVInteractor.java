@@ -2,7 +2,7 @@ package data_visualizer_app.use_case.load_from_csv;
 
 import data_visualizer_app.entity.DataTable;
 import data_visualizer_app.entity.WorkingSet;
-import data_visualizer_app.interface_adapter.LoadFromCSVOutputBoundary;
+import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVOutputBoundary;
 
 import java.io.BufferedReader;
 import java.io.FileReader;

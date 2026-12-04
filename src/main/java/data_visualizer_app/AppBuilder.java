@@ -1,8 +1,19 @@
 package data_visualizer_app;
 
+import data_visualizer_app.data_access.FileSaveDataAccessObject;
+import data_visualizer_app.interface_adapter.ViewManagerModel;
+import data_visualizer_app.interface_adapter.export.SaveDataController;
+import data_visualizer_app.interface_adapter.export.SaveDataPresenter;
+import data_visualizer_app.interface_adapter.export.SaveDataViewModel;
+import data_visualizer_app.use_case.export.SaveDataAccessInterface;
+import data_visualizer_app.use_case.export.SaveDataInputBoundary;
+import data_visualizer_app.use_case.export.SaveDataInteractor;
+import data_visualizer_app.use_case.export.SaveDataOutputBoundary;
+import data_visualizer_app.view.ExportView;
+
 import data_visualizer_app.interface_adapter.*;
-import data_visualizer_app.interface_adapter.LoadFromCSVController;
-import data_visualizer_app.interface_adapter.LoadFromCSVOutputBoundary;
+import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVController;
+import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVOutputBoundary;
 import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVPresenter;
 import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVViewModel;
 import data_visualizer_app.use_case.load_from_csv.LoadFromCSVInputBoundary;
@@ -102,4 +113,28 @@ public class AppBuilder
 
         return frame;
     }
-}
+
+    public AppBuilder addExportUseCase() {
+
+        SaveDataViewModel saveDataViewModel = new SaveDataViewModel();
+        SaveDataOutputBoundary saveDataPresenter = new SaveDataPresenter(saveDataViewModel);
+
+        //DAO
+        SaveDataAccessInterface saveDataDAO = new FileSaveDataAccessObject();
+
+        //Interactor
+        SaveDataInputBoundary saveDataInteractor = new SaveDataInteractor(saveDataDAO, saveDataPresenter);
+
+        //Controller
+        SaveDataController saveDataController = new SaveDataController(saveDataInteractor);
+
+        ExportView exportView = new ExportView(saveDataViewModel);
+        exportView.setController(saveDataController);
+
+        // Warning: cardPanel is the name assumed in AppBuilder, chnage it if it is not
+        cardPanel.add(exportView, "export");
+
+        return this;
+    }
+
+    }

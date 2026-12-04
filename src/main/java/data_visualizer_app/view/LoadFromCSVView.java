@@ -1,6 +1,6 @@
 package data_visualizer_app.view;
 
-import data_visualizer_app.interface_adapter.LoadFromCSVController;
+import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVController;
 import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVViewModel;
 import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVViewModelListener;
 
