@@ -1,9 +1,6 @@
 package UseCases.Logout;
 
-import java.util.Optional;
-
-import Entities.User;
-import UseCases.Login.LoginOutputData;
+import UseCases.Core.UseCaseManager;
 
 public class LogoutInteractor implements LogoutInputBoundary {
     private LogoutUserDataAccessInterface userDataAccessObject;
@@ -20,6 +17,8 @@ public class LogoutInteractor implements LogoutInputBoundary {
         final String username = userDataAccessObject.getCurrentUsername();
 
         userDataAccessObject.setCurrentUsername(null);
+        UseCaseManager.getInstance().setCurrentUser(null);
+
         final LogoutOutputData logoutOutputData = new LogoutOutputData(username);
         logoutPresenter.prepareSuccessView(logoutOutputData);
     }
