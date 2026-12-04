@@ -1,0 +1,218 @@
+
+@startuml
+
+skinparam backgroundColor white
+skinparam defaultFontName "League Spartan"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #26374A
+
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #64748B
+skinparam classFontStyle bold
+
+skinparam packageBackgroundColor #F1F5F9
+skinparam packageBorderColor #94A3B8
+skinparam packageStyle rectangle
+skinparam packageTitleAlignment left
+
+skinparam arrowColor #475569
+skinparam linetype ortho
+skinparam nodesep 15
+skinparam ranksep 20
+
+hide circle
+hide empty members
+
+top to bottom direction
+
+package "Frameworks & Drivers" #E5EBF2 {
+
+    class BrowseFoodView {
+        - viewModel: BrowseFoodViewModel
+        - controller: BrowseFoodController
+        - buildings: List<Building>
+        --
+        - executeSearch(): void
+        + propertyChange(event: PropertyChangeEvent): void
+        - refreshEvents(): void
+    }
+
+    package "Interface Adapters" #EDF1F5 {
+
+        class BrowseFoodController {
+            - interactor: BrowseFoodInputBoundary
+            --
+            + execute(...): void
+        }
+
+        class BrowseFoodViewModel {
+            - events: List<FoodEventDisplayData>
+            - support: PropertyChangeSupport
+            --
+            + getEvents(): List<FoodEventDisplayData>
+            + setEvents(events: List<FoodEventDisplayData>): void
+            + addPropertyChangeListener(listener: PropertyChangeListener): void
+        }
+
+        class BrowseFoodPresenter {
+            - viewModel: BrowseFoodViewModel
+            --
+            + prepareSuccessView(outputData: BrowseFoodOutputData): void
+        }
+
+        class FoodEventDisplayData {
+            - eventId: String
+            - title: String
+            - description: String
+            - buildingName: String
+            - roomNumber: String
+            - foodTypes: String
+            - relatedSubjects: String
+            - registrationText: String
+            - createdAt: String
+            - expiresAt: String
+        }
+
+        package "Use Cases" #F6F8FA {
+
+            interface BrowseFoodInputBoundary <<interface>> {
+                + execute(inputData: BrowseFoodInputData): void
+            }
+
+            class BrowseFoodInteractor {
+                - repository: FoodEventRepository
+                - presenter: BrowseFoodOutputBoundary
+                - distanceCalculator: DistanceCalculator
+                --
+                + execute(inputData: BrowseFoodInputData): void
+            }
+
+            interface BrowseFoodOutputBoundary <<interface>> {
+                + prepareSuccessView(outputData: BrowseFoodOutputData): void
+            }
+
+            class BrowseFoodInputData {
+                - keyword: String
+                - buildingName: String
+                - foodTypes: Set<FoodType>
+                - relatedSubjects: Set<Subject>
+                - noRegistrationOnly: boolean
+                - maxDistanceMeters: Double
+                - userLatitude: Double
+                - userLongitude: Double
+            }
+
+            interface FoodEventRepository <<interface>> {
+                + getAllEvents(): List<FoodEvent>
+            }
+
+            interface DistanceCalculator <<interface>> {
+                + calculateDistance(startLatitude: double,\nstartLongitude: double,\nendLatitude: double,\nendLongitude: double): double
+            }
+
+            class BrowseFoodOutputData {
+                - foodEvents: List<FoodEvent>
+                --
+                + getFoodEvents(): List<FoodEvent>
+            }
+
+            package "Entities" #FFFFFF {
+
+                class FoodEvent {
+                    - eventId: String
+                    - title: String
+                    - description: String
+                    - location: Location
+                    - foodTypes: Set<FoodType>
+                    - relatedSubjects: Set<Subject>
+                    - registrationRequired: boolean
+                    - createdAt: LocalDateTime
+                    - expiresAt: LocalDateTime
+                }
+            }
+        }
+    }
+
+    class OpenRouteServiceDistanceCalculator {
+        - client: HttpClient
+        --
+        + calculateDistance(startLatitude: double,\nstartLongitude: double,\nendLatitude: double,\nendLongitude: double): double
+    }
+}
+
+
+' ==============================
+' Frameworks & Drivers
+' ==============================
+
+BrowseFoodView -down-> BrowseFoodController
+BrowseFoodView -down-> BrowseFoodViewModel
+
+OpenRouteServiceDistanceCalculator .up.|> DistanceCalculator
+
+
+' ==============================
+' Interface Adapters
+' ==============================
+
+BrowseFoodController -down-> BrowseFoodInputBoundary
+
+BrowseFoodController ..> BrowseFoodInputData
+
+BrowseFoodPresenter .down.|> BrowseFoodOutputBoundary
+
+BrowseFoodPresenter -left-> BrowseFoodViewModel
+
+BrowseFoodPresenter ..> BrowseFoodOutputData
+
+BrowseFoodPresenter ..> FoodEventDisplayData
+
+BrowseFoodViewModel --> FoodEventDisplayData
+
+
+' ==============================
+' Use Cases
+' ==============================
+
+BrowseFoodInteractor .left.|> BrowseFoodInputBoundary
+
+BrowseFoodInteractor -right-> BrowseFoodOutputBoundary
+
+BrowseFoodInteractor -down-> FoodEventRepository
+
+BrowseFoodInteractor -down-> DistanceCalculator
+
+BrowseFoodInteractor ..> FoodEvent
+
+BrowseFoodInputBoundary -down..> BrowseFoodInputData
+
+BrowseFoodOutputBoundary -down..> BrowseFoodOutputData
+
+BrowseFoodOutputData -down-> FoodEvent
+
+
+' ==============================
+' Hidden links: layout only
+' ==============================
+
+BrowseFoodController -[hidden]right-> BrowseFoodViewModel
+
+BrowseFoodViewModel -[hidden]right-> BrowseFoodPresenter
+
+BrowseFoodViewModel -[hidden]down-> BrowseFoodInteractor
+
+BrowseFoodInputData -[hidden]right-> FoodEventRepository
+
+FoodEventRepository -[hidden]right-> DistanceCalculator
+
+DistanceCalculator -[hidden]right-> BrowseFoodOutputData
+
+FoodEventRepository -[hidden]down-> FoodEvent
+
+DistanceCalculator -[hidden]down-> FoodEvent
+
+FoodEvent -[hidden]down-> OpenRouteServiceDistanceCalculator
+
+@enduml
