@@ -25,7 +25,9 @@ public class Main {
             JFrame application = new AppBuilder()
                     .addRoutineAccessView()
                     .addRoutineAddExerciseView()
+                    .addWorkoutDraftView()
                     .addRoutineCreationUseCase()
+                    .addUseRoutineUseCase()
                     .build();
 
             application.setVisible(true);

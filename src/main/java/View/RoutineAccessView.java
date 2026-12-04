@@ -1,5 +1,8 @@
 package View;
 
+import entity.Routine;
+
+import interface_adapter.Log_Workout.UseRoutineController;
 import interface_adapter.MasterViewListener;
 import interface_adapter.MasterViewManager;
 import interface_adapter.Routine_Creation.RoutineCreationController;
@@ -20,6 +23,8 @@ public class RoutineAccessView extends JPanel implements MasterViewListener {
     private final JPanel routineContainer = new JPanel();
     private final JButton addRoutineButton = new JButton("+ Add Routine");
     private final RoutineCreationView routineCreationView;
+
+    private UseRoutineController useRoutineController;
 
     public RoutineAccessView(MasterViewManager masterViewManager,
                            RoutineCreationViewModel creationViewModel) {
@@ -60,6 +65,10 @@ public class RoutineAccessView extends JPanel implements MasterViewListener {
         routineCreationView.setRoutineCreationController(controller);
     }
 
+    public void setUseRoutineController(UseRoutineController controller) {
+        this.useRoutineController = controller;
+    }
+
     private JPanel buildMainContent() {
         JPanel content = new JPanel(new BorderLayout(0, 20));
         content.setBackground(PAGE_BACKGROUND);
@@ -86,14 +95,15 @@ public class RoutineAccessView extends JPanel implements MasterViewListener {
     }
 
     /** Render display names from a future routine-list presenter/view model. */
-    public void renderRoutines(List<String> routineNames) {
+    public void renderRoutines(List<Routine> routines) {
         routineContainer.removeAll();
-        if (routineNames.isEmpty()) {
+        if (routines.isEmpty()) {
             JLabel empty = new JLabel("No routines yet.");
             empty.setAlignmentX(Component.LEFT_ALIGNMENT);
             routineContainer.add(empty);
         }
-        for (String routineName : routineNames) {
+        for (Routine routine : routines) {
+            String routineName = routine.getName();
             JPanel card = new JPanel(new BorderLayout()) {
                 @Override
                 protected void paintComponent(Graphics g) {
@@ -112,6 +122,13 @@ public class RoutineAccessView extends JPanel implements MasterViewListener {
             card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
             card.setPreferredSize(new Dimension(240, 72));
             card.add(new JLabel(routineName), BorderLayout.CENTER);
+            JButton useRoutineButton = new JButton("Use Routine");
+            useRoutineButton.addActionListener(event -> {
+                if (useRoutineController != null) {
+                    useRoutineController.execute(routine.getId());
+                }
+            });
+            card.add(useRoutineButton, BorderLayout.EAST);
             routineContainer.add(card);
             routineContainer.add(Box.createVerticalStrut(12));
         }

@@ -3,12 +3,21 @@ package app;
 import View.MasterView;
 import View.RoutineAccessView;
 import View.RoutineAddExerciseView;
+import View.WorkoutDraftView;
 import data_access.JsonRoutineRepository;
+import data_access.InMemoryWorkoutDraftDataAccess;
+import data_access.WorkoutDraftDataAccessInterface;
+import interface_adapter.Log_Workout.UseRoutineController;
+import interface_adapter.Log_Workout.UseRoutinePresenter;
+import interface_adapter.Log_Workout.WorkoutDraftViewModel;
 import interface_adapter.MasterViewManager;
 import interface_adapter.Routine_Creation.RoutineCreationController;
 import interface_adapter.Routine_Creation.RoutineCreationPresenter;
 import interface_adapter.Routine_Creation.RoutineCreationViewModel;
 import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseViewModel;
+import use_case.log_workout.use_routine.UseRoutineInputBoundary;
+import use_case.log_workout.use_routine.UseRoutineInteractor;
+import use_case.log_workout.use_routine.UseRoutineOutputBoundary;
 import use_case.routine.RoutineRepository;
 import use_case.routine.create.CreateRoutineInputBoundary;
 import use_case.routine.create.CreateRoutineInteractor;
@@ -18,6 +27,7 @@ import javax.swing.*;
 import java.awt.CardLayout;
 import java.nio.file.Path;
 import java.util.Objects;
+
 
 /** Assembles the workout application's views and use cases. */
 public class AppBuilder {
@@ -35,6 +45,12 @@ public class AppBuilder {
     private JPanel routineAddExerciseView;
     private RoutineAddExerciseViewModel routineAddExerciseViewModel;
     private boolean routineCreationUseCaseAdded;
+
+    private WorkoutDraftView workoutDraftView;
+    private WorkoutDraftViewModel workoutDraftViewModel;
+    private WorkoutDraftDataAccessInterface workoutDraftDataAccess;
+    private UseRoutineController useRoutineController;
+    private boolean useRoutineUseCaseAdded;
 
     public AppBuilder() {
         this(Path.of("data", "routines.json"));
@@ -58,6 +74,7 @@ public class AppBuilder {
         }
         routineCreationViewModel = new RoutineCreationViewModel();
         routineAccessView = new RoutineAccessView(masterViewManager, routineCreationViewModel);
+        routineAccessView.renderRoutines(routineRepository.findAll());
         cardPanel.add(routineAccessView, RoutineAccessView.VIEW_NAME);
         return this;
     }
@@ -96,10 +113,65 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Creates and connects the use-routine use case.
+     */
+    public AppBuilder addUseRoutineUseCase() {
+        if (workoutDraftView == null) {
+            throw new IllegalStateException("Add the workout draft view before wiring the use case.");
+        }
+        if (useRoutineUseCaseAdded) {
+            throw new IllegalStateException("Use routine use case already added.");
+        }
+
+        workoutDraftDataAccess = new InMemoryWorkoutDraftDataAccess();
+
+        UseRoutineOutputBoundary outputBoundary = new UseRoutinePresenter(
+                masterViewManager,
+                workoutDraftViewModel
+        );
+
+        UseRoutineInputBoundary interactor = new UseRoutineInteractor(
+                routineRepository,
+                workoutDraftDataAccess,
+                outputBoundary
+        );
+
+        useRoutineController = new UseRoutineController(interactor);
+        routineAccessView.setUseRoutineController(useRoutineController);
+        useRoutineUseCaseAdded = true;
+
+        return this;
+    }
+
     private void requireRoutineViews() {
         if (routineAccessView == null || routineAddExerciseView == null) {
             throw new IllegalStateException("Add both routine views before wiring the use case.");
         }
+    }
+
+    /**
+     * Creates and registers the workout draft view with the application.
+     * Initializes its ViewModel and connects it to the shared view manager.
+     */
+    public AppBuilder addWorkoutDraftView() {
+        if (workoutDraftView != null) {
+            throw new IllegalStateException("Workout draft view already added.");
+        }
+
+        workoutDraftViewModel = new WorkoutDraftViewModel();
+
+        workoutDraftView = new WorkoutDraftView(
+                masterViewManager,
+                workoutDraftViewModel
+        );
+
+        cardPanel.add(
+                workoutDraftView,
+                WorkoutDraftViewModel.VIEW_NAME
+        );
+
+        return this;
     }
 
     /** Build the window; the caller is responsible for making it visible. */
