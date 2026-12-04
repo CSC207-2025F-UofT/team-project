@@ -36,6 +36,7 @@ public final class FinanceTrackerView extends JFrame {
   private final JLabel incomeTotal = new JLabel();
   private final JLabel expenseTotal = new JLabel();
   private final JLabel balance = new JLabel();
+  private final JLabel accountTypeLabel = new JLabel("Type: —");
   private boolean updatingAccounts;
   private final int userProfileId;
   private final String profileName;
@@ -106,6 +107,8 @@ public final class FinanceTrackerView extends JFrame {
     });
     actions.add(new JLabel("Account:"));
     actions.add(accounts);
+    accountTypeLabel.setForeground(new Color(85, 95, 110));
+    actions.add(accountTypeLabel);
     JButton addAccount = new JButton("Add Account");
     addAccount.addActionListener(event -> showCreateAccountDialog());
     actions.add(addAccount);
@@ -278,6 +281,7 @@ public final class FinanceTrackerView extends JFrame {
       incomeTotal.setText("Income: —");
       expenseTotal.setText("Expenses: —");
       balance.setText("Balance: —");
+      accountTypeLabel.setText("Type: —");
       incomeList.repaint();
       expenseList.repaint();
       return;
@@ -396,12 +400,28 @@ public final class FinanceTrackerView extends JFrame {
           String currencySymbol = getSymbol(defaultCurrency);
           incomeTotal.setText("Income: " + currencySymbol + allIncome.toPlainString());
           expenseTotal.setText("Expenses: " + currencySymbol + allExpenses.toPlainString());
-          balance.setText("Balance: " + currencySymbol + allIncome.subtract(allExpenses).toPlainString());
+          use_case.transactions.AccountSummaryData summary = viewModel.getAccountSummary();
+          if (summary != null) {
+            String typeName = summary.getAccountType().name().toLowerCase().replace('_', ' ');
+            typeName = Character.toUpperCase(typeName.charAt(0)) + typeName.substring(1);
+            accountTypeLabel.setText("Type: " + typeName);
+            balance.setText("Balance: " + getSymbol(summary.getCurrency()) + summary.getBalance().toPlainString());
+          } else {
+            accountTypeLabel.setText("Type: —");
+            balance.setText("Balance: —");
+          }
 
           incomeList.repaint();
           expenseList.repaint();
         } catch (Exception ignored) {
           // Keep the original transaction values visible if conversion fails.
+          use_case.transactions.AccountSummaryData summary = viewModel.getAccountSummary();
+          if (summary != null) {
+            String typeName = summary.getAccountType().name().toLowerCase().replace('_', ' ');
+            typeName = Character.toUpperCase(typeName.charAt(0)) + typeName.substring(1);
+            accountTypeLabel.setText("Type: " + typeName);
+            balance.setText("Balance: " + summary.getCurrency() + " " + summary.getBalance().toPlainString());
+          }
           incomeList.repaint();
           expenseList.repaint();
         }
