@@ -138,7 +138,7 @@ public class AppBuilder {
         );
 
         useRoutineController = new UseRoutineController(interactor);
-        routineAccessView.setUseRoutineController(useRoutineController);
+        workoutDraftView.setUseRoutineController(useRoutineController);
         useRoutineUseCaseAdded = true;
 
         return this;
@@ -161,9 +161,10 @@ public class AppBuilder {
 
         workoutDraftViewModel = new WorkoutDraftViewModel();
 
-        workoutDraftView = new WorkoutDraftView(
+        new WorkoutDraftView(
                 masterViewManager,
-                workoutDraftViewModel
+                workoutDraftViewModel,
+                useRoutineController
         );
 
         cardPanel.add(

@@ -6,6 +6,7 @@ import entity.WorkoutDraft;
 import interface_adapter.Log_Workout.WorkoutDraftViewModelListener;
 import interface_adapter.MasterViewManager;
 import interface_adapter.Log_Workout.WorkoutDraftViewModel;
+import interface_adapter.Log_Workout.UseRoutineController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -19,12 +20,15 @@ public class WorkoutDraftView extends JPanel implements WorkoutDraftViewModelLis
     private final JLabel workoutNameLabel = new JLabel();
     private final JPanel exerciseContainer = new JPanel();
     private final JButton useRoutineButton = new JButton("Use a Routine");
+    private UseRoutineController useRoutineController;
 
     public WorkoutDraftView(
             MasterViewManager masterViewManager,
-            WorkoutDraftViewModel viewModel) {
+            WorkoutDraftViewModel viewModel,
+            UseRoutineController useRoutineController) {
 
         this.viewModel = viewModel;
+        this.useRoutineController = useRoutineController;
         viewModel.addListener(this);
 
         setLayout(new BorderLayout(0, 20));
@@ -64,6 +68,9 @@ public class WorkoutDraftView extends JPanel implements WorkoutDraftViewModelLis
         topPanel.add(workoutNameLabel);
         topPanel.add(Box.createVerticalStrut(12));
         topPanel.add(useRoutineButton);
+        useRoutineButton.addActionListener(event -> {
+            // Routine selection will be implemented here.
+        });
 
         add(topPanel, BorderLayout.NORTH);
         add(scrollPane, BorderLayout.CENTER);
@@ -119,5 +126,9 @@ public class WorkoutDraftView extends JPanel implements WorkoutDraftViewModelLis
     @Override
     public void stateChanged() {
         renderWorkout();
+    }
+
+    public void setUseRoutineController(UseRoutineController useRoutineController) {
+        this.useRoutineController = useRoutineController;
     }
 }

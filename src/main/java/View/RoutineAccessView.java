@@ -2,7 +2,6 @@ package View;
 
 import entity.Routine;
 
-import interface_adapter.Log_Workout.UseRoutineController;
 import interface_adapter.MasterViewListener;
 import interface_adapter.MasterViewManager;
 import interface_adapter.Routine_Creation.RoutineCreationController;
@@ -23,8 +22,6 @@ public class RoutineAccessView extends JPanel implements MasterViewListener {
     private final JPanel routineContainer = new JPanel();
     private final JButton addRoutineButton = new JButton("+ Add Routine");
     private final RoutineCreationView routineCreationView;
-
-    private UseRoutineController useRoutineController;
 
     public RoutineAccessView(MasterViewManager masterViewManager,
                            RoutineCreationViewModel creationViewModel) {
@@ -63,10 +60,6 @@ public class RoutineAccessView extends JPanel implements MasterViewListener {
             RoutineCreationController controller) {
 
         routineCreationView.setRoutineCreationController(controller);
-    }
-
-    public void setUseRoutineController(UseRoutineController controller) {
-        this.useRoutineController = controller;
     }
 
     private JPanel buildMainContent() {
@@ -122,13 +115,6 @@ public class RoutineAccessView extends JPanel implements MasterViewListener {
             card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
             card.setPreferredSize(new Dimension(240, 72));
             card.add(new JLabel(routineName), BorderLayout.CENTER);
-            JButton useRoutineButton = new JButton("Use Routine");
-            useRoutineButton.addActionListener(event -> {
-                if (useRoutineController != null) {
-                    useRoutineController.execute(routine.getId());
-                }
-            });
-            card.add(useRoutineButton, BorderLayout.EAST);
             routineContainer.add(card);
             routineContainer.add(Box.createVerticalStrut(12));
         }
