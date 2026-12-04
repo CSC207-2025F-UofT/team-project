@@ -54,6 +54,22 @@ class ViewPetDetailsPresenterTest {
     }
 
     @Test
+    void basicInfoListsBreedStageSexColorAndHair() {
+        final PetProfile profile = new PetProfile("8", "Kiki", "CAT", "Siamese", 9, "MALE", List.of(), "", false,
+                false, true, null, "", "AVAILABLE", "Cream", "Long", Boolean.FALSE);
+
+        presenter.presentPet(new ViewPetDetailsOutputData(profile));
+
+        final PetDetailState state = viewModel.getState();
+        assertEquals(List.of("Breed: Siamese", "Age: Senior", "Sex: Male", "Color: Cream", "Hair length: Long"),
+                state.getBasicInfo());
+        assertTrue(state.getDetailLines().contains("Microchipped: No"));
+        assertTrue(state.getDetailLines().contains("Adoption fee: Not listed"));
+        assertTrue(state.getHealthLines().contains("Vaccinated: No"));
+        assertTrue(state.getHealthLines().contains("Spayed or neutered: Yes"));
+    }
+
+    @Test
     void localProfileDisplaysAdditionalDetails() {
         new ViewPetDetailsInteractor(id -> Optional.of(CatProfiles.createPets().get(0)), presenter)
                 .execute(new ViewPetDetailsInputData("any"));
@@ -66,6 +82,16 @@ class ViewPetDetailsPresenterTest {
         assertTrue(state.getDetailLines().contains("Adoption fee: Not listed"));
         assertTrue(state.getHealthLines().contains("Vaccinated: Yes"));
         assertTrue(state.getHealthLines().contains("Spayed or neutered: Yes"));
+    }
+
+    @Test
+    void unlistedColorHairAndMicrochipAreWrittenOutInWords() {
+        presenter.presentPet(new ViewPetDetailsOutputData(pet("", List.of())));
+
+        final PetDetailState state = viewModel.getState();
+        assertTrue(state.getBasicInfo().contains("Color: Not listed"));
+        assertTrue(state.getBasicInfo().contains("Hair length: Not listed"));
+        assertTrue(state.getDetailLines().contains("Microchipped: Not listed"));
     }
 
     @Test

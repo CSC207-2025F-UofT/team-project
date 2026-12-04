@@ -77,7 +77,7 @@ and the system can keep track of my information.
 
 ### Use Case 2: Add / Edit / Remove a Pet (Kenny Gu)
 **Primary actor:** Shelter admin  
-**Supporting actor:** TheCatAPI  
+**Supporting actor:** The Cat API\
 **Preconditions:** The admin is logged in.  
 **Trigger:** The admin asks to add a pet, edit a pet, or remove a pet.  
 **Success outcome:** The pet's profile is saved and appears in the public gallery, or the removed pet no longer appears.
@@ -91,26 +91,28 @@ and the system can keep track of my information.
 
 **Extensions:**
 - 1a. The admin asks to remove a pet: the system asks for confirmation, removes the pet, and it no longer appears in the gallery.
-- 2a. The admin chooses a breed: the system suggests the breed's typical temperament and a reference photo from TheCatAPI. If the API cannot be reached, the admin enters the information without suggestions.
+- 2a. The admin chooses a breed: the system suggests the breed's typical temperament and a reference photo from The Cat API. If the API cannot be reached, the admin enters the information without suggestions.
 - 3a. Information is missing or not valid (for example, the age is not a whole number): the system says what to fix and the admin continues at step 2.
 - 4a. The pet cannot be saved: the system says so and nothing changes.
 
 ### Use Case 3: Browse and Filter Pets (Audrey Luo)
 **Primary actor:** Visitor or adopter  
+**Supporting actor:** RescueGroups.org API v5\
 **Preconditions:** None (no login needed to browse).  
 **Trigger:** The user opens the pet gallery.  
 **Success outcome:** The user sees the available pets that match the chosen filters, and can open a pet's details or mark it.
 
 **Main success scenario:**
 1. The user opens the gallery.
-2. The system shows every pet whose status is AVAILABLE, as cards with a photo, name, breed, age and sex.
+2. The system shows available pets managed by the shelter and available cats from RescueGroups.org within 50 miles of Toronto. Cards show the photo, name, breed, age and sex when those details are available.
 3. The user chooses filters (age, breed, sex, color, hair length, temperament, health needs).
 4. The system shows only the pets that match every chosen filter.
-5. The user chooses a pet and the system shows its details (photo, basic info, details, health).
+5. The user chooses a pet and the system shows its photo and profile. RescueGroups.org profiles also show the rescue's description and link to the rescue's website when provided.
 6. A signed-in adopter presses Mark; the pet is saved to the adopter's Marked page and the button reads "Marked". Pressing it again removes the mark.
 
 **Extensions:**
 - 2a. No pet is available at all: the system says so.
+- 2b. The RescueGroups.org feed cannot be loaded: the gallery shows a message and shelter-managed listings remain available.
 - 4a. No pet matches the filters: the system says so and the user can clear the filters.
 - 6a. The user is not signed in: the system shows the login screen instead of marking.
 - 6b. The adopter opens Marked from the sidebar: the system lists the marked pets, each with View details and Remove. A pet that no longer exists is left out.
@@ -248,25 +250,15 @@ canHandlePregnantAnimal and preferredSpecies (kept in the entity for the user fi
 
 ---
 ## API Usage
-**API Name: TheCatAPI**
-**Documentation:** [ https://developers.thecatapi.com/ ]
-**How it is used in the program:** When an admin picks a breed in the Add/Edit Pet form,
-the program calls the API to fetch general breed information (typical temperament and a
-reference photo).
 
-### Setting up the API key
-1. Get a free key at https://thecatapi.com/signup (it is emailed to you).
-2. Give the key to the program through the environment variable `THE_CAT_API_KEY`.
-   - IntelliJ: Run > Edit Configurations > select `Main` > Environment variables > `THE_CAT_API_KEY=<your key>`.
-   - Terminal: `export THE_CAT_API_KEY=<your key>` before running the program.
-3. Never put the key in code or commit it. `config.properties` is in `.gitignore` if you want to keep a local copy.
+| Use case | API | What PawPortal uses | Environment variable |
+|----------|-----|---------------------|----------------------|
+| UC2 — Add / Edit / Remove a Pet | [The Cat API](https://docs.thecatapi.com/) | Breed temperament and a reference photo for the admin form | `THE_CAT_API_KEY` |
+| UC3 — Browse and Filter Pets | [RescueGroups.org API v5](https://api.rescuegroups.org/v5/public/docs) | Live cat listings, photos and descriptions supplied by rescues within 50 miles of Toronto | `RESCUEGROUPS_API_KEY` |
 
-Requests send the key in the `x-api-key` header. If the key is missing or rejected, the program shows an
-error message and the rest of the app keeps working. Tests use saved sample responses and never call the live API.
-
-### Planned data sources
-To show more real cats, the gallery will also read adoptable cats from rescue listings in Toronto
-(RescueGroups and Petfinder). Their keys will be set up the same way, through environment variables.
+Request a key for each API you use. In IntelliJ, open **Run → Edit Configurations**, select `Main`,
+and set the corresponding variables under **Environment variables**. Keep both keys out of Git.
+The tests use sample data and do not call either live API.
 
 ---
 ## Design Diagrams
@@ -339,9 +331,9 @@ The diagrams are drawn with PlantUML. The source files are in [`docs/uml`](docs/
 
 ![Use Case 2: Add a Pet](docs/uml/seq-uc2-add-pet.png)
 
-#### Use Case 2: Look up a Breed with TheCatAPI
+#### Use Case 2: Look up a Breed with The Cat API
 
-![Use Case 2: Look up a Breed with TheCatAPI](docs/uml/seq-uc2-breed-lookup.png)
+![Use Case 2: Look up a Breed with The Cat API](docs/uml/seq-uc2-breed-lookup.png)
 
 #### Use Case 3: Browse and Filter Pets
 

@@ -13,9 +13,11 @@ import use_case.view_pet_details.ViewPetDetailsOutputBoundary;
 import use_case.view_pet_details.ViewPetDetailsOutputData;
 
 /**
- * Writes a cat's profile as text for the detail page and switches to that page.
+ * Writes a cat's profile as text for the detail page, then asks the view manager to show that page.
  */
 public class ViewPetDetailsPresenter implements ViewPetDetailsOutputBoundary {
+    private static final String NOT_LISTED = "Not listed";
+
     private final PetDetailViewModel viewModel;
     private final ViewManagerModel viewManagerModel;
 
@@ -36,95 +38,101 @@ public class ViewPetDetailsPresenter implements ViewPetDetailsOutputBoundary {
         final PetDetailState state = new PetDetailState();
         state.setPetId(pet.getPetId());
         state.setName(pet.getName());
-        state.setSummary(summary(pet));
-        state.setBasicInfo(basicInfo(pet));
-        state.setDetailLines(detailLines(pet));
-        state.setHealthLines(healthLines(pet));
+        state.setSummary(describe(pet));
         state.setPhotoPath(pet.getPhotoPath());
+        state.setBasicInfo(basicInfoOf(pet));
+        state.setDetailLines(detailsOf(pet));
+        state.setHealthLines(healthOf(pet));
         final PetProfile.Source source = pet.getSource();
         if (source != null) {
             state.setOrganization(source.organization());
             state.setWebsite(source.website());
             state.setDescription(source.description());
         }
-        viewModel.setState(state);
-        viewModel.notifyStateChanged();
-        showDetailPage();
+        publish(state);
     }
 
     @Override
     public void presentNotFound(String message) {
         final PetDetailState state = new PetDetailState();
         state.setErrorMessage(message);
-        viewModel.setState(state);
-        viewModel.notifyStateChanged();
-        showDetailPage();
+        publish(state);
     }
 
-    private void showDetailPage() {
+    private void publish(PetDetailState state) {
+        viewModel.setState(state);
+        viewModel.notifyStateChanged();
         viewManagerModel.setActiveView(PetDetailViewModel.VIEW_NAME);
     }
 
-    private String summary(PetProfile pet) {
-        final String age = pet.getSource() == null
-                ? (pet.getAgeYears() == 1 ? "1 year old" : pet.getAgeYears() + " years old")
-                : pet.getSource().ageLabel();
+    private static String describe(PetProfile pet) {
+        final PetProfile.Source source = pet.getSource();
+        final String age = source == null ? ageText(pet.getAgeYears()) : source.ageLabel();
         return capitalize(pet.getSpecies()) + ", " + pet.getBreed() + ", " + age;
     }
 
-    private List<String> basicInfo(PetProfile pet) {
-        return List.of("Breed: " + pet.getBreed(),
-                "Age: " + (pet.getSource() == null
-                        ? AgeFilterOption.forAge(pet.getAgeYears()).getLabel() : pet.getSource().ageLabel()),
-                "Sex: " + capitalize(pet.getSex()),
-                "Color: " + listedOrUnknown(pet.getColor()),
-                "Hair length: " + listedOrUnknown(pet.getHairLength()));
+    private static String ageText(int years) {
+        return years == 1 ? "1 year old" : years + " years old";
     }
 
-    private List<String> detailLines(PetProfile pet) {
+    private static List<String> basicInfoOf(PetProfile pet) {
+        final PetProfile.Source source = pet.getSource();
+        final String age = source == null ? AgeFilterOption.forAge(pet.getAgeYears()).getLabel() : source.ageLabel();
+        return List.of(
+                "Breed: " + pet.getBreed(),
+                "Age: " + age,
+                "Sex: " + capitalize(pet.getSex()),
+                "Color: " + orNotListed(pet.getColor()),
+                "Hair length: " + orNotListed(pet.getHairLength()));
+    }
+
+    private static List<String> detailsOf(PetProfile pet) {
         final Boolean microchipped = pet.getMicrochipped();
         final BigDecimal fee = pet.getAdoptionFee();
-        return List.of("Microchipped: " + (microchipped == null ? "Not listed" : yesNo(microchipped)),
-                "Temperament: " + temperaments(pet),
-                "Adoption fee: " + (fee == null ? "Not listed" : "$" + fee.setScale(2, RoundingMode.HALF_UP)),
+        final String microchipText = microchipped == null ? NOT_LISTED : yesNo(microchipped);
+        final String feeText = fee == null ? NOT_LISTED : "$" + fee.setScale(2, RoundingMode.HALF_UP);
+        return List.of(
+                "Microchipped: " + microchipText,
+                "Temperament: " + temperamentText(pet),
+                "Adoption fee: " + feeText,
                 "Status: " + capitalize(pet.getStatus()));
     }
 
-    private List<String> healthLines(PetProfile pet) {
+    private static List<String> healthOf(PetProfile pet) {
         final PetProfile.Source source = pet.getSource();
         if (source != null) {
             return List.of("Vaccinated: " + reportedHealth(source.vaccinated()),
                     "Spayed or neutered: " + reportedHealth(source.spayedNeutered()),
-                    "Health notes: " + listedOrUnknown(pet.getHealthNotes()));
+                    "Health notes: " + orNotListed(pet.getHealthNotes()));
         }
-        return List.of("Vaccinated: " + yesNo(pet.isVaccinated()),
+        final String notes = pet.getHealthNotes().isEmpty() ? "None" : pet.getHealthNotes();
+        return List.of(
+                "Vaccinated: " + yesNo(pet.isVaccinated()),
                 "Spayed or neutered: " + yesNo(pet.isSpayedNeutered()),
                 "Needs daily medication: " + yesNo(pet.needsMedication()),
-                "Health notes: " + (pet.getHealthNotes().isEmpty() ? "None" : pet.getHealthNotes()));
+                "Health notes: " + notes);
     }
 
-    private String reportedHealth(Boolean value) {
-        return value == null ? "Not listed" : yesNo(value);
+    private static String reportedHealth(Boolean value) {
+        return value == null ? NOT_LISTED : yesNo(value);
     }
 
-    private static String listedOrUnknown(String value) {
-        return value.isEmpty() ? "Not listed" : value;
-    }
-
-    private String temperaments(PetProfile pet) {
+    private static String temperamentText(PetProfile pet) {
         if (pet.getTemperaments().isEmpty()) {
             return "None listed";
         }
-        return pet.getTemperaments().stream()
-                .map(FilterLabels::temperament)
-                .collect(Collectors.joining(", "));
+        return pet.getTemperaments().stream().map(FilterLabels::temperament).collect(Collectors.joining(", "));
     }
 
-    private String yesNo(boolean value) {
+    private static String orNotListed(String value) {
+        return value.isEmpty() ? NOT_LISTED : value;
+    }
+
+    private static String yesNo(boolean value) {
         return value ? "Yes" : "No";
     }
 
-    private String capitalize(String text) {
+    private static String capitalize(String text) {
         return text.substring(0, 1) + text.substring(1).toLowerCase();
     }
 }
