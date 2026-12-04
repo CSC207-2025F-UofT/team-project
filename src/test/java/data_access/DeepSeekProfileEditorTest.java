@@ -76,8 +76,8 @@ class DeepSeekProfileEditorTest {
     }
 
     @Test
-    void fallsBackToLocalTagsForAnOrganizationWithoutApproval() {
-        final var editor = new DeepSeekProfileEditor("fake-test-key", "42").forRefresh();
+    void fallsBackToLocalTagsWithoutADeepSeekKey() {
+        final var editor = new DeepSeekProfileEditor(" ").forRefresh();
 
         final var profile = editor.edit("24",
                 "She's shy at first. She is playful. She is not energetic. She needs a special diet.", null);

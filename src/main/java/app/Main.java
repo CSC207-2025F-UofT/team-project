@@ -43,8 +43,7 @@ public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             final Path dataDirectory = dataDirectory(System.getenv("PAWPORTAL_DATA_DIR"));
-            final DeepSeekProfileEditor editor = new DeepSeekProfileEditor(
-                    System.getenv("DEEPSEEK_API_KEY"), System.getenv("DEEPSEEK_RESCUEGROUPS_ORG_IDS"));
+            final DeepSeekProfileEditor editor = new DeepSeekProfileEditor(System.getenv("DEEPSEEK_API_KEY"));
             final RescueGroupsPetDataAccess listings = new RescueGroupsPetDataAccess(
                     System.getenv("RESCUEGROUPS_API_KEY"), editor, SAVED_LISTINGS);
             try {

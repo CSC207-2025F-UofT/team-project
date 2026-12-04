@@ -6,12 +6,9 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -21,7 +18,7 @@ import entity.PetAgeGroup;
 import entity.PetSex;
 import entity.Temperament;
 
-/** Uses DeepSeek only for RescueGroups organizations explicitly enabled for AI processing. */
+/** Uses DeepSeek to rewrite every RescueGroups listing's About text when a DeepSeek key is set. */
 public final class DeepSeekProfileEditor {
     private static final URI ENDPOINT = URI.create("https://api.deepseek.com/chat/completions");
     private static final int MAX_DESCRIPTION_LENGTH = 12_000;
@@ -46,13 +43,13 @@ public final class DeepSeekProfileEditor {
             """;
 
     private final String key;
-    private final Set<String> approvedIds;
 
-    /** Configures the key and the comma-separated organization IDs approved for AI use. */
-    public DeepSeekProfileEditor(String key, String approvedIds) {
+    /**
+     * Configures the DeepSeek key.
+     * @param key the DeepSeek key, or null to use only local text cleanup
+     */
+    public DeepSeekProfileEditor(String key) {
         this.key = key == null ? "" : key.strip();
-        this.approvedIds = approvedIds == null ? Set.of() : Arrays.stream(approvedIds.split(","))
-                .map(String::strip).filter(id -> !id.isEmpty()).collect(Collectors.toUnmodifiableSet());
     }
 
     RescueGroupsProfileEditor forRefresh() {
@@ -61,8 +58,7 @@ public final class DeepSeekProfileEditor {
 
             @Override
             public Profile edit(String organizationId, String description, Facts facts) {
-                if (available && approvedIds.contains(organizationId)
-                        && !description.isBlank() && description.length() <= MAX_DESCRIPTION_LENGTH) {
+                if (available && !description.isBlank() && description.length() <= MAX_DESCRIPTION_LENGTH) {
                     try {
                         return edited(description, facts);
                     } catch (IOException | JSONException exception) {

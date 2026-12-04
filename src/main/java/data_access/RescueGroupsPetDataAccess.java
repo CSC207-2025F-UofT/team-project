@@ -56,10 +56,10 @@ public final class RescueGroupsPetDataAccess implements BrowsePetsDataAccessInte
 
     /** Opens a feed using a key supplied outside the repository. */
     public RescueGroupsPetDataAccess(String apiKey) {
-        this(apiKey, new DeepSeekProfileEditor(null, null));
+        this(apiKey, new DeepSeekProfileEditor(null));
     }
 
-    /** Opens a feed with optional description editing for approved rescues. */
+    /** Opens a feed whose About text DeepSeek may rewrite. */
     public RescueGroupsPetDataAccess(String apiKey, DeepSeekProfileEditor editor) {
         this(apiKey, editor, null);
     }
@@ -67,7 +67,7 @@ public final class RescueGroupsPetDataAccess implements BrowsePetsDataAccessInte
     /**
      * Opens a feed that keeps its listings in a file between runs.
      * @param apiKey the RescueGroups key, or null when none is set
-     * @param editor edits the About text of approved rescues
+     * @param editor rewrites the About text when a DeepSeek key is set
      * @param savedListings the file for the saved listings, or null to keep them in memory only
      */
     public RescueGroupsPetDataAccess(String apiKey, DeepSeekProfileEditor editor, Path savedListings) {
