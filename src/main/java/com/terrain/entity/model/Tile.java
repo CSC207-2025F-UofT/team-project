@@ -17,10 +17,6 @@ public class Tile {
         this.elevation = elevation;
     }
 
-    public void increaseElevation(double elevation) {
-        this.elevation += elevation;
-    }
-
     public TileType getType() {
         return type;
     }
