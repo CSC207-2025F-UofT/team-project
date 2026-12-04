@@ -27,8 +27,6 @@ import java.awt.Window;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
-import java.util.concurrent.CancellationException;
-import java.util.concurrent.ExecutionException;
 
 /**
  * Modal Swing dialog for searching and importing foods
@@ -462,33 +460,14 @@ public class ImportFoodDialog extends JDialog {
 
             @Override
             protected Void doInBackground() {
-                importController.execute(query);
-                return null;
-            }
-
-            @Override
-            protected void done() {
-                if (isCancelled()) {
-                    return;
-                }
-
                 try {
-                    get();
+                    importController.execute(query);
                 }
-                catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
-
-                    showSearchError(
-                            "The search was interrupted.");
+                catch (RuntimeException exception) {
+                    SwingUtilities.invokeLater(() -> showSearchError(
+                            "An unexpected error occurred while searching."));
                 }
-                catch (ExecutionException exception) {
-                    showSearchError(
-                            "An unexpected error occurred "
-                                    + "while searching.");
-                }
-                catch (CancellationException exception) {
-                    // Canceled searches require no update.
-                }
+                return null;
             }
         };
 
@@ -727,6 +706,10 @@ public class ImportFoodDialog extends JDialog {
      * @param message error message
      */
     private void showSearchError(String message) {
+        if (!isDisplayable()) {
+            return;
+        }
+
         searching = false;
 
         searchButton.setEnabled(true);
@@ -796,11 +779,8 @@ public class ImportFoodDialog extends JDialog {
      */
     @Override
     public void dispose() {
-        if (searchWorker != null
-                && !searchWorker.isDone()) {
-
-            searchWorker.cancel(true);
-        }
+        SwingWorker<Void, Void> worker = searchWorker;
+        searchWorker = null;
 
         if (importListener != null) {
             importViewModel.removePropertyChangeListener(
@@ -813,5 +793,13 @@ public class ImportFoodDialog extends JDialog {
         }
 
         super.dispose();
+
+        if (worker != null && !worker.isDone()) {
+            // Interrupting an I/O thread can run its cleanup on the caller.
+            Thread cancellation = new Thread(
+                    () -> worker.cancel(true), "import-food-cancel");
+            cancellation.setDaemon(true);
+            cancellation.start();
+        }
     }
 }
