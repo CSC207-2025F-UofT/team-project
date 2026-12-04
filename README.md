@@ -460,6 +460,24 @@ A `JobPosting` can appear in many searches. An `Application` records a studentâ€
 | **Company boards** | The public Greenhouse boards selected by the student | Finder checks every keyword against the title and description. One- and two-character alphanumeric keywords match whole words. Searching for `AI` also finds `GenAI` and `artificial intelligence`. The optional location matches part of the displayed location. Both searches ignore case. |
 | **Jooble Canada** | Employers indexed by Jooble in Canada | Jooble searches by job keywords, employer name, or location. Finder checks the employer name on returned listings when a company is specified. |
 
+### OpenAI API â€” UC13 AI Resume Tailoring
+
+UC13 uses the OpenAI Responses API to analyze a saved PDF resume against a shortlisted internship posting.
+
+The feature requires an OpenAI API key with available credits. Configure the `OPENAI_API_KEY` environment variable in the terminal or IntelliJ run configuration before launching the application.
+
+To use the feature:
+1. Save an internship posting to the Shortlist.
+2. Upload or create a resume in the Resumes tab.
+3. Open the Shortlist tab and select an internship.
+4. Click "Tailor Resume" and accept the privacy notice.
+5. Select a saved resume and click "Analyze Resume".
+6. Review the matched skills, missing skills, and suggested improvements.
+
+The application sends extracted resume text and the internship description to OpenAI for analysis. Suggestions can be copied, but the original PDF is not modified.
+
+API requests run asynchronously to keep the Swing interface responsive. The application handles missing credentials, unavailable services, and invalid resume content.
+
 ### Greenhouse Job Board API
 
 Finder loads its [directory of 500 employers](src/main/resources/boards.properties) and asks Greenhouse for current openings. Selecting a company requests one board. Searching by keywords or location with the Company field empty checks all configured boards in sequence. Profile recommendations also check all configured boards. Setting the location to Canada filters the returned postings by their location text.
@@ -524,7 +542,8 @@ A live check on November 30, 2026 confirmed that Jooble Canada accepts both an e
 ---
 
 ## How to Run
-Use **JDK 11** and Maven. Build and launch the app from the directory containing `pom.xml`. It opens with three tabs: **Finder**, **Profile**, and **Recommendations**. In live mode, open **Finder** to choose **Company boards** or **Jooble Canada**.
+Use **JDK 11** and Maven. Build and launch the app from the directory containing `pom.xml`. 
+It opens with five tabs: **Finder**, **Profile**, **Recommendations**, **Shortlist**, and **Resumes**.
 
 ```bash
 mvn verify
