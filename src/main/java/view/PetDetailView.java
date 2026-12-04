@@ -12,9 +12,12 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
+import javax.swing.JTextArea;
 
 import interface_adapter.SwitchViewController;
 import interface_adapter.list_marked_pets.MarkedViewModel;
@@ -79,8 +82,10 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
 
         nameLabel.setFont(nameLabel.getFont().deriveFont(Font.BOLD, 28f));
+        nameLabel.putClientProperty("html.disable", true);
         nameLabel.getAccessibleContext().setAccessibleName("Cat name");
         summaryLabel.setFont(summaryLabel.getFont().deriveFont(15f));
+        summaryLabel.putClientProperty("html.disable", true);
         summaryLabel.getAccessibleContext().setAccessibleName("Cat summary");
         final Dimension photoSize = new Dimension(PHOTO_WIDTH, PHOTO_HEIGHT + PHOTO_CAPTION_HEIGHT);
         photoLabel.setPreferredSize(photoSize);
@@ -193,7 +198,8 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
 
     private void apply() {
         final PetDetailState state = viewModel.getState();
-        final boolean canApply = applyHandler != null && state.getErrorMessage().isEmpty();
+        final boolean canApply = applyHandler != null && state.getErrorMessage().isEmpty()
+                && state.getOrganization().isEmpty();
         if (canApply) {
             applyHandler.accept(state.getPetId(), state.getName());
         }
@@ -202,7 +208,7 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
     private void showApplyButtonIfPossible() {
         final PetDetailState state = viewModel.getState();
         applyButton.setVisible(applyHandler != null && !state.getPetId().isEmpty()
-                && state.getErrorMessage().isEmpty());
+                && state.getErrorMessage().isEmpty() && state.getOrganization().isEmpty());
         markButton.setVisible(markHandler != null && !state.getPetId().isEmpty()
                 && state.getErrorMessage().isEmpty());
     }
@@ -223,13 +229,20 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         showSection("Basic info", state.getBasicInfo());
         showSection("Details", state.getDetailLines());
         showSection("Health", state.getHealthLines());
+        if (!state.getOrganization().isEmpty()) {
+            addDescription(state.getDescription());
+            final JComponent rescue = RescueWebsite.label(state.getOrganization(), state.getWebsite());
+            rescue.setAlignmentX(LEFT_ALIGNMENT);
+            linesPanel.add(rescue);
+        }
         linesPanel.revalidate();
         linesPanel.repaint();
         showApplyButtonIfPossible();
         refreshMarkButton();
         applyButton.getAccessibleContext().setAccessibleName("Apply to adopt " + state.getName());
-        compatibilityHolder.setVisible(state.getErrorMessage().isEmpty());
-        if (petShownHandler != null && !state.getPetId().isEmpty() && state.getErrorMessage().isEmpty()) {
+        final boolean localListing = state.getErrorMessage().isEmpty() && state.getOrganization().isEmpty();
+        compatibilityHolder.setVisible(localListing);
+        if (petShownHandler != null && !state.getPetId().isEmpty() && localListing) {
             petShownHandler.accept(state.getPetId());
         }
     }
@@ -238,11 +251,7 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         if (lines.isEmpty()) {
             return;
         }
-        final JLabel heading = new JLabel(title);
-        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 18f));
-        heading.setAlignmentX(LEFT_ALIGNMENT);
-        linesPanel.add(heading);
-        linesPanel.add(Box.createVerticalStrut(4));
+        addHeading(title);
         lines.forEach(this::showLine);
         linesPanel.add(Box.createVerticalStrut(GAP));
     }
@@ -253,5 +262,29 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         line.getAccessibleContext().setAccessibleName(text);
         line.setAlignmentX(LEFT_ALIGNMENT);
         linesPanel.add(line);
+    }
+
+    private void addDescription(String description) {
+        addHeading("About");
+        final JTextArea area = new JTextArea(description.isEmpty() ? "Description not listed." : description, 6, 36);
+        area.setFont(summaryLabel.getFont());
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        area.setEditable(false);
+        area.setCaretPosition(0);
+        area.getAccessibleContext().setAccessibleName("Cat description");
+        final JScrollPane scroll = new JScrollPane(area);
+        scroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, scroll.getPreferredSize().height));
+        scroll.setAlignmentX(LEFT_ALIGNMENT);
+        linesPanel.add(scroll);
+        linesPanel.add(Box.createVerticalStrut(GAP));
+    }
+
+    private void addHeading(String title) {
+        final JLabel heading = new JLabel(title);
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 18f));
+        heading.setAlignmentX(LEFT_ALIGNMENT);
+        linesPanel.add(heading);
+        linesPanel.add(Box.createVerticalStrut(4));
     }
 }

@@ -23,6 +23,7 @@ public final class Pet {
     private final BigDecimal adoptionFee;
     private final String photoPath;
     private final PetProfileDetails profileDetails;
+    private final ExternalPetListing externalListing;
     private PetStatus status;
 
     /**
@@ -55,6 +56,15 @@ public final class Pet {
                List<Temperament> temperamentTags, String healthNotes, boolean needsMedication, boolean vaccinated,
                boolean spayedNeutered, BigDecimal adoptionFee, String photoPath, PetStatus status,
                PetProfileDetails profileDetails) {
+        this(id, name, species, breed, ageYears, sex, temperamentTags, healthNotes, needsMedication, vaccinated,
+                spayedNeutered, adoptionFee, photoPath, status, profileDetails, null);
+    }
+
+    /** Creates a profile that can include read-only information from a rescue. */
+    public Pet(String id, String name, Species species, String breed, int ageYears, PetSex sex,
+               List<Temperament> temperamentTags, String healthNotes, boolean needsMedication, boolean vaccinated,
+               boolean spayedNeutered, BigDecimal adoptionFee, String photoPath, PetStatus status,
+               PetProfileDetails profileDetails, ExternalPetListing externalListing) {
         this.id = requireText(id, "Pet ID");
         this.name = requireText(name, "Name");
         this.breed = requireText(breed, "Breed");
@@ -91,6 +101,7 @@ public final class Pet {
         this.adoptionFee = adoptionFee;
         this.photoPath = photoPath == null || photoPath.isBlank() ? "" : photoPath;
         this.profileDetails = Objects.requireNonNull(profileDetails);
+        this.externalListing = externalListing;
         this.status = status;
     }
 
@@ -169,9 +180,19 @@ public final class Pet {
         return profileDetails;
     }
 
+    public ExternalPetListing getExternalListing() {
+        return externalListing;
+    }
+
     public PetStatus getStatus() {
         return status;
     }
 
-    public void updatePetStatus(PetStatus status) {this.status = status;}
+    /**
+     * Updates the pet's adoption status.
+     * @param status the new adoption status
+     */
+    public void updatePetStatus(PetStatus status) {
+        this.status = status;
+    }
 }

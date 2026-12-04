@@ -15,6 +15,7 @@ import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.SwingWorker;
 import javax.swing.WindowConstants;
 
 import data_access.CatApiBreedDataAccess;
@@ -25,7 +26,7 @@ import data_access.FilePetDataAccessObject;
 import data_access.FileUserDataAccessObject;
 import data_access.InMemoryPetDataAccess;
 import data_access.PetCatalog;
-import data_access.StarterPetCatalog;
+import data_access.RescueGroupsPetDataAccess;
 import entity.Pet;
 import entity.UserFactory;
 import interface_adapter.ApplicationNavigator;
@@ -77,6 +78,8 @@ import interface_adapter.track_applications.TrackApplicationsViewModel;
 import interface_adapter.update_application_status.UpdateApplicationController;
 import interface_adapter.update_application_status.UpdateApplicationPresenter;
 import interface_adapter.update_application_status.UpdateApplicationViewModel;
+import interface_adapter.withdraw_application.WithdrawApplicationController;
+import interface_adapter.withdraw_application.WithdrawApplicationPresenter;
 import use_case.admin_signup.AdminSignupInteractor;
 import use_case.list_marked_pets.ListMarkedPetsInteractor;
 import use_case.list_marked_pets.ListMarkedPetsPetDataAccessInterface;
@@ -101,6 +104,7 @@ import use_case.signup.SignupInteractor;
 import use_case.submit_application.SubmitApplicationInteractor;
 import use_case.track_applications.TrackApplicationsInteractor;
 import use_case.update_application_status.UpdateApplicationInteractor;
+import use_case.withdraw_application.WithdrawApplicationInteractor;
 import view.AccountBar;
 import view.AdminSignupView;
 import view.CompatibilityPanel;
@@ -152,26 +156,30 @@ public final class AppBuilder {
 
     static AppBuilder forDataDirectory(Path dataDirectory, Path applicationDirectory, String inviteCode)
             throws IOException {
+        return forDataDirectory(dataDirectory, applicationDirectory, inviteCode, new RescueGroupsPetDataAccess(null));
+    }
+
+    static AppBuilder forDataDirectory(Path dataDirectory, Path applicationDirectory, String inviteCode,
+                                       RescueGroupsPetDataAccess externalPets) throws IOException {
         Files.createDirectories(dataDirectory);
         final Path petFile = dataDirectory.resolve("pets.json");
         final Path previousPetFile = applicationDirectory.resolve("pets.json");
         final List<Pet> initialPets;
-        if (Files.exists(petFile)) {
-            initialPets = List.of();
-        } else if (Files.exists(previousPetFile)) {
+        if (!Files.exists(petFile) && Files.exists(previousPetFile)) {
             initialPets = new FilePetDataAccessObject(previousPetFile).getPets();
         } else {
-            initialPets = StarterPetCatalog.createPets();
+            initialPets = List.of();
         }
         final FilePetDataAccessObject pets = new FilePetDataAccessObject(petFile, initialPets);
+        pets.removeImportedStarterProfiles();
         final UserFactory userFactory = new UserFactory();
         final FileUserDataAccessObject users = new FileUserDataAccessObject(dataDirectory.resolve("users.json"),
                 userFactory);
         final AppBuilder builder = new AppBuilder();
         builder.addShelterLogin(users, userFactory, inviteCode);
         builder.addPetManagementView(pets);
-        final PetCatalog catalog = new PetCatalog(pets);
-        builder.addGalleryView(pets, catalog, builder.buildAccountBar(users));
+        final PetCatalog catalog = new PetCatalog(pets, externalPets);
+        builder.addGalleryView(catalog, catalog, builder.buildAccountBar(users));
         builder.addMarkedViews(catalog::findById,
                 new FileMarkedPetsDataAccessObject(dataDirectory.resolve("marked_pets.json")));
         builder.addCompatibilityViews(catalog,
@@ -186,9 +194,42 @@ public final class AppBuilder {
      * @return this builder
      */
     public AppBuilder addGalleryView() {
-        final InMemoryPetDataAccess starterData = new InMemoryPetDataAccess(StarterPetCatalog.createPets());
-        addGalleryView(starterData, starterData, null);
+        final InMemoryPetDataAccess emptyData = new InMemoryPetDataAccess(List.of());
+        addGalleryView(emptyData, emptyData, null);
         return this;
+    }
+
+    void loadExternalListings(RescueGroupsPetDataAccess externalPets) {
+        if (!externalPets.isConfigured()) {
+            galleryView.setFeedStatus("RescueGroups listings need a RESCUEGROUPS_API_KEY.");
+            return;
+        }
+        galleryView.setFeedStatus("Loading Toronto-area cats from RescueGroups…");
+        new SwingWorker<String, Void>() {
+            @Override
+            protected String doInBackground() {
+                try {
+                    externalPets.refresh();
+                    return externalPets.getAvailablePets().isEmpty()
+                            ? "RescueGroups has no available cats near Toronto right now." : "";
+                } catch (IOException exception) {
+                    return "Could not load RescueGroups listings. Try restarting PawPortal.";
+                }
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    galleryView.setFeedStatus(get());
+                    galleryView.loadAll();
+                    listMarkedController.list(currentAdopterId());
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                } catch (java.util.concurrent.ExecutionException exception) {
+                    galleryView.setFeedStatus("Could not load RescueGroups listings.");
+                }
+            }
+        }.execute();
     }
 
     private void addGalleryView(BrowsePetsDataAccessInterface petData, ViewPetDetailsDataAccessInterface detailData,
@@ -450,6 +491,8 @@ public final class AppBuilder {
         myApplicationsView.setTrackApplicationsController(new TrackApplicationsController(
                 new TrackApplicationsInteractor(applicationData, petData,
                         new TrackApplicationsPresenter(trackViewModel))));
+        myApplicationsView.setWithdrawApplicationController(new WithdrawApplicationController(
+                new WithdrawApplicationInteractor(applicationData, new WithdrawApplicationPresenter(trackViewModel))));
         views.add(myApplicationsView, TrackApplicationsViewModel.VIEW_NAME);
 
         applicationNavigator = new ApplicationNavigator(viewManagerModel, submitViewModel, trackViewModel);

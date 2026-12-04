@@ -25,8 +25,8 @@ package "Interface Adapters" as IA #DDEBFF {
     rows : List<ApplicationRow>
   }
   class ApplicationRow {
-    petName, submittedAt,
-    status, adminNote
+    applicationId, petName,
+    submittedAt, status, adminNote
   }
   class ApplicationNavigator {
     + setAdopter(adopterId) : void

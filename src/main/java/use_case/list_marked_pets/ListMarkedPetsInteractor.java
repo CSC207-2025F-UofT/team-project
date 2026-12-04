@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.TreeSet;
 
+import entity.ExternalPetListing;
 import entity.Pet;
 import use_case.mark_pet.MarkedPetsDataAccessInterface;
 
@@ -32,8 +33,10 @@ public class ListMarkedPetsInteractor implements ListMarkedPetsInputBoundary {
     }
 
     private static MarkedPetSummary summarize(Pet pet) {
+        final ExternalPetListing source = pet.getExternalListing();
         return new MarkedPetSummary(pet.getId(), pet.getName(), pet.getSpecies().name(), pet.getBreed(),
-                pet.getAgeYears(), pet.getStatus().name(), pet.getPhotoPath());
+                pet.getAgeYears(), pet.getStatus().name(), pet.getPhotoPath(), source == null ? "" : source.ageLabel(),
+                source == null ? "" : source.organization(), source == null ? "" : source.website());
     }
 
     @Override

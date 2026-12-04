@@ -7,6 +7,8 @@ import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
+import data_access.RescueGroupsPetDataAccess;
+
 /**
  * Starts PawPortal.
  */
@@ -36,10 +38,14 @@ public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             final Path dataDirectory = dataDirectory(System.getenv("PAWPORTAL_DATA_DIR"));
+            final RescueGroupsPetDataAccess listings =
+                    new RescueGroupsPetDataAccess(System.getenv("RESCUEGROUPS_API_KEY"));
             try {
-                final JFrame frame = AppBuilder.forDataDirectory(dataDirectory, Path.of("."),
-                        DEFAULT_INVITE_CODE).build();
+                final AppBuilder builder = AppBuilder.forDataDirectory(dataDirectory, Path.of("."),
+                        DEFAULT_INVITE_CODE, listings);
+                final JFrame frame = builder.build();
                 frame.setVisible(true);
+                builder.loadExternalListings(listings);
             } catch (IOException | IllegalStateException exception) {
                 JOptionPane.showMessageDialog(null, "Could not open PawPortal data in " +
                                 dataDirectory + ".",

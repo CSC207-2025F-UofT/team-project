@@ -72,6 +72,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
     private boolean showingCards;
     private final JScrollPane cardScroll;
     private final JPanel sidebar = new JPanel(new BorderLayout());
+    private final JLabel feedStatus = new JLabel();
     private final Map<String, MarkButton> markButtons = new LinkedHashMap<>();
     private Consumer<String> markHandler;
     private MarkedViewModel markedViewModel;
@@ -98,7 +99,12 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
         title.setBorder(BorderFactory.createEmptyBorder(12, 12, 0, 12));
         title.getAccessibleContext().setAccessibleName("Gallery heading");
-        add(title, BorderLayout.NORTH);
+        final JPanel header = new JPanel(new BorderLayout());
+        header.add(title, BorderLayout.NORTH);
+        feedStatus.setBorder(BorderFactory.createEmptyBorder(4, 12, 0, 12));
+        feedStatus.setVisible(false);
+        header.add(feedStatus, BorderLayout.SOUTH);
+        add(header, BorderLayout.NORTH);
 
         final JPanel filterPanel = buildFilterPanel();
         final JScrollPane filterScroll = new JScrollPane(filterPanel);
@@ -267,9 +273,11 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         if (cards.isEmpty()) {
             showingCards = false;
             cardGrid.setLayout(new GridLayout(1, 1));
-            final JLabel empty = new JLabel(viewModel.getState().getEmptyMessage());
-            empty.getAccessibleContext().setAccessibleName("No results");
-            cardGrid.add(empty);
+            if (!feedStatus.isVisible()) {
+                final JLabel empty = new JLabel(viewModel.getState().getEmptyMessage());
+                empty.getAccessibleContext().setAccessibleName("No results");
+                cardGrid.add(empty);
+            }
         } else {
             showingCards = true;
             cardGrid.setLayout(new GridLayout(0, columns, GAP, GAP));
@@ -289,7 +297,7 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Color.GRAY),
                 BorderFactory.createEmptyBorder(10, 10, 10, 10)));
-        card.setPreferredSize(new Dimension(CARD_WIDTH, 300));
+        card.setPreferredSize(new Dimension(CARD_WIDTH, data.getOrganization().isEmpty() ? 300 : 326));
         final JLabel photo = new JLabel();
         photo.setHorizontalAlignment(JLabel.CENTER);
         photo.setHorizontalTextPosition(JLabel.CENTER);
@@ -300,13 +308,18 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
         photo.setMaximumSize(photoSize);
         photo.getAccessibleContext().setAccessibleName("Cat photo");
         GalleryPhoto.show(photo, data.getPhotoPath(), PHOTO_WIDTH, PHOTO_HEIGHT);
-        final JLabel name = new JLabel(data.getName());
+        final JLabel name = new JLabel();
+        name.putClientProperty("html.disable", true);
+        name.setText(data.getName());
         name.setFont(name.getFont().deriveFont(Font.BOLD, 15f));
         card.add(photo);
         card.add(Box.createVerticalStrut(6));
         card.add(name);
         card.add(summaryText(data.getSummary()));
         card.add(new JLabel(data.getStatus()));
+        if (!data.getOrganization().isEmpty()) {
+            card.add(RescueWebsite.label(data.getOrganization(), data.getWebsite()));
+        }
         final JButton detailsButton = new JButton("View details");
         detailsButton.getAccessibleContext().setAccessibleName("View details for " + data.getName());
         detailsButton.addActionListener(event -> detailsController.show(data.getPetId()));
@@ -383,6 +396,15 @@ public class GalleryView extends JPanel implements GalleryViewModelListener {
      */
     public void loadAll() {
         applyFilters();
+    }
+
+    /** Shows the live feed status above the cards. An empty message clears it. */
+    public void setFeedStatus(String message) {
+        feedStatus.setText(message);
+        feedStatus.setVisible(!message.isEmpty());
+        if (!showingCards) {
+            stateChanged();
+        }
     }
 
     private static JTextArea summaryText(String text) {

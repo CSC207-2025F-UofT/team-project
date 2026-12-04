@@ -43,6 +43,12 @@ public class ViewPetDetailsPresenter implements ViewPetDetailsOutputBoundary {
         state.setBasicInfo(basicInfoOf(pet));
         state.setDetailLines(detailsOf(pet));
         state.setHealthLines(healthOf(pet));
+        final PetProfile.Source source = pet.getSource();
+        if (source != null) {
+            state.setOrganization(source.organization());
+            state.setWebsite(source.website());
+            state.setDescription(source.description());
+        }
         publish(state);
     }
 
@@ -60,7 +66,9 @@ public class ViewPetDetailsPresenter implements ViewPetDetailsOutputBoundary {
     }
 
     private static String describe(PetProfile pet) {
-        return capitalize(pet.getSpecies()) + ", " + pet.getBreed() + ", " + ageText(pet.getAgeYears());
+        final PetProfile.Source source = pet.getSource();
+        final String age = source == null ? ageText(pet.getAgeYears()) : source.ageLabel();
+        return capitalize(pet.getSpecies()) + ", " + pet.getBreed() + ", " + age;
     }
 
     private static String ageText(int years) {
@@ -68,9 +76,11 @@ public class ViewPetDetailsPresenter implements ViewPetDetailsOutputBoundary {
     }
 
     private static List<String> basicInfoOf(PetProfile pet) {
+        final PetProfile.Source source = pet.getSource();
+        final String age = source == null ? AgeFilterOption.forAge(pet.getAgeYears()).getLabel() : source.ageLabel();
         return List.of(
                 "Breed: " + pet.getBreed(),
-                "Age: " + AgeFilterOption.forAge(pet.getAgeYears()).getLabel(),
+                "Age: " + age,
                 "Sex: " + capitalize(pet.getSex()),
                 "Color: " + orNotListed(pet.getColor()),
                 "Hair length: " + orNotListed(pet.getHairLength()));
@@ -89,12 +99,22 @@ public class ViewPetDetailsPresenter implements ViewPetDetailsOutputBoundary {
     }
 
     private static List<String> healthOf(PetProfile pet) {
+        final PetProfile.Source source = pet.getSource();
+        if (source != null) {
+            return List.of("Vaccinated: " + reportedHealth(source.vaccinated()),
+                    "Spayed or neutered: " + reportedHealth(source.spayedNeutered()),
+                    "Health notes: " + orNotListed(pet.getHealthNotes()));
+        }
         final String notes = pet.getHealthNotes().isEmpty() ? "None" : pet.getHealthNotes();
         return List.of(
                 "Vaccinated: " + yesNo(pet.isVaccinated()),
                 "Spayed or neutered: " + yesNo(pet.isSpayedNeutered()),
                 "Needs daily medication: " + yesNo(pet.needsMedication()),
                 "Health notes: " + notes);
+    }
+
+    private static String reportedHealth(Boolean value) {
+        return value == null ? NOT_LISTED : yesNo(value);
     }
 
     private static String temperamentText(PetProfile pet) {

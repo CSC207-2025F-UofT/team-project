@@ -1,0 +1,38 @@
+@startuml seq-uc6-withdraw-application
+title UC6 Track My Applications, extension 4a Withdraw: sequence
+
+skinparam sequenceMessageAlign left
+autonumber
+
+actor Adopter
+participant "MyApplicationsView" as View
+participant "WithdrawApplicationController" as Controller
+participant "WithdrawApplicationInteractor\n<<WithdrawApplicationInputBoundary>>" as Interactor
+participant "FileApplicationDataAccessObject\n<<WithdrawApplicationDataAccessInterface>>" as DAO
+participant "Application" as App
+participant "WithdrawApplicationPresenter\n<<WithdrawApplicationOutputBoundary>>" as Presenter
+participant "TrackApplicationsViewModel" as VM
+
+Adopter -> View : selects a PENDING application
+View --> Adopter : Withdraw button is turned on
+Adopter -> View : Withdraw, then Yes
+View -> Controller : execute(applicationId, adopterId)
+Controller -> Interactor : execute(new WithdrawApplicationInputData(\napplicationId, adopterId))
+Interactor -> DAO : getApplicationById(applicationId)
+DAO --> Interactor : Application (a copy)
+Interactor -> Interactor : check it belongs to the adopter
+Interactor -> App : withdraw()
+App --> Interactor : status is now WITHDRAWN
+Interactor -> DAO : save(application)
+Interactor -> Presenter : prepareSuccessView(\nnew WithdrawApplicationOutputData(applicationId, "WITHDRAWN"))
+Presenter -> VM : replace the row's status,\nsetMessage("Your application for ... was withdrawn.")\nnotifyStateChanged()
+VM -> View : stateChanged()
+View --> Adopter : the row shows WITHDRAWN
+
+note over Interactor, Presenter
+  Not logged in, application not found, not the adopter's,
+  not PENDING (the entity refuses), or saving fails:
+  prepareFailView(message) and nothing changes.
+end note
+
+@enduml

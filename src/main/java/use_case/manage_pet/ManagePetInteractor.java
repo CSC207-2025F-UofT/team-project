@@ -41,12 +41,10 @@ public final class ManagePetInteractor implements ManagePetInputBoundary {
             pet = createPet(UUID.randomUUID().toString(), inputData, PetStatus.AVAILABLE,
                     PetProfileDetails.UNLISTED, parseFee(inputData.getAdoptionFee()));
             dataAccess.add(pet);
-        }
-        catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException exception) {
             presenter.prepareFailView(exception.getMessage());
             return;
-        }
-        catch (IllegalStateException exception) {
+        } catch (IllegalStateException exception) {
             presenter.prepareFailView("The pet could not be added. Please try again.");
             return;
         }
@@ -70,12 +68,10 @@ public final class ManagePetInteractor implements ManagePetInputBoundary {
                 presenter.prepareFailView(PET_MISSING);
                 return;
             }
-        }
-        catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException exception) {
             presenter.prepareFailView(exception.getMessage());
             return;
-        }
-        catch (IllegalStateException exception) {
+        } catch (IllegalStateException exception) {
             presenter.prepareFailView("The pet could not be updated. Please try again.");
             return;
         }
@@ -89,8 +85,7 @@ public final class ManagePetInteractor implements ManagePetInputBoundary {
                 presenter.prepareFailView(PET_MISSING);
                 return;
             }
-        }
-        catch (IllegalStateException exception) {
+        } catch (IllegalStateException exception) {
             presenter.prepareFailView("The pet could not be removed. Please try again.");
             return;
         }
@@ -101,8 +96,7 @@ public final class ManagePetInteractor implements ManagePetInputBoundary {
         final List<Pet> pets;
         try {
             pets = dataAccess.getPets();
-        }
-        catch (IllegalStateException exception) {
+        } catch (IllegalStateException exception) {
             presenter.prepareFailView((message + " The pet list could not be loaded. Please refresh.").strip());
             return;
         }
@@ -127,8 +121,7 @@ public final class ManagePetInteractor implements ManagePetInputBoundary {
         if (age != null) {
             try {
                 return Integer.parseInt(age.strip());
-            }
-            catch (NumberFormatException exception) {
+            } catch (NumberFormatException exception) {
                 throw new IllegalArgumentException("Enter the age in whole years.", exception);
             }
         }
@@ -148,8 +141,7 @@ public final class ManagePetInteractor implements ManagePetInputBoundary {
         }
         try {
             return Enum.valueOf(type, value);
-        }
-        catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException exception) {
             throw new IllegalArgumentException(error, exception);
         }
     }

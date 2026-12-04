@@ -9,6 +9,8 @@ public class PetCardData {
     private final String summary;
     private final String status;
     private final String photoPath;
+    private final String organization;
+    private final String website;
 
     /**
      * Creates the card text.
@@ -20,11 +22,27 @@ public class PetCardData {
      * @param photoPath where the cat's photo is, empty if there is none
      */
     public PetCardData(String petId, String name, String summary, String status, String photoPath) {
+        this(petId, name, summary, status, photoPath, "", "");
+    }
+
+    /** Creates a card with a photo and source rescue credit. */
+    public PetCardData(String petId, String name, String summary, String status, String photoPath,
+                       String organization, String website) {
         this.petId = petId;
         this.name = name;
         this.summary = summary;
         this.status = status;
         this.photoPath = photoPath;
+        this.organization = organization;
+        this.website = website;
+    }
+
+    public String getOrganization() {
+        return organization;
+    }
+
+    public String getWebsite() {
+        return website;
     }
 
     /**

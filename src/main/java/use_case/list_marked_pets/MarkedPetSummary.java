@@ -11,6 +11,9 @@ public class MarkedPetSummary {
     private final int ageYears;
     private final String status;
     private final String photoPath;
+    private final String reportedAge;
+    private final String organization;
+    private final String website;
 
     /**
      * Creates the summary.
@@ -25,6 +28,12 @@ public class MarkedPetSummary {
      */
     public MarkedPetSummary(String petId, String name, String species, String breed, int ageYears,
                             String status, String photoPath) {
+        this(petId, name, species, breed, ageYears, status, photoPath, "", "", "");
+    }
+
+    /** Creates a marked summary with any age and rescue details supplied by an outside listing. */
+    public MarkedPetSummary(String petId, String name, String species, String breed, int ageYears,
+                            String status, String photoPath, String reportedAge, String organization, String website) {
         this.petId = petId;
         this.name = name;
         this.species = species;
@@ -32,6 +41,9 @@ public class MarkedPetSummary {
         this.ageYears = ageYears;
         this.status = status;
         this.photoPath = photoPath;
+        this.reportedAge = reportedAge;
+        this.organization = organization;
+        this.website = website;
     }
 
     /**
@@ -95,5 +107,17 @@ public class MarkedPetSummary {
      */
     public String getPhotoPath() {
         return photoPath;
+    }
+
+    public String getReportedAge() {
+        return reportedAge;
+    }
+
+    public String getOrganization() {
+        return organization;
+    }
+
+    public String getWebsite() {
+        return website;
     }
 }

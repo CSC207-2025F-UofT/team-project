@@ -9,6 +9,8 @@ public class MarkedCardData {
     private final String summary;
     private final String status;
     private final String photoPath;
+    private final String organization;
+    private final String website;
 
     /**
      * Creates the card text.
@@ -20,11 +22,19 @@ public class MarkedCardData {
      * @param photoPath where the photo is, empty if none
      */
     public MarkedCardData(String petId, String name, String summary, String status, String photoPath) {
+        this(petId, name, summary, status, photoPath, "", "");
+    }
+
+    /** Creates the card text with source rescue information. */
+    public MarkedCardData(String petId, String name, String summary, String status, String photoPath,
+                          String organization, String website) {
         this.petId = petId;
         this.name = name;
         this.summary = summary;
         this.status = status;
         this.photoPath = photoPath;
+        this.organization = organization;
+        this.website = website;
     }
 
     /**
@@ -70,5 +80,13 @@ public class MarkedCardData {
      */
     public String getPhotoPath() {
         return photoPath;
+    }
+
+    public String getOrganization() {
+        return organization;
+    }
+
+    public String getWebsite() {
+        return website;
     }
 }

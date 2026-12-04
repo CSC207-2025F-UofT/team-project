@@ -34,8 +34,8 @@ public class TrackApplicationsPresenter implements TrackApplicationsOutputBounda
             if (note.isEmpty()) {
                 note = NO_NOTE;
             }
-            rows.add(new ApplicationRow(summary.getPetName(), summary.getSubmittedAt().toString(),
-                    summary.getStatus(), note));
+            rows.add(new ApplicationRow(summary.getApplicationId(), summary.getPetName(),
+                    summary.getSubmittedAt().toString(), summary.getStatus(), note));
         }
 
         final TrackApplicationsState state = trackApplicationsViewModel.getState();

@@ -2,7 +2,7 @@ package data_access;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import entity.Pet;
 import entity.PetStatus;
@@ -18,6 +18,7 @@ import use_case.view_pet_details.ViewPetDetailsDataAccessInterface;
 public class PetCatalog implements BrowsePetsDataAccessInterface, ViewPetDetailsDataAccessInterface,
         CheckCompatibilityPetDataAccessInterface {
     private final ManagePetDataAccessInterface store;
+    private final BrowsePetsDataAccessInterface external;
 
     /**
      * Creates a read-only view over a pet store.
@@ -25,18 +26,25 @@ public class PetCatalog implements BrowsePetsDataAccessInterface, ViewPetDetails
      * @param store the pet store shared with pet management
      */
     public PetCatalog(ManagePetDataAccessInterface store) {
+        this(store, List::of);
+    }
+
+    /** Combines local shelter listings with a read-only public feed. */
+    public PetCatalog(ManagePetDataAccessInterface store, BrowsePetsDataAccessInterface external) {
         this.store = store;
+        this.external = external;
     }
 
     @Override
     public List<Pet> getAvailablePets() {
-        return store.getPets().stream()
+        return Stream.concat(store.getPets().stream(), external.getAvailablePets().stream())
                 .filter(pet -> pet.getStatus() == PetStatus.AVAILABLE)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
     public Optional<Pet> findById(String petId) {
-        return Optional.ofNullable(store.findById(petId));
+        return Optional.ofNullable(store.findById(petId))
+                .or(() -> external.getAvailablePets().stream().filter(pet -> pet.getId().equals(petId)).findFirst());
     }
 }

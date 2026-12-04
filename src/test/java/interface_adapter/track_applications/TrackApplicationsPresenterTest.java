@@ -42,6 +42,7 @@ class TrackApplicationsPresenterTest {
 
         final List<ApplicationRow> rows = viewModel.getState().getRows();
         assertEquals(2, rows.size());
+        assertEquals("a1", rows.get(0).getApplicationId());
         assertEquals("Mochi", rows.get(0).getPetName());
         assertEquals("2026-11-16", rows.get(0).getSubmittedAt());
         assertEquals("INTERVIEW", rows.get(0).getStatus());
