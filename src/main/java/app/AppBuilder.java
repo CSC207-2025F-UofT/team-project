@@ -26,6 +26,7 @@ import use_case.drop_object.DropObjectInteractor;
 import use_case.save_scene.SaveSceneInteractor;
 import use_case.scene.SceneViewData;
 import use_case.simulation.PlayInteractor;
+import use_case.simulation.SetGravityInteractor;
 import use_case.simulation.SetSpeedInteractor;
 import use_case.simulation.StepInteractor;
 import use_case.simulation.StopInteractor;
@@ -56,7 +57,8 @@ public final class AppBuilder {
                 new PlayInteractor(scenes, presenter),
                 new StepInteractor(scenes, presenter, new SimplePhysicsEngine()),
                 new StopInteractor(scenes, presenter),
-                new SetSpeedInteractor(scenes, presenter));
+                new SetSpeedInteractor(scenes, presenter),
+                new SetGravityInteractor(scenes, presenter));
         presenter.start(app, save, load, simulation);
         presenter.setGenerateTerrain(new GenerateTerrainController(
                 new GenerateTerrainInteractor(terrainSource(), scenes,

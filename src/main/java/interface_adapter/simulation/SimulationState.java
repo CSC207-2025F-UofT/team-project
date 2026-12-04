@@ -12,14 +12,16 @@ public final class SimulationState {
     private final List<Ball> balls;
     private final String statusText;
     private final double simSpeed;
+    private final double gravity;
     private final List<Obstacle> obstacles;
 
     private SimulationState(HeightGrid terrain, List<Ball> balls, String statusText, double simSpeed,
-                            List<Obstacle> obstacles) {
+                            double gravity, List<Obstacle> obstacles) {
         this.terrain = terrain;
         this.balls = balls;
         this.statusText = statusText;
         this.simSpeed = simSpeed;
+        this.gravity = gravity;
         this.obstacles = obstacles;
     }
 
@@ -31,21 +33,29 @@ public final class SimulationState {
             obstacles.add(new Obstacle(obstacle));
         }
         return new SimulationState(terrain, toBalls(scene.getBalls()), text, scene.getSimSpeed(),
-                List.copyOf(obstacles));
+                scene.getGravity(), List.copyOf(obstacles));
     }
 
     SimulationState withFileStatus(String status) {
-        return new SimulationState(terrain, balls, status, simSpeed, obstacles);
+        return new SimulationState(terrain, balls, status, simSpeed, gravity, obstacles);
     }
 
     /** Same terrain with the balls moved, so the camera is not re-centred. */
     public SimulationState withBalls(List<SceneViewData.BallData> newBalls, String status) {
-        return new SimulationState(terrain, toBalls(newBalls), status, simSpeed, obstacles);
+        return new SimulationState(terrain, toBalls(newBalls), status, simSpeed, gravity, obstacles);
     }
 
     /** Same terrain and balls at a new sim speed. */
     SimulationState withSimSpeed(double speed) {
-        return new SimulationState(terrain, balls, statusText, speed, obstacles);
+        return new SimulationState(terrain, balls, statusText, speed, gravity, obstacles);
+    }
+
+    SimulationState withGravity(double acceleration) {
+        return new SimulationState(terrain, balls, statusText, simSpeed, acceleration, obstacles);
+    }
+
+    public double getGravity() {
+        return gravity;
     }
 
     private static List<Ball> toBalls(List<SceneViewData.BallData> data) {
