@@ -1,6 +1,6 @@
 package app;
 
-import view.FoodBankView;
+import view.food_bank.FoodBankView;
 import view.DailySummaryView;
 
 import javax.swing.JFrame;

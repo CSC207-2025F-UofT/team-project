@@ -1,10 +1,10 @@
 package app;
 
-import interface_adapter.import_food.ImportFoodViewModel;
+import interface_adapter.food_bank.import_food.ImportFoodViewModel;
 import org.junit.jupiter.api.Test;
-import use_case.import_food.ExternalFoodSearchResult;
-import view.FoodBankView;
-import view.ImportFoodDialog;
+import use_case.food_bank.import_food.ExternalFoodSearchResult;
+import view.food_bank.FoodBankView;
+import view.food_bank.ImportFoodDialog;
 
 import javax.swing.JButton;
 import javax.swing.JFrame;

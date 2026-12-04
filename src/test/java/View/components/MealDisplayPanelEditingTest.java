@@ -1,4 +1,4 @@
-package View.components;
+package view.components;
 
 import entity.NutritionTotals;
 import org.junit.jupiter.api.Test;

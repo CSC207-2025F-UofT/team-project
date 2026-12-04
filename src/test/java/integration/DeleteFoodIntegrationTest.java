@@ -5,25 +5,25 @@ import data_access.InMemoryFoodDataAccessObject;
 import entity.FoodItem;
 import entity.NutritionTotals;
 
-import interface_adapter.delete_food.DeleteFoodController;
-import interface_adapter.delete_food.DeleteFoodPresenter;
-import interface_adapter.delete_food.DeleteFoodViewModel;
+import interface_adapter.food_bank.delete_food.DeleteFoodController;
+import interface_adapter.food_bank.delete_food.DeleteFoodPresenter;
+import interface_adapter.food_bank.delete_food.DeleteFoodViewModel;
 
-import interface_adapter.search_food.SearchFoodController;
-import interface_adapter.search_food.SearchFoodPresenter;
-import interface_adapter.search_food.SearchFoodViewModel;
-import interface_adapter.search_food.SearchFoodViewModel.FoodData;
+import interface_adapter.food_bank.search_food.SearchFoodController;
+import interface_adapter.food_bank.search_food.SearchFoodPresenter;
+import interface_adapter.food_bank.search_food.SearchFoodViewModel;
+import interface_adapter.food_bank.search_food.SearchFoodViewModel.FoodData;
 
-import interface_adapter.view_food_bank.ViewFoodBankController;
-import interface_adapter.view_food_bank.ViewFoodBankPresenter;
-import interface_adapter.view_food_bank.ViewFoodBankViewModel;
+import interface_adapter.food_bank.view_food_bank.ViewFoodBankController;
+import interface_adapter.food_bank.view_food_bank.ViewFoodBankPresenter;
+import interface_adapter.food_bank.view_food_bank.ViewFoodBankViewModel;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import use_case.delete_food.DeleteFoodInteractor;
-import use_case.search_food.SearchFoodInteractor;
-import use_case.view_food_bank.ViewFoodBankInteractor;
+import use_case.food_bank.delete_food.DeleteFoodInteractor;
+import use_case.food_bank.search_food.SearchFoodInteractor;
+import use_case.food_bank.view_food_bank.ViewFoodBankInteractor;
 
 import static org.junit.jupiter.api.Assertions.*;
 
