@@ -15,7 +15,7 @@ public interface SignUpOutputBoundary extends OutputBoundary{
     void prepareFailView(String errorMessage);
 
     /**
-     * Switches to the Login View.
+     * Switches to the Join Organization View.
      */
-    void switchToLoginView();
+    void switchToJoinOrganizationView(String username);
 }
