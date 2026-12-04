@@ -50,7 +50,7 @@ The user can play, pause, stop (reset), rewind, and change speed, and save the s
 - The API key lives in an environment variable `LLM_API_KEY`. **Never commit a key.**
 - The same prompt can give different terrain each time. That is fine. Save the scene to keep one.
 
-The LLM is the only planned external terrain source. Real-world place search, elevation import, and weather APIs are outside scope. The provider and model still need to be selected; keep provider-specific HTTP and response parsing inside `LlmTerrainSource`.
+The LLM is the only planned external terrain source. Real-world place search, elevation import, and weather APIs are outside scope. The provider is OpenRouter, using the free router model `openrouter/free` (override with `LLM_MODEL`). Free models do not reliably support a JSON response mode, so `LlmTerrainSource` gives the format in the system prompt, extracts the JSON from the reply, retries one unusable reply, and turns every failure into `TerrainUnavailableException`. Keep provider-specific HTTP and response parsing inside `LlmTerrainSource`.
 
 ## 4. Requirements Check
 
