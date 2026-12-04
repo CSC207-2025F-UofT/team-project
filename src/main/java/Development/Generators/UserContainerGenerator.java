@@ -1,7 +1,6 @@
 package Development.Generators;
 
 import Entities.User;
-import Entities.UserProfile;
 import UseCases.Core.UserContainer;
 import UseCases.Core.UserMatchingData;
 import UseCases.Core.UserQuestionnaireData;

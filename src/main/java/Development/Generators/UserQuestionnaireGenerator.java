@@ -4,7 +4,7 @@ import UseCases.Core.UserQuestionnaireData;
 
 public class UserQuestionnaireGenerator {
     public static UserQuestionnaireData generate(String username) {
-        UserQuestionnaireData.UserQuestionnaireDataBuilder builder
+        UserQuestionnaireData.UserQuestionnaireDataBuilder builder //TODO: replace with actual keywords
                 = new UserQuestionnaireData.UserQuestionnaireDataBuilder(username)
                 .setEveningHabit(GeneratorManager.getInstance().generateRandomNoun())
                 .setFavConvo(GeneratorManager.getInstance().generateRandomNoun())
