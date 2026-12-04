@@ -1,24 +1,36 @@
 package app;
 
 import View.MasterView;
-import View.RoutineAccessView;
+import View.RoutineEditingView;
+import View.RoutinesAccessView;
 import View.RoutineAddExerciseView;
 import data_access.JsonRoutineRepository;
 import interface_adapter.MasterViewManager;
-import interface_adapter.Routine_Access.RoutineAccessController;
-import interface_adapter.Routine_Access.RoutineAccessPresenter;
-import interface_adapter.Routine_Access.RoutineAccessViewModel;
+import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseController;
+import interface_adapter.Routine_Add_Exercise.RoutineAddExercisePresenter;
+import interface_adapter.Routine_Editing.RoutineEditingController;
+import interface_adapter.Routine_Editing.RoutineEditingPresenter;
+import interface_adapter.Routine_Editing.RoutineEditingViewModel;
+import interface_adapter.Routines_Access.RoutinesAccessController;
+import interface_adapter.Routines_Access.RoutinesAccessPresenter;
+import interface_adapter.Routines_Access.RoutinesAccessViewModel;
 import interface_adapter.Routine_Creation.RoutineCreationController;
 import interface_adapter.Routine_Creation.RoutineCreationPresenter;
 import interface_adapter.Routine_Creation.RoutineCreationViewModel;
 import interface_adapter.Routine_Add_Exercise.RoutineAddExerciseViewModel;
 import use_case.routine.RoutineRepository;
+import use_case.routine.add_exercise.RoutineAddExerciseInputBoundary;
+import use_case.routine.add_exercise.RoutineAddExerciseInteractor;
+import use_case.routine.add_exercise.RoutineAddExerciseOutputBoundary;
 import use_case.routine.create.CreateRoutineInputBoundary;
 import use_case.routine.create.CreateRoutineInteractor;
 import use_case.routine.create.CreateRoutineOutputBoundary;
 import use_case.routine.get.GetRoutinesInputBoundary;
 import use_case.routine.get.GetRoutinesInteractor;
 import use_case.routine.get.GetRoutinesOutputBoundary;
+import use_case.routine.get_single.GetRoutineInputBoundary;
+import use_case.routine.get_single.GetRoutineInteractor;
+import use_case.routine.get_single.GetRoutineOutputBoundary;
 
 import javax.swing.*;
 import java.awt.CardLayout;
@@ -36,13 +48,14 @@ public class AppBuilder {
     // Shared by all routine-related use cases.
     private final RoutineRepository routineRepository;
 
-    private RoutineAccessView routineAccessView;
+    private RoutinesAccessView routineAccessView;
     private RoutineCreationViewModel routineCreationViewModel;
-    private RoutineAccessViewModel routineAccessViewModel;
-    private RoutineCreationController routineCreationController;
-    private JPanel routineAddExerciseView;
+    private RoutinesAccessViewModel routinesAccessViewModel;
+    private RoutineEditingView routineEditingView;
+    private RoutineEditingViewModel routineEditingViewModel;
     private RoutineAddExerciseViewModel routineAddExerciseViewModel;
     private boolean routineCreationUseCaseAdded;
+    private boolean routinesAddExerciseUseCaseAdded;
 
     public AppBuilder() {
         this(Path.of("data", "routines.json"));
@@ -65,41 +78,47 @@ public class AppBuilder {
             throw new IllegalStateException("Routine access view already added.");
         }
         routineCreationViewModel = new RoutineCreationViewModel();
-        routineAccessViewModel = new RoutineAccessViewModel();
-        routineAccessView = new RoutineAccessView(masterViewManager, routineCreationViewModel, routineAccessViewModel);
-        cardPanel.add(routineAccessView, RoutineAccessView.VIEW_NAME);
+        routinesAccessViewModel = new RoutinesAccessViewModel();
+        routineAccessView = new RoutinesAccessView(masterViewManager, routineCreationViewModel, routinesAccessViewModel);
+        cardPanel.add(routineAccessView, RoutinesAccessView.VIEW_NAME);
         return this;
     }
 
-    /** Create the editor with the same ViewModel that the routine creation presenter will update. */
-    public AppBuilder addRoutineAddExerciseView() {
-
-        routineAddExerciseViewModel =
-                new RoutineAddExerciseViewModel();
-
-        routineAddExerciseView =
-                new RoutineAddExerciseView(masterViewManager);
-
-        cardPanel.add(
-                routineAddExerciseView,
-                RoutineAddExerciseViewModel.VIEW_NAME
-        );
-
+    /** Create the routine editor and its embedded exercise creation overlay. */
+    public AppBuilder addRoutineEditingView() {
+        if (routineEditingView != null) {
+            throw new IllegalStateException("Routine editing view already added.");
+        }
+        routineEditingViewModel = new RoutineEditingViewModel();
+        routineAddExerciseViewModel = new RoutineAddExerciseViewModel();
+        routineEditingView = new RoutineEditingView(masterViewManager, routineEditingViewModel, routineAddExerciseViewModel);
+        cardPanel.add(routineEditingView, RoutineEditingView.VIEW_NAME);
         return this;
     }
 
     public AppBuilder addRoutineAccessUseCase() {
-        final GetRoutinesOutputBoundary outputBoundary = new RoutineAccessPresenter(routineAccessViewModel);
+        final GetRoutinesOutputBoundary outputBoundary = new RoutinesAccessPresenter(routinesAccessViewModel);
 
         final GetRoutinesInputBoundary interactor = new GetRoutinesInteractor(routineRepository, outputBoundary);
 
-        final RoutineAccessController routineAccessController = new RoutineAccessController(interactor);
+        final RoutinesAccessController routinesAccessController = new RoutinesAccessController(interactor);
 
-        routineAccessView.setRoutineAccessController(routineAccessController);
+        routineAccessView.setRoutineAccessController(routinesAccessController);
 
         return this;
     }
 
+    public AppBuilder addRoutineEditingUseCase() {
+        final GetRoutineOutputBoundary outputBoundary = new RoutineEditingPresenter(routineEditingViewModel, masterViewManager);
+
+        final GetRoutineInputBoundary interactor = new GetRoutineInteractor(routineRepository, outputBoundary);
+
+        final RoutineEditingController routineEditingController = new RoutineEditingController(interactor);
+
+        routineEditingView.setRoutineEditingController(routineEditingController);
+
+        return this;
+    }
 
     /** Wire routine creation after its source and destination views exist. */
     public AppBuilder addRoutineCreationUseCase() {
@@ -109,7 +128,7 @@ public class AppBuilder {
         }
 
         final CreateRoutineOutputBoundary outputBoundary = new RoutineCreationPresenter(
-                masterViewManager, routineCreationViewModel, routineAddExerciseViewModel);
+                masterViewManager, routineCreationViewModel, routineEditingViewModel);
         final CreateRoutineInputBoundary interactor = new CreateRoutineInteractor(
                 routineRepository, outputBoundary);
         final RoutineCreationController controller = new RoutineCreationController(interactor);
@@ -118,8 +137,27 @@ public class AppBuilder {
         return this;
     }
 
+    /** Wire add exercise after its source and destination views exist. */
+    public AppBuilder addRoutineAddExerciseUseCase() {
+        requireRoutineViews();
+        if (routinesAddExerciseUseCaseAdded) {
+            throw new IllegalStateException("Routine add exercise use case already added.");
+        }
+
+        final RoutineAddExerciseOutputBoundary outputBoundary = new RoutineAddExercisePresenter(
+                routineAddExerciseViewModel, masterViewManager, routineEditingViewModel
+        );
+        final RoutineAddExerciseInputBoundary interactor = new RoutineAddExerciseInteractor(
+                routineRepository, outputBoundary
+        );
+        final RoutineAddExerciseController controller = new RoutineAddExerciseController(interactor);
+        routineEditingView.setRoutineAddExerciseController(controller);
+        routinesAddExerciseUseCaseAdded = true;
+        return this;
+    }
+
     private void requireRoutineViews() {
-        if (routineAccessView == null || routineAddExerciseView == null) {
+        if (routineAccessView == null || routineEditingView == null) {
             throw new IllegalStateException("Add both routine views before wiring the use case.");
         }
     }
@@ -135,7 +173,7 @@ public class AppBuilder {
         application.setContentPane(cardPanel);
         application.setSize(480, 750);
         application.setLocationRelativeTo(null);
-        masterViewManager.setState(RoutineAccessView.VIEW_NAME);
+        masterViewManager.setState(RoutinesAccessView.VIEW_NAME);
         masterViewManager.notifyViewChanged();
         return application;
     }

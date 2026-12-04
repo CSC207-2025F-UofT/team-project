@@ -18,11 +18,11 @@ public class GetRoutineInteractor implements GetRoutineInputBoundary {
     public void execute(GetRoutineInputData inputData) {
         Routine routine = repository.findByName(inputData.getRoutineName());
 
-        if(routine == null) {
+        /*if(routine == null) {
             outputBoundary.prepareFailView("No routine with this name.");
             return;
         }
-
+        */
         RoutineData routineData = new RoutineData(
                 routine.getId(),
                 routine.getName(),

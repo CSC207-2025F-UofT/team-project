@@ -12,6 +12,8 @@ public class RoutineCreationViewModel {
 
     public static final String SUBMIT_BUTTON_LABEL = "Submit";
 
+    public static final String CANCEL_BUTTON_LABEL = "cancel";
+
     private final List<RoutineCreationViewModelListener> listeners = new ArrayList<>();
 
     public static final String VIEW_NAME = "routine creation";

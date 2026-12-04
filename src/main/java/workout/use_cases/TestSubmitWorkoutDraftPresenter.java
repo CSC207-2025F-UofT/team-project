@@ -1,5 +1,8 @@
 package workout.use_cases;
 
+import workout.use_cases.submit_workout_draft.SubmitWorkoutDraftOutputBoundary;
+import workout.use_cases.submit_workout_draft.SubmitWorkoutDraftOutputData;
+
 /**
  * A simple presenter used to test the SubmitWorkoutDraft use case.
  */
