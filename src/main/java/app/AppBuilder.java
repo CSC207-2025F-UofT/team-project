@@ -70,7 +70,6 @@ import java.awt.*;
 
 public class AppBuilder {
   private final JPanel cardPanel = new JPanel();
-  private final CardLayout cardLayout = new CardLayout();
   final StudentFactory studentFactory = new StudentFactory();
   final ViewManagerModel viewManagerModel = new ViewManagerModel();
 
@@ -104,6 +103,7 @@ public class AppBuilder {
   private JobListView jobListView;
 
   public AppBuilder() {
+    final CardLayout cardLayout = new CardLayout();
     cardPanel.setLayout(cardLayout);
     new ViewManager(cardPanel, cardLayout, viewManagerModel);
   }
@@ -117,7 +117,7 @@ public class AppBuilder {
 
   public AppBuilder addLoginView() {
     loginViewModel = new LoginViewModel();
-    loginView = new LoginView(loginViewModel);
+    loginView = new LoginView(loginViewModel, () -> showView(SignupViewModel.VIEW_NAME));
     cardPanel.add(loginView, LoginViewModel.VIEW_NAME);
     return this;
   }
@@ -125,23 +125,20 @@ public class AppBuilder {
   public AppBuilder addLoggedInView() {
     loggedInViewModel = new LoggedInViewModel();
     loggedInView = new LoggedInView(loggedInViewModel);
+    cardPanel.add(loggedInView, LoggedInViewModel.VIEW_NAME);
+    JPanel filterPanel = new JPanel(new BorderLayout());
+    cardPanel.add(filterPanel, JobFilterViewModel.VIEW_NAME);
     loggedInView.addFilterJobsListener(event -> {
       Student student = userDataAccessObject.get(loggedInViewModel.getState().getUsername());
       JobFilterViewModel model = new JobFilterViewModel();
       JobFilterController controller =
           new JobFilterController(new JobFilterInteractor(new JobFilterPresenter(model)));
-      JDialog dialog =
-          new JDialog(
-              SwingUtilities.getWindowAncestor(loggedInView),
-              "Filter Jobs",
-              java.awt.Dialog.ModalityType.APPLICATION_MODAL);
-      dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-      dialog.setContentPane(new JobFilterView(controller, model, student));
-      dialog.pack();
-      dialog.setLocationRelativeTo(loggedInView);
-      dialog.setVisible(true);
+      filterPanel.add(new JobFilterView(controller, model, student, () -> {
+        showView(LoggedInViewModel.VIEW_NAME);
+        filterPanel.removeAll();
+      }), BorderLayout.CENTER);
+      showView(JobFilterViewModel.VIEW_NAME);
     });
-    cardPanel.add(loggedInView, LoggedInViewModel.VIEW_NAME);
     return this;
   }
 
@@ -322,9 +319,12 @@ public class AppBuilder {
 
     application.add(cardPanel);
 
-    viewManagerModel.setState(SignupViewModel.VIEW_NAME);
-    viewManagerModel.notifyViewChanged();
-
+    showView(SignupViewModel.VIEW_NAME);
     return application;
+  }
+
+  private void showView(String viewName) {
+    viewManagerModel.setState(viewName);
+    viewManagerModel.notifyViewChanged();
   }
 }

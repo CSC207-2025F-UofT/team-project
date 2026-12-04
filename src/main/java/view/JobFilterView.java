@@ -22,7 +22,8 @@ public class JobFilterView extends JPanel {
       };
   private final JLabel status = new JLabel(" ");
 
-  public JobFilterView(JobFilterController controller, JobFilterViewModel model, Student student) {
+  public JobFilterView(
+      JobFilterController controller, JobFilterViewModel model, Student student, Runnable onGoBack) {
     super(new BorderLayout(16, 12));
     setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
     JPanel criteria = new JPanel();
@@ -49,6 +50,9 @@ public class JobFilterView extends JPanel {
     JButton filter = new JButton("Filter");
     JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER));
     actions.add(filter);
+    JButton goBack = new JButton("go back");
+    goBack.addActionListener(event -> onGoBack.run());
+    actions.add(goBack);
     add(actions, BorderLayout.SOUTH);
     model.addListener(() -> showResults(model.getState()));
     filter.addActionListener(event ->
