@@ -52,8 +52,8 @@ public class Main {
                 frame.setVisible(true);
                 builder.loadExternalListings(listings);
                 if (listings.isConfigured()) {
-                    final int daily = Math.toIntExact(Duration.ofDays(1).toMillis());
-                    new Timer(daily, event -> builder.loadExternalListings(listings)).start();
+                    final int weekly = Math.toIntExact(Duration.ofDays(7).toMillis());
+                    new Timer(weekly, event -> builder.loadExternalListings(listings)).start();
                 }
             } catch (IOException | IllegalStateException exception) {
                 JOptionPane.showMessageDialog(null, "Could not open PawPortal data in " +
