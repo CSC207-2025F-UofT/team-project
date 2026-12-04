@@ -24,6 +24,9 @@ import java.awt.image.BufferedImage;
 /** Selects a sphere and sends top-down map clicks to the drop use case. */
 public final class DropObjectPanel extends JPanel {
     private static final String MAP_HINT = "Click the map to drop a ball.";
+    private static final Color BUILDING = new Color(132, 134, 140);
+    private static final Color BUILDING_EDGE = new Color(70, 72, 78);
+    private static final Color TREE = new Color(46, 92, 52);
     private final JList<String> presets;
     private final JSlider speed = new JSlider(0, 20, 0);
     private final JLabel hint = new JLabel(MAP_HINT);
@@ -148,6 +151,20 @@ public final class DropObjectPanel extends JPanel {
             graphics.drawImage(terrain, area.x, area.y, area.width, area.height, this);
             double scaleX = (area.width - 1) / worldWidth();
             double scaleY = (area.height - 1) / worldDepth();
+            for (SimulationState.Obstacle obstacle : state.getObstacles()) {
+                int x = area.x + (int) Math.round((obstacle.x - obstacle.width / 2) * scaleX);
+                int y = area.y + (int) Math.round((obstacle.y - obstacle.depth / 2) * scaleY);
+                int width = Math.max(2, (int) Math.round(obstacle.width * scaleX));
+                int height = Math.max(2, (int) Math.round(obstacle.depth * scaleY));
+                graphics.setColor(obstacle.tree ? TREE : BUILDING);
+                if (obstacle.tree) {
+                    graphics.fillOval(x, y, width, height);
+                } else {
+                    graphics.fillRect(x, y, width, height);
+                    graphics.setColor(BUILDING_EDGE);
+                    graphics.drawRect(x, y, width, height);
+                }
+            }
             for (SimulationState.Ball ball : state.getBalls()) {
                 int x = area.x + (int) Math.round(ball.x * scaleX);
                 int y = area.y + (int) Math.round(ball.y * scaleY);

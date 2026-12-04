@@ -3,6 +3,7 @@ package view;
 import data_access.InMemorySceneDataAccess;
 import entity.Ball;
 import entity.BallFactory;
+import entity.Obstacle;
 import entity.Scene;
 import entity.Terrain;
 import interface_adapter.drop_object.DropObjectController;
@@ -20,15 +21,49 @@ import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
+import java.awt.Color;
 import java.awt.Container;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
 import java.awt.event.MouseEvent;
 import java.util.ArrayDeque;
 import java.util.Collections;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DropObjectPanelTest {
+    @Test
+    void miniMapShowsBuildingsAndTrees() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            // A 20 m x 20 m street: a building in the middle and a tree near one corner.
+            Terrain terrain = new Terrain("Street", 2, new double[11][11], List.of(
+                    new Obstacle(Obstacle.Kind.BUILDING, 10, 10, 4, 4, 0, 8),
+                    new Obstacle(Obstacle.Kind.TREE, 4, 4, 2, 2, 0, 5)));
+            Scene scene = new Scene(terrain);
+            InMemorySceneDataAccess scenes = new InMemorySceneDataAccess(scene);
+            DropObjectViewModel drop = new DropObjectViewModel();
+            DropObjectPanel panel = new DropObjectPanel(new DropObjectController(new DropObjectInteractor(
+                    new BallFactory(), new DropObjectPresenter(drop,
+                    new SimulationViewModel(SimulationState.from(SceneViewData.from(scene), ""))), scenes)), drop);
+            panel.setSimulationState(SimulationState.from(SceneViewData.from(scene), ""));
+            JPanel map = findControl(panel, JPanel.class, "Drop location");
+            map.setSize(201, 201);
+
+            BufferedImage image = new BufferedImage(201, 201, BufferedImage.TYPE_INT_RGB);
+            Graphics2D graphics = image.createGraphics();
+            map.paint(graphics);
+            graphics.dispose();
+
+            Color building = new Color(image.getRGB(100, 100));
+            assertTrue(Math.abs(building.getRed() - building.getGreen()) < 20
+                    && Math.abs(building.getGreen() - building.getBlue()) < 20, "building is grey: " + building);
+            Color tree = new Color(image.getRGB(46, 46));
+            assertTrue(tree.getGreen() > tree.getRed() + 20 && tree.getGreen() < 120, "tree is dark green: " + tree);
+        });
+    }
+
     @Test
     void clickingTheMapDropsTheSelectedBallIntoTheCurrentScene() throws Exception {
         SwingUtilities.invokeAndWait(() -> {

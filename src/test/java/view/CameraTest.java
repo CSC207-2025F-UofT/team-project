@@ -1,6 +1,7 @@
 package view;
 
 import data_access.SceneTerrainMapper;
+import entity.Obstacle;
 import entity.Scene;
 import entity.Terrain;
 import interface_adapter.simulation.CameraPose;
@@ -20,6 +21,7 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -171,6 +173,50 @@ class CameraTest {
 
     private static void mouse(TerrainView3D canvas, int type, int button, int modifiers, int x, int y) {
         canvas.dispatchEvent(new MouseEvent(canvas, type, 0L, modifiers, x, y, 0, false, button));
+    }
+
+    @Test
+    void onlyFacesPointingAtTheViewerAreVisible() {
+        Camera front = new Camera(0, 0);
+        assertTrue(front.facesViewer(0, 1, 0));
+        assertFalse(front.facesViewer(0, -1, 0));
+        assertFalse(front.facesViewer(1, 0, 0));
+
+        Camera above = new Camera(0, Math.PI / 2);
+        assertTrue(above.facesViewer(0, 0, 1));
+        assertFalse(above.facesViewer(0, 0, -1));
+    }
+
+    @Test
+    void buildingsAndTreesAreDrawn() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            int[] empty = render(List.of());
+            int[] building = render(List.of(new Obstacle(Obstacle.Kind.BUILDING, 10, 10, 4, 4, 0, 8)));
+            int[] tree = render(List.of(new Obstacle(Obstacle.Kind.TREE, 10, 10, 4, 4, 0, 8)));
+            assertTrue(changed(empty, building) > 500, "the building covers part of the view");
+            assertTrue(changed(empty, tree) > 200, "the tree covers part of the view");
+            assertFalse(Arrays.equals(building, tree), "buildings and trees look different");
+        });
+    }
+
+    private static int[] render(List<Obstacle> obstacles) {
+        Terrain terrain = new Terrain("Street", 2, new double[11][11], obstacles);
+        SimulationViewModel model = new SimulationViewModel(
+                SimulationState.from(SceneViewData.from(new Scene(terrain)), ""));
+        TerrainView3D canvas = new TerrainView3D(new ScenePresenter(model));
+        canvas.setSize(300, 240);
+        model.setListener(canvas::display);
+        return pixels(canvas);
+    }
+
+    private static int changed(int[] before, int[] after) {
+        int count = 0;
+        for (int i = 0; i < before.length; i++) {
+            if (before[i] != after[i]) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static int[] pixels(TerrainView3D canvas) {

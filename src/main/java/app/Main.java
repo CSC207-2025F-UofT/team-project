@@ -34,9 +34,10 @@ public final class Main {
 
     static Map<String, Supplier<Scene>> sampleScenes() {
         Map<String, Supplier<Scene>> scenes = new LinkedHashMap<>();
+        // The first entry is the scene the app opens on.
+        scenes.put("Town", Main::townPreviewScene);
         scenes.put("Rolling hills", Main::hillsPreviewScene);
         scenes.put("Simple city", Main::cityPreviewScene);
-        scenes.put("Town", Main::townPreviewScene);
         scenes.put("Flat (debug)", Main::flatPreviewScene);
         return scenes;
     }

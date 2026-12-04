@@ -21,6 +21,13 @@ final class Camera {
                 forward * cosPitch + z * sinPitch);
     }
 
+    /** Whether a flat face whose outward normal is (nx, ny, nz) points toward the viewer. */
+    boolean facesViewer(double nx, double ny, double nz) {
+        // Depth grows toward the viewer, so the viewer looks back along this direction.
+        double towardViewer = nx * sinYaw * cosPitch + ny * cosYaw * cosPitch + nz * sinPitch;
+        return towardViewer > 1e-9;
+    }
+
     static final class Point {
         final double x;
         final double y;

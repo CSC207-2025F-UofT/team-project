@@ -1,6 +1,7 @@
 package use_case.scene;
 
 import entity.Ball;
+import entity.Obstacle;
 import entity.Scene;
 import entity.Vector3D;
 
@@ -13,11 +14,13 @@ public final class SceneViewData {
     private final HeightGrid terrain;
     private final List<BallData> balls;
     private final double simSpeed;
+    private final List<ObstacleData> obstacles;
 
-    private SceneViewData(HeightGrid terrain, List<BallData> balls, double simSpeed) {
+    private SceneViewData(HeightGrid terrain, List<BallData> balls, double simSpeed, List<ObstacleData> obstacles) {
         this.terrain = terrain;
         this.balls = List.copyOf(balls);
         this.simSpeed = simSpeed;
+        this.obstacles = List.copyOf(obstacles);
     }
 
     public static SceneViewData from(Scene scene, HeightGrid grid) {
@@ -25,7 +28,13 @@ public final class SceneViewData {
         for (Ball ball : scene.getBalls()) {
             balls.add(new BallData(ball));
         }
-        return new SceneViewData(grid, balls, scene.getSimSpeed());
+        List<ObstacleData> obstacles = new ArrayList<>();
+        if (scene.getTerrain() != null) {
+            for (Obstacle obstacle : scene.getTerrain().getObstacles()) {
+                obstacles.add(new ObstacleData(obstacle));
+            }
+        }
+        return new SceneViewData(grid, balls, scene.getSimSpeed(), obstacles);
     }
 
     /** Builds display-only scene values directly from the current domain scene. */
@@ -48,6 +57,11 @@ public final class SceneViewData {
 
     public double getSimSpeed() {
         return simSpeed;
+    }
+
+    /** The buildings and trees standing on the terrain. */
+    public List<ObstacleData> getObstacles() {
+        return obstacles;
     }
 
     public static final class HeightGrid {
@@ -98,6 +112,57 @@ public final class SceneViewData {
 
         public double getHeight(int row, int col) {
             return heights[row][col];
+        }
+    }
+
+    /** A building (box) or tree (trunk and round canopy), in metres. */
+    public static final class ObstacleData {
+        private final boolean tree;
+        private final double x;
+        private final double y;
+        private final double width;
+        private final double depth;
+        private final double base;
+        private final double height;
+
+        private ObstacleData(Obstacle obstacle) {
+            tree = obstacle.getKind() == Obstacle.Kind.TREE;
+            x = obstacle.getX();
+            y = obstacle.getY();
+            width = obstacle.getWidth();
+            depth = obstacle.getDepth();
+            base = obstacle.getBase();
+            height = obstacle.getHeight();
+        }
+
+        public boolean isTree() {
+            return tree;
+        }
+
+        public double getX() {
+            return x;
+        }
+
+        public double getY() {
+            return y;
+        }
+
+        public double getWidth() {
+            return width;
+        }
+
+        public double getDepth() {
+            return depth;
+        }
+
+        /** Ground height it stands on. */
+        public double getBase() {
+            return base;
+        }
+
+        /** Height above the base. */
+        public double getHeight() {
+            return height;
         }
     }
 
