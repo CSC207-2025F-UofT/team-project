@@ -1,6 +1,7 @@
 package frameworks_and_drivers.persistence;
 
 import use_case.transactions.TransactionDataAccessInterface;
+import use_case.transactions.AccountSummaryData;
 import entity.Account;
 import entity.AccountType;
 import entity.CashAccount;
@@ -47,6 +48,13 @@ public final class JsonTransactionDataAccess implements TransactionDataAccessInt
         }
         choices.sort(String.CASE_INSENSITIVE_ORDER);
         return choices;
+    }
+
+    @Override
+    public AccountSummaryData getAccountSummary(int userProfileId, String selection) throws IOException {
+        JSONObject account = findSelectedAccount(read(), userProfileId, selection).account;
+        return new AccountSummaryData(AccountType.valueOf(account.getString("type")),
+            new BigDecimal(account.getString("balance")), account.getString("currency"));
     }
 
     @Override
