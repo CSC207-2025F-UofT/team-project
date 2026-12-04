@@ -13,7 +13,7 @@ import java.util.List;
 
 import com.terrain.entity.model.feature.parameter.*;
 import com.terrain.use_case.apply_features.*;
-import com.terrain.use_case.save_data.DataAccessInterface; // breaks CA
+import com.terrain.use_case.save_data.DataAccessInterface;
 
 public class TerrainBinaryStorage implements DataAccessInterface {
     private static final byte[] MAGIC = {'T', 'M', 'A', 'P'};
