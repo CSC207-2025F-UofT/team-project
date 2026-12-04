@@ -4,9 +4,18 @@ title: View Saved Resumes dependencies
 classDiagram
   direction TB
 
+  class ResumeApplication {
+    +refreshSavedResumes() void
+    +addResumesTab(tabs, profiles, resumesPath)$ void
+  }
+
   class ResumeFeatureFactory {
     -viewResumeController: ViewResumeController
-    -refreshSavedResumesAndGoTo(viewManagerModel) void
+  }
+
+  class ViewManagerModel {
+    -state: String
+    +addPropertyChangeListener(listener) void
   }
 
   class ViewResumeController {
@@ -36,33 +45,49 @@ classDiagram
     +findAllByOwner(ownerId: String) List~Resume~
   }
 
-  class Resume {
-    -id: String
-    -owner: User
-    -name: String
-    -date: LocalDate
-    -pdf: byte[]
+  class ResumeDataAccessException {
+    <<use case>>
   }
 
   class ViewResumeOutputBoundary {
     <<interface>>
     +prepareSuccessView(outputData: ViewResumeOutputData) void
+    +prepareFailView(error: String) void
   }
 
   class ViewResumeOutputData {
-    -resumes: List~Resume~
-    +getResumes() List~Resume~
+    -resumes: List~ResumeSummary~
+  }
+
+  class ResumeSummary {
+    -id: String
+    -name: String
+    -date: LocalDate
+    -pdf: byte[]
+  }
+
+  class SavedResumeRow {
+    -id: String
+    -name: String
+    -date: String
+    -pdf: byte[]
   }
 
   class ViewResumePresenter {
     -savedResumeViewModel: SavedResumeViewModel
     +prepareSuccessView(outputData: ViewResumeOutputData) void
+    +prepareFailView(error: String) void
   }
 
   class SavedResumeViewModel {
     -state: SavedResumeState
-    +getState() SavedResumeState
-    +setState(state: SavedResumeState) void
+    +notifyListeners() void
+  }
+
+  class ResumeViewModel~S~ {
+    <<abstract>>
+    -state: S
+    +addListener(listener: ResumeStateListener) void
     +notifyListeners() void
   }
 
@@ -72,14 +97,19 @@ classDiagram
     -viewSelectedResume() void
   }
 
-  ResumeFeatureFactory --> ViewResumeController : on Back / Save
+  ResumeApplication --> ResumeFeatureFactory : Resumes tab reselected
+  ResumeFeatureFactory --> ViewManagerModel : listens for saved list shown
+  ResumeFeatureFactory --> ViewResumeController : reload list
   ViewResumeController --> ViewResumeInputBoundary : viewResumeUseCase
   ViewResumeInputBoundary <|.. ViewResumeInteractor
   ViewResumeInteractor --> ViewResumeDataAccessInterface : resumeDataAccessObject
   ViewResumeInteractor --> ViewResumeOutputBoundary : outputBoundary
   ViewResumeInteractor ..> ViewResumeOutputData : creates
+  ViewResumeOutputData *-- ResumeSummary : plain data, no entity
+  ViewResumeInteractor ..> ResumeDataAccessException : catches
   ViewResumeDataAccessInterface <|.. FileResumeDataAccess
-  FileResumeDataAccess ..> Resume : reads
   ViewResumeOutputBoundary <|.. ViewResumePresenter
   ViewResumePresenter --> SavedResumeViewModel : savedResumeViewModel
+  ViewResumePresenter ..> SavedResumeRow : formats into
+  ResumeViewModel~S~ <|-- SavedResumeViewModel
   SavedResumeView --> SavedResumeViewModel : listens to

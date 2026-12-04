@@ -29,6 +29,7 @@ classDiagram
   class DeleteResumeInteractor {
     -resumeDataAccessObject: DeleteResumeDataAccessInterface
     -outputBoundary: DeleteResumeOutputBoundary
+    -owner: User
     +execute(inputData: DeleteResumeInputData) void
   }
 
@@ -42,6 +43,10 @@ classDiagram
     -path: Path
     +findById(id: String) Optional~Resume~
     +delete(id: String) void
+  }
+
+  class ResumeDataAccessException {
+    <<use case>>
   }
 
   class DeleteResumeOutputBoundary {
@@ -76,6 +81,7 @@ classDiagram
   DeleteResumeInteractor --> DeleteResumeDataAccessInterface : resumeDataAccessObject
   DeleteResumeInteractor --> DeleteResumeOutputBoundary : outputBoundary
   DeleteResumeInteractor ..> DeleteResumeOutputData : creates
+  DeleteResumeInteractor ..> ResumeDataAccessException : catches, reports failure
   DeleteResumeDataAccessInterface <|.. FileResumeDataAccess
   DeleteResumeOutputBoundary <|.. DeleteResumePresenter
   DeleteResumePresenter --> SavedResumeViewModel : savedResumeViewModel

@@ -5,26 +5,57 @@ classDiagram
   direction TB
 
   class ResumeBuilderView {
-    -createResumeController: CreateResumeController
     -viewModel: ResumeBuilderViewModel
-    -generateResume() void
+    -onGenerate: BiConsumer~byte[], String~
+    -previewPanel: ResumePreviewPanel
+    ~readDraft() ResumeDraft
+    ~generateResume() void
     +stateChanged() void
   }
 
+  class ResumeDraft {
+    -contact: ContactInfo
+    -summary: String
+    -experience: List~ExperienceEntry~
+    -education: List~EducationEntry~
+    -skills: String
+    -certifications: List~CertificationEntry~
+    +suggestedResumeName() String
+  }
+
+  class ContactInfo {
+    -fullName, email, phone, location, link: String
+  }
+
+  class ExperienceEntry {
+    -position, company, startDate, endDate, highlights: String
+  }
+
+  class EducationEntry {
+    -school, program, startDate, endDate: String
+  }
+
+  class CertificationEntry {
+    -name, description, startDate, endDate: String
+  }
+
   class SimpleResumePdfRenderer {
-    +render(name, experience, education, skills)$ byte[]
+    +render(draft: ResumeDraft)$ byte[]
+  }
+
+  class ResumeReviewPresenter {
+    +showGenerated(pdf: byte[], suggestedName: String) void
+  }
+
+  class CompletedResumeView {
+    -createResumeController: CreateResumeController
+    -viewModel: CompletedResumeViewModel
+    -save() void
   }
 
   class CreateResumeController {
     -createResumeUseCase: CreateResumeInputBoundary
     +createResume(name: String, pdf: byte[]) void
-  }
-
-  class CreateResumeInputData {
-    -name: String
-    -pdf: byte[]
-    +getName() String
-    +getPdf() byte[]
   }
 
   class CreateResumeInputBoundary {
@@ -39,22 +70,17 @@ classDiagram
     +execute(inputData: CreateResumeInputData) void
   }
 
+  class NewResumeRules {
+    +problemWith(name: String, pdf: byte[])$ Optional~String~
+  }
+
   class CreateResumeDataAccessInterface {
     <<interface>>
     +save(resume: Resume) void
   }
 
   class FileResumeDataAccess {
-    -path: Path
     +save(resume: Resume) void
-  }
-
-  class Resume {
-    -id: String
-    -owner: User
-    -name: String
-    -date: LocalDate
-    -pdf: byte[]
   }
 
   class CreateResumeOutputBoundary {
@@ -63,44 +89,41 @@ classDiagram
     +prepareFailView(error: String) void
   }
 
-  class CreateResumeOutputData {
-    -id: String
-    -name: String
-    -date: LocalDate
+  class CreateResumePresenter {
+    -screens: ResumeSaveScreens
   }
 
-  class CreateResumePresenter {
-    -resumeBuilderViewModel: ResumeBuilderViewModel
-    -completedResumeViewModel: CompletedResumeViewModel
-    +prepareSuccessView(outputData: CreateResumeOutputData) void
-    +prepareFailView(error: String) void
+  class ResumeSaveScreens {
+    +showSaved(clearBuilder: boolean) void
+    +showFailure(error: String) void
   }
 
   class ResumeBuilderViewModel {
     -state: ResumeBuilderState
-    +getState() ResumeBuilderState
-    +setState(state: ResumeBuilderState) void
-    +notifyListeners() void
   }
 
   class CompletedResumeViewModel {
     -state: CompletedResumeState
-    +getState() CompletedResumeState
-    +setState(state: CompletedResumeState) void
-    +notifyListeners() void
   }
 
-  ResumeBuilderView ..> SimpleResumePdfRenderer : renders PDF
-  ResumeBuilderView --> CreateResumeController : createResumeController
   ResumeBuilderView --> ResumeBuilderViewModel : viewModel
-  CreateResumeController ..> CreateResumeInputData : creates
+  ResumeBuilderView ..> ResumeDraft : reads form into
+  ResumeDraft *-- ContactInfo
+  ResumeDraft *-- ExperienceEntry
+  ResumeDraft *-- EducationEntry
+  ResumeDraft *-- CertificationEntry
+  ResumeBuilderView ..> SimpleResumePdfRenderer : live preview and Generate
+  SimpleResumePdfRenderer ..> ResumeDraft : lays out
+  ResumeBuilderView ..> ResumeReviewPresenter : onGenerate (no save)
+  ResumeReviewPresenter --> CompletedResumeViewModel : unsaved PDF
+  CompletedResumeView --> CreateResumeController : Save Resume
   CreateResumeController --> CreateResumeInputBoundary : createResumeUseCase
   CreateResumeInputBoundary <|.. CreateResumeInteractor
   CreateResumeInteractor --> CreateResumeDataAccessInterface : resumeDataAccessObject
   CreateResumeInteractor --> CreateResumeOutputBoundary : outputBoundary
-  CreateResumeInteractor ..> Resume : creates
-  CreateResumeInteractor ..> CreateResumeOutputData : creates
+  CreateResumeInteractor ..> NewResumeRules : name and PDF header
   CreateResumeDataAccessInterface <|.. FileResumeDataAccess
   CreateResumeOutputBoundary <|.. CreateResumePresenter
-  CreateResumePresenter --> ResumeBuilderViewModel : on failure
-  CreateResumePresenter --> CompletedResumeViewModel : on success
+  CreateResumePresenter --> ResumeSaveScreens : screens
+  ResumeSaveScreens --> ResumeBuilderViewModel : clears draft after save
+  ResumeSaveScreens --> CompletedResumeViewModel : error, keep PDF / reset
