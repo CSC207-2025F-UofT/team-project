@@ -6,14 +6,12 @@ import use_case.start_round.StartRoundInputBoundary;
  * interactor for the welcome use case
  */
 public class WelcomeInteractor implements use_case.welcomeMenu.WelcomeInputBoundary {
-    //private final WelcomeDataAccessInterface welcomeDataAccessObject;
     private final WelcomeOutputBoundary welcomePresenter;
     private final StartRoundInputBoundary startRoundInteractor;
 
-    public WelcomeInteractor(//WelcomeDataAccessInterface welcomeDataAccessInterface,
+    public WelcomeInteractor(
                            WelcomeOutputBoundary welcomeOutputBoundary,
                              StartRoundInputBoundary startRoundInteractor) {
-        //this.userDataAccessObject = userDataAccessInterface;
         this.welcomePresenter = welcomeOutputBoundary;
         this.startRoundInteractor = startRoundInteractor;
     }
