@@ -26,6 +26,7 @@ import java.util.ArrayDeque;
 import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DropObjectPanelTest {
@@ -43,6 +44,8 @@ class DropObjectPanelTest {
 
             JPanel map = findControl(panel, JPanel.class, "Drop location");
             map.setSize(201, 201);
+            JSlider height = findControl(panel, JSlider.class, "Drop height");
+            assertFalse(height.isEnabled());
             click(map, MouseEvent.BUTTON1, 100, 100);
             assertTrue(empty.getBalls().isEmpty());
 
@@ -52,7 +55,10 @@ class DropObjectPanelTest {
             simulation.setState(SimulationState.from(SceneViewData.from(scene), ""));
             JList<?> presets = findControl(panel, JList.class, null);
             presets.setSelectedValue("Beach ball", true);
-            findControl(panel, JSlider.class, null).setValue(7);
+            findControl(panel, JSlider.class, "Drop speed").setValue(7);
+            assertTrue(height.isEnabled());
+            assertEquals(2, height.getValue());
+            height.setValue(8);
 
             click(map, MouseEvent.BUTTON1, 100, 1);
             click(map, MouseEvent.BUTTON3, 100, 100);
@@ -66,9 +72,15 @@ class DropObjectPanelTest {
             assertEquals(3.0, ball.getPosition().getX(), 0.05);
             assertEquals(1.0, ball.getPosition().getY(), 0.05);
             double ground = terrain.heightAt(ball.getPosition().getX(), ball.getPosition().getY());
-            assertEquals(ground + ball.getPreset().getRadius(), ball.getPosition().getZ(), 1e-9);
+            assertEquals(ground + ball.getPreset().getRadius() + 8, ball.getPosition().getZ(), 1e-9);
             assertEquals(1, simulation.getState().getBalls().size());
             assertTrue(drop.wasLastDropSuccessful());
+
+            height.setValue(0);
+            click(map, MouseEvent.BUTTON1, 100, 100);
+            Ball second = scene.getBalls().get(1);
+            assertEquals(ground + second.getPreset().getRadius(), second.getPosition().getZ(), 1e-9);
+            assertEquals(8, ball.getPosition().getZ() - second.getPosition().getZ(), 1e-9);
         });
     }
 

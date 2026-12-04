@@ -16,6 +16,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
+import java.awt.GridLayout;
 import java.awt.Rectangle;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -26,6 +27,7 @@ public final class DropObjectPanel extends JPanel {
     private static final String MAP_HINT = "Click the map to drop a ball.";
     private final JList<String> presets;
     private final JSlider speed = new JSlider(0, 20, 0);
+    private final JSlider height = new JSlider(0, 20, 2);
     private final JLabel hint = new JLabel(MAP_HINT);
     private final MiniMap map = new MiniMap();
     private SimulationState state;
@@ -40,17 +42,13 @@ public final class DropObjectPanel extends JPanel {
         presets.setSelectedIndex(0);
         presets.getAccessibleContext().setAccessibleName("Object preset");
 
-        JLabel speedLabel = new JLabel();
-        speedLabel.setLabelFor(speed);
-        speedLabel.setText("Drop speed (m/s): " + speed.getValue());
-        speed.addChangeListener(event -> speedLabel.setText("Drop speed (m/s): " + speed.getValue()));
-        JPanel speedControls = new JPanel(new BorderLayout());
-        speedControls.add(speedLabel, BorderLayout.NORTH);
-        speedControls.add(speed, BorderLayout.CENTER);
+        JPanel sliders = new JPanel(new GridLayout(0, 1));
+        addSlider(sliders, speed, "Drop speed", "m/s");
+        addSlider(sliders, height, "Drop height", "m");
 
         JPanel controls = new JPanel(new BorderLayout(0, 8));
         controls.add(new JScrollPane(presets), BorderLayout.CENTER);
-        controls.add(speedControls, BorderLayout.SOUTH);
+        controls.add(sliders, BorderLayout.SOUTH);
         add(controls, BorderLayout.NORTH);
         add(map, BorderLayout.CENTER);
         add(hint, BorderLayout.SOUTH);
@@ -63,11 +61,21 @@ public final class DropObjectPanel extends JPanel {
                 if (SwingUtilities.isLeftMouseButton(event) && selection >= 0 && area.contains(event.getPoint())) {
                     double x = (event.getX() - area.x) / (double) (area.width - 1) * worldWidth();
                     double y = (event.getY() - area.y) / (double) (area.height - 1) * worldDepth();
-                    controller.execute(selection, x, y, speed.getValue());
+                    controller.execute(selection, x, y, speed.getValue(), height.getValue());
                     hint.setText(viewModel.wasLastDropSuccessful() ? MAP_HINT : viewModel.getStatusMessage());
                 }
             }
         });
+    }
+
+    private static void addSlider(JPanel panel, JSlider slider, String name, String unit) {
+        String caption = name + " (" + unit + "): ";
+        JLabel label = new JLabel(caption + slider.getValue());
+        label.setLabelFor(slider);
+        slider.getAccessibleContext().setAccessibleName(name);
+        slider.addChangeListener(event -> label.setText(caption + slider.getValue()));
+        panel.add(label);
+        panel.add(slider);
     }
 
     public void setSimulationState(SimulationState next) {
@@ -78,6 +86,7 @@ public final class DropObjectPanel extends JPanel {
             map.terrain = next.hasTerrain() ? terrainImage(next) : null;
             presets.setEnabled(next.hasTerrain());
             speed.setEnabled(next.hasTerrain());
+            height.setEnabled(next.hasTerrain());
             hint.setText(next.hasTerrain() ? MAP_HINT : "Load terrain to drop a ball.");
         }
         state = next;
