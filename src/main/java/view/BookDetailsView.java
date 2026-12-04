@@ -1,13 +1,17 @@
 package view;
 
+import interface_adapter.ViewManagerModel;
 import interface_adapter.add_book.*;
 import interface_adapter.book_details.BookViewModel;
 import interface_adapter.book_details.BookViewModelListener;
 import interface_adapter.book_details.BookViewState;
+import interface_adapter.sort_bookshelf.SortBookshelfViewModel;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
 import java.net.URL;
 
@@ -20,6 +24,7 @@ public class BookDetailsView extends JPanel implements BookViewModelListener, Ad
     private final BookViewModel viewModel;
     private final AddBookViewModel addBookViewModel;
     private AddBookController addBookController;
+    private ViewManagerModel viewManagerModel;
 
     private final CoverPanel coverPanel = new CoverPanel();
     private final JLabel titleLabel = new JLabel("Book Title");
@@ -29,6 +34,7 @@ public class BookDetailsView extends JPanel implements BookViewModelListener, Ad
 
     private final JLabel statusLabel = new JLabel(" ");
     private final JButton addButton = new JButton("Add to Bookshelf");
+    private final JButton backButton = new JButton("← Back to Bookshelf");
 
     private Integer shownCoverId;
 
@@ -42,6 +48,12 @@ public class BookDetailsView extends JPanel implements BookViewModelListener, Ad
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
         add(buildTopSection(), BorderLayout.NORTH);
+        JPanel topPanel = new JPanel(new BorderLayout()); //Return to bookshelf panel
+
+        topPanel.add(backButton, BorderLayout.NORTH);
+        topPanel.add(buildTopSection(), BorderLayout.CENTER);
+
+        add(topPanel, BorderLayout.NORTH);
         add(buildBottomSection(), BorderLayout.SOUTH);
 
         // Add the selected book to the bookshelf.
@@ -51,12 +63,25 @@ public class BookDetailsView extends JPanel implements BookViewModelListener, Ad
                 addBookController.execute(state.getOpenLibraryID());
             }
         });
+
+        // Back to bookshelf: view sets back to bookshelf
+        backButton.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent evt) {
+                if (viewManagerModel != null) {
+                    //viewManagerModel.setState(SortBookshelfViewModel.VIEW_NAME);
+                    viewManagerModel.notifyViewChanged();
+                }
+            }
+        });
     }
 
     public void setAddBookController(AddBookController controller) {
         this.addBookController = controller;
     }
 
+    public void setViewManagerModel(ViewManagerModel viewManagerModel) {
+        this.viewManagerModel = viewManagerModel;
+    }
     // VIEW MODEL LISTENERS
 
     /**
