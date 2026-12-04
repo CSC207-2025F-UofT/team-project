@@ -1,6 +1,6 @@
-package com.terrain;
+package com.terrain.app;
 
-import com.terrain.ui.MainView;
+import com.terrain.view.MainView;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;

@@ -1,4 +1,4 @@
-package com.terrain.generation;
+package com.terrain.entity.model;
 
 import java.util.ArrayList;
 import java.util.List;

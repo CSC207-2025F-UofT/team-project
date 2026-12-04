@@ -2,6 +2,7 @@ package com.terrain.generation;
 
 import java.util.Random;
 
+import com.terrain.entity.model.GenerationSettings;
 import com.terrain.entity.model.TerrainMap;
 import com.terrain.entity.model.Tile;
 import com.terrain.entity.model.TileType;

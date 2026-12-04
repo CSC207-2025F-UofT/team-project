@@ -1,4 +1,4 @@
-package com.terrain.ui;
+package com.terrain.view;
 
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
@@ -8,7 +8,7 @@ import javafx.scene.layout.VBox;
 
 import com.terrain.entity.model.feature.Feature;
 import com.terrain.entity.model.feature.FeatureType;
-import com.terrain.generation.WorldSetting;
+import com.terrain.entity.model.WorldSetting;
 
 import java.io.File;
 import java.util.function.Consumer;

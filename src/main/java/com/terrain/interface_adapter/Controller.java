@@ -3,10 +3,10 @@ package com.terrain.interface_adapter;
 import com.terrain.data_access.InMemoryTerrainDataAccess;
 import com.terrain.entity.model.feature.Feature;
 import com.terrain.entity.model.feature.FeatureType;
-import com.terrain.generation.GenerationSettings;
+import com.terrain.entity.model.GenerationSettings;
 import com.terrain.generation.TerrainGenerator;
-import com.terrain.ui.MapView;
-import com.terrain.ui.SettingsPanel;
+import com.terrain.view.MapView;
+import com.terrain.view.SettingsPanel;
 
 // Connects the UI to generation.
 public class Controller {

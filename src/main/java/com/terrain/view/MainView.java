@@ -1,8 +1,8 @@
-package com.terrain.ui;
+package com.terrain.view;
 
 import com.terrain.data_access.InMemoryTerrainDataAccess;
 import com.terrain.data_access.TerrainBinaryStorage;
-import com.terrain.generation.GenerationSettings;
+import com.terrain.entity.model.GenerationSettings;
 import com.terrain.interface_adapter.Controller;
 
 import com.terrain.interface_adapter.save_data.SaveDataController;
