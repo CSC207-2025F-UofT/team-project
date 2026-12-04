@@ -11,10 +11,19 @@ import use_case.play_quiz.QuizCompletedOutputData;
 public class PlayQuizPresenter implements PlayQuizOutputBoundary {
   private final PlayQuizViewModel playQuizViewModel;
   private final ViewManagerModel viewManagerModel;
+  private final String backViewName;
 
-  public PlayQuizPresenter(PlayQuizViewModel playQuizViewModel, ViewManagerModel viewManagerModel) {
+  /**
+   * Creates the presenter.
+   * @param playQuizViewModel the Play Quiz view model
+   * @param viewManagerModel switches between screens
+   * @param backViewName the screen the Back button goes to
+   */
+  public PlayQuizPresenter(PlayQuizViewModel playQuizViewModel, ViewManagerModel viewManagerModel,
+                           String backViewName) {
     this.playQuizViewModel = playQuizViewModel;
     this.viewManagerModel = viewManagerModel;
+    this.backViewName = backViewName;
   }
 
   @Override
@@ -27,6 +36,8 @@ public class PlayQuizPresenter implements PlayQuizOutputBoundary {
     state.setQuestionText(outputData.getQuestionText());
     state.setChoices(outputData.getChoices());
     state.setProgressText("Question " + number + " of " + total);
+    state.setQuestionNumber(number);
+    state.setTotalQuestions(total);
     if (number == total) {
       state.setActionButtonText("Submit");
     }
@@ -50,6 +61,7 @@ public class PlayQuizPresenter implements PlayQuizOutputBoundary {
     state.setResultText("You scored " + outputData.getScore()
         + " out of " + outputData.getTotalQuestions() + ".");
     state.setAttemptId(outputData.getAttemptId());
+    state.setQuizId(outputData.getQuizId());
     state.setErrorMessage("");
     playQuizViewModel.firePropertyChanged();
   }
@@ -59,5 +71,14 @@ public class PlayQuizPresenter implements PlayQuizOutputBoundary {
     final PlayQuizState state = playQuizViewModel.getState();
     state.setErrorMessage(errorMessage);
     playQuizViewModel.firePropertyChanged();
+  }
+
+  @Override
+  public void prepareQuitView() {
+    playQuizViewModel.setState(new PlayQuizState());
+    playQuizViewModel.firePropertyChanged();
+
+    viewManagerModel.setState(backViewName);
+    viewManagerModel.firePropertyChanged();
   }
 }

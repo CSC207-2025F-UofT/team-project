@@ -17,6 +17,9 @@ public class PlayQuizState {
   private boolean finished;
   private String resultText = "";
   private String attemptId = "";
+  private String quizId = "";
+  private int questionNumber;
+  private int totalQuestions;
 
   public String getQuizName() {
     return quizName;
@@ -92,5 +95,32 @@ public class PlayQuizState {
 
   public void setAttemptId(String attemptId) {
     this.attemptId = attemptId;
+  }
+  /**
+   * Returns the id of the quiz just finished, so the player can play it again.
+   * @return the quiz id
+   */
+  public String getQuizId() {
+    return quizId;
+  }
+
+  public void setQuizId(String quizId) {
+    this.quizId = quizId;
+  }
+
+  public int getQuestionNumber() {
+    return questionNumber;
+  }
+
+  public void setQuestionNumber(int questionNumber) {
+    this.questionNumber = questionNumber;
+  }
+
+  public int getTotalQuestions() {
+    return totalQuestions;
+  }
+
+  public void setTotalQuestions(int totalQuestions) {
+    this.totalQuestions = totalQuestions;
   }
 }
