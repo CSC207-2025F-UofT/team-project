@@ -14,7 +14,6 @@ public final class CreateAccountView extends JDialog {
     private final CreateAccountViewModel viewModel;
     private final JTextField accountName = new JTextField(18);
     private final JComboBox<String> accountType = new JComboBox<>(new String[]{"Chequing", "Savings", "Cash"});
-    private final JTextField initialBalance = new JTextField("0.00", 18);
     private final JComboBox<String> currency;
 
     public CreateAccountView(Window owner, int userProfileId, String[] currencyCodes,
@@ -34,7 +33,6 @@ public final class CreateAccountView extends JDialog {
         form.setBorder(new EmptyBorder(18, 18, 8, 18));
         form.add(new JLabel("Account name:")); form.add(accountName);
         form.add(new JLabel("Account type:")); form.add(accountType);
-        form.add(new JLabel("Initial balance:")); form.add(initialBalance);
         form.add(new JLabel("Currency:")); form.add(currency);
 
         JButton create = new JButton("Create Account");
@@ -52,7 +50,7 @@ public final class CreateAccountView extends JDialog {
     private void createAccount() {
         try {
             controller.execute(userProfileId, accountName.getText(), selectedAccountType(),
-                initialBalance.getText(), String.valueOf(currency.getSelectedItem()));
+                String.valueOf(currency.getSelectedItem()));
             if (viewModel.isSuccessful()) {
                 JOptionPane.showMessageDialog(this, viewModel.getMessage(),
                     "Create Account", JOptionPane.INFORMATION_MESSAGE);
