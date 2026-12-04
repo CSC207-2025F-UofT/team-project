@@ -39,6 +39,7 @@ class PlayQuizInteractorTest {
     private final List<QuestionOutputData> questions = new ArrayList<>();
     private QuizCompletedOutputData completed;
     private String error;
+    private int quitViews;
 
     @Override
     public void prepareQuestionView(QuestionOutputData outputData) {
@@ -53,6 +54,11 @@ class PlayQuizInteractorTest {
     @Override
     public void prepareFailView(String errorMessage) {
       error = errorMessage;
+    }
+
+    @Override
+    public void prepareQuitView() {
+      quitViews++;
     }
 
     QuestionOutputData lastQuestion() {
@@ -123,6 +129,7 @@ class PlayQuizInteractorTest {
     final QuizCompletedOutputData completed = presenter.completed;
     assertNotNull(completed);
     assertEquals(saved.getId(), completed.getAttemptId());
+    assertEquals("q1", completed.getQuizId());
     assertEquals("Capitals", completed.getQuizName());
     assertEquals(1, completed.getScore());
     assertEquals(2, completed.getTotalQuestions());
@@ -154,5 +161,42 @@ class PlayQuizInteractorTest {
     assertEquals("Invalid answer choice.", presenter.error);
     assertEquals(1, presenter.questions.size());
     assertNull(presenter.completed);
+  }
+
+  @Test
+  void startWithBlankIdFails() {
+    interactor.startQuiz(new StartQuizInputData("   "));
+
+    assertEquals("Please enter a quiz ID.", presenter.error);
+    assertTrue(presenter.questions.isEmpty());
+  }
+
+  @Test
+  void startWithNullIdFails() {
+    interactor.startQuiz(new StartQuizInputData(null));
+
+    assertEquals("Please enter a quiz ID.", presenter.error);
+    assertTrue(presenter.questions.isEmpty());
+  }
+
+  @Test
+  void quittingMidQuizGoesBackAndSavesNothing() {
+    interactor.startQuiz(new StartQuizInputData("q1"));
+    interactor.answerQuestion(new AnswerQuestionInputData(1));
+    interactor.quitQuiz();
+
+    assertEquals(1, presenter.quitViews);
+    assertTrue(dataAccessObject.getSavedAttempts().isEmpty());
+
+    interactor.answerQuestion(new AnswerQuestionInputData(0));
+    assertEquals("No quiz is in progress.", presenter.error);
+  }
+
+  @Test
+  void quittingWithNoQuizStillGoesBack() {
+    interactor.quitQuiz();
+
+    assertEquals(1, presenter.quitViews);
+    assertNull(presenter.error);
   }
 }

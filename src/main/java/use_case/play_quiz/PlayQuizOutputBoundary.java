@@ -22,4 +22,9 @@ public interface PlayQuizOutputBoundary {
    * @param errorMessage what went wrong
    */
   void prepareFailView(String errorMessage);
+
+  /**
+   * Prepares the view shown after the player quits (goes back).
+   */
+  void prepareQuitView();
 }

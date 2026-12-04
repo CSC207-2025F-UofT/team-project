@@ -53,7 +53,11 @@ public class AppBuilder {
    * @return this builder
    */
   public AppBuilder addPlayQuizUseCase() {
-    final PlayQuizOutputBoundary presenter = new PlayQuizPresenter(playQuizViewModel, viewManagerModel);
+    // Back currently returns to the quiz picker on the Play Quiz screen itself.
+    // Once the Browse screen exists, pass its view name here instead.
+    final String backViewName = PlayQuizViewModel.VIEW_NAME;
+    final PlayQuizOutputBoundary presenter =
+        new PlayQuizPresenter(playQuizViewModel, viewManagerModel, backViewName);
     final PlayQuizInputBoundary interactor = new PlayQuizInteractor(playQuizDataAccessObject, presenter);
     playQuizView.setPlayQuizController(new PlayQuizController(interactor));
     return this;

@@ -27,6 +27,11 @@ public class PlayQuizInteractor implements PlayQuizInputBoundary {
   @Override
   public void startQuiz(StartQuizInputData inputData) {
     final String quizId = inputData.getQuizId();
+    if (quizId == null || quizId.isBlank()) {
+      playQuizPresenter.prepareFailView("Please enter a quiz ID.");
+      return;
+    }
+
     final Optional<Quiz> found = quizDataAccessObject.findQuizById(quizId);
     if (found.isEmpty()) {
       playQuizPresenter.prepareFailView("Quiz not found: " + quizId);
@@ -65,6 +70,12 @@ public class PlayQuizInteractor implements PlayQuizInputBoundary {
     }
   }
 
+  @Override
+  public void quitQuiz() {
+    session = null;
+    playQuizPresenter.prepareQuitView();
+  }
+
   private void finishQuiz() {
     final Quiz quiz = session.getQuiz();
     final Attempt attempt = new Attempt(
@@ -79,7 +90,7 @@ public class PlayQuizInteractor implements PlayQuizInputBoundary {
     session = null;
 
     playQuizPresenter.prepareQuizCompletedView(new QuizCompletedOutputData(
-        attempt.getId(), quiz.getName(), attempt.getScore(), quiz.getQuestions().size()));
+        attempt.getId(), quiz.getId(), quiz.getName(), attempt.getScore(), quiz.getQuestions().size()));
   }
 
   private QuestionOutputData currentQuestionOutput() {
