@@ -23,10 +23,12 @@ public class Main {
                 .addSignupView()
                 .addMainView()
                 .addUserView()
+                .addUploadView()
                 .addSavedQueriesView()
                 .addSignupUseCase()
                 .addLoginUseCase()
                 .addLogoutUseCase()
+                .addUploadUseCase()
                 .addSavedQueriesUseCase()
                 .addNavigation()
                 .build();
