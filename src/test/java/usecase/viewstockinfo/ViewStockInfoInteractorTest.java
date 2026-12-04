@@ -222,7 +222,7 @@ class ViewStockInfoInteractorTest {
 
   /** Checks that another stock's cache cannot be used for a failed lookup. */
   @Test
-  void cacheForAnotherTickerCannotSatisfyAFailedLookup() {
+  void cacheForAnotherTickerCannotSatisfyFailedLookup() {
     stockDao.cache.put("MSFT", new CachedHistory(TO, List.of(day(TO, 400))));
     stockDao.fetchFails = true;
 
