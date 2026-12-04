@@ -33,7 +33,9 @@ package "Application Business Rules" as ABR #FDE2E2 {
   }
   class CheckCompatibilityInteractor
   class CompatibilityEngine {
-    + loadRegisteredRules() : List<CompatibilityRule>
+    - rules : List<CompatibilityRule>
+    + {static} loadRegisteredRules() : CompatibilityEngine
+    + evaluate(pet, preferences) : List<RuleResult>
   }
   interface CompatibilityRule {
     + evaluate(pet, preferences) : RuleResult
@@ -76,8 +78,8 @@ CheckCompatibilityInteractor ..|> CheckCompatibilityInputBoundary
 CheckCompatibilityInteractor --> CheckCompatibilityOutputBoundary
 CheckCompatibilityInteractor --> CheckCompatibilityPetDataAccessInterface
 CheckCompatibilityInteractor --> AdopterPreferencesDataAccessInterface
-CheckCompatibilityInteractor --> CompatibilityRule : evaluates every rule
-CompatibilityEngine ..> CompatibilityRule : ServiceLoader
+CheckCompatibilityInteractor --> CompatibilityEngine : evaluate(...)
+CompatibilityEngine o--> "1..*" CompatibilityRule : runs every rule\n(loaded with ServiceLoader)
 Rules ..|> CompatibilityRule
 CompatibilityRule ..> RuleResult : returns
 RuleResult --> Status
@@ -103,7 +105,7 @@ FileAdopterPreferencesDataAccessObject ..> AdopterPreferences : saves / loads
 note bottom of Rules
   Each rule is a separate class. A new rule is a new
   class and one line in META-INF/services; the
-  interactor and the other rules do not change.
+  engine, interactor and other rules do not change.
 end note
 
 @enduml

@@ -6,10 +6,12 @@ autonumber
 
 actor Adopter
 participant "PetDetailView" as View
+participant "PreferencesView\n(My profile)" as Profile
 participant "CheckCompatibilityController" as Controller
 participant "CheckCompatibilityInteractor" as Interactor
 participant "PetCatalog\n<<CheckCompatibilityPetDataAccessInterface>>" as Pets
 participant "FileAdopterPreferencesDataAccessObject\n<<AdopterPreferencesDataAccessInterface>>" as Prefs
+participant "CompatibilityEngine" as Engine
 participant "CompatibilityRule\n(Children, OtherPets, MedicalNeeds,\nKitten, QuietHome)" as Rule
 participant "CheckCompatibilityPresenter" as Presenter
 participant "CompatibilityViewModel" as VM
@@ -18,35 +20,39 @@ Adopter -> View : opens a cat's details
 View -> Controller : check(petId, adopterId)
 Controller -> Interactor : execute(new CheckCompatibilityInputData(petId, adopterId))
 
-alt adopterId is blank
+Interactor -> Pets : findById(petId)
+alt the cat is not found
+  Interactor -> Presenter : presentNotFound(message)
+else adopterId is blank
   Interactor -> Presenter : presentLoginRequired()
 else signed in
-  Interactor -> Pets : findById(petId)
-  Pets --> Interactor : the cat
   Interactor -> Prefs : findByAdopterId(adopterId)
   alt no profile saved yet
     Interactor -> Presenter : presentNoPreferences()
-    Presenter -> VM : needsPreferences = true
-    View --> Adopter : asks the adopter to fill in My profile
-    Adopter -> View : saves My profile (UC4 save preferences)
-    View -> Controller : check(petId, adopterId) again, same cat
   else profile found
+    Interactor -> Engine : evaluate(pet, preferences)
     loop for each registered rule
-      Interactor -> Rule : evaluate(pet, preferences)
-      Rule --> Interactor : RuleResult(trait, MATCH / CONFLICT / NOT_APPLICABLE, explanation)
+      Engine -> Rule : evaluate(pet, preferences)
+      Rule --> Engine : RuleResult(trait, MATCH / CONFLICT / NOT_APPLICABLE, explanation)
     end
-    Interactor -> Presenter : presentCompatibility(new CheckCompatibilityOutputData(results))
-    Presenter -> VM : setState(headline, lines, conflicts)
+    Engine --> Interactor : List<RuleResult>
+    Interactor -> Presenter : presentCompatibility(new CheckCompatibilityOutputData(petName, results))
   end
 end
 Presenter -> VM : notifyStateChanged()
 VM -> View : stateChanged()
-View --> Adopter : each trait shown as a match or a conflict, with a reason
+View --> Adopter : the result: each trait as a match or a conflict with a reason,\nor a request to log in or fill in My profile
 
-note over Interactor, Rule
+opt the adopter then fills in My profile
+  Adopter -> Profile : fills in and saves My profile
+  Profile -> Controller : saved handler (set in AppBuilder):\nshow the same cat again, check(petId, adopterId)
+end
+
+note over Engine, Rule
   Rules are loaded with ServiceLoader
   (META-INF/services). A new rule is a new
-  class and one line there; nothing else changes.
+  class and one line there; the engine, the
+  interactor and the other rules do not change.
 end note
 
 @enduml
