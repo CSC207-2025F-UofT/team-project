@@ -3,8 +3,6 @@ package view;
 import interface_adapter.SignUp.SignUpController;
 import interface_adapter.SignUp.SignUpState;
 import interface_adapter.SignUp.SignUpViewModel;
-import interface_adapter.ViewNames;
-import interface_adapter.ViewNames;
 
 import javax.swing.*;
 import java.awt.*;
@@ -25,6 +23,7 @@ public class SignUpView extends JPanel implements PropertyChangeListener {
 
     private final JButton signUpButton = new JButton("Sign Up");
     private final JLabel messageLabel = new JLabel("");
+    private final JButton loginButton = new JButton("Log In");
 
     private final Color darkest = Color.decode("#d45776");
     private final Color lightest = Color.decode("#fffcfd");
@@ -42,12 +41,13 @@ public class SignUpView extends JPanel implements PropertyChangeListener {
         title.setFont(new Font("Apple Chancery", Font.BOLD, 30));
         title.setForeground(darkest);
 
-        add(Box.createVerticalStrut(45));
+        add(Box.createVerticalStrut(35));
         add(title);
-        add(Box.createVerticalStrut(25));
+        add(Box.createVerticalStrut(20));
 
         signUpButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        loginButton.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JPanel main = new JPanel();
         main.setLayout(new BoxLayout(main, BoxLayout.Y_AXIS));
@@ -64,14 +64,30 @@ public class SignUpView extends JPanel implements PropertyChangeListener {
         main.add(Box.createVerticalStrut(10));
         main.add(signUpButton);
         main.add(messageLabel);
-        main.add(Box.createVerticalStrut(25));
+        main.add(Box.createVerticalStrut(30));
         main.setBackground(lightest);
         main.setMaximumSize(new java.awt.Dimension(
                 425, main.getPreferredSize().height));
         main.setBorder(BorderFactory.createLineBorder(darkest, 3, true));
         add(main);
 
+        JLabel loginLabel = new JLabel("Already have an account?");
+        loginLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        loginLabel.setForeground(Color.decode("#9c4359"));
+        loginButton.setForeground(darkest);
 
+        JPanel logInPanel = new JPanel();
+        logInPanel.setLayout(new BoxLayout(logInPanel, BoxLayout.X_AXIS));
+        logInPanel.add(Box.createVerticalStrut(15));
+        logInPanel.add(loginLabel);
+        logInPanel.add(Box.createHorizontalStrut(15));
+        logInPanel.add(loginButton);
+        logInPanel.add(Box.createVerticalStrut(15));
+        logInPanel.setOpaque(false);
+        logInPanel.setBorder(BorderFactory.createEmptyBorder(15, 0, 15, 0));
+        logInPanel.setMaximumSize(new java.awt.Dimension(
+                Integer.MAX_VALUE, logInPanel.getPreferredSize().height));
+        add(logInPanel);
 
         signUpButton.addActionListener((e -> submit()));
     }
@@ -128,6 +144,10 @@ public class SignUpView extends JPanel implements PropertyChangeListener {
             messageLabel.setForeground((Color.RED));
             messageLabel.setText(state.getErrorMessage());
         }
+    }
+
+    public void setLoginAction(Runnable action) {
+        loginButton.addActionListener(e -> action.run());
     }
 
     private final Image background = new ImageIcon(

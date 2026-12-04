@@ -86,6 +86,11 @@ public class AppBuilder {
         signUpViewModel = new SignUpViewModel();
         signUpView = new SignUpView(signUpViewModel);
 
+        signUpView.setLoginAction(() -> {
+            viewManagerModel.setState(ViewNames.LOGIN);
+            viewManagerModel.firePropertyChanged();
+        });
+
         cardPanel.add(signUpView, signUpView.getViewName());
         windowSizes.put(ViewNames.SIGN_UP, new Dimension(465, 610));
         return this;
