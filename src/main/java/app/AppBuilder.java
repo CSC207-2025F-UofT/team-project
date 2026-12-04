@@ -12,6 +12,9 @@ import use_case.bucket_list.BucketListInteractor;
 import interface_adapter.discover_dishes.DiscoverDishesController;
 import interface_adapter.discover_dishes.DiscoverDishesPresenter;
 import interface_adapter.discover_dishes.DiscoverDishesViewModel;
+import interface_adapter.discover_dishes.OpenDiscoverDishesPresenter;
+import use_case.open_discover_dishes.OpenDiscoverDishesInputBoundary;
+import use_case.open_discover_dishes.OpenDiscoverDishesInteractor;
 import interface_adapter.home.HomeViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
@@ -151,7 +154,6 @@ public class AppBuilder {
         homeView = new HomeView(homeViewModel);
 
         homeView.setOnWorldMap(() -> JOptionPane.showMessageDialog(homeView, "World Map is coming soon."));
-        homeView.setOnDiscover(this::openDiscoverDishes);
 
         cardPanel.add(homeView, HomeViewModel.VIEW_NAME);
         return this;
@@ -321,21 +323,6 @@ public class AppBuilder {
         return this;
     }
 
-    private void openDiscoverDishes() {
-        User user = userDataAccessObject.get(userDataAccessObject.getCurrentUsername());
-        if (user == null) {
-            switchTo(LoginViewModel.VIEW_NAME);
-            return;
-        }
-        try {
-            discoverDishesView.openForUser(user.getUserId());
-            switchTo(DiscoverDishesViewModel.VIEW_NAME);
-        } catch (RuntimeException ex) {
-            JOptionPane.showMessageDialog(homeView, "Could not load your passport.",
-                    "Discover Dishes", JOptionPane.ERROR_MESSAGE);
-        }
-    }
-
     public AppBuilder addDiscoverDishesView() {
         discoverDishesViewModel = new DiscoverDishesViewModel();
         BucketListController bucketList = new BucketListController(new BucketListInteractor(passportDataAccessObject));
@@ -351,6 +338,9 @@ public class AppBuilder {
     }
 
     public AppBuilder addDiscoverDishesUseCase() {
+        final OpenDiscoverDishesInputBoundary openDiscover = new OpenDiscoverDishesInteractor(
+                userDataAccessObject, new OpenDiscoverDishesPresenter(discoverDishesViewModel, viewManagerModel));
+        homeView.setOnDiscover(openDiscover::execute);
         final DiscoverDishesOutputBoundary presenter =
                 new DiscoverDishesPresenter(discoverDishesViewModel);
         final DiscoverDishesInputBoundary interactor =

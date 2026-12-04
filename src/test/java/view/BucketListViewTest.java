@@ -1,7 +1,13 @@
 package view;
 
 import data_access.InMemoryPassportDataAccessObject;
+import data_access.InMemoryUserDataAccessObject;
 import entities.Dish;
+import entities.User;
+import interface_adapter.ViewManagerModel;
+import interface_adapter.discover_dishes.OpenDiscoverDishesPresenter;
+import interface_adapter.login.LoginViewModel;
+import use_case.open_discover_dishes.OpenDiscoverDishesInteractor;
 import interface_adapter.bucket_list.BucketListController;
 import interface_adapter.discover_dishes.DiscoverDishesViewModel;
 import org.junit.jupiter.api.Test;
@@ -27,7 +33,17 @@ class BucketListViewTest {
             DiscoverDishesViewModel model = new DiscoverDishesViewModel();
             DiscoverDishesView view = new DiscoverDishesView(model, Map.of("ITA", "Italy"), controller);
             DishData dish = new DishData(new Dish("10", "Soup", "ITA", null, null, "Cook.", false));
-            view.openForUser("andy");
+            InMemoryUserDataAccessObject users = new InMemoryUserDataAccessObject();
+            users.save(new User("andy", "andrew", "pw"));
+            users.save(new User("brian", "bri", "pw"));
+            ViewManagerModel navigation = new ViewManagerModel();
+            OpenDiscoverDishesInteractor open = new OpenDiscoverDishesInteractor(users,
+                    new OpenDiscoverDishesPresenter(model, navigation));
+            open.execute();
+            assertEquals(LoginViewModel.VIEW_NAME, navigation.getCurrentViewName());
+            users.setCurrentUsername("andrew");
+            open.execute();
+            assertEquals(DiscoverDishesViewModel.VIEW_NAME, navigation.getCurrentViewName());
             model.notifyStateChanged(dish, 0);
             DishCardPanel card = (DishCardPanel) model.getState().getCurrentDish()[0];
             JButton star = Arrays.stream(card.getComponents()).filter(c -> c instanceof JButton)
@@ -37,10 +53,12 @@ class BucketListViewTest {
             assertEquals("★", star.getText());
             assertTrue(controller.isSaved("andy", dish));
 
-            view.openForUser("brian");
+            users.setCurrentUsername("bri");
+            open.execute();
             assertEquals("☆", star.getText());
             assertFalse(controller.isSaved("brian", dish));
-            view.openForUser("andy");
+            users.setCurrentUsername("andrew");
+            open.execute();
             assertEquals("★", star.getText());
             star.doClick();
             assertFalse(controller.isSaved("andy", dish));

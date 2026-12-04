@@ -310,6 +310,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
 
     /** The same Discover screen is reused after another user logs in. */
+    @Override
     public void openForUser(String userId) {
         this.userId = userId;
         refreshStars();

@@ -1,6 +1,7 @@
 package data_access;
 
 import entities.User;
+import use_case.open_discover_dishes.OpenDiscoverDishesUserDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
@@ -26,6 +27,7 @@ import java.util.Map;
 public class InMemoryUserDataAccessObject implements SignupUserDataAccessInterface,
         LoginUserDataAccessInterface,
         LogoutUserDataAccessInterface,
+        OpenDiscoverDishesUserDataAccessInterface,
         ChangePasswordUserDataAccessInterface,
         ChangeUsernameUserDataAccessInterface,
         DeleteAccountUserDataAccessInterface,

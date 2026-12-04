@@ -41,6 +41,12 @@ public class DiscoverDishesViewModel {
     }
 
 
+    public void openForUser(String userId) {
+        for (DiscoverDishesViewModelListener listener : listeners) {
+            listener.openForUser(userId);
+        }
+    }
+
     public void notifyStateChanged(DishData dish, int dishIndex) {
         for (DiscoverDishesViewModelListener listener : listeners) {
             listener.stateChanged(dish, dishIndex);
