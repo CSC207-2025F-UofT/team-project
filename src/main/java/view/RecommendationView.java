@@ -35,7 +35,7 @@ public final class RecommendationView extends JPanel {
   private final JTable table = new JTable(rows);
   private final JLabel status = new JLabel();
   private final JLabel warning = new JLabel();
-  private final JTextArea comparison = new JTextArea(4, 40);
+  private final JTextArea comparison = new JTextArea(6, 40);
   private final JTextField url = new JTextField();
   private final JButton open = new JButton("Open application page");
   private final JButton refresh = new JButton("Refresh recommendations");
@@ -170,15 +170,16 @@ public final class RecommendationView extends JPanel {
       String gaps =
           row.getGaps().isEmpty()
               ? "Your profile includes every skill we detected."
-              : "Missing from your profile: " + row.getGaps();
-      String arrangement =
-          row.getArrangement().isBlank() ? "" : "Work arrangement: " + row.getArrangement() + "\n";
+              : "Skills to learn or add: " + row.getGaps();
       comparison.setText(
-          arrangement + "In your profile: " + row.getSkills() + "\n" + gaps
-              + "\nCheck the posting to see which skills are required.");
+          "Work arrangement: " + row.getArrangement()
+              + "\nSkill match: " + row.getCoverage()
+              + "\nIn your profile: " + row.getSkills()
+              + "\n" + gaps
+              + "\n\nSome skills may be optional. Check the posting for requirements.");
     } else {
       comparison.setText(
-          displayed.isEmpty() ? "" : "Select an internship to compare skills.");
+          displayed.isEmpty() ? "" : "Select an internship to see details.");
     }
     comparison.setCaretPosition(0);
     url.setText(valid ? displayed.get(index).getUrl() : "");

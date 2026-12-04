@@ -110,7 +110,7 @@ class RecommendationViewTest {
           table.setRowSelectionInterval(0, 0);
 
           String details = components(view, JTextArea.class).get(0).getText();
-          Assertions.assertFalse(details.contains("Work arrangement"));
+          Assertions.assertTrue(details.contains("Work arrangement: Not specified"));
           Assertions.assertFalse(
               button(view, "Save to Shortlist").isEnabled());
           Assertions.assertTrue(savedIds.isEmpty());
@@ -124,7 +124,7 @@ class RecommendationViewTest {
         title,
         "Example Company",
         "Toronto",
-        "",
+        "Not specified. Check the job posting.",
         "Python",
         "https://example.com/101",
         "1 of 1 (100%)",

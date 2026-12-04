@@ -30,6 +30,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
@@ -89,8 +90,10 @@ class ProfileWorkflowTest {
           JTextArea details = children(results, JTextArea.class).findFirst().orElseThrow();
           table.setRowSelectionInterval(1, 1);
           assertTrue(details.getText().contains("Work arrangement: Remote"));
+          assertFalse(details.getText().contains("matches your preference"));
+          assertTrue(details.getText().contains("Skill match: 1 of 2 (50%)"));
           assertTrue(details.getText().contains("In your profile: Python"));
-          assertTrue(details.getText().contains("Missing from your profile: SQL"));
+          assertTrue(details.getText().contains("Skills to learn or add: SQL"));
           table.clearSelection();
           assertFalse(details.getText().contains("SQL"));
           assertEquals("Not specified", table.getValueAt(1, 2));
@@ -113,6 +116,7 @@ class ProfileWorkflowTest {
           button(edit, "Cancel edits").doClick();
           assertEquals("Java, Python", field(edit, "Skills").getText());
           field(edit, "Skills").setText("SQL");
+          children(edit, JComboBox.class).findFirst().orElseThrow().setSelectedItem("REMOTE");
           button(edit, "Save changes").doClick();
           assertEquals(firstId, store.load().orElseThrow().getOwner().getUserId());
           button(edit, "View recommendations").doClick();
@@ -123,8 +127,9 @@ class ProfileWorkflowTest {
           table(newResults).setRowSelectionInterval(0, 0);
           String updated =
               children(newResults, JTextArea.class).findFirst().orElseThrow().getText();
+          assertTrue(updated.contains("Work arrangement: Remote (matches your preference)"));
           assertTrue(updated.contains("In your profile: SQL"));
-          assertTrue(updated.contains("Missing from your profile: Python"));
+          assertTrue(updated.contains("Skills to learn or add: Python"));
           button(newResults, "Edit profile").doClick();
           assertEquals(edit, reopened.getSelectedComponent());
           return null;

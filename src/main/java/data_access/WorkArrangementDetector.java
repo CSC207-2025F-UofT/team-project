@@ -15,14 +15,22 @@ final class WorkArrangementDetector {
           LABEL
               + "(?! (?:sensing|desktop|access|interview|interviews|parking|cloud)\\b)");
   private static final Pattern NEGATED =
-      Pattern.compile("\\b(?:not|no|never|non|cannot|isn't)[ -]+(?:a |an |fully |100% )*$");
+      Pattern.compile(
+          "\\b(?:not|no|never|non|cannot|isn't|don't|doesn't)[ -]+"
+              + "(?:(?:offer|support|allow|permit) )?(?:a |an |fully |100% )*$");
+  private static final Pattern UNAVAILABLE =
+      Pattern.compile(
+          "^(?: work(?:ing)?)?(?: (?:schedules?|arrangements?|options?|models?))?"
+              + " (?:is|are) not (?:available|offered|supported|allowed|permitted)\\b");
   private static final Pattern BEFORE_MODE =
       Pattern.compile(
           "\\b(?:work (?:mode|model|arrangement|location|schedule)|location|workplace type"
               + "|(?:role|position|internship|job) (?:is|will be)|work|working|fully|100%)"
               + " *[:-]? *(?:a |an )?(?:fully |100% |strictly )?$");
   private static final Pattern AFTER_MODE =
-      Pattern.compile("^ (?:role|position|internship|job|work model|schedule|arrangement)\\b");
+      Pattern.compile(
+          "^ (?:role|position|internship|job|schedules?|arrangements?"
+              + "|work(?:ing)? (?:schedules?|arrangements?|models?|setups?|environments?))\\b");
   private static final Pattern ALTERNATIVES = Pattern.compile(LABEL + " *(?:or|/) *" + LABEL);
 
   private WorkArrangementDetector() {}
@@ -49,7 +57,7 @@ final class WorkArrangementDetector {
     while (match.find()) {
       String before = normalized.substring(0, match.start());
       String after = normalized.substring(match.end());
-      if (NEGATED.matcher(before).find() || after.startsWith(" is not available")) {
+      if (NEGATED.matcher(before).find() || UNAVAILABLE.matcher(after).find()) {
         continue;
       }
       // A description can mention unrelated benefits, interviews or other teams.

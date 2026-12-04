@@ -23,7 +23,9 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
   @Override
   public void presentResults(RecommendationOutputData result) {
     List<RecommendationRow> rows =
-        result.getMatches().stream().map(RecommendationPresenter::row).collect(Collectors.toList());
+        result.getMatches().stream()
+            .map(match -> row(match, result))
+            .collect(Collectors.toList());
     String message =
         rows.isEmpty()
             ? "No matching internships. You can edit your skills or preferences."
@@ -41,8 +43,13 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
     ui.execute(() -> model.failed(message));
   }
 
-  private static RecommendationRow row(InternshipMatch match) {
+  private static RecommendationRow row(InternshipMatch match, RecommendationOutputData result) {
     JobPosting job = match.getPosting();
+    WorkArrangement mode = job.getWorkArrangement();
+    String arrangement = arrangementLabel(mode);
+    if (mode != WorkArrangement.UNKNOWN && result.getPreferredArrangement().orElse(null) == mode) {
+      arrangement += " (matches your preference)";
+    }
     int matched = match.getMatchedSkills().size();
     int total = matched + match.getMissingSkills().size();
     return new RecommendationRow(
@@ -50,7 +57,7 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
         job.getTitle(),
         job.getCompany(),
         job.getLocation().isBlank() ? "Not specified" : job.getLocation(),
-        arrangementLabel(job.getWorkArrangement()),
+        arrangement,
         String.join(", ", match.getMatchedSkills()),
         job.getApplicationUrl(),
         matched + " of " + total + " (" + match.getCoveragePercent() + "%)",
@@ -66,7 +73,7 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
       case ONSITE:
         return "On-site";
       default:
-        return "";
+        return "Not specified. Check the job posting.";
     }
   }
 }
