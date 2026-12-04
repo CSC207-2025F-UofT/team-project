@@ -25,7 +25,6 @@ public class BookDetailsView extends JPanel implements BookViewModelListener, Ad
     private final AddBookViewModel addBookViewModel;
     private final ViewManagerModel viewManagerModel;
     private AddBookController addBookController;
-    private ViewManagerModel viewManagerModel;
 
     private final CoverPanel coverPanel = new CoverPanel();
     private final JLabel titleLabel = new JLabel("Book Title");
@@ -71,7 +70,7 @@ public class BookDetailsView extends JPanel implements BookViewModelListener, Ad
         backButton.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent evt) {
                 if (viewManagerModel != null) {
-                    //viewManagerModel.setState(SortBookshelfViewModel.VIEW_NAME);
+                    viewManagerModel.setState(SortBookshelfViewModel.VIEW_NAME);
                     viewManagerModel.notifyViewChanged();
                 }
             }
@@ -80,10 +79,6 @@ public class BookDetailsView extends JPanel implements BookViewModelListener, Ad
 
     public void setAddBookController(AddBookController controller) {
         this.addBookController = controller;
-    }
-
-    public void setViewManagerModel(ViewManagerModel viewManagerModel) {
-        this.viewManagerModel = viewManagerModel;
     }
     // VIEW MODEL LISTENERS
 
