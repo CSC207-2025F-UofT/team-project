@@ -124,6 +124,12 @@ class RescueGroupsPetMapperTest {
     }
 
     @Test
+    void putsBackLineBreaksThatTheFeedDropped() {
+        assertEquals("Meet Lucifer!\nLucifer is shy.\nHe likes Mr. Smith and U.S. rescues.",
+                RescueGroupsDescription.clean("Meet Lucifer!Lucifer is shy.He likes Mr. Smith and U.S. rescues."));
+    }
+
+    @Test
     void repairsMisencodedPunctuationAndRemovesStrayControlCharacters() {
         final String punctuation = "– she’s playful.";
         final String misencoded = new String(punctuation.getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1);

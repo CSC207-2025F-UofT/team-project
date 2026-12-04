@@ -26,6 +26,8 @@ final class RescueGroupsDescription {
         return URL.matcher(decoded).replaceAll("")
                 .replaceAll("[\\p{Cc}&&[^\\r\\n\\t]]|[\\u200B\\uFEFF\\uFFFD]", "")
                 .replaceAll("\\R", "\n")
+                // RescueGroups drops some line breaks, leaving "Meet Lucifer!Lucifer is ...".
+                .replaceAll("(?<=[a-z0-9][.!?])(?=[A-Z])", "\n")
                 .replaceAll("\\h+", " ")
                 .replaceAll("(?m)^ +| +$", "")
                 .replaceAll("\\n{3,}", "\n\n")
