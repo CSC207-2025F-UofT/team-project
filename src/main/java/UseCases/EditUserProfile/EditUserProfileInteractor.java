@@ -3,18 +3,20 @@ package UseCases.EditUserProfile;
 import Entities.User;
 import Entities.UserProfile;
 import UseCases.Core.UseCaseManager;
-import DataAccess.UserDataAccessInterface;
+import DataAccess.UserProfileDataAccessInterface;
+
+import java.sql.SQLException;
 
 public class EditUserProfileInteractor implements EditUserProfileInputBoundary {
-    private final UserDataAccessInterface userDataAccessObject;
+    private final UserProfileDataAccessInterface profileDataAccessObject;
     private final EditUserProfileOutputBoundary profilePresenter;
 
     private final User user = UseCaseManager.getInstance().getCurrentUser();
     private final UserProfile profile = user.getUserProfile();
 
-    public EditUserProfileInteractor(UserDataAccessInterface userDataAccessObject,
-                                    EditUserProfileOutputBoundary profileOutputBoundary, UserProfile profile) {
-        this.userDataAccessObject = userDataAccessObject;
+    public EditUserProfileInteractor(UserProfileDataAccessInterface profileDataAccessObject,
+                                    EditUserProfileOutputBoundary profileOutputBoundary) {
+        this.profileDataAccessObject = profileDataAccessObject;
         this.profilePresenter = profileOutputBoundary;
     }
 
@@ -47,7 +49,12 @@ public class EditUserProfileInteractor implements EditUserProfileInputBoundary {
         profile.setContactUrl(profileInputData.getContactUrl());
         profile.setProfilePictureUrl(profileInputData.getProfilePictureUrl());
     
-        userDataAccessObject.update(user.getUsername(), user);
+        try {
+            profileDataAccessObject.update(user.getUsername(), profile);
+        } catch (SQLException e) {
+            profilePresenter.prepareFailView("Unable to update user profile.");
+            return;
+        }
 
         final EditUserProfileOutputData profileOutputData = new EditUserProfileOutputData(profile.getFirstName(), 
             profile.getLastName(), profile.getAge(), profile.getGender(), profile.getOccupation(), profile.getBiography(),

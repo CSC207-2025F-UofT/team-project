@@ -3,36 +3,33 @@ package UseCases.SignUp;
 import Entities.User;
 import Entities.UserProfile;
 import DataAccess.UserDataAccessInterface;
-
+import DataAccess.UserProfileDataAccessInterface;
 import java.sql.SQLException;
-import java.util.Optional;
 
 public class SignUpInteractor implements SignUpInputBoundary {
     private final UserDataAccessInterface userDataAccessObject;
+    private final UserProfileDataAccessInterface userProfileDataAccessObject;
     private final SignUpOutputBoundary userPresenter;
-    private User user;
-    private UserProfile profile;
 
-    public SignUpInteractor(UserDataAccessInterface userDataAccessObject,
-                            SignUpOutputBoundary signUpOutputBoundary, User user, UserProfile profile) {
+    public SignUpInteractor(
+            UserDataAccessInterface userDataAccessObject,
+            UserProfileDataAccessInterface userProfileDataAccessObject,
+            SignUpOutputBoundary signUpOutputBoundary) {
         this.userDataAccessObject = userDataAccessObject;
+        this.userProfileDataAccessObject = userProfileDataAccessObject;
         this.userPresenter = signUpOutputBoundary;
-        this.user = user;
-        this.profile = profile;
     }
 
     @Override
     public void execute(SignUpInputData signUpInputData) {
-        Optional<User> foundUser;
         try {
-            foundUser = userDataAccessObject.findByUsername(signUpInputData.getUsername());
+            if (userDataAccessObject.doesUserExist(signUpInputData.getUsername())) {
+                userPresenter.prepareFailView("Username already exists.");
+            }
         } catch (SQLException e) {
-            foundUser = Optional.empty();
+            throw new RuntimeException("Could not check whether the username exists.", e);
         }
-        if (foundUser.isPresent()) {
-            userPresenter.prepareFailView("Username already exists.");
-        }
-        else if ("".equals(signUpInputData.getUsername())) {
+        if ("".equals(signUpInputData.getUsername())) {
             userPresenter.prepareFailView("Username is required");
         }
 
@@ -59,25 +56,38 @@ public class SignUpInteractor implements SignUpInputBoundary {
         if ("".equals(signUpInputData.getOccupation())) {
             userPresenter.prepareFailView("Occupation is required.");
         }
-        
-        this.profile = UserProfile.UserProfileFactory(signUpInputData.getUsername(), signUpInputData.getFirstName(),
-                signUpInputData.getLastName(), signUpInputData.getAge(), signUpInputData.getGender(),
-                signUpInputData.getOccupation(), signUpInputData.getBiography(), signUpInputData.getContactUrl(),
+
+        final UserProfile profile = UserProfile.UserProfileFactory(
+                signUpInputData.getUsername(),
+                signUpInputData.getFirstName(),
+                signUpInputData.getLastName(),
+                signUpInputData.getAge(),
+                signUpInputData.getGender(),
+                signUpInputData.getOccupation(),
+                signUpInputData.getBiography(),
+                signUpInputData.getContactUrl(),
                 signUpInputData.getProfilePictureUrl());
-        this.user = User.UserFactory(signUpInputData.getUsername(), signUpInputData.getPassword(), 
-        profile);
+        
+        final User user = User.UserFactory(signUpInputData.getUsername(), signUpInputData.getPassword(), profile);
         try {
             userDataAccessObject.create(user);
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new RuntimeException("Could not save user signup data.", e);
+        }
+
+        try {
+            userProfileDataAccessObject.create(user.getUsername(), profile);
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not save user profile signup data.", e);
         }
 
         final SignUpOutputData signUpOutputData = new SignUpOutputData(user.getUsername());
         userPresenter.prepareSuccessView(signUpOutputData);
+        switchToJoinOrganizationView(user.getUsername());
     }
 
     @Override
-    public void switchToLoginView() {
-        userPresenter.switchToLoginView();
+    public void switchToJoinOrganizationView(String username) {
+        userPresenter.switchToJoinOrganizationView(username);
     }
 }
