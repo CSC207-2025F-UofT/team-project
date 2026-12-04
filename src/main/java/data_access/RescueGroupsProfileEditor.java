@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
+import entity.PetAgeGroup;
+import entity.PetSex;
 import entity.Temperament;
 
 /** Edits the text of an imported listing, leaving its structured facts intact. */
@@ -15,7 +17,7 @@ interface RescueGroupsProfileEditor {
             "\\b(?:needs?|requires?|takes?|receives?)\\s+(?:a\\s+)?(?:daily\\s+)?(?:medication|special diet)\\b",
             Pattern.CASE_INSENSITIVE);
 
-    Profile edit(String organizationId, String description);
+    Profile edit(String organizationId, String description, Facts facts);
 
     static Profile locally(String organizationId, String description) {
         final List<Temperament> tags = new ArrayList<>();
@@ -37,5 +39,10 @@ interface RescueGroupsProfileEditor {
     }
 
     record Profile(String description, List<Temperament> temperament, String healthNotes) {
+    }
+
+    /** The values the gallery filters use for this cat. A null flag means the rescue did not report it. */
+    record Facts(String name, PetSex sex, PetAgeGroup ageGroup, String ageLabel, Boolean vaccinated,
+                 Boolean spayedNeutered, String breed, String color, String coatLength) {
     }
 }

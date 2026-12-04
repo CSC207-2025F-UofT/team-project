@@ -49,7 +49,7 @@ public final class DeepSeekProfileEditor {
             private boolean available = !key.isEmpty();
 
             @Override
-            public Profile edit(String organizationId, String description) {
+            public Profile edit(String organizationId, String description, Facts facts) {
                 if (available && approvedIds.contains(organizationId)
                         && !description.isBlank() && description.length() <= MAX_DESCRIPTION_LENGTH) {
                     try {

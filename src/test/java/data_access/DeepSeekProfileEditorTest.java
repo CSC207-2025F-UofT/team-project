@@ -30,7 +30,7 @@ class DeepSeekProfileEditorTest {
         final var editor = new DeepSeekProfileEditor("fake-test-key", "42").forRefresh();
 
         final var profile = editor.edit("24",
-                "She's shy at first. She is playful. She is not energetic. She needs a special diet.");
+                "She's shy at first. She is playful. She is not energetic. She needs a special diet.", null);
 
         assertEquals(List.of(Temperament.SHY, Temperament.PLAYFUL), profile.temperament());
         assertEquals("She needs a special diet.", profile.healthNotes());

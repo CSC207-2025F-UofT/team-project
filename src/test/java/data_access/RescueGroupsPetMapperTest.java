@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.json.JSONObject;
@@ -13,6 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import entity.Pet;
 import entity.PetAgeGroup;
+import entity.PetSex;
+import entity.Temperament;
 import use_case.browse_pets.AgeGroupFilter;
 import use_case.browse_pets.AgeRangeFilter;
 
@@ -84,6 +87,34 @@ class RescueGroupsPetMapperTest {
         assertEquals("Age not listed", cats.get(0).getExternalListing().ageLabel());
         assertFalse(new AgeRangeFilter(0, 0).matches(cats.get(0)));
         assertTrue(new AgeGroupFilter(PetAgeGroup.ADULT).matches(cats.get(1)));
+    }
+
+    @Test
+    void givesTheEditorTheFilterValuesAndShowsTheEditedAbout() {
+        final JSONObject response = new JSONObject("""
+                {
+                  "data": [{
+                    "id": "7",
+                    "attributes": {"name": "Mochi", "sex": "Female", "ageGroup": "Young", "ageString": "2 years old",
+                        "breedString": "Tabby", "colorDetails": "Brown", "coatLength": "Medium",
+                        "isAltered": true, "descriptionText": "Mochi is a playful senior boy."},
+                    "relationships": {"orgs": {"data": {"type": "orgs", "id": "3"}}}
+                  }],
+                  "included": [{"type": "orgs", "id": "3", "attributes": {"name": "Sample Rescue"}}]
+                }
+                """);
+        final List<RescueGroupsProfileEditor.Facts> seen = new ArrayList<>();
+
+        final Pet cat = RescueGroupsPetMapper.read(response, (organizationId, description, facts) -> {
+            seen.add(facts);
+            return new RescueGroupsProfileEditor.Profile("Mochi is a playful young girl.",
+                    List.of(Temperament.PLAYFUL), "");
+        }).get(0);
+
+        assertEquals(List.of(new RescueGroupsProfileEditor.Facts("Mochi", PetSex.FEMALE, PetAgeGroup.YOUNG,
+                "2 years old", null, true, "Tabby", "Brown", "Medium")), seen);
+        assertEquals("Mochi is a playful young girl.", cat.getExternalListing().description());
+        assertEquals(List.of(Temperament.PLAYFUL), cat.getTemperamentTags());
     }
 
     @Test
