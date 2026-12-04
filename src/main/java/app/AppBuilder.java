@@ -97,10 +97,16 @@ public class AppBuilder {
 
     public AppBuilder addCreateQuizUseCase() {
         CreateQuizOutputBoundary presenter = new CreateQuizPresenter(createQuizView);
-        CreateQuizInputBoundary interactor = new CreateQuizInteractor(fetchQuestionsDataAccessObject, presenter);
 
-        // Cast the memory object so the controller can use it to save
-        createQuizView.setController(new CreateQuizController(interactor, (SaveQuizDataAccessInterface) playQuizDataAccessObject));
+        // Pass the save data access object directly into the interactor now!
+        CreateQuizInputBoundary interactor = new CreateQuizInteractor(
+                fetchQuestionsDataAccessObject,
+                (SaveQuizDataAccessInterface) playQuizDataAccessObject,
+                presenter
+        );
+
+        // The controller only takes the interactor now
+        createQuizView.setController(new CreateQuizController(interactor));
 
         return this;
     }

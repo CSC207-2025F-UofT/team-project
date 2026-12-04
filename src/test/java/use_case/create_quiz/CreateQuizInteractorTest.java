@@ -21,11 +21,17 @@ class CreateQuizInteractorTest {
                 new Question("Q2", List.of("C", "D"), 1, "General", "easy")
         );
 
+        // Fake save gateway (does nothing, just prevents a NullPointerException)
+        SaveQuizDataAccessInterface fakeSaveGateway = (quiz) -> {};
+
+        // Add a flag to track if the presenter was called
+        boolean[] called = {false};
+
         // 2. Arrange: Fake presenter that tests if the success view is called
         CreateQuizOutputBoundary fakePresenter = new CreateQuizOutputBoundary() {
             @Override
             public void prepareSuccessView(List<Question> questions) {
-                // If this runs, the interactor succeeded!
+                called[0] = true; // Set flag
                 assertEquals(2, questions.size());
                 assertEquals("Q1", questions.get(0).getText());
             }
@@ -37,8 +43,11 @@ class CreateQuizInteractorTest {
         };
 
         // 3. Act: Run the interactor
-        CreateQuizInteractor interactor = new CreateQuizInteractor(fakeGateway, fakePresenter);
+        CreateQuizInteractor interactor = new CreateQuizInteractor(fakeGateway, fakeSaveGateway, fakePresenter);
         interactor.execute("General", 2);
+
+        // Assert the flag was set
+        assertTrue(called[0], "The presenter was never called!");
     }
 
     @Test
@@ -47,6 +56,9 @@ class CreateQuizInteractorTest {
         FetchQuestionsDataAccessInterface errorGateway = (category, amount) -> {
             throw new RuntimeException("Network error");
         };
+
+        SaveQuizDataAccessInterface fakeSaveGateway = (quiz) -> {};
+        boolean[] called = {false};
 
         // 2. Arrange: Fake presenter that expects the fail view
         CreateQuizOutputBoundary fakePresenter = new CreateQuizOutputBoundary() {
@@ -57,13 +69,16 @@ class CreateQuizInteractorTest {
 
             @Override
             public void prepareFailView(String error) {
-                // If this runs, the interactor caught the error properly!
+                called[0] = true; // Set flag
                 assertTrue(error.contains("API Error"));
             }
         };
 
         // 3. Act: Run the interactor
-        CreateQuizInteractor interactor = new CreateQuizInteractor(errorGateway, fakePresenter);
+        CreateQuizInteractor interactor = new CreateQuizInteractor(errorGateway, fakeSaveGateway, fakePresenter);
         interactor.execute("General", 2);
+
+        // Assert the flag was set
+        assertTrue(called[0], "The fail presenter was never called!");
     }
 }
