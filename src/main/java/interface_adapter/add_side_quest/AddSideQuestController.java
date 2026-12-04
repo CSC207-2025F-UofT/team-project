@@ -1,10 +1,9 @@
 package interface_adapter.add_side_quest;
 
 import entity.Location;
+import java.util.List;
 import use_case.add_side_quest.AddSideQuestInputBoundary;
 import use_case.add_side_quest.AddSideQuestInputData;
-
-import java.util.List;
 
 /**
  * Takes what the user filled in on the Add Side Quest form and hands it to the interactor.
@@ -35,12 +34,12 @@ public class AddSideQuestController {
    * @param interests the tags picked for the quest
    */
   public void execute(String questDescription, String isIndoor, double budget, double expectedTime,
-                      Double latitude, Double longitude, List<String> interests) {
+      Double latitude, Double longitude, List<String> interests) {
     Location location = null;
     if (latitude != null && longitude != null) {
       location = new Location(latitude, longitude);
     }
     interactor.execute(new AddSideQuestInputData(questDescription, isIndoor, budget, expectedTime,
-            location, interests));
+        location, interests));
   }
 }

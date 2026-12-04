@@ -6,6 +6,7 @@ public class SignupOutputData {
   public SignupOutputData(String username) {
     this.username = username;
   }
+
   public String getUsername() {
     return username;
   }

@@ -36,7 +36,7 @@ public final class JournalStyle {
 
   private static Font loadFont(String name) {
     try (InputStream stream = Objects.requireNonNull(
-                JournalStyle.class.getResourceAsStream("/journal/fonts/" + name + ".ttf"), name)) {
+        JournalStyle.class.getResourceAsStream("/journal/fonts/" + name + ".ttf"), name)) {
       return Font.createFont(Font.TRUETYPE_FONT, stream);
     } catch (IOException | FontFormatException exception) {
       throw new IllegalStateException("Could not load " + name, exception);
@@ -53,8 +53,9 @@ public final class JournalStyle {
 
   public static ImageIcon loadScaledIcon(String assetName, int iconWidth, int iconHeight) {
     ImageIcon sourceIcon = new ImageIcon(Objects.requireNonNull(
-                JournalStyle.class.getResource("/journal/assets/" + assetName + ".png"), assetName));
-    return new ImageIcon(sourceIcon.getImage().getScaledInstance(iconWidth, iconHeight, Image.SCALE_SMOOTH));
+        JournalStyle.class.getResource("/journal/assets/" + assetName + ".png"), assetName));
+    return new ImageIcon(sourceIcon.getImage()
+        .getScaledInstance(iconWidth, iconHeight, Image.SCALE_SMOOTH));
   }
 
   public static JButton iconButton(String label, ImageIcon icon, Runnable onClick) {
@@ -72,11 +73,11 @@ public final class JournalStyle {
   public static JButton roundedButton(String label, Color fill, Runnable onClick) {
     JButton button = new JButton(label) {
       @Override
-            protected void paintComponent(Graphics graphics) {
+      protected void paintComponent(Graphics graphics) {
         paintRounded(graphics, fill, getWidth(), getHeight(), getHeight());
         super.paintComponent(graphics);
       }
-        };
+    };
     button.setUI(new BasicButtonUI());
     button.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
     button.setFont(UI_FONT.deriveFont(12f));
@@ -90,9 +91,11 @@ public final class JournalStyle {
     return button;
   }
 
-  public static void paintRounded(Graphics graphics, Color fill, int width, int height, int cornerDiameter) {
+  public static void paintRounded(Graphics graphics, Color fill, int width, int height,
+      int cornerDiameter) {
     Graphics2D roundedShapeGraphics = (Graphics2D) graphics.create();
-    roundedShapeGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    roundedShapeGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+        RenderingHints.VALUE_ANTIALIAS_ON);
     roundedShapeGraphics.setColor(fill);
     roundedShapeGraphics.fillRoundRect(0, 0, width, height, cornerDiameter, cornerDiameter);
     roundedShapeGraphics.dispose();

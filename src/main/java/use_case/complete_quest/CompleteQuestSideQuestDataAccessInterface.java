@@ -8,6 +8,6 @@ import entity.SideQuest;
  */
 public interface CompleteQuestSideQuestDataAccessInterface {
 
-    /** Returns null if no such quest. */
-    SideQuest getSideQuest(String questId);
+  /** Returns null if no such quest. */
+  SideQuest getSideQuest(String questId);
 }

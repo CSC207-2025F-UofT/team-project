@@ -19,7 +19,7 @@ public class AcceptQuestController {
    * @param currentUsername gives the name of the user who is logged in when the button is clicked
    */
   public AcceptQuestController(AcceptQuestInputBoundary interactor,
-                               Supplier<String> currentUsername) {
+      Supplier<String> currentUsername) {
     this.interactor = interactor;
     this.currentUsername = currentUsername;
   }

@@ -19,11 +19,11 @@ public final class NavigationBar extends JLabel {
   private final JToggleButton homeButton = new JToggleButton(loadTabIcon(Tab.HOME.asset));
 
   public enum Tab {
-      HISTORY("History", "progress"),
-      JOURNAL("Journal", "journal"),
-      HOME("Home", "home"),
-      ADD_SIDE_QUEST("Add Side Quest", "add"),
-      MAP("Map", "map");
+    HISTORY("History", "progress"),
+    JOURNAL("Journal", "journal"),
+    HOME("Home", "home"),
+    ADD_SIDE_QUEST("Add Side Quest", "add"),
+    MAP("Map", "map");
 
     private final String label;
     private final String asset;
@@ -45,7 +45,8 @@ public final class NavigationBar extends JLabel {
     setPreferredSize(new Dimension(HomePageStyle.WIDTH, BAR_HEIGHT));
     ButtonGroup tabButtonGroup = new ButtonGroup();
     for (Tab tab : Tab.values()) {
-      JToggleButton tabButton = tab == Tab.HOME ? homeButton : new JToggleButton(loadTabIcon(tab.asset));
+      JToggleButton tabButton =
+          tab == Tab.HOME ? homeButton : new JToggleButton(loadTabIcon(tab.asset));
       tabButton.getAccessibleContext().setAccessibleName(tab.label);
       tabButton.setToolTipText(tab.label);
       tabButton.setContentAreaFilled(false);
@@ -67,7 +68,8 @@ public final class NavigationBar extends JLabel {
 
   private static ImageIcon loadTabIcon(String asset) {
     ImageIcon source = new ImageIcon(Objects.requireNonNull(
-            NavigationBar.class.getResource("/homepage/assets/navigation/" + asset + ".png"), asset));
+        NavigationBar.class.getResource("/homepage/assets/navigation/" + asset + ".png"),
+        asset));
     double scale = (double) ICON_SIZE / Math.max(source.getIconWidth(), source.getIconHeight());
     int width = (int) Math.round(source.getIconWidth() * scale);
     int height = (int) Math.round(source.getIconHeight() * scale);

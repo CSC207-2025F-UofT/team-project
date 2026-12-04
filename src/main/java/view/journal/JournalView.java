@@ -8,7 +8,6 @@ import java.awt.Point;
 import java.awt.event.MouseWheelEvent;
 import java.util.List;
 import java.util.function.Consumer;
-
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -27,7 +26,7 @@ import javax.swing.plaf.basic.BasicScrollPaneUI;
 /** Displays quest rows supplied for the selected journal tab. */
 public final class JournalView extends JPanel {
   public enum Tab {
-        COMPLETED("Completed"), IN_PROGRESS("In Progress"), CANCELLED("Cancelled");
+    COMPLETED("Completed"), IN_PROGRESS("In Progress"), CANCELLED("Cancelled");
 
     private final String label;
 
@@ -65,7 +64,8 @@ public final class JournalView extends JPanel {
   }
 
   private static JLabel createStatusTabStrip(final Consumer<Tab> selectJournalTab) {
-    final JLabel statusTabStrip = new JLabel(JournalStyle.loadScaledIcon("tabs", JournalStyle.WIDTH, 40));
+    final JLabel statusTabStrip =
+        new JLabel(JournalStyle.loadScaledIcon("tabs", JournalStyle.WIDTH, 40));
     statusTabStrip.setLayout(new GridLayout(1, Tab.values().length));
     statusTabStrip.setBounds(0, 72, JournalStyle.WIDTH, 40);
     final ButtonGroup statusButtonGroup = new ButtonGroup();
@@ -76,9 +76,10 @@ public final class JournalView extends JPanel {
       statusTabButton.setFocusPainted(false);
       statusTabButton.setSelected(journalTab == Tab.COMPLETED);
       statusTabButton.setFont(JournalStyle.UI_FONT
-                    .deriveFont(statusTabButton.isSelected() ? Font.BOLD : Font.PLAIN, 12f));
-      statusTabButton.addItemListener(selectionChange -> statusTabButton.setFont(statusTabButton.getFont()
-                    .deriveFont(statusTabButton.isSelected() ? Font.BOLD : Font.PLAIN)));
+          .deriveFont(statusTabButton.isSelected() ? Font.BOLD : Font.PLAIN, 12f));
+      statusTabButton.addItemListener(selectionChange -> statusTabButton.setFont(
+          statusTabButton.getFont()
+          .deriveFont(statusTabButton.isSelected() ? Font.BOLD : Font.PLAIN)));
       statusTabButton.addActionListener(tabActivation -> selectJournalTab.accept(journalTab));
       statusButtonGroup.add(statusTabButton);
       statusTabStrip.add(statusTabButton);
@@ -90,7 +91,7 @@ public final class JournalView extends JPanel {
     questCardsPanel.setLayout(new BoxLayout(questCardsPanel, BoxLayout.Y_AXIS));
     questCardsPanel.setBackground(JournalStyle.PAPER);
     questCardsPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
-        // Keep the scrollbar in its own gutter even on platforms with overlay scrollbars.
+    // Keep the scrollbar in its own gutter even on platforms with overlay scrollbars.
     questScrollPane.setUI(new BasicScrollPaneUI());
     questScrollPane.getVerticalScrollBar().setUI(new BasicScrollBarUI());
     questScrollPane.getVerticalScrollBar().setPreferredSize(new Dimension(16, 0));
@@ -107,7 +108,7 @@ public final class JournalView extends JPanel {
     scrollKeyBindings.put(KeyStroke.getKeyStroke("PAGE_DOWN"), "scrollDown");
     scrollKeyBindings.put(KeyStroke.getKeyStroke("HOME"), "scrollHome");
     scrollKeyBindings.put(KeyStroke.getKeyStroke("END"), "scrollEnd");
-        // Swing's default wheel handler uses whole notches, losing small trackpad movements.
+    // Swing's default wheel handler uses whole notches, losing small trackpad movements.
     questScrollPane.setWheelScrollingEnabled(false);
     questScrollPane.addMouseWheelListener(this::scrollWithWheel);
   }
@@ -120,8 +121,8 @@ public final class JournalView extends JPanel {
     JScrollBar verticalScrollBar = questScrollPane.getVerticalScrollBar();
     int direction = wheelRotation < 0 ? -1 : 1;
     int pixelsPerWheelNotch = event.getScrollType() == MouseWheelEvent.WHEEL_BLOCK_SCROLL
-                ? verticalScrollBar.getBlockIncrement(direction)
-                : event.getScrollAmount() * verticalScrollBar.getUnitIncrement(direction);
+        ? verticalScrollBar.getBlockIncrement(direction)
+        : event.getScrollAmount() * verticalScrollBar.getUnitIncrement(direction);
     pendingScrollPixels += wheelRotation * pixelsPerWheelNotch;
     int wholePixelsToScroll = (int) pendingScrollPixels;
     pendingScrollPixels -= wholePixelsToScroll;
@@ -130,7 +131,7 @@ public final class JournalView extends JPanel {
   }
 
   @Override
-    public void doLayout() {
+  public void doLayout() {
     super.doLayout();
     questScrollPane.setBounds(0, 120, getWidth(), Math.max(0, getHeight() - 120));
   }
@@ -139,7 +140,8 @@ public final class JournalView extends JPanel {
     pendingScrollPixels = 0;
     questCardsPanel.removeAll();
     if (quests.isEmpty()) {
-      JLabel emptyStateLabel = JournalStyle.label("No quests in this category yet.", JournalStyle.UI_FONT.deriveFont(14f));
+      JLabel emptyStateLabel = JournalStyle.label("No quests in this category yet.",
+          JournalStyle.UI_FONT.deriveFont(14f));
       emptyStateLabel.setAlignmentX(CENTER_ALIGNMENT);
       questCardsPanel.add(Box.createVerticalStrut(24));
       questCardsPanel.add(emptyStateLabel);
@@ -158,10 +160,10 @@ public final class JournalView extends JPanel {
   private JPanel createQuestCard(QuestRow quest) {
     JPanel questCard = new JPanel(null) {
       @Override
-            protected void paintComponent(Graphics graphics) {
+      protected void paintComponent(Graphics graphics) {
         JournalStyle.paintRounded(graphics, JournalStyle.CARD_GREEN, getWidth(), getHeight(), 36);
       }
-        };
+    };
     questCard.setOpaque(false);
     questCard.setAlignmentX(CENTER_ALIGNMENT);
     Dimension cardSize = new Dimension(378, 98);
@@ -169,12 +171,14 @@ public final class JournalView extends JPanel {
     questCard.setPreferredSize(cardSize);
     questCard.setMaximumSize(cardSize);
 
-    JLabel questNameLabel = JournalStyle.label(quest.questName, JournalStyle.UI_FONT.deriveFont(14f));
+    JLabel questNameLabel =
+        JournalStyle.label(quest.questName, JournalStyle.UI_FONT.deriveFont(14f));
     questNameLabel.setToolTipText(quest.questName);
     questNameLabel.setBounds(12, 12, 354, 39);
     questCard.add(questNameLabel);
 
-    JButton viewEntryButton = JournalStyle.roundedButton("View Entry", JournalStyle.PAPER, quest.onViewEntry);
+    JButton viewEntryButton =
+        JournalStyle.roundedButton("View Entry", JournalStyle.PAPER, quest.onViewEntry);
     viewEntryButton.setBounds(145, 64, 88, 24);
     questCard.add(viewEntryButton);
     return questCard;

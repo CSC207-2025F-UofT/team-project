@@ -1,8 +1,9 @@
 package use_case.add_side_quest;
+
 import entity.Location;
 import entity.SideQuest;
-import java.util.List;
 import java.util.ArrayList;
+import java.util.List;
 
 public class AddSideQuestInputData {
   private final String questDescription;
@@ -14,11 +15,11 @@ public class AddSideQuestInputData {
   private final String questType;
 
   public AddSideQuestInputData(String questDescription,
-                               String isIndoor,
-                               double budget,         // This is in CAD
-                               double expectedTime,   // This is in minutes
-                               Location location,
-                               List<String> interests) {
+      String isIndoor,
+      double budget,         // This is in CAD
+      double expectedTime,   // This is in minutes
+      Location location,
+      List<String> interests) {
     this.questDescription = questDescription;
     this.isIndoor = isIndoor;
     this.budget = budget;

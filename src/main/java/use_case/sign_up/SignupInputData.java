@@ -5,16 +5,16 @@ public class SignupInputData {
 
   private final String password;
 
-  public SignupInputData(String username, String password){
+  public SignupInputData(String username, String password) {
     this.username = username;
     this.password = password;
   }
 
-  public String getUsername(){
+  public String getUsername() {
     return username;
   }
 
-  public String getPassword(){
+  public String getPassword() {
     return password;
   }
 }

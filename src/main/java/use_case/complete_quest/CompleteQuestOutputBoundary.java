@@ -6,10 +6,10 @@ package use_case.complete_quest;
  */
 public interface CompleteQuestOutputBoundary {
 
-    void prepareSuccessView(CompleteQuestOutputData outputData);
+  void prepareSuccessView(CompleteQuestOutputData outputData);
 
-    void prepareFailView(String errorMessage);
+  void prepareFailView(String errorMessage);
 
-    /** Asks the UI to offer a journal entry for this quest (Pauline's use case). */
-    void promptJournal(String questId);
+  /** Asks the UI to offer a journal entry for this quest (Pauline's use case). */
+  void promptJournal(String questId);
 }

@@ -1,18 +1,19 @@
 package use_case.log_in;
+
 import entity.User;
 
-public class LoginInteractor implements LoginInputBoundary{
+public class LoginInteractor implements LoginInputBoundary {
   private final LoginUserDataAccessInterface userDataAccess;
   private final LoginOutputBoundary presenter;
 
   public LoginInteractor(LoginUserDataAccessInterface userDataAccess,
-                         LoginOutputBoundary presenter) {
+      LoginOutputBoundary presenter) {
     this.userDataAccess = userDataAccess;
     this.presenter = presenter;
   }
 
   @Override
-    public void execute(LoginInputData inputData) {
+  public void execute(LoginInputData inputData) {
     String username = inputData.getUsername();
     String password = inputData.getPassword();
 

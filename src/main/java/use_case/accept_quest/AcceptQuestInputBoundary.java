@@ -5,5 +5,5 @@ package use_case.accept_quest;
  * screens (catalogue, recommendations, map), so they all go through this.
  */
 public interface AcceptQuestInputBoundary {
-    void execute(AcceptQuestInputData inputData);
+  void execute(AcceptQuestInputData inputData);
 }

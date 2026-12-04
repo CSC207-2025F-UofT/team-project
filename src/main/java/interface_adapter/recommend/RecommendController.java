@@ -1,9 +1,8 @@
 package interface_adapter.recommend;
 
+import java.util.List;
 import use_case.recommend.RecommendInputBoundary;
 import use_case.recommend.RecommendInputData;
-
-import java.util.List;
 
 /**
  * Called by the questionnaire view when the user submits.
@@ -12,15 +11,15 @@ import java.util.List;
  */
 public class RecommendController {
 
-    private final RecommendInputBoundary interactor;
+  private final RecommendInputBoundary interactor;
 
-    public RecommendController(RecommendInputBoundary interactor) {
-        this.interactor = interactor;
-    }
+  public RecommendController(RecommendInputBoundary interactor) {
+    this.interactor = interactor;
+  }
 
-    public void execute(List<String> interests, String activityType,
-                        String availableTime, String budget) {
-        interactor.execute(
-                new RecommendInputData(interests, activityType, availableTime, budget));
-    }
+  public void execute(List<String> interests, String activityType,
+      String availableTime, String budget) {
+    interactor.execute(
+        new RecommendInputData(interests, activityType, availableTime, budget));
+  }
 }

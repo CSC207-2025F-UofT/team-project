@@ -11,22 +11,22 @@ import use_case.star_quest.StarQuestOutputData;
  */
 public class StarQuestPresenter implements StarQuestOutputBoundary {
 
-    private final DashboardViewModel viewModel;
+  private final DashboardViewModel viewModel;
 
-    public StarQuestPresenter(DashboardViewModel viewModel) {
-        this.viewModel = viewModel;
-    }
+  public StarQuestPresenter(DashboardViewModel viewModel) {
+    this.viewModel = viewModel;
+  }
 
-    @Override
-    public void prepareSuccessView(StarQuestOutputData outputData) {
-        viewModel.getState().setErrorMessage(null);
-    }
+  @Override
+  public void prepareSuccessView(StarQuestOutputData outputData) {
+    viewModel.getState().setErrorMessage(null);
+  }
 
-    @Override
-    public void prepareFailView(String errorMessage) {
-        DashboardState state = viewModel.getState();
-        state.setMessage(null);
-        state.setErrorMessage(errorMessage);
-        viewModel.firePropertyChanged();
-    }
+  @Override
+  public void prepareFailView(String errorMessage) {
+    DashboardState state = viewModel.getState();
+    state.setMessage(null);
+    state.setErrorMessage(errorMessage);
+    viewModel.firePropertyChanged();
+  }
 }
