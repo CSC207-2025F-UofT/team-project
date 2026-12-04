@@ -1,6 +1,7 @@
 package entity;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -11,8 +12,17 @@ public class Schedule {
     private final String id;
     private final LocalDateTime start;
     private final LocalDateTime end;
+    private final LocalTime dayStart; // the time each day begins, e.g. 09:00
+    private final LocalTime dayEnd;   // the time each day ends, e.g. 21:00
+
+    public static final LocalTime DEFAULT_DAY_START = LocalTime.of(9, 0);
+    public static final LocalTime DEFAULT_DAY_END = LocalTime.of(21, 0);
 
     public Schedule(String id, LocalDateTime start, LocalDateTime end){
+        this(id, start, end, DEFAULT_DAY_START, DEFAULT_DAY_END);
+    }
+
+    public Schedule(String id, LocalDateTime start, LocalDateTime end, LocalTime dayStart, LocalTime dayEnd){
         if (id == null) {
             throw new IllegalArgumentException("Block id is required");
         }
@@ -23,7 +33,13 @@ public class Schedule {
             throw new IllegalArgumentException("End time must be after start time");
         }
 
+        if (dayStart == null || dayEnd == null || !dayEnd.isAfter(dayStart)) {
+            throw new IllegalArgumentException("Day end time must be after day start time");
+        }
+
         this.id = id;
+        this.dayStart = dayStart;
+        this.dayEnd = dayEnd;
         this.start = start;
         this.end = end;
         this.timeBlocks = new ArrayList<>();
@@ -164,6 +180,8 @@ public class Schedule {
     public String getId() { return id; }
     public LocalDateTime getStart() { return start; }
     public LocalDateTime getEnd() { return end; }
+    public LocalTime getDayStart() { return dayStart; }
+    public LocalTime getDayEnd() { return dayEnd; }
 
     // Read-only view so callers can't skip the conflict check.
     public List<TimeBlock> getTimeBlocks() {
