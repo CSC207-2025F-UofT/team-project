@@ -32,7 +32,8 @@ public interface ViewStockInfoStockDataAccessInterface {
      * @param dailyAggregates The daily aggregates in that window
      * @param fromCache Whether the result was loaded from a stored snapshot
      */
-    public StockHistory(LocalDate endDate, List<DailyAggregate> dailyAggregates, boolean fromCache) {
+    public StockHistory(LocalDate endDate, List<DailyAggregate> dailyAggregates,
+                        boolean fromCache) {
       this.endDate = endDate;
       this.dailyAggregates = List.copyOf(dailyAggregates);
       this.fromCache = fromCache;

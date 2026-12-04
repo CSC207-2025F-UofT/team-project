@@ -132,7 +132,6 @@ public class ViewStockInfoInteractor implements ViewStockInfoInputBoundary {
     return watchlistDataAccessObject.getWatchlistStocks().stream()
             .map(Stock::getTicker)
             .map(ViewStockInfoInteractor::normalizeTicker)
-            .filter(ticker -> !ticker.isEmpty())
             .distinct()
             .collect(Collectors.toList());
   }

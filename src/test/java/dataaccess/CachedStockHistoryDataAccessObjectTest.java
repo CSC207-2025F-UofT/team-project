@@ -37,7 +37,8 @@ class CachedStockHistoryDataAccessObjectTest {
     CachedStockHistoryDataAccessObject next = historyDao(latest, day(TO.plusDays(1), 200));
 
     StockHistory fresh = next.getStockHistory(AAPL, FROM, TO);
-    StockHistory cached = unavailableDao().getStockHistory(AAPL, FROM.plusWeeks(2), TO.plusWeeks(2));
+    StockHistory cached = unavailableDao()
+            .getStockHistory(AAPL, FROM.plusWeeks(2), TO.plusWeeks(2));
 
     assertFalse(fresh.isFromCache());
     assertEquals(List.of(latest), fresh.getDailyAggregates());
@@ -74,7 +75,8 @@ class CachedStockHistoryDataAccessObjectTest {
     CachedStockHistoryDataAccessObject unavailable = unavailableDao();
 
     assertThrows(IllegalStateException.class, () -> unavailable.getStockHistory(AAPL, FROM, TO));
-    Files.copy(cacheDirectory.resolve("stock-MSFT.json"), cacheDirectory.resolve("stock-AAPL.json"));
+    Files.copy(cacheDirectory.resolve("stock-MSFT.json"),
+            cacheDirectory.resolve("stock-AAPL.json"));
     assertThrows(IllegalStateException.class, () -> unavailable.getStockHistory(AAPL, FROM, TO));
   }
 
