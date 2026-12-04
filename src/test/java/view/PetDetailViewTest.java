@@ -145,7 +145,7 @@ class PetDetailViewTest {
     }
 
     @Test
-    void rescueGroupsProfileKeepsItsCreditAndHidesMark() {
+    void rescueGroupsProfileKeepsItsCreditAndCanBeMarked() {
         final List<String> marked = new ArrayList<>();
         view.setMarkHandler(marked::add);
         final PetDetailState state = new PetDetailState();
@@ -156,9 +156,9 @@ class PetDetailViewTest {
         viewModel.setState(state);
         viewModel.notifyStateChanged();
 
-        assertFalse(markButton().isVisible());
+        assertTrue(markButton().isVisible());
         markButton().doClick(0);
-        assertTrue(marked.isEmpty());
+        assertEquals(List.of("rescuegroups:42"), marked);
         assertTrue(allComponents(view).stream().filter(JButton.class::isInstance).map(JButton.class::cast)
                 .anyMatch(button -> "Sample Rescue".equals(button.getText()) && !button.isContentAreaFilled()));
     }
