@@ -25,12 +25,16 @@ import interfaceadapter.navigation.NavigationController;
 import interfaceadapter.search.SearchController;
 import interfaceadapter.search.SearchPresenter;
 import interfaceadapter.search.SearchViewModel;
+import interfaceadapter.sell.SellController;
+import interfaceadapter.sell.SellPresenter;
+import interfaceadapter.sell.SellViewModel;
 import interfaceadapter.signup.SignupController;
 import interfaceadapter.signup.SignupPresenter;
 import interfaceadapter.signup.SignupViewModel;
 import interfaceadapter.tradehistory.TradeHistoryController;
 import interfaceadapter.tradehistory.TradeHistoryPresenter;
 import interfaceadapter.tradehistory.TradeHistoryViewModel;
+import interfaceadapter.viewstock.TradeTicketOpener;
 import interfaceadapter.viewstock.ViewStockController;
 import interfaceadapter.viewstock.ViewStockPresenter;
 import interfaceadapter.viewstock.ViewStockViewModel;
@@ -56,6 +60,8 @@ import usecase.logout.LogoutInteractor;
 import usecase.search.SearchInputBoundary;
 import usecase.search.SearchInteractor;
 import usecase.search.SearchOutputBoundary;
+import usecase.sell.SellDataAccessInterface;
+import usecase.sell.SellInteractor;
 import usecase.shared.PasswordHasher;
 import usecase.shared.StockDataGateway;
 import usecase.signup.SignupInteractor;
@@ -120,6 +126,7 @@ public class AppBuilder {
   private final SignupUserDataAccessInterface signupDataAccess;
   private final LoginUserDataAccessInterface loginDataAccess;
   private final BuyDataAccessInterface buyDataAccess;
+  private final SellDataAccessInterface sellDataAccess;
   private final TradeHistoryDataAccessInterface tradeHistoryDataAccess;
 
   /**
@@ -148,6 +155,10 @@ public class AppBuilder {
   // ---- Buy (US-05) ----
 
   private final BuyViewModel buyViewModel = new BuyViewModel();
+
+  // ---- Sell (US-06) ----
+
+  private final SellViewModel sellViewModel = new SellViewModel();
 
   private TradeTicketView tradeTicketView;
 
@@ -204,6 +215,7 @@ public class AppBuilder {
       signupDataAccess = users;
       loginDataAccess = users;
       buyDataAccess = trading;
+      sellDataAccess = trading;
       tradeHistoryDataAccess = trading;
       stockData = config.hasApiKeys()
           ? RealStockDataGateway.create(config.finnhubKey(), config.twelveDataKey(),
@@ -215,6 +227,7 @@ public class AppBuilder {
       signupDataAccess = memory;
       loginDataAccess = memory;
       buyDataAccess = memory;
+      sellDataAccess = memory;
       tradeHistoryDataAccess = memory;
       stockData = new FakeStockDataGateway();
       closeData = () -> { };
@@ -276,7 +289,7 @@ public class AppBuilder {
     // Add each new view model that holds user data to this list.
     List<ClearedOnLogout> screensToClear =
         List.of(
-            loggedInViewModel, loginViewModel, signupViewModel, buyViewModel,
+            loggedInViewModel, loginViewModel, signupViewModel, buyViewModel, sellViewModel,
             tradeHistoryViewModel, searchViewModel, viewStockViewModel);
     LogoutPresenter presenter = new LogoutPresenter(screensToClear, viewManagerModel);
     logoutController = new LogoutController(new LogoutInteractor(sessionHolder, presenter));
@@ -323,8 +336,8 @@ public class AppBuilder {
   // ---- 04 Stock detail (US-04) ----
 
   /**
-   * Adds the stock detail screen. Its Buy button opens the trade ticket with the ticker filled
-   * in; Sell order do too, until their own tickets give the ticket those modes.
+   * Adds the stock detail screen. Its Buy and Sell buttons open the trade ticket on that side,
+   * with the ticker filled in.
    */
   public AppBuilder addStockDetailView() {
     // TODO: Consider using thread obj on line 154 if api calls take too long
@@ -334,6 +347,7 @@ public class AppBuilder {
           if (tradeTicketView != null) {
             tradeTicketView.setTicker(ticker);
           }
+          chooseTicketSide(action == TradeTicketOpener.Action.SELL);
           navigation.navigateTo(ViewNames.TRADE_TICKET);
         });
     return addScreen(ViewNames.STOCK_DETAIL, SidebarItem.SEARCH, stockDetailView);
@@ -383,15 +397,24 @@ public class AppBuilder {
         ZoneOffset.UTC);
   }
 
+  /**
+   * Puts the trade ticket on its Buy or Sell side before it opens, so each button opens the
+   * side it names. Does nothing if the ticket hasn't been added.
+   */
+  private void chooseTicketSide(boolean selling) {
+    if (tradeTicketView != null) {
+      tradeTicketView.setSelling(selling);
+    }
+  }
+
   // ---- 05 Trade ticket (US-05, US-06) ----
 
   /**
-   * Adds the trade ticket. It buys at the market price (US-05); selling (US-06)
-   * are added to it by their own tickets. Each time the ticket is opened it
-   * gets a new order id.
+   * Adds the trade ticket. It buys (US-05) and sells (US-06) at the market price. Each time
+   * the ticket is opened it gets a new order id.
    */
   public AppBuilder addTradeTicketView() {
-    tradeTicketView = new TradeTicketView(buyViewModel, navigation);
+    tradeTicketView = new TradeTicketView(buyViewModel, sellViewModel, navigation);
     viewManagerModel.addPropertyChangeListener(event -> {
       if (ViewNames.TRADE_TICKET.equals(viewManagerModel.getState())) {
         tradeTicketView.open();
@@ -418,6 +441,26 @@ public class AppBuilder {
     tradeTicketView.setBuyController(new BuyController(interactor));
     return this;
   }
+
+  /**
+   * Connects the trade ticket's "Sell" button to the sell use case. Call after
+   * {@link #addTradeTicketView()}.
+   *
+   * @return this builder
+   * @throws IllegalStateException if the trade ticket hasn't been added
+   */
+  public AppBuilder addSellUseCase() {
+    if (tradeTicketView == null) {
+      throw new IllegalStateException("Call addTradeTicketView() before addSellUseCase()");
+    }
+    SellPresenter presenter = new SellPresenter(sellViewModel);
+    SellInteractor interactor = new SellInteractor(
+        sellDataAccess, presenter, stockData, sessionHolder, new UuidIdGenerator(),
+        Clock.systemUTC());
+    tradeTicketView.setSellController(new SellController(interactor));
+    return this;
+  }
+
 
   // ---- 07 Portfolio (US-07) ----
 

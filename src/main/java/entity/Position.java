@@ -53,10 +53,15 @@ public class Position {
      * Removes sold shares from this position. The total cost goes down in proportion, so the
      * average cost per share stays the same (up to rounding to the cent).
      *
+     * <p>The part of the cost that goes away is returned, so a sale can work out its realized
+     * gain: proceeds minus the cost removed. Selling every share removes the whole cost, so
+     * nothing is lost to rounding over several sales.
+     *
      * @param amount how many shares were sold, must be greater than 0
+     * @return the cost of the shares removed (the adjusted cost base taken off the position)
      * @throws IllegalArgumentException if amount is 0 or less, or more than the shares held
      */
-    public void removeShares(long amount){
+    public Money removeShares(long amount){
         if (amount <= 0){
             throw new IllegalArgumentException("Amount sold must be greater than 0.");
         }
@@ -65,8 +70,38 @@ public class Position {
                     + quantity + ".");
         }
         long remaining = quantity - amount;
-        this.totalCost = Money.ofCents(scaleCents(totalCost.toCents(), remaining, quantity));
+        Money costLeft = Money.ofCents(scaleCents(totalCost.toCents(), remaining, quantity));
+        Money costRemoved = totalCost.subtract(costLeft);
+        this.totalCost = costLeft;
         this.quantity = remaining;
+        return costRemoved;
+    }
+
+    /**
+     * Removes sold shares together with a cost that was already worked out, so what the ledger
+     * records and what the position loses are the same amount, even if shares were bought in
+     * between. Nothing changes if the amounts don't fit this position.
+     *
+     * @param amount how many shares were sold, must be greater than 0
+     * @param cost the cost to take off, usually from {@link #removeShares} on a copy
+     * @throws IllegalArgumentException if amount is 0 or less or more than the shares held, or
+     *     the cost is negative, more than the total cost, doesn't leave a cost above 0 while
+     *     shares remain, or doesn't remove the whole cost when no shares remain
+     */
+    public void removeSharesAtCost(long amount, Money cost) {
+        Objects.requireNonNull(cost, "cost");
+        if (amount <= 0 || amount > quantity) {
+            throw new IllegalArgumentException("Cannot sell " + amount
+                    + " shares from a position of " + quantity + ".");
+        }
+        Money costLeft = totalCost.subtract(cost);
+        boolean emptied = amount == quantity;
+        if (cost.isNegative() || (emptied ? !costLeft.isZero() : costLeft.isZeroOrLess())) {
+            throw new IllegalArgumentException("A cost of " + cost + " doesn't fit selling "
+                    + amount + " of " + quantity + " shares that cost " + totalCost + ".");
+        }
+        this.totalCost = costLeft;
+        this.quantity -= amount;
     }
 
     /**
