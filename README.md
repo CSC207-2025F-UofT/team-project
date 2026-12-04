@@ -118,7 +118,7 @@ This use case covers everything tied to the user's account: authentication, acco
 5. To record a dish you have eaten, return to Home and open **Add Stamp**.
 
 **Alternative flows**
-- No TheMealDB area maps to that country → system shows "No dishes yet for this country".
+- If a country or dish-name search returns no matching dishes, Discover shows **No Dish Found!**
 - Duplicate bucket-list item → system tells the user it's already on the list.
 
 ### Use Case 5: Find Restaurants Nearby
