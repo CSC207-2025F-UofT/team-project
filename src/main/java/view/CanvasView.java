@@ -14,6 +14,7 @@ import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
 import interface_adapter.manage_layers.ManageLayersController;
 import interface_adapter.move_shape.MoveShapeController;
+import interface_adapter.move_stroke.MoveStrokeController;
 import interface_adapter.publish_project.PublishProjectController;
 //import interface_adapter.save_project.SaveProjectController;
 
@@ -475,6 +476,10 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
 
     public void setMoveShapeController(MoveShapeController moveShapeController) {
         canvasPanel.setMoveShapeController(moveShapeController);
+    }
+
+    public void setMoveStrokeController(MoveStrokeController moveStrokeController) {
+        canvasPanel.setMoveStrokeController(moveStrokeController);
     }
 
     public void setManageLayersController(ManageLayersController manageLayersController) {
