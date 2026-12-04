@@ -5,10 +5,12 @@ import java.beans.PropertyChangeSupport;
 import java.util.List;
 
 import org.example.citywatch.use_case.saved_locations.SavedLocationsOutputData.LocationData;
+import org.example.citywatch.use_case.gateway.AddressGeocoder.Match;
 
 public final class SavedLocationsViewModel {
     private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
     private List<LocationData> locations = List.of();
+    private List<Match> addressChoices = List.of();
     private String error = "";
 
     public List<LocationData> getLocations() {
@@ -17,6 +19,18 @@ public final class SavedLocationsViewModel {
 
     public String getError() {
         return error;
+    }
+
+    public List<Match> takeAddressChoices() {
+        List<Match> choices = addressChoices;
+        addressChoices = List.of();
+        return choices;
+    }
+
+    public void showAddressChoices(List<Match> choices) {
+        addressChoices = List.copyOf(choices);
+        error = "";
+        changes.firePropertyChange("error", null, error);
     }
 
     public void showLocations(List<LocationData> locations) {

@@ -54,15 +54,22 @@ As a user, I want to bookmark road restrictions and TTC alerts and review change
 
 **Precondition:** The user has opened their local profile.
 
-**Main flow:**
-1. The user opens the saved locations view and chooses to add, edit, or delete a location.
-2. When adding or editing a location, the user enters a label, latitude, longitude, and a monitoring radius in metres.
-3. The application validates the input and saves the change to the local profile.
-4. The application displays the updated list of locations.
+**Main flow**
+
+1. The user opens the saved locations view and chooses to add or edit a location.
+2. The user enters a label, a Toronto street address, and a monitoring radius in metres.
+3. The application validates the input and looks up a new or changed address in the background. A single exact match is selected automatically.
+4. The application saves the matched address and its coordinates with the label and radius in the local profile. The updated list displays the location's label and radius.
 
 **Outcome:** The user's saved locations and monitoring radii are available to the nearby dashboard.
 
-**Alternative flow:** Invalid coordinates or a non-positive radius produce a validation message. The application saves the location after the user corrects the input.
+**Alternative flows**
+
+- If the lookup returns candidates without a single exact match, the user chooses from a list showing the candidate addresses and their municipalities.
+- If the input is invalid or the address has no matches, the application displays a message and keeps the form entries for correction.
+- If the lookup fails or times out, the application keeps the form entries for retry. An edited location keeps its previous position until the change is saved.
+- Editing only a label or radius reuses the stored coordinates. Older saved locations with a blank address still load and can be edited.
+- The user can select and delete a saved location. The application removes it from the local profile and updates the list.
 
 ### Use Case 2 -- Update Incident Preferences
 
@@ -266,7 +273,7 @@ Represents the local user's saved configuration.
 ### Entity 2 -- SavedLocation
 Represents a place the user wants to monitor.
 
-**Proposed attributes:** location ID, label, latitude, longitude, and monitoring radius in metres.
+Stores the location ID, label, matched street address, latitude, longitude, and monitoring radius in metres. The road dashboard uses the stored coordinates to calculate distances. Older saved locations may have a blank address.
 
 ### Entity 3 -- Incident
 
@@ -303,13 +310,30 @@ The application calculates a report's relevance for the current user and matchin
 
 ## API Usage
 
+### City of Toronto Geocoding
+
+For a new or changed saved address, `TorontoAddressGeocoder` sends an HTTPS `GET` request to the City's `findAddressCandidates` endpoint. The request sends the URL-encoded street address as `singleLine` and asks for up to ten address candidates.
+
+The adapter reads the JSON array at `result.rows` and converts each row into a Java `Match`.
+
+| API response field | CityWatch use |
+| --- | --- |
+| `ADDRESS_FULL` | Street address stored after the match is confirmed |
+| `MUNICIPALITY` | Municipality displayed in the address chooser |
+| `LATITUDE`, `LONGITUDE` | Coordinates stored for the road dashboard's distance filter |
+| `MATCHTYPE` | A value of `MATCH` marks an exact match |
+
+The saved locations use case selects a single exact match automatically, asks the user to choose when results are ambiguous, and displays a message when `result.rows` is empty. The adapter reports request failures, timeouts, and unusable responses as lookup errors.
+
+- [Example request for Toronto City Hall](https://map.toronto.ca/cotgeocoder/rest/geocoder/findAddressCandidates?singleLine=100%20Queen%20St%20W&retRowLimit=10&matchAddress=1&matchIntersection=0&matchPlacename=0&matchPostalCode=0)
+
 ### City of Toronto Road Restrictions
 
-CityWatch reads the [Toronto Road Restrictions v3 JSON feed](https://secure.toronto.ca/opendata/cart/road_restrictions/v3?format=json). The verified response contains a single top-level `Closure` array and has no pagination fields. See the [City of Toronto dataset documentation](https://open.toronto.ca/dataset/road-restrictions/).
+The verified response contains a single top-level `Closure` array and has no pagination fields.
 
 To repeat the Java request, run `java RoadFeedProbe.java` from the repository root. The probe prints the HTTP status and writes the response to `road-restrictions.json`.
 
-| Toronto field | CityWatch field |
+| API response field | CityWatch use |
 | --- | --- |
 | `id` | `IncidentKey` with source `TORONTO_ROAD` and the full provider ID |
 | `name`, `road` | `title` uses `name` with `road` as a fallback. `street` uses `road`. |
@@ -321,19 +345,19 @@ To repeat the Java request, run `java RoadFeedProbe.java` from the repository ro
 
 Missing optional values stay empty. A complete response can contain zero restrictions. Request errors and invalid responses return `FAILED`. A record that cannot be mapped or a duplicate ID returns `INCOMPLETE`. Only `COMPLETE` results carry a snapshot that refresh can use.
 
-**API Name:** TTC GTFS-Realtime (GTFS-RT)
+- [Toronto Road Restrictions v3 JSON feed](https://secure.toronto.ca/opendata/cart/road_restrictions/v3?format=json)
+- [City of Toronto dataset documentation](https://open.toronto.ca/dataset/road-restrictions/)
 
-**Documentation**: [TTC GTFS-Realtime dataset](https://open.toronto.ca/dataset/ttc-gtfs-realtime-gtfs-rt/)
-
-**Format Reference**: [GTFS Realtime Service Alerts](https://gtfs.org/documentation/realtime/reference/#message-alert)
-
-**How it is used in the program:**
+### TTC GTFS-Realtime (GTFS-RT)
 
 The TTC adapter would retrieve service alerts and convert them into `Incident` entities. The TTC view would compare affected route or stop identifiers with the user's subscriptions and show alert descriptions, sources, and effective periods where available. The shared refresh use case would also track changes to bookmarked TTC alerts.
 
 The team will confirm that an accessible TTC resource supplies service alerts and the identifiers needed for matching. Station subscriptions may require reference data that maps stations to their associated stops. A GTFS-Realtime integration would use a Java parser for Protocol Buffers.
 
 Both adapters would retain source attribution and available timestamps. They would handle retrieval and parsing so that filtering, ranking, subscription matching, and change detection can operate on the shared incident format.
+
+- [TTC GTFS-Realtime dataset](https://open.toronto.ca/dataset/ttc-gtfs-realtime-gtfs-rt/)
+- [GTFS Realtime Service Alerts](https://gtfs.org/documentation/realtime/reference/#message-alert)
 
 ---
 
