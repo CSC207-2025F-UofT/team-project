@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Draw Shape Interactor. Stamps the chosen shape on the canvas as a new layer,
+ * The Draw Shape Interactor. Draws the chosen shape on the canvas as a new layer,
  * at the position and size the user dragged out.
  */
 public class DrawShapeInteractor implements DrawShapeInputBoundary {
