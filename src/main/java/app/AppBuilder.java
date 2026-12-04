@@ -3,6 +3,7 @@ package app;
 import data_access.FileSceneDataAccess;
 import data_access.FileSceneDataAccess.TerrainMapper;
 import data_access.InMemorySceneDataAccess;
+import data_access.LlmTerrainSource;
 import data_access.OfflineTerrainSource;
 import entity.Scene;
 import entity.BallFactory;
@@ -19,6 +20,7 @@ import interface_adapter.simulation.SimulationController;
 import interface_adapter.simulation.SimulationState;
 import interface_adapter.simulation.SimulationViewModel;
 import use_case.generate_terrain.GenerateTerrainInteractor;
+import use_case.generate_terrain.TerrainSource;
 import use_case.load_scene.LoadSceneInteractor;
 import use_case.drop_object.DropObjectInteractor;
 import use_case.save_scene.SaveSceneInteractor;
@@ -57,8 +59,17 @@ public final class AppBuilder {
                 new SetSpeedInteractor(scenes, presenter));
         presenter.start(app, save, load, simulation);
         presenter.setGenerateTerrain(new GenerateTerrainController(
-                new GenerateTerrainInteractor(new OfflineTerrainSource(), scenes,
+                new GenerateTerrainInteractor(terrainSource(), scenes,
                         new GenerateTerrainPresenter(presenter, SwingUtilities::invokeLater))));
+    }
+
+    /** OpenRouter when an API key is configured, otherwise the offline keyword-based source. */
+    private static TerrainSource terrainSource() {
+        return terrainSource(System.getenv("LLM_API_KEY"));
+    }
+
+    static TerrainSource terrainSource(String apiKey) {
+        return apiKey == null || apiKey.isBlank() ? new OfflineTerrainSource() : LlmTerrainSource.fromEnvironment();
     }
 
     public AppBuilder addSimulationView() {
