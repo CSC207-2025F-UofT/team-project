@@ -49,7 +49,12 @@ public final class SearchJobsController {
 
   /** Sends the company selected at the time the user pressed Search. */
   public void executeForBoard(String query, String board) {
-    submit(new SearchJobsInputData(query, "", board), "Searching company boards...");
+    executeForBoard(query, "", board);
+  }
+
+  /** Searches the selected board with an optional location filter. */
+  public void executeForBoard(String query, String location, String board) {
+    submit(new SearchJobsInputData(query, location, board), "Searching company boards...");
   }
 
   private void submit(SearchJobsInputData input, String message) {

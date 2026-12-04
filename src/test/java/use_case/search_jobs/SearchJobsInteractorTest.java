@@ -34,9 +34,10 @@ class SearchJobsInteractorTest {
           fetches.incrementAndGet();
           return new JobFetchResult(List.of(), List.of("a"), List.of());
         };
-    new SearchJobsInteractor(source, output).execute(new SearchJobsInputData(query));
+    new SearchJobsInteractor(source, output)
+        .execute(new SearchJobsInputData(query, "\t", "\u00a0"));
     assertEquals(0, fetches.get());
-    assertEquals("Enter at least one keyword.", output.error);
+    assertEquals("Enter keywords, a company, or a location.", output.error);
     assertNull(output.success);
   }
 
@@ -56,6 +57,19 @@ class SearchJobsInteractorTest {
     assertEquals(List.of(match, jobs.get(3)), output.success.getJobs());
     assertEquals("2", jobs.get(0).getExternalJobId());
     assertThrows(UnsupportedOperationException.class, () -> output.success.getJobs().clear());
+  }
+
+  @Test
+  void aiMatchesTechnicalTermsAndSkipsIncidentalLetters() {
+    JobPosting rocket = job("1", "Launch Operations Intern", "Maintenance and paid time off.");
+    JobPosting product = job("2", "Product Manager Intern", "We value AI-native curiosity.");
+    JobPosting research = job("3", "Artificial Intelligence Intern", "Research.");
+    JobPosting applied = job("4", "GenAI/ML Intern", "Build models.");
+    JobFetchResult jobs =
+        new JobFetchResult(List.of(rocket, product, research, applied), List.of("a"), List.of());
+    assertEquals(List.of(product, research, applied), run("aI", jobs).success.getJobs());
+    assertEquals(List.of(applied), run("AI ML", jobs).success.getJobs());
+    assertTrue(run("TI", jobs).success.getJobs().isEmpty());
   }
 
   @Test

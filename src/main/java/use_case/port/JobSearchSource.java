@@ -12,4 +12,10 @@ public interface JobSearchSource {
   default JobFetchResult search(SearchJobsInputData input) throws JobSourceException {
     return search(input.getQuery(), input.getLocation());
   }
+
+  /** Supports intermediate board results for sources that can stream search matches. */
+  default JobFetchResult search(SearchJobsInputData input, BoardProgress progress)
+      throws JobSourceException {
+    return search(input);
+  }
 }
