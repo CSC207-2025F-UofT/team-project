@@ -3,7 +3,7 @@ package com.terrain.interface_adapter.terrain_cleanup;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 
-import com.terrain.entity.model.TileType;
+import com.terrain.interface_adapter.ColorPalette;
 
 /**
  * What the view needs to show the result of a terrain cleanup.
@@ -14,15 +14,15 @@ public class TerrainCleanupViewModel {
     public static final String ERROR = "error";
 
     private final PropertyChangeSupport support = new PropertyChangeSupport(this);
-    private TileType.Rgb[][] colors; // indexed [x][y]
+    private ColorPalette.Rgb[][] colors; // indexed [x][y]
     private String summary = "";
     private String error = "";
 
-    public TileType.Rgb[][] getColors() {
+    public ColorPalette.Rgb[][] getColors() {
         return colors;
     }
 
-    public void setColors(TileType.Rgb[][] colors) {
+    public void setColors(ColorPalette.Rgb[][] colors) {
         this.colors = colors;
     }
 

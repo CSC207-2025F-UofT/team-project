@@ -60,18 +60,4 @@ public class TerrainMap {
             }
         }
     }
-
-    public double getMaxElevation() {
-        return maxElevation;
-    }
-
-    public double getMinElevation() {
-        return minElevation;
-    }
 }
-
-// TODO: There will be different types of tiles, such as water, land, mountain, etc.
-// We need to decide whether this is a property of a given tile, or something derived from other tile properties at some
-// point after the map is mostly generated. For example, we have an "elevation" property for each tile, and we could
-// derive the type of tile from that height, e.g., water if below sea level, land if above sea level, mountain if above
-// a certain height. We could also have moisture, sand, etc. properties, and derive the tile type from those as well.
