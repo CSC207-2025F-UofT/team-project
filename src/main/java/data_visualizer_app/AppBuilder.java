@@ -12,8 +12,8 @@ import data_visualizer_app.use_case.export.SaveDataOutputBoundary;
 import data_visualizer_app.view.ExportView;
 
 import data_visualizer_app.interface_adapter.*;
-import data_visualizer_app.interface_adapter.LoadFromCSVController;
-import data_visualizer_app.interface_adapter.LoadFromCSVOutputBoundary;
+import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVController;
+import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVOutputBoundary;
 import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVPresenter;
 import data_visualizer_app.interface_adapter.load_from_csv.LoadFromCSVViewModel;
 import data_visualizer_app.use_case.load_from_csv.LoadFromCSVInputBoundary;

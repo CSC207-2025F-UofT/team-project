@@ -1,6 +1,5 @@
 package data_visualizer_app.interface_adapter.load_from_csv;
 
-import data_visualizer_app.interface_adapter.LoadFromCSVOutputBoundary;
 import data_visualizer_app.interface_adapter.ViewManagerModel;
 import data_visualizer_app.use_case.load_from_csv.LoadFromCSVOutputData;
 
