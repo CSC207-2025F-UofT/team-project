@@ -25,19 +25,11 @@ public class DiscoverDishesPresenter implements DiscoverDishesOutputBoundary {
 
     @Override
     public void prepareSuccessView(DiscoverDishesOutputData outputData) {
-        String dishName = outputData.getDishName();
-        String countryCode = outputData.getCountryCode();
-        String dishUrl = outputData.getImageUrl();
-        int dishIndex = outputData.getIndexOfDish();
-        if (dishUrl == null) {
-            discoverDishesViewModel.notifyStateChanged(dishName, countryCode, dishIndex);
-        } else {
-            discoverDishesViewModel.notifyStateChanged(dishName, countryCode, dishUrl, dishIndex);
-        }
+        discoverDishesViewModel.notifyStateChanged(DishCardMapper.toCard(outputData.getDish()), outputData.getIndexOfDish());
     }
 
     @Override
     public void prepareNetworkErrorView(ApiException e) {
-        discoverDishesViewModel.notifyStateChanged(e);
+        discoverDishesViewModel.notifyError("Network error!");
     }
 }

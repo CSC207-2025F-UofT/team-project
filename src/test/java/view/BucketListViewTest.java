@@ -1,0 +1,130 @@
+package view;
+
+import data_access.InMemoryPassportDataAccessObject;
+import data_access.InMemoryUserDataAccessObject;
+import interface_adapter.discover_dishes.DishCardData;
+import entities.User;
+import entities.Dish;
+import interface_adapter.discover_dishes.DiscoverDishesPresenter;
+import use_case.DishData;
+import use_case.discover_dishes.DiscoverDishesOutputData;
+import interface_adapter.ViewManagerModel;
+import interface_adapter.discover_dishes.OpenDiscoverDishesPresenter;
+import interface_adapter.login.LoginViewModel;
+import use_case.open_discover_dishes.OpenDiscoverDishesInteractor;
+import interface_adapter.bucket_list.BucketListController;
+import interface_adapter.bucket_list.BucketListPresenter;
+import interface_adapter.bucket_list.BucketListViewModel;
+import interface_adapter.discover_dishes.DiscoverDishesViewModel;
+import org.junit.jupiter.api.Test;
+import use_case.bucket_list.BucketListInteractor;
+
+import javax.swing.*;
+import java.awt.*;
+import java.util.Arrays;
+import java.util.Map;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class BucketListViewTest {
+    @Test
+    void existingSearchCardFollowsTheActiveUserOnEveryVisit() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            BucketListViewModel bucketModel = new BucketListViewModel();
+            BucketListController controller = new BucketListController(
+                    new BucketListInteractor(new InMemoryPassportDataAccessObject(), new BucketListPresenter(bucketModel)));
+            DiscoverDishesViewModel model = new DiscoverDishesViewModel();
+            DiscoverDishesView view = new DiscoverDishesView(model, Map.of("ITA", "Italy"), controller, bucketModel);
+            Dish dish = new Dish("10", "Soup", "ITA", null, null, "Cook.", false);
+            InMemoryUserDataAccessObject users = new InMemoryUserDataAccessObject();
+            users.save(new User("andy", "andrew", "pw"));
+            users.save(new User("brian", "bri", "pw"));
+            ViewManagerModel navigation = new ViewManagerModel();
+            OpenDiscoverDishesInteractor open = new OpenDiscoverDishesInteractor(users,
+                    new OpenDiscoverDishesPresenter(model, navigation));
+            open.execute();
+            assertEquals(LoginViewModel.VIEW_NAME, navigation.getCurrentViewName());
+            users.setCurrentUsername("andrew");
+            open.execute();
+            assertEquals(DiscoverDishesViewModel.VIEW_NAME, navigation.getCurrentViewName());
+            new DiscoverDishesPresenter(model).prepareSuccessView(new DiscoverDishesOutputData(new DishData(dish), 0));
+            DishCardPanel card = (DishCardPanel) model.getState().getCurrentDish()[0];
+            JButton star = Arrays.stream(card.getComponents()).filter(c -> c instanceof JButton)
+                    .map(c -> (JButton) c).filter(b -> b.getText().equals("☆")).findFirst().orElseThrow();
+            assertEquals(Color.BLACK, star.getForeground());
+            star.doClick();
+            assertEquals("★", star.getText());
+            assertTrue(bucketModel.getSavedStatuses().get(0));
+
+            users.setCurrentUsername("bri");
+            open.execute();
+            assertEquals("☆", star.getText());
+            assertFalse(bucketModel.getSavedStatuses().get(0));
+            users.setCurrentUsername("andrew");
+            open.execute();
+            assertEquals("★", star.getText());
+            star.doClick();
+            assertFalse(bucketModel.getSavedStatuses().get(0));
+            assertEquals("☆", star.getText());
+        });
+    }
+
+    @Test
+    void savedListScrollsAndUnstarringUpdatesBothViews() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            BucketListViewModel bucketModel = new BucketListViewModel();
+            BucketListController controller = new BucketListController(
+                    new BucketListInteractor(new InMemoryPassportDataAccessObject(), new BucketListPresenter(bucketModel)));
+            DiscoverDishesViewModel model = new DiscoverDishesViewModel();
+            Map<String, String> countries = Map.of("ITA", "Italy");
+            DiscoverDishesView view = new DiscoverDishesView(model, countries, controller, bucketModel);
+            view.openForUser("andy");
+            for (int i = 0; i < 8; i++) {
+                DishCardData dish = new DishCardData("id" + i, "Dish " + i, "ITA", null, null,
+                        "Simmer " + i, false);
+                controller.setSaved("andy", dish, true);
+                if (i == 0) {
+                    model.notifyStateChanged(dish, 0);
+                }
+            }
+            controller.loadItems("andy");
+            JScrollPane scroll = BucketListDialog.createList("andy", controller, countries,
+                    bucketModel.getItems(), () -> view.openForUser("andy"));
+            scroll.setSize(scroll.getPreferredSize());
+            scroll.doLayout();
+            assertTrue(scroll.getVerticalScrollBar().isVisible());
+            List<DishCardPanel> cards = descendants(scroll, DishCardPanel.class);
+            assertEquals(8, cards.size());
+            assertEquals("Simmer 0", cards.get(0).getDish().instruction);
+            assertTrue(descendants(cards.get(0), JLabel.class).stream()
+                    .anyMatch(label -> "Italy".equals(label.getText())));
+            assertEquals(8, descendants(scroll, JLabel.class).stream()
+                    .filter(label -> ("Saved on " + LocalDate.now()).equals(label.getText())).count());
+
+            for (DishCardPanel card : cards) {
+                descendants(card, JButton.class).stream().filter(b -> "★".equals(b.getText()))
+                        .findFirst().orElseThrow().doClick();
+            }
+            controller.loadItems("andy");
+            assertTrue(bucketModel.getItems().isEmpty());
+            assertTrue(descendants(scroll, DishCardPanel.class).isEmpty());
+            assertTrue(descendants(scroll, JLabel.class).stream()
+                    .anyMatch(label -> "Your bucket list is empty.".equals(label.getText())));
+            assertTrue(descendants(view, JButton.class).stream().anyMatch(b -> "☆".equals(b.getText())));
+        });
+    }
+
+    private static <T extends Component> List<T> descendants(Container parent, Class<T> type) {
+        List<T> result = Arrays.stream(parent.getComponents()).filter(type::isInstance)
+                .map(type::cast).collect(Collectors.toList());
+        for (Component child : parent.getComponents()) {
+            if (child instanceof Container) {
+                result.addAll(descendants((Container) child, type));
+            }
+        }
+        return result;
+    }
+}

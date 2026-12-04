@@ -7,9 +7,16 @@ import data_access.FileUserDataAccessObject;
 import data_access.TheMealDBClient;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_stamp.*;
+import interface_adapter.bucket_list.BucketListController;
+import interface_adapter.bucket_list.BucketListPresenter;
+import interface_adapter.bucket_list.BucketListViewModel;
+import use_case.bucket_list.BucketListInteractor;
 import interface_adapter.discover_dishes.DiscoverDishesController;
 import interface_adapter.discover_dishes.DiscoverDishesPresenter;
 import interface_adapter.discover_dishes.DiscoverDishesViewModel;
+import interface_adapter.discover_dishes.OpenDiscoverDishesPresenter;
+import use_case.open_discover_dishes.OpenDiscoverDishesInputBoundary;
+import use_case.open_discover_dishes.OpenDiscoverDishesInteractor;
 import interface_adapter.home.HomeViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
@@ -149,7 +156,6 @@ public class AppBuilder {
         homeView = new HomeView(homeViewModel);
 
         homeView.setOnWorldMap(() -> JOptionPane.showMessageDialog(homeView, "World Map is coming soon."));
-        homeView.setOnDiscover(() -> switchTo(DiscoverDishesViewModel.VIEW_NAME));
 
         cardPanel.add(homeView, HomeViewModel.VIEW_NAME);
         return this;
@@ -321,7 +327,11 @@ public class AppBuilder {
 
     public AppBuilder addDiscoverDishesView() {
         discoverDishesViewModel = new DiscoverDishesViewModel();
-        discoverDishesView = new DiscoverDishesView(discoverDishesViewModel, countryMapping.getCountryNamesByCode());
+        BucketListViewModel bucketModel = new BucketListViewModel();
+        BucketListController bucketList = new BucketListController(
+                new BucketListInteractor(passportDataAccessObject, new BucketListPresenter(bucketModel)));
+        discoverDishesView = new DiscoverDishesView(discoverDishesViewModel,
+                countryMapping.getCountryNamesByCode(), bucketList, bucketModel);
         discoverDishesView.addBackToProfileButton(() -> switchTo(HomeViewModel.VIEW_NAME));
         discoverDishesView.setOnFindRestaurants(countryCode -> {
             findRestaurantsViewModel.showFrom(true, countryCode);
@@ -332,6 +342,9 @@ public class AppBuilder {
     }
 
     public AppBuilder addDiscoverDishesUseCase() {
+        final OpenDiscoverDishesInputBoundary openDiscover = new OpenDiscoverDishesInteractor(
+                userDataAccessObject, new OpenDiscoverDishesPresenter(discoverDishesViewModel, viewManagerModel));
+        homeView.setOnDiscover(openDiscover::execute);
         final DiscoverDishesOutputBoundary presenter =
                 new DiscoverDishesPresenter(discoverDishesViewModel);
         final DiscoverDishesInputBoundary interactor =

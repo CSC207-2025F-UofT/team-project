@@ -20,7 +20,7 @@ Food & lifestyle / personal data tracking
 ### Specification
 Food Passport is a desktop app for people who want to explore the world through food. Each time a user eats a dish, whether at a restaurant, at a friend's place, or while travelling, they **log it as a dish stamp**: the dish, the country it comes from, where and when they had it, a rating, and notes.
 
-Countries are never stamped directly. A country counts as "tried" when the user has at least one dish stamp from it. A **world map** colours every country by how many dish stamps it has, and clicking a country shows those dishes. Users can **discover dishes** from countries they haven't tried yet and save them to a **bucket list**. From any dish or country, they can **find restaurants nearby** that serve that country's food. Each user has their own **account**, and a **profile** page shows their world and continent coverage, top-rated countries, and a country → dish breakdown, with an option to export a stats card to share.
+Countries are never stamped directly. A country counts as "tried" when the user has at least one dish stamp from it. A **world map** colours every country by how many dish stamps it has, and clicking a country shows those dishes. Users can **discover dishes** from countries they haven't tried yet and save them to a **bucket list**. From Discover, users can choose **Find restaurants nearby** to look for places serving that country’s cuisine. Each user has their own **account**, and a **profile** page shows their world and continent coverage, top-rated countries, and a country → dish breakdown, with an option to export a stats card to share.
 
 Our two food data sources classify food differently. TheMealDB labels each dish with an *area* (e.g. `Japanese`, `Mexican`). OpenStreetMap labels each restaurant with free-form *cuisine tags* (e.g. `sushi`, `italian;pizza`, `ice_cream`). Neither source knows about the other, so we use our own **country mapping table** to translate both into one shared list of countries. Tags we can't map confidently to a country (e.g. `ice_cream`, `burger`) are excluded.
 
@@ -107,23 +107,25 @@ This use case covers everything tied to the user's account: authentication, acco
 
 **Alternative flows**
 - Click lands on ocean → nothing happens.
-- Country with no stamps → panel shows "Not tried yet", with a button that opens Use Case 4 for that country.
+- Country with no stamps → the panel shows "Not tried yet" and a button that opens **Discover** for that country.
 
 ### Use Case 4: Discover Dishes and Manage Bucket List
 **Main flow**
-1. User selects a country (from the map, or by searching).
-2. System looks up that country's area in the mapping table, fetches its dishes from TheMealDB, and shows them as cards (photo, name, category).
-3. User adds dishes to their bucket list.
-4. From a dish card or the bucket list, user can click **Find nearby**, which opens Use Case 5 for that dish's country.
-5. Later, user marks a bucket-list item as eaten. The system opens Use Case 2, pre-filled.
+1. From Home, open **Discover**. Select a country or enter a dish name, then click **Search**. You can also open Discover for a country with no stamps from its panel on the world map.
+2. Discover shows up to six matching dishes per page. Each card displays the dish name, country and photo when available.
+3. Choose **Recipe** to read the instructions, or click the star to save the dish.
+4. Open **View my bucket list** to see saved dishes and the date each was added. Each saved card offers the recipe and a star to remove it.
+5. To record a dish you have eaten, return to Home and open **Add Stamp**.
+
+From the Discover screen, choose **Find restaurants nearby** to open Use Case 5.
 
 **Alternative flows**
-- No TheMealDB area maps to that country → system shows "No dishes yet for this country".
-- Duplicate bucket-list item → system tells the user it's already on the list.
+- If a country or dish-name search returns no matching dishes, Discover shows **No Dish Found!**
+- An empty star (☆) saves the dish. Each saved dish appears once in the list. Click its filled star (★) to remove it.
 
 ### Use Case 5: Find Restaurants Nearby
 **Main flow**
-1. User arrives with a country (from Use Case 4) and enters an address or neighbourhood and a radius in km.
+1. Open **Find restaurants nearby** from Discover. A country search carries over the selected country. A dish-name search carries over the country of the first dish shown, if available. Confirm or change the country, then enter an address or neighbourhood and a radius in km.
 2. System geocodes the address (Nominatim).
 3. System uses the mapping table to get the OSM cuisine tags for that country (e.g. Japan → `japanese`, `sushi`, `ramen`), then queries OpenStreetMap (Overpass) for restaurants with any of those tags.
 4. System lists results sorted by distance, with name, address, matching tags, and distance in km.
@@ -207,7 +209,7 @@ The application supports multiple independent users on a single shared computer.
 
 ## Country Mapping Table
 
-UC4 loads `src/main/resources/country_mapping.json` at startup, so the country picker works offline. It displays country names and passes ISO 3166-1 alpha-3 codes to dish search. TheMealDB's adapter translates those codes to area labels for requests and converts results back to country codes. Update the bundled file when TheMealDB adds countries. [TheMealDB area list](https://www.themealdb.com/api/json/v1/1/list.php?a=list)
+UC4 loads `src/main/resources/country_mapping.json` at startup, so the country picker works offline. It displays country names and passes ISO 3166-1 alpha-3 codes to dish search. For a country search, the adapter sends the country name to `filter.php?a=` (for example, `Italy` for `ITA`), looks up each matching recipe by ID, and keeps recipes mapped to the requested country. Update the bundled file when TheMealDB adds countries. [TheMealDB area list](https://www.themealdb.com/api/json/v1/1/list.php?a=list)
 
 The OSM column below shows the intended tag mappings for nearby restaurant search.
 
@@ -229,7 +231,7 @@ The OSM column below shows the intended tag mappings for nearby restaurant searc
 
 | API | Docs | Used for | Key? | Called successfully? |
 |---|---|---|---|---|
-| TheMealDB | https://www.themealdb.com/api.php | Dish search (UC2), dishes by area (UC4) | Free test key `1` (education use) | ☐ |
+| TheMealDB | https://www.themealdb.com/api.php | Dish-name search (UC2 and UC4), country filter and recipe lookup (UC4) | Free test key `1` (education use) | ✓ |
 | REST Countries v3.1 | https://restcountries.com | Country names, region/subregion, flags (UC3) | None | ☐ |
 | Nominatim (OSM) | https://nominatim.org/release-docs/latest/api/Search/ | Address → coordinates (UC5) | None (read its usage policy) | ☐ |
 | Overpass API (OSM) | https://wiki.openstreetmap.org/wiki/Overpass_API | Nearby restaurants with matching `cuisine=*` tags (UC5) | None | ☐ |

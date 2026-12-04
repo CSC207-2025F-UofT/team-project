@@ -1,6 +1,7 @@
 package data_access;
 
 import entities.User;
+import use_case.open_discover_dishes.OpenDiscoverDishesUserDataAccessInterface;
 import entities.UserFactory;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -34,6 +35,7 @@ import java.util.Map;
 public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
         LoginUserDataAccessInterface,
         LogoutUserDataAccessInterface,
+        OpenDiscoverDishesUserDataAccessInterface,
         ChangePasswordUserDataAccessInterface,
         ChangeUsernameUserDataAccessInterface,
         DeleteAccountUserDataAccessInterface,
