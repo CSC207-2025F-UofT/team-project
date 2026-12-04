@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -161,8 +162,12 @@ public final class DeepSeekProfileEditor {
         return reported ? "Yes" : "No";
     }
 
+    /** Uses one wording for every missing value, including the mapper's "Breed not listed" and "Age not listed". */
     private static String orNotListed(String value) {
-        return value == null || value.isBlank() ? NOT_LISTED : value.strip();
+        if (value == null || value.isBlank() || value.strip().toLowerCase(Locale.ROOT).endsWith("not listed")) {
+            return NOT_LISTED;
+        }
+        return value.strip();
     }
 
     static RescueGroupsProfileEditor.Profile parse(JSONObject result, String original) {

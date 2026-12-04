@@ -51,8 +51,11 @@ class DeepSeekProfileEditorTest {
     @Test
     void labelsEveryOtherFilterValue() {
         final var facts = new RescueGroupsProfileEditor.Facts("Pip", PetSex.MALE, PetAgeGroup.KITTEN,
-                "", false, null, "Breed not listed", "Black", null);
+                "Age not listed", false, null, "Breed not listed", "Black", null);
         final JSONObject sent = DeepSeekProfileEditor.userMessage("", facts).getJSONObject("facts");
+
+        assertEquals("Not listed", sent.getString("breed"));
+        assertEquals("Black", sent.getString("color"));
 
         assertEquals("Male", sent.getString("sex"));
         assertEquals("Kitten", sent.getString("lifeStage"));
