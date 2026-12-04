@@ -46,4 +46,20 @@ class MedicalNeedsRuleTest {
         assertEquals(RuleResult.Status.CONFLICT, result.getStatus());
         assertTrue(result.getExplanation().contains("cannot take this on"));
     }
+
+    private static entity.Pet rescueCat() {
+        return new entity.Pet("rescuegroups:9", "Fern", entity.Species.CAT, "Tabby", 0, entity.PetSex.FEMALE,
+                java.util.List.of(), "", false, false, false, null, "", entity.PetStatus.AVAILABLE,
+                entity.PetProfileDetails.UNLISTED,
+                new entity.ExternalPetListing("Sample Rescue", "", "", "Adult", false, null, null, null));
+    }
+
+    @org.junit.jupiter.api.Test
+    void silenceFromARescueIsNotReportedAsNoMedication() {
+        final RuleResult result = new MedicalNeedsRule().evaluate(rescueCat(),
+                new entity.AdopterPreferences(false, false, false, false, false, entity.Species.CAT, true));
+
+        org.junit.jupiter.api.Assertions.assertEquals(RuleResult.Status.NOT_APPLICABLE, result.getStatus());
+        org.junit.jupiter.api.Assertions.assertTrue(result.getExplanation().contains("does not say"));
+    }
 }

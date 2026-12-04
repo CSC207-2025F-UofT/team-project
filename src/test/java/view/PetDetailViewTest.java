@@ -162,4 +162,24 @@ class PetDetailViewTest {
         assertTrue(allComponents(view).stream().filter(JButton.class::isInstance).map(JButton.class::cast)
                 .anyMatch(button -> "Sample Rescue".equals(button.getText()) && !button.isContentAreaFilled()));
     }
+
+    @Test
+    void aRescueCatCanBeAppliedForLikeAShelterCat() {
+        final List<String> applied = new ArrayList<>();
+        final List<String> shown = new ArrayList<>();
+        view.setApplyHandler((id, name) -> applied.add(id));
+        view.setPetShownHandler(shown::add);
+        final PetDetailState state = new PetDetailState();
+        state.setPetId("rescuegroups:42");
+        state.setName("Fern");
+        state.setOrganization("Sample Rescue");
+        viewModel.setState(state);
+        viewModel.notifyStateChanged();
+
+        assertTrue(applyButton().isVisible());
+        applyButton().doClick();
+
+        assertEquals(List.of("rescuegroups:42"), applied);
+        assertEquals(List.of("rescuegroups:42"), shown);
+    }
 }

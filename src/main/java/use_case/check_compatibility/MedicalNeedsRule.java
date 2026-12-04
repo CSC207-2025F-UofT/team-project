@@ -11,6 +11,10 @@ public class MedicalNeedsRule implements CompatibilityRule {
 
     @Override
     public RuleResult evaluate(Pet pet, AdopterPreferences preferences) {
+        if (!pet.needsMedication() && pet.getExternalListing() != null) {
+            return new RuleResult(TRAIT, RuleResult.Status.NOT_APPLICABLE,
+                    "The rescue does not say whether " + pet.getName() + " needs medication, so please ask them.");
+        }
         if (!pet.needsMedication()) {
             return new RuleResult(TRAIT, RuleResult.Status.NOT_APPLICABLE,
                     pet.getName() + " does not need daily medication.");
