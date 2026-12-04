@@ -107,11 +107,11 @@ This use case covers everything tied to the user's account: authentication, acco
 
 **Alternative flows**
 - Click lands on ocean → nothing happens.
-- Country with no stamps → panel shows "Not tried yet".
+- Country with no stamps → the panel shows "Not tried yet" and a button that opens **Discover** for that country.
 
 ### Use Case 4: Discover Dishes and Manage Bucket List
 **Main flow**
-1. From Home, open **Discover**. Select a country or enter a dish name, then click **Search**.
+1. From Home, open **Discover**. Select a country or enter a dish name, then click **Search**. You can also open Discover for a country with no stamps from its panel on the world map.
 2. Discover shows up to six matching dishes per page. Each card displays the dish name, country and photo when available.
 3. Choose **Recipe** to read the instructions, or click the star to save the dish.
 4. Open **View my bucket list** to see saved dishes and the date each was added. Each saved card offers the recipe and a star to remove it.
