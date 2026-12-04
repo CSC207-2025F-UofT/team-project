@@ -10,27 +10,30 @@ import entity.WorkArrangement;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import use_case.profile.ProfileData;
 
 class KeywordInternshipMatcherTest {
   private final InternshipMatcher matcher = new KeywordInternshipMatcher();
 
-  @Test
-  void countsReactAndReactJsAsOneSkillInEitherDirection() {
+  @ParameterizedTest
+  @CsvSource({"React, React.js", "Vue, Vue.js", "Vue, VueJS"})
+  void countsFrameworkAliasesOnceInEitherDirection(String name, String alias) {
     JobPosting posting =
-        job("a", "1", "Intern", "", "React.js is required.", WorkArrangement.UNKNOWN);
+        job("a", "1", "Intern", "", alias + " is required.", WorkArrangement.UNKNOWN);
     InternshipMatch match =
-        matcher.rank(profile("React.js", "", "", "ANY"), List.of(posting)).get(0);
-    assertEquals(List.of("React.js"), match.getMatchedSkills());
+        matcher.rank(profile(alias, "", "", "ANY"), List.of(posting)).get(0);
+    assertEquals(List.of(alias), match.getMatchedSkills());
     assertEquals(List.of(), match.getMissingSkills());
     assertEquals(1, match.getDetectedCatalogCount());
     assertEquals(100, match.getCoveragePercent());
 
-    JobPosting other = job("a", "2", "Intern", "", "React experience", WorkArrangement.UNKNOWN);
-    assertEquals(1, matcher.rank(profile("React.js", "", "", "ANY"), List.of(other)).size());
-    InternshipMatch both =
-        matcher.rank(profile("React, React.js", "", "", "ANY"), List.of(posting)).get(0);
-    assertEquals(List.of("React"), both.getMatchedSkills());
+    JobPosting other =
+        job("a", "2", "Intern", "", name + " experience", WorkArrangement.UNKNOWN);
+    assertEquals(1, matcher.rank(profile(alias, "", "", "ANY"), List.of(other)).size());
+    QualificationProfile both = profile(name + ", " + alias, "", "", "ANY");
+    assertEquals(List.of(name), matcher.rank(both, List.of(posting)).get(0).getMatchedSkills());
   }
 
   @Test

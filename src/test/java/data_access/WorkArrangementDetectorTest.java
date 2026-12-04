@@ -33,6 +33,12 @@ class WorkArrangementDetectorTest {
         "Intern|Toronto|Employees cannot work remotely. Java required.|UNKNOWN",
         "Intern|Toronto|Employees can't work remotely. This is an on-site role.|ONSITE",
         "Intern|Toronto|You may not work fully remotely.|UNKNOWN",
+        "Intern|Toronto|Employees are not allowed to work remotely. Java required.|UNKNOWN",
+        "Intern|Toronto|You will not be permitted to work remotely. On-site role.|ONSITE",
+        "Intern|Toronto|This is an on-site role. Interviews are fully remote."
+            + " Java required.|ONSITE",
+        "Intern|Toronto|Interviews will be held fully remote. This is a hybrid role.|HYBRID",
+        "Intern|Toronto|After interviews, the role is fully remote.|REMOTE",
         "Intern|Toronto|This is an on-site role. Interviews may be remote or in person."
             + " Java required.|ONSITE",
         "Intern|Toronto|Remote or in-person interviews. This is a hybrid role.|HYBRID",

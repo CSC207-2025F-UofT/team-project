@@ -14,9 +14,14 @@ final class WorkArrangementDetector {
   private static final Pattern MODE = Pattern.compile(LABEL + "(?: *(?:or|/) *" + LABEL + ")?");
   private static final Pattern UNRELATED =
       Pattern.compile("^ (?:sensing|desktop|access|interviews?|parking|cloud)\\b");
+  private static final Pattern INTERVIEW_FORMAT =
+      Pattern.compile(
+          "\\binterviews?(?: process)?(?: is| are| (?:will|may|can) be)?"
+              + "(?: held| conducted)? *[:-]? *(?:fully |100% )?$");
   private static final Pattern NEGATED =
       Pattern.compile(
           "\\b(?:not|no|never|non|cannot|can't|isn't|don't|doesn't)[ -]+"
+              + "(?:(?:be )?(?:allowed|permitted|able|authorized) to )?"
               + "(?:(?:offer|support|allow|permit) )?(?:work(?:ing)? )?"
               + "(?:a |an |fully |100% )*$");
   private static final Pattern UNAVAILABLE =
@@ -54,7 +59,8 @@ final class WorkArrangementDetector {
     while (match.find()) {
       String before = normalized.substring(0, match.start());
       String after = normalized.substring(match.end());
-      if (UNRELATED.matcher(after).find() || NEGATED.matcher(before).find()
+      if (UNRELATED.matcher(after).find() || INTERVIEW_FORMAT.matcher(before).find()
+          || NEGATED.matcher(before).find()
           || UNAVAILABLE.matcher(after).find()) {
         continue;
       }

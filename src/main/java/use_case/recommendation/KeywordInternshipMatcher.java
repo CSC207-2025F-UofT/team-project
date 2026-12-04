@@ -27,6 +27,7 @@ public final class KeywordInternshipMatcher implements InternshipMatcher {
           List.of("Data Visualization", "Data Visualisation"),
           List.of("JavaScript", "JS"),
           List.of("React", "React.js", "ReactJS"),
+          List.of("Vue", "Vue.js", "VueJS"),
           List.of("Node.js", "NodeJS"),
           List.of("PostgreSQL", "Postgres"));
 
