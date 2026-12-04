@@ -1,5 +1,6 @@
 package view;
 
+import entity.FoodPortion;
 import interface_adapter.daily_summary.DailySummaryController;
 import interface_adapter.daily_summary.DailySummaryViewModel;
 import interface_adapter.edit_meal_slot.AddMealSlotController;
@@ -7,6 +8,10 @@ import interface_adapter.edit_meal_slot.RemoveMealSlotController;
 import interface_adapter.edit_meal_slot.MealSlotEditViewModel;
 import interface_adapter.meal_planning.CreatePlanController;
 import interface_adapter.meal_planning.CreatePlanViewModel;
+import interface_adapter.meal_planning.AddPlannedMealController;
+import interface_adapter.meal_planning.AddPlannedMealViewModel;
+import interface_adapter.meal_planning.AddPlannedMealViewModel.OptionItem;
+import interface_adapter.edit_planned_meal.RemovePlannedPortionController;
 import use_case.daily_summary.MealSummaryData;
 import view.components.MealDisplayData;
 import view.components.MealDisplayPanel;
@@ -15,9 +20,11 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JComboBox;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
+import javax.swing.JTextField;
 import javax.swing.SpinnerDateModel;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
@@ -33,6 +40,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -61,6 +69,10 @@ public class DailySummaryView extends JPanel {
     private AddMealSlotController addSlotController;
     private RemoveMealSlotController removeSlotController;
     private MealSlotEditViewModel slotEditViewModel;
+    private AddPlannedMealController addPlannedMealController;
+    private AddPlannedMealViewModel addPlannedMealViewModel;
+    private RemovePlannedPortionController removePlannedPortionController;
+    private AddPlannedMealViewModel removePlannedMealViewModel;
 
     /**
      * Creates the daily summary view.
@@ -137,6 +149,140 @@ public class DailySummaryView extends JPanel {
             }
         });
         plannedPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+    }
+
+    /** Connects per-meal food addition without sharing state with the older form. */
+    public void configurePlannedFoodAdding(
+            AddPlannedMealController addController,
+            AddPlannedMealViewModel addViewModel) {
+        addPlannedMealController = Objects.requireNonNull(addController);
+        addPlannedMealViewModel = Objects.requireNonNull(addViewModel);
+        plannedPanel.setAddFoodAction(this::addPlannedFood);
+        plannedPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+    }
+
+    /** Connects per-meal food removal to the existing use case. */
+    public void configurePlannedFoodRemoval(
+            RemovePlannedPortionController removeController,
+            AddPlannedMealViewModel editViewModel) {
+        removePlannedPortionController = Objects.requireNonNull(removeController);
+        removePlannedMealViewModel = Objects.requireNonNull(editViewModel);
+        plannedPanel.setRemoveFoodAction(this::removePlannedFood);
+        plannedPanel.setEditingEnabled(selectedDate.equals(LocalDate.now()));
+    }
+
+    private void removePlannedFood(String slotId) {
+        if (!selectedDate.equals(LocalDate.now())) {
+            return;
+        }
+        MealSummaryData meal = viewModel.getMealSummaries().stream()
+                .filter(summary -> summary.getSlotId().equals(slotId))
+                .findFirst().orElse(null);
+        if (meal == null || meal.getPlannedPortions().isEmpty()) {
+            messageLabel.setText("This meal has no planned food to remove.");
+            return;
+        }
+
+        List<FoodPortion> portions = meal.getPlannedPortions();
+        PortionChoice[] choices = new PortionChoice[portions.size()];
+        for (int index = 0; index < portions.size(); index++) {
+            FoodPortion portion = portions.get(index);
+            choices[index] = new PortionChoice(index, String.format(Locale.US,
+                    "%d. %s — %.1f g", index + 1,
+                    portion.getFoodName(), portion.getQuantityGrams()));
+        }
+        PortionChoice selected = (PortionChoice) JOptionPane.showInputDialog(this,
+                "Choose a planned food portion:", "Remove Food from " + meal.getSlotName(),
+                JOptionPane.PLAIN_MESSAGE, null, choices, choices[0]);
+        if (selected == null) {
+            return;
+        }
+        int confirmation = JOptionPane.showConfirmDialog(this,
+                "Remove " + selected + " from " + meal.getSlotName() + "?",
+                "Confirm Removal", JOptionPane.OK_CANCEL_OPTION);
+        if (confirmation != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        removePlannedPortionController.execute(selectedDate, slotId, selected.index);
+        if (removePlannedMealViewModel.isSuccess()) {
+            refreshSummary();
+        } else {
+            messageLabel.setText(removePlannedMealViewModel.getMessage());
+        }
+    }
+
+    private static final class PortionChoice {
+        private final int index;
+        private final String label;
+
+        private PortionChoice(int index, String label) {
+            this.index = index;
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    private void addPlannedFood(String slotId) {
+        if (!selectedDate.equals(LocalDate.now())) {
+            return;
+        }
+        addPlannedMealController.loadOptions(selectedDate);
+        if (!addPlannedMealViewModel.getMessage().isEmpty()) {
+            messageLabel.setText(addPlannedMealViewModel.getMessage());
+            return;
+        }
+        List<OptionItem> foods = addPlannedMealViewModel.getFoods();
+        if (foods.isEmpty()) {
+            messageLabel.setText("Add a food to your Food Bank first.");
+            return;
+        }
+
+        JComboBox<OptionItem> foodBox = new JComboBox<>(foods.toArray(new OptionItem[0]));
+        JTextField gramsField = new JTextField();
+        JPanel form = new JPanel(new GridLayout(2, 2, 8, 8));
+        form.add(new JLabel("Food:"));
+        form.add(foodBox);
+        form.add(new JLabel("Grams:"));
+        form.add(gramsField);
+
+        String mealName = viewModel.getMealSummaries().stream()
+                .filter(meal -> meal.getSlotId().equals(slotId))
+                .map(MealSummaryData::getSlotName)
+                .findFirst().orElse("Planned Meal");
+        int result = JOptionPane.showConfirmDialog(this, form, "Add Food to " + mealName,
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        double grams;
+        try {
+            grams = Double.parseDouble(gramsField.getText().strip());
+        } catch (NumberFormatException exception) {
+            messageLabel.setText("Enter a positive quantity in grams.");
+            return;
+        }
+        if (!Double.isFinite(grams) || grams <= 0) {
+            messageLabel.setText("Enter a positive quantity in grams.");
+            return;
+        }
+
+        OptionItem selectedFood = (OptionItem) foodBox.getSelectedItem();
+        if (selectedFood == null) {
+            messageLabel.setText("Please select a food.");
+            return;
+        }
+        addPlannedMealController.execute(selectedDate, slotId, selectedFood.getId(), grams);
+        if (addPlannedMealViewModel.isSuccess()) {
+            refreshSummary();
+        } else {
+            messageLabel.setText(addPlannedMealViewModel.getMessage());
+        }
     }
 
     private void addPlannedSlot() {
