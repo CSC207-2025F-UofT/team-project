@@ -40,9 +40,10 @@ public class AppBuilder {
         TerrainBinaryStorage dataAccess = new TerrainBinaryStorage();
         SaveDataViewModel saveDataViewModel = new SaveDataViewModel();
         SaveDataPresenter saveDataPresenter = new SaveDataPresenter(saveDataViewModel);
-        SaveDataInteractor saveDataInteractor = new SaveDataInteractor(dataAccess, saveDataPresenter);
-        SaveDataController saveDataController = new SaveDataController(saveDataInteractor, settings);
+        SaveDataInteractor saveDataInteractor = new SaveDataInteractor(dataAccess, currentTerrain, saveDataPresenter);
+        SaveDataController saveDataController = new SaveDataController(saveDataInteractor);
         settingsPanel.setOnSave(saveDataController::onSave);
+        settingsPanel.setOnLoad(saveDataController::onLoad);
 
         // create the terrain cleanup use case and connect it to the view
         TerrainCleanupViewModel cleanupViewModel = new TerrainCleanupViewModel();
@@ -53,6 +54,6 @@ public class AppBuilder {
                 settings.world.seaLevel.getValue(), TREE_LINE, SNOW_LINE));
 
         // returns the main view to main, which will display it in a window
-        return new MainView(settingsPanel, mapView, cleanupViewModel);
+        return new MainView(settingsPanel, mapView, cleanupViewModel, saveDataViewModel);
     }
 }

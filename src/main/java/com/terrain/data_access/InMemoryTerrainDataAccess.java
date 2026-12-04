@@ -1,6 +1,7 @@
 package com.terrain.data_access;
 
 import com.terrain.entity.model.TerrainMap;
+import com.terrain.use_case.save_data.SaveDataTerrainAccessInterface;
 import com.terrain.use_case.terrain_cleanup.TerrainCleanupDataAccessInterface;
 
 /**
@@ -9,7 +10,7 @@ import com.terrain.use_case.terrain_cleanup.TerrainCleanupDataAccessInterface;
  * When generation gets its own interactor, this class should also implement that use case's
  * data access interface, and the generate interactor should store the new map through it.
  */
-public class InMemoryTerrainDataAccess implements TerrainCleanupDataAccessInterface {
+public class InMemoryTerrainDataAccess implements TerrainCleanupDataAccessInterface, SaveDataTerrainAccessInterface {
     private TerrainMap terrain;
 
     /**

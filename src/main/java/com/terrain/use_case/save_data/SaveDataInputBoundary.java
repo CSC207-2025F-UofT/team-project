@@ -1,11 +1,10 @@
 package com.terrain.use_case.save_data;
 
-import com.terrain.entity.model.TerrainMap;
-
 import java.io.File;
-import java.io.IOException;
 
+// input boundary for save data use case
 public interface SaveDataInputBoundary {
-    void save(TerrainMap map, File file);
+    void save(File file);
+
     void load(File file);
 }
