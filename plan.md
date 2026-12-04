@@ -8,7 +8,7 @@ This document describes the target design. Proposed classes and flows below are 
 
 | Area | Implemented | Remaining work |
 |---|---|---|
-| Terrain | `Terrain`, `TerrainFeature`, `TerrainBuilder`, offline hills/city samples | External terrain source, asynchronous loading UI, validation and error handling for source responses |
+| Terrain | `Terrain`, `TerrainFeature`, `TerrainBuilder`, offline hills/city/town samples, buildings and trees as `Obstacle` entities | External terrain source, asynchronous loading UI, validation and error handling for source responses |
 | Object dropping | `BallFactory`, `drop_object` use case and interface adapters | Preset list, drop-speed slider, mini-map and application wiring |
 | Simulation | `SimplePhysicsEngine`, play/step/stop interactors, pause through `ScenePresenter`, starting snapshot for stop, set-speed use case and slider | Rewind history/use case |
 | Persistence and rendering | JSON save/load, file validation, Swing 3D renderer, camera movement | Integration with terrain generation and dropping UI |
@@ -449,20 +449,27 @@ The LLM returns only this. Our code checks it and builds the Terrain.
     { "kind": "HILL",   "x": 12, "y": 30, "size": 8,  "height": 20 },
     { "kind": "VALLEY", "x": 30, "y": 20, "size": 10, "height": 12 },
     { "kind": "RAMP",   "x": 5,  "y": 5,  "size": 6,  "height": 10, "direction": "EAST" },
-    { "kind": "BLOCK",  "x": 40, "y": 40, "size": 4,  "height": 25 }
+    { "kind": "BLOCK",  "x": 40, "y": 40, "size": 4,  "height": 25 },
+    { "kind": "BLOCK",  "x": 30, "y": 40, "size": 4,  "height": 15, "width": 6, "depth": 3 },
+    { "kind": "TREE",   "x": 20, "y": 40, "size": 2,  "height": 8 }
   ]
 }
 ```
 
 - `x`, `y`, `size` are in grid cells (0 to 47). `height` is in metres.
-- `kind` must be one of HILL, VALLEY, RAMP, BLOCK. Anything else is an error.
+- `kind` must be one of HILL, VALLEY, RAMP, BLOCK, TREE. Anything else is an error.
+- HILL, VALLEY and RAMP shape the ground. BLOCK and TREE become solid buildings and trees standing
+  on the ground (`Obstacle`), not part of the height grid.
+- BLOCK may give `width` and `depth` (grid cells) for a non-square footprint; both default to `size`.
+- TREE: `size` is the canopy diameter, `height` the whole tree. The canopy radius must be less than the height.
 - Limits: at most 20 features, heights from 0 to 50.
 
 System prompt rules (draft):
 - Only output JSON in the format above. No other text.
-- Use only the four kinds.
+- Use only the five kinds.
 - When the user asks for a city, use flat ground and BLOCKs in a simple grid of streets. No hills.
 - When the user asks for nature (hills, mountains, valleys), use HILL, VALLEY, and RAMP. No BLOCKs.
+- Parks, forests and nature may add TREEs.
 - Keep everything inside the grid.
 
 First test (A, this week): send three prompts ("hills", "a simple city", "a ski slope")

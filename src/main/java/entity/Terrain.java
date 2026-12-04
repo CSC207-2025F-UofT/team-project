@@ -1,9 +1,13 @@
 package entity;
 
+import java.util.List;
+import java.util.Objects;
+
 // An immutable heightmap terrain.
 // heights[row][col] is the ground height in metres at grid point (col, row).
 // x runs along columns and y along rows, both in metres: x = col * cellSize.
 // Points outside the grid are clamped to the nearest edge.
+// Obstacles (buildings, trees) stand on the ground. They are not part of the height grid.
 
 public final class Terrain {
 
@@ -12,8 +16,13 @@ public final class Terrain {
     private final int cols;
     private final double cellSize;
     private final double[][] heights;
+    private final List<Obstacle> obstacles;
 
     public Terrain(String name, double cellSize, double[][] heights) {
+        this(name, cellSize, heights, List.of());
+    }
+
+    public Terrain(String name, double cellSize, double[][] heights, List<Obstacle> obstacles) {
         if (cellSize <= 0) {
             throw new IllegalArgumentException("cellSize must be positive");
         }
@@ -31,6 +40,7 @@ public final class Terrain {
             }
             this.heights[row] = heights[row].clone();
         }
+        this.obstacles = List.copyOf(Objects.requireNonNull(obstacles, "obstacles"));
     }
 
     public String getName() {
@@ -63,6 +73,11 @@ public final class Terrain {
         return copy;
     }
 
+    /** The buildings and trees on this terrain. The list cannot be changed. */
+    public List<Obstacle> getObstacles() {
+        return obstacles;
+    }
+
     /** Size of the terrain along x, in metres. */
     public double width() {
         return (cols - 1) * cellSize;
@@ -85,6 +100,18 @@ public final class Terrain {
         return lerp(top, bottom, cell.fy);
     }
 
+    /** Height of whatever is highest at (x, y): the ground, a roof, or a tree canopy. */
+    public double surfaceHeightAt(double x, double y) {
+        double surface = heightAt(x, y);
+        for (Obstacle obstacle : obstacles) {
+            double top = obstacle.topAt(x, y);
+            if (top > surface) {
+                surface = top;
+            }
+        }
+        return surface;
+    }
+
     /**
      * Slope at (x, y) as a vector in the xy plane pointing uphill.
      * Its length is the rise per metre, so steeper ground gives a longer vector.
@@ -99,7 +126,7 @@ public final class Terrain {
     @Override
     public String toString() {
         return "Terrain{name=" + name + ", rows=" + rows + ", cols=" + cols
-                + ", cellSize=" + cellSize + "}";
+                + ", cellSize=" + cellSize + ", obstacles=" + obstacles.size() + "}";
     }
 
     // Finds the grid cell holding (x, y) after clamping, and how far across it the point is.

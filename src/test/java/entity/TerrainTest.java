@@ -2,6 +2,9 @@ package entity;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -94,5 +97,44 @@ class TerrainTest {
                 () -> new Terrain("x", 1, new double[][] {{0, 0}}));
         assertThrows(IllegalArgumentException.class,
                 () -> new Terrain("x", 1, new double[][] {{0, 0}, {0}}));
+    }
+    @Test
+    void surfaceHeightIncludesBuildingRoofs() {
+        Terrain terrain = new Terrain("t", 1, new double[10][10],
+                List.of(new Obstacle(Obstacle.Kind.BUILDING, 5, 5, 2, 2, 0, 7)));
+        assertEquals(7, terrain.surfaceHeightAt(5, 5), DELTA);
+        assertEquals(0, terrain.heightAt(5, 5), DELTA, "ground under the building is unchanged");
+    }
+
+    @Test
+    void surfaceHeightIsGroundAwayFromObstacles() {
+        double[][] heights = new double[10][10];
+        heights[2][2] = 3;
+        Terrain terrain = new Terrain("t", 1, heights,
+                List.of(new Obstacle(Obstacle.Kind.BUILDING, 8, 8, 1, 1, 0, 5)));
+        for (double x = 0; x <= 9; x += 0.5) {
+            for (double y = 0; y <= 5; y += 0.5) {
+                assertEquals(terrain.heightAt(x, y), terrain.surfaceHeightAt(x, y), 0.0);
+            }
+        }
+    }
+
+    @Test
+    void obstaclesCannotBeChanged() {
+        List<Obstacle> list = new ArrayList<>(List.of(new Obstacle(Obstacle.Kind.TREE, 5, 5, 2, 2, 0, 4)));
+        Terrain terrain = new Terrain("t", 1, new double[10][10], list);
+        list.clear();
+        assertEquals(1, terrain.getObstacles().size());
+        assertThrows(UnsupportedOperationException.class, () -> terrain.getObstacles().clear());
+    }
+
+    @Test
+    void oldConstructorHasNoObstacles() {
+        assertTrue(new Terrain("t", 1, new double[3][3]).getObstacles().isEmpty());
+    }
+
+    @Test
+    void rejectsMissingObstacleList() {
+        assertThrows(NullPointerException.class, () -> new Terrain("t", 1, new double[3][3], null));
     }
 }

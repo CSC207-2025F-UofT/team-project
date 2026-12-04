@@ -25,7 +25,8 @@ Generation will run in the background. Invalid responses, timeouts, or network f
 
 - The app supports 3D terrain rendering, camera orbit and zoom, object drops from the mini-map, sphere physics, play/pause/stop, a simulation-speed slider, and JSON scene save/load.
 - Planned features include LLM terrain integration, the prompt panel, and rewind.
-- `SampleTerrains.hills()` and `SampleTerrains.city()` provide offline terrain for development and tests.
+- `SampleTerrains.hills()`, `SampleTerrains.city()` and `SampleTerrains.town()` provide offline terrain for development and tests.
+- Terrains can hold buildings and trees (`Obstacle`). Ball collisions with them and drawing them in 3D are in progress, so for now they are not solid or visible.
 
 ## Run the preview
 

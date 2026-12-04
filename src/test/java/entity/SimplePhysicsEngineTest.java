@@ -124,9 +124,9 @@ class SimplePhysicsEngineTest {
     }
 
     @Test
-    void ballBouncesOffBlockInsteadOfClimbingIt() {
-        Terrain city = new TerrainBuilder("City").gridSize(20, 20)
-                .addFeature(new TerrainFeature(Kind.BLOCK, 14, 10, 4, 25, null))
+    void ballBouncesOffSteepGroundInsteadOfClimbingIt() {
+        Terrain city = new TerrainBuilder("Cliff").gridSize(20, 20)
+                .addFeature(new TerrainFeature(Kind.RAMP, 14, 10, 4, 25, "WEST"))
                 .build();
         Ball ball = new Ball(new Vector3D(10, 20, 0.5), new Vector3D(6, 0, 0), preset(0.5, 0));
         run(sceneWith(city, ball), 2);

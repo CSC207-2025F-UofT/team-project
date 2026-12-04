@@ -44,11 +44,23 @@ class TerrainFeatureTest {
     }
 
     @Test
-    void blockIsFlatInsideSquareAndZeroOutside() {
+    void blockAndTreeAddNoGroundHeight() {
+        assertEquals(0, new TerrainFeature(Kind.BLOCK, 10, 10, 4, 25, null).heightAt(10, 10), DELTA);
+        assertEquals(0, new TerrainFeature(Kind.TREE, 10, 10, 2, 8, null).heightAt(10, 10), DELTA);
+    }
+
+    @Test
+    void widthAndDepthDefaultToSize() {
         TerrainFeature block = new TerrainFeature(Kind.BLOCK, 10, 10, 4, 25, null);
-        assertEquals(25, block.heightAt(10, 10), DELTA);
-        assertEquals(25, block.heightAt(12, 8), DELTA);
-        assertEquals(0, block.heightAt(12.1, 10), DELTA);
+        assertEquals(4, block.getWidth(), DELTA);
+        assertEquals(4, block.getDepth(), DELTA);
+    }
+
+    @Test
+    void storesWidthAndDepth() {
+        TerrainFeature block = new TerrainFeature(Kind.BLOCK, 10, 10, 4, 25, null, 6, 3);
+        assertEquals(6, block.getWidth(), DELTA);
+        assertEquals(3, block.getDepth(), DELTA);
     }
 
     @Test

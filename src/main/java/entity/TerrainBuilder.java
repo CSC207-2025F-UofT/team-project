@@ -6,7 +6,9 @@ import java.util.Objects;
 
 // Builds a Terrain from a ground level plus a list of TerrainFeatures.
 // Feature positions and sizes are in grid cells, so the same features give the same shape
-// at any cell size. Overlapping features add together.
+// at any cell size. Overlapping ground features add together.
+// BLOCK features become buildings and TREE features become trees. Each stands on the
+// lowest ground under it, so it never floats.
 
 public final class TerrainBuilder {
 
@@ -69,6 +71,33 @@ public final class TerrainBuilder {
                 heights[row][col] = height;
             }
         }
-        return new Terrain(name, cellSize, heights);
+        Terrain ground = new Terrain(name, cellSize, heights);
+        List<Obstacle> obstacles = new ArrayList<>();
+        for (TerrainFeature feature : features) {
+            if (feature.getKind() == TerrainFeature.Kind.BLOCK) {
+                obstacles.add(building(ground, feature));
+            } else if (feature.getKind() == TerrainFeature.Kind.TREE) {
+                obstacles.add(tree(ground, feature));
+            }
+        }
+        return new Terrain(name, cellSize, heights, obstacles);
+    }
+
+    private Obstacle building(Terrain ground, TerrainFeature feature) {
+        double x = feature.getX() * cellSize;
+        double y = feature.getY() * cellSize;
+        double halfWidth = feature.getWidth() * cellSize / 2;
+        double halfDepth = feature.getDepth() * cellSize / 2;
+        double base = Math.min(ground.heightAt(x, y), Math.min(
+                Math.min(ground.heightAt(x - halfWidth, y - halfDepth), ground.heightAt(x + halfWidth, y - halfDepth)),
+                Math.min(ground.heightAt(x - halfWidth, y + halfDepth), ground.heightAt(x + halfWidth, y + halfDepth))));
+        return new Obstacle(Obstacle.Kind.BUILDING, x, y, halfWidth * 2, halfDepth * 2, base, feature.getHeight());
+    }
+
+    private Obstacle tree(Terrain ground, TerrainFeature feature) {
+        double x = feature.getX() * cellSize;
+        double y = feature.getY() * cellSize;
+        double canopy = feature.getSize() * cellSize;
+        return new Obstacle(Obstacle.Kind.TREE, x, y, canopy, canopy, ground.heightAt(x, y), feature.getHeight());
     }
 }
