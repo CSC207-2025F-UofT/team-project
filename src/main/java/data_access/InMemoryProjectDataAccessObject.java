@@ -4,6 +4,7 @@ import entity.Project;
 import use_case.draw_shape.DrawShapeDataAccessInterface;
 import use_case.free_draw.FreeDrawDataAccessInterface;
 import use_case.move_shape.MoveShapeDataAccessInterface;
+import use_case.move_stroke.MoveStrokeDataAccessInterface;
 import use_case.save_palette.SavePaletteDataAccessInterface;
 
 import java.util.HashMap;
@@ -13,7 +14,8 @@ import java.util.Map;
  * In-memory implementation of the DAO for storing projects.
  */
 public class InMemoryProjectDataAccessObject implements FreeDrawDataAccessInterface,
-        SavePaletteDataAccessInterface, DrawShapeDataAccessInterface, MoveShapeDataAccessInterface {
+        SavePaletteDataAccessInterface, DrawShapeDataAccessInterface, MoveShapeDataAccessInterface,
+        MoveStrokeDataAccessInterface {
 
     private final Map<String, Project> projects = new HashMap<>();
 
