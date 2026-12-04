@@ -42,8 +42,8 @@ public class UserView extends JPanel implements LoggedInViewModelListener {
 
         final JPanel buttons = new JPanel();
         buttons.add(back);
-        buttons.add(logOut);
         buttons.add(savedQueries);
+        buttons.add(logOut);
 
         logOut.addActionListener(evt -> logoutController.execute());
         back.addActionListener(evt -> viewSwitchController.switchTo(LoggedInViewModel.VIEW_NAME));
