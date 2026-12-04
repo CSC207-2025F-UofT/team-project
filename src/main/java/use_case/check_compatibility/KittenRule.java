@@ -11,6 +11,10 @@ public class KittenRule implements CompatibilityRule {
 
     @Override
     public RuleResult evaluate(Pet pet, AdopterPreferences preferences) {
+        if (pet.getExternalListing() != null && !pet.getExternalListing().knownAge()) {
+            return new RuleResult(TRAIT, RuleResult.Status.NOT_APPLICABLE,
+                    "The age of " + pet.getName() + " is not listed, so please ask the rescue.");
+        }
         if (pet.getAgeYears() >= 1) {
             return new RuleResult(TRAIT, RuleResult.Status.NOT_APPLICABLE,
                     pet.getName() + " is not a kitten.");

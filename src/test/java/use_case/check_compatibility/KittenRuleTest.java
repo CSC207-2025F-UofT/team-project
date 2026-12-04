@@ -42,4 +42,20 @@ class KittenRuleTest {
     void aKittenAndAdopterCannotHandleItIsAConflict() {
         assertEquals(RuleResult.Status.CONFLICT, rule.evaluate(pet(0), prefs(false)).getStatus());
     }
+
+    private static entity.Pet rescueCat() {
+        return new entity.Pet("rescuegroups:9", "Fern", entity.Species.CAT, "Tabby", 0, entity.PetSex.FEMALE,
+                java.util.List.of(), "", false, false, false, null, "", entity.PetStatus.AVAILABLE,
+                entity.PetProfileDetails.UNLISTED,
+                new entity.ExternalPetListing("Sample Rescue", "", "", "Adult", false, null, null, null));
+    }
+
+    @org.junit.jupiter.api.Test
+    void anUnlistedRescueAgeIsNotCalledAKitten() {
+        final RuleResult result = new KittenRule().evaluate(rescueCat(),
+                new entity.AdopterPreferences(false, false, false, false, false, entity.Species.CAT, true));
+
+        org.junit.jupiter.api.Assertions.assertEquals(RuleResult.Status.NOT_APPLICABLE, result.getStatus());
+        org.junit.jupiter.api.Assertions.assertTrue(result.getExplanation().contains("not listed"));
+    }
 }
