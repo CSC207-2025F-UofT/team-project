@@ -25,11 +25,11 @@ public class DiscoverDishesPresenter implements DiscoverDishesOutputBoundary {
 
     @Override
     public void prepareSuccessView(DiscoverDishesOutputData outputData) {
-        discoverDishesViewModel.notifyStateChanged(outputData.getDish(), outputData.getIndexOfDish());
+        discoverDishesViewModel.notifyStateChanged(DishCardMapper.toCard(outputData.getDish()), outputData.getIndexOfDish());
     }
 
     @Override
     public void prepareNetworkErrorView(ApiException e) {
-        discoverDishesViewModel.notifyStateChanged(e);
+        discoverDishesViewModel.notifyError("Network error!");
     }
 }

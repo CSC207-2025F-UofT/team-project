@@ -1,6 +1,6 @@
 package view;
 
-import use_case.DishData;
+import interface_adapter.discover_dishes.DishCardData;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -13,13 +13,13 @@ import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
 public class DishCardPanel extends JPanel {
-    private final DishData dish;
+    private final DishCardData dish;
     private final JLabel photo = new JLabel();
     private final JButton star = new JButton();
     private boolean saved;
     private SwingWorker<ImageIcon, Void> imageLoader;
 
-    public DishCardPanel(DishData dish, String countryName, boolean saved, Consumer<Boolean> saveChange) {
+    public DishCardPanel(DishCardData dish, String countryName, boolean saved, Consumer<Boolean> saveChange) {
         this.dish = dish;
         setLayout(null);
         setPreferredSize(new Dimension(270, 180));
@@ -63,7 +63,7 @@ public class DishCardPanel extends JPanel {
         add(star);
     }
 
-    public DishData getDish() {
+    public DishCardData getDish() {
         return dish;
     }
 

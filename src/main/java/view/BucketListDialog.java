@@ -1,7 +1,7 @@
 package view;
 
 import interface_adapter.bucket_list.BucketListController;
-import use_case.bucket_list.BucketListEntry;
+import interface_adapter.bucket_list.SavedDish;
 
 import javax.swing.*;
 import java.awt.*;
@@ -11,7 +11,7 @@ import java.util.Map;
 /** Shows the active user's saved dishes and their original save dates. */
 public class BucketListDialog extends JDialog {
     public BucketListDialog(Window owner, String userId, BucketListController controller,
-                            Map<String, String> countries, List<BucketListEntry> items, Runnable onChange) {
+                            Map<String, String> countries, List<SavedDish> items, Runnable onChange) {
         super(owner, "My Bucket List", ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         add(createList(userId, controller, countries, items, onChange));
@@ -20,9 +20,9 @@ public class BucketListDialog extends JDialog {
     }
 
     static JScrollPane createList(String userId, BucketListController controller, Map<String, String> countries,
-                                  List<BucketListEntry> items, Runnable onChange) {
+                                  List<SavedDish> items, Runnable onChange) {
         JPanel rows = new JPanel(new GridLayout(0, 1, 0, 8));
-        for (BucketListEntry item : items) {
+        for (SavedDish item : items) {
             JPanel row = new JPanel(new BorderLayout(0, 3));
             String country = countries.getOrDefault(item.dish.countryCode, item.dish.countryCode);
             DishCardPanel card = new DishCardPanel(item.dish, country, true, saved -> {

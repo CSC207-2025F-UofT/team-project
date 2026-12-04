@@ -1,12 +1,10 @@
 package interface_adapter.bucket_list;
 
-import use_case.bucket_list.BucketListEntry;
-
 import java.util.List;
 
 public class BucketListViewModel {
     private List<Boolean> savedStatuses = List.of();
-    private List<BucketListEntry> items = List.of();
+    private List<SavedDish> items = List.of();
 
     public List<Boolean> getSavedStatuses() {
         return savedStatuses;
@@ -16,11 +14,11 @@ public class BucketListViewModel {
         savedStatuses = List.copyOf(saved);
     }
 
-    public List<BucketListEntry> getItems() {
+    public List<SavedDish> getItems() {
         return items;
     }
 
-    void setItems(List<BucketListEntry> items) {
+    void setItems(List<SavedDish> items) {
         this.items = List.copyOf(items);
     }
 }

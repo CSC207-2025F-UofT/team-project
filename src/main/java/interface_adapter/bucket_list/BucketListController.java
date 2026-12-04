@@ -1,10 +1,12 @@
 package interface_adapter.bucket_list;
 
-import use_case.DishData;
+import interface_adapter.discover_dishes.DishCardData;
+import interface_adapter.discover_dishes.DishCardMapper;
 import use_case.bucket_list.BucketListInputBoundary;
 import use_case.bucket_list.BucketListInputData;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class BucketListController {
     private final BucketListInputBoundary bucketList;
@@ -13,12 +15,12 @@ public class BucketListController {
         this.bucketList = bucketList;
     }
 
-    public void setSaved(String userId, DishData dish, boolean saved) {
-        bucketList.setSaved(new BucketListInputData(userId, dish, saved));
+    public void setSaved(String userId, DishCardData dish, boolean saved) {
+        bucketList.setSaved(new BucketListInputData(userId, DishCardMapper.toInput(dish), saved));
     }
 
-    public void loadSavedStatuses(String userId, List<DishData> dishes) {
-        bucketList.loadSavedStatuses(userId, dishes);
+    public void loadSavedStatuses(String userId, List<DishCardData> dishes) {
+        bucketList.loadSavedStatuses(userId, dishes.stream().map(DishCardMapper::toInput).collect(Collectors.toList()));
     }
 
     public void loadItems(String userId) {

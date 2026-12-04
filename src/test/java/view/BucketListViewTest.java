@@ -2,8 +2,12 @@ package view;
 
 import data_access.InMemoryPassportDataAccessObject;
 import data_access.InMemoryUserDataAccessObject;
-import entities.Dish;
+import interface_adapter.discover_dishes.DishCardData;
 import entities.User;
+import entities.Dish;
+import interface_adapter.discover_dishes.DiscoverDishesPresenter;
+import use_case.DishData;
+import use_case.discover_dishes.DiscoverDishesOutputData;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.discover_dishes.OpenDiscoverDishesPresenter;
 import interface_adapter.login.LoginViewModel;
@@ -13,7 +17,6 @@ import interface_adapter.bucket_list.BucketListPresenter;
 import interface_adapter.bucket_list.BucketListViewModel;
 import interface_adapter.discover_dishes.DiscoverDishesViewModel;
 import org.junit.jupiter.api.Test;
-import use_case.DishData;
 import use_case.bucket_list.BucketListInteractor;
 
 import javax.swing.*;
@@ -35,7 +38,7 @@ class BucketListViewTest {
                     new BucketListInteractor(new InMemoryPassportDataAccessObject(), new BucketListPresenter(bucketModel)));
             DiscoverDishesViewModel model = new DiscoverDishesViewModel();
             DiscoverDishesView view = new DiscoverDishesView(model, Map.of("ITA", "Italy"), controller, bucketModel);
-            DishData dish = new DishData(new Dish("10", "Soup", "ITA", null, null, "Cook.", false));
+            Dish dish = new Dish("10", "Soup", "ITA", null, null, "Cook.", false);
             InMemoryUserDataAccessObject users = new InMemoryUserDataAccessObject();
             users.save(new User("andy", "andrew", "pw"));
             users.save(new User("brian", "bri", "pw"));
@@ -47,7 +50,7 @@ class BucketListViewTest {
             users.setCurrentUsername("andrew");
             open.execute();
             assertEquals(DiscoverDishesViewModel.VIEW_NAME, navigation.getCurrentViewName());
-            model.notifyStateChanged(dish, 0);
+            new DiscoverDishesPresenter(model).prepareSuccessView(new DiscoverDishesOutputData(new DishData(dish), 0));
             DishCardPanel card = (DishCardPanel) model.getState().getCurrentDish()[0];
             JButton star = Arrays.stream(card.getComponents()).filter(c -> c instanceof JButton)
                     .map(c -> (JButton) c).filter(b -> b.getText().equals("☆")).findFirst().orElseThrow();
@@ -80,8 +83,8 @@ class BucketListViewTest {
             DiscoverDishesView view = new DiscoverDishesView(model, countries, controller, bucketModel);
             view.openForUser("andy");
             for (int i = 0; i < 8; i++) {
-                DishData dish = new DishData(new Dish("id" + i, "Dish " + i, "ITA", null, null,
-                        "Simmer " + i, false));
+                DishCardData dish = new DishCardData("id" + i, "Dish " + i, "ITA", null, null,
+                        "Simmer " + i, false);
                 controller.setSaved("andy", dish, true);
                 if (i == 0) {
                     model.notifyStateChanged(dish, 0);

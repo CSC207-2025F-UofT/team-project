@@ -13,13 +13,19 @@ public final class DishData {
     public final boolean manual;
 
     public DishData(Dish dish) {
-        id = dish.getId();
-        name = dish.getName();
-        countryCode = dish.getCountryCode();
-        category = dish.getCategory();
-        imageUrl = dish.getThumbnailUrl();
-        instruction = dish.getInstruction();
-        manual = dish.isManual();
+        this(dish.getId(), dish.getName(), dish.getCountryCode(), dish.getCategory(),
+                dish.getThumbnailUrl(), dish.getInstruction(), dish.isManual());
+    }
+
+    public DishData(String id, String name, String countryCode, String category, String imageUrl,
+                    String instruction, boolean manual) {
+        this.id = id;
+        this.name = name;
+        this.countryCode = countryCode;
+        this.category = category;
+        this.imageUrl = imageUrl;
+        this.instruction = instruction;
+        this.manual = manual;
     }
 
     public Dish toDish() {
