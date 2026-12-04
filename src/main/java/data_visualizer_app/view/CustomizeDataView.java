@@ -55,6 +55,14 @@ public class CustomizeDataView extends JPanel implements CustomizeDataViewModelL
         buttons.add(addButton);
         buttons.add(clearButton);
         buttons.add(applyButton);
+        final JButton backButton = new JButton("Back to graph");
+        buttons.add(backButton);
+        backButton.addActionListener(e -> {
+            if (customizeDataController != null)
+            {
+                customizeDataController.switchToGraphView();
+            }
+        });
 
         final JPanel top = new JPanel(new BorderLayout());
         top.add(form, BorderLayout.CENTER);

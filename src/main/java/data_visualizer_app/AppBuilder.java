@@ -26,6 +26,14 @@ import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationDat
 import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationInputBoundary;
 import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationInteractor;
 import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationOutputBoundary;
+import data_visualizer_app.data_access.InMemoryStyleDataAccessObject;
+import data_visualizer_app.interface_adapter.customize_data.CustomizeDataController;
+import data_visualizer_app.interface_adapter.customize_data.CustomizeDataPresenter;
+import data_visualizer_app.interface_adapter.customize_data.CustomizeDataViewModel;
+import data_visualizer_app.use_case.customize_data.CustomizeDataInputBoundary;
+import data_visualizer_app.use_case.customize_data.CustomizeDataInteractor;
+import data_visualizer_app.use_case.customize_data.CustomizeDataOutputBoundary;
+import data_visualizer_app.view.CustomizeDataView;
 import data_visualizer_app.view.DataToVisualizationView;
 import data_visualizer_app.view.LoadFromCSVView;
 import data_visualizer_app.view.ViewManager;
@@ -91,13 +99,44 @@ public class AppBuilder
     public AppBuilder addDataToVisualizationUseCase()
     {
         final DataToVisualizationOutputBoundary dataToVisualizationPresenter =
-                new DataToVisualizationPresenter(this.dataToVisualizationViewModel);
+                new DataToVisualizationPresenter(this.dataToVisualizationViewModel, this.viewManagerModel);
         final DataToVisualizationDataAccessInterface dataToVisualizationDataAccessObject =
                 this.workingSetDataAccessObject::getWorkingSet;
         final DataToVisualizationInputBoundary dataToVisualizationInteractor =
-                new DataToVisualizationInteractor(dataToVisualizationDataAccessObject, dataToVisualizationPresenter);
+                new DataToVisualizationInteractor(dataToVisualizationDataAccessObject,
+                        this.styleDataAccessObject, dataToVisualizationPresenter);
 
         this.dataToVisualizationView.setController(new DataToVisualizationController(dataToVisualizationInteractor));
+        return this;
+    }
+
+    // Shared store for the colours and shapes, so customize saves them and the graph reads them.
+    private final InMemoryStyleDataAccessObject styleDataAccessObject = new InMemoryStyleDataAccessObject();
+
+    private CustomizeDataView customizeDataView;
+    private CustomizeDataViewModel customizeDataViewModel;
+
+    public AppBuilder addCustomizeDataView()
+    {
+        this.customizeDataViewModel = new CustomizeDataViewModel();
+        this.customizeDataView = new CustomizeDataView(this.customizeDataViewModel);
+
+        this.cardPanel.add(customizeDataView, CustomizeDataViewModel.VIEW_NAME);
+
+        return this;
+    }
+
+    /**
+     * Must be called after addDataToVisualizationView(), because applying styles returns to the graph.
+     */
+    public AppBuilder addCustomizeDataUseCase()
+    {
+        final CustomizeDataOutputBoundary customizeDataPresenter = new CustomizeDataPresenter(
+                this.customizeDataViewModel, this.dataToVisualizationViewModel, this.viewManagerModel);
+        final CustomizeDataInputBoundary customizeDataInteractor =
+                new CustomizeDataInteractor(this.styleDataAccessObject, customizeDataPresenter);
+
+        this.customizeDataView.setCustomizeDataController(new CustomizeDataController(customizeDataInteractor));
         return this;
     }
 

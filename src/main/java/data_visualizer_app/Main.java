@@ -12,6 +12,8 @@ public class Main
                 .addLoadFromCSVUseCase()
                 .addDataToVisualizationView()
                 .addDataToVisualizationUseCase()
+                .addCustomizeDataView()
+                .addCustomizeDataUseCase()
                 .build();
 
         frame.pack();

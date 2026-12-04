@@ -5,4 +5,6 @@ public interface DataToVisualizationOutputBoundary {
     void prepareSuccessView(DataToVisualizationOutputData outputData);
 
     void prepareFailView(String errorMessage);
+
+    void prepareSwitchToCustomizeView();
 }

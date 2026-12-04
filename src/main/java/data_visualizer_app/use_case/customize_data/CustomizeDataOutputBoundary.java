@@ -8,4 +8,6 @@ public interface CustomizeDataOutputBoundary
     void prepareSuccessView(CustomizeDataOutputData outputData);
 
     void prepareFailView(String errorMessage);
+
+    void prepareSwitchToGraphView();
 }

@@ -6,4 +6,6 @@ package data_visualizer_app.use_case.customize_data;
 public interface CustomizeDataInputBoundary
 {
     void execute(CustomizeDataInputData inputData);
+
+    void switchToGraphView();
 }

@@ -103,6 +103,7 @@ class CustomizeDataInteractorTest
     {
         private CustomizeDataOutputData output;
         private String error;
+        private boolean switchedToGraph;
 
         @Override
         public void prepareSuccessView(CustomizeDataOutputData outputData)
@@ -115,5 +116,19 @@ class CustomizeDataInteractorTest
         {
             error = errorMessage;
         }
+
+        @Override
+        public void prepareSwitchToGraphView()
+        {
+            switchedToGraph = true;
+        }
+    }
+
+    @Test
+    void switchToGraphViewTellsPresenter()
+    {
+        interactor.switchToGraphView();
+
+        assertTrue(presenter.switchedToGraph);
     }
 }

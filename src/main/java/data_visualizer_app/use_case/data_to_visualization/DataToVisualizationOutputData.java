@@ -1,19 +1,25 @@
 package data_visualizer_app.use_case.data_to_visualization;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
- * The points to plot, as plain data. Each point is a list of two values: [x, y].
+ * What to plot, as plain data so the outer layers never see entities.
  */
 public class DataToVisualizationOutputData {
     private final String xLabel;
     private final String yLabel;
-    private final List<List<Double>> points;
+    private final String categoryColumn;
+    private final List<String> columnNames;
+    private final List<ChartSeriesData> series;
 
-    public DataToVisualizationOutputData(String xLabel, String yLabel, List<List<Double>> points) {
+    public DataToVisualizationOutputData(String xLabel, String yLabel, String categoryColumn,
+                                         List<String> columnNames, List<ChartSeriesData> series) {
         this.xLabel = xLabel;
         this.yLabel = yLabel;
-        this.points = points;
+        this.categoryColumn = categoryColumn;
+        this.columnNames = Collections.unmodifiableList(columnNames);
+        this.series = Collections.unmodifiableList(series);
     }
 
     public String getXLabel() {
@@ -24,7 +30,16 @@ public class DataToVisualizationOutputData {
         return yLabel;
     }
 
-    public List<List<Double>> getPoints() {
-        return points;
+    /** Returns the column the points are coloured by, or {@code null} if none. */
+    public String getCategoryColumn() {
+        return categoryColumn;
+    }
+
+    public List<String> getColumnNames() {
+        return columnNames;
+    }
+
+    public List<ChartSeriesData> getSeries() {
+        return series;
     }
 }

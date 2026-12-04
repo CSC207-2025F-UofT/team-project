@@ -1,5 +1,8 @@
 package data_visualizer_app.interface_adapter.data_to_visualization;
 
+import data_visualizer_app.interface_adapter.ViewManagerModel;
+import data_visualizer_app.interface_adapter.customize_data.CustomizeDataViewModel;
+import data_visualizer_app.use_case.data_to_visualization.ChartSeriesData;
 import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationOutputBoundary;
 import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationOutputData;
 
@@ -8,9 +11,11 @@ import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationOut
  */
 public class DataToVisualizationPresenter implements DataToVisualizationOutputBoundary {
     private final DataToVisualizationViewModel viewModel;
+    private final ViewManagerModel viewManagerModel;
 
-    public DataToVisualizationPresenter(DataToVisualizationViewModel viewModel) {
+    public DataToVisualizationPresenter(DataToVisualizationViewModel viewModel, ViewManagerModel viewManagerModel) {
         this.viewModel = viewModel;
+        this.viewManagerModel = viewManagerModel;
     }
 
     @Override
@@ -18,7 +23,11 @@ public class DataToVisualizationPresenter implements DataToVisualizationOutputBo
         final DataToVisualizationState state = new DataToVisualizationState();
         state.setXLabel(outputData.getXLabel());
         state.setYLabel(outputData.getYLabel());
-        state.setPoints(outputData.getPoints());
+        state.setCategoryColumn(outputData.getCategoryColumn());
+        state.setColumnNames(outputData.getColumnNames());
+        for (ChartSeriesData series : outputData.getSeries()) {
+            state.addSeries(series.getName(), series.getPoints(), series.getColourHex(), series.getShapeName());
+        }
         state.setErrorMessage(null);
 
         viewModel.setState(state);
@@ -32,5 +41,11 @@ public class DataToVisualizationPresenter implements DataToVisualizationOutputBo
 
         viewModel.setState(state);
         viewModel.notifyStateChanged();
+    }
+
+    @Override
+    public void prepareSwitchToCustomizeView() {
+        viewManagerModel.setState(CustomizeDataViewModel.VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
     }
 }

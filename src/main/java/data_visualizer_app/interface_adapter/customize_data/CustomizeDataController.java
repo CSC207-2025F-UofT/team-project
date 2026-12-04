@@ -25,4 +25,9 @@ public class CustomizeDataController
                 new CustomizeDataInputData(columnName, colourByCategory, shapeByCategory);
         customizeDataInteractor.execute(inputData);
     }
+
+    public void switchToGraphView()
+    {
+        customizeDataInteractor.switchToGraphView();
+    }
 }

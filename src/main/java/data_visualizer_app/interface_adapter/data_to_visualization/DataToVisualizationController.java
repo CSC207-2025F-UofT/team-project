@@ -7,15 +7,22 @@ import data_visualizer_app.use_case.data_to_visualization.DataToVisualizationInp
  * Controller for the Data To Visualization Use Case.
  */
 public class DataToVisualizationController {
-    private final DataToVisualizationInputBoundary DataToVisualizationUseCaseInteractor;
+    private final DataToVisualizationInputBoundary dataToVisualizationUseCaseInteractor;
 
-    public DataToVisualizationController(DataToVisualizationInputBoundary DataToVisualizationUseCaseInteractor) {
-        this.DataToVisualizationUseCaseInteractor = DataToVisualizationUseCaseInteractor;
+    public DataToVisualizationController(DataToVisualizationInputBoundary dataToVisualizationUseCaseInteractor) {
+        this.dataToVisualizationUseCaseInteractor = dataToVisualizationUseCaseInteractor;
     }
 
+    /**
+     * Plots yColumn against xColumn, coloured by categoryColumn. Blank values use the defaults.
+     */
+    public void execute(String xColumn, String yColumn, String categoryColumn) {
+        final DataToVisualizationInputData inputData =
+                new DataToVisualizationInputData(xColumn, yColumn, categoryColumn);
+        dataToVisualizationUseCaseInteractor.execute(inputData);
+    }
 
-    public void execute(String xColumn, String yColumn){
-        final DataToVisualizationInputData inputData = new DataToVisualizationInputData(xColumn, yColumn);
-        DataToVisualizationUseCaseInteractor.execute(inputData);
+    public void switchToCustomizeView() {
+        dataToVisualizationUseCaseInteractor.switchToCustomizeView();
     }
 }

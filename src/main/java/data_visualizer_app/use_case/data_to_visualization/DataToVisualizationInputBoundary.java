@@ -4,4 +4,5 @@ public interface DataToVisualizationInputBoundary {
 
     void execute(DataToVisualizationInputData inputData);
 
+    void switchToCustomizeView();
 }

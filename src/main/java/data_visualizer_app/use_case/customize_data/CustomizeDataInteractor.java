@@ -86,4 +86,10 @@ public class CustomizeDataInteractor implements CustomizeDataInputBoundary
         customizeDataPresenter.prepareSuccessView(
                 new CustomizeDataOutputData(columnName, appliedColours, appliedShapes));
     }
+
+    @Override
+    public void switchToGraphView()
+    {
+        customizeDataPresenter.prepareSwitchToGraphView();
+    }
 }
