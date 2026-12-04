@@ -47,7 +47,7 @@ public final class ColorPalette {
             case "SAND" -> new Rgb(0.8 + 0.2 * t, 0.7 + 0.2 * t, 0.5 + 0.2 * t);
             case "SNOW" -> new Rgb(1.0, 1.0, 1.0);
             case "FOREST" -> new Rgb(0.0, 0.2 + 0.5 * t, 0.0);
-            case "SWAMP" -> new Rgb(0.0, 0.3 + 0.4 * t, 0.0);
+            case "SWAMP" -> new Rgb(0.0, 0.2 + 0.4 * t, 0.3);
             default -> throw new IllegalArgumentException("Unknown tile type: " + tileType);
         };
     }
