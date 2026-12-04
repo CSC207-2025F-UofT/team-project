@@ -37,7 +37,10 @@ class SpoonacularRecipeClientTest {
     @Test
     void convertsNutritionPerServingToNutritionForTheOriginalRecipe() {
         var json = JsonParser.parseString("{\"servings\":2,\"nutrition\":{\"ingredients\":["
-                + "{\"id\":1,\"nutrients\":[{\"name\":\"Calories\",\"amount\":123}]}]},"
+                + "{\"id\":1,\"nutrients\":[{\"name\":\"Calories\",\"amount\":123},"
+                + "{\"name\":\"Protein\",\"amount\":10,\"unit\":\"g\"},"
+                + "{\"name\":\"Carbohydrates\",\"amount\":0,\"unit\":\"g\"},"
+                + "{\"name\":\"Fat\",\"amount\":5,\"unit\":\"g\"}]}]},"
                 + "\"extendedIngredients\":[{\"id\":1,\"name\":\"Salmon\","
                 + "\"measures\":{\"metric\":{\"amount\":100,\"unitShort\":\"g\"}}}]}")
                 .getAsJsonObject();
@@ -46,6 +49,9 @@ class SpoonacularRecipeClientTest {
 
         assertEquals("100 g", ingredients.get(0).measure);
         assertEquals(246, ingredients.get(0).calories, 0.001);
+        assertEquals(20.0, ingredients.get(0).macros.protein);
+        assertEquals(0.0, ingredients.get(0).macros.carbs);
+        assertEquals(10.0, ingredients.get(0).macros.fat);
     }
 
     @Test
@@ -53,6 +59,19 @@ class SpoonacularRecipeClientTest {
         var response = JsonParser.parseString("{\"servings\":2}").getAsJsonObject();
 
         assertTrue(SpoonacularRecipeClient.parseIngredients(response).isEmpty());
+    }
+
+    @Test
+    void formatsStructuredStepsFromTheExistingRecipeDetailsRequest() throws Exception {
+        SpoonacularRecipeClient client = new SpoonacularRecipeClient("test-key", request -> {
+            assertEquals("/recipes/1/information", request.uri().getPath());
+            return "{\"instructions\":\"<p>Cook the salmon.</p>\",\"analyzedInstructions\":["
+                    + "{\"steps\":[{\"step\":\"Season the salmon.\"},{\"step\":\"Roast it.\"}]}]}";
+        });
+        SearchRecipeDataAccessInterface.Match match = new SearchRecipeDataAccessInterface.Match(
+                "1", "Salmon Dinner", 1, List.of(), List.of());
+
+        assertEquals("1. Season the salmon.\n2. Roast it.", client.loadRecipeDetails(match).instructions);
     }
 
     @Test
@@ -92,27 +111,31 @@ class SpoonacularRecipeClientTest {
 
         @ParameterizedTest
         @EnumSource(Provider.class)
-        void recipeDetailsKeepTheMeasureAndRepresentUnknownCaloriesAsNull(Provider provider) throws Exception {
+        void recipeDetailsKeepTheMeasureInstructionsAndUnknownCalories(Provider provider) throws Exception {
             SearchRecipeDataAccessInterface client = provider.client(path -> provider.salmonResponse(path, true));
             List<SearchRecipeDataAccessInterface.Match> matches = client.findRecipes(List.of("salmon"));
             assertEquals(1, matches.size());
             assertEquals("Salmon Dinner", matches.get(0).title);
 
-            List<SearchRecipeDataAccessInterface.Ingredient> ingredients = client.loadIngredients(matches.get(0));
+            SearchRecipeDataAccessInterface.RecipeDetails details = client.loadRecipeDetails(matches.get(0));
+            List<SearchRecipeDataAccessInterface.Ingredient> ingredients = details.ingredients;
 
             assertEquals(1, ingredients.size());
             assertEquals("Salmon", ingredients.get(0).name);
             assertEquals("100 g", ingredients.get(0).measure);
             assertNull(ingredients.get(0).calories);
+            assertEquals("Cook the salmon.", details.instructions);
         }
 
         @ParameterizedTest
         @EnumSource(Provider.class)
-        void missingMeasureBecomesAnEmptyString(Provider provider) throws Exception {
+        void missingMeasureAndInstructionsBecomeEmptyStrings(Provider provider) throws Exception {
             SearchRecipeDataAccessInterface client = provider.client(path -> provider.salmonResponse(path, false));
             SearchRecipeDataAccessInterface.Match match = client.findRecipes(List.of("salmon")).get(0);
 
-            assertEquals("", client.loadIngredients(match).get(0).measure);
+            SearchRecipeDataAccessInterface.RecipeDetails details = client.loadRecipeDetails(match);
+            assertEquals("", details.ingredients.get(0).measure);
+            assertEquals("", details.instructions);
         }
 
         @ParameterizedTest
@@ -148,14 +171,15 @@ class SpoonacularRecipeClientTest {
             }
 
             @Override
-            String salmonResponse(String path, boolean hasMeasure) {
+            String salmonResponse(String path, boolean hasRecipeDetails) {
                 if (path.endsWith("/filter.php")) {
                     return "{\"meals\":[{\"idMeal\":\"1\"}]}";
                 }
                 if (path.endsWith("/lookup.php")) {
-                    String measure = hasMeasure ? ",\"strMeasure1\":\"100 g\"" : "";
+                    String details = hasRecipeDetails
+                            ? ",\"strMeasure1\":\"100 g\",\"strInstructions\":\"Cook the salmon.\"" : "";
                     return "{\"meals\":[{\"idMeal\":\"1\",\"strMeal\":\"Salmon Dinner\","
-                            + "\"strIngredient1\":\"Salmon\"" + measure + "}]}";
+                            + "\"strIngredient1\":\"Salmon\"" + details + "}]}";
                 }
                 throw new AssertionError("Unexpected TheMealDB request: " + path);
             }
@@ -168,14 +192,16 @@ class SpoonacularRecipeClientTest {
             }
 
             @Override
-            String salmonResponse(String path, boolean hasMeasure) {
+            String salmonResponse(String path, boolean hasRecipeDetails) {
                 if (path.equals("/recipes/findByIngredients")) {
                     return "[{\"id\":1,\"title\":\"Salmon Dinner\",\"usedIngredientCount\":1}]";
                 }
                 if (path.equals("/recipes/1/information")) {
-                    String measure = hasMeasure
+                    String measure = hasRecipeDetails
                             ? ",\"measures\":{\"metric\":{\"amount\":100,\"unitShort\":\"g\"}}" : "";
-                    return "{\"extendedIngredients\":[{\"id\":1,\"name\":\"Salmon\"" + measure + "}]}";
+                    String instructions = hasRecipeDetails ? ",\"instructions\":\"Cook the salmon.\"" : "";
+                    return "{\"extendedIngredients\":[{\"id\":1,\"name\":\"Salmon\"" + measure + "}]"
+                            + instructions + "}";
                 }
                 throw new AssertionError("Unexpected Spoonacular request: " + path);
             }
@@ -189,7 +215,7 @@ class SpoonacularRecipeClientTest {
 
         abstract SearchRecipeDataAccessInterface client(BodyFixture fixture);
 
-        abstract String salmonResponse(String path, boolean hasMeasure);
+        abstract String salmonResponse(String path, boolean hasRecipeDetails);
     }
 
     @FunctionalInterface

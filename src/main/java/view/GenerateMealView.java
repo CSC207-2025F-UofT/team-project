@@ -10,7 +10,9 @@ import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTabbedPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingWorker;
 import javax.swing.border.TitledBorder;
@@ -74,11 +76,15 @@ public final class GenerateMealView extends JPanel {
     private final JLabel recipeTitle = new JLabel();
     private final JLabel status = new JLabel(" ");
     private final JLabel missingIngredients = new JLabel();
+    private final JTabbedPane recipeTabs = new JTabbedPane();
+    private final JTextArea cookingInstructions = new JTextArea(5, 40);
+    private final JScrollPane instructionsPane = new JScrollPane(cookingInstructions);
+    private boolean rebuildingTabs;
 
     private final TitledBorder resultBorder =
             BorderFactory.createTitledBorder("Generated portions");
     private final DefaultTableModel portions = new DefaultTableModel(
-            new String[]{"Ingredient", "Amount", "Calories (kcal)"}, 0) {
+            new String[]{"Ingredient", "Amount", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -150,6 +156,12 @@ public final class GenerateMealView extends JPanel {
         // Keep the table hidden until there are recipe rows to display.
         resultList.setVisible(false);
 
+        cookingInstructions.setEditable(false);
+        cookingInstructions.setLineWrap(true);
+        cookingInstructions.setWrapStyleWord(true);
+        instructionsPane.setBorder(BorderFactory.createTitledBorder("Cooking steps (original recipe)"));
+        instructionsPane.setVisible(false);
+
         recipeTitle.setFont(recipeTitle.getFont().deriveFont(Font.BOLD));
         missingIngredients.setOpaque(true);
         missingIngredients.setBackground(new Color(255, 248, 220));
@@ -157,9 +169,17 @@ public final class GenerateMealView extends JPanel {
         recipeTitle.setVisible(false);
         missingIngredients.setVisible(false);
 
-        // Stack the recipe title, status, and missing-ingredient notice above the table.
+        recipeTabs.setVisible(false);
+        recipeTabs.addChangeListener(event -> {
+            if (!rebuildingTabs) {
+                int selected = recipeTabs.getSelectedIndex();
+                renderRecipe(selected < 0 ? null : viewModel.getRecipes().get(selected));
+            }
+        });
+
         JPanel resultHeader = new JPanel();
         resultHeader.setLayout(new BoxLayout(resultHeader, BoxLayout.Y_AXIS));
+        resultHeader.add(recipeTabs);
         resultHeader.add(recipeTitle);
         resultHeader.add(status);
         resultHeader.add(missingIngredients);
@@ -167,11 +187,14 @@ public final class GenerateMealView extends JPanel {
         JPanel resultPanel = new JPanel(new BorderLayout(0, 8));
         resultPanel.add(resultHeader, BorderLayout.NORTH);
         resultPanel.add(resultList, BorderLayout.CENTER);
+        resultPanel.add(instructionsPane, BorderLayout.SOUTH);
 
         add(inputs, BorderLayout.NORTH);
         add(resultPanel, BorderLayout.CENTER);
         viewModel.addResultListener(event -> {
-            renderRecipe();
+            List<GenerateMealViewModel.Recipe> recipes = viewModel.getRecipes();
+            rebuildRecipeTabs(recipes);
+            showStatus(recipes.isEmpty() ? viewModel.getSearchMessage() : "Select a recipe.");
             generate.setEnabled(true);
         });
         refreshIngredients();
@@ -255,10 +278,7 @@ public final class GenerateMealView extends JPanel {
         }
 
         // Hide stale results while the validated request is running.
-        portions.setRowCount(0);
-        resultList.setVisible(false);
-        recipeTitle.setVisible(false);
-        missingIngredients.setVisible(false);
+        rebuildRecipeTabs(List.of());
         button.setEnabled(false);
         status.setText("Finding a recipe...");
         status.setToolTipText(null);
@@ -288,30 +308,51 @@ public final class GenerateMealView extends JPanel {
         }.execute();
     }
 
-    private void renderRecipe() {
+    private void rebuildRecipeTabs(List<GenerateMealViewModel.Recipe> recipes) {
+        rebuildingTabs = true;
+        try {
+            recipeTabs.removeAll();
+            for (GenerateMealViewModel.Recipe recipe : recipes) {
+                recipeTabs.addTab(recipe.tabTitle, new JPanel());
+            }
+            recipeTabs.setSelectedIndex(-1);
+            recipeTabs.setVisible(!recipes.isEmpty());
+        } finally {
+            rebuildingTabs = false;
+        }
+        renderRecipe(null);
+    }
+
+    private void renderRecipe(GenerateMealViewModel.Recipe recipe) {
         portions.setRowCount(0);
-        resultBorder.setTitle(viewModel.getTableTitle());
-
-        // Show optional result labels only when the presenter supplies text.
-        String title = viewModel.getRecipeTitle();
-        recipeTitle.setText(title);
-        recipeTitle.setVisible(!title.isBlank());
-
-        status.setText(viewModel.getStatus());
-        status.setToolTipText(viewModel.getStatus());
-
-        String missing = viewModel.getMissingIngredients();
+        recipeTitle.setText(recipe == null ? "" : recipe.title);
+        recipeTitle.setVisible(recipe != null);
+        String missing = recipe == null ? "" : recipe.missingIngredients;
         missingIngredients.setText(missing);
         missingIngredients.setToolTipText(missing.isBlank() ? null : missing);
         missingIngredients.setVisible(!missing.isBlank());
 
-        for (GenerateMealViewModel.Row row : viewModel.getRows()) {
-            portions.addRow(new Object[]{row.ingredient, row.amount, row.calories});
+        if (recipe == null) {
+            cookingInstructions.setText("");
+        } else {
+            showStatus(recipe.summary);
+            resultBorder.setTitle(recipe.tableTitle);
+            for (GenerateMealViewModel.Row row : recipe.rows) {
+                portions.addRow(new Object[]{row.ingredient, row.amount, row.calories, row.protein, row.carbs, row.fat});
+            }
+            cookingInstructions.setText(recipe.instructions.isBlank()
+                    ? "Cooking steps are unavailable for this recipe." : recipe.instructions);
+            cookingInstructions.setCaretPosition(0);
         }
 
-        // A failed search has no rows, so only its status message is displayed.
         resultList.setVisible(portions.getRowCount() > 0);
+        instructionsPane.setVisible(recipe != null);
         revalidate();
         repaint();
+    }
+
+    private void showStatus(String message) {
+        status.setText(message);
+        status.setToolTipText(message.isBlank() ? null : message);
     }
 }

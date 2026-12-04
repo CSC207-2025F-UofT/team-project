@@ -18,7 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Searches TheMealDB and maps its meal records into recipe matches and ingredient details. */
+/** Searches TheMealDB and maps meal records into recipe matches and details. */
 public final class TheMealDbClient implements SearchRecipeDataAccessInterface {
     private static final int MAX_SEARCH_TERMS = 6;
     private static final int MAX_LOOKUPS = 3;
@@ -60,8 +60,13 @@ public final class TheMealDbClient implements SearchRecipeDataAccessInterface {
                     ingredients.add(new Ingredient(name, ApiJson.text(meal, "strMeasure" + index), null));
                 }
             }
-            matches.add(new Match(ApiJson.text(meal, "idMeal"), ApiJson.text(meal, "strMeal"),
-                    0, List.of(), ingredients));
+            matches.add(new Match(
+                    ApiJson.text(meal, "idMeal"),
+                    ApiJson.text(meal, "strMeal"),
+                    0,
+                    List.of(),
+                    ingredients,
+                    ApiJson.text(meal, "strInstructions")));
         }
         return matches;
     }
@@ -107,7 +112,8 @@ public final class TheMealDbClient implements SearchRecipeDataAccessInterface {
         return new ArrayList<>(meals.values());
     }
 
-    private JsonArray request(String path, String value) throws IOException, InterruptedException {
+    private JsonArray request(String path, String value)
+            throws IOException, InterruptedException {
         URI uri = URI.create(baseUrl + path + URLEncoder.encode(value, StandardCharsets.UTF_8));
         JsonObject response = ApiJson.requireObject(ApiJson.parse(responseBody.get(uri), source()), source());
         JsonArray meals = new JsonArray();

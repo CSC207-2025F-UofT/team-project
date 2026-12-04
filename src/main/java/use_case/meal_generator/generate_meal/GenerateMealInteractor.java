@@ -69,12 +69,10 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
         recipeSearch.execute(new SearchRecipeInputData(ingredients, target), new SearchRecipeOutputBoundary() {
             @Override
             public void prepareSuccessView(SearchRecipeOutputData result) {
-                List<GenerateMealOutputData.Row> rows = result.rows.stream()
-                        .map(row -> new GenerateMealOutputData.Row(
-                                row.ingredient, row.grams, row.calories, row.originalMeasure))
+                List<GenerateMealOutputData.Recipe> recipes = result.recipes.stream()
+                        .map(GenerateMealInteractor::toGeneratedRecipe)
                         .collect(Collectors.toList());
-                outputBoundary.prepareSuccessView(GenerateMealOutputData.forRecipe(
-                        result.source, result.title, result.missingIngredientNames, rows, result.calories));
+                outputBoundary.prepareSuccessView(GenerateMealOutputData.forRecipes(recipes));
             }
 
             @Override
@@ -82,5 +80,15 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
                 outputBoundary.prepareFailView(RecipeFailureReason.SEARCH_FAILED);
             }
         });
+    }
+
+    private static GenerateMealOutputData.Recipe toGeneratedRecipe(SearchRecipeOutputData.Recipe recipe) {
+        List<GenerateMealOutputData.Row> rows = recipe.rows.stream()
+                .map(row -> new GenerateMealOutputData.Row(
+                        row.ingredient, row.grams, row.calories, row.originalMeasure,
+                        row.macros.protein, row.macros.carbs, row.macros.fat))
+                .collect(Collectors.toList());
+        return new GenerateMealOutputData.Recipe(recipe.source, recipe.title,
+                recipe.missingIngredientNames, rows, recipe.calories, recipe.instructions);
     }
 }

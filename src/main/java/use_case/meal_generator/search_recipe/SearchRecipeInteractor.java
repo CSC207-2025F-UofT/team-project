@@ -1,8 +1,12 @@
 package use_case.meal_generator.search_recipe;
 
 import entity.FoodItem;
+import entity.NutritionTotals;
+import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.Macros;
 import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.PortionDataAccess;
 import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.PortionDataAccess.Estimate;
+import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.RecipeDetails;
+import use_case.meal_generator.search_recipe.SearchRecipeOutputData.Recipe;
 import use_case.meal_generator.search_recipe.SearchRecipeOutputData.Row;
 
 import java.io.IOException;
@@ -88,39 +92,46 @@ public final class SearchRecipeInteractor implements SearchRecipeInputBoundary {
                 .thenComparingInt(recipe -> recipe.priority)
                 .thenComparingInt(recipe -> recipe.missingCount));
 
-        SearchRecipeOutputData originalRecipe = null;
+        List<Recipe> scaledRecipes = new ArrayList<>();
+        List<Recipe> originalRecipes = new ArrayList<>();
         for (RankedMatch candidate : candidates) {
             try {
-                List<SearchRecipeDataAccessInterface.Ingredient> details = candidate.gateway.loadIngredients(candidate.match);
-                if (details.isEmpty() || countMatches(details, selectedByTerm.keySet()) == 0) {
+                RecipeDetails details = candidate.gateway.loadRecipeDetails(candidate.match);
+                if (details.ingredients.isEmpty()
+                        || countMatches(details.ingredients, selectedByTerm.keySet()) == 0) {
                     continue;
                 }
                 List<RecipeScaler.MeasuredIngredient> ingredients = new ArrayList<>();
                 Set<String> missing = new LinkedHashSet<>();
-                for (SearchRecipeDataAccessInterface.Ingredient detail : details) {
+                for (SearchRecipeDataAccessInterface.Ingredient detail : details.ingredients) {
                     FoodItem selectedFood = selectedFood(detail.name, selectedByTerm);
                     if (selectedFood == null) {
                         missing.add(detail.name);
                     }
-                    ingredients.add(new RecipeScaler.MeasuredIngredient(detail.name, detail.measure, selectedFood,
-                            detail.calories));
+                    ingredients.add(new RecipeScaler.MeasuredIngredient(detail, selectedFood));
                 }
-                SearchRecipeOutputData recipe = scaler.scale(candidate.gateway.source(), candidate.match.title,
-                        ingredients, List.copyOf(missing), targetCalories);
-                if (recipe.calories != null) {
-                    return recipe;
-                }
-                if (originalRecipe == null) {
-                    originalRecipe = recipe;
+                Recipe recipe = scaler.scale(candidate.gateway.source(), candidate.match.title,
+                        ingredients, List.copyOf(missing), targetCalories, details.instructions);
+                if (recipe.calories == null) {
+                    if (originalRecipes.size() < SearchRecipeOutputData.MAX_CANDIDATES) {
+                        originalRecipes.add(recipe);
+                    }
+                } else {
+                    scaledRecipes.add(recipe);
+                    if (scaledRecipes.size() == SearchRecipeOutputData.MAX_CANDIDATES) {
+                        return new SearchRecipeOutputData(scaledRecipes);
+                    }
                 }
             } catch (IOException exception) {
                 LOGGER.log(Level.FINE, "Could not load recipe from " + candidate.gateway.source(), exception);
             }
         }
-        if (originalRecipe != null) {
-            return originalRecipe;
+        int remaining = SearchRecipeOutputData.MAX_CANDIDATES - scaledRecipes.size();
+        scaledRecipes.addAll(originalRecipes.subList(0, Math.min(remaining, originalRecipes.size())));
+        if (scaledRecipes.isEmpty()) {
+            throw new IOException("Found recipes, but could not load matching ingredients.");
         }
-        throw new IOException("Found recipes, but could not load matching ingredients.");
+        return new SearchRecipeOutputData(scaledRecipes);
     }
 
     private static CompletableFuture<List<SearchRecipeDataAccessInterface.Match>> searchAsync(
@@ -271,8 +282,8 @@ public final class SearchRecipeInteractor implements SearchRecipeInputBoundary {
             this.portionGateway = portionGateway;
         }
 
-        SearchRecipeOutputData scale(String source, String title, List<MeasuredIngredient> ingredients,
-                                 List<String> missing, double target)
+        Recipe scale(String source, String title, List<MeasuredIngredient> ingredients,
+                     List<String> missing, double target, String instructions)
                 throws InterruptedException {
             List<Row> originalRows = new ArrayList<>();
             List<String> missingLines = new ArrayList<>();
@@ -280,21 +291,12 @@ public final class SearchRecipeInteractor implements SearchRecipeInputBoundary {
             for (MeasuredIngredient ingredient : ingredients) {
                 double weight = gramsForMeasure(ingredient);
                 Double grams = Double.isFinite(weight) && weight > 0 ? weight : null;
-                Double kcal = null;
-
-                if (isMainIngredient(ingredient.name)) {
-                    if (grams != null) {
-                        if (ingredient.food == null && ingredient.recipeCalories != null) {
-                            kcal = ingredient.recipeCalories;
-                        } else if (ingredient.food != null) {
-                            kcal = caloriesForWeight(ingredient.food, grams);
-                        }
-                    }
-                    if (grams == null || kcal == null) {
-                        missingLines.add(recipeLine(ingredient));
-                    }
+                Double kcal = caloriesForPortion(ingredient, grams);
+                if (isMainIngredient(ingredient.name) && (grams == null || kcal == null)) {
+                    missingLines.add(recipeLine(ingredient));
                 }
-                originalRows.add(new Row(ingredient.name, grams, kcal, ingredient.measure));
+                originalRows.add(new Row(ingredient.name, grams, kcal, ingredient.measure,
+                        macrosForPortion(ingredient, grams)));
             }
 
             // Request estimates for main ingredients whose weight or calories are still unknown.
@@ -311,21 +313,19 @@ public final class SearchRecipeInteractor implements SearchRecipeInputBoundary {
                 Row row = originalRows.get(i);
                 Double grams = row.grams;
                 Double kcal = row.calories;
+                Macros macros = row.macros;
                 Estimate estimate = estimates.get(recipeLine(ingredient));
 
                 if (estimate != null && Double.isFinite(estimate.grams) && estimate.grams > 0) {
                     if (grams == null) {
                         grams = estimate.grams;
                     }
-                    if (kcal == null) {
-                        if (ingredient.food != null) {
-                            kcal = caloriesForWeight(ingredient.food, grams);
-                        } else if (ingredient.recipeCalories != null) {
-                            kcal = ingredient.recipeCalories;
-                        } else if (estimate.calories != null) {
-                            kcal = estimate.calories * (grams / estimate.grams);
-                        }
+                    kcal = caloriesForPortion(ingredient, grams);
+                    if (kcal == null && estimate.calories != null) {
+                        kcal = estimate.calories * (grams / estimate.grams);
                     }
+                    macros = macrosForPortion(ingredient, grams)
+                            .withFallback(estimate.macros.scale(grams / estimate.grams));
                 }
 
                 if (grams == null || kcal == null || !Double.isFinite(kcal) || kcal < 0) {
@@ -333,33 +333,37 @@ public final class SearchRecipeInteractor implements SearchRecipeInputBoundary {
                 } else {
                     mainTotal += kcal;
                 }
-                originalRows.set(i, new Row(row.ingredient, grams, kcal, row.originalMeasure));
+                originalRows.set(i, new Row(row.ingredient, grams, kcal, row.originalMeasure, macros));
             }
 
             if (!allMainAmountsKnown || !Double.isFinite(mainTotal) || mainTotal <= 0) {
-                return result(source, title, missing, originalRows, null);
+                return new Recipe(source, title, missing, originalRows, null, instructions);
             }
 
             double factor = target / mainTotal;
             if (!Double.isFinite(factor) || factor <= 0) {
-                return result(source, title, missing, originalRows, null);
+                return new Recipe(source, title, missing, originalRows, null, instructions);
             }
             List<Row> scaledRows = new ArrayList<>();
             double scaledMainTotal = 0;
             for (Row row : originalRows) {
-                Double grams = row.grams == null ? null : row.grams * factor;
-                Double kcal = row.calories == null ? null : row.calories * factor;
-                if (grams != null && (!Double.isFinite(grams) || grams <= 0)) {
-                    return result(source, title, missing, originalRows, null);
+                if (row.grams == null) {
+                    scaledRows.add(row);
+                    continue;
                 }
-                if (kcal != null) {
+                double grams = row.grams * factor;
+                Double kcal = row.calories == null ? null : row.calories * factor;
+                if (!Double.isFinite(grams) || grams <= 0) {
+                    return new Recipe(source, title, missing, originalRows, null, instructions);
+                }
+                if (kcal != null && isMainIngredient(row.ingredient)) {
                     scaledMainTotal += kcal;
                 }
-                scaledRows.add(new Row(row.ingredient, grams, kcal, row.originalMeasure));
+                scaledRows.add(new Row(row.ingredient, grams, kcal, row.originalMeasure, row.macros.scale(factor)));
             }
             return Double.isFinite(scaledMainTotal) && scaledMainTotal > 0
-                    ? result(source, title, missing, scaledRows, scaledMainTotal)
-                    : result(source, title, missing, originalRows, null);
+                    ? new Recipe(source, title, missing, scaledRows, scaledMainTotal, instructions)
+                    : new Recipe(source, title, missing, originalRows, null, instructions);
         }
 
         private Map<String, Estimate> estimateRecipePortions(List<String> lines)
@@ -394,8 +398,19 @@ public final class SearchRecipeInteractor implements SearchRecipeInputBoundary {
                     && !key.endsWith(" vinegar");
         }
 
-        private static double caloriesForWeight(FoodItem food, double grams) {
-            return food.getNutritionPer100g().getCalories() * (grams / 100.0);
+        private static Double caloriesForPortion(MeasuredIngredient ingredient, Double grams) {
+            if (ingredient.food == null || grams == null) {
+                return ingredient.recipeCalories;
+            }
+            return ingredient.food.getNutritionPer100g().getCalories() * (grams / 100.0);
+        }
+
+        private static Macros macrosForPortion(MeasuredIngredient ingredient, Double grams) {
+            if (ingredient.food == null || grams == null) {
+                return ingredient.recipeMacros;
+            }
+            NutritionTotals nutrition = ingredient.food.getNutritionPer100g();
+            return new Macros(nutrition.getProtein(), nutrition.getCarbs(), nutrition.getFat()).scale(grams / 100.0);
         }
 
         private static final Pattern MEASURE = Pattern.compile(
@@ -517,18 +532,15 @@ public final class SearchRecipeInteractor implements SearchRecipeInputBoundary {
             final String measure;
             final FoodItem food;
             final Double recipeCalories;
+            final Macros recipeMacros;
 
-            MeasuredIngredient(String name, String measure, FoodItem food, Double recipeCalories) {
-                this.name = name;
-                this.measure = measure;
+            MeasuredIngredient(SearchRecipeDataAccessInterface.Ingredient ingredient, FoodItem food) {
+                this.name = ingredient.name;
+                this.measure = ingredient.measure;
                 this.food = food;
-                this.recipeCalories = recipeCalories;
+                this.recipeCalories = ingredient.calories;
+                this.recipeMacros = ingredient.macros;
             }
-        }
-
-        private static SearchRecipeOutputData result(String source, String title, List<String> missing,
-                                                 List<Row> rows, Double calories) {
-            return new SearchRecipeOutputData(source, title, missing, rows, calories);
         }
     }
 }

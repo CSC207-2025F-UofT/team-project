@@ -56,13 +56,18 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary {
                 break;
         }
 
-        // Clear the previous recipe title, missing-ingredient message, and table rows.
-        publishResult("Generated portions", "Could not generate a meal. " + message,
-                "", "", List.of());
+        publishResult(List.of(), "Could not generate a meal. " + message);
     }
 
     @Override
     public void prepareSuccessView(GenerateMealOutputData result) {
+        List<GenerateMealViewModel.Recipe> recipes = result.recipes.stream()
+                .map(this::formatRecipe)
+                .collect(Collectors.toList());
+        publishResult(recipes, "");
+    }
+
+    private GenerateMealViewModel.Recipe formatRecipe(GenerateMealOutputData.Recipe result) {
         String tableTitle = result.calories == null
                 ? "Original recipe amounts" : "Scaled recipe amounts";
         String recipeTitle = result.title + " (" + result.source + ")";
@@ -91,18 +96,20 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary {
                 }
             }
 
-            String calories = row.calories == null ? "—" : format(row.calories);
-            rows.add(new GenerateMealViewModel.Row(row.ingredient, amount, calories));
+            rows.add(new GenerateMealViewModel.Row(row.ingredient, amount, formatNutrient(row.calories),
+                    formatNutrient(row.protein), formatNutrient(row.carbs), formatNutrient(row.fat)));
         }
 
-        publishResult(tableTitle, summary, recipeTitle, missingIngredients, rows);
+        return new GenerateMealViewModel.Recipe(result.title, recipeTitle, tableTitle,
+                summary, missingIngredients, rows, result.instructions);
     }
 
-    private void publishResult(String tableTitle, String status, String recipeTitle,
-                               String missingIngredients, List<GenerateMealViewModel.Row> rows) {
-        // Publish the complete result in one update on the UI executor.
-        uiExecutor.execute(() ->
-                viewModel.setResult(tableTitle, status, recipeTitle, missingIngredients, rows));
+    private void publishResult(List<GenerateMealViewModel.Recipe> recipes, String searchMessage) {
+        uiExecutor.execute(() -> viewModel.setResult(recipes, searchMessage));
+    }
+
+    private String formatNutrient(Double value) {
+        return value == null ? "—" : format(value);
     }
 
     private String format(double value) {

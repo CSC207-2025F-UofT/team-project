@@ -60,9 +60,18 @@ final class ApiJson {
     }
 
     static Double calories(JsonObject nutrition) {
+        return nutrientAmount(nutrition, "Calories", null);
+    }
+
+    static Double nutrientAmount(JsonObject nutrition, String name, String unit) {
         for (JsonElement entry : array(nutrition, "nutrients")) {
-            if (entry.isJsonObject() && "Calories".equalsIgnoreCase(text(entry.getAsJsonObject(), "name"))) {
-                Double amount = number(entry.getAsJsonObject(), "amount");
+            if (!entry.isJsonObject()) {
+                continue;
+            }
+            JsonObject nutrient = entry.getAsJsonObject();
+            if (name.equalsIgnoreCase(text(nutrient, "name"))
+                    && (unit == null || unit.equalsIgnoreCase(text(nutrient, "unit")))) {
+                Double amount = number(nutrient, "amount");
                 if (amount != null && amount >= 0) {
                     return amount;
                 }

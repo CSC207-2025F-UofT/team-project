@@ -3,6 +3,7 @@ package use_case.meal_generator.search_recipe;
 import entity.FoodItem;
 import entity.NutritionTotals;
 import org.junit.jupiter.api.Test;
+import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.Macros;
 import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.PortionDataAccess;
 
 import java.io.IOException;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -23,7 +25,8 @@ class SearchRecipeInteractorTest {
         SearchRecipeDataAccessInterface source = gateway("Spoonacular", terms ->
                 List.of(new SearchRecipeDataAccessInterface.Match("123", "Salmon and Avocado", 1, List.of("Avocado"),
                         List.of(new SearchRecipeDataAccessInterface.Ingredient("Salmon", "100 g", null),
-                                new SearchRecipeDataAccessInterface.Ingredient("Avocado", "50 g", 50.0)))));
+                                new SearchRecipeDataAccessInterface.Ingredient(
+                                        "Avocado", "50 g", 50.0, new Macros(1.0, 4.0, null))))));
         SearchRecipeInteractor search = new SearchRecipeInteractor(List.of(source), null);
         SearchRecipeOutputData result = successfulSearch(search, List.of(salmon()), 500);
         assertEquals(500, result.calories, 0.0001);
@@ -31,6 +34,12 @@ class SearchRecipeInteractorTest {
         assertEquals(400, result.rows.get(0).calories, 0.0001);
         assertEquals(100, result.rows.get(1).calories, 0.0001);
         assertEquals(100, result.rows.get(1).grams, 0.0001);
+        assertEquals(40.0, result.rows.get(0).macros.protein);
+        assertEquals(0.0, result.rows.get(0).macros.carbs);
+        assertEquals(20.0, result.rows.get(0).macros.fat);
+        assertEquals(2.0, result.rows.get(1).macros.protein);
+        assertEquals(8.0, result.rows.get(1).macros.carbs);
+        assertNull(result.rows.get(1).macros.fat);
         assertEquals(List.of("Avocado"), result.missingIngredientNames);
     }
 
@@ -44,6 +53,30 @@ class SearchRecipeInteractorTest {
     }
 
     @Test
+    void returnsAtMostThreeRecipesWithScaledCandidatesFirst() throws Exception {
+        SearchRecipeDataAccessInterface.Ingredient scaled =
+                new SearchRecipeDataAccessInterface.Ingredient("Salmon", "100 g", null);
+        SearchRecipeDataAccessInterface.Ingredient original =
+                new SearchRecipeDataAccessInterface.Ingredient("Salmon", "", null);
+        SearchRecipeInteractor search = service(terms -> List.of(
+                new SearchRecipeDataAccessInterface.Match("1", "First original", 1, List.of(),
+                        List.of(original), "First original steps"),
+                new SearchRecipeDataAccessInterface.Match("2", "First scaled", 1, List.of(),
+                        List.of(scaled), "First scaled steps"),
+                new SearchRecipeDataAccessInterface.Match("3", "Second scaled", 1, List.of(),
+                        List.of(scaled), "Second scaled steps"),
+                new SearchRecipeDataAccessInterface.Match("4", "Second original", 1, List.of(),
+                        List.of(original), "Second original steps")));
+
+        SearchRecipeOutputData output = successfulSearch(search, List.of(salmon()), 200);
+
+        assertEquals(List.of("First scaled", "Second scaled", "First original"),
+                output.recipes.stream().map(recipe -> recipe.title).collect(Collectors.toList()));
+        assertEquals("Second scaled steps", output.recipes.get(1).instructions);
+        assertNull(output.recipes.get(2).calories);
+    }
+
+    @Test
     void keepsOriginalRecipeWhenNutritionIsUnavailable() throws Exception {
         SearchRecipeInteractor search = service(terms ->
                 List.of(recipe(new SearchRecipeDataAccessInterface.Ingredient("Avocado", "50 g", null))));
@@ -52,6 +85,8 @@ class SearchRecipeInteractorTest {
 
         assertNull(result.calories);
         assertEquals("50 g", result.rows.get(1).originalMeasure);
+        assertEquals(40.0, result.rows.get(0).macros.protein);
+        assertNull(result.rows.get(1).macros.protein);
     }
 
     @Test
@@ -67,7 +102,7 @@ class SearchRecipeInteractorTest {
             @Override
             public Map<String, Estimate> estimatePortions(List<String> ingredientLines) {
                 assertEquals(List.of("50 g Avocado"), ingredientLines);
-                return Map.of("50 g Avocado", new Estimate(50, 100.0));
+                return Map.of("50 g Avocado", new Estimate(50, 100.0, new Macros(2.0, 6.0, 8.0)));
             }
         };
 
@@ -77,6 +112,41 @@ class SearchRecipeInteractorTest {
         assertEquals(250, result.calories, 0.0001);
         assertEquals(25, result.rows.get(1).grams, 0.0001);
         assertEquals(50, result.rows.get(1).calories, 0.0001);
+        assertEquals(1.0, result.rows.get(1).macros.protein);
+        assertEquals(3.0, result.rows.get(1).macros.carbs);
+        assertEquals(4.0, result.rows.get(1).macros.fat);
+    }
+
+    @Test
+    void usesWeightConversionForPieceAmountsOnlyWhenAvailable() throws Exception {
+        SearchRecipeDataAccessInterface source = gateway("Recipe provider", terms -> List.of(
+                new SearchRecipeDataAccessInterface.Match("123", "Salmon fillets", 1, List.of(),
+                        List.of(new SearchRecipeDataAccessInterface.Ingredient("Salmon", "2", null)))));
+        SearchRecipeOutputData withoutWeight = successfulSearch(
+                new SearchRecipeInteractor(List.of(source), null), List.of(salmon()), 300);
+        assertEquals("2", withoutWeight.rows.get(0).originalMeasure);
+        assertNull(withoutWeight.rows.get(0).macros.protein);
+
+        PortionDataAccess portions = new PortionDataAccess() {
+            @Override
+            public double toGrams(String name, double amount, String unit) {
+                assertEquals("Salmon", name);
+                assertEquals(2.0, amount);
+                assertEquals("piece", unit);
+                return 240;
+            }
+
+            @Override
+            public Map<String, Estimate> estimatePortions(List<String> ingredientLines) {
+                throw new AssertionError("Known weight and Food Bank nutrition need no second lookup");
+            }
+        };
+        SearchRecipeOutputData withWeight = successfulSearch(
+                new SearchRecipeInteractor(List.of(source), portions), List.of(salmon()), 300);
+        assertEquals(150.0, withWeight.rows.get(0).grams);
+        assertEquals(30.0, withWeight.rows.get(0).macros.protein);
+        assertEquals(0.0, withWeight.rows.get(0).macros.carbs);
+        assertEquals(15.0, withWeight.rows.get(0).macros.fat);
     }
 
     @Test

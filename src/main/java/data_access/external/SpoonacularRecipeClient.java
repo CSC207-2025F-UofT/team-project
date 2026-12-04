@@ -1,7 +1,7 @@
 package data_access.external;
 
-import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.PortionDataAccess;
 import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface;
+import use_case.meal_generator.search_recipe.SearchRecipeDataAccessInterface.PortionDataAccess;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -19,7 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Uses Spoonacular to search recipes, load ingredients, and estimate portions. */
+/** Uses Spoonacular to search recipes, load recipe details, and estimate portions. */
 public final class SpoonacularRecipeClient
         implements SearchRecipeDataAccessInterface, PortionDataAccess {
     private final String apiKey;
@@ -86,9 +86,32 @@ public final class SpoonacularRecipeClient
 
     @Override
     public List<Ingredient> loadIngredients(Match match) throws IOException, InterruptedException {
-        JsonObject recipe = ApiJson.requireObject(get("/recipes/" + URLEncoder.encode(match.id, StandardCharsets.UTF_8)
-                + "/information?includeNutrition=true"), source());
-        return parseIngredients(recipe);
+        return loadRecipeDetails(match).ingredients;
+    }
+
+    @Override
+    public RecipeDetails loadRecipeDetails(Match match) throws IOException, InterruptedException {
+        JsonObject recipe = ApiJson.requireObject(
+                get("/recipes/" + URLEncoder.encode(match.id, StandardCharsets.UTF_8)
+                        + "/information?includeNutrition=true"), source());
+        return new RecipeDetails(parseIngredients(recipe), cookingInstructions(recipe));
+    }
+
+    private static String cookingInstructions(JsonObject recipe) {
+        List<String> steps = new ArrayList<>();
+        for (JsonElement section : ApiJson.array(recipe, "analyzedInstructions")) {
+            if (section.isJsonObject()) {
+                for (JsonElement step : ApiJson.array(section.getAsJsonObject(), "steps")) {
+                    if (step.isJsonObject()) {
+                        String instruction = ApiJson.text(step.getAsJsonObject(), "step");
+                        if (!instruction.isBlank()) {
+                            steps.add((steps.size() + 1) + ". " + instruction);
+                        }
+                    }
+                }
+            }
+        }
+        return steps.isEmpty() ? ApiJson.text(recipe, "instructions") : String.join("\n", steps);
     }
 
     static List<Ingredient> parseIngredients(JsonObject recipe) {
@@ -96,14 +119,18 @@ public final class SpoonacularRecipeClient
         Double servings = ApiJson.number(recipe, "servings");
         JsonObject nutrition = ApiJson.object(recipe, "nutrition");
         Map<String, Double> caloriesById = new LinkedHashMap<>();
+        Map<String, Macros> macrosById = new LinkedHashMap<>();
         if (nutrition != null && servings != null && servings > 0) {
             for (JsonElement entry : ApiJson.array(nutrition, "ingredients")) {
                 if (entry.isJsonObject()) {
                     JsonObject item = entry.getAsJsonObject();
                     String id = ApiJson.text(item, "id");
-                    Double calories = ApiJson.calories(item);
-                    if (!id.isEmpty() && calories != null) {
-                        caloriesById.merge(id, calories * servings, Double::sum);
+                    if (!id.isEmpty()) {
+                        Double calories = ApiJson.calories(item);
+                        if (calories != null) {
+                            caloriesById.merge(id, calories * servings, Double::sum);
+                        }
+                        macrosById.merge(id, macrosInGrams(item).scale(servings), Macros::plus);
                     }
                 }
             }
@@ -124,11 +151,19 @@ public final class SpoonacularRecipeClient
             String id = ApiJson.text(item, "id");
             String name = ApiJson.text(item, "name");
             if (!name.isEmpty()) {
-                Double calories = occurrences.get(id) == 1 ? caloriesById.get(id) : null;
-                ingredients.add(new Ingredient(name, ingredientMeasure(item), calories));
+                boolean unique = occurrences.get(id) == 1;
+                Double calories = unique ? caloriesById.get(id) : null;
+                Macros macros = unique ? macrosById.getOrDefault(id, Macros.UNKNOWN) : Macros.UNKNOWN;
+                ingredients.add(new Ingredient(name, ingredientMeasure(item), calories, macros));
             }
         }
         return ingredients;
+    }
+
+    private static Macros macrosInGrams(JsonObject nutrition) {
+        return new Macros(ApiJson.nutrientAmount(nutrition, "Protein", "g"),
+                ApiJson.nutrientAmount(nutrition, "Carbohydrates", "g"),
+                ApiJson.nutrientAmount(nutrition, "Fat", "g"));
     }
 
     private static String ingredientMeasure(JsonObject item) {
@@ -204,7 +239,8 @@ public final class SpoonacularRecipeClient
             if (weight != null && "g".equalsIgnoreCase(ApiJson.text(weight, "unit"))) {
                 Double grams = ApiJson.number(weight, "amount");
                 if (grams != null && grams > 0) {
-                    estimates.put(ApiJson.text(item, "original"), new Estimate(grams, ApiJson.calories(nutrition)));
+                    estimates.put(ApiJson.text(item, "original"),
+                            new Estimate(grams, ApiJson.calories(nutrition), macrosInGrams(nutrition)));
                 }
             }
         }

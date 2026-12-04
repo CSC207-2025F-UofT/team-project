@@ -4,15 +4,12 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.List;
 
-/** Stores display-ready ingredient choices, recipe rows, and status text for the view. */
+/** Stores display-ready ingredient choices, recipe candidates, and search status. */
 public final class GenerateMealViewModel {
     private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
     private List<Ingredient> ingredients = List.of();
-    private String tableTitle = "Generated portions";
-    private String status = "";
-    private String recipeTitle = "";
-    private String missingIngredients = "";
-    private List<Row> rows = List.of();
+    private List<Recipe> recipes = List.of();
+    private String searchMessage = "";
 
     public List<Ingredient> getIngredients() {
         return ingredients;
@@ -22,40 +19,65 @@ public final class GenerateMealViewModel {
         this.ingredients = List.copyOf(ingredients);
     }
 
+    public List<Recipe> getRecipes() {
+        return recipes;
+    }
+
+    public String getSearchMessage() {
+        return searchMessage;
+    }
+
+    // Keep the single-recipe view working until it is converted to tabs.
     public String getTableTitle() {
-        return tableTitle;
+        return recipes.isEmpty() ? "Generated portions" : recipes.get(0).tableTitle;
     }
 
     public String getStatus() {
-        return status;
+        return recipes.isEmpty() ? searchMessage : recipes.get(0).summary;
     }
 
     public String getRecipeTitle() {
-        return recipeTitle;
+        return recipes.isEmpty() ? "" : recipes.get(0).title;
     }
 
     public String getMissingIngredients() {
-        return missingIngredients;
+        return recipes.isEmpty() ? "" : recipes.get(0).missingIngredients;
     }
 
     public List<Row> getRows() {
-        return rows;
+        return recipes.isEmpty() ? List.of() : recipes.get(0).rows;
     }
 
     public void addResultListener(PropertyChangeListener listener) {
         changes.addPropertyChangeListener("result", listener);
     }
 
-    void setResult(String tableTitle, String status, String recipeTitle,
-                   String missingIngredients, List<Row> rows) {
-        this.tableTitle = tableTitle;
-        this.status = status;
-        this.recipeTitle = recipeTitle;
-        this.missingIngredients = missingIngredients;
-        this.rows = List.copyOf(rows);
-
-        // Notify the view after all result fields have been updated.
+    void setResult(List<Recipe> recipes, String searchMessage) {
+        this.recipes = List.copyOf(recipes);
+        this.searchMessage = searchMessage;
         changes.firePropertyChange("result", null, this);
+    }
+
+    /** Display data for one recipe tab. */
+    public static final class Recipe {
+        public final String tabTitle;
+        public final String title;
+        public final String tableTitle;
+        public final String summary;
+        public final String missingIngredients;
+        public final List<Row> rows;
+        public final String instructions;
+
+        Recipe(String tabTitle, String title, String tableTitle, String summary,
+               String missingIngredients, List<Row> rows, String instructions) {
+            this.tabTitle = tabTitle;
+            this.title = title;
+            this.tableTitle = tableTitle;
+            this.summary = summary;
+            this.missingIngredients = missingIngredients;
+            this.rows = List.copyOf(rows);
+            this.instructions = instructions;
+        }
     }
 
     public static final class Ingredient {
@@ -80,11 +102,17 @@ public final class GenerateMealViewModel {
         public final String ingredient;
         public final String amount;
         public final String calories;
+        public final String protein;
+        public final String carbs;
+        public final String fat;
 
-        Row(String ingredient, String amount, String calories) {
+        Row(String ingredient, String amount, String calories, String protein, String carbs, String fat) {
             this.ingredient = ingredient;
             this.amount = amount;
             this.calories = calories;
+            this.protein = protein;
+            this.carbs = carbs;
+            this.fat = fat;
         }
     }
 }

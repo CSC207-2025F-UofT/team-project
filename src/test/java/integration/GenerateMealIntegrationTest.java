@@ -22,7 +22,9 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JTabbedPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
@@ -111,10 +113,21 @@ class GenerateMealIntegrationTest {
         clickAndWait(generator[0], "Generate meal");
 
         SwingUtilities.invokeAndWait(() -> {
+            JTabbedPane tabs = find(generator[0], JTabbedPane.class, ignored -> true);
+            assertEquals(1, tabs.getTabCount());
+            assertEquals(-1, tabs.getSelectedIndex());
+            tabs.setSelectedIndex(0);
             JTable table = find(generator[0], JTable.class, ignored -> true);
             assertEquals(2, table.getRowCount());
             assertEquals("100 g", table.getValueAt(0, 1));
             assertEquals("200", table.getValueAt(0, 2));
+            assertEquals("Protein (g)", table.getColumnName(3));
+            assertEquals("Carbs (g)", table.getColumnName(4));
+            assertEquals("Fat (g)", table.getColumnName(5));
+            assertEquals("20", table.getValueAt(0, 3));
+            assertEquals("0", table.getValueAt(0, 4));
+            assertEquals("10", table.getValueAt(0, 5));
+            assertEquals("—", table.getValueAt(1, 3));
             find(generator[0], JLabel.class, label -> label.getText().contains("Missing ingredients: Olive Oil"));
 
             LocalDate date = LocalDate.of(2026, 1, 15);
@@ -132,6 +145,87 @@ class GenerateMealIntegrationTest {
             assertEquals(1, foodOptions.getItemCount());
             click(plannedMeal, "Add to Planned Meal");
             assertLabel(plannedMeal, "Food added. Meal total: 200.0 kcal, 20.0 g protein.");
+        });
+    }
+
+    @Test
+    void displaysThreeTabsAndRendersOnlyTheSelectedRecipe() throws Exception {
+        SearchRecipeOutputData.Recipe roast = new SearchRecipeOutputData.Recipe(
+                "Test source", "Roast Salmon", List.of(),
+                List.of(new SearchRecipeOutputData.Row("Salmon", 100.0, 200.0, "100 g")),
+                200.0, "Roast the salmon.");
+        SearchRecipeOutputData.Recipe lemon = new SearchRecipeOutputData.Recipe(
+                "Test source", "Lemon Salmon", List.of("Lemon"),
+                List.of(new SearchRecipeOutputData.Row("Salmon", 125.0, 250.0, "150 g")),
+                250.0, "Serve with lemon.");
+        SearchRecipeOutputData.Recipe grilled = new SearchRecipeOutputData.Recipe(
+                "Test source", "Grilled Salmon", List.of(),
+                List.of(new SearchRecipeOutputData.Row("Salmon", 150.0, null, "150 g")),
+                null, "");
+        AtomicInteger requests = new AtomicInteger();
+        SearchRecipeInputBoundary search = (input, output) -> {
+            if (requests.getAndIncrement() == 0) {
+                output.prepareSuccessView(new SearchRecipeOutputData(List.of(roast, lemon, grilled)));
+            } else {
+                output.prepareSuccessView(new SearchRecipeOutputData(List.of(roast)));
+            }
+        };
+
+        InMemoryFoodDataAccessObject foodBankRepository = new InMemoryFoodDataAccessObject();
+        AppBuilder app = new AppBuilder(foodBankRepository);
+        GenerateMealView[] view = new GenerateMealView[1];
+        AtomicBoolean renderedOffEdt = new AtomicBoolean();
+        SwingUtilities.invokeAndWait(() -> {
+            foodBankRepository.addFood(salmon());
+            view[0] = app.buildGenerateMealView(search);
+            JTable table = find(view[0], JTable.class, ignored -> true);
+            table.getModel().addTableModelListener(event -> {
+                if (table.getRowCount() > 0 && !SwingUtilities.isEventDispatchThread()) {
+                    renderedOffEdt.set(true);
+                }
+            });
+            find(view[0], JCheckBox.class, checkbox -> checkbox.getText().startsWith("Salmon")).setSelected(true);
+            JLabel target = find(view[0], JLabel.class,
+                    label -> "Target calories (kcal)".equals(label.getText()));
+            ((JTextField) target.getLabelFor()).setText("200");
+        });
+
+        clickAndWait(view[0], "Generate meal");
+
+        SwingUtilities.invokeAndWait(() -> {
+            JTabbedPane tabs = find(view[0], JTabbedPane.class, ignored -> true);
+            JTable table = find(view[0], JTable.class, ignored -> true);
+            JTextArea steps = find(view[0], JTextArea.class, ignored -> true);
+            assertEquals(3, tabs.getTabCount());
+            assertEquals("Roast Salmon", tabs.getTitleAt(0));
+            assertEquals("Lemon Salmon", tabs.getTitleAt(1));
+            assertEquals("Grilled Salmon", tabs.getTitleAt(2));
+            assertEquals(-1, tabs.getSelectedIndex());
+            assertLabel(view[0], "Select a recipe.");
+            assertEquals(0, table.getRowCount());
+            assertEquals("", steps.getText());
+
+            tabs.setSelectedIndex(1);
+            assertLabel(view[0], "Lemon Salmon (Test source)");
+            assertLabel(view[0], "Missing ingredients: Lemon");
+            assertEquals("125 g", table.getValueAt(0, 1));
+            assertEquals("Serve with lemon.", steps.getText());
+
+            tabs.setSelectedIndex(2);
+            assertEquals("150 g", table.getValueAt(0, 1));
+            assertEquals("Cooking steps are unavailable for this recipe.", steps.getText());
+        });
+        assertEquals(1, requests.get());
+        assertFalse(renderedOffEdt.get(), "Recipe rows must be rendered on the EDT");
+
+        clickAndWait(view[0], "Generate meal");
+
+        SwingUtilities.invokeAndWait(() -> {
+            JTabbedPane tabs = find(view[0], JTabbedPane.class, ignored -> true);
+            assertEquals(1, tabs.getTabCount());
+            assertEquals(-1, tabs.getSelectedIndex());
+            assertEquals(0, find(view[0], JTable.class, ignored -> true).getRowCount());
+            assertEquals("", find(view[0], JTextArea.class, ignored -> true).getText());
         });
     }
 
@@ -232,6 +326,40 @@ class GenerateMealIntegrationTest {
         assertFalse(updatedOffEdt.get(), "ViewModel results must be published on the EDT");
     }
 
+    @Test
+    void publishesEachCandidateWithItsOwnDisplayedDetailsAndClearsOnFailure() throws Exception {
+        SearchRecipeOutputData.Recipe first = new SearchRecipeOutputData.Recipe(
+                "Test source", "First Salmon", List.of(),
+                List.of(new SearchRecipeOutputData.Row("Salmon", 100.0, 200.0, "100 g")),
+                200.0, "Roast the salmon.");
+        SearchRecipeOutputData.Recipe second = new SearchRecipeOutputData.Recipe(
+                "Test source", "Second Salmon", List.of("Lemon"),
+                List.of(new SearchRecipeOutputData.Row("Salmon", 150.0, null, "150 g")),
+                null, "Serve with lemon.");
+        AtomicInteger requests = new AtomicInteger();
+        GenerateMealController controller = controllerWith((input, output) -> {
+            if (requests.getAndIncrement() == 0) {
+                output.prepareSuccessView(new SearchRecipeOutputData(List.of(first, second)));
+            } else {
+                output.prepareFailView("No matches");
+            }
+        });
+
+        searchAndWait(controller, 200);
+
+        assertEquals(2, viewModel.getRecipes().size());
+        assertEquals("First Salmon", viewModel.getRecipes().get(0).tabTitle);
+        assertEquals("Second Salmon", viewModel.getRecipes().get(1).tabTitle);
+        assertEquals("Serve with lemon.", viewModel.getRecipes().get(1).instructions);
+        assertEquals("150 g", viewModel.getRecipes().get(1).rows.get(0).amount);
+        assertEquals("Missing ingredients: Lemon", viewModel.getRecipes().get(1).missingIngredients);
+
+        searchAndWait(controller, 200);
+
+        assertTrue(viewModel.getRecipes().isEmpty());
+        assertTrue(viewModel.getSearchMessage().contains("No recipe could be loaded"));
+    }
+
     private GenerateMealController controllerWith(SearchRecipeInputBoundary search) {
         return controllerWith(search, Runnable::run);
     }
@@ -321,21 +449,9 @@ class GenerateMealIntegrationTest {
      */
     private static void clickAndWait(GenerateMealView view, String label) throws Exception {
         CountDownLatch requestFinished = new CountDownLatch(1);
-        AtomicBoolean renderedOnEdt = new AtomicBoolean();
-        AtomicBoolean renderedOffEdt = new AtomicBoolean();
         SwingUtilities.invokeAndWait(() -> {
             JButton button = find(view, JButton.class, candidate -> label.equals(candidate.getText()));
             assertTrue(button.isEnabled());
-            JTable table = find(view, JTable.class, ignored -> true);
-            table.getModel().addTableModelListener(event -> {
-                if (table.getRowCount() > 0) {
-                    if (SwingUtilities.isEventDispatchThread()) {
-                        renderedOnEdt.set(true);
-                    } else {
-                        renderedOffEdt.set(true);
-                    }
-                }
-            });
             button.addPropertyChangeListener("enabled", event -> {
                 if (Boolean.TRUE.equals(event.getNewValue())) {
                     requestFinished.countDown();
@@ -344,8 +460,6 @@ class GenerateMealIntegrationTest {
             button.doClick(0);
         });
         assertTrue(requestFinished.await(5, TimeUnit.SECONDS), "Request did not complete: " + label);
-        assertTrue(renderedOnEdt.get() && !renderedOffEdt.get(),
-                "Recipe rows must be rendered on the EDT");
     }
 
     private static <T extends Component> T find(Component component, Class<T> type, Predicate<T> predicate) {

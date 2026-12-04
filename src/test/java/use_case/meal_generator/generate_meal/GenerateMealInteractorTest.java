@@ -74,6 +74,37 @@ class GenerateMealInteractorTest {
     }
 
     @Test
+    void forwardsAllRecipesInOrderWithTheirOwnDetails() throws Exception {
+        SearchRecipeOutputData.Recipe first = new SearchRecipeOutputData.Recipe(
+                "First provider", "Roast Salmon", List.of(),
+                List.of(new SearchRecipeOutputData.Row("Salmon", 100.0, 200.0, "150 g")),
+                200.0, "Roast the salmon.");
+        SearchRecipeOutputData.Recipe second = new SearchRecipeOutputData.Recipe(
+                "Second provider", "Lemon Salmon", List.of("Lemon"),
+                List.of(new SearchRecipeOutputData.Row("Salmon", null, null, "1 fillet")),
+                null, "Serve with lemon.");
+        GenerateMealInteractor interactor = new GenerateMealInteractor(foodBank, presenter,
+                (input, output) -> output.prepareSuccessView(new SearchRecipeOutputData(List.of(first, second))));
+
+        interactor.execute(new GenerateMealInputData(List.of("salmon"), 200));
+
+        assertEquals(2, presenter.result.recipes.size());
+        GenerateMealOutputData.Recipe firstResult = presenter.result.recipes.get(0);
+        assertEquals(first.title, firstResult.title);
+        assertEquals(first.instructions, firstResult.instructions);
+        assertEquals(100.0, firstResult.rows.get(0).grams);
+
+        GenerateMealOutputData.Recipe secondResult = presenter.result.recipes.get(1);
+        assertEquals(second.title, secondResult.title);
+        assertEquals(second.source, secondResult.source);
+        assertEquals(second.instructions, secondResult.instructions);
+        assertEquals(List.of("Lemon"), secondResult.missingIngredientNames);
+        assertEquals("1 fillet", secondResult.rows.get(0).originalMeasure);
+        assertNull(secondResult.calories);
+        assertNull(presenter.failure);
+    }
+
+    @Test
     void rejectsInvalidTargetsBeforeCallingSearch() throws Exception {
         AtomicInteger requests = new AtomicInteger();
         GenerateMealInteractor interactor = countingInteractor(requests);
