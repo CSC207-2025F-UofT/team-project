@@ -17,7 +17,7 @@ public class FreeDrawPresenter implements FreeDrawOutputBoundary {
     @Override
     public void prepareSuccessView(FreeDrawOutputData outputData) {
         final FreeDrawState freeDrawState = freeDrawViewModel.getState();
-        freeDrawState.addDrawnStroke(outputData.getLayerId(), outputData.getColour(), outputData.getWidth(), outputData.getPoints());
+        freeDrawState.addDrawnStroke(outputData.getLayerId(), outputData.getStrokeId(), outputData.getColour(), outputData.getWidth(), outputData.getPoints());
         // Keep drawing on this layer until the Draw tool is selected again
         freeDrawState.setActiveLayerId(outputData.getLayerId());
         freeDrawState.setLayerNames(outputData.getLayerNames());
