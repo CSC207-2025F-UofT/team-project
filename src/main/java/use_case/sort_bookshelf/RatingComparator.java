@@ -1,13 +1,12 @@
 package use_case.sort_bookshelf;
 
 import entity.Book;
-import entity.Review;
 import java.util.Comparator;
 
 /**
  * Orders books by their review rating.
- * Unreviewed books always come last, in either direction.
- * Books with the same rating are ordered by title.
+ * Books with no review, or a review with no rating, always come last,
+ * in either direction. Books with the same rating are ordered by title.
  */
 public class RatingComparator implements Comparator<Book> {
 
@@ -25,23 +24,25 @@ public class RatingComparator implements Comparator<Book> {
 
     @Override
     public int compare(Book book1, Book book2) {
-        Review r1 = book1.getReview();
-        Review r2 = book2.getReview();
+        final Integer rating1 = ratingOf(book1);
+        final Integer rating2 = ratingOf(book2);
 
-        // Unreviewed books always go last, in either direction
-        if (r1 == null && r2 == null) {
+        // Put all unrated books after rated books
+        if (rating1 == null && rating2 == null) {
             return titleComparator.compare(book1, book2);
-        } else if (r1 == null) {
+        }
+        else if (rating1 == null) {
             return 1;
-        } else if (r2 == null) {
+        }
+        else if (rating2 == null) {
             return -1;
         }
 
         int ratingOrder;
         if (highestFirst) {
-            ratingOrder = Integer.compare(r2.getRating(), r1.getRating());
+            ratingOrder = Integer.compare(rating2, rating1);
         } else {
-            ratingOrder = Integer.compare(r1.getRating(), r2.getRating());
+            ratingOrder = Integer.compare(rating1, rating2);
         }
 
         // Ties broken by title
@@ -49,5 +50,17 @@ public class RatingComparator implements Comparator<Book> {
             return ratingOrder;
         }
         return titleComparator.compare(book1, book2);
+    }
+
+    /**
+     * Returns the book's rating.
+     * @param book the book
+     * @return the rating, or null if the book has no review or the review has no rating
+     */
+    private static Integer ratingOf(Book book) {
+        if (book.getReview() == null) {
+            return null;
+        }
+        return book.getReview().getRating();
     }
 }
