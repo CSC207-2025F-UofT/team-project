@@ -7,6 +7,7 @@ import javax.crypto.spec.PBEKeySpec;
 import java.security.SecureRandom;
 import java.security.GeneralSecurityException;
 import java.util.Base64;
+import java.security.MessageDigest;
 
 public class SecurePasswordHasher implements PasswordHasher {
 
@@ -38,6 +39,45 @@ public class SecurePasswordHasher implements PasswordHasher {
             throw new IllegalStateException("Password hashing failed.", e);
         } finally {
             spec.clearPassword();
+        }
+    }
+
+    @Override
+    public boolean verify(String password, String storedHash){
+        if (password == null || storedHash == null){
+            return false;
+        }
+
+        PBEKeySpec spec = null;
+
+        try {
+            String[] parts = storedHash.split(":");
+
+            if (parts.length != 3){
+                return false;
+            }
+
+            int iterations = Integer.parseInt(parts[0]);
+            byte[] salt = Base64.getDecoder().decode(parts[1]);
+            byte[] expectedHash = Base64.getDecoder().decode(parts[2]);
+
+            if (iterations != 600000 || salt.length != 16 || expectedHash.length != 32) {
+                return false;
+            }
+
+            spec = new PBEKeySpec(password.toCharArray(), salt, iterations, expectedHash.length * 8);
+
+            SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+
+            byte[] actualHash = factory.generateSecret(spec).getEncoded();
+
+            return MessageDigest.isEqual(expectedHash, actualHash);
+        } catch (GeneralSecurityException| IllegalArgumentException){
+            return false;
+        } finally {
+            if (spec != null) {
+                spec.clearPassword();
+            }
         }
     }
 
