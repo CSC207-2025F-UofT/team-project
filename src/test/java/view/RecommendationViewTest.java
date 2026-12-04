@@ -48,6 +48,9 @@ class RecommendationViewTest {
           Assertions.assertEquals("Alpha Intern", table.getValueAt(0, 0));
           Assertions.assertTrue(save.isEnabled());
 
+          // A later board can change the model order while the table is sorted.
+          model.preview(List.of(second, first), "Loading more internships");
+          Assertions.assertEquals("Alpha Intern", table.getValueAt(table.getSelectedRow(), 0));
           save.doClick();
 
           Assertions.assertEquals(
@@ -57,7 +60,7 @@ class RecommendationViewTest {
   }
 
   @Test
-  void testSaveDisabledDuringLoading() throws Exception {
+  void initialLoadingClearsSelectionAndDisablesSave() throws Exception {
     onEdt(
         () -> {
           RecommendationViewModel model = new RecommendationViewModel();

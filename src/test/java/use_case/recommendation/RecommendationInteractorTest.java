@@ -1,6 +1,7 @@
 package use_case.recommendation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -56,6 +57,7 @@ class RecommendationInteractorTest {
     };
     AtomicInteger scanned = new AtomicInteger();
     InternshipMatcher matcher = (profile, postings) -> {
+      assertFalse(postings.isEmpty(), "Empty boards should only update progress");
       scanned.addAndGet(postings.size());
       return new KeywordInternshipMatcher().rank(profile, postings);
     };

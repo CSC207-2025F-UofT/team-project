@@ -15,6 +15,8 @@ import use_case.profile.SavedProfile;
 
 /** Keeps downloaded postings available for profile edits throughout a directory search. */
 public final class RecommendationInteractor implements RecommendationInputBoundary {
+  private static final int PROGRESS_INTERVAL = 10;
+
   private final ProfileRepository profiles;
   private final JobSource jobs;
   private final InternshipMatcher matcher;
@@ -98,27 +100,34 @@ public final class RecommendationInteractor implements RecommendationInputBounda
   }
 
   private synchronized void onBoard(List<JobPosting> postings, int done, int count) {
-    received.addAll(postings);
+    // Only the initial search rematches partial results. Refresh keeps the last complete list.
+    if (completed == null) {
+      received.addAll(postings);
+    }
     checked = done;
     total = count;
     // A missing profile has already produced an error. Progress must not restart the spinner.
     if (current == null) {
       return;
     }
+    boolean reportProgress = done == 1 || done % PROGRESS_INTERVAL == 0;
     if (completed != null) {
-      if (done == 1 || done % 10 == 0) {
+      if (reportProgress) {
         output.presentRefresh(done, count, false);
       }
       return;
     }
     boolean wasEmpty = preview.isEmpty();
     addMatches(postings);
-    if (done == 1 || done % 10 == 0 || (wasEmpty && !preview.isEmpty())) {
+    if (reportProgress || (wasEmpty && !preview.isEmpty())) {
       showPreview();
     }
   }
 
   private void addMatches(List<JobPosting> postings) {
+    if (postings.isEmpty()) {
+      return;
+    }
     for (InternshipMatch match : matcher.rank(current.getProfile(), postings)) {
       preview.putIfAbsent(match.getPosting().getStableId(), match);
     }

@@ -103,17 +103,9 @@ public final class RecommendationView extends JPanel {
       actions.add(saveToShortlist);
       saveToShortlist.addActionListener(
           event -> {
-            int selected = table.getSelectedRow();
-            if (selected < 0) {
-              return;
-            }
-
-            int index = table.convertRowIndexToModel(selected);
-            if (index >= 0 && index < displayed.size()) {
-              String stableId = displayed.get(index).getStableId();
-              if (stableId != null && !stableId.isBlank()) {
-                onSaveToShortlist.accept(stableId);
-              }
+            RecommendationRow row = selectedRow();
+            if (hasStableId(row)) {
+              onSaveToShortlist.accept(row.getStableId());
             }
           });
     }
@@ -160,9 +152,7 @@ public final class RecommendationView extends JPanel {
 
   private void replaceRows(List<RecommendationRow> next) {
     final int scroll = results.getVerticalScrollBar().getValue();
-    int selected = table.getSelectedRow();
-    final String selectedId =
-        selected < 0 ? null : displayed.get(table.convertRowIndexToModel(selected)).getStableId();
+    final RecommendationRow previous = selectedRow();
     table.clearSelection();
     rows.setRowCount(0);
     displayed = next;
@@ -176,9 +166,9 @@ public final class RecommendationView extends JPanel {
           });
     }
     // Board updates can reorder the table. Keep the same posting selected by identity.
-    if (selectedId != null) {
+    if (hasStableId(previous)) {
       for (int index = 0; index < displayed.size(); index++) {
-        if (selectedId.equals(displayed.get(index).getStableId())) {
+        if (previous.getStableId().equals(displayed.get(index).getStableId())) {
           int visible = table.convertRowIndexToView(index);
           if (visible >= 0) {
             table.setRowSelectionInterval(visible, visible);
@@ -191,13 +181,19 @@ public final class RecommendationView extends JPanel {
     results.getVerticalScrollBar().setValue(scroll);
   }
 
-  private void selectRow() {
+  private RecommendationRow selectedRow() {
     int selected = table.getSelectedRow();
     int index = selected < 0 ? -1 : table.convertRowIndexToModel(selected);
-    boolean valid = index >= 0 && index < displayed.size();
+    return index >= 0 && index < displayed.size() ? displayed.get(index) : null;
+  }
 
-    if (valid) {
-      RecommendationRow row = displayed.get(index);
+  private static boolean hasStableId(RecommendationRow row) {
+    return row != null && row.getStableId() != null && !row.getStableId().isBlank();
+  }
+
+  private void selectRow() {
+    RecommendationRow row = selectedRow();
+    if (row != null) {
       String gaps =
           row.getGaps().isEmpty()
               ? "No additional skills detected."
@@ -215,15 +211,8 @@ public final class RecommendationView extends JPanel {
           displayed.isEmpty() ? "" : "Select an internship to see details.");
     }
     comparison.setCaretPosition(0);
-    url.setText(valid ? displayed.get(index).getUrl() : "");
-    open.setEnabled(valid);
-
-    boolean canSave =
-        valid
-            && onSaveToShortlist != null
-            && displayed.get(index).getStableId() != null
-            && !displayed.get(index).getStableId().isBlank();
-
-    saveToShortlist.setEnabled(canSave);
+    url.setText(row == null ? "" : row.getUrl());
+    open.setEnabled(row != null);
+    saveToShortlist.setEnabled(onSaveToShortlist != null && hasStableId(row));
   }
 }
