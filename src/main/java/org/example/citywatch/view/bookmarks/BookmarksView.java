@@ -35,7 +35,7 @@ public final class BookmarksView extends JPanel {
 
     private final JButton openButton = new JButton("Open");
     private final JButton removeButton = new JButton("Remove bookmark");
-    private final JButton reloadButton = new JButton("Reload");
+    private final JButton reloadButton = new JButton("Refresh");
 
     private final JLabel messageLabel = new JLabel(" ");
     private final JTextArea errorArea = new JTextArea(2, 40);
