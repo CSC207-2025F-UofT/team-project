@@ -10,6 +10,7 @@ import entity.WeatherData;
  */
 public class AlgorithmInputData {
     private boolean isRandomMode;
+    private String username;
     private String style;
     private String topColor;
     private String bottomColor;
@@ -23,11 +24,12 @@ public class AlgorithmInputData {
 
     //if the user doesn't provide preferences
     public AlgorithmInputData() {
-        this(false, null, null, null, "Either", null, null);
+        this(false, null, null, null, null, "Either", null, null);
     }
 
-    //if teh user does provide preferences
+    //if the user does provide preferences
     public AlgorithmInputData(boolean isRandomMode,
+                              String username,
                               String style,
                               String topColor,
                               String bottomColor,
@@ -35,6 +37,7 @@ public class AlgorithmInputData {
                               String zipCode,
                               String countryCode) {
         this.isRandomMode = isRandomMode;
+        this.username = this.username;
         this.style = style;
         this.topColor = topColor;
         this.bottomColor = bottomColor;
@@ -45,11 +48,12 @@ public class AlgorithmInputData {
 
     //constructor for testing (if the program cannot retrieve zipCode/countryCode)
     public AlgorithmInputData(boolean isRandomMode,
+                              String username,
                               String style,
                               String topColor,
                               String bottomColor,
                               String layeringPreference) {
-        this(isRandomMode, style, topColor, bottomColor, layeringPreference, null, null);
+        this(isRandomMode,null, style, topColor, bottomColor, layeringPreference, null, null);
     }
 
     /**
@@ -88,6 +92,13 @@ public class AlgorithmInputData {
     public boolean isRandomMode() {
         return isRandomMode;
     }
+
+    /**
+     * Returns the User's username.
+     *
+     * @return {@code username} if the User has it available, {@code null} otherwise
+     */
+    public String getUsername() {  return username; }
 
     /**
      * Returns the selected style vibe.

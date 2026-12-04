@@ -4,7 +4,7 @@ import entity.Category;
 import entity.ClothingItem;
 import entity.Outfit;
 import entity.WeatherData;
-//import Profile entity once carmen is done
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -58,7 +58,13 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
      */
     @Override
     public void execute(AlgorithmInputData inputData) {
-        //get the zipCode and coutryCode from the Profile entity by getters (carmen)
+        String username = (inputData != null && inputData.getUsername() != null && !inputData.getUsername().isBlank())
+                ? inputData.getUsername().trim() : null;
+        if (username == null) {
+            presenter.prepareFailView("Could not determine active user. Please log in again.");
+            return;
+        }
+
         String zipCode = (inputData != null && inputData.getZipCode() != null && !inputData.getZipCode().isBlank())
                 ? inputData.getZipCode() : DEFAULT_ZIP_CODE;
         String countryCode = (inputData != null && inputData.getCountryCode() != null && !inputData.getCountryCode().isBlank())
@@ -70,14 +76,14 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
             return;
         }
 
-        List<ClothingItem> closetItems = closetDataAccess.getAllItems();
+        List<ClothingItem> closetItems = closetDataAccess.getAllItems(username);
         if (closetItems == null || closetItems.isEmpty()) {
             presenter.prepareFailView("Can't style you: your closet has no items yet.");
             return;
         }
 
         //if the user doesn't set preferences, random mode gets called
-        if (inputData != null && !inputData.isRandomMode() && hasNoPreferences(inputData)) {
+        if (!inputData.isRandomMode() && hasNoPreferences(inputData)) {
             inputData.setRandomMode(true);
         }
 

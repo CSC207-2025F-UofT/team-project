@@ -1,5 +1,6 @@
 package interface_adapter.algorithm;
 
+import entity.user.UserSession;
 import use_case.algorithm.AlgorithmInputBoundary;
 import use_case.algorithm.AlgorithmInputData;
 
@@ -9,9 +10,25 @@ import use_case.algorithm.AlgorithmInputData;
  */
 public class AlgorithmController {
     private final AlgorithmInputBoundary algorithmInteractor;
+    private final UserSession userSession;
 
     public AlgorithmController(AlgorithmInputBoundary algorithmInteractor) {
+        this(algorithmInteractor, null);
+    }
+
+    public AlgorithmController(AlgorithmInputBoundary algorithmInteractor,
+                               UserSession userSession) {
         this.algorithmInteractor = algorithmInteractor;
+        this.userSession = userSession;
+    }
+
+    private String resolveUsername() {
+        if (userSession != null && userSession.isLoggedIn()
+                && userSession.getCurrentUsername() != null
+                && !userSession.getCurrentUsername().isBlank()) {
+            return userSession.getCurrentUsername().trim();
+        }
+        return null;
     }
 
     /**
@@ -20,6 +37,7 @@ public class AlgorithmController {
     public void generateRandom() {
         AlgorithmInputData inputData = new AlgorithmInputData(
                 true,
+                resolveUsername(),
                 null,
                 null,
                 null,
@@ -40,7 +58,16 @@ public class AlgorithmController {
                         String bottomColor,
                         String style,
                         String layeringPreference) {
-        AlgorithmInputData inputData = new AlgorithmInputData();
+        AlgorithmInputData inputData = new AlgorithmInputData(
+                false,
+                resolveUsername(),
+                null,
+                null,
+                null,
+                "Either",
+                null,
+                null
+        );
         inputData.setPreferences(topColor, bottomColor, style, layeringPreference);
         algorithmInteractor.execute(inputData);
     }
@@ -49,6 +76,7 @@ public class AlgorithmController {
      * Overload allowing zip and country code to be passed explicitly when available.
      */
     public void execute(boolean isRandomMode,
+                        String username,
                         String topColor,
                         String bottomColor,
                         String style,
@@ -57,6 +85,7 @@ public class AlgorithmController {
                         String countryCode) {
         AlgorithmInputData inputData = new AlgorithmInputData(
                 isRandomMode,
+                username,
                 style,
                 topColor,
                 bottomColor,

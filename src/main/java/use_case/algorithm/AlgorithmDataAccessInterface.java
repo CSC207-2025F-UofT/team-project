@@ -12,18 +12,20 @@ import java.util.List;
  */
 public interface AlgorithmDataAccessInterface {
     /**
-     * Retrieves all clothing items currently available in the user's closet.
+     * Every item in one user's closet.
      *
-     * @return a list of {@link ClothingItem} objects in the closet
+     * @param username whose closet
+     * @return a copy of their items (empty if they have none)
      */
-    List<ClothingItem> getAllItems();
+    List<ClothingItem> getAllItems(String username);
 
     /**
-     * Retrieves a single clothing item by its identifier.
+     * Finds one item by its id.
      *
-     * @param id unique identifier of the clothing item
-     * @return the matching {@link ClothingItem}, or {@code null} if not found
+     * @param username whose closet
+     * @param itemId   e.g. "c001"
+     * @return the item, or null if there's no such id
      */
-    ClothingItem getItemById(String id);
+    ClothingItem getItemById(String username, String itemId);
 
     }
