@@ -9,8 +9,6 @@ import interface_adapter.delete_food.DeleteFoodController;
 import interface_adapter.delete_food.DeleteFoodViewModel;
 import interface_adapter.edit_food.EditFoodController;
 import interface_adapter.edit_food.EditFoodViewModel;
-import interface_adapter.import_food.ImportFoodController;
-import interface_adapter.import_food.ImportFoodViewModel;
 import interface_adapter.search_food.SearchFoodController;
 import interface_adapter.search_food.SearchFoodViewModel;
 import interface_adapter.view_food_bank.ViewFoodBankController;
@@ -41,6 +39,7 @@ import java.awt.Window;
 import java.awt.event.InputEvent;
 import java.awt.event.MouseEvent;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Swing view for the Food Bank Management feature.
@@ -114,11 +113,8 @@ public class FoodBankView extends JPanel {
     /** View model containing Delete Food results. */
     private final DeleteFoodViewModel deleteViewModel;
 
-    /** Controller for searching the external nutrition database. */
-    private final ImportFoodController importController;
-
-    /** View model containing external food search results. */
-    private final ImportFoodViewModel importViewModel;
+    /** Creates an Import Food dialog for the given owner. */
+    private final Function<Window, ImportFoodDialog> importDialogFactory;
 
     /** Whether the external nutrition API is configured. */
     private final boolean importFoodAvailable;
@@ -169,8 +165,7 @@ public class FoodBankView extends JPanel {
      * @param editViewModel view model for Edit Food
      * @param deleteController controller for Delete Food
      * @param deleteViewModel view model for Delete Food
-     * @param importController controller for Import Food
-     * @param importViewModel view model for Import Food
+     * @param importDialogFactory factory for a fresh Import Food dialog
      * @param importFoodAvailable whether the USDA API is configured
      * @throws IllegalArgumentException if a dependency is null
      */
@@ -185,8 +180,7 @@ public class FoodBankView extends JPanel {
             EditFoodViewModel editViewModel,
             DeleteFoodController deleteController,
             DeleteFoodViewModel deleteViewModel,
-            ImportFoodController importController,
-            ImportFoodViewModel importViewModel,
+            Function<Window, ImportFoodDialog> importDialogFactory,
             boolean importFoodAvailable) {
 
         if (viewController == null
@@ -199,8 +193,7 @@ public class FoodBankView extends JPanel {
                 || editViewModel == null
                 || deleteController == null
                 || deleteViewModel == null
-                || importController == null
-                || importViewModel == null) {
+                || importDialogFactory == null) {
 
             throw new IllegalArgumentException(
                     "Food Bank view dependencies cannot be null.");
@@ -216,8 +209,7 @@ public class FoodBankView extends JPanel {
         this.editViewModel = editViewModel;
         this.deleteController = deleteController;
         this.deleteViewModel = deleteViewModel;
-        this.importController = importController;
-        this.importViewModel = importViewModel;
+        this.importDialogFactory = importDialogFactory;
         this.importFoodAvailable = importFoodAvailable;
 
         String[] columns = {
@@ -628,12 +620,7 @@ public class FoodBankView extends JPanel {
         }
 
         Window owner = SwingUtilities.getWindowAncestor(this);
-        ImportFoodDialog dialog = new ImportFoodDialog(
-                owner,
-                importController,
-                importViewModel,
-                addController,
-                addViewModel);
+        ImportFoodDialog dialog = importDialogFactory.apply(owner);
 
         dialog.setVisible(true);
 

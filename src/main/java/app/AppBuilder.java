@@ -100,6 +100,7 @@ import view.AddPlannedMealView;
 import view.CreatePlanView;
 import view.DailySummaryView;
 import view.FoodBankView;
+import view.ImportFoodDialog;
 
 import java.io.IOException;
 
@@ -153,7 +154,21 @@ public class AppBuilder {
      * @return configured Food Bank view
      */
     public FoodBankView buildFoodBankView() {
+        String apiKey = System.getenv("USDA_API_KEY");
+        boolean importFoodAvailable =
+                apiKey != null && !apiKey.trim().isEmpty();
+        ExternalFoodDataAccessInterface externalFoodDataAccess = importFoodAvailable
+                ? new USDAFoodDataAccessObject(apiKey)
+                : query -> {
+                    throw new IOException(
+                            "USDA FoodData Central API key is not configured.");
+                };
 
+        return buildFoodBankView(externalFoodDataAccess, importFoodAvailable);
+    }
+
+    FoodBankView buildFoodBankView(ExternalFoodDataAccessInterface externalFoodDataAccess,
+                                   boolean importFoodAvailable) {
         // View Food Bank dependencies.
         ViewFoodBankViewModel viewFoodBankViewModel =
                 new ViewFoodBankViewModel();
@@ -229,40 +244,6 @@ public class AppBuilder {
         DeleteFoodController deleteFoodController =
                 new DeleteFoodController(deleteFoodInteractor);
 
-        // Import Food dependencies. External searching is independent
-        // of the shared local Food Bank repository.
-        ImportFoodViewModel importFoodViewModel =
-                new ImportFoodViewModel();
-
-        ImportFoodOutputBoundary importFoodPresenter =
-                new ImportFoodPresenter(importFoodViewModel);
-
-        String apiKey = System.getenv("USDA_API_KEY");
-        boolean importFoodAvailable =
-                apiKey != null && !apiKey.trim().isEmpty();
-
-        ExternalFoodDataAccessInterface externalFoodDataAccess;
-
-        if (importFoodAvailable) {
-            externalFoodDataAccess =
-                    new USDAFoodDataAccessObject(apiKey);
-        }
-        else {
-            // Keep local food management available without an API key.
-            externalFoodDataAccess = query -> {
-                throw new IOException(
-                        "USDA FoodData Central API key is not configured.");
-            };
-        }
-
-        ImportFoodInputBoundary importFoodInteractor =
-                new ImportFoodInteractor(
-                        externalFoodDataAccess,
-                        importFoodPresenter);
-
-        ImportFoodController importFoodController =
-                new ImportFoodController(importFoodInteractor);
-
         // All food-management use cases share the Food Bank screen.
         return new FoodBankView(
                 viewFoodBankController,
@@ -275,8 +256,17 @@ public class AppBuilder {
                 editFoodViewModel,
                 deleteFoodController,
                 deleteFoodViewModel,
-                importFoodController,
-                importFoodViewModel,
+                owner -> {
+                    ImportFoodViewModel importViewModel = new ImportFoodViewModel();
+                    ImportFoodOutputBoundary importPresenter =
+                            new ImportFoodPresenter(importViewModel);
+                    ImportFoodInputBoundary importInteractor =
+                            new ImportFoodInteractor(externalFoodDataAccess, importPresenter);
+                    ImportFoodController importController =
+                            new ImportFoodController(importInteractor);
+                    return new ImportFoodDialog(owner, importController, importViewModel,
+                            addFoodController, addFoodViewModel);
+                },
                 importFoodAvailable);
     }
 
