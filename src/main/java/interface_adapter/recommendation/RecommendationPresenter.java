@@ -29,15 +29,15 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
             .collect(Collectors.toList());
     if (result.getTotalBoards() > 0) {
       String progress =
-          "Checked " + result.getCompletedBoards() + " of " + result.getTotalBoards()
-              + " boards. Matches so far: " + rows.size() + ". Ranked as results arrive.";
+          matchCount(rows.size()) + " so far · "
+              + boardProgress(result.getCompletedBoards(), result.getTotalBoards());
       ui.execute(() -> model.preview(rows, progress));
       return;
     }
     String message =
         rows.isEmpty()
             ? "No matching internships. You can edit your skills or preferences."
-            : rows.size() + (rows.size() == 1 ? " matching internship" : " matching internships");
+            : matchCount(rows.size());
     String warning =
         result.getFailedBoards().isEmpty()
             ? ""
@@ -52,15 +52,24 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
       ui.execute(() -> model.display(model.getState().getRows(), "Showing previous results.",
           "Could not refresh job postings. Please try again."));
     } else {
-      String progress = total == 0 ? "" : " Checked " + checked + " of " + total + " boards.";
+      String progress = total == 0 ? "" : " · " + boardProgress(checked, total);
       ui.execute(() -> model.preview(model.getState().getRows(),
-          "Refreshing job postings. Showing previous results." + progress));
+          "Showing previous results while refreshing" + progress));
     }
   }
 
   @Override
   public void presentError(String message) {
     ui.execute(() -> model.failed(message));
+  }
+
+  private static String matchCount(int count) {
+    return count + (count == 1 ? " matching internship" : " matching internships");
+  }
+
+  private static String boardProgress(int checked, int total) {
+    return checked + " of " + total + (total == 1 ? " company board" : " company boards")
+        + " checked";
   }
 
   private static RecommendationRow row(InternshipMatch match, RecommendationOutputData result) {

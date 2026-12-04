@@ -455,7 +455,9 @@ class ProfileWorkflowTest {
       Container profile =
           onEdt(
               () -> {
-                assertTrue(shows(results, "Checked 1 of 2 boards"));
+                assertTrue(shows(results,
+                    "1 matching internship so far · 1 of 2 company boards checked"));
+                assertFalse(shows(results, "Test boards"));
                 assertEquals(1, table(results).getRowCount());
                 table(results).setRowSelectionInterval(0, 0);
                 assertTrue(button(results, "Save to Shortlist").isEnabled());
@@ -486,6 +488,8 @@ class ProfileWorkflowTest {
       onEdt(
           () -> {
             assertEquals(2, table(results).getRowCount());
+            assertTrue(shows(results, "Test boards"));
+            assertTrue(shows(results, "2 matching internships"));
             assertEquals(1, table(results).getSelectedRow());
             assertTrue(button(results, "Refresh job postings").isEnabled());
             return null;
@@ -539,7 +543,7 @@ class ProfileWorkflowTest {
       onEdt(
           () -> {
             show(tabs, "Recommendations");
-            assertTrue(shows(results, "Checked 1 of 2 boards"));
+            assertTrue(shows(results, "1 of 2 company boards checked"));
             assertEquals("Data Science Co-op", table(results).getValueAt(0, 0));
             assertFalse(button(results, "Refresh job postings").isEnabled());
             return null;

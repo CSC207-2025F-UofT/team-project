@@ -34,6 +34,7 @@ public final class RecommendationView extends JPanel {
       };
   private final JTable table = new JTable(rows);
   private final JScrollPane results = new JScrollPane(table);
+  private final JLabel source = new JLabel();
   private final JLabel status = new JLabel();
   private final JLabel warning = new JLabel();
   private final JTextArea comparison = new JTextArea(8, 40);
@@ -57,7 +58,9 @@ public final class RecommendationView extends JPanel {
     setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
     JPanel header = new JPanel();
     header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
-    header.add(new JLabel(sourceLabel));
+    source.setText(sourceLabel);
+    header.add(source);
+    status.setToolTipText(sourceLabel);
     header.add(status);
     JLabel ranking = new JLabel("Ranked by skill coverage and number of matching skills.");
     ranking.setToolTipText(
@@ -148,6 +151,7 @@ public final class RecommendationView extends JPanel {
     if (!displayed.equals(state.getRows())) {
       replaceRows(state.getRows());
     }
+    source.setVisible(!state.isLoading());
     status.setText(state.getMessage());
     warning.setText(state.getWarning());
     warning.setVisible(!state.getWarning().isEmpty());
