@@ -24,6 +24,8 @@ import interface_adapter.manage_layers.ManageLayersController;
 import interface_adapter.manage_layers.ManageLayersPresenter;
 import interface_adapter.move_shape.MoveShapeController;
 import interface_adapter.move_shape.MoveShapePresenter;
+import interface_adapter.move_stroke.MoveStrokeController;
+import interface_adapter.move_stroke.MoveStrokePresenter;
 import use_case.draw_shape.DrawShapeInputBoundary;
 import use_case.draw_shape.DrawShapeInteractor;
 import use_case.draw_shape.DrawShapeOutputBoundary;
@@ -39,6 +41,9 @@ import use_case.import_image.ImportImageOutputBoundary;
 import use_case.move_shape.MoveShapeInputBoundary;
 import use_case.move_shape.MoveShapeInteractor;
 import use_case.move_shape.MoveShapeOutputBoundary;
+import use_case.move_stroke.MoveStrokeInputBoundary;
+import use_case.move_stroke.MoveStrokeInteractor;
+import use_case.move_stroke.MoveStrokeOutputBoundary;
 import use_case.save_palette.SavePaletteInputBoundary;
 import use_case.save_palette.SavePaletteInteractor;
 import use_case.save_palette.SavePaletteOutputBoundary;
@@ -97,6 +102,12 @@ public class CanvasViewPreview {
                     new MoveShapeInteractor(projectDataAccessObject, moveShapePresenter);
             MoveShapeController moveShapeController = new MoveShapeController(moveShapeInteractor);
 
+            // Move Stroke (Select tool)
+            MoveStrokeOutputBoundary moveStrokePresenter = new MoveStrokePresenter(freeDrawViewModel);
+            MoveStrokeInputBoundary moveStrokeInteractor =
+                    new MoveStrokeInteractor(projectDataAccessObject, moveStrokePresenter);
+            MoveStrokeController moveStrokeController = new MoveStrokeController(moveStrokeInteractor);
+
             // Import Image
             SavedProjectsDataAccess loadedProjects = new SavedProjectsDataAccess();
             loadedProjects.saveProject(project);
@@ -134,6 +145,7 @@ public class CanvasViewPreview {
             canvasView.setFreeDrawController(freeDrawController);
             canvasView.setDrawShapeController(drawShapeController);
             canvasView.setMoveShapeController(moveShapeController);
+            canvasView.setMoveStrokeController(moveStrokeController);
             canvasView.setImportImageController(importImageController);
             canvasView.setGeneratePaletteController(generatePaletteController);
             canvasView.setSavePaletteController(savePaletteController);
