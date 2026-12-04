@@ -49,6 +49,8 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
             return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
         }
     };
+    private final JLabel rescueNote = new JLabel(
+            "Applications are saved in PawPortal. Also contact the rescue through its link above.");
     private final MarkButton markButton = new MarkButton("this cat");
     private BiConsumer<String, String> applyHandler;
     private Consumer<String> markHandler;
@@ -123,6 +125,8 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         actions.add(applyButton);
         actions.add(markButton);
         details.add(actions);
+        rescueNote.setVisible(false);
+        details.add(rescueNote);
         for (java.awt.Component component : details.getComponents()) {
             ((javax.swing.JComponent) component).setAlignmentX(LEFT_ALIGNMENT);
         }
@@ -210,9 +214,10 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
 
     private void showApplyButtonIfPossible() {
         final PetDetailState state = viewModel.getState();
+        // A rescue's cat is treated like a shelter cat: it can be applied for and marked.
         applyButton.setVisible(applyHandler != null && !state.getPetId().isEmpty()
-                && state.getErrorMessage().isEmpty() && state.getOrganization().isEmpty());
-        // Any cat can be marked, including a rescue's: only its id is saved. Applying stays for shelter cats.
+                && state.getErrorMessage().isEmpty());
+        rescueNote.setVisible(applyButton.isVisible() && !state.getOrganization().isEmpty());
         markButton.setVisible(markHandler != null && !state.getPetId().isEmpty()
                 && state.getErrorMessage().isEmpty());
     }
@@ -242,9 +247,9 @@ public class PetDetailView extends JPanel implements PetDetailViewModelListener 
         showApplyButtonIfPossible();
         refreshMarkButton();
         applyButton.getAccessibleContext().setAccessibleName("Apply to adopt " + state.getName());
-        final boolean localListing = state.getErrorMessage().isEmpty() && state.getOrganization().isEmpty();
-        compatibilityHolder.setVisible(localListing);
-        if (petShownHandler != null && !state.getPetId().isEmpty() && localListing) {
+        final boolean shown = state.getErrorMessage().isEmpty();
+        compatibilityHolder.setVisible(shown);
+        if (petShownHandler != null && !state.getPetId().isEmpty() && shown) {
             petShownHandler.accept(state.getPetId());
         }
     }
