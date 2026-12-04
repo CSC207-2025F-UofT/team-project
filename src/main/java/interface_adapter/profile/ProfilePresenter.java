@@ -55,10 +55,17 @@ public class ProfilePresenter implements ViewProfileOutputBoundary {
         }
         state.setMonthLines(monthLines);
 
+        // Every rated country, best first, with how many stamps its average comes from
         final List<String> topRatedLines = new ArrayList<>();
         for (Map.Entry<String, Double> entry : outputData.getTopRatedCountries().entrySet()) {
-            topRatedLines.add((topRatedLines.size() + 1) + ". " + entry.getKey()
-                    + String.format(Locale.ENGLISH, " (%.1f / 5)", entry.getValue()));
+            final List<String> dishes = outputData.getDishesByCountry().get(entry.getKey());
+            final int stamps = dishes == null ? 0 : dishes.size();
+            String line = (topRatedLines.size() + 1) + ". " + entry.getKey()
+                    + String.format(Locale.ENGLISH, " (%.1f / 5", entry.getValue());
+            if (stamps > 0) {
+                line += " \u00b7 " + stamps + (stamps == 1 ? " stamp" : " stamps");
+            }
+            topRatedLines.add(line + ")");
         }
         state.setTopRatedLines(topRatedLines);
 

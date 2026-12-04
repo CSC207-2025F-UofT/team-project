@@ -69,7 +69,7 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         statsPanel.add(Sections.header("Stamps per month"));
         statsPanel.add(months);
         statsPanel.add(Box.createVerticalStrut(8));
-        statsPanel.add(Sections.header("Top-rated countries"));
+        statsPanel.add(Sections.header("Your ratings"));
         statsPanel.add(topRated);
         statsPanel.add(Box.createVerticalStrut(8));
         statsPanel.add(Sections.header("Dishes by country"));
