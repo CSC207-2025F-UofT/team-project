@@ -7,9 +7,11 @@ import java.util.List;
  * A character the player can talk to, like the Shawarma Lady.
  *
  * An NPC owns its conversation: a list of dialogue nodes, and the id of
- * the node the conversation starts at. In Story 4 there is only one node
- * (the greeting), but keeping a list means Story 7 can add longer
- * conversations without changing this class much.
+ * the node the conversation starts at. An option in one node can lead to
+ * another node, which is how a conversation branches.
+ *
+ * Where a character stands is not stored here. Each Location lists the
+ * ids of the characters who are there (see locations.json).
  */
 public class NPC {
 
@@ -51,6 +53,11 @@ public class NPC {
             }
         }
         return null;
+    }
+
+    /** Every node of this character's conversation. */
+    public List<DialogueNode> getNodes() {
+        return nodes;
     }
 
     /** The node every conversation with this character begins at. */
