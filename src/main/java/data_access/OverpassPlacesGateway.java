@@ -14,6 +14,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.*;
 
 /**
@@ -34,6 +35,7 @@ public class OverpassPlacesGateway implements PlacesGateway {
                     .uri(URI.create(URL))
                     .header("User-Agent", USER_AGENT)
                     .header("Content-Type", "application/x-www-form-urlencoded")
+                    .timeout(Duration.ofSeconds(30))
                     .POST(HttpRequest.BodyPublishers.ofString(
                             "data=" + URLEncoder.encode(query, StandardCharsets.UTF_8)))
                     .build();
@@ -55,7 +57,7 @@ public class OverpassPlacesGateway implements PlacesGateway {
     }
 
     private String buildQuery(Coordinates center, double radiusKm, Set<String> cuisineTags) {
-        final String regex = "(^|;)[]*(" + String.join("|", cuisineTags) + ")[]*(;|$)";
+        final String regex = "(^|;)[ ]*(" + String.join("|", cuisineTags) + ")[ ]*(;|$)";
         return String.format(Locale.US,
                 "[out:json][timeout:25];"
                     + "nwr[\"amenity\"=\"restaurant\"][\"cuisine\"~\"%s\"](around:%d,%f,%f);"
