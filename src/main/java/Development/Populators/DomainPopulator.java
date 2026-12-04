@@ -23,5 +23,6 @@ public class DomainPopulator {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
+        System.out.println("FINISHING DomainPopulator");
     }
 }

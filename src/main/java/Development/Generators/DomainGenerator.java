@@ -12,7 +12,7 @@ public class DomainGenerator {
     public static HashMap<String, UserContainer> generate(int userCount, int departmentCount, double d_chance) {
         Organization organization = OrganizationGenerator.generate();
         HashMap<String, Department> departments = generateDepartments(organization, departmentCount);
-        HashMap<String, UserContainer> userContainers = generateUserContainers(userCount);
+        HashMap<String, UserContainer> userContainers = generateUserContainers(organization, userCount);
 
         for (Department department : departments.values()) {
             organization.addDepartment(department);
@@ -43,10 +43,11 @@ public class DomainGenerator {
         return departments;
     }
 
-    private static HashMap<String, UserContainer> generateUserContainers(int count) {
+    private static HashMap<String, UserContainer> generateUserContainers(Organization organization, int count) {
         HashMap<String, UserContainer> userContainers = new HashMap<>();
         for (int i = 0; i < count; i++) {
             UserContainer userContainer = UserContainerGenerator.generate();
+            userContainer.getUser().setOrganization(organization);
             userContainers.put(userContainer.getUsername(), userContainer);
         }
         return userContainers;
