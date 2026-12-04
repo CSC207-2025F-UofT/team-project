@@ -94,6 +94,7 @@ public class AppBuilder {
         welcomeView = new WelcomeView(welcomeViewModel);
         welcomeView.setWelcomeController(new WelcomeController(viewManagerModel));
         cardPanel.add(welcomeView, welcomeView.getViewName());
+        windowSizes.put(ViewNames.WELCOME, new Dimension(465, 610));
         return this;
     }
     // ginni: add clothing
@@ -161,7 +162,7 @@ public class AppBuilder {
         frame.add(cardPanel);
         frame.pack();
 
-        viewManagerModel.setState(ViewNames.SIGN_UP);
+        viewManagerModel.setState(ViewNames.WELCOME);
         viewManagerModel.firePropertyChanged();
         return frame;
     }

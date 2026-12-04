@@ -27,7 +27,6 @@ public class GenerateOutfitView {
 
     public JPanel GeneratePage() {
         Color darkest = Color.decode("#d45776");
-//        Color bg = Color.decode("#fcf2f3");
         Color lightest = Color.decode("#fffcfd");
 
         JPanel titlePanel = new JPanel();
