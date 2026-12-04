@@ -92,6 +92,9 @@ public class DatabaseDataAccessObject implements AddQuestionDataAccessInterface,
                     nextQuestion.getInteger("score (" + i + ")")
             );
         }
+
+        // set current question in the board
+        this.currentBoard.setCurrentQuestion(questionBuilder.toQuestion());
         return questionBuilder.toQuestion();
     }
 
@@ -152,14 +155,26 @@ public class DatabaseDataAccessObject implements AddQuestionDataAccessInterface,
         this.team1Name = team1;
         this.team2Name = team2;
 
+        Team team1Entity = new Team(team1);
+        Team team2Entity = new Team(team2);
+
         // only initialize new teams in the database if they do not already exist
         if (!this.teamExists(team1)) {
             Document team1Document = new Document("name", this.team1Name).append("score", 0);
             this.teamCollection.insertOne(team1Document);
         }
+        else {
+            team1Entity.addPoints(this.teamCollection.find(Filters.eq("name", team1)).first().getInteger("score"));
+        }
         if (!this.teamExists(team2)) {
             Document team2Document = new Document("name", this.team2Name).append("score", 0);
             this.teamCollection.insertOne(team2Document);
         }
+        else {
+            team2Entity.addPoints(this.teamCollection.find(Filters.eq("name", team2)).first().getInteger("score"));
+        }
+
+        this.currentBoard.setTeam1(team1Entity);
+        this.currentBoard.setTeam2(team2Entity);
     }
 }

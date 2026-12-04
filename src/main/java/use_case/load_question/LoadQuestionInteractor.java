@@ -21,8 +21,7 @@ public class LoadQuestionInteractor implements LoadQuestionInputBoundary {
             final Question nextQuestion = questionDataAccessObject.getNextQuestion();
 
             final LoadQuestionOutputData outputData = new LoadQuestionOutputData(
-                    nextQuestion.getQuestionText(), nextQuestion.getAnswerCount()
-            );
+                    nextQuestion.getQuestionText(), nextQuestion.getAnswerCount(), nextQuestion.getAnswerPoints());
             this.loadQuestionPresenter.prepareSuccessView(outputData);
         }
     }

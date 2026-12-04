@@ -10,6 +10,7 @@ import interface_adapter.main_menu.MainMenuSwitchController;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.ArrayList;
 
 public class GameRunningView extends JPanel implements GameRunningViewModelListener {
 
@@ -40,9 +41,11 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
 
         JPanel questionPanel = new JPanel();
         questionLabel.setFont(new Font("Franklin Gothic Demi", Font.PLAIN, 24));
+        questionLabel.setForeground(Color.decode("#F9EFE7"));
         questionPanel.add(questionLabel);
         questionPanel.setMaximumSize(new Dimension(1000, 50));
         questionPanel.setBackground(Color.decode("#111B7C"));
+
 
         final JPanel answers = new JPanel();
         answers.setLayout(new BoxLayout(answers, BoxLayout.X_AXIS));
@@ -148,8 +151,15 @@ public class GameRunningView extends JPanel implements GameRunningViewModelListe
     public void stateChanged() {
         GameRunningState state = gameRunningViewModel.getState();
         this.questionLabel.setText(state.getQuestionText());
-        for (int i = 0; i < state.getAnswerCount(); i++){
-            answerLabels[i].setText("[ " + (i + 1) + " ]");
+        ArrayList<String> correctPlayerAnswers = state.getCorrectPlayerAnswers();
+        for (int i = 0; i < state.getAnswerCount(); i++) {
+            if (correctPlayerAnswers.get(i) != null) {
+                String answerString = correctPlayerAnswers.get(i) + "  [" + state.getAnswerPoints(i) + "]";
+                answerLabels[i].setText(answerString);
+            }
+            else {
+                answerLabels[i].setText("[ " + (i + 1) + " ]");
+            }
         }
         // TODO: When player gets answer correct, show correct answer (use case 3?)
 
