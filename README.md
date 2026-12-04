@@ -112,14 +112,14 @@ This use case covers everything tied to the user's account: authentication, acco
 ### Use Case 4: Discover Dishes and Manage Bucket List
 **Main flow**
 1. From Home, open **Discover**. Select a country or enter a dish name, then click **Search**.
-2. System looks up that country's area in the mapping table, fetches its dishes from TheMealDB, and shows them as cards (photo, name, category).
+2. Discover shows up to six matching dishes per page. Each card displays the dish name, country and photo when available.
 3. Choose **Recipe** to read the instructions, or click the star to save the dish.
 4. Open **View my bucket list** to see saved dishes and the date each was added. Each saved card offers the recipe and a star to remove it.
 5. To record a dish you have eaten, return to Home and open **Add Stamp**.
 
 **Alternative flows**
 - If a country or dish-name search returns no matching dishes, Discover shows **No Dish Found!**
-- Duplicate bucket-list item → system tells the user it's already on the list.
+- An empty star (☆) saves the dish. Each saved dish appears once in the list. Click its filled star (★) to remove it.
 
 ### Use Case 5: Find Restaurants Nearby
 **Main flow**
@@ -207,7 +207,7 @@ The application supports multiple independent users on a single shared computer.
 
 ## Country Mapping Table
 
-UC4 loads `src/main/resources/country_mapping.json` at startup, so the country picker works offline. It displays country names and passes ISO 3166-1 alpha-3 codes to dish search. TheMealDB's adapter translates those codes to area labels for requests and converts results back to country codes. Update the bundled file when TheMealDB adds countries. [TheMealDB area list](https://www.themealdb.com/api/json/v1/1/list.php?a=list)
+UC4 loads `src/main/resources/country_mapping.json` at startup, so the country picker works offline. It displays country names and passes ISO 3166-1 alpha-3 codes to dish search. For a country search, the adapter sends the country name to `filter.php?a=` (for example, `Italy` for `ITA`), looks up each matching recipe by ID, and keeps recipes mapped to the requested country. Update the bundled file when TheMealDB adds countries. [TheMealDB area list](https://www.themealdb.com/api/json/v1/1/list.php?a=list)
 
 The OSM column below shows the intended tag mappings for nearby restaurant search.
 
@@ -229,7 +229,7 @@ The OSM column below shows the intended tag mappings for nearby restaurant searc
 
 | API | Docs | Used for | Key? | Called successfully? |
 |---|---|---|---|---|
-| TheMealDB | https://www.themealdb.com/api.php | Dish search (UC2), dishes by area (UC4) | Free test key `1` (education use) | ☐ |
+| TheMealDB | https://www.themealdb.com/api.php | Dish-name search (UC2 and UC4), country filter and recipe lookup (UC4) | Free test key `1` (education use) | ✓ |
 | REST Countries v3.1 | https://restcountries.com | Country names, region/subregion, flags (UC3) | None | ☐ |
 | Nominatim (OSM) | https://nominatim.org/release-docs/latest/api/Search/ | Address → coordinates (UC5) | None (read its usage policy) | ☐ |
 | Overpass API (OSM) | https://wiki.openstreetmap.org/wiki/Overpass_API | Nearby restaurants with matching `cuisine=*` tags (UC5) | None | ☐ |
