@@ -17,7 +17,7 @@ The planned terrain APIs and shared architecture are described in [plan.md](plan
 
 The user describes an imagined landscape, such as "rolling hills with a valley" or "a simple city". The LLM returns a JSON list of hills, valleys, ramps, and blocks. Java validates the description and `TerrainBuilder` converts it into a heightmap; the LLM does not generate the height grid directly.
 
-The LLM is the only planned external terrain source. Real-world elevation import and weather integration are outside scope. The provider and model are still to be selected. The planned integration reads its key from `LLM_API_KEY`; never commit a key. The current offline preview needs no API key.
+The LLM is the only planned external terrain source. Real-world elevation import and weather integration are outside scope. `LlmTerrainSource` calls OpenRouter's free model router (`openrouter/free`) and reads an OpenRouter key from `LLM_API_KEY`; never commit a key. Set `LLM_MODEL` to use a specific OpenRouter model instead. It is not wired to a prompt panel yet, and the offline preview needs no API key.
 
 Generation will run in the background. Invalid responses, timeouts, or network failures will show an error and keep the existing scene. Saved scenes include the heightmap and reopen without an LLM call.
 
