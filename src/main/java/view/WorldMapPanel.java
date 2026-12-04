@@ -10,7 +10,7 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.Path2D;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Random;
+
 
 
 public class WorldMapPanel extends JPanel {
@@ -70,12 +70,6 @@ public class WorldMapPanel extends JPanel {
                         path.closePath();
                     }
                 }
-                Random random = new Random();
-                g2.setColor(new Color(random.nextInt(256),
-                        random.nextInt(256),
-                        random.nextInt(256)));
-                g2.fill(path); // temporarily fill in the country with random color
-                g2.setColor(Color.DARK_GRAY);
                 g2.draw(path); // boundary is dark gray
                 countryShapes.put(countryGraphs[i], path);
             }
