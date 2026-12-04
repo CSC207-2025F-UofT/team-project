@@ -30,6 +30,8 @@ import entity.Trip;
 
 /** SQLite-based storage for trips & photos. Opens a fresh connection per call. */
 public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessInterface {
+    private static final String FILE_NAME = "data.db";
+    private static final String URL_PREFIX = "jdbc:sqlite:";
 
     // schema
     private static final String[] SCHEMA = {"""
@@ -106,40 +108,67 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
     // time formatting
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
-    private final String url;
+    private final StorageResolver resolver;
 
-    public SqliteDataAccessObject(String path) {
-        this.url = "jdbc:sqlite:" + path;
+    private String lastUrl;
 
-        try {
-            Path parent = Path.of(path).toAbsolutePath().getParent();
-            if (parent != null) Files.createDirectories(parent);
-        } catch (IOException e) {
-            throw new IllegalStateException("Could not create database directory for " + path, e);
-        }
+    public SqliteDataAccessObject(StorageResolver resolver) {
+        Path path = resolver.getDirectory().resolve(FILE_NAME);
+
+        this.resolver = resolver;
+        this.lastUrl = null;
 
         try (Connection conn = connect(); Statement st = conn.createStatement()) {
-            // WAL so reader's can keep reading during writes.
-            st.execute("PRAGMA journal_mode = WAL");
-            for (String sql : SCHEMA) {
-                st.execute(sql);
-            }
-        } catch (SQLException e) {
+        } catch (SQLException | IOException e) {
             throw new IllegalStateException("Could not initialize database at " + path, e);
         }
     }
 
-    private Connection connect() throws SQLException {
+    public Connection connect() throws SQLException, IOException {
+        Path path = resolver.getDirectory().resolve(FILE_NAME);
+        String url = URL_PREFIX + path;
+        boolean initialConn = lastUrl == null || !url.equals(lastUrl);
+
+        if (initialConn) {
+            Path parent = path.toAbsolutePath().getParent();
+            if (parent != null) Files.createDirectories(parent);
+        }
+
         Connection conn = DriverManager.getConnection(url);
+
         try (Statement st = conn.createStatement()) {
             st.execute("PRAGMA foreign_keys = ON");
             st.execute("PRAGMA busy_timeout = 5000");
+
+            if (initialConn) {
+                // WAL so reader's can keep reading during writes.
+                st.execute("PRAGMA journal_mode = WAL");
+                for (String sql : SCHEMA) {
+                    st.execute(sql);
+                }
+            }
+
         } catch (SQLException e) {
             conn.close();
             throw e;
         }
+
+        lastUrl = url;
+
         return conn;
     }
+
+    // private Connection connect() throws SQLException {
+    //     Connection conn = DriverManager.getConnection(url);
+    //     try (Statement st = conn.createStatement()) {
+    //         st.execute("PRAGMA foreign_keys = ON");
+    //         st.execute("PRAGMA busy_timeout = 5000");
+    //     } catch (SQLException e) {
+    //         conn.close();
+    //         throw e;
+    //     }
+    //     return conn;
+    // }
 
     // Photos
     @Override
@@ -149,7 +178,7 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? mapPhoto(rs) : null;
             }
-        } catch (SQLException e) {
+        } catch (SQLException | IOException e) {
             throw new PhotoAccessException("Photo read failed", e);
         }
     }
@@ -164,7 +193,7 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
                 result.add(mapPhoto(rs));
             }
             return result;
-        } catch (SQLException e) {
+        } catch (SQLException | IOException e) {
             throw new PhotoAccessException("Photo read failed", e);
         }
     }
@@ -180,7 +209,7 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
                 }
                 return result;
             }
-        } catch (SQLException e) {
+        } catch (SQLException | IOException e) {
             throw new PhotoAccessException("Photo read failed", e);
         }
     }
@@ -205,7 +234,7 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
                 conn.rollback();
                 throw e;
             }
-        } catch (SQLException e) {
+        } catch (SQLException | IOException e) {
             throw new PhotoAccessException("Photo write failed", e);
         }
     }
@@ -219,7 +248,7 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
                 if (!rs.next()) return null;
                 return mapTrip(rs, loadPhotoIds(conn, id));
             }
-        } catch (SQLException e) {
+        } catch (SQLException | IOException e) {
             throw new TripAccessException("Trip read failed", e);
         }
     }
@@ -243,7 +272,7 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
                 }
             }
             return result;
-        } catch (SQLException e) {
+        } catch (SQLException | IOException e) {
             throw new TripAccessException("Trip read failed", e);
         }
     }
@@ -285,7 +314,7 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
                 conn.rollback();
                 throw e;
             }
-        } catch (SQLException e) {
+        } catch (SQLException | IOException e) {
             throw new TripAccessException("Trip write failed", e);
         }
     }
@@ -295,7 +324,7 @@ public class SqliteDataAccessObject implements TripAccessInterface, PhotoAccessI
         try (Connection conn = connect(); PreparedStatement ps = conn.prepareStatement(DELETE_TRIP)) {
             ps.setString(1, id);
             ps.executeUpdate();
-        } catch (SQLException e) {
+        } catch (SQLException | IOException e) {
             throw new TripAccessException("Trip write failed", e);
         }
     }
