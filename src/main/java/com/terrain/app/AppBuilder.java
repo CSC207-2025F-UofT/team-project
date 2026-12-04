@@ -57,7 +57,7 @@ public class AppBuilder {
         // create the save data use case and connect it to the view
         TerrainBinaryStorage dataAccess = new TerrainBinaryStorage();
         SaveDataViewModel saveDataViewModel = new SaveDataViewModel();
-        SaveDataPresenter saveDataPresenter = new SaveDataPresenter(saveDataViewModel);
+        SaveDataPresenter saveDataPresenter = new SaveDataPresenter(saveDataViewModel, settings);
         SaveDataInteractor saveDataInteractor = new SaveDataInteractor(dataAccess, settings, saveDataPresenter);
         SaveDataController saveDataController = new SaveDataController(saveDataInteractor, settings);
         settingsPanel.setOnSave(saveDataController::onSave);

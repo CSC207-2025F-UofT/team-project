@@ -13,6 +13,7 @@ import com.terrain.use_case.apply_features.FeatureType;
 import com.terrain.entity.model.WorldSetting;
 
 import java.io.File;
+import java.util.List;
 import java.util.function.Consumer;
 
 // A panel that displays the settings for the terrain generator, including the world size and the list of features.
@@ -176,6 +177,14 @@ public class SettingsPanel extends VBox {
             featureList.getChildren().remove(section);
             onRemoveFeature.accept(feature);
         }));
+    }
+
+    public void refresh(WorldSetting world, List<Feature> features) {
+        setWorldSettings(world);
+        featureList.getChildren().clear();
+        for (Feature f : features) {
+            addFeatureSection(f);
+        }
     }
 
     // TODO: reordering of features (important)
