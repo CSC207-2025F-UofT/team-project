@@ -31,6 +31,7 @@ import view.LoginView;
 import data_access.InMemoryGameStateDataAccessObject;
 import data_access.JsonDialogueDataAccessObject;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.hud.HudState;
 import interface_adapter.hud.HudViewModel;
 import interface_adapter.new_game.NewGameController;
 import interface_adapter.new_game.NewGamePresenter;
@@ -63,6 +64,7 @@ import use_case.talk_to_npc.TalkToNpcOutputBoundary;
 import use_case.AutoSave;
 import view.DialogueView;
 import view.GameView;
+import view.TalkPanel;
 import view.TitleView;
 import view.SavedGamesDialog;
 import view.ViewManager;
@@ -77,6 +79,8 @@ import interface_adapter.navigate.NavigatePresenter;
 import use_case.navigate.NavigateInteractor;
 
 import java.awt.CardLayout;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
@@ -116,6 +120,7 @@ public class AppBuilder {
     private DialogueViewModel dialogueViewModel;
     private DialogueView dialogueView;
     private final NpcsHereViewModel npcsHereViewModel = new NpcsHereViewModel();
+    private LocationView locationView;
     private ResultViewModel resultViewModel;
     private ResultView resultView;
     private AutoSave autoSave;
@@ -175,6 +180,8 @@ public class AppBuilder {
     /**
      * Adds the Talk to an NPC use case. Requires addGameView() and
      * addDialogueView(), because both screens have buttons that use it.
+     * Call it after addNavigateUseCase() so the location screen gets its
+     * Talk buttons too.
      */
     public AppBuilder addTalkToNpcUseCase() {
         DialogueDataAccessInterface dialogueDataAccessObject =
@@ -187,8 +194,30 @@ public class AppBuilder {
                 presenter, autoSave);
         TalkToNpcController controller = new TalkToNpcController(interactor);
 
-        gameView.setTalkToNpcController(controller);
         dialogueView.setTalkToNpcController(controller);
+
+        // The same Talk buttons go on two screens. A Swing component can
+        // only sit in one place, so each screen gets its own panel.
+        TalkPanel gameTalkPanel = new TalkPanel(npcsHereViewModel);
+        gameTalkPanel.setTalkToNpcController(controller);
+        gameView.addTalkPanel(gameTalkPanel);
+        if (locationView != null) {
+            TalkPanel locationTalkPanel = new TalkPanel(npcsHereViewModel);
+            locationTalkPanel.setTalkToNpcController(controller);
+            locationView.addTalkPanel(locationTalkPanel);
+        }
+
+        // Whenever the stats panel is refreshed (new game, load, a walk,
+        // a new day) the player may be standing somewhere else, so check
+        // again who is around. The map keeps itself up to date the same way.
+        hudViewModel.addPropertyChangeListener(new PropertyChangeListener() {
+            @Override
+            public void propertyChange(PropertyChangeEvent evt) {
+                if (evt.getNewValue() instanceof HudState) {
+                    controller.lookAround();
+                }
+            }
+        });
         return this;
     }
 
@@ -323,7 +352,7 @@ public class AppBuilder {
         MapViewModel mapViewModel = new MapViewModel();
         LocationViewModel locationViewModel = new LocationViewModel();
         MapView mapView = new MapView(mapViewModel, hudViewModel);
-        LocationView locationView = new LocationView(locationViewModel, hudViewModel);
+        locationView = new LocationView(locationViewModel, hudViewModel);
         cardPanel.add(locationView, locationView.getViewName());
         gameView.addMap(mapView);
         locationView.addBackAction(() -> {
