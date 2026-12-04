@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 /**
  * Creates text embeddings through an Azure Foundry embeddings endpoint.
  */
-public class TextEmbeder {
+public class TextEmbeder implements Embedder<String, float[]> {
     private static final String DEFAULT_API_VERSION = "2024-10-21";
     private final URI endpoint;
     private final String apiKey;
@@ -48,6 +48,7 @@ public class TextEmbeder {
      * @throws IllegalArgumentException if text is empty
      * @throws IllegalStateException if the HTTP call fails or the response has no embedding
      */
+    @Override
     public float[] embed(String text) {
         if (text == null || text.trim().isEmpty()) {
             throw new IllegalArgumentException("Search text must not be empty");

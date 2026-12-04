@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
  * <ul>
  *   <li>{@link #first()}: products the database returns, in no
  *       particular order.</li>
- *   <li>{@link #nearest(int, float[])}: the closest {@code count} products, ordered by
+ *   <li>{@link #nearest(int, float[])} or {@link #nearest(int, double[])}: the closest {@code count} products, ordered by
  *       embedding similarity using {@code VectorDistance}.</li>
  * </ul>
  * Any number of hard filters can be added; they are combined with AND and applied in both modes.
@@ -38,7 +38,8 @@ public class ProductQueryBuilder {
     private enum Mode { FIRST, NEAREST }
     private Mode mode;
     private int nearestCount;
-    private float[] embedding;
+    // A float[] (text embeddings) or double[] (Oklab histograms); always a private copy.
+    private Object embedding;
     private String embeddingField = "embedding";
 
     private final List<String> conditions = new ArrayList<>();
@@ -63,15 +64,33 @@ public class ProductQueryBuilder {
      * @return this builder
      */
     public ProductQueryBuilder nearest(int count, float[] embedding) {
-        if (count <= 0) {
-            throw new IllegalArgumentException("Count must be positive");
-        }
         if (embedding == null || embedding.length == 0) {
             throw new IllegalArgumentException("Embedding must be non-empty");
         }
+        return nearestTo(count, embedding.clone());
+    }
+
+    /**
+     * Queries the closest {@code count} products to the given histogram, such as an Oklab
+     * color histogram. Combine with {@link #embeddingField(String)} to choose the field.
+     * @param count the maximum number of products to return; must be positive
+     * @param embedding the query vector; must be non-empty
+     * @return this builder
+     */
+    public ProductQueryBuilder nearest(int count, double[] embedding) {
+        if (embedding == null || embedding.length == 0) {
+            throw new IllegalArgumentException("Embedding must be non-empty");
+        }
+        return nearestTo(count, embedding.clone());
+    }
+
+    private ProductQueryBuilder nearestTo(int count, Object embeddingCopy) {
+        if (count <= 0) {
+            throw new IllegalArgumentException("Count must be positive");
+        }
         this.mode = Mode.NEAREST;
         this.nearestCount = count;
-        this.embedding = embedding.clone();
+        this.embedding = embeddingCopy;
         return this;
     }
 
@@ -237,6 +256,28 @@ public class ProductQueryBuilder {
     }
 
     /**
+     * Keeps only products whose vector field has at least the given similarity to the
+     * reference vector. This assumes the field's vector policy uses cosine or dot-product
+     * similarity, where a larger {@code VectorDistance} means more similar.
+     * @param field the document field holding the product vector, e.g. {@code "oklab"}
+     * @param vector the reference vector; must be non-empty
+     * @param minSimilarity the inclusive minimum similarity; must be finite
+     * @return this builder
+     */
+    public ProductQueryBuilder whereVectorSimilarityAtLeast(
+            String field, double[] vector, double minSimilarity) {
+        if (vector == null || vector.length == 0) {
+            throw new IllegalArgumentException("Vector must be non-empty");
+        }
+        if (!Double.isFinite(minSimilarity)) {
+            throw new IllegalArgumentException("minSimilarity must be finite");
+        }
+        conditions.add("VectorDistance(" + path(field) + ", " + addParameter(vector.clone())
+                + ") >= " + addParameter(minSimilarity));
+        return this;
+    }
+
+    /**
      * Builds the query.
      * @return the parameterized query spec
      * @throws IllegalStateException if neither first nor nearest was chosen
@@ -255,11 +296,15 @@ public class ProductQueryBuilder {
             query.append(" WHERE ").append(String.join(" AND ", conditions));
         }
         if (mode == Mode.NEAREST) {
-            allParameters.add(new SqlParameter("@embedding", embedding.clone()));
+            allParameters.add(new SqlParameter("@embedding", copyOf(embedding)));
             query.append(" ORDER BY VectorDistance(").append(path(embeddingField)).append(", @embedding)");
         }
 
         return new SqlQuerySpec(query.toString(), allParameters);
+    }
+
+    private static Object copyOf(Object vector) {
+        return vector instanceof float[] ? ((float[]) vector).clone() : ((double[]) vector).clone();
     }
 
     private ProductQueryBuilder addComparison(String field, String operator, Object value) {

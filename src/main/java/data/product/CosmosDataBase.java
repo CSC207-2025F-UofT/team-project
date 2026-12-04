@@ -1,6 +1,7 @@
 package data.product;
 
 import data.product.filter.ProductFilter;
+import data.product.ranking.ProductRanking;
 import com.azure.cosmos.CosmosClientBuilder;
 import com.azure.cosmos.CosmosContainer;
 import com.azure.cosmos.models.CosmosQueryRequestOptions;
@@ -22,6 +23,7 @@ import java.util.List;
  * Reads products from an Azure Cosmos DB (NoSQL) container, one page at a time.
  * Raw documents are converted to {@link Product}s by {@link ProductFactory}, and the user's
  * filters are turned into query conditions by the {@link ProductFilter} strategies it is given.
+ * Results are ordered by the first {@link ProductRanking} strategy that applies, if any.
  */
 public class CosmosDataBase implements BrowseDataAccessInterface {
     private static final int DEFAULT_PAGE_SIZE = 20;
@@ -29,9 +31,9 @@ public class CosmosDataBase implements BrowseDataAccessInterface {
     private final CosmosContainer container;
     private final ProductFactory productFactory;
     private final List<ProductFilter> productFilters;
+    private final List<ProductRanking> rankings;
 
-    private SqlQuerySpec lastQuery;
-    private String nextPageToken;
+    private PageCursor<FeedResponse<JsonNode>, JsonNode> cursor;
     private int activePageSize;
 
     /**
@@ -42,10 +44,12 @@ public class CosmosDataBase implements BrowseDataAccessInterface {
      * @param databaseName the database name
      * @param containerName the container holding the products
      * @param productFilters the filters to apply to every query, in order
+     * @param rankings the ways to order results, highest priority first
      */
     public CosmosDataBase(String endpoint, String key, String databaseName, String containerName,
-                          List<ProductFilter> productFilters) {
-        this(endpoint, key, databaseName, containerName, DEFAULT_PAGE_SIZE, productFilters);
+                          List<ProductFilter> productFilters, List<ProductRanking> rankings) {
+        this(endpoint, key, databaseName, containerName, DEFAULT_PAGE_SIZE, productFilters,
+                rankings);
     }
 
     /**
@@ -56,12 +60,14 @@ public class CosmosDataBase implements BrowseDataAccessInterface {
      * @param containerName the container holding the products
      * @param pageSize the preferred number of products per page; must be positive
      * @param productFilters the filters to apply to every query, in order
+     * @param rankings the ways to order results, highest priority first
      */
     public CosmosDataBase(String endpoint, String key, String databaseName, String containerName,
-                          int pageSize, List<ProductFilter> productFilters) {
+                          int pageSize, List<ProductFilter> productFilters,
+                          List<ProductRanking> rankings) {
         this(new CosmosClientBuilder().endpoint(endpoint).key(key).buildClient()
                         .getDatabase(databaseName).getContainer(containerName),
-                pageSize, productFilters);
+                pageSize, productFilters, rankings);
     }
 
     /**
@@ -69,15 +75,17 @@ public class CosmosDataBase implements BrowseDataAccessInterface {
      * @param container the container holding the products
      * @param pageSize the preferred number of products per page; must be positive
      * @param productFilters the filters to apply to every query, in order
+     * @param rankings the ways to order results, highest priority first
      */
     public CosmosDataBase(CosmosContainer container, int pageSize,
-                          List<ProductFilter> productFilters) {
+                          List<ProductFilter> productFilters, List<ProductRanking> rankings) {
         if (pageSize <= 0) {
             throw new IllegalArgumentException("Page size must be positive");
         }
         this.container = container;
         this.productFactory = new ProductFactory();
         this.productFilters = Collections.unmodifiableList(new ArrayList<>(productFilters));
+        this.rankings = Collections.unmodifiableList(new ArrayList<>(rankings));
         this.activePageSize = pageSize;
     }
 
@@ -87,61 +95,46 @@ public class CosmosDataBase implements BrowseDataAccessInterface {
             throw new IllegalArgumentException("Block size must be positive");
         }
         activePageSize = blockSize;
-        lastQuery = buildQuery(filters, productFilters);
-        nextPageToken = null;
-        Product[] products = fetchPage(null);
-        return toProductBlock(products);
+        SqlQuerySpec query = buildQuery(filters, productFilters, rankings);
+        Iterator<FeedResponse<JsonNode>> pages = container
+                .queryItems(query, new CosmosQueryRequestOptions(), JsonNode.class)
+                .iterableByPage(activePageSize)
+                .iterator();
+        cursor = new PageCursor<>(pages, FeedResponse::getResults);
+        return nextBlock();
     }
 
     @Override
     public synchronized ProductBlock loadNextBlock() {
-        if (lastQuery == null) {
+        if (cursor == null) {
             throw new IllegalStateException("Call loadFirstBlock(...) first");
         }
-        if (nextPageToken == null) {
-            return new ProductBlock(new ArrayList<>(), false);
-        }
-        Product[] products = fetchPage(nextPageToken);
-        return toProductBlock(products);
+        return nextBlock();
     }
 
-    static SqlQuerySpec buildQuery(BrowseFilters filters, List<ProductFilter> productFilters) {
+    static SqlQuerySpec buildQuery(BrowseFilters filters, List<ProductFilter> productFilters,
+                                   List<ProductRanking> rankings) {
         ProductQueryBuilder builder = new ProductQueryBuilder().first();
+        for (ProductRanking ranking : rankings) {
+            if (ranking.appliesTo(filters)) {
+                ranking.apply(filters, builder);
+                break;
+            }
+        }
         for (ProductFilter productFilter : productFilters) {
             productFilter.apply(filters, builder);
         }
         return builder.build();
     }
 
-    private Product[] fetchPage(String continuationToken) {
-        Iterator<FeedResponse<JsonNode>> pages = container
-                .queryItems(lastQuery, new CosmosQueryRequestOptions(), JsonNode.class)
-                .iterableByPage(continuationToken, activePageSize)
-                .iterator();
-
-        // Cross-partition queries can return empty pages that still have more results after them.
-        while (pages.hasNext()) {
-            FeedResponse<JsonNode> page = pages.next();
-            String pageContinuationToken = page.getContinuationToken();
-            if (!page.getResults().isEmpty() || pageContinuationToken == null) {
-                Product[] products = page.getResults().stream()
-                        .map(productFactory)
-                        .toArray(Product[]::new);
-                nextPageToken = pageContinuationToken;
-                return products;
-            }
-        }
-        nextPageToken = null;
-        return new Product[0];
-    }
-
-    private ProductBlock toProductBlock(Product[] products) {
-        List<Product> nonNullProducts = new ArrayList<>();
-        for (Product product : products) {
+    private ProductBlock nextBlock() {
+        List<Product> products = new ArrayList<>();
+        for (JsonNode json : cursor.nextPage()) {
+            Product product = productFactory.apply(json);
             if (product != null) {
-                nonNullProducts.add(product);
+                products.add(product);
             }
         }
-        return new ProductBlock(nonNullProducts, nextPageToken != null);
+        return new ProductBlock(products, cursor.hasMore());
     }
 }

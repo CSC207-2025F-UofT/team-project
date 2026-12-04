@@ -7,10 +7,15 @@ import adapters.browse.BrowseViewModel;
 import adapters.signup.SignupController;
 import adapters.signup.SignupPresenter;
 import adapters.signup.SignupViewModel;
+import data.embedding.CachingEmbedder;
+import data.embedding.Embedder;
+import data.embedding.OklabEmbeder;
+import data.embedding.TextEmbeder;
 import data.product.CosmosDataBase;
-import data.product.filter.CategoryFilter;
+import data.product.filter.ColorMatchFilter;
 import data.product.filter.GenderFilter;
 import data.product.filter.PriceRangeFilter;
+import data.product.ranking.VectorSimilarityRanking;
 import data.user.CosmosUserDataBase;
 import entity.UserFactory;
 import uses.browse.BrowseInteractor;
@@ -22,17 +27,38 @@ import view.ViewManager;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
+import java.util.Collection;
 import java.util.List;
 
 public class AppBuilder {
+    /** The most products a semantic or color search returns. */
+    private static final int MAX_SIMILARITY_RESULTS = 200;
+    /** How many recent embeddings each cache keeps. */
+    private static final int EMBEDDING_CACHE_SIZE = 100;
+
     public JFrame build() {
+        // Each embedder is wrapped in a cache. The color cache is shared by the color ranking
+        // and the color filter, so one search embeds its colors only once.
+        Embedder<String, float[]> textEmbedder = new CachingEmbedder<>(
+                new TextEmbeder(
+                        requiredEnvironmentVariable("AZURE_FOUNDRY_ENDPOINT"),
+                        requiredEnvironmentVariable("AZURE_FOUNDRY_API_KEY"),
+                        requiredEnvironmentVariable("AZURE_FOUNDRY_EMBEDDING_DEPLOYMENT")),
+                EMBEDDING_CACHE_SIZE, float[]::clone);
+        Embedder<Collection<String>, double[]> colorEmbedder = new CachingEmbedder<>(
+                new OklabEmbeder(), EMBEDDING_CACHE_SIZE, double[]::clone);
+
         CosmosDataBase dataBase = new CosmosDataBase(
                 requiredEnvironmentVariable("COSMOS_ENDPOINT"),
                 requiredEnvironmentVariable("COSMOS_KEY"),
                 requiredEnvironmentVariable("COSMOS_DATABASE"),
                 requiredEnvironmentVariable("COSMOS_CONTAINER"),
                 // To add a filter, write a new ProductFilter and list it here.
-                List.of(new CategoryFilter(), new GenderFilter(), new PriceRangeFilter()));
+                List.of(new ColorMatchFilter(colorEmbedder, ColorMatchFilter.DEFAULT_MIN_SIMILARITY),
+                        new GenderFilter(), new PriceRangeFilter()),
+                // The first ranking that applies orders the results: text search wins over colors.
+                List.of(VectorSimilarityRanking.bySearchText(textEmbedder, MAX_SIMILARITY_RESULTS),
+                        VectorSimilarityRanking.byColors(colorEmbedder, MAX_SIMILARITY_RESULTS)));
 
         BrowseViewModel viewModel = new BrowseViewModel();
         BrowsePresenter presenter = new BrowsePresenter(viewModel);
