@@ -49,10 +49,7 @@ public class NewPlayerView extends JPanel implements NewPlayerViewModelListener{
         final ActionListener submitName = new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                final NewPlayerState state = newPlayerViewModel.getState();
-                state.setUsername(usernameField.getText());
-                state.setUsernameError(null);
-                newPlayerController.execute(state.getUsername());
+                newPlayerController.execute(usernameField.getText());
             }
         };
         next.addActionListener(submitName);
