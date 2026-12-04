@@ -36,9 +36,9 @@ public class TerrainCleanupInteractor implements TerrainCleanupInputBoundary {
             return;
         }
 
-        TerrainRules rules = new TerrainRules(
-                inputData.getSeaLevel(), inputData.getTreeLine(), inputData.getSnowLine());
         TerrainMap map = dataAccess.getTerrain();
+        TerrainRules rules = new TerrainRules(inputData.getSeaLevel(), inputData.getTreeLine(),
+                inputData.getSnowLine(), seaTypeOf(map));
         String[][] finalTypes = new String[map.getWidth()][map.getHeight()];
         double[][] elevations = new double[map.getWidth()][map.getHeight()];
         int treesRemovedFromWater = 0;
@@ -65,5 +65,20 @@ public class TerrainCleanupInteractor implements TerrainCleanupInputBoundary {
         dataAccess.saveCleanedTerrain(map);
         presenter.prepareSuccessView(new TerrainCleanupOutputData(
                 finalTypes, elevations, treesRemovedFromWater, treesRemovedAboveTreeLine));
+    }
+
+    /**
+     * The map has an ocean if the generator marked any tile as OCEAN; then everything below sea level is ocean,
+     * including tiles a feature (forest, lake, river mouth, ...) painted over. Otherwise low water is WATER.
+     */
+    private static TileType seaTypeOf(TerrainMap map) {
+        for (int x = 0; x < map.getWidth(); x++) {
+            for (int y = 0; y < map.getHeight(); y++) {
+                if (map.getTile(x, y).getType() == TileType.OCEAN) {
+                    return TileType.OCEAN;
+                }
+            }
+        }
+        return TileType.WATER;
     }
 }
