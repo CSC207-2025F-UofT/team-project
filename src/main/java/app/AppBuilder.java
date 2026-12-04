@@ -36,6 +36,14 @@ import view.UploadView;
 import view.UserView;
 import view.ViewManager;
 
+import interface_adapter.saved_queries.SavedQueriesController;
+import interface_adapter.saved_queries.SavedQueriesPresenter;
+import interface_adapter.saved_queries.SavedQueriesViewModel;
+import use_case.saved_queries.SavedQueriesInputBoundary;
+import use_case.saved_queries.SavedQueriesOutputBoundary;
+import use_case.saved_queries.SavedQueriesInteractor;
+import view.SavedQueriesView;
+
 import javax.swing.*;
 import java.awt.*;
 
@@ -63,6 +71,8 @@ public class AppBuilder {
     private SignupView signupView;
     private UploadViewModel uploadViewModel;
     private UploadView uploadView;
+    private SavedQueriesViewModel savedQueriesViewModel;
+    private SavedQueriesView savedQueriesView;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -110,6 +120,19 @@ public class AppBuilder {
         cardPanel.add(centered(uploadView), UploadViewModel.VIEW_NAME);
         return this;
     }
+  
+    /**
+     * Adds the saved queries view. Must be called after addMainView().
+     * @return this builder
+     */
+    public AppBuilder addSavedQueriesView() {
+        savedQueriesViewModel = new SavedQueriesViewModel();
+        savedQueriesView = new SavedQueriesView(savedQueriesViewModel);
+        cardPanel.add(savedQueriesView, SavedQueriesViewModel.VIEW_NAME);
+        // Clears the displayed observations when the logged-in state changes.
+        loggedInViewModel.addListener(savedQueriesViewModel::clear);
+        return this;
+    }
 
     /**
      * Connects the navigation buttons (e.g. Sign up, User, Back) to the view manager.
@@ -121,6 +144,7 @@ public class AppBuilder {
         mainView.setViewSwitchController(viewSwitchController);
         userView.setViewSwitchController(viewSwitchController);
         uploadView.setViewSwitchController(viewSwitchController);
+        savedQueriesView.setViewSwitchController(viewSwitchController);
         return this;
     }
 
@@ -168,6 +192,30 @@ public class AppBuilder {
 
         final UploadController uploadController = new UploadController(uploadInteractor);
         uploadView.setUploadController(uploadController);
+        return this
+    }
+  
+    /**
+     * Adds the saved queries use case to the application.
+     * Connects the presenter, interactor and controller to the views.
+     * Must be called after addUserView() and addSavedQueriesView().
+     * @return this builder
+     */
+    public AppBuilder addSavedQueriesUseCase() {
+        final SavedQueriesOutputBoundary savedQueriesOutputBoundary =
+                new SavedQueriesPresenter(
+                        savedQueriesViewModel, viewManagerModel);
+
+        final SavedQueriesInputBoundary savedQueriesInteractor =
+                new SavedQueriesInteractor(
+                        userDataAccessObject, savedQueriesOutputBoundary);
+
+        final SavedQueriesController savedQueriesController =
+                new SavedQueriesController(savedQueriesInteractor);
+
+        savedQueriesView.setSavedQueriesController(savedQueriesController);
+        userView.setSavedQueriesController(savedQueriesController);
+
         return this;
     }
 
