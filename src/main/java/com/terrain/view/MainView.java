@@ -1,5 +1,6 @@
 package com.terrain.view;
 
+import com.terrain.interface_adapter.apply_features.ApplyFeaturesViewModel;
 import com.terrain.interface_adapter.generate_terrain.GenerateTerrainViewModel;
 import com.terrain.interface_adapter.save_data.SaveDataViewModel;
 import com.terrain.interface_adapter.terrain_cleanup.TerrainCleanupViewModel;
@@ -12,7 +13,8 @@ public class MainView extends SplitPane {
     private final MapView mapView;
 
     public MainView(SettingsPanel settingsPanel, MapView mapView, TerrainCleanupViewModel cleanupViewModel,
-                    SaveDataViewModel saveDataViewModel, GenerateTerrainViewModel generateViewModel) {
+                    SaveDataViewModel saveDataViewModel, GenerateTerrainViewModel generateViewModel,
+                    ApplyFeaturesViewModel applyFeaturesViewModel) {
         this.settingsPanel = settingsPanel;
         this.mapView = mapView;
 
@@ -24,6 +26,12 @@ public class MainView extends SplitPane {
             } else if (TerrainCleanupViewModel.ERROR.equals(evt.getPropertyName())) {
                 settingsPanel.setCleanupStatus("");
                 new Alert(Alert.AlertType.ERROR, cleanupViewModel.getError()).showAndWait();
+            }
+        });
+
+        applyFeaturesViewModel.addPropertyChangeListener(evt -> {
+            if (ApplyFeaturesViewModel.FEATURE_ADDED.equals(evt.getPropertyName())) {
+                settingsPanel.addFeatureSection(applyFeaturesViewModel.getAddedFeature());
             }
         });
 
