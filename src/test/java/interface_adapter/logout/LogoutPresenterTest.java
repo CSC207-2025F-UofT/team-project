@@ -41,4 +41,16 @@ class LogoutPresenterTest {
         assertEquals("", loginViewModel.getState().getUsername());
         assertEquals("", loginViewModel.getState().getPassword());
     }
+
+    @Test
+    void logoutClearsTheLastUsersRestaurantSearch() {
+        final FindRestaurantsViewModel findRestaurantsViewModel = new FindRestaurantsViewModel();
+        findRestaurantsViewModel.getState().setAddress("27 King's College Cir");
+
+        new LogoutPresenter(new ViewManagerModel(), new HomeViewModel(), new ProfileViewModel(),
+                new AccountSettingsViewModel(), new LoginViewModel(), findRestaurantsViewModel)
+                .prepareSuccessView(new LogoutOutputData("arnab", false));
+
+        assertEquals("", findRestaurantsViewModel.getState().getAddress());
+    }
 }

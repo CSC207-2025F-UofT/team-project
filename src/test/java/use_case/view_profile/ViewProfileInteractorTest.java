@@ -182,4 +182,40 @@ class ViewProfileInteractorTest {
         assertEquals(List.of("Sushi", "Ramen"), tree.get("Japan"));
         assertEquals(List.of("Pasta"), tree.get("Italy"));
     }
+
+    @Test
+    void topRatedFullTieGoesAlphabetically() {
+        stamp("Sushi", "JPN", LocalDate.of(2026, 11, 1), 4);
+        stamp("Pizza", "ITA", LocalDate.of(2026, 11, 2), 4);
+
+        interactor.execute(new ViewProfileInputData("arnab"));
+
+        assertEquals(List.of("Italy", "Japan"),
+                List.copyOf(presenter.stats.getTopRatedCountries().keySet()));
+    }
+
+    @Test
+    void countryMissingFromTheMappingUsesItsCode() {
+        stamp("Mystery Stew", "ZZZ", LocalDate.of(2026, 11, 1), 3);
+
+        interactor.execute(new ViewProfileInputData("arnab"));
+
+        assertEquals(1, presenter.stats.getCountriesTried());
+        assertEquals(List.of("Mystery Stew"), presenter.stats.getDishesByCountry().get("ZZZ"));
+        assertTrue(presenter.stats.getTopRatedCountries().containsKey("ZZZ"));
+        for (int tried : presenter.stats.getTriedByRegion().values()) {
+            assertEquals(0, tried);
+        }
+    }
+
+    @Test
+    void sameDishTwiceIsListedTwice() {
+        stamp("Sushi", "JPN", LocalDate.of(2026, 11, 1), 5);
+        stamp("Sushi", "JPN", LocalDate.of(2026, 11, 8), 4);
+
+        interactor.execute(new ViewProfileInputData("arnab"));
+
+        assertEquals(List.of("Sushi", "Sushi"), presenter.stats.getDishesByCountry().get("Japan"));
+        assertEquals(1, presenter.stats.getCountriesTried());
+    }
 }

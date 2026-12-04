@@ -31,4 +31,15 @@ class LogoutInteractorTest {
         assertEquals("arnab", presenter.loggedOutUsername);
         assertNull(userRepository.getCurrentUsername());
     }
+
+    @Test
+    void logoutWithNobodyLoggedInStillSucceeds() {
+        final InMemoryUserDataAccessObject userRepository = new InMemoryUserDataAccessObject();
+        final FakePresenter presenter = new FakePresenter();
+
+        new LogoutInteractor(userRepository, presenter).execute();
+
+        assertNull(presenter.loggedOutUsername);
+        assertNull(userRepository.getCurrentUsername());
+    }
 }

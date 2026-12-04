@@ -57,4 +57,16 @@ class PNGStatsExporterTest {
         assertTrue(threw);
         assertFalse(Files.exists(file));
     }
+
+    @Test
+    void writesAnImageEvenWithNoTopRatedCountries() throws IOException {
+        final Path file = Files.createTempDirectory("food-passport-test").resolve("empty.png");
+        final ViewProfileOutputData stats = new ViewProfileOutputData("arnab", 0, 194,
+                new TreeMap<>(Map.of("Asia", 0)), new TreeMap<>(Map.of("Asia", 49)),
+                new TreeMap<>(), new LinkedHashMap<>(), Map.of());
+
+        new PNGStatsExporter().export(stats, file.toString());
+
+        assertNotNull(ImageIO.read(file.toFile()));
+    }
 }

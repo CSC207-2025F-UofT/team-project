@@ -88,4 +88,22 @@ class ChangeUsernameInteractorTest {
         assertTrue(userRepository.existsByName("arnab"));
         assertEquals("pw2", userRepository.get("annie").getPassword());
     }
+
+    @Test
+    void failedChangeKeepsTheOldNameLoggedIn() {
+        interactor.execute(new ChangeUsernameInputData("arnab", "annie"));
+
+        assertEquals("arnab", userRepository.getCurrentUsername());
+        assertTrue(userRepository.existsByName("arnab"));
+        assertEquals("pw2", userRepository.get("annie").getPassword());
+    }
+
+    @Test
+    void differentCapitalisationCountsAsANewUsername() {
+        interactor.execute(new ChangeUsernameInputData("arnab", "Arnab"));
+
+        assertEquals("Arnab", presenter.newUsername);
+        assertTrue(userRepository.existsByName("Arnab"));
+        assertFalse(userRepository.existsByName("arnab"));
+    }
 }

@@ -96,4 +96,28 @@ class SignupInteractorTest {
 
         assertTrue(presenter.switchedToLogin);
     }
+
+    @Test
+    void onlyUsernameEmpty() {
+        interactor.execute(new SignupInputData("", "pw", "pw"));
+
+        assertEquals("Username cannot be empty.", presenter.error);
+        assertNull(presenter.successUsername);
+        assertFalse(userRepository.existsByName(""));
+    }
+
+    @Test
+    void onlyPasswordEmptyIsReportedBeforeTheMismatch() {
+        interactor.execute(new SignupInputData("arnab", "", "pw"));
+
+        assertEquals("Password cannot be empty.", presenter.error);
+        assertFalse(userRepository.existsByName("arnab"));
+    }
+
+    @Test
+    void signingUpDoesNotLogTheUserIn() {
+        interactor.execute(new SignupInputData("arnab", "pw", "pw"));
+
+        assertNull(userRepository.getCurrentUsername());
+    }
 }

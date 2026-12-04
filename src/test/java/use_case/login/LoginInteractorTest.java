@@ -94,4 +94,26 @@ class LoginInteractorTest {
 
         assertTrue(presenter.switchedToSignup);
     }
+
+    @Test
+    void wrongPasswordDoesNotLogIn() {
+        interactor.execute(new LoginInputData("arnab", "wrong"));
+
+        assertNull(userRepository.getCurrentUsername());
+    }
+
+    @Test
+    void unknownUsernameDoesNotLogIn() {
+        interactor.execute(new LoginInputData("nobody", "pw"));
+
+        assertNull(userRepository.getCurrentUsername());
+    }
+
+    @Test
+    void passwordIsCaseSensitive() {
+        interactor.execute(new LoginInputData("arnab", "PW"));
+
+        assertEquals("Incorrect password.", presenter.error);
+        assertNull(presenter.successUsername);
+    }
 }

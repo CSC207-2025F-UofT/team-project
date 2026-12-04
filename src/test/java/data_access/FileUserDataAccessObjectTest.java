@@ -109,4 +109,30 @@ class FileUserDataAccessObjectTest {
         assertFalse(reloaded.existsByName("arnab"));
         assertTrue(reloaded.existsByName("annie"));
     }
+
+    @Test
+    void changedPasswordIsSavedToTheFile() throws IOException {
+        final String path = newUsersFile();
+        final FileUserDataAccessObject dao = new FileUserDataAccessObject(path, factory);
+        final User arnab = factory.create("arnab", "old");
+        dao.save(arnab);
+        arnab.setPassword("new");
+        dao.save(arnab);
+
+        final FileUserDataAccessObject reloaded = new FileUserDataAccessObject(path, factory);
+
+        assertEquals("new", reloaded.get("arnab").getPassword());
+    }
+
+    @Test
+    void loggedInUserIsNotRememberedAfterRestart() throws IOException {
+        final String path = newUsersFile();
+        final FileUserDataAccessObject dao = new FileUserDataAccessObject(path, factory);
+        dao.save(factory.create("arnab", "pw"));
+        dao.setCurrentUsername("arnab");
+
+        final FileUserDataAccessObject reloaded = new FileUserDataAccessObject(path, factory);
+
+        assertNull(reloaded.getCurrentUsername());
+    }
 }

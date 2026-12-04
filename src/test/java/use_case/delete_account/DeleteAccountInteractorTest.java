@@ -125,4 +125,30 @@ class DeleteAccountInteractorTest {
         assertTrue(userRepository.existsByName("arnab"));
         assertTrue(deletedPassports.isEmpty());
     }
+
+    @Test
+    void unknownCurrentUserFails() {
+        interactor.execute(new DeleteAccountInputData("ghost", "ghost", "pw", true));
+
+        assertEquals("Incorrect username or password.", presenter.error);
+        assertNull(presenter.deletedUsername);
+        assertTrue(deletedPassports.isEmpty());
+        assertTrue(userRepository.existsByName("arnab"));
+    }
+
+    @Test
+    void askingForConfirmationKeepsTheUserLoggedIn() {
+        interactor.execute(new DeleteAccountInputData("arnab", "arnab", "pw", false));
+
+        assertEquals("arnab", userRepository.getCurrentUsername());
+        assertNull(presenter.deletedUsername);
+    }
+
+    @Test
+    void usernameCheckIsCaseSensitive() {
+        interactor.execute(new DeleteAccountInputData("arnab", "Arnab", "pw", true));
+
+        assertEquals("Incorrect username or password.", presenter.error);
+        assertTrue(userRepository.existsByName("arnab"));
+    }
 }
