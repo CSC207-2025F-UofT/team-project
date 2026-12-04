@@ -39,11 +39,4 @@ public class NewPlayerPresenter implements NewPlayerOutputBoundary{
         newPlayerState.setUsernameError(error);
         newPlayerViewModel.notifyStateChanged();
     }
-
-    @Override
-    public void switchToWelcomeView() {
-        viewManagerModel.setState(WelcomeViewModel.VIEW_NAME);
-        viewManagerModel.notifyViewChanged();
-    }
-
 }
