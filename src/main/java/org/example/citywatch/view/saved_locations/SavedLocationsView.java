@@ -12,6 +12,7 @@ import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
@@ -29,6 +30,7 @@ import org.example.citywatch.use_case.saved_locations.SavedLocationsOutputData.L
 import org.example.citywatch.use_case.gateway.AddressGeocoder.Match;
 
 public final class SavedLocationsView extends JPanel {
+    private static final CoveragePreset DEFAULT_COVERAGE = CoveragePreset.NEIGHBORHOOD;
     private final SavedLocationsController controller;
     private final SavedLocationsViewModel viewModel;
 
@@ -36,8 +38,10 @@ public final class SavedLocationsView extends JPanel {
     private final JList<LocationData> locations = new JList<>(listModel);
 
     private final JTextField labelField = new JTextField(18);
+
     private final JTextField addressField = new JTextField(18);
-    private final JTextField radiusField = new JTextField(18);
+    private final JComboBox<CoveragePreset> coverageDropdown = new JComboBox<>(CoveragePreset.values());
+
 
     private final JButton addButton = new JButton("Add");
     private final JButton editButton = new JButton("Save changes");
@@ -75,8 +79,9 @@ public final class SavedLocationsView extends JPanel {
         form.add(labelField);
         form.add(new JLabel("Street address"));
         form.add(addressField);
-        form.add(new JLabel("Monitoring radius (metres)"));
-        form.add(radiusField);
+        form.add(new JLabel("Coverage"));
+        coverageDropdown.setSelectedItem(DEFAULT_COVERAGE);
+        form.add(coverageDropdown);
 
         JPanel formContainer = new JPanel(new BorderLayout());
         formContainer.add(form, BorderLayout.NORTH);
@@ -112,7 +117,7 @@ public final class SavedLocationsView extends JPanel {
                 if (selected != null) {
                     labelField.setText(selected.label);
                     addressField.setText(selected.address);
-                    radiusField.setText(Double.toString(selected.radiusMetres));
+                    coverageDropdown.setSelectedItem(CoveragePreset.fromRadius(selected.radiusMetres));
                 }
                 updateControls();
             }
@@ -157,8 +162,12 @@ public final class SavedLocationsView extends JPanel {
 
         String label = labelField.getText();
         String address = addressField.getText();
-        String radius = radiusField.getText();
-
+        CoveragePreset coverage = (CoveragePreset) coverageDropdown.getSelectedItem();
+        double radiusMetres = editing ? selected.radiusMetres : DEFAULT_COVERAGE.radiusMetres;
+        if (coverage != null) {
+          radiusMetres = coverage.radiusMetres;
+        }
+        String radius = Double.toString(radiusMetres);
         Consumer<Match> submit = match -> {
             if (editing) {
                 controller.edit(selected.id, label, address, radius, match);
@@ -190,7 +199,7 @@ public final class SavedLocationsView extends JPanel {
         locations.clearSelection();
         labelField.setText("");
         addressField.setText("");
-        radiusField.setText("");
+        coverageDropdown.setSelectedItem(DEFAULT_COVERAGE);
         updateControls();
     }
 
@@ -199,7 +208,7 @@ public final class SavedLocationsView extends JPanel {
         locations.setEnabled(!busy);
         labelField.setEnabled(!busy);
         addressField.setEnabled(!busy);
-        radiusField.setEnabled(!busy);
+        coverageDropdown.setEnabled(!busy);
         addButton.setEnabled(!busy);
         editButton.setEnabled(!busy && selected);
         deleteButton.setEnabled(!busy && selected);
@@ -248,5 +257,33 @@ public final class SavedLocationsView extends JPanel {
                 afterSuccess.run();
             }
         }.execute();
+    }
+
+    private enum CoveragePreset {
+        IMMEDIATE_AREA("Immediate area (500 m)", 500),
+        NEIGHBORHOOD("Neighborhood (1 km)", 1000),
+        WIDER_AREA("Wider area (3 km)", 3000);
+
+        private final String label;
+        private final double radiusMetres;
+
+        CoveragePreset(String label, double radiusMetres) {
+            this.label = label;
+            this.radiusMetres = radiusMetres;
+        }
+
+        private static CoveragePreset fromRadius(double radiusMetres) {
+            for (CoveragePreset preset : values()) {
+                if (preset.radiusMetres == radiusMetres) {
+                    return preset;
+                }
+            }
+            return null;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
     }
 }
