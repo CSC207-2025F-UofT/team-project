@@ -97,22 +97,31 @@ class KeywordInternshipMatcherTest {
         job("a", "4", "Data Intern", "", "Java Python SQL Docker C++ CSS", WorkArrangement.UNKNOWN);
     List<InternshipMatch> matches = matcher.rank(profile, List.of(single, weaker, partial, broad));
 
-    assertEquals(List.of(broad, partial, single, weaker), postings(matches));
+    assertEquals(List.of(broad, partial, weaker, single), postings(matches));
     assertEquals(83, matches.get(0).getCoveragePercent());
     assertEquals(75, matches.get(1).getCoveragePercent());
-    assertEquals(100, matches.get(2).getCoveragePercent());
-    assertEquals(50, matches.get(3).getCoveragePercent());
+    assertEquals(50, matches.get(2).getCoveragePercent());
+    assertEquals(100, matches.get(3).getCoveragePercent());
   }
 
   @Test
-  void breaksEqualRankingScoresByMoreMatchedSkillsThenTitle() {
-    QualificationProfile profile = profile("Java, SQL", "", "", "ANY");
-    JobPosting single = job("a", "1", "A Intern", "", "Java", WorkArrangement.UNKNOWN);
-    JobPosting first = job("a", "2", "B Intern", "", "Java SQL Git", WorkArrangement.UNKNOWN);
-    JobPosting second = job("a", "3", "Data Intern", "", "Java SQL Git", WorkArrangement.UNKNOWN);
-    assertEquals(
-        List.of(first, second, single),
-        postings(matcher.rank(profile, List.of(second, single, first))));
+  void downweightsLimitedInformationWithoutBuryingStrongMatches() {
+    QualificationProfile profile = profile("Java, SQL, Python", "", "", "ANY");
+    JobPosting limited = job("a", "1", "A Intern", "", "Java SQL", WorkArrangement.UNKNOWN);
+    JobPosting stronger =
+        job("a", "2", "Z Intern", "", "Java SQL Python Git AWS", WorkArrangement.UNKNOWN);
+    JobPosting manyGaps =
+        job("a", "3", "B Intern", "", "Java SQL Python Git AWS Docker CSS HTML Excel Linux C Rust",
+            WorkArrangement.UNKNOWN);
+
+    JobPosting twoOfThree =
+        job("a", "4", "Data Intern", "", "Java SQL Git", WorkArrangement.UNKNOWN);
+    List<InternshipMatch> ranked =
+        matcher.rank(profile, List.of(limited, manyGaps, stronger, twoOfThree));
+
+    assertEquals(List.of(stronger, twoOfThree, limited, manyGaps), postings(ranked));
+    assertEquals(67, ranked.get(1).getCoveragePercent());
+    assertEquals(100, ranked.get(2).getCoveragePercent());
   }
 
   @Test

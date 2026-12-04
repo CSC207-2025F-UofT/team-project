@@ -62,10 +62,10 @@ public final class RecommendationView extends JPanel {
     header.add(source);
     status.setToolTipText(sourceLabel);
     header.add(status);
-    JLabel ranking = new JLabel("Ranked by skill coverage and number of matching skills.");
+    JLabel ranking = new JLabel("Ranked by matching skills and gaps.");
     ranking.setToolTipText(
-        "Ranking divides matches by (detected skills + 1), so a single match"
-            + " carries less weight. Custom matches affect ranking but are outside the catalog.");
+        "More matches improve the rank, including custom keywords. Missing catalog skills"
+            + " lower it. Postings with fewer than three detected catalog skills get less weight.");
     header.add(ranking);
     header.add(warning);
     add(header, BorderLayout.NORTH);

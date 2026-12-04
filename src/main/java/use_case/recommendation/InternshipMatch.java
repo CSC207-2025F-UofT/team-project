@@ -8,6 +8,9 @@ import java.util.stream.Collectors;
 
 /** A posting paired with the distinct profile skills that matched it. */
 public final class InternshipMatch {
+  private static final int MIN_CATALOG_SKILLS = 3;
+  private static final double LIMITED_INFO_WEIGHT = 0.8;
+  private static final double COVERAGE_OFFSET = 4.0;
   private static final Comparator<InternshipMatch> ORDER =
       Comparator.comparingDouble(InternshipMatch::rankingScore)
           .thenComparingInt(match -> match.matchedSkills.size())
@@ -56,10 +59,15 @@ public final class InternshipMatch {
     return matches.stream().sorted(ORDER).collect(Collectors.toUnmodifiableList());
   }
 
-  // Adding one to the denominator gives less weight to percentages based on very few skills.
-  // For example, matching five of six skills ranks above matching the only skill detected.
   private double rankingScore() {
-    return matchedSkills.size() / (1.0 + matchedSkills.size() + missingSkills.size());
+    int matches = matchedSkills.size();
+    double score = matches / (matches + missingSkills.size() + COVERAGE_OFFSET);
+    return hasLimitedInfo() ? score * LIMITED_INFO_WEIGHT : score;
+  }
+
+  /** Whether too few catalog skills were detected to show a meaningful percentage. */
+  public boolean hasLimitedInfo() {
+    return getDetectedCatalogCount() < MIN_CATALOG_SKILLS;
   }
 
   public int getCatalogMatches() {

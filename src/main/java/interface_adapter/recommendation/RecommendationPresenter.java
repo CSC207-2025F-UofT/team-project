@@ -11,7 +11,6 @@ import use_case.recommendation.RecommendationOutputData;
 
 /** Converts matching reasons and source failures into table rows and messages. */
 public final class RecommendationPresenter implements RecommendationOutputBoundary {
-  private static final int MIN_SKILLS_FOR_PERCENT = 3;
   private final RecommendationViewModel model;
   private final Executor ui;
 
@@ -99,7 +98,7 @@ public final class RecommendationPresenter implements RecommendationOutputBounda
       return "Custom match only";
     }
     String count = matched + " of " + total;
-    if (total < MIN_SKILLS_FOR_PERCENT) {
+    if (match.hasLimitedInfo()) {
       return count + " · Limited info";
     }
     return count + " (" + match.getCoveragePercent() + "%)";
