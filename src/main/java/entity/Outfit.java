@@ -181,5 +181,4 @@ public class Outfit {
         }
         return min;
     }
-
 }
