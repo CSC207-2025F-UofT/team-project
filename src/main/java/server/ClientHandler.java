@@ -4,43 +4,23 @@ import java.io.*;
 import java.net.Socket;
 import java.util.ArrayList;
 
-public class ClientHandler implements Runnable{
-    private static ClientHandler matchMakingHandler;
+public class ClientHandler implements Runnable {
     private Socket socket;
     private BufferedWriter bufferedWriter;
     private BufferedReader bufferedReader;
     private String username;
-    private ClientHandler opponent;
+    ClientHandler opponent;
 
     // Possible statuses: HOME, GAME
-    private String status;
+    String status;
 
-    private void sendMessage(Message message) {
+    void sendMessage(Message message) {
         try {
             this.bufferedWriter.write(MessageCodec.encodeMessage(message));
             this.bufferedWriter.newLine();
             this.bufferedWriter.flush();
         } catch (IOException e) {
             e.printStackTrace();
-        }
-    }
-
-
-    private synchronized static void findMatch(ClientHandler clientHandler) {
-        if (matchMakingHandler != null) {
-            matchMakingHandler.opponent = clientHandler;
-            clientHandler.opponent = matchMakingHandler;
-
-            matchMakingHandler.status = "GAME";
-            clientHandler.status = "GAME";
-
-            matchMakingHandler.sendMessage(new Message(MessageType.MATCH_FOUND, ""));
-            clientHandler.sendMessage(new Message(MessageType.MATCH_FOUND, ""));
-
-            matchMakingHandler = null;
-
-        } else {
-            matchMakingHandler = clientHandler;
         }
     }
 
@@ -78,7 +58,7 @@ public class ClientHandler implements Runnable{
             try {
                 Message message = MessageCodec.decodeMessage(bufferedReader.readLine());
                 if (status.equals("HOME") && message.getType() == MessageType.QUEUE) {
-                    findMatch(this);
+                    Matchmaker.findMatch(this);
                 }
             } catch (IOException e) {
                 closeEverything();
