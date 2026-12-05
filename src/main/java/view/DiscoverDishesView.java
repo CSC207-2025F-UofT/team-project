@@ -27,7 +27,20 @@ import java.util.function.Consumer;
 public class DiscoverDishesView extends JPanel implements DiscoverDishesViewModelListener {
 
     private final DiscoverDishesViewModel discoverDishesViewModel;
-    private final JTextField dishInputField = new JTextField(12);
+    private final JPanel header = new JPanel(new BorderLayout(0, 4));
+    private final JPanel footer = new JPanel(new BorderLayout());
+    private final JPanel navigation = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 6));
+    private final JTextField dishInputField = new JTextField(12) {
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (getDocument().getLength() == 0) {
+                g.setColor(getDisabledTextColor());
+                g.drawString(DiscoverDishesViewModel.DISH_HINT, getInsets().left,
+                        getBaseline(getWidth(), getHeight()));
+            }
+        }
+    };
     private DiscoverDishesController discoverDishesController = null;
 
     private final JButton prevPage;
@@ -62,22 +75,30 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         this.discoverDishesViewModel = discoverDishesViewModel;
         discoverDishesViewModel.addListener(this);
 
-        final JLabel title = new JLabel(DiscoverDishesViewModel.TITLE_LABEL);
+        final JLabel title = new JLabel(DiscoverDishesViewModel.TITLE_LABEL, SwingConstants.CENTER);
         title.setFont(new Font("Arial", Font.BOLD, 26));
-        // Distance to the left, top of the frame, and the size of the title
-        title.setBounds(20, 10, 230, 50);
+        header.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
+        header.add(title, BorderLayout.NORTH);
 
         //----------------------------------------------------------------------------------
         // Creates the search panel
-        JPanel searchPanel = new JPanel();
-        dishInputField.setText(DiscoverDishesViewModel.DISH_INPUT_LABEL);
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
+        JLabel dishLabel = new JLabel(DiscoverDishesViewModel.DISH_INPUT_LABEL);
+        dishLabel.setLabelFor(dishInputField);
         selectCountry = new JButton(DiscoverDishesViewModel.COUNTRY_LABEL);
         Dimension dimension = new Dimension(170, 30);
         selectCountry.setPreferredSize(dimension);
         selectCountry.setMaximumSize(dimension);
         selectCountry.setMinimumSize(dimension);
         search = new JButton(DiscoverDishesViewModel.SEARCH_BUTTON_LABEL);
-        searchPanel.setLayout(new BoxLayout(searchPanel, BoxLayout.X_AXIS));
+        dishInputField.addActionListener(event -> search.doClick(0));
+        getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke("ENTER"), "search");
+        getActionMap().put("search", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                search.doClick(0);
+            }
+        });
 
         //create the pop menu for countries
         JPopupMenu popupCountries = new JPopupMenu();
@@ -121,7 +142,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                             selectCountry.setText(countryList.getSelectedValue());
                             popupCountries.setVisible(false);
                             //reset dishInputField
-                            dishInputField.setText(DiscoverDishesViewModel.DISH_INPUT_LABEL);
+                            dishInputField.setText("");
                         }
                     }
                 }
@@ -134,12 +155,13 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                      * @param evt button or text-field action event
                      */
                     public void actionPerformed(ActionEvent evt) {
-                        if (!dishInputField.getText().equals(DiscoverDishesViewModel.DISH_INPUT_LABEL)) {
+                        String dishName = dishInputField.getText().strip();
+                        if (!dishName.isEmpty() || countryList.isSelectionEmpty()) {
                             countryList.clearSelection();
                             selectCountry.setText(DiscoverDishesViewModel.COUNTRY_LABEL);
                             DiscoverDishesState currentState = discoverDishesViewModel.getState();
-                            currentState.setSearchTarget(dishInputField.getText());
-                            currentState.setSearchByDish(true);
+                            currentState.setSearchTarget(dishName);
+                            currentState.setSearchByDish(!dishName.isEmpty());
                             discoverDishesViewModel.setState(currentState);
                         }
 
@@ -160,13 +182,14 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                 }
         );
 
+        JLabel countryLabel = new JLabel(DiscoverDishesViewModel.COUNTRY_FIELD_LABEL);
+        countryLabel.setLabelFor(selectCountry);
+        searchPanel.add(countryLabel);
         searchPanel.add(selectCountry);
+        searchPanel.add(dishLabel);
         searchPanel.add(dishInputField);
         searchPanel.add(search);
-        // Places the search panel in the top right corner of the frame
-        searchPanel.setBounds(500, 50, 360, 30);
-        // Just for adjustments, visible the frame of panel
-        // searchPanel.setBorder(BorderFactory.createLineBorder(Color.RED, 2));
+        header.add(searchPanel, BorderLayout.CENTER);
 
         //----------------------------------------------------------------------------------
         // Create pagination panel
@@ -178,10 +201,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         paginationPanel.add(nextPage);
         apply = new JButton(DiscoverDishesViewModel.APPLY_LABEL);
         paginationPanel.add(apply);
-        // set pagination panel to the bottom left corner
-        paginationPanel.setBounds(20, 500, 300, 40);
-        // Just for adjustments, visible the frame of panel
-        //paginationPanel.setBorder(BorderFactory.createLineBorder(Color.RED, 2));
+        footer.add(paginationPanel, BorderLayout.NORTH);
 
         apply.addActionListener(
                 new ActionListener() {
@@ -348,28 +368,29 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                 });
 
 
-        final JPanel tryPanel = new JPanel();
         viewMyBucketList = new JButton(DiscoverDishesViewModel.BUCKET_LIST_LABEL);
         viewMyBucketList.addActionListener(event -> openBucketList());
-        tryPanel.add(viewMyBucketList);
+        navigation.add(viewMyBucketList);
         viewRestaurants = new JButton(DiscoverDishesViewModel.NEARBY_RESTAURANT_LABEL);
-        tryPanel.add(viewRestaurants);
-        // set try panel to the bottom right corner
-        tryPanel.setBounds(500, 500, 380, 40);
-        // Just for adjustments, visible the frame of panel
-//        tryPanel.setBorder(BorderFactory.createLineBorder(Color.RED, 2));
+        navigation.add(viewRestaurants);
+        footer.add(navigation, BorderLayout.SOUTH);
 
         // CreateLayout
         this.setLayout(null);
         this.setPreferredSize(new Dimension(900, 600));
-        this.add(title);
-        this.add(searchPanel);
-        this.add(paginationPanel);
-        this.add(tryPanel);
+        this.add(header);
+        this.add(footer);
 
     }
 
 
+    /** Keeps the header and footer aligned with the window around the results. */
+    @Override
+    public void doLayout() {
+        super.doLayout();
+        header.setBounds(0, 0, getWidth(), header.getPreferredSize().height);
+        int footerHeight = footer.getPreferredSize().height;
+        footer.setBounds(0, getHeight() - footerHeight, getWidth(), footerHeight);
     /** Starts a fresh search with the country picker empty. */
     public void resetSearch() {
         resetSearch(null);
@@ -535,14 +556,13 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
     }
 
     /**
-     * Adds the Back to Home button and connects its navigation action.
+     * Adds the Back button at the end of the navigation row.
      * @param onClick navigation action invoked by the button
      */
     public void addBackToProfileButton(Runnable onClick) {
-        JButton backButton = new JButton("Back to Home");
-        backButton.setBounds(260, 20, 150, 30);
+        JButton backButton = new JButton(DiscoverDishesViewModel.BACK_LABEL);
         backButton.addActionListener(evt -> onClick.run());
-        this.add(backButton);
+        navigation.add(backButton);
     }
 
     /**

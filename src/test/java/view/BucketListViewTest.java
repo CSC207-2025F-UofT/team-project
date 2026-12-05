@@ -6,6 +6,8 @@ import interface_adapter.discover_dishes.DishCardData;
 import entities.User;
 import entities.Dish;
 import interface_adapter.discover_dishes.DiscoverDishesPresenter;
+import interface_adapter.discover_dishes.DiscoverDishesController;
+import use_case.discover_dishes.DiscoverDishesInputData;
 import use_case.DishData;
 import use_case.discover_dishes.DiscoverDishesOutputData;
 import interface_adapter.ViewManagerModel;
@@ -31,6 +33,26 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class BucketListViewTest {
     @Test
+    void enterInDishFieldSubmitsTheSameRequestAsSearch() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            DiscoverDishesView view = new DiscoverDishesView(new DiscoverDishesViewModel(),
+                    Map.of("MEX", "Mexico"), null, null);
+            List<DiscoverDishesInputData> requests = new java.util.ArrayList<>();
+            view.setDiscoverDishesController(new DiscoverDishesController(requests::add));
+            JLabel label = descendants(view, JLabel.class).stream()
+                    .filter(item -> "Dish".equals(item.getText())).findFirst().orElseThrow();
+            JTextField dish = (JTextField) label.getLabelFor();
+            assertTrue(dish.getText().isEmpty());
+            dish.setText("Tacos");
+            dish.postActionEvent();
+            descendants(view, JButton.class).stream().filter(button -> "Search".equals(button.getText()))
+                    .findFirst().orElseThrow().doClick(0);
+            assertEquals(2, requests.size());
+            for (DiscoverDishesInputData request : requests) {
+                assertEquals("Tacos", request.getSearchTarget());
+                assertTrue(request.getSearchByDish());
+                assertEquals(1, request.getPage());
+            }
     void freshSearchClearsThePreviousQueryPageAndDisplayedResults() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             DiscoverDishesViewModel model = new DiscoverDishesViewModel();
