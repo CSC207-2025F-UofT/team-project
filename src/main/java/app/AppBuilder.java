@@ -6,6 +6,13 @@ import data_access.CountryMapping;
 import data_access.FileCountryListDataAccessObject;
 import data_access.FileUserDataAccessObject;
 import data_access.TheMealDBClient;
+import data_access.WorldmapAccessObject;
+import data_access.FileWorldMapPassportReader;
+import interface_adapter.world_map.OpenWorldMapController;
+import interface_adapter.world_map.OpenWorldMapPresenter;
+import interface_adapter.world_map.WorldMapViewModel;
+import use_case.open_world_map.WorldMapPassportDataAccessInterface;
+import use_case.open_world_map.OpenWorldMapInteractor;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_stamp.*;
 import interface_adapter.bucket_list.BucketListController;
@@ -91,6 +98,7 @@ import use_case.view_profile.ViewProfileOutputBoundary;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.function.Consumer;
 
 /*
  * Adapted from the CSC207 ca-login example:
@@ -124,6 +132,8 @@ public class AppBuilder {
     private LoginViewModel loginViewModel;
     private HomeViewModel homeViewModel;
     private HomeView homeView;
+    private final WorldMapViewModel worldMapViewModel = new WorldMapViewModel();
+    private WorldMapView worldMapView;
     private ProfileViewModel profileViewModel;
     private ProfileView profileView;
     private AccountSettingsViewModel accountSettingsViewModel;
@@ -161,9 +171,22 @@ public class AppBuilder {
         homeViewModel = new HomeViewModel();
         homeView = new HomeView(homeViewModel);
 
-        homeView.setOnWorldMap(() -> JOptionPane.showMessageDialog(homeView, "World Map is coming soon."));
-
         cardPanel.add(homeView, HomeViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addWorldMapView() { // this method should come first when building in main
+        worldMapView = new WorldMapView(
+                new WorldmapAccessObject().getCountryGraph("/worldmap.geojson"),
+                worldMapViewModel,
+                () -> switchTo(HomeViewModel.VIEW_NAME));
+        cardPanel.add(worldMapView, WorldMapView.VIEW_NAME);
+        final OpenWorldMapPresenter presenter = new OpenWorldMapPresenter(worldMapViewModel, viewManagerModel);
+        final WorldMapPassportDataAccessInterface passports =
+                new FileWorldMapPassportReader(userDataAccessObject, passportDataAccessObject);
+        final OpenWorldMapController controller = new OpenWorldMapController(
+                new OpenWorldMapInteractor(passports, presenter));
+        homeView.setOnWorldMap(controller::execute);
         return this;
     }
 
@@ -371,7 +394,14 @@ public class AppBuilder {
     public AppBuilder addDiscoverDishesUseCase() {
         final OpenDiscoverDishesInputBoundary openDiscover = new OpenDiscoverDishesInteractor(
                 userDataAccessObject, new OpenDiscoverDishesPresenter(discoverDishesViewModel, viewManagerModel));
-        homeView.setOnDiscover(openDiscover::execute);
+        final Consumer<String> openForCountry = countryCode -> {
+            discoverDishesView.resetSearch(countryCode);
+            openDiscover.execute();
+        };
+        homeView.setOnDiscover(() -> openForCountry.accept(null));
+        if (worldMapView != null) {
+            worldMapView.addDiscoverDishesButton(openForCountry);
+        }
         final DiscoverDishesOutputBoundary presenter =
                 new DiscoverDishesPresenter(discoverDishesViewModel);
         final DiscoverDishesInputBoundary interactor =

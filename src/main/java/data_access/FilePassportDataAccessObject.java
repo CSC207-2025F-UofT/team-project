@@ -8,8 +8,8 @@ import use_case.bucket_list.BucketListDataAccessInterface;
 import entities.PlaceType;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import use_case.open_add_stamp.OpenAddStampUserDataAccessInterface;
 import use_case.open_add_stamp.OpenAddStampPassportDataAccessInterface;
+import use_case.open_world_map.WorldMapUserPassportDataAccessInterface;
 import use_case.stamp_dish.StampDishDataAccessInterface;
 import use_case.delete_account.DeleteAccountPassportDataAccessInterface;
 import use_case.delete_stamp.DeleteStampDataAccessInterface;
@@ -35,7 +35,8 @@ public class FilePassportDataAccessObject implements BucketListDataAccessInterfa
         DeleteAccountPassportDataAccessInterface,
         ViewProfileDataAccessInterface,
         OpenAddStampPassportDataAccessInterface,
-        DeleteStampDataAccessInterface {
+        DeleteStampDataAccessInterface,
+        WorldMapUserPassportDataAccessInterface {
 
     private final File folder;
     private final Map<String, Passport> cache = new HashMap<>();

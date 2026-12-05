@@ -31,6 +31,48 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class BucketListViewTest {
     @Test
+    void freshSearchClearsThePreviousQueryPageAndDisplayedResults() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            DiscoverDishesViewModel model = new DiscoverDishesViewModel();
+            BucketListViewModel bucket = new BucketListViewModel();
+            BucketListController controller = new BucketListController(new BucketListInteractor(
+                    new InMemoryPassportDataAccessObject(), new BucketListPresenter(bucket)));
+            DiscoverDishesView view = new DiscoverDishesView(model, Map.of("ITA", "Italy"), controller, bucket);
+            view.openForUser("andy");
+            JTextField query = descendants(view, JTextField.class).stream()
+                    .filter(field -> DiscoverDishesViewModel.DISH_INPUT_LABEL.equals(field.getText()))
+                    .findFirst().orElseThrow();
+            JTextField page = descendants(view, JTextField.class).stream()
+                    .filter(field -> "1".equals(field.getText())).findFirst().orElseThrow();
+            query.setText("Soup");
+            page.setText("3");
+            model.getState().setSearchTarget("Soup");
+            model.getState().setSearchByDish(true);
+            view.stateChanged(new DishCardData("1", "Soup", "ITA", null, null, "", false), 0);
+
+            view.resetSearch("ITA");
+
+            assertEquals("", query.getText());
+            assertEquals("1", page.getText());
+            assertEquals(1, model.getState().getPage());
+            assertEquals("ITA", model.getState().getSearchTarget());
+            JButton picker = descendants(view, JButton.class).stream()
+                    .filter(button -> "Italy".equals(button.getText())).findFirst().orElseThrow();
+            assertFalse(model.getState().getSearchByDish());
+            assertTrue(descendants(view, DishCardPanel.class).isEmpty());
+
+            view.resetSearch("UNKNOWN");
+            assertEquals(DiscoverDishesViewModel.COUNTRY_LABEL, picker.getText());
+            assertEquals("", model.getState().getSearchTarget());
+
+            view.resetSearch("ITA");
+            view.resetSearch();
+            assertEquals(DiscoverDishesViewModel.COUNTRY_LABEL, picker.getText());
+            assertEquals("", model.getState().getSearchTarget());
+        });
+    }
+
+    @Test
     void existingSearchCardFollowsTheActiveUserOnEveryVisit() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             BucketListViewModel bucketModel = new BucketListViewModel();
