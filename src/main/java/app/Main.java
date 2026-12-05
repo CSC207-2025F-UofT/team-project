@@ -13,6 +13,16 @@ public class Main {
         final JFrame application = appBuilder
                 .addExploreView()
                 .addExploreUseCase()
+                .addWatchlistView()
+                .addWatchlistUseCase()
+                // .addSearchView()
+                // .addSearchUseCase()
+                // .addMovieDetailView()
+                // .addMovieDetailUseCase()
+                .addStatsView()
+                .addStatsUseCase()
+                .addRecommendationsView()
+                .addRecommendationsUseCase()
                 .build();
 
         application.pack();
