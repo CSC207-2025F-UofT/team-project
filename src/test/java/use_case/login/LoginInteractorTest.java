@@ -34,6 +34,7 @@ public class LoginInteractorTest {
         String error = null;
         int calls = 0;
         boolean switchedToSignup = false;
+        boolean switchedToData = false;
 
         @Override
         public void prepareSuccessView(LoginOutputData outputData) {
@@ -51,6 +52,8 @@ public class LoginInteractorTest {
         public void switchToSignupView() {
             switchedToSignup = true;
         }
+
+
     }
 
     private FakeDao dao;

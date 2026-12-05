@@ -4,6 +4,8 @@ import ViewManager.ViewManagerModel;
 import interface_adapter.Loggedin.LoggedinState;
 import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.Signup.SignupViewModel;
+import interface_adapter.researcher_data_fetch.ResearcherDataFetchState;
+import interface_adapter.researcher_data_fetch.ResearcherDataFetchViewModel;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginOutputData;
 
@@ -15,13 +17,16 @@ public class LoginPresenter implements LoginOutputBoundary {
     private final ViewManagerModel viewManagerModel;
     private final LoginViewModel loginViewModel;
     private final LoggedinViewModel loggedinViewModel;
+    private final ResearcherDataFetchViewModel dataFetchViewModel;
 
     public LoginPresenter(ViewManagerModel viewManagerModel,
                           LoginViewModel loginViewModel,
-                          LoggedinViewModel loggedinViewModel) {
+                          LoggedinViewModel loggedinViewModel,
+                          ResearcherDataFetchViewModel dataFetchViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.loginViewModel = loginViewModel;
         this.loggedinViewModel = loggedinViewModel;
+        this.dataFetchViewModel = dataFetchViewModel;
     }
 
     @Override
@@ -37,8 +42,16 @@ public class LoginPresenter implements LoginOutputBoundary {
         loginViewModel.setState(new LoginState());
         loginViewModel.notifyStateChanged();
 
-        viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
+        if("Researcher".equalsIgnoreCase(outputData.getRole())){
+            dataFetchViewModel.setState(new ResearcherDataFetchState());
+            dataFetchViewModel.notifyStateChanged();
+            viewManagerModel.setState(ResearcherDataFetchViewModel.VIEW_NAME);
+        }
+        else{
+            viewManagerModel.setState(LoggedinViewModel.VIEW_NAME);
+        }
         viewManagerModel.notifyViewChanged();
+
     }
 
     @Override
