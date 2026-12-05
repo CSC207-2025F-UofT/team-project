@@ -187,19 +187,32 @@ public class FindMatchesInteractorTest {
 
     @Test
     void testDifferentLibrariesExcluded() {
-        QuizResult current = createResult("Current",
-                List.of(0, 1));
+        QuizResult current = new QuizResult(
+                "Current", LocalDate.now(), List.of(0, 1), Library.GERSTEIN);
+        QuizResult sameLibrary = new QuizResult(
+                "Alex", LocalDate.now(), List.of(0, 0), Library.GERSTEIN);
+        QuizResult differentLibrary = createResult("Jamie", List.of(0, 1));
 
-        QuizResult candidate = new QuizResult(
-                "Alex",
-                LocalDate.now(),
-                List.of(0, 1),
-                Library.GERSTEIN
-        );
+        execute(current, List.of(sameLibrary, differentLibrary));
 
-        execute(current, List.of(candidate));
+        assertEquals(Library.GERSTEIN, presenter.result.getMatchedLibrary());
+        assertEquals(List.of("Alex"), presenter.result.getMatches().stream()
+                .map(Match::getUserName)
+                .toList());
+    }
 
-        assertTrue(presenter.result.getMatches().isEmpty());
+    @Test
+    void testDuplicateUsernamesIgnoreCaseAndKeepBestAttempt() {
+        QuizResult current = createResult("Current", List.of(0, 1, 2));
+        QuizResult bestAttempt = createResult("Alex", List.of(0, 1, 3));
+        QuizResult laterCandidate = createResult("aLeX", List.of(0, 3, 3));
+
+        execute(current, List.of(bestAttempt, laterCandidate));
+
+        List<Match> matches = presenter.result.getMatches();
+        assertEquals(1, matches.size());
+        assertEquals("Alex", matches.get(0).getUserName());
+        assertEquals(200.0 / 3, matches.get(0).getSimilarityPercentage(), 0.001);
     }
 
     @Test
