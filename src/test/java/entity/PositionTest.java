@@ -97,4 +97,97 @@ class PositionTest {
     // Action and assertion
     assertThrows(IllegalArgumentException.class, () -> pos.removeShares(0));
   }
+
+  // removeShares returns the cost removed (SCRUM-34)
+
+  @Test
+  void removeShares_part_returnsTheCostOfTheSharesSold() {
+    // Inputs: docs/ledger.md, 10 AAPL that cost $1,500
+    Position pos = new Position("AAPL", 10, Money.of("1500.00"));
+
+    // Action
+    Money removed = pos.removeShares(5);
+
+    // Assertion
+    assertEquals(Money.of("750.00"), removed);
+    assertEquals(Money.of("750.00"), pos.getTotalCost());
+  }
+
+  @Test
+  void removeShares_all_returnsTheWholeCost() {
+    // Inputs
+    Position pos = new Position("AAPL", 3, Money.of("100.00"));
+
+    // Action
+    Money removed = pos.removeShares(3);
+
+    // Assertion
+    assertEquals(Money.of("100.00"), removed);
+  }
+
+  @Test
+  void removeShares_severalSales_removedCostsAddUpToTheTotalCost() {
+    // Inputs: $100 over 3 shares doesn't divide evenly
+    Position pos = new Position("AAPL", 3, Money.of("100.00"));
+
+    // Action
+    Money first = pos.removeShares(1);
+    Money second = pos.removeShares(1);
+    Money third = pos.removeShares(1);
+
+    // Assertion: rounding never loses or invents a cent
+    assertEquals(Money.of("100.00"), first.add(second).add(third));
+    assertTrue(pos.isEmpty());
+  }
+
+  // removeSharesAtCost (review fix: the cost is worked out once)
+
+  @Test
+  void removeSharesAtCost_part_takesOffExactlyThatCost() {
+    // Inputs: 15 shares; the sale's cost was worked out when 10 were held
+    Position pos = new Position("AAPL", 15, Money.of("2500.00"));
+
+    // Action
+    pos.removeSharesAtCost(5, Money.of("750.00"));
+
+    // Assertion
+    assertEquals(10L, pos.getQuantity());
+    assertEquals(Money.of("1750.00"), pos.getTotalCost());
+  }
+
+  @Test
+  void removeSharesAtCost_all_needsTheWholeCost() {
+    // Inputs
+    Position pos = new Position("AAPL", 5, Money.of("750.00"));
+
+    // Action
+    pos.removeSharesAtCost(5, Money.of("750.00"));
+
+    // Assertion
+    assertTrue(pos.isEmpty());
+    assertEquals(Money.ZERO, pos.getTotalCost());
+  }
+
+  @Test
+  void removeSharesAtCost_costDoesNotFit_throwsAndChangesNothing() {
+    // Inputs
+    Position pos = new Position("AAPL", 10, Money.of("1000.00"));
+
+    // Action and assertion: all shares but not all the cost; cost left at zero with shares
+    // left; more than the total; negative; too many shares; no shares
+    assertThrows(IllegalArgumentException.class,
+        () -> pos.removeSharesAtCost(10, Money.of("999.99")));
+    assertThrows(IllegalArgumentException.class,
+        () -> pos.removeSharesAtCost(5, Money.of("1000.00")));
+    assertThrows(IllegalArgumentException.class,
+        () -> pos.removeSharesAtCost(5, Money.of("1000.01")));
+    assertThrows(IllegalArgumentException.class,
+        () -> pos.removeSharesAtCost(5, Money.of("-1.00")));
+    assertThrows(IllegalArgumentException.class,
+        () -> pos.removeSharesAtCost(11, Money.of("100.00")));
+    assertThrows(IllegalArgumentException.class,
+        () -> pos.removeSharesAtCost(0, Money.ZERO));
+    assertEquals(10L, pos.getQuantity());
+    assertEquals(Money.of("1000.00"), pos.getTotalCost());
+  }
 }
