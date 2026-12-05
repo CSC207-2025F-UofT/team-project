@@ -1,13 +1,12 @@
 package view;
 
 import interface_adapter.ViewNames;
-import interface_adapter.generate_outfit.GeneratedOutfitViewModel;
+import interface_adapter.algorithm.GeneratedOutfitViewModel;
 import interface_adapter.welcome.WelcomeController;
-import use_case.algorithm.AlgorithmOutputData;
+import interface_adapter.algorithm.ResultItemDisplayData;
 
 import java.util.List;
 
-import javax.annotation.processing.Generated;
 import javax.swing.*;
 import java.awt.*;
 
@@ -41,10 +40,10 @@ public class GeneratedOutfitView extends JPanel {
         showOutfit(viewModel.getState());
     }
 
-    private void showOutfit(List<AlgorithmOutputData.ItemData> items) {
+    private void showOutfit(List<ResultItemDisplayData> items) {
         outfitPanel.removeAll();
         if (items != null) {
-            for (AlgorithmOutputData.ItemData item : items) {
+            for (ResultItemDisplayData item : items) {
                 outfitPanel.add(createItemCard(item.getId(), item.getImagePath()));
             }
         }

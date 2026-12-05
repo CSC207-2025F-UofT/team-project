@@ -32,7 +32,6 @@ import interface_adapter.profile.ProfileViewModel;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
-import use_case.browse_closet.BrowseClosetFilter;
 import use_case.browse_closet.BrowseClosetInteractor;
 import use_case.algorithm.AlgorithmInputBoundary;
 import use_case.algorithm.AlgorithmInteractor;
@@ -54,8 +53,8 @@ import use_case.profile.ProfileInteractor;
 import use_case.generate_outfit.GenerateOutfitInputBoundary;
 import use_case.generate_outfit.GenerateOutfitInteractor;
 import use_case.generate_outfit.GenerateOutfitOutputBoundary;
-import interface_adapter.generate_outfit.GeneratedOutfitPresenter;
-import interface_adapter.generate_outfit.GeneratedOutfitViewModel;
+import interface_adapter.algorithm.GeneratedOutfitPresenter;
+import interface_adapter.algorithm.GeneratedOutfitViewModel;
 
 
 import view.AddClothingView;
