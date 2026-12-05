@@ -44,6 +44,7 @@ public final class TtcDisruptionsView extends JPanel {
     private final JLabel emptyLabel = new JLabel(" ");
     private final DefaultListModel<AlertItem> advisoryModel = new DefaultListModel<>();
     private final JList<AlertItem> advisoryList = new JList<>(advisoryModel);
+    private final JPanel advisoryPanel = new JPanel(new BorderLayout(0,4));
 
     // Right: details of the selected alert
     private final JEditorPane detailArea = new JEditorPane();   // simple HTML
@@ -89,13 +90,14 @@ public final class TtcDisruptionsView extends JPanel {
         matchPanel.add(new JScrollPane(matchList), BorderLayout.CENTER);
         matchPanel.add(emptyLabel, BorderLayout.SOUTH);
 
-        JPanel advisoryPanel = new JPanel(new BorderLayout(0, 4));
+        advisoryList.setVisibleRowCount(4);
         advisoryPanel.add(new JLabel("General advisories (all TTC riders)"), BorderLayout.NORTH);
         advisoryPanel.add(new JScrollPane(advisoryList), BorderLayout.CENTER);
 
-        JPanel left = new JPanel(new GridLayout(2, 1, 0, 8));
-        left.add(matchPanel);
-        left.add(advisoryPanel);
+        JPanel left = new JPanel(new BorderLayout(0,8));
+        left.add(matchPanel, BorderLayout.CENTER);
+        left.add(advisoryPanel, BorderLayout.SOUTH);
+        advisoryPanel.setVisible(false);
 
         // Right column: details + bookmark
         detailArea.setEditable(false);
@@ -152,6 +154,8 @@ public final class TtcDisruptionsView extends JPanel {
             if (TtcDisruptionsViewModel.DISRUPTIONS_PROPERTY.equals(event.getPropertyName())) {
                 fill(matchModel, viewModel.getMatches());
                 fill(advisoryModel, viewModel.getAdvisories());
+                advisoryPanel.setVisible(!viewModel.getAdvisories().isEmpty());
+
                 statusLabel.setText(textOrSpace(viewModel.getStatusText()));
                 emptyLabel.setText(textOrSpace(viewModel.getEmptyText()));
                 showDetail();
