@@ -10,6 +10,7 @@ import interface_adapter.colour_palette.SavePaletteController;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
+import interface_adapter.import_image.ImportImageViewModel;
 import interface_adapter.manage_layers.ManageLayersController;
 import interface_adapter.publish_project.PublishProjectController;
 import interface_adapter.search_for_image.SearchForImageController;
@@ -40,13 +41,16 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final SearchForImageViewModel searchViewModel;
     private final FreeDrawViewModel freeDrawViewModel;
     private final ColourPaletteViewModel colourPaletteViewModel;
+    private final ImportImageViewModel imageViewModel;
+
+
     private GeneratePaletteController generatePaletteController = null;
     private SavePaletteController savePaletteController = null;
     private ImportImageController importImageController = null;
     private SearchForImageController searchForImageController = null;
     private PublishProjectController publishProjectController = null;
     private UndoRedoController undoRedoController = null;
-    private SaveProjectController saveProjectController = null;
+    // private SaveProjectController saveProjectController = null;
 
     // The Create Colour Palette window, while it's open
     private ColourPaletteDialogView paletteDialog;
@@ -90,17 +94,19 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
 
 
     public CanvasView(CanvasViewModel canvasViewModel,
-                  FreeDrawViewModel freeDrawViewModel,
-                  ColourPaletteViewModel colourPaletteViewModel,
-                  SearchForImageViewModel searchViewModel) {
+                      FreeDrawViewModel freeDrawViewModel,
+                      ColourPaletteViewModel colourPaletteViewModel,
+                      SearchForImageViewModel searchViewModel,
+                      ImportImageViewModel imageViewModel) {
+        this.canvasViewModel = canvasViewModel;
         this.searchViewModel = searchViewModel;
+        this.imageViewModel = imageViewModel;
         this.freeDrawViewModel = freeDrawViewModel;
         this.colourPaletteViewModel = colourPaletteViewModel;
         // Show the saved palette in the sidebar as soon as it's saved
         colourPaletteViewModel.addListener(this::updatePaletteSwatches);
         canvasViewModel.addListener(this);
-        this.searchViewModel = searchViewModel;
-        this.canvasPanel = new DrawingPanel(canvasViewModel, freeDrawViewModel);
+        this.canvasPanel = new DrawingPanel(canvasViewModel, freeDrawViewModel, imageViewModel);
         // Show new drawing layers in the Layers list as soon as they're created
         freeDrawViewModel.addListener(() -> updateLayerList(freeDrawViewModel.getState().getLayerNames()));
 

@@ -51,7 +51,7 @@ public class ImportImageInteractor implements ImportImageInputBoundary {
                 CreateLayerCommand command = new CreateLayerCommand(currentProject.getCanvas(), image);
                 editHistory.execute(command);
 
-                ImportImageOutputData outputData = new ImportImageOutputData(currentProject.getCanvas());
+                ImportImageOutputData outputData = new ImportImageOutputData(image.getLayerId(), image.getEditedImage());
                 importImagePresenter.prepareSuccessView(outputData);
 
             } catch (IOException e) {
@@ -80,7 +80,7 @@ public class ImportImageInteractor implements ImportImageInputBoundary {
             CreateLayerCommand command = new CreateLayerCommand(currentProject.getCanvas(), image);
             editHistory.execute(command);
 
-            ImportImageOutputData outputData = new ImportImageOutputData(currentProject.getCanvas());
+            ImportImageOutputData outputData = new ImportImageOutputData(image.getLayerId(), image.getEditedImage());
             importImagePresenter.prepareSuccessView(outputData);
 
         } catch (IOException e) {importImagePresenter.prepareFailView("Unable to save the imported image.");

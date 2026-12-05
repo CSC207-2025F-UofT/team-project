@@ -13,39 +13,26 @@ import java.util.List;
 
 public class ImportImagePresenter implements ImportImageOutputBoundary {
 
-    private final CanvasViewModel canvasViewModel;
+    private final ImportImageViewModel imageViewModel;
 
-    public ImportImagePresenter(CanvasViewModel canvasViewModel) {
-        this.canvasViewModel = canvasViewModel;
+    public ImportImagePresenter(ImportImageViewModel imageViewModel) {
+        this.imageViewModel = imageViewModel;
     }
 
 
     @Override
     public void prepareSuccessView(ImportImageOutputData outputData) {
-        final CanvasState canvasState = canvasViewModel.getState();
-        final Canvas canvas = outputData.getUpdatedCanvas();
-
-        final List<String> layerNames = new ArrayList<>();
-        final List<CanvasState.DrawnImage> images = new ArrayList<>();
-        for (Layer layer : canvas.getLayers()) {
-            layerNames.add(layer.getName());
-            if (layer instanceof Image) {
-                final Image image = (Image) layer;
-                images.add(new CanvasState.DrawnImage(
-                        image.getEditedImage(), image.getX(), image.getY(), image.isVisible()));
-            }
-        }
-        canvasState.setLayerNames(layerNames);
-        canvasState.setImages(images);
-        canvasState.setErrorMessage("");
-        canvasViewModel.notifyStateChanged();
+        final ImportImageState imageState = imageViewModel.getState();
+        imageState.addDrawnImage(outputData.getImageId(), outputData.getImage(), 0, 0, true);
+        imageState.setErrorMessage(null);
+        imageViewModel.notifyStateChanged();
     }
 
     @Override
     public void prepareFailView(String errorMessage) {
-        final CanvasState canvasState = canvasViewModel.getState();
-        canvasState.setErrorMessage(errorMessage);
-        canvasViewModel.notifyStateChanged();
+        final ImportImageState imageState = imageViewModel.getState();
+        imageState.setErrorMessage(errorMessage);
+        imageViewModel.notifyStateChanged();
 
     }
 }

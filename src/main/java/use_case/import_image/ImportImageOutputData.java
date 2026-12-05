@@ -2,14 +2,19 @@ package use_case.import_image;
 
 import entity.Canvas;
 
+import java.awt.image.BufferedImage;
+
 public class ImportImageOutputData {
-    private final Canvas updatedCanvas;
+    private final String imageId;
+    private final BufferedImage image;
 
-    public ImportImageOutputData(Canvas updatedCanvas) {
-        this.updatedCanvas = updatedCanvas;
+    public ImportImageOutputData(String imageId, BufferedImage image) {
+        this.imageId = imageId;
+        this.image = image;
     }
 
-    public Canvas getUpdatedCanvas() {
-        return updatedCanvas;
-    }
+    public String getImageId() {return this.imageId;}
+
+    public BufferedImage getImage() {return this.image;}
+
 }

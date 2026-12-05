@@ -18,6 +18,7 @@ import interface_adapter.free_draw.FreeDrawPresenter;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
 import interface_adapter.import_image.ImportImagePresenter;
+import interface_adapter.import_image.ImportImageViewModel;
 import interface_adapter.search_for_image.SearchForImageController;
 import interface_adapter.search_for_image.SearchForImagePresenter;
 import interface_adapter.search_for_image.SearchForImageViewModel;
@@ -97,9 +98,10 @@ public class CanvasViewPreview {
 
 
             // Import Image
+            ImportImageViewModel imageViewModel = new ImportImageViewModel();
             SavedProjectsDataAccess loadedProjects = new SavedProjectsDataAccess();
             loadedProjects.saveProject(project);
-            ImportImageOutputBoundary importImagePresenter = new ImportImagePresenter(viewModel);
+            ImportImageOutputBoundary importImagePresenter = new ImportImagePresenter(imageViewModel);
             ImageDataAccessObject imageDAO = new ImageDataAccessObject(Paths.get("local_data", "projects"));
             ImportImageInputBoundary importImageInteractor = new ImportImageInteractor(imageDAO, loadedProjects,
                     searchDAO, editHistory, importImagePresenter);
@@ -132,7 +134,7 @@ ManageLayersController manageLayersController =
 
 // Create the view
 CanvasView canvasView = new CanvasView(
-        viewModel, freeDrawViewModel, colourPaletteViewModel, searchViewModel);
+        viewModel, freeDrawViewModel, colourPaletteViewModel, searchViewModel, imageViewModel);
 canvasView.setFreeDrawController(freeDrawController);
 canvasView.setImportImageController(importImageController);
 canvasView.setSearchForImageController(searchController);

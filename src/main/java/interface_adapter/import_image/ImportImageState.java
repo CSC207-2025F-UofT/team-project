@@ -23,6 +23,9 @@ public class ImportImageState {
 
     public void setErrorMessage(String message) {this.errorMessage = message;}
 
+    public void addDrawnImage(String imageId, BufferedImage image, int x, int y, boolean visible) {
+        images.add(new DrawnImage(imageId, image, x, y, visible));
+    }
     public void moveDrawnImage(String imageId, int x, int y) {
         for (DrawnImage image : images) {
             if (image.getImageId().equals(imageId)) {

@@ -26,8 +26,6 @@ public class CanvasState {
     private List<String> layerNames = new ArrayList<>();
     private String selectedLayerName;
 
-    private List<DrawnImage> images = new ArrayList<>();
-
     public String getProjectId() {
         return projectId;
     }
@@ -69,32 +67,6 @@ public class CanvasState {
 
     public String getSelectedLayerName() {return selectedLayerName;}
     public void setSelectedLayerName(String selectedLayerName) {this.selectedLayerName = selectedLayerName;}
-
-    public List<DrawnImage> getImages() {return Collections.unmodifiableList(images);}
-    public void setImages(List<DrawnImage> images) {this.images = new ArrayList<>(images);}
-
-    /**
-     * The display data for one image layer
-     */
-    public static class DrawnImage {
-        private final BufferedImage image;
-        private final int x;
-        private final int y;
-        private final boolean visible;
-
-        public DrawnImage(BufferedImage image, int x, int y, boolean visible) {
-            this.image = image;
-            this.x = x;
-            this.y = y;
-            this.visible = visible;
-        }
-
-        public BufferedImage getImage() {return image;}
-        public int getX() {return x;}
-        public int getY() {return y;}
-        public boolean isVisible() {return visible;}
-    }
-
 
     public boolean getCanUndo() {
         return canUndo;
