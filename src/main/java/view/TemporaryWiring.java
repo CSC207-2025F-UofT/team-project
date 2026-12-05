@@ -97,8 +97,7 @@ public class TemporaryWiring {
         // "Access new deck" (entering a deck's permission) goes through the Access Deck use case:
         // AppBuilder.addAccessDeckUseCase() connects it.
 
-        // assistant
-        chatbotPanel.setOnPromptSubmitted(text -> System.out.println("Prompt: " + text));
+        // assistant: AppBuilder.addAskAssistantUseCase() connects the chat screen to the Ask Assistant use case.
     }
 
     /** Set by AppBuilder: what to do when the user clicks a deck tile. */

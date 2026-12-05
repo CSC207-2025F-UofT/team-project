@@ -72,12 +72,6 @@ public class PromptBar extends JPanel {
         scroll.setBounds(pad, (int) (h * 0.14), w - 2 * pad, (int) (h * 0.46));
         add(scroll);
 
-        // --- "+" button, bottom-left ---
-        int dPlus = (int) (h * 0.19);
-        IconButton plus = new IconButton(false, dPlus, () -> { if (onAttach != null) onAttach.run(); });
-        plus.setBounds((int) (h * 0.46) - dPlus / 2, (int) (h * 0.85) - dPlus / 2, dPlus, dPlus);
-        add(plus);
-
         // --- submit button, bottom-right ---
         int dSend = (int) (h * 0.25);
         IconButton send = new IconButton(true, dSend, this::submit);
