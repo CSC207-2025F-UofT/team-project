@@ -8,7 +8,7 @@
 - Arnab Karmokar
 - Brian Chang
 - Annie Shen
-- Siyuan(Andy) Chen
+- Siyuan (Andy) Chen
 
 ---
 
