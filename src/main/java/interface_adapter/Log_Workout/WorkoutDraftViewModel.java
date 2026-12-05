@@ -8,18 +8,18 @@ public class WorkoutDraftViewModel {
     public static final String VIEW_NAME = "workout draft";
 
     private String errorMessage;
-    private String workoutID;
+    private String workoutLogTime;
     private List<String> exercises;
 
     private final List<WorkoutDraftViewModelListener> listeners =
             new ArrayList<>();
 
-    public String getWorkoutID() {
+    public String getWorkoutLogTime() {
         return workoutID
     }
 
-    public void setWorkoutID(String workoutID) {
-        this.workoutID = workoutID; 
+    public void setWorkoutLogTime(String workoutLogTime) {
+        this.workoutLogTime = workoutLogTime; 
     }
 
     public List<String> getExercises() {
