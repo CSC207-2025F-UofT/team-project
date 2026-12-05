@@ -32,15 +32,12 @@ import interface_adapter.start_round.StartRoundPresenter;
 import interface_adapter.submit_guess.SubmitGuessController;
 import interface_adapter.submit_guess.SubmitGuessPresenter;
 import interface_adapter.submit_guess.SubmitGuessViewModel;
-import interface_adapter.welcomeMenu.WelcomeController;
-import interface_adapter.welcomeMenu.WelcomePresenter;
 import interface_adapter.welcomeMenu.WelcomeViewModel;
 import use_case.check_stats.CheckStatsInteractor;
 import use_case.finish_round.FinishRoundInteractor;
 import use_case.make_new_player.NewPlayerInteractor;
 import use_case.start_round.StartRoundInteractor;
 import use_case.submit_guess.SubmitGuessInteractor;
-import use_case.welcomeMenu.WelcomeInteractor;
 import view.*;
 
 /**
@@ -86,12 +83,6 @@ public class Main {
             final StartRoundInteractor startRoundInteractor =
               new StartRoundInteractor(gameDAO, startRoundPresenter, imageProvider);
             final StartRoundController startRoundController = new StartRoundController(startRoundInteractor);
-
-            // Welcome menu (Play)
-            final WelcomePresenter welcomePresenter = new WelcomePresenter(viewManagerModel);
-            final WelcomeInteractor welcomeInteractor =
-              new WelcomeInteractor(welcomePresenter, startRoundInteractor);
-            final WelcomeController welcomeController = new WelcomeController(welcomeInteractor);
 
             // Use case 4: finish round
             final FinishRoundPresenter finishRoundPresenter =
