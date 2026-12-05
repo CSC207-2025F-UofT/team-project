@@ -30,6 +30,11 @@ public final class ScenePanel extends JPanel implements SceneView {
     private static final double SPEED_STEP = 0.25;
     // JSlider uses integers. One unit represents 0.01 m/s².
     private static final int GRAVITY_SCALE = 100;
+    /**
+     * Largest real elapsed time a single tick advances the simulation by in seconds.
+     * Caps the catchup after a slow frame or a paused tab instead of lurching the balls forward
+     */
+    private static final double MAX_TICK_SECONDS = 0.1;
 
     private final JPanel fileControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 7));
     private final JPanel simulationControls = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 7));
@@ -40,6 +45,7 @@ public final class ScenePanel extends JPanel implements SceneView {
     private final DropObjectPanel dropObjects;
     private final PromptPanel prompts;
     private final Timer clock;
+    private long lastTickNanos;
     private final JSlider speed = new JSlider(1, 16, 4);
     private final JLabel speedLabel = new JLabel();
     private boolean showingState;
@@ -61,7 +67,12 @@ public final class ScenePanel extends JPanel implements SceneView {
         fileControls.add(loadButton);
         fileControls.add(status);
 
-        clock = new Timer(TICK_MILLIS, event -> presenter.clockTicked(TICK_MILLIS / 1000.0));
+        clock = new Timer(TICK_MILLIS, event -> {
+            long now = System.nanoTime();
+            double elapsed = (now - lastTickNanos) / 1_000_000_000.0;
+            lastTickNanos = now;
+            presenter.clockTicked(Math.min(elapsed, MAX_TICK_SECONDS));
+        });
         JButton playButton = new JButton("Play");
         JButton pauseButton = new JButton("Pause");
         JButton stopButton = new JButton("Stop");
@@ -142,6 +153,7 @@ public final class ScenePanel extends JPanel implements SceneView {
 
     @Override
     public void startClock() {
+        lastTickNanos = System.nanoTime();
         clock.start();
     }
 
