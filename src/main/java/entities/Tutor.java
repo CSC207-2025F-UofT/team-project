@@ -1,4 +1,4 @@
-package entity;
+package entities;
 
 import java.util.List;
 
@@ -56,7 +56,6 @@ public class Tutor extends User {
     public int getYear() {return this.year;}
 
     public float getRate() { return this.rate; }
-
 
     public String getDescription() {return this.description;}
 
