@@ -74,7 +74,16 @@ public class OverpassPlacesGateway implements PlacesGateway {
                 regex, (int) (radiusKm * 1000), center.latitude(), center.longitude());
     }
 
-    private List<Restaurant> parse(String body, Set<String> cuisineTags) {
+    private List<Restaurant> parse(String body, Set<String> cuisineTags) throws GatewayException {
+        final JSONObject json = new JSONObject(body);
+
+        // Overpass can answer 200 OK with no elements and a "remark" explaining a runtime error
+        final String remark = json.optString("remark", "");
+        if (isTimeoutRemark(remark)) {
+            throw new GatewayException(GatewayException.Reason.TIMEOUT,
+                    "Overpass query timed out: " + remark, null);
+        }
+
         final Set<String> wantedCuisines = new HashSet<>();
         for (String tag: cuisineTags) {
             wantedCuisines.add(tag.trim().toLowerCase());
@@ -105,6 +114,11 @@ public class OverpassPlacesGateway implements PlacesGateway {
                     buildAddress(tags)));
         }
         return restaurants;
+    }
+
+    private static boolean isTimeoutRemark(String remark) {
+        final String lower = remark.toLowerCase(Locale.ROOT);
+        return lower.contains("timed out") || lower.contains("timeout");
     }
 
     private String buildAddress(JSONObject tags) {
