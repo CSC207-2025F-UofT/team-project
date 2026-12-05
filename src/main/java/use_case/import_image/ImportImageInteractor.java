@@ -92,7 +92,7 @@ public class ImportImageInteractor implements ImportImageInputBoundary {
 
 
     private Image createImage(BufferedImage loadedImage, String projectId, Project currentProject) throws IOException {
-        BufferedImage scaledImage = imageDataAccessObject.scaleImage(loadedImage, 400, 300);
+        BufferedImage scaledImage = imageDataAccessObject.scaleImage(loadedImage, 500, 500);
 
         Path imagePath = imageDataAccessObject.saveImage(scaledImage, projectId);
         String imageName = "Layer " + (currentProject.getCanvas().getLayers().size() + 1);

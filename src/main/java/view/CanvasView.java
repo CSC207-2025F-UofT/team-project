@@ -7,6 +7,7 @@ import interface_adapter.colour_palette.ColourPaletteState;
 import interface_adapter.colour_palette.ColourPaletteViewModel;
 import interface_adapter.colour_palette.GeneratePaletteController;
 import interface_adapter.colour_palette.SavePaletteController;
+import interface_adapter.edit_image.EditImageController;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
@@ -50,6 +51,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private SearchForImageController searchForImageController = null;
     private PublishProjectController publishProjectController = null;
     private UndoRedoController undoRedoController = null;
+    private EditImageController editImageController = null;
     // private SaveProjectController saveProjectController = null;
 
     // The Create Colour Palette window, while it's open
@@ -425,9 +427,14 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         canvasPanel.setFreeDrawController(freeDrawController);
     }
 
-public void setUndoRedoController(UndoRedoController undoRedoController) {
-    this.undoRedoController = undoRedoController;
-}
+    public void setUndoRedoController(UndoRedoController undoRedoController) {
+        this.undoRedoController = undoRedoController;
+    }
+
+    public void setEditImageController(EditImageController editImageController) {
+        canvasPanel.setEditImageController(editImageController);
+    }
+
 
 public void setManageLayersController(ManageLayersController manageLayersController) {
     this.manageLayersController = manageLayersController;

@@ -13,6 +13,8 @@ import interface_adapter.colour_palette.GeneratePaletteController;
 import interface_adapter.colour_palette.GeneratePalettePresenter;
 import interface_adapter.colour_palette.SavePaletteController;
 import interface_adapter.colour_palette.SavePalettePresenter;
+import interface_adapter.edit_image.EditImageController;
+import interface_adapter.edit_image.EditImagePresenter;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawPresenter;
 import interface_adapter.free_draw.FreeDrawViewModel;
@@ -26,6 +28,10 @@ import interface_adapter.undo_redo.UndoRedoController;
 import interface_adapter.undo_redo.UndoRedoPresenter;
 import interface_adapter.manage_layers.ManageLayersController;
 import interface_adapter.manage_layers.ManageLayersPresenter;
+import use_case.InMemoryProjectDataAccessInterface;
+import use_case.edit_image.EditImageInputBoundary;
+import use_case.edit_image.EditImageInteractor;
+import use_case.edit_image.EditImageOutputBoundary;
 import use_case.free_draw.FreeDrawInputBoundary;
 import use_case.free_draw.FreeDrawInteractor;
 import use_case.free_draw.FreeDrawOutputBoundary;
@@ -107,6 +113,13 @@ public class CanvasViewPreview {
                     searchDAO, editHistory, importImagePresenter);
             ImportImageController importImageController = new ImportImageController(importImageInteractor);
 
+            // Edit Images
+            EditImageOutputBoundary editImagePresenter = new EditImagePresenter(imageViewModel);
+            EditImageInputBoundary editImageInteractor = new EditImageInteractor(projectDataAccessObject,
+                    editImagePresenter,
+                    editHistory);
+            EditImageController editImageController = new EditImageController(editImageInteractor);
+
 // Generate Colour Palette
 ColourPaletteViewModel colourPaletteViewModel = new ColourPaletteViewModel();
 GeneratePaletteOutputBoundary generatePalettePresenter =
@@ -142,6 +155,7 @@ canvasView.setUndoRedoController(undoRedoController);
 canvasView.setGeneratePaletteController(generatePaletteController);
 canvasView.setSavePaletteController(savePaletteController);
 canvasView.setManageLayersController(manageLayersController);
+canvasView.setEditImageController(editImageController);
 
             JFrame frame = new JFrame("Canvas Preview");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

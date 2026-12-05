@@ -1,6 +1,7 @@
 package data_access;
 
 import entity.Project;
+import use_case.InMemoryProjectDataAccessInterface;
 import use_case.free_draw.FreeDrawDataAccessInterface;
 import use_case.save_palette.SavePaletteDataAccessInterface;
 
@@ -12,7 +13,7 @@ import java.util.Map;
  * The open project (its drawings and colour palette) is stored here until Save Project writes it to a file.
  */
 public class InMemoryProjectDataAccessObject implements FreeDrawDataAccessInterface,
-        SavePaletteDataAccessInterface {
+        SavePaletteDataAccessInterface, InMemoryProjectDataAccessInterface {
 
     private final Map<String, Project> projects = new HashMap<>();
 
