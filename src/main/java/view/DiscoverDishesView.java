@@ -89,6 +89,14 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         selectCountry.setMaximumSize(dimension);
         selectCountry.setMinimumSize(dimension);
         search = new JButton(DiscoverDishesViewModel.SEARCH_BUTTON_LABEL);
+        dishInputField.addActionListener(event -> search.doClick(0));
+        getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke("ENTER"), "search");
+        getActionMap().put("search", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                search.doClick(0);
+            }
+        });
 
         //create the pop menu for countries
         JPopupMenu popupCountries = new JPopupMenu();
