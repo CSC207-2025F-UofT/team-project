@@ -1,9 +1,17 @@
 package app;
 
+import api.HorizonsCall;
+import api.HorizonsSearchGateway;
 import data_access.FileUserDataAccessObject;
 import entity.UserFactory;
+import interface_adapter.DialogActivationController;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewSwitchController;
+import interface_adapter.body_code_search.SearchViewModel;
+import interface_adapter.body_code_search.SearchController;
+import interface_adapter.body_code_search.SearchPresenter;
+import interface_adapter.body_code_search.BodySelectionController;
+import interface_adapter.body_code_search.SearchModeController;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
@@ -22,11 +30,11 @@ import use_case.logout.LogoutOutputBoundary;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
-import view.LoginView;
-import view.MainView;
-import view.SignupView;
-import view.UserView;
-import view.ViewManager;
+import use_case.body_code_search.SearchInteractor;
+import view.*;
+import view.search_dialog.MajorBodySearchView;
+import view.search_dialog.SearchView;
+import view.search_dialog.SmallBodySearchView;
 
 import javax.swing.*;
 import java.awt.*;
@@ -48,6 +56,10 @@ public class AppBuilder {
     private LoginView loginView;
     private LoggedInViewModel loggedInViewModel;
     private MainView mainView;
+    private SearchViewModel searchViewModel;
+    private SearchView searchView;
+    private MajorBodySearchView majorBodySearchView;
+    private SmallBodySearchView smallBodySearchView;
     private UserView userView;
     private SignupViewModel signupViewModel;
     private SignupView signupView;
@@ -97,6 +109,40 @@ public class AppBuilder {
         loginView.setViewSwitchController(viewSwitchController);
         mainView.setViewSwitchController(viewSwitchController);
         userView.setViewSwitchController(viewSwitchController);
+        return this;
+    }
+
+    public AppBuilder addDialog() {
+        final DialogActivationController dialogActivationController = new DialogActivationController(searchViewModel);
+        mainView.setDialogActivationController(dialogActivationController);
+        searchView.setDialogActivationController(dialogActivationController);
+        return this;
+    }
+
+    public AppBuilder addSearchDialog() {
+        searchViewModel = new SearchViewModel();
+        SearchModeController searchModeController = new SearchModeController(searchViewModel);
+        searchView = new SearchView(searchViewModel, searchModeController, majorBodySearchView, smallBodySearchView);
+        return this;
+    }
+
+    public AppBuilder addSearchUseCase() {
+        SearchPresenter searchPresenter = new SearchPresenter(searchViewModel);
+        SearchController searchController = new SearchController(
+            new SearchInteractor(new HorizonsSearchGateway(new HorizonsCall()), searchPresenter));
+        smallBodySearchView.setSearchController(searchController);
+        majorBodySearchView.setSearchController(searchController);
+        searchView.setBodySelectionController(new BodySelectionController(loggedInViewModel));
+        return this;
+    }
+
+    public AppBuilder addMajorBodySearchView() {
+        majorBodySearchView = new MajorBodySearchView();
+        return this;
+    }
+
+    public AppBuilder addSmallBodySearchView() {
+        smallBodySearchView = new SmallBodySearchView();
         return this;
     }
 

@@ -1,9 +1,11 @@
 package view;
 
+import interface_adapter.DialogActivationController;
 import interface_adapter.ViewSwitchController;
 import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.logged_in.LoggedInViewModel;
 import interface_adapter.logged_in.LoggedInViewModelListener;
+import interface_adapter.logged_in.SelectedBody;
 
 import javax.swing.*;
 import java.awt.*;
@@ -20,10 +22,12 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
 
     private final LoggedInViewModel loggedInViewModel;
     private final JLabel username = new JLabel();
+    private final JLabel selectedBody = new JLabel("No body selected");
     private final JButton userButton = new JButton("User");
     private final JPanel contentPanel = new JPanel();
 
     private ViewSwitchController viewSwitchController;
+    private DialogActivationController dialogActivationController;
 
     public MainView(LoggedInViewModel loggedInViewModel) {
         this.loggedInViewModel = loggedInViewModel;
@@ -44,11 +48,15 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
         // Search features (Use Cases 4 and 5) are added to this panel.
         contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
         contentPanel.setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
-        final JLabel placeholder = new JLabel("Search features will appear here.");
-        placeholder.setAlignmentX(Component.CENTER_ALIGNMENT);
-        contentPanel.add(placeholder);
+
+        JButton searchButton = new JButton("Celestial Body Search");
+        searchButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        contentPanel.add(searchButton);
+        selectedBody.setAlignmentX(Component.LEFT_ALIGNMENT);
+        contentPanel.add(selectedBody);
 
         userButton.addActionListener(evt -> viewSwitchController.switchTo(LoggedInViewModel.USER_VIEW_NAME));
+        searchButton.addActionListener(evt -> dialogActivationController.activateDialog());
 
         this.setLayout(new BorderLayout());
         this.add(topBar, BorderLayout.NORTH);
@@ -59,6 +67,10 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
         this.viewSwitchController = viewSwitchController;
     }
 
+    public void setDialogActivationController(DialogActivationController dialogActivationController) {
+        this.dialogActivationController = dialogActivationController;
+    }
+
     /**
      * The logged-in state was updated.
      */
@@ -66,5 +78,9 @@ public class MainView extends JPanel implements LoggedInViewModelListener {
     public void stateChanged() {
         final LoggedInState state = loggedInViewModel.getState();
         username.setText(state.getUsername());
+        SelectedBody body = state.getSelectedBody();
+        selectedBody.setText(body == null
+            ? "No body selected"
+            : body.nameOrDesignation() + " (ID: " + body.id() + ")");
     }
 }
