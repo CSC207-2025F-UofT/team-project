@@ -6,17 +6,17 @@ package use_case.algorithm;
  */
 
 public interface AlgorithmOutputBoundary {
-    /**
-     * Prepares the view when an outfit is successfully generated.
-     *
-     * @param outputData the {@link AlgorithmOutputData} containing the outfit and status info
-     */
-    void prepareSuccessView(AlgorithmOutputData outputData);
+  /**
+   * Prepares the view when an outfit is successfully generated.
+   *
+   * @param outputData the {@link AlgorithmOutputData} containing the outfit and status info
+   */
+  void prepareSuccessView(AlgorithmOutputData outputData);
 
-    /**
-     * Prepares the view when an outfit cannot be generated or an error occurs.
-     *
-     * @param errorMessage explanation or alternative suggestion for the user
-     */
-    void prepareFailView(String errorMessage);
+  /**
+   * Prepares the view when an outfit cannot be generated or an error occurs.
+   *
+   * @param errorMessage explanation or alternative suggestion for the user
+   */
+  void prepareFailView(String errorMessage);
 }
