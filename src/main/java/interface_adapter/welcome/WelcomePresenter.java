@@ -2,11 +2,15 @@ package interface_adapter.welcome;
 
 import use_case.welcome.WelcomeOutputBoundary;
 
+import interface_adapter.ViewManagerModel;
+
 public class WelcomePresenter implements WelcomeOutputBoundary {
   private final WelcomeViewModel viewModel;
+  private final ViewManagerModel viewManagerModel;
 
-  public WelcomePresenter(WelcomeViewModel viewModel) {
+  public WelcomePresenter(WelcomeViewModel viewModel, ViewManagerModel viewManagerModel) {
     this.viewModel = viewModel;
+    this.viewManagerModel = viewManagerModel;
   }
 
   @Override
@@ -41,5 +45,11 @@ public class WelcomePresenter implements WelcomeOutputBoundary {
     state.setLocation("");
     viewModel.setState(state);
     viewModel.firePropertyChanged();
+  }
+
+  @Override
+  public void prepareSwitchView(String viewName) {
+    viewManagerModel.setState(viewName);
+    viewManagerModel.firePropertyChanged();
   }
 }

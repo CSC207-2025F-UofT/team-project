@@ -13,10 +13,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.nio.file.Path;
+import use_case.welcome.WelcomeUserDataAccessInterface;
 
-
-public class UserDataAccess implements SignUpAccessInterface, LoginAccessInterface, ProfileAccessInterface {
-
+public class UserDataAccess implements SignUpAccessInterface, LoginAccessInterface, ProfileAccessInterface,
+    WelcomeUserDataAccessInterface {
     private static final String DEFAULT_FILE ="data/users.json";
     private final Path jsonFile;
     private final Map<String, User> users = new HashMap<>();

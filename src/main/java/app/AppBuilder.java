@@ -172,21 +172,22 @@ public class AppBuilder {
 //     welcome screen
     private WelcomeViewModel welcomeViewModel;
     private WelcomeView welcomeView;
+    private WelcomeController welcomeController;
     public AppBuilder addWelcomeView() {
         welcomeViewModel = new WelcomeViewModel();
         welcomeView = new WelcomeView(welcomeViewModel);
 
-        final WelcomePresenter presenter = new WelcomePresenter(welcomeViewModel);
+        final WelcomePresenter presenter = new WelcomePresenter(welcomeViewModel, viewManagerModel);
         final WelcomeInteractor interactor =
             new WelcomeInteractor(userDatabase, new OpenWeatherData(), presenter, userSession);
-        final WelcomeController controller = new WelcomeController(viewManagerModel, interactor);
-        welcomeView.setWelcomeController(controller);
+        welcomeController = new WelcomeController(interactor);
+        welcomeView.setWelcomeController(welcomeController);
 
         // every time the welcome screen appears, load the user's name + weather
         welcomeView.addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
                 && welcomeView.isShowing()) {
-                controller.loadHome();
+                welcomeController.loadHome();
             }
         });
 
@@ -238,7 +239,7 @@ public class AppBuilder {
         final BrowseClosetController controller = new BrowseClosetController(interactor);
 
         view.setViewClosetController(controller);
-        view.setNavigationController(new WelcomeController(viewManagerModel));
+        view.setNavigationController(welcomeController);
 
         view.addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0

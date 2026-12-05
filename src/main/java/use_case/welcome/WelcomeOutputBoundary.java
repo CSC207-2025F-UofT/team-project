@@ -11,4 +11,6 @@ public interface WelcomeOutputBoundary {
 
   /** No one is logged in, or the user wasn't found. */
   void prepareFailView(String error);
+
+  void prepareSwitchView(String viewName);
 }
