@@ -21,9 +21,18 @@ import java.util.*;
  */
 public class SavedProjectsDataAccess implements LocalDataAccessInterface,
         LoadedProjectDataAccessInterface,
-        ManageLayersDataAccessInterface {
+        ManageLayersDataAccessInterface,
+        use_case.free_draw.FreeDrawDataAccessInterface,
+        use_case.save_palette.SavePaletteDataAccessInterface,
+        use_case.draw_shape.DrawShapeDataAccessInterface,
+        use_case.move_shape.MoveShapeDataAccessInterface,
+        use_case.move_stroke.MoveStrokeDataAccessInterface {
+    @Override
+    public void save(Project project) { saveProject(project); }
+
     private static final Path LOCAL_PROJECTS_CSV = Paths.get("local_data/projects.csv");
     private final Map<String, Project> loadedProjects = new HashMap<>();
+    private Project currentProject;
 
     @Override
     public Project findProject(String projectId) {
@@ -109,6 +118,19 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface,
         return project;
     }
 
+    @Override
+    public void setCurrentProject(Project project) {
+        this.currentProject = project;
+        if (project != null) {
+            loadedProjects.put(project.getId(), project);
+        }
+    }
+
+    @Override
+    public Project getCurrentProject() {
+        return currentProject;
+    }
+
     private static Project getProjectRowInfo(String[] col) {
         Project project;
         String id = col[1];
@@ -157,7 +179,7 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface,
         int y = Integer.parseInt(col[5]);
         double transparency = Double.parseDouble(col[6]);
 
-        currentDrawing = new Drawing(name, x, y);
+        currentDrawing = new Drawing(layerId, name, x, y);
         if (!visible) {
             currentDrawing.toggleLayer();
         }
@@ -193,7 +215,7 @@ public class SavedProjectsDataAccess implements LocalDataAccessInterface,
         String imagePath = col[7];
 
         BufferedImage bufferedImage = ImageIO.read(new File(imagePath));
-        Image imageLayer = new Image(name, x, y, imagePath, bufferedImage);
+        Image imageLayer = new Image(layerId, name, x, y, imagePath, bufferedImage);
         if (!visible) {
             imageLayer.toggleLayer();
         }

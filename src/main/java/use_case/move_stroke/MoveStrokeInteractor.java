@@ -1,5 +1,7 @@
 package use_case.move_stroke;
 
+import use_case.undo_redo.*;
+
 import entity.Drawing;
 import entity.Layer;
 import entity.Project;
@@ -10,10 +12,16 @@ import entity.Stroke;
  */
 public class MoveStrokeInteractor implements MoveStrokeInputBoundary {
     private final MoveStrokeDataAccessInterface projectDataAccessObject;
+    private final EditHistory editHistory;
     private final MoveStrokeOutputBoundary moveStrokePresenter;
 
+    public MoveStrokeInteractor(MoveStrokeDataAccessInterface dao, MoveStrokeOutputBoundary presenter) {
+        this(dao, presenter, new EditHistory());
+    }
+
     public MoveStrokeInteractor(MoveStrokeDataAccessInterface moveStrokeDataAccessInterface,
-                                MoveStrokeOutputBoundary moveStrokeOutputBoundary) {
+                                MoveStrokeOutputBoundary moveStrokeOutputBoundary, EditHistory editHistory) {
+        this.editHistory = java.util.Objects.requireNonNull(editHistory);
         this.projectDataAccessObject = moveStrokeDataAccessInterface;
         this.moveStrokePresenter = moveStrokeOutputBoundary;
     }
@@ -28,7 +36,8 @@ public class MoveStrokeInteractor implements MoveStrokeInputBoundary {
             moveStrokePresenter.prepareFailView("That stroke no longer exists.");
         }
         else {
-            stroke.moveBy(moveStrokeInputData.getDx(), moveStrokeInputData.getDy());
+            editHistory.execute(new MoveStrokeCommand(stroke,
+                    moveStrokeInputData.getDx(), moveStrokeInputData.getDy()));
             projectDataAccessObject.save(project);
 
             final MoveStrokeOutputData moveStrokeOutputData =

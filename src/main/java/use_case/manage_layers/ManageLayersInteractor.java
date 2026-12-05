@@ -54,7 +54,7 @@ public class ManageLayersInteractor implements ManageLayersInputBoundary {
         }
         else {
             final Layer layer = layers.get(index);
-            layer.toggleLayer();
+            editHistory.execute(new use_case.undo_redo.ToggleVisibilityCommand(layer));
             presenter.prepareSuccessView(new ManageLayersOutputData(canvas, layer.getName()));
         }
     }

@@ -56,12 +56,15 @@ public class FreeDrawState {
         this.layerNames = new ArrayList<>(layerNames);
     }
 
+    public void clearDrawnStrokes() { drawnStrokes.clear(); }
+
     public List<DrawnStroke> getDrawnStrokes() {
         return Collections.unmodifiableList(drawnStrokes);
     }
 
     public void addDrawnStroke(String layerId, String strokeId, String colour, double width,
                                List<Point2D.Double> points) {
+        drawnStrokes.removeIf(stroke -> stroke.getStrokeId().equals(strokeId));
         drawnStrokes.add(new DrawnStroke(layerId, strokeId, colour, width, points));
     }
 
