@@ -6,11 +6,16 @@ import java.util.HashSet;
  * Data structure storing all matching system related information
  */
 public class UserMatchingData {
+    public static final String NO_PREFERENCE = "No preference";
+
     private final String username;
     private HashSet<String> seenOthers;
     private HashSet<String> collisions;
     private HashSet<String> outgoings;
     private HashSet<String> incomings;
+    private String preferredAge = NO_PREFERENCE;
+    private String preferredDepartment = NO_PREFERENCE;
+    private String preferredGender = NO_PREFERENCE;
 
     public UserMatchingData(String username) {
         this.username = username;
@@ -78,5 +83,29 @@ public class UserMatchingData {
 
     public void removeIncoming(String incoming) {
         incomings.remove(incoming);
+    }
+
+    public String getPreferredAge() {
+        return preferredAge;
+    }
+
+    public void setPreferredAge(String preferredAge) {
+        this.preferredAge = preferredAge;
+    }
+
+    public String getPreferredDepartment() {
+        return preferredDepartment;
+    }
+
+    public void setPreferredDepartment(String preferredDepartment) {
+        this.preferredDepartment = preferredDepartment;
+    }
+
+    public String getPreferredGender() {
+        return preferredGender;
+    }
+
+    public void setPreferredGender(String preferredGender) {
+        this.preferredGender = preferredGender;
     }
 }
