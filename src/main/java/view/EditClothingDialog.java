@@ -3,9 +3,28 @@ package view;
 import interface_adapter.wardrobe.WardrobeController;
 import interface_adapter.wardrobe.WardrobeViewModel;
 import use_case.outfit.OutfitOutputData.ClothingData;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Image;
+import java.awt.Insets;
+import java.awt.Window;
 import javax.swing.filechooser.FileNameExtensionFilter;
-import java.awt.*;
 import java.beans.PropertyChangeListener;
 import java.io.File;
 
@@ -89,7 +108,9 @@ public final class EditClothingDialog extends JDialog {
                 cancel.setEnabled(enabled); chooseImage.setEnabled(enabled);
                 setDefaultCloseOperation(enabled ? DISPOSE_ON_CLOSE : DO_NOTHING_ON_CLOSE);
             } else if (event.getPropertyName().equals("state")) {
-                if (model.getState().itemUpdated) dispose();
+                if (model.getState().itemUpdated) {
+                    dispose();
+                }
             }
         };
         model.addListener(listener);
@@ -101,7 +122,9 @@ public final class EditClothingDialog extends JDialog {
         JFileChooser chooser = new JFileChooser();
         chooser.setFileFilter(new FileNameExtensionFilter(
                 "Images (png, jpg, jpeg, gif, bmp)", "png", "jpg", "jpeg", "gif", "bmp"));
-        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
         File file = chooser.getSelectedFile();
         newImagePath = file.getAbsolutePath();
         imageName.setText("New image: " + file.getName());
@@ -111,7 +134,9 @@ public final class EditClothingDialog extends JDialog {
     private void showPreview(String path) {
         preview.setIcon(null);
         preview.setText("No image");
-        if (path == null || path.isBlank() || !new File(path).isFile()) return;
+        if (path == null || path.isBlank() || !new File(path).isFile()) {
+            return;
+        }
         ImageIcon icon = new ImageIcon(path);
         if (icon.getIconWidth() > 0) {
             double scale = Math.min(210.0 / icon.getIconWidth(), 210.0 / icon.getIconHeight());
@@ -125,7 +150,9 @@ public final class EditClothingDialog extends JDialog {
     }
 
     @Override public void dispose() {
-        if (listener != null) model.removeListener(listener);
+        if (listener != null) {
+            model.removeListener(listener);
+        }
         super.dispose();
     }
 }

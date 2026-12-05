@@ -25,17 +25,22 @@ import java.util.Map;
  * into the current schema, then removes the old tables.
  */
 public final class LegacyWardrobeMigration {
-    private LegacyWardrobeMigration() { }
+    private LegacyWardrobeMigration() {
+    }
 
     public static void apply(Path file, ClothingEmbedder embedder, String modelId) {
-        if (file == null || !Files.isRegularFile(file)) return;
+        if (file == null || !Files.isRegularFile(file)) {
+            return;
+        }
         Snapshot snapshot;
         try {
             snapshot = read(file);
         } catch (SQLException ex) {
             throw new IllegalStateException("Could not read the existing wardrobe database.", ex);
         }
-        if (snapshot == null) return;
+        if (snapshot == null) {
+            return;
+        }
         try {
             drop(file);
         } catch (SQLException ex) {
@@ -46,8 +51,12 @@ public final class LegacyWardrobeMigration {
             repository.saveClothing(new ClothingItem(row.id, row.name, row.type, row.imagePath,
                     row.features, embed(embedder, row.imagePath, row.id)));
         }
-        for (Tag tag : snapshot.tags) repository.saveTag(tag);
-        for (Outfit outfit : snapshot.outfits) repository.saveOutfit(outfit);
+        for (Tag tag : snapshot.tags) {
+            repository.saveTag(tag);
+        }
+        for (Outfit outfit : snapshot.outfits) {
+            repository.saveOutfit(outfit);
+        }
     }
 
     private static Embedding embed(ClothingEmbedder embedder, String imagePath, String id) {
@@ -55,7 +64,9 @@ public final class LegacyWardrobeMigration {
             return embedder.embed(imagePath);
         } catch (RuntimeException ex) {
             int salt = id.hashCode();
-            return new Embedding(new float[] {salt == 0 ? 1f : salt, 1f});
+            return new Embedding(new float[] {
+                salt == 0 ? 1f : salt, 1f
+            });
         }
     }
 
@@ -83,7 +94,9 @@ public final class LegacyWardrobeMigration {
             if (tableExists(connection, "tag")) {
                 try (Statement statement = connection.createStatement();
                      ResultSet rows = statement.executeQuery("SELECT id, name FROM tag ORDER BY rowid")) {
-                    while (rows.next()) tags.add(new Tag(rows.getString("id"), rows.getString("name")));
+                    while (rows.next()) {
+                        tags.add(new Tag(rows.getString("id"), rows.getString("name")));
+                    }
                 }
             }
             Map<String, List<String>> outfitClothing = grouped(connection,
@@ -97,7 +110,9 @@ public final class LegacyWardrobeMigration {
                     while (rows.next()) {
                         String id = rows.getString("id");
                         List<String> items = outfitClothing.getOrDefault(id, List.of());
-                        if (items.isEmpty()) continue;
+                        if (items.isEmpty()) {
+                            continue;
+                        }
                         outfits.add(new Outfit(id, rows.getString("name"), items,
                                 outfitTags.getOrDefault(id, List.of())));
                     }
@@ -136,7 +151,9 @@ public final class LegacyWardrobeMigration {
     private static Map<String, List<String>> grouped(Connection connection, String sql)
             throws SQLException {
         Map<String, List<String>> result = new LinkedHashMap<>();
-        if (!sqlMentionsExistingTables(connection, sql)) return result;
+        if (!sqlMentionsExistingTables(connection, sql)) {
+            return result;
+        }
         try (Statement statement = connection.createStatement();
              ResultSet rows = statement.executeQuery(sql)) {
             while (rows.next()) {
@@ -152,7 +169,9 @@ public final class LegacyWardrobeMigration {
         String lower = sql.toLowerCase();
         for (String table : new String[] {
                 "clothing_feature", "outfit_clothing", "outfit_tag"}) {
-            if (lower.contains(table) && !tableExists(connection, table)) return false;
+            if (lower.contains(table) && !tableExists(connection, table)) {
+                return false;
+            }
         }
         return true;
     }

@@ -20,10 +20,22 @@ public final class ClothingItem {
         this.extractedFeatures = List.copyOf(extractedFeatures);
         this.embedding = Objects.requireNonNull(embedding, "Every clothing item needs an embedding.");
     }
-    public String getId() { return id; }
-    public String getName() { return name; }
-    public ClothingType getType() { return type; }
-    public String getImagePath() { return imagePath; }
-    public List<String> getExtractedFeatures() { return extractedFeatures; }
-    public Embedding getEmbedding() { return embedding; }
+    public String getId() {
+        return id;
+    }
+    public String getName() {
+        return name;
+    }
+    public ClothingType getType() {
+        return type;
+    }
+    public String getImagePath() {
+        return imagePath;
+    }
+    public List<String> getExtractedFeatures() {
+        return extractedFeatures;
+    }
+    public Embedding getEmbedding() {
+        return embedding;
+    }
 }

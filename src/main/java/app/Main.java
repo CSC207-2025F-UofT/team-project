@@ -5,16 +5,27 @@ import data_access.LegacyWardrobeMigration;
 import data_access.LocalImageStore;
 import data_access.SqliteDatabase;
 import data_access.SqliteRepository;
-import interface_adapter.outfit.*;
-import interface_adapter.wardrobe.*;
-import use_case.outfit.*;
-import use_case.add_clothing.*;
+import interface_adapter.outfit.OutfitController;
+import interface_adapter.outfit.OutfitPresenter;
+import interface_adapter.outfit.OutfitViewModel;
+import interface_adapter.wardrobe.WardrobeController;
+import interface_adapter.wardrobe.WardrobePresenter;
+import interface_adapter.wardrobe.WardrobeViewModel;
+import use_case.outfit.OutfitInputBoundary;
+import use_case.outfit.OutfitInteractor;
+import use_case.add_clothing.AddClothingInputBoundary;
+import use_case.add_clothing.AddClothingInteractor;
+import javax.swing.JFrame;
+import javax.swing.JTabbedPane;
+import javax.swing.SwingUtilities;
 import view.OutfitView;
 import view.WardrobeView;
-import javax.swing.*;
 import java.nio.file.Path;
 
 public final class Main {
+    private Main() {
+    }
+
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             Path databaseFile = Path.of("data", "wardrobe.db");
@@ -42,7 +53,9 @@ public final class Main {
             tabs.addTab("Outfits", new OutfitView(outfitController, outfitModel));
             // Outfits tab needs to see clothing that was just added.
             tabs.addChangeListener(e -> {
-                if (tabs.getSelectedIndex() == 1) outfitController.load(null);
+                if (tabs.getSelectedIndex() == 1) {
+                    outfitController.load(null);
+                }
             });
 
             JFrame frame = new JFrame("Wear House");

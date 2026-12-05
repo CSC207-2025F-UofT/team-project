@@ -21,8 +21,16 @@ public final class Outfit {
         this.clothingIds = List.copyOf(clothingIds);
         this.tagIds = List.copyOf(tagIds);
     }
-    public String getId() { return id; }
-    public String getName() { return name; }
-    public List<String> getClothingIds() { return clothingIds; }
-    public List<String> getTagIds() { return tagIds; }
+    public String getId() {
+        return id;
+    }
+    public String getName() {
+        return name;
+    }
+    public List<String> getClothingIds() {
+        return clothingIds;
+    }
+    public List<String> getTagIds() {
+        return tagIds;
+    }
 }

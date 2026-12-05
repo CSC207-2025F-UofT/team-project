@@ -4,10 +4,23 @@ import interface_adapter.wardrobe.WardrobeController;
 import interface_adapter.wardrobe.WardrobeViewModel;
 import use_case.outfit.OutfitOutputData.ClothingData;
 import use_case.add_clothing.WardrobeOutputData;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.awt.Window;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -18,7 +31,9 @@ public final class WardrobeView extends JPanel {
     private final JPanel gridHolder = new JPanel(new BorderLayout());
     private final JTextField search = new JTextField(18);
     private final JComboBox<String> typeFilter = new JComboBox<>(
-            new String[]{"All types", "HAT", "TOP", "BOTTOM", "SHOES"});
+            new String[] {
+                "All types", "HAT", "TOP", "BOTTOM", "SHOES"
+            });
     private final JButton add = new JButton("Add Clothing");
     private final JLabel status = new JLabel("Loading...");
     private final List<JButton> editButtons = new ArrayList<>();
@@ -49,9 +64,15 @@ public final class WardrobeView extends JPanel {
                 SwingUtilities.getWindowAncestor(this), controller, model).setVisible(true));
         typeFilter.addActionListener(e -> render());
         search.getDocument().addDocumentListener(new DocumentListener() {
-            public void insertUpdate(DocumentEvent e) { render(); }
-            public void removeUpdate(DocumentEvent e) { render(); }
-            public void changedUpdate(DocumentEvent e) { render(); }
+            public void insertUpdate(DocumentEvent e) {
+                render();
+            }
+            public void removeUpdate(DocumentEvent e) {
+                render();
+            }
+            public void changedUpdate(DocumentEvent e) {
+                render();
+            }
         });
 
         model.addListener(event -> {
@@ -62,7 +83,9 @@ public final class WardrobeView extends JPanel {
                     Component parent = owner;
                     if (owner != null) {
                         for (Window child : owner.getOwnedWindows()) {
-                            if (child.isVisible()) parent = child;
+                            if (child.isVisible()) {
+                                parent = child;
+                            }
                         }
                     }
                     JOptionPane.showMessageDialog(parent, event.getNewValue(),
@@ -99,7 +122,9 @@ public final class WardrobeView extends JPanel {
 
     private void render() {
         WardrobeOutputData state = model.getState();
-        if (state == null) return;
+        if (state == null) {
+            return;
+        }
         String query = search.getText().trim().toLowerCase();
         String selectedType = (String) typeFilter.getSelectedItem();
         boolean allTypes = selectedType == null || selectedType.equals("All types");
@@ -118,9 +143,13 @@ public final class WardrobeView extends JPanel {
             grid.add(new JLabel("No matching items"));
         } else {
             grid.setLayout(new GridLayout(0, 4, 10, 10));
-            for (ClothingData item : shown) grid.add(buildCard(item));
+            for (ClothingData item : shown) {
+                grid.add(buildCard(item));
+            }
             // Keep a lone card from stretching across the whole grid.
-            while (grid.getComponentCount() < 4) grid.add(new JPanel());
+            while (grid.getComponentCount() < 4) {
+                grid.add(new JPanel());
+            }
         }
         status.setText(state.message.isBlank()
                 ? state.clothing.size() + " item(s) in your wardrobe" : state.message);

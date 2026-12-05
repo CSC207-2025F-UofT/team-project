@@ -2,28 +2,51 @@ package use_case.outfit;
 
 import data_access.FakeClothingEmbedder;
 import data_access.InMemoryOutfitRepository;
-import entity.*;
-import java.util.*;
+import entity.ClothingItem;
+import entity.ClothingType;
+import entity.Outfit;
+import entity.Tag;
+import java.util.List;
 
 /** Dependency-free regression checks. Throws AssertionError on any failure. */
 public final class OutfitInteractorChecks {
+    private OutfitInteractorChecks() {
+    }
+
     private static final class Output implements OutfitOutputBoundary {
         OutfitOutputData data;
         String error;
-        public void present(OutfitOutputData data) { this.data = data; error = null; }
-        public void presentError(String error) { this.error = error; }
+        public void present(OutfitOutputData data) {
+            this.data = data; error = null;
+        }
+        public void presentError(String error) {
+            this.error = error;
+        }
     }
     private static final class FailingRepository implements OutfitRepository {
-        public List<ClothingItem> getClothing() { return List.of(
-                new ClothingItem("c1", "Shirt", ClothingType.TOP, "", List.of(), FakeClothingEmbedder.forSeed("c1"))); }
-        public List<Outfit> getOutfits() { return List.of(); }
-        public List<Tag> getTags() { return List.of(); }
-        public void saveOutfit(Outfit outfit) { throw new IllegalStateException("storage offline"); }
-        public void saveTag(Tag tag) { throw new IllegalStateException("storage offline"); }
-        public void deleteOutfit(String id) { throw new IllegalStateException("storage offline"); }
+        public List<ClothingItem> getClothing() {
+            return List.of(new ClothingItem("c1", "Shirt", ClothingType.TOP, "",
+                    List.of(), FakeClothingEmbedder.forSeed("c1")));
+        }
+        public List<Outfit> getOutfits() {
+            return List.of();
+        }
+        public List<Tag> getTags() {
+            return List.of();
+        }
+        public void saveOutfit(Outfit outfit) {
+            throw new IllegalStateException("storage offline");
+        }
+        public void saveTag(Tag tag) {
+            throw new IllegalStateException("storage offline");
+        }
+        public void deleteOutfit(String id) {
+            throw new IllegalStateException("storage offline");
+        }
     }
     public static void main(String[] args) {
-        ClothingItem item = new ClothingItem("c1", "Shirt", ClothingType.TOP, "", List.of("white"), FakeClothingEmbedder.forSeed("c1"));
+        ClothingItem item = new ClothingItem("c1", "Shirt", ClothingType.TOP, "",
+                List.of("white"), FakeClothingEmbedder.forSeed("c1"));
         InMemoryOutfitRepository repo = new InMemoryOutfitRepository(List.of(item));
         Output output = new Output();
         OutfitInteractor useCase = new OutfitInteractor(repo, output);
@@ -72,7 +95,8 @@ public final class OutfitInteractorChecks {
         try {
             saved.getClothingIds().add("bad");
             throw new AssertionError("Entity list should be immutable");
-        } catch (UnsupportedOperationException expected) { }
+        } catch (UnsupportedOperationException expected) {
+        }
 
         Output failed = new Output();
         new OutfitInteractor(new FailingRepository(), failed)
@@ -81,6 +105,8 @@ public final class OutfitInteractorChecks {
         System.out.println("PASS: 20 outfit and tag regression checks.");
     }
     private static void check(boolean condition, String description) {
-        if (!condition) throw new AssertionError(description);
+        if (!condition) {
+            throw new AssertionError(description);
+        }
     }
 }

@@ -12,27 +12,43 @@ public final class OutfitController {
     public OutfitController(OutfitInputBoundary input, OutfitViewModel model) {
         this.input = input; this.model = model;
     }
-    public void load(String tagId) { submit(() -> input.load(tagId)); }
-    public void createTag(String name) { submit(() -> input.createTag(name)); }
-    public void deleteOutfit(String id) { submit(() -> input.deleteOutfit(id)); }
+    public void load(String tagId) {
+        submit(() -> input.load(tagId));
+    }
+    public void createTag(String name) {
+        submit(() -> input.createTag(name));
+    }
+    public void deleteOutfit(String id) {
+        submit(() -> input.deleteOutfit(id));
+    }
     public void editOutfit(String id, String name, List<String> items, List<String> tags) {
-        List<String> itemSnapshot = List.copyOf(items), tagSnapshot = List.copyOf(tags);
+        List<String> itemSnapshot = List.copyOf(items);
+        List<String> tagSnapshot = List.copyOf(tags);
         submit(() -> input.editOutfit(id, name, itemSnapshot, tagSnapshot));
     }
     public void createOutfit(String name, List<String> items, List<String> tags) {
-        List<String> itemSnapshot = List.copyOf(items), tagSnapshot = List.copyOf(tags);
+        List<String> itemSnapshot = List.copyOf(items);
+        List<String> tagSnapshot = List.copyOf(tags);
         submit(() -> input.createOutfit(name, itemSnapshot, tagSnapshot));
     }
     private void submit(Runnable action) {
-        if (busy) return;
+        if (busy) {
+            return;
+        }
         busy = true;
         model.setBusy(true);
         new SwingWorker<Void, Void>() {
-            protected Void doInBackground() { action.run(); return null; }
+            protected Void doInBackground() {
+                action.run(); return null;
+            }
             protected void done() {
-                try { get(); }
-                catch (Exception ex) { model.showError("Unexpected error. Please retry."); }
-                finally { busy = false; model.setBusy(false); }
+                try {
+                    get();
+                } catch (Exception ex) {
+                    model.showError("Unexpected error. Please retry.");
+                } finally {
+                    busy = false; model.setBusy(false);
+                }
             }
         }.execute();
     }

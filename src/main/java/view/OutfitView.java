@@ -3,11 +3,27 @@ package view;
 import interface_adapter.outfit.OutfitController;
 import interface_adapter.outfit.OutfitViewModel;
 import use_case.outfit.OutfitOutputData;
-import use_case.outfit.OutfitOutputData.*;
-import javax.swing.*;
+import use_case.outfit.OutfitOutputData.TagData;
+import use_case.outfit.OutfitOutputData.OutfitData;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.awt.Window;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import java.awt.*;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -50,9 +66,15 @@ public final class OutfitView extends JPanel {
         create.setEnabled(false); filter.setEnabled(false);
 
         search.getDocument().addDocumentListener(new DocumentListener() {
-            public void insertUpdate(DocumentEvent event) { render(); }
-            public void removeUpdate(DocumentEvent event) { render(); }
-            public void changedUpdate(DocumentEvent event) { render(); }
+            public void insertUpdate(DocumentEvent event) {
+                render();
+            }
+            public void removeUpdate(DocumentEvent event) {
+                render();
+            }
+            public void changedUpdate(DocumentEvent event) {
+                render();
+            }
         });
 
         create.addActionListener(e -> new OutfitEditorDialog(
@@ -62,7 +84,9 @@ public final class OutfitView extends JPanel {
                 model.getState() == null ? null : model.getState().selectedTagId));
         newTag.addActionListener(e -> {
             String name = JOptionPane.showInputDialog(this, "New tag name:");
-            if (name != null) controller.createTag(name);
+            if (name != null) {
+                controller.createTag(name);
+            }
         });
         model.addListener(event -> {
             switch (event.getPropertyName()) {
@@ -72,7 +96,9 @@ public final class OutfitView extends JPanel {
                     Component parent = owner;
                     if (owner != null) {
                         for (Window child : owner.getOwnedWindows()) {
-                            if (child.isVisible()) parent = child;
+                            if (child.isVisible()) {
+                                parent = child;
+                            }
                         }
                     }
                     JOptionPane.showMessageDialog(parent, event.getNewValue(),
@@ -104,7 +130,9 @@ public final class OutfitView extends JPanel {
     }
     private void render() {
         OutfitOutputData state = model.getState();
-        if (state == null) return;
+        if (state == null) {
+            return;
+        }
         String query = search.getText().trim().toLowerCase(Locale.ROOT);
         // State already contains the selected tag's outfits; name search narrows that result.
         List<OutfitData> shown = state.outfits.stream()

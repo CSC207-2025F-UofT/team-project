@@ -1,8 +1,14 @@
 package view;
 
 import use_case.outfit.OutfitOutputData.ClothingData;
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.Image;
 import java.io.File;
 
 public final class ClothingCardPanel extends JPanel {

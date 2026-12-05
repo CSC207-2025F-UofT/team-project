@@ -1,3 +1,5 @@
 package entity;
 
-public enum ClothingType { HAT, TOP, BOTTOM, SHOES }
+public enum ClothingType {
+    HAT, TOP, BOTTOM, SHOES
+}

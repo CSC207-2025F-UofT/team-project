@@ -62,7 +62,9 @@ public final class SqliteDatabase {
     public SqliteDatabase(Path file, String embeddingModelId) {
         try {
             Path parent = file.toAbsolutePath().getParent();
-            if (parent != null) Files.createDirectories(parent);
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
         } catch (IOException ex) {
             throw new UncheckedIOException(ex);
         }
@@ -106,7 +108,9 @@ public final class SqliteDatabase {
     private void initialize(String embeddingModelId) {
         write(connection -> {
             try (Statement statement = connection.createStatement()) {
-                for (String sql : SCHEMA) statement.execute(sql);
+                for (String sql : SCHEMA) {
+                    statement.execute(sql);
+                }
                 statement.execute("PRAGMA user_version = " + SCHEMA_VERSION);
             }
             String storedModel = readMetadata(connection, "embedding_model");

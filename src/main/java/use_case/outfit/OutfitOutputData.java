@@ -5,18 +5,26 @@ import java.util.List;
 /** Plain immutable response data: no Swing components or database objects. */
 public final class OutfitOutputData {
     public static final class ClothingData {
-        public final String id, name, category, imagePath;
+        public final String id;
+        public final String name;
+        public final String category;
+        public final String imagePath;
         public ClothingData(String id, String name, String category, String imagePath) {
             this.id = id; this.name = name; this.category = category; this.imagePath = imagePath;
         }
     }
     public static final class TagData {
-        public final String id, name;
-        public TagData(String id, String name) { this.id = id; this.name = name; }
+        public final String id;
+        public final String name;
+        public TagData(String id, String name) {
+            this.id = id; this.name = name;
+        }
     }
     public static final class OutfitData {
-        public final String id, name;
-        public final List<String> clothingIds, tagIds;
+        public final String id;
+        public final String name;
+        public final List<String> clothingIds;
+        public final List<String> tagIds;
         public OutfitData(String id, String name, List<String> clothingIds, List<String> tagIds) {
             this.id = id; this.name = name;
             this.clothingIds = List.copyOf(clothingIds); this.tagIds = List.copyOf(tagIds);
@@ -25,7 +33,8 @@ public final class OutfitOutputData {
     public final List<ClothingData> clothing;
     public final List<TagData> tags;
     public final List<OutfitData> outfits;
-    public final String selectedTagId, message;
+    public final String selectedTagId;
+    public final String message;
     public final boolean outfitCreated;
     public final String updatedOutfitId;
 

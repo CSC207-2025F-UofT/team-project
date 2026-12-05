@@ -12,7 +12,9 @@ import java.util.UUID;
 public final class LocalImageStore implements ImageStore {
     private final Path directory;
 
-    public LocalImageStore(Path directory) { this.directory = directory; }
+    public LocalImageStore(Path directory) {
+        this.directory = directory;
+    }
 
     @Override public String store(String sourcePath) {
         String unreadable = "The image could not be read. Please choose another image.";

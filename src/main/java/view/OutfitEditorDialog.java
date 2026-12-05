@@ -3,12 +3,29 @@ package view;
 import interface_adapter.outfit.OutfitController;
 import interface_adapter.outfit.OutfitViewModel;
 import use_case.outfit.OutfitOutputData;
-import use_case.outfit.OutfitOutputData.*;
-import javax.swing.*;
-import java.awt.*;
-import java.beans.PropertyChangeListener;
-import java.util.*;
+import use_case.outfit.OutfitOutputData.ClothingData;
+import use_case.outfit.OutfitOutputData.TagData;
+import use_case.outfit.OutfitOutputData.OutfitData;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.awt.Window;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.beans.PropertyChangeListener;
 
 public final class OutfitEditorDialog extends JDialog {
     private final JTextField name = new JTextField(22);
@@ -51,7 +68,9 @@ public final class OutfitEditorDialog extends JDialog {
             JPanel list = new JPanel();
             list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
             for (ClothingData item : state.clothing) {
-                if (!item.category.equals(category)) continue;
+                if (!item.category.equals(category)) {
+                    continue;
+                }
                 JCheckBox choice = new JCheckBox("Select");
                 if (existing != null) {
                     choice.setSelected(existing.clothingIds.contains(item.id));
@@ -62,7 +81,9 @@ public final class OutfitEditorDialog extends JDialog {
                 card.add(choice, BorderLayout.SOUTH);
                 list.add(card);
             }
-            if (list.getComponentCount() == 0) list.add(new JLabel("No clothing yet"));
+            if (list.getComponentCount() == 0) {
+                list.add(new JLabel("No clothing yet"));
+            }
             JPanel column = new JPanel(new BorderLayout());
             column.setBorder(BorderFactory.createTitledBorder(category));
             column.add(new JScrollPane(list), BorderLayout.CENTER);
@@ -88,7 +109,9 @@ public final class OutfitEditorDialog extends JDialog {
 
         newTag.addActionListener(e -> {
             String value = JOptionPane.showInputDialog(this, "New tag name:");
-            if (value != null) controller.createTag(value);
+            if (value != null) {
+                controller.createTag(value);
+            }
         });
         save.addActionListener(e -> {
             if (existing == null) {
@@ -107,8 +130,11 @@ public final class OutfitEditorDialog extends JDialog {
             } else if (event.getPropertyName().equals("state")) {
                 OutfitOutputData next = model.getState();
                 if ((existing == null && next.outfitCreated)
-                        || (existing != null && existing.id.equals(next.updatedOutfitId))) dispose();
-                else { refreshTags(next.tags); status.setText(next.message); }
+                        || (existing != null && existing.id.equals(next.updatedOutfitId))) {
+                    dispose();
+                } else {
+                    refreshTags(next.tags); status.setText(next.message);
+                }
             }
         };
         model.addListener(listener);
@@ -117,7 +143,11 @@ public final class OutfitEditorDialog extends JDialog {
     }
     private List<String> selected(Map<String, JCheckBox> choices) {
         List<String> result = new ArrayList<>();
-        choices.forEach((id, box) -> { if (box.isSelected()) result.add(id); });
+        choices.forEach((id, box) -> {
+            if (box.isSelected()) {
+                result.add(id);
+            }
+        });
         return result;
     }
     private void refreshTags(List<TagData> available) {
@@ -127,11 +157,15 @@ public final class OutfitEditorDialog extends JDialog {
             JCheckBox choice = new JCheckBox(tag.name, previouslySelected.contains(tag.id));
             tagChoices.put(tag.id, choice); tags.add(choice);
         }
-        if (available.isEmpty()) tags.add(new JLabel("Create a tag to label your outfit."));
+        if (available.isEmpty()) {
+            tags.add(new JLabel("Create a tag to label your outfit."));
+        }
         tags.revalidate(); tags.repaint();
     }
     @Override public void dispose() {
-        if (listener != null) model.removeListener(listener);
+        if (listener != null) {
+            model.removeListener(listener);
+        }
         super.dispose();
     }
 }

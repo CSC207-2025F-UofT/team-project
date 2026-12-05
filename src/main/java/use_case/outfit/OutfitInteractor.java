@@ -1,7 +1,13 @@
 package use_case.outfit;
 
-import entity.*;
-import java.util.*;
+import entity.ClothingItem;
+import entity.Outfit;
+import entity.Tag;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 public final class OutfitInteractor implements OutfitInputBoundary {
@@ -97,8 +103,12 @@ public final class OutfitInteractor implements OutfitInputBoundary {
                 message, created, updatedOutfitId));
     }
     private void run(Runnable action) {
-        try { action.run(); }
-        catch (IllegalArgumentException ex) { output.presentError(ex.getMessage()); }
-        catch (RuntimeException ex) { output.presentError("Could not complete the operation. Please retry."); }
+        try {
+            action.run();
+        } catch (IllegalArgumentException ex) {
+            output.presentError(ex.getMessage());
+        } catch (RuntimeException ex) {
+            output.presentError("Could not complete the operation. Please retry.");
+        }
     }
 }

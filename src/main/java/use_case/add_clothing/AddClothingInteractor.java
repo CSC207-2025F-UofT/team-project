@@ -114,8 +114,12 @@ public final class AddClothingInteractor implements AddClothingInputBoundary {
     }
 
     private void run(Runnable action) {
-        try { action.run(); }
-        catch (IllegalArgumentException ex) { output.presentError(ex.getMessage()); }
-        catch (RuntimeException ex) { output.presentError("Could not complete. Please retry."); }
+        try {
+            action.run();
+        } catch (IllegalArgumentException ex) {
+            output.presentError(ex.getMessage());
+        } catch (RuntimeException ex) {
+            output.presentError("Could not complete. Please retry.");
+        }
     }
 }

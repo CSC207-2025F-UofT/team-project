@@ -10,17 +10,26 @@ import java.util.List;
 
 /** Dependency-free edit regression checks; run explicitly like OutfitInteractorChecks. */
 public final class EditOutfitChecks {
+    private EditOutfitChecks() {
+    }
+
     private static final class Output implements OutfitOutputBoundary {
         private OutfitOutputData data;
         private String error;
-        public void present(OutfitOutputData data) { this.data = data; error = null; }
-        public void presentError(String message) { error = message; }
+        public void present(OutfitOutputData data) {
+            this.data = data; error = null;
+        }
+        public void presentError(String message) {
+            error = message;
+        }
     }
 
     public static void main(String[] args) {
         InMemoryOutfitRepository repository = new InMemoryOutfitRepository(List.of(
-                new ClothingItem("shirt", "Shirt", ClothingType.TOP, "", List.of(), FakeClothingEmbedder.forSeed("shirt")),
-                new ClothingItem("sweater", "Sweater", ClothingType.TOP, "", List.of(), FakeClothingEmbedder.forSeed("sweater"))));
+                new ClothingItem("shirt", "Shirt", ClothingType.TOP, "",
+                        List.of(), FakeClothingEmbedder.forSeed("shirt")),
+                new ClothingItem("sweater", "Sweater", ClothingType.TOP, "",
+                        List.of(), FakeClothingEmbedder.forSeed("sweater"))));
         repository.saveTag(new Tag("school", "School"));
         repository.saveTag(new Tag("summer", "Summer"));
         repository.saveOutfit(new Outfit("outfit", "Original", List.of("shirt"), List.of("school")));
@@ -77,12 +86,24 @@ public final class EditOutfitChecks {
         check(repository.getClothing().size() == 2, "Editing does not delete wardrobe items");
         Outfit beforeFailure = repository.getOutfits().get(0);
         OutfitRepository failingStorage = new OutfitRepository() {
-            public List<ClothingItem> getClothing() { return repository.getClothing(); }
-            public List<Outfit> getOutfits() { return repository.getOutfits(); }
-            public List<Tag> getTags() { return repository.getTags(); }
-            public void saveOutfit(Outfit outfit) { throw new IllegalStateException("offline"); }
-            public void saveTag(Tag tag) { throw new UnsupportedOperationException(); }
-            public void deleteOutfit(String id) { throw new UnsupportedOperationException(); }
+            public List<ClothingItem> getClothing() {
+                return repository.getClothing();
+            }
+            public List<Outfit> getOutfits() {
+                return repository.getOutfits();
+            }
+            public List<Tag> getTags() {
+                return repository.getTags();
+            }
+            public void saveOutfit(Outfit outfit) {
+                throw new IllegalStateException("offline");
+            }
+            public void saveTag(Tag tag) {
+                throw new UnsupportedOperationException();
+            }
+            public void deleteOutfit(String id) {
+                throw new UnsupportedOperationException();
+            }
         };
         Output failed = new Output();
         new OutfitInteractor(failingStorage, failed).editOutfit("outfit", "Failed", List.of("sweater"), List.of());
@@ -93,6 +114,8 @@ public final class EditOutfitChecks {
     }
 
     private static void check(boolean condition, String description) {
-        if (!condition) throw new AssertionError(description);
+        if (!condition) {
+            throw new AssertionError(description);
+        }
     }
 }

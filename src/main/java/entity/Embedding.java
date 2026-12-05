@@ -32,10 +32,14 @@ public final class Embedding {
         }
     }
 
-    public int dimension() { return values.length; }
+    public int dimension() {
+        return values.length;
+    }
 
     /** Defensive copy: callers can never change this embedding. */
-    public float[] toArray() { return values.clone(); }
+    public float[] toArray() {
+        return values.clone();
+    }
 
     /** 1 = same direction (very similar), 0 = unrelated, -1 = opposite. */
     public double cosineSimilarity(Embedding other) {
@@ -54,5 +58,7 @@ public final class Embedding {
         return o instanceof Embedding && Arrays.equals(values, ((Embedding) o).values);
     }
 
-    @Override public int hashCode() { return Arrays.hashCode(values); }
+    @Override public int hashCode() {
+        return Arrays.hashCode(values);
+    }
 }
