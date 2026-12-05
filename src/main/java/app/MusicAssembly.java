@@ -13,6 +13,7 @@ import java.awt.BorderLayout;
 import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -64,9 +65,13 @@ final class MusicAssembly implements AutoCloseable {
             if (source == null) {
                 throw new IOException("Built-in WAV is missing.");
             }
+            List<MusicTrack> tracks = List.of(
+                    new MusicTrack("demo.wav", source, null),
+                    bundledTrack("Rain.wav"),
+                    bundledTrack("Study.wav"));
             WavPlayer opened = audioLoader.open(source);
             player = opened;
-            SwingUtilities.invokeLater(() -> install(source, opened));
+            SwingUtilities.invokeLater(() -> install(tracks, opened));
         } catch (IOException | LineUnavailableException | UnsupportedAudioFileException
                 | IllegalArgumentException | SecurityException failure) {
             SwingUtilities.invokeLater(() -> {
@@ -77,13 +82,21 @@ final class MusicAssembly implements AutoCloseable {
         }
     }
 
-    private void install(URL source, WavPlayer opened) {
+    private static MusicTrack bundledTrack(String name) throws IOException {
+        URL source = MusicAssembly.class.getResource("/music/" + name);
+        if (source == null) {
+            throw new IOException("Built-in WAV is missing: " + name);
+        }
+        return new MusicTrack(name, source, null);
+    }
+
+    private void install(List<MusicTrack> tracks, WavPlayer opened) {
         if (closed) {
             return;
         }
         MusicViewModel model = new MusicViewModel();
         MusicPresenter presenter = new MusicPresenter(model, SwingUtilities::invokeLater);
-        MusicInteractor interactor = new MusicInteractor(new MusicTrack("demo.wav", source, null),
+        MusicInteractor interactor = new MusicInteractor(tracks,
                 new PlaylistFileStore(playlist), new WavFileAccess(), new JavaSoundMusicPlayer(opened), presenter);
         MusicController controller = new MusicController(interactor, worker);
         if (compact) {

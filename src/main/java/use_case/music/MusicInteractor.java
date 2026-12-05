@@ -23,12 +23,18 @@ public class MusicInteractor implements MusicInputBoundary {
   public MusicInteractor(MusicTrack builtIn, PlaylistStorage storage,
                          MusicFileAccess files, MusicPlayer player,
                          MusicOutputBoundary presenter) {
+    this(List.of(builtIn), storage, files, player, presenter);
+  }
+
+  public MusicInteractor(List<MusicTrack> builtInTracks, PlaylistStorage storage,
+                         MusicFileAccess files, MusicPlayer player,
+                         MusicOutputBoundary presenter) {
     this.storage = storage;
     this.files = files;
     this.player = player;
     this.presenter = presenter;
-    tracks.add(builtIn);
-    loaded = builtIn;
+    tracks.addAll(builtInTracks);
+    loaded = tracks.get(0);
   }
 
   @Override
@@ -70,6 +76,13 @@ public class MusicInteractor implements MusicInputBoundary {
       if (lines.isEmpty()) {
         throw new IOException("Missing selection");
       }
+      String savedSelection = lines.get(0);
+      for (int i = 0; i < tracks.size(); i++) {
+        if (savedIdentifier(tracks.get(i)).equals(savedSelection)) {
+          selected = i;
+          break;
+        }
+      }
       int missing = 0;
       for (int i = 1; i < lines.size(); i++) {
         String path = lines.get(i);
@@ -77,7 +90,7 @@ public class MusicInteractor implements MusicInputBoundary {
         try {
           MusicTrack track = files.read(path);
           tracks.add(track);
-          if (track.getPath().equals(lines.get(0))) {
+          if (track.getPath().equals(savedSelection)) {
             selected = tracks.size() - 1;
           }
         } catch (IOException e) {
@@ -116,13 +129,20 @@ public class MusicInteractor implements MusicInputBoundary {
     }
   }
 
+  private String savedIdentifier(MusicTrack track) {
+    if (track.isBuiltIn()) {
+      return track == tracks.get(0) ? "BUILT_IN" : "BUILT_IN:" + track.getName();
+    }
+    return track.getPath();
+  }
+
   private void save() {
     if (!canSave) {
       return;
     }
     try {
       MusicTrack track = tracks.get(selected);
-      storage.savePlaylist(track.isBuiltIn() ? "BUILT_IN" : track.getPath(), importedPaths);
+      storage.savePlaylist(savedIdentifier(track), importedPaths);
       storageWarning = "";
     } catch (IOException e) {
       storageWarning = "Playlist was not saved; changes are temporary.";
