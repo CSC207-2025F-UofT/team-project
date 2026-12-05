@@ -24,6 +24,10 @@ public class get_dataControllerTest {
         public void switchToUserViewGraphView() {
             switchedToGraph = true;
         }
+
+        public void switchToMoodInputView() {}
+        public void switchToTestSelectionView() {}
+        public void switchToProductivityInputView() {}
     }
 
     private SpyInteractor interactor;
@@ -50,4 +54,6 @@ public class get_dataControllerTest {
         assertTrue(interactor.switchedToGraph);
         assertEquals(0, interactor.executeCalls);
     }
+
+
 }

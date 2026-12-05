@@ -46,7 +46,7 @@ public class ViewGraphInteractor implements ViewGraphInputBoundry {
                 // accumulate the moods on the x-axis
                 for (CognitiveData data : cognitiveData) {
                     // add one of each mood
-                    if (!xBarValues.contains(data.getMood())) {
+                    if (!xBarValues.contains(data.getMood()) && !data.getMood().equals("none")) {
                         xBarValues.add(data.getMood());
                     }
                 }
@@ -61,15 +61,14 @@ public class ViewGraphInteractor implements ViewGraphInputBoundry {
                 ViewGraphOutputData outputBarData = new ViewGraphOutputData("bar", "Mood", yName,
                         (List<Object>)(Object)xBarValues, yBarValues);
 
-                // pass output data to presenter
-                this.presenter.prepareSuccessView(outputBarData);
+                this.passToPresenter(outputBarData);
             } else if (choice.equals("score")) {
                 List<Double> xLineValues = new ArrayList<Double>();
                 // accumulate the scores on the x-axis
                 for (CognitiveData data : cognitiveData) {
                     // add one of each score
                     Double score = (Double)data.getCognitiveTest()[1];
-                    if (!xLineValues.contains(score)) {
+                    if (!xLineValues.contains(score) && !data.getCognitiveTest()[0].equals("blank")) {
                         xLineValues.add(score);
                     }
                 }
@@ -84,13 +83,25 @@ public class ViewGraphInteractor implements ViewGraphInputBoundry {
                 ViewGraphOutputData outputLineData = new ViewGraphOutputData("line", "Scores", yName,
                         (List<Object>)(Object)xLineValues, yLineValues);
 
-                // pass output data to presenter
-                this.presenter.prepareSuccessView(outputLineData);
+                this.passToPresenter(outputLineData);
             }
         } catch (RuntimeException ex) {
             presenter.prepareFailView(ex.getMessage());
         }
     }
+
+    /**
+     * Passes output data to presenter and decides a success or fail
+     * @param output the output data
+     */
+    private void passToPresenter(ViewGraphOutputData output) {
+        if (output.isEmpty()) {
+            presenter.prepareFailView("Incomplete Data");
+        } else {
+            presenter.prepareSuccessView(output);
+        }
+    }
+
 
     /**
      * Helper function to execute. Gets the average productivity rating of current user for a mood.

@@ -34,4 +34,9 @@ public class SignupInteractor implements SignupInputBoundary {
     public void switchToLoginView() {
         presenter.switchToLoginView();
     }
+
+    @Override
+    public void switchToDataFetchView() {
+        presenter.switchToDataFetchView();
+    }
 }
