@@ -11,6 +11,7 @@ public class DashboardView extends JPanel {
 
     public DashboardView(Runnable openJournal,
                          Runnable openCurrency,
+                         Runnable openWeather,
                          Runnable logout) {
 
         setLayout(new BorderLayout());
@@ -52,6 +53,9 @@ public class DashboardView extends JPanel {
         JButton currencyButton = new JButton("Currency Conversion");
         currencyButton.setAlignmentX(Component.CENTER_ALIGNMENT);
 
+        JButton weatherButton = new JButton("Weather Forecast");
+        weatherButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+
         content.add(welcomeLabel);
         content.add(Box.createVerticalStrut(15));
         content.add(subtitle);
@@ -59,11 +63,14 @@ public class DashboardView extends JPanel {
         content.add(journalButton);
         content.add(Box.createVerticalStrut(15));
         content.add(currencyButton);
+        content.add(Box.createVerticalStrut(15));
+        content.add(weatherButton);
 
         add(content, BorderLayout.CENTER);
 
         journalButton.addActionListener(e -> openJournal.run());
         currencyButton.addActionListener(e -> openCurrency.run());
+        weatherButton.addActionListener(e -> openWeather.run());
         logoutButton.addActionListener(e -> logout.run());
     }
 
