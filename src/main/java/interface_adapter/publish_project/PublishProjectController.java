@@ -1,5 +1,7 @@
 package interface_adapter.publish_project;
 
+import entity.User;
+import use_case.authentication.UserSession;
 import use_case.publish_project.PublishProjectInputBoundary;
 import use_case.publish_project.PublishProjectInputData;
 

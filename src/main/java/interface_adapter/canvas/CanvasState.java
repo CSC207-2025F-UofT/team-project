@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import entity.Canvas;
+
 /**
  * The state for the Canvas View Model.
  * Holds only plain display data (no entities), so the View never depends on entity classes.
@@ -17,10 +19,13 @@ public class CanvasState {
     private String publishName;
     private String publishMessage = "";
     private String saveMessage = "";
+    private Canvas canvas;
     private int canvasWidth;
     private int canvasHeight;
     private Color canvasColour;
     private String errorMessage;
+    private String userId;
+    private String displayName;
     private boolean canUndo;
     private boolean canRedo;
 
@@ -39,18 +44,18 @@ public class CanvasState {
     public String getTitle() {return projectTitle;}
     public void setTitle(String title) {this.projectTitle = title;}
 
-    public String getPublishName() {
-        return publishName;
-    }
-    public void setPublishName(String name) {
-        this.publishName = name;
-    }
-
     public String getPublishMessage() {
         return publishMessage;
     }
     public void setPublishMessage(String message) {
         this.publishMessage = message;
+    }
+
+    public Canvas getCanvas() {
+        return canvas;
+    }
+    public void setCanvas(Canvas canvas) {
+        this.canvas = canvas;
     }
 
     public int getCanvasWidth() {return canvasWidth;}
@@ -94,6 +99,20 @@ public class CanvasState {
         public int getX() {return x;}
         public int getY() {return y;}
         public boolean isVisible() {return visible;}
+    }
+
+    public String getUserId() {
+        return userId;
+    }
+    public void setUserId(String userId) {
+        this.userId = userId;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
     }
 
 

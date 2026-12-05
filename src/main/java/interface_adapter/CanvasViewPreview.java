@@ -2,7 +2,6 @@ package interface_adapter;
 
 import data_access.ColorApiDataAccessObject;
 import data_access.ImageDataAccessObject;
-import data_access.InMemoryProjectDataAccessObject;
 import data_access.SavedProjectsDataAccess;
 import data_access.SearchForImageDataAccessObject;
 import entity.Project;
@@ -59,7 +58,6 @@ import use_case.save_palette.SavePaletteOutputBoundary;
 import use_case.manage_layers.ManageLayersInputBoundary;            // <- ADD
 import use_case.manage_layers.ManageLayersInteractor;               // <- ADD
 import use_case.manage_layers.ManageLayersOutputBoundary;           // <- ADD
-import use_case.undo_redo.EditHistory;
 import view.CanvasView;
 import data_access.SaveProjectDataAccess;
 import interface_adapter.save_project.SaveProjectController;
@@ -107,7 +105,7 @@ public class CanvasViewPreview {
             UndoRedoController undoRedoController = new UndoRedoController(undoRedoInteractor);
 
             // Free Draw
-            InMemoryProjectDataAccessObject projectDataAccessObject = new InMemoryProjectDataAccessObject();
+            SavedProjectsDataAccess projectDataAccessObject = loadedProjects;
             projectDataAccessObject.setCurrentProject(project);
 
             FreeDrawViewModel freeDrawViewModel = new FreeDrawViewModel();

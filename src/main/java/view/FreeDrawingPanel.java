@@ -33,7 +33,7 @@ import java.util.function.Consumer;
  * - Select tool: pressing on a shape and dragging moves it.
  * - Eyedropper: pickColourOnce(...) lets the next click pick a colour from the canvas.
  */
-public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
+public class FreeDrawingPanel extends JPanel implements FreeDrawViewModelListener {
 
     public enum Tool {
         SELECT, DRAW, SHAPE, OTHER
@@ -81,7 +81,7 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
     private Point mousePosition;
     private boolean sampling;
 
-    public DrawingPanel(CanvasViewModel canvasViewModel, FreeDrawViewModel freeDrawViewModel,
+    public FreeDrawingPanel(CanvasViewModel canvasViewModel, FreeDrawViewModel freeDrawViewModel,
                         DrawShapeViewModel drawShapeViewModel) {
         this.canvasViewModel = canvasViewModel;
         this.freeDrawViewModel = freeDrawViewModel;

@@ -1,5 +1,6 @@
 package use_case.free_draw;
 
+import data_access.SavedProjectsDataAccess;
 import entity.Drawing;
 import entity.Layer;
 import entity.Project;
@@ -13,10 +14,10 @@ import java.util.List;
  * The Free Draw Interactor.
  */
 public class FreeDrawInteractor implements FreeDrawInputBoundary {
-    private final FreeDrawDataAccessInterface projectDataAccessObject;
+    private final SavedProjectsDataAccess projectDataAccessObject;
     private final FreeDrawOutputBoundary freeDrawPresenter;
 
-    public FreeDrawInteractor(FreeDrawDataAccessInterface freeDrawDataAccessInterface,
+    public FreeDrawInteractor(SavedProjectsDataAccess freeDrawDataAccessInterface,
                               FreeDrawOutputBoundary freeDrawOutputBoundary) {
         this.projectDataAccessObject = freeDrawDataAccessInterface;
         this.freeDrawPresenter = freeDrawOutputBoundary;
@@ -52,7 +53,7 @@ public class FreeDrawInteractor implements FreeDrawInputBoundary {
                     // Keep drawing on the same layer
                     drawing.addStroke(stroke);
                 }
-                projectDataAccessObject.save(project);
+                projectDataAccessObject.saveProject(project);
 
                 final List<String> layerNames = new ArrayList<>();
                 for (Layer layer : project.getCanvas().getLayers()) {
