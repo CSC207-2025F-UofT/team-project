@@ -4,6 +4,8 @@ import entities.PlaceType;
 import interface_adapter.add_stamp.*;
 
 import javax.swing.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -44,6 +46,9 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
     private final JButton saveButton = new JButton(AddStampViewModel.SAVE_BUTTON_LABEL);
     private final JLabel statusLabel = new JLabel(" ");
     private final JLabel summaryLabel = new JLabel(" ");
+
+    // Waits until the user stops typing for 300 ms before searching, so we don't call the API on every key.
+    private final Timer searchTimer = new Timer(300, e -> runLiveSearch());
 
     /**
      * Builds the screen and connects it to its view model and controllers.
@@ -121,9 +126,36 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
         return panel;
     }
 
+    /** Searches for what the user has typed so far, once it is at least 2 letters long. */
+    private void runLiveSearch() {
+        String text = searchField.getText().trim();
+        if (text.length() >= 2) {
+            searchController.search(text);
+        }
+    }
+
     private void addListeners() {
         searchButton.addActionListener(e -> searchController.search(searchField.getText()));
         searchField.addActionListener(e -> searchController.search(searchField.getText()));
+
+
+        searchTimer.setRepeats(false);
+        searchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                searchTimer.restart();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                searchTimer.restart();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                // Only fires for style changes, which a plain text field doesn't have.
+            }
+        });
 
         manualCheckBox.addActionListener(e -> {
             viewModel.getState().setManualMode(manualCheckBox.isSelected());
