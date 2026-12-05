@@ -7,11 +7,13 @@ import entity.ClothingItem;
 import entity.user.UserSession;
 import data_access.UserDatabase;
 import data_access.SecurePasswordHasher;
+import data_access.OpenWeatherData;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewNames;
 import interface_adapter.add_clothing.AddClothingController;
 import interface_adapter.add_clothing.AddClothingPresenter;
 import interface_adapter.add_clothing.AddClothingViewModel;
+import interface_adapter.algorithm.AlgorithmController;
 import interface_adapter.view_closet.ViewClosetController;
 import interface_adapter.view_closet.ViewClosetPresenter;
 import interface_adapter.view_closet.ViewClosetViewModel;
@@ -30,6 +32,14 @@ import interface_adapter.profile.ProfileViewModel;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
+import use_case.algorithm.AlgorithmInputBoundary;
+import use_case.algorithm.AlgorithmDataAccessInterface;
+import use_case.algorithm.AlgorithmInteractor;
+import use_case.algorithm.AlgorithmOutputBoundary;
+import use_case.algorithm.OutfitSelectionMethod;
+import use_case.algorithm.PersonalizedMethod;
+import use_case.algorithm.RandomMethod;
+import use_case.algorithm.WeatherDataAccessInterface;
 import use_case.view_closet.ViewClosetFilter;
 import use_case.view_closet.ViewClosetInteractor;
 import use_case.sign_up.SignUpInputBoundary;
@@ -200,10 +210,14 @@ public class AppBuilder {
         addClothingView.setAddClothingController(new AddClothingController(interactor));
         return this;
     }
+
+
+    private GenerateOutfitView generateOutfitView;
+    private AlgorithmController algorithmController;
+
     public AppBuilder addGenerateOutfitView() {
         GenerateOutfitController controller =
                 new GenerateOutfitController(viewManagerModel, closetData);
-//        AlgorithmController algorithmController = new AlgorithmController();
 
         GenerateOutfitView generateOutfitView = new GenerateOutfitView();
         generateOutfitView.setController(controller);
@@ -222,7 +236,38 @@ public class AppBuilder {
         return this;
     }
 
-    public AppBuilder addSetStyleView() {return this;}
+    public AppBuilder addAlgorithmUseCase() {
+        if (generatedOutfitViewModel == null) {
+            generatedOutfitViewModel = new GeneratedOutfitViewModel();
+        }
+        final WeatherDataAccessInterface weatherDataAccess = new OpenWeatherData();
+        final OutfitSelectionMethod randomMethod = new RandomMethod();
+        final OutfitSelectionMethod personalizedMethod = new PersonalizedMethod();
+        final AlgorithmOutputBoundary presenter = new GeneratedOutfitPresenter(
+                generatedOutfitViewModel,
+                viewManagerModel,
+                message -> JOptionPane.showMessageDialog(
+                        cardPanel,
+                        message,
+                        "Outfit Recommendation",
+                        JOptionPane.INFORMATION_MESSAGE
+                )
+        );
+
+        final AlgorithmInputBoundary interactor = new AlgorithmInteractor(
+                closetData,
+                weatherDataAccess,
+                presenter,
+                randomMethod,
+                personalizedMethod,
+                userSession
+        );
+        this.algorithmController = new AlgorithmController(interactor);
+    //    if (generateOutfitView != null) {
+    //    generateOutfitView.setAlgorithmController(this.algorithmController);
+    //    }
+        return this;
+    }
     public AppBuilder addSaveOutfitView() {return this;}
     public AppBuilder addViewClosetView() {
         final ViewClosetViewModel viewModel = new ViewClosetViewModel();

@@ -5,9 +5,6 @@ package use_case.algorithm;
  * to send outfit results or failure messages to the presentation layer.
  */
 
-/**
- * TODO: SOFIAA
- */
 public interface AlgorithmOutputBoundary {
     /**
      * Prepares the view when an outfit is successfully generated.

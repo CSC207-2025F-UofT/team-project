@@ -4,6 +4,7 @@ import entity.Category;
 import entity.ClothingItem;
 import entity.Outfit;
 import entity.WeatherData;
+import entity.user.UserSession;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -14,9 +15,6 @@ import java.util.List;
  * and the {@link OutfitSelectionMethod} pattern.
  */
 
-/**
- * TODO: SOFIAA
- */
 public class AlgorithmInteractor implements AlgorithmInputBoundary {
     private static final String DEFAULT_ZIP_CODE = "14853";
     private static final String DEFAULT_COUNTRY_CODE = "US";
@@ -27,6 +25,7 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
     private final AlgorithmOutputBoundary presenter;
     private final OutfitSelectionMethod randomMethod;
     private final OutfitSelectionMethod personalizedMethod;
+    private final UserSession userSession;
 
     /**
      * Constructs an {@code AlgorithmInteractor} with its required dependencies.
@@ -36,17 +35,20 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
      * @param presenter            output boundary for presenting results or errors
      * @param randomMethod         method used in random mode
      * @param personalizedMethod   method used in personalized mode
+     * @param userSession        active user session for resolving current username
      */
     public AlgorithmInteractor(AlgorithmDataAccessInterface closetDataAccess,
                                WeatherDataAccessInterface weatherDataAccess,
                                AlgorithmOutputBoundary presenter,
                                OutfitSelectionMethod randomMethod,
-                               OutfitSelectionMethod personalizedMethod) {
+                               OutfitSelectionMethod personalizedMethod,
+                               UserSession userSession) {
         this.closetDataAccess = closetDataAccess;
         this.weatherDataAccess = weatherDataAccess;
         this.presenter = presenter;
         this.randomMethod = randomMethod;
         this.personalizedMethod = personalizedMethod;
+        this.userSession = userSession;
     }
 
     /**
@@ -58,8 +60,12 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
      */
     @Override
     public void execute(AlgorithmInputData inputData) {
-        String username = (inputData != null && inputData.getUsername() != null && !inputData.getUsername().isBlank())
-                ? inputData.getUsername().trim() : null;
+        if (inputData == null) {
+            presenter.prepareFailView("Could not read outfit request. Please try again.");
+            return;
+        }
+
+        String username = resolveUsername(inputData);
         if (username == null) {
             presenter.prepareFailView("Could not determine active user. Please log in again.");
             return;
@@ -110,12 +116,40 @@ public class AlgorithmInteractor implements AlgorithmInputBoundary {
             return;
         }
 
-        AlgorithmOutputData outputData = new AlgorithmOutputData(
-                selected,
-                true,
-                "Outfit generated for " + weather.getCondition() + " (" + weather.getTemperature() + "°C)."
-        );
-        presenter.prepareSuccessView(outputData);
+        List<AlgorithmOutputData.ItemData> unpackedItems = unpackOutfit(selected);
+        String message = "Outfit generated for " + weather.getCondition() + " (" + weather.getTemperature() + "°C).";
+        presenter.prepareSuccessView(new AlgorithmOutputData(unpackedItems, message));
+    }
+
+    private String resolveUsername(AlgorithmInputData inputData) {
+        if (inputData.getUsername() != null && !inputData.getUsername().isBlank()) {
+            return inputData.getUsername().trim();
+        }
+        if (userSession != null
+                && userSession.isLoggedIn()
+                && userSession.getCurrentUsername() != null
+                && !userSession.getCurrentUsername().isBlank()) {
+            return userSession.getCurrentUsername().trim();
+        }
+        return null;
+    }
+
+    private List<AlgorithmOutputData.ItemData> unpackOutfit(Outfit outfit) {
+        List<AlgorithmOutputData.ItemData> items = new ArrayList<>();
+
+        ClothingItem top = outfit.getTop();
+        items.add(new AlgorithmOutputData.ItemData(top.getId(), top.getName(), top.getImagePath()));
+
+        ClothingItem bottom = outfit.getBottom();
+        if (bottom != null) {
+            items.add(new AlgorithmOutputData.ItemData(bottom.getId(), bottom.getName(), bottom.getImagePath()));
+        }
+
+        for (ClothingItem layer : outfit.getLayers()) {
+            items.add(new AlgorithmOutputData.ItemData(layer.getId(), layer.getName(), layer.getImagePath()));
+        }
+
+        return items;
     }
 
     /**

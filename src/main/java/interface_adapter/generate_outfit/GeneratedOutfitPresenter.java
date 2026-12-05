@@ -1,7 +1,5 @@
 package interface_adapter.generate_outfit;
 
-import entity.ClothingItem;
-import entity.Outfit;
 import interface_adapter.ViewModel;
 import use_case.algorithm.AlgorithmOutputBoundary;
 import use_case.algorithm.AlgorithmOutputData;
@@ -27,22 +25,12 @@ public class GeneratedOutfitPresenter implements AlgorithmOutputBoundary {
 
     @Override
     public void prepareSuccessView(AlgorithmOutputData outputData) {
-        final Outfit outfit = outputData.getOutfit();
-        if (outfit == null) {
+        if (outputData == null || outputData.getItems().isEmpty()) {
             prepareFailView("No outfit could be generated.");
             return;
         }
 
-        final List<ClothingItem> items = new ArrayList<>();
-        items.add(outfit.getTop());
-
-        final ClothingItem bottom = outfit.getBottom();
-        if(bottom != null) {
-            items.add(bottom);
-        }
-
-        items.addAll(outfit.getLayers());
-        viewModel.setState(List.copyOf(items));
+        viewModel.setState(List.copyOf(outputData.getItems()));
 
         viewModel.firePropertyChanged();
 
@@ -54,6 +42,5 @@ public class GeneratedOutfitPresenter implements AlgorithmOutputBoundary {
     public void prepareFailView(String errorMessage) {
         showError.accept(errorMessage);
     }
-
 
     }
