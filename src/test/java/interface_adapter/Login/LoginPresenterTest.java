@@ -3,9 +3,11 @@ package interface_adapter.Login;
 import ViewManager.ViewManagerModel;
 import interface_adapter.Loggedin.LoggedinViewModel;
 import interface_adapter.Signup.SignupViewModel;
+import interface_adapter.researcher_data_fetch.ResearcherDataFetchViewModel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.login.LoginOutputData;
+import view.researcher.ResearcherDataFetchView;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -14,6 +16,7 @@ public class LoginPresenterTest {
     private ViewManagerModel viewManagerModel;
     private LoginViewModel loginViewModel;
     private LoggedinViewModel loggedinViewModel;
+    private ResearcherDataFetchViewModel dataFetchView;
     private LoginPresenter presenter;
 
     private int viewChanges;
@@ -25,7 +28,7 @@ public class LoginPresenterTest {
         viewManagerModel = new ViewManagerModel();
         loginViewModel = new LoginViewModel();
         loggedinViewModel = new LoggedinViewModel();
-        presenter = new LoginPresenter(viewManagerModel, loginViewModel, loggedinViewModel);
+        presenter = new LoginPresenter(viewManagerModel, loginViewModel, loggedinViewModel, dataFetchView);
 
         viewChanges = 0;
         loginNotifications = 0;

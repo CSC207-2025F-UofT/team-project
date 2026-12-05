@@ -3,6 +3,7 @@ package interface_adapter.Signup;
 import ViewManager.ViewManagerModel;
 import interface_adapter.Login.LoginState;
 import interface_adapter.Login.LoginViewModel;
+import interface_adapter.researcher_data_fetch.ResearcherDataFetchViewModel;
 import use_case.signup.SignupOutputBoundary;
 import use_case.signup.SignupOutputData;
 
@@ -50,6 +51,10 @@ public class SignupPresenter implements SignupOutputBoundary {
     @Override
     public void switchToLoginView() {
         viewManagerModel.setState(LoginViewModel.VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
+    }
+    public void switchToDataFetchView() {
+        viewManagerModel.setState(ResearcherDataFetchViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
     }
 }

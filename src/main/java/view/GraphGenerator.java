@@ -8,7 +8,6 @@ import javafx.scene.chart.*;
 import java.util.List;
 
 public class GraphGenerator {
-    JFXPanel panel = new JFXPanel();
     public JFXPanel generateGraph(GraphData data) throws IllegalAccessException {
         if(data == null){
             throw new IllegalAccessException("Graph data cannot be null");
@@ -25,6 +24,7 @@ public class GraphGenerator {
 
     //creates line graph
     private JFXPanel createLineGraph(GraphData data){
+        JFXPanel panel = new JFXPanel();
         NumberAxis x = new NumberAxis();
         NumberAxis y = new NumberAxis();
         //stores titles of axis
@@ -55,6 +55,7 @@ public class GraphGenerator {
 
     //does the same as createLinegraph but does it for bar chart
     private JFXPanel createBarGraph(GraphData data){
+        JFXPanel panel = new JFXPanel();
         CategoryAxis x = new CategoryAxis();
         NumberAxis y = new NumberAxis();
         x.setLabel(data.getxAxisTitle());
