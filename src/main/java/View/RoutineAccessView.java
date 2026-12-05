@@ -1,7 +1,5 @@
 package View;
 
-import entity.Routine;
-
 import interface_adapter.MasterViewListener;
 import interface_adapter.MasterViewManager;
 import interface_adapter.Routine_Creation.RoutineCreationController;
@@ -88,15 +86,14 @@ public class RoutineAccessView extends JPanel implements MasterViewListener {
     }
 
     /** Render display names from a future routine-list presenter/view model. */
-    public void renderRoutines(List<Routine> routines) {
+    public void renderRoutines(List<String> routineNames) {
         routineContainer.removeAll();
-        if (routines.isEmpty()) {
+        if (routineNames.isEmpty()) {
             JLabel empty = new JLabel("No routines yet.");
             empty.setAlignmentX(Component.LEFT_ALIGNMENT);
             routineContainer.add(empty);
         }
-        for (Routine routine : routines) {
-            String routineName = routine.getName();
+        for (String routineName : routineNames) {
             JPanel card = new JPanel(new BorderLayout()) {
                 @Override
                 protected void paintComponent(Graphics g) {
