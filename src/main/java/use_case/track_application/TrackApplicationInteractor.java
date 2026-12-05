@@ -1,29 +1,24 @@
 package use_case.track_application;
-
-import entity.AdoptionApplication;
-
-import java.util.ArrayList;
 import java.util.List;
 
-public class TrackApplicationInteractor
-        implements TrackApplicationInputBoundary {
+public class TrackApplicationInteractor implements TrackApplicationInputBoundary {
 
-    private final TrackApplicationDataAccessInterface dao;
+    private final TrackApplicationDataAccessInterface dataAccess;
     private final TrackApplicationOutputBoundary presenter;
 
     public TrackApplicationInteractor(
-            TrackApplicationDataAccessInterface dao,
+            TrackApplicationDataAccessInterface dataAccess,
             TrackApplicationOutputBoundary presenter) {
       
-        this.dao = dao;
+        this.dataAccess = dataAccess;
         this.presenter = presenter;
     }
   
     @Override 
     public void execute(TrackApplicationInputData inputData) {
 
-        // validate input data
-        if (inputData.getAdopterUsername() == null
+        if (inputData == null
+                || inputData.getAdopterUsername() == null
                 || inputData.getAdopterUsername().isBlank()) {
 
             presenter.prepareFailView(
@@ -31,38 +26,19 @@ public class TrackApplicationInteractor
             return;
         }
 
-        final String username = inputData.getAdopterUsername();
-      
+        final List<ApplicationSummary> applications;
+
         try {
-            // retrieve applications belonging to the adopter
-            List<AdoptionApplication> applications =
-                    dao.getApplicationsByAdopter(username);
+            applications = dataAccess.getApplicationsByAdopter(
+                    inputData.getAdopterUsername());
 
-            // convert applications into summaries
-            List<ApplicationSummary> summaries = new ArrayList<>();
-
-            for (AdoptionApplication application : applications) {
-
-                final ApplicationSummary summary = new ApplicationSummary(
-                        application.getApplicationID(),
-                        application.getPetID(),
-                        application.getDate(),
-                        application.getStatus()
-                );
-                  
-                summaries.add(summary);
-            }
-
-            // Prepare output data
-            final TrackApplicationOutputData outputData =
-                    new TrackApplicationOutputData(summaries);
-
-            presenter.prepareSuccessView(outputData);
-
-        }
-        catch (RuntimeException e) {
+        } catch (RuntimeException e) {
             presenter.prepareFailView(
-                    "Unable to retrieve your applications.");
+                    "Unable to retrieve applications.");
+            return;
         }
+
+        presenter.prepareSuccessView(
+                new TrackApplicationOutputData(applications));
     }
 }

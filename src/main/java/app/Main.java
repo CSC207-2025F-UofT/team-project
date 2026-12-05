@@ -9,6 +9,7 @@ import javax.swing.SwingUtilities;
 import frameworks.data_access.ApiAdopterDataAccessObject;
 import frameworks.data_access.ApiClient;
 import frameworks.data_access.ApiPetDataAccessObject;
+import frameworks.data_access.ApiApplicationDataAccessObject;
 import frameworks.data_access.FileAdminDataAccessObject;
 import frameworks.data_access.FileAdopterDataAccessObject;
 import frameworks.data_access.FilePetDataAccessObject;
@@ -17,6 +18,7 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.add_pet.AddPetController;
 import interface_adapter.add_pet.AddPetPresenter;
 import interface_adapter.add_pet.AddPetViewModel;
+import interface_adapter.adopter.AdopterViewModel;
 import interface_adapter.adopter_login.AdopterLoginController;
 import interface_adapter.adopter_login.AdopterLoginPresenter;
 import interface_adapter.adopter_login.AdopterLoginViewModel;
@@ -27,6 +29,13 @@ import interface_adapter.admin_login.AdminLoginController;
 import interface_adapter.admin_login.AdminLoginPresenter;
 import interface_adapter.admin_login.AdminLoginViewModel;
 import interface_adapter.logged_in.LoggedInViewModel;
+import interface_adapter.application_form.ApplicationFormViewModel;
+import interface_adapter.cancel_application.CancelApplicationController;
+import interface_adapter.cancel_application.CancelApplicationPresenter;
+import interface_adapter.submit_application.SubmitApplicationController;
+import interface_adapter.submit_application.SubmitApplicationPresenter;
+import interface_adapter.track_application.TrackApplicationController;
+import interface_adapter.track_application.TrackApplicationPresenter;
 import interface_adapter.navigation.NavigationController;
 import interface_adapter.role_select.RoleSelectViewModel;
 import use_case.PasswordHasher;
@@ -37,10 +46,15 @@ import use_case.adopter_login.AdopterLoginInteractor;
 import use_case.adopter_signup.AdopterSignupDataAccessInterface;
 import use_case.adopter_signup.AdopterSignupInteractor;
 import use_case.admin_login.AdminLoginInteractor;
+import use_case.cancel_application.CancelApplicationInteractor;
+import use_case.submit_application.SubmitApplicationInteractor;
+import use_case.track_application.TrackApplicationInteractor;
 import frameworks.view.AddPetView;
 import frameworks.view.AdminLoginView;
 import frameworks.view.AdopterLoginView;
 import frameworks.view.AdopterSignupView;
+import frameworks.view.AdopterView;
+import frameworks.view.ApplicationFormView;
 import frameworks.view.LoggedInView;
 import frameworks.view.RoleSelectView;
 import frameworks.view.ViewManager;
@@ -78,8 +92,8 @@ public final class Main {
         final AdopterSignupDataAccessInterface signupDao;
         final AdopterLoginDataAccessInterface loginDao;
         final AddPetDataAccessInterface petDao;
+        final ApiClient apiClient = new ApiClient(API_BASE_URL);
         if (USE_API) {
-            final ApiClient apiClient = new ApiClient(API_BASE_URL);
             final ApiAdopterDataAccessObject apiAdopterDao = new ApiAdopterDataAccessObject(apiClient);
             signupDao = apiAdopterDao;
             loginDao = apiAdopterDao;
@@ -92,11 +106,17 @@ public final class Main {
             petDao = new FilePetDataAccessObject(PETS_FILE);
         }
 
+        // Application DAO: Currently only supports API storage
+        // TODO: Implement FileApplicationDataAccessObject
+        final ApiApplicationDataAccessObject applicationDao = new ApiApplicationDataAccessObject(apiClient);
+
         // View models
         final ViewManagerModel viewManagerModel = new ViewManagerModel();
         final AdopterLoginViewModel loginViewModel = new AdopterLoginViewModel();
         final AdopterSignupViewModel signupViewModel = new AdopterSignupViewModel();
         final AdminLoginViewModel adminLoginViewModel = new AdminLoginViewModel();
+        final AdopterViewModel adopterViewModel = new AdopterViewModel();
+        final ApplicationFormViewModel applicationFormViewModel = new ApplicationFormViewModel();
         final LoggedInViewModel loggedInViewModel = new LoggedInViewModel();
         final AddPetViewModel addPetViewModel = new AddPetViewModel();
         final NavigationController navigationController = new NavigationController(viewManagerModel);
@@ -108,14 +128,23 @@ public final class Main {
                         hasher));
         final AdopterLoginController loginController = new AdopterLoginController(
                 new AdopterLoginInteractor(loginDao,
-                        new AdopterLoginPresenter(viewManagerModel, loginViewModel, loggedInViewModel),
-                        hasher));
+                        new AdopterLoginPresenter(viewManagerModel, loginViewModel, loggedInViewModel,
+                                adopterViewModel), hasher));
         final AdminLoginController adminLoginController = new AdminLoginController(
                 new AdminLoginInteractor(adminDao,
                         new AdminLoginPresenter(viewManagerModel, adminLoginViewModel, loggedInViewModel),
                         hasher));
         final AddPetController addPetController = new AddPetController(
                 new AddPetInteractor(petDao, new AddPetPresenter(addPetViewModel)));
+        final CancelApplicationController cancelApplicationController = new CancelApplicationController(
+                new CancelApplicationInteractor(applicationDao,
+                        new CancelApplicationPresenter(adopterViewModel)));
+        final SubmitApplicationController submitApplicationController = new SubmitApplicationController(
+                new SubmitApplicationInteractor(applicationDao,
+                        new SubmitApplicationPresenter(applicationFormViewModel, adopterViewModel, viewManagerModel)));
+        final TrackApplicationController trackApplicationController = new TrackApplicationController(
+                new TrackApplicationInteractor(applicationDao,
+                        new TrackApplicationPresenter(adopterViewModel)));
 
         // Views
         final CardLayout cardLayout = new CardLayout();
@@ -127,17 +156,30 @@ public final class Main {
                 AdopterSignupViewModel.VIEW_NAME);
         cards.add(new AdminLoginView(adminLoginViewModel, adminLoginController, navigationController),
                 AdminLoginViewModel.VIEW_NAME);
-        cards.add(new LoggedInView(loggedInViewModel, navigationController), LoggedInViewModel.VIEW_NAME);
         cards.add(new AddPetView(addPetViewModel, addPetController, navigationController),
                 AddPetViewModel.VIEW_NAME);
         cards.add(new LoggedInView(loggedInViewModel, navigationController), LoggedInViewModel.VIEW_NAME);
+        final AdopterView adopterView = new AdopterView(adopterViewModel, applicationFormViewModel, viewManagerModel);
+        adopterView.setTrackApplicationController(trackApplicationController);
+        adopterView.setCancelApplicationController(cancelApplicationController);
+        cards.add(adopterView, adopterViewModel.getViewName());
+        final ApplicationFormView applicationFormView = new ApplicationFormView(applicationFormViewModel,
+                adopterViewModel, viewManagerModel);
+        applicationFormView.setSubmitApplicationController(submitApplicationController);
+        cards.add(applicationFormView, applicationFormViewModel.getViewName());
         new ViewManager(cards, cardLayout, viewManagerModel);
+
+        viewManagerModel.addPropertyChangeListener(evt -> {
+            if (adopterViewModel.getViewName().equals(evt.getNewValue())) {
+                adopterView.refreshApplications();
+            }
+        });
 
         final JFrame frame = new JFrame("Pet Adoption");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.add(cards);
         frame.setSize(460, 640);
-        frame.setSize(420, 360);
+        // frame.setSize(420, 360);
         frame.setLocationRelativeTo(null);
         viewManagerModel.switchTo(RoleSelectViewModel.VIEW_NAME);
         frame.setVisible(true);

@@ -1,13 +1,5 @@
 package use_case.submit_application;
 
-import entity.Adopter;
-import entity.Applicant;
-import entity.AdoptionApplication;
-import entity.ApplicationStatus;
-
-import java.time.LocalDate;
-import java.util.UUID;
-
 public class SubmitApplicationInteractor
         implements SubmitApplicationInputBoundary {
 
@@ -86,60 +78,35 @@ public class SubmitApplicationInteractor
             return;
         }
 
+        // Create cleaned input data
+        final SubmitApplicationInputData cleanedInputData =
+                new SubmitApplicationInputData(
+                        username,
+                        petID,
+                        firstName,
+                        lastName,
+                        address,
+                        email,
+                        phone,
+                        reason
+                );
+
+        // Submit application through API
+        final SubmitApplicationOutputData outputData;
+
         try {
-            // Check whether the adopter exists
-            final Adopter adopter =
-                    dataAccess.getAdopter(username);
+            outputData = dataAccess.submit(cleanedInputData);
 
-            if (adopter == null) {
-                fail("Adopter not found.");
-                return;
-            }
-
-            // Check whether the pet exists
-            if (!dataAccess.petExists(petID)) {
-                fail("Pet ID does not exist.");
-                return;
-            }
-
-            // Create applicant
-            final Applicant applicant = new Applicant(
-                    firstName,
-                    lastName,
-                    address,
-                    email,
-                    phone
-            );
-
-            // Create adoption application
-            final AdoptionApplication application =
-                    new AdoptionApplication(
-                            UUID.randomUUID().toString(),
-                            petID,
-                            adopter,
-                            applicant,
-                            LocalDate.now(),
-                            reason,
-                            ApplicationStatus.PENDING
-                    );
-
-            // Save application
-            dataAccess.save(application);
-
-            // Prepare output data
-            final SubmitApplicationOutputData outputData =
-                    new SubmitApplicationOutputData(
-                            application.getApplicationID(),
-                            application.getPetID(),
-                            application.getDate(),
-                            application.getStatus()
-                    );
-
-            presenter.prepareSuccessView(outputData);
-
-        } catch (RuntimeException e) {
-            fail("Unable to submit application.");
+        } catch (IllegalStateException e) {
+            fail(e.getMessage());
+            return;
         }
+        catch (RuntimeException e) {
+            fail("Unable to submit application.");
+            return;
+        }
+
+        presenter.prepareSuccessView(outputData);
     }
 
     private static String clean(String value) {
