@@ -1,18 +1,16 @@
 package use_case.save_result;
 
-import entity.Library;
-
 import java.util.List;
 
 public class SaveResultInputData {
-    private String username;
-    private List<Integer> chosenIndices;
-    private Library matchedLibrary;
+    private final String username;
+    private final List<Integer> chosenIndices;
+    private final String libraryId;
 
-    public SaveResultInputData(String username, List<Integer> chosenIndices, Library matchedLibrary) {
+    public SaveResultInputData(String username, List<Integer> chosenIndices, String libraryId) {
         this.username = username;
         this.chosenIndices = chosenIndices;
-        this.matchedLibrary = matchedLibrary;
+        this.libraryId = libraryId;
     }
 
     public String getUsername() {
@@ -23,7 +21,7 @@ public class SaveResultInputData {
         return this.chosenIndices;
     }
 
-    public Library getMatchedLibrary() {
-        return this.matchedLibrary;
+    public String getLibraryId() {
+        return this.libraryId;
     }
 }

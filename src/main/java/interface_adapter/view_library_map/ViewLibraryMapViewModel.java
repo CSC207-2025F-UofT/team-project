@@ -1,6 +1,6 @@
 package interface_adapter.view_library_map;
 
-import entity.LibraryLocation;
+import use_case.view_library_map.LibraryLocationData;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
@@ -13,25 +13,25 @@ public class ViewLibraryMapViewModel {
     private final PropertyChangeSupport support =
             new PropertyChangeSupport(this);
 
-    private LibraryLocation matchedLocation;
-    private List<LibraryLocation> allLocations = List.of();
+    private LibraryLocationData matchedLocation;
+    private List<LibraryLocationData> allLocations = List.of();
     private String error;
 
-    public LibraryLocation getMatchedLocation() {
+    public LibraryLocationData getMatchedLocation() {
         return matchedLocation;
     }
 
     public void setMatchedLocation(
-            LibraryLocation matchedLocation) {
+            LibraryLocationData matchedLocation) {
         this.matchedLocation = matchedLocation;
     }
 
-    public List<LibraryLocation> getAllLocations() {
+    public List<LibraryLocationData> getAllLocations() {
         return allLocations;
     }
 
     public void setAllLocations(
-            List<LibraryLocation> allLocations) {
+            List<LibraryLocationData> allLocations) {
         this.allLocations = List.copyOf(allLocations);
     }
 

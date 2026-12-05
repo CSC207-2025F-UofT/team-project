@@ -1,7 +1,10 @@
 package use_case.find_matches;
 
+import entity.Library;
 import entity.Match;
 import entity.QuizResult;
+import use_case.QuizResultData;
+import use_case.find_matches.FindMatchesOutputData.MatchData;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -22,19 +25,25 @@ public class FindMatchesInteractor implements FindMatchesInputBoundary {
 
     @Override
     public void execute(FindMatchesInputData inputData) {
-        QuizResult currentResult = inputData.getCurrentResult();
-
-        if (currentResult == null ||
-                currentResult.getChosenIndices().isEmpty()) {
+        QuizResultData current = inputData == null ? null : inputData.getCurrentResult();
+        if (current == null || current.chosenIndices().isEmpty() || current.libraryId() == null) {
             presenter.prepareFailView("No valid quiz result found.");
             return;
         }
 
-        List<QuizResult> candidates;
+        Library library;
+        try {
+            library = Library.valueOf(current.libraryId());
+        } catch (IllegalArgumentException e) {
+            presenter.prepareFailView("No valid quiz result found.");
+            return;
+        }
+
+        QuizResult currentResult = toEntity(current, library);
+        List<QuizResultData> candidates;
 
         try {
-            candidates = dao.findByLibrary(
-                    currentResult.getMatchedLibrary());
+            candidates = dao.findByLibrary(current.libraryId());
         } catch (RuntimeException e) {
             presenter.prepareFailView("Could not retrieve matches.");
             return;
@@ -42,7 +51,8 @@ public class FindMatchesInteractor implements FindMatchesInputBoundary {
 
         Map<String, Match> bestMatches = new HashMap<>();
 
-        for (QuizResult candidate : candidates) {
+        for (QuizResultData candidateData : candidates) {
+            QuizResult candidate = toEntity(candidateData, library);
 
             // Exclude the current user.
             if (candidate.getUserName().equalsIgnoreCase(
@@ -83,9 +93,15 @@ public class FindMatchesInteractor implements FindMatchesInputBoundary {
                         .thenComparing(Match::getUserName)
         );
 
+        List<MatchData> outputMatches = matches.stream()
+                .map(match -> new MatchData(match.getUserName(), match.getSimilarityPercentage()))
+                .toList();
         presenter.prepareSuccessView(
-                new FindMatchesOutputData(
-                        matches, currentResult.getMatchedLibrary()));
+                new FindMatchesOutputData(outputMatches, library.getDisplayName()));
+    }
+
+    private QuizResult toEntity(QuizResultData data, Library library) {
+        return new QuizResult(data.userName(), data.dateTaken(), data.chosenIndices(), library);
     }
 
     private double calculateSimilarity(QuizResult first,

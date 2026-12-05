@@ -1,7 +1,7 @@
 package view;
 
-import entity.LibraryLocation;
 import interface_adapter.view_library_map.ViewLibraryMapViewModel;
+import use_case.view_library_map.LibraryLocationData;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -93,14 +93,14 @@ public class LibraryMapView extends JPanel
             libraryLabel.setText(viewModel.getError());
             addressLabel.setText(" ");
         } else {
-            LibraryLocation location =
+            LibraryLocationData location =
                     viewModel.getMatchedLocation();
 
             if (location != null) {
                 libraryLabel.setText(
-                        location.getLibrary().getDisplayName());
+                        location.libraryName());
 
-                addressLabel.setText(location.getAddress());
+                addressLabel.setText(location.address());
             }
         }
 
@@ -170,16 +170,15 @@ public class LibraryMapView extends JPanel
                     offsetX, offsetY,
                     imageWidth, imageHeight, null);
 
-            LibraryLocation matchedLocation =
+            LibraryLocationData matchedLocation =
                     viewModel.getMatchedLocation();
 
             // Draw the non-matched libraries first.
-            for (LibraryLocation location :
+            for (LibraryLocationData location :
                     viewModel.getAllLocations()) {
 
                 if (matchedLocation == null ||
-                        location.getLibrary() !=
-                                matchedLocation.getLibrary()) {
+                        !location.libraryId().equals(matchedLocation.libraryId())) {
 
                     drawMarker(g2, location, false,
                             offsetX, offsetY,
@@ -199,7 +198,7 @@ public class LibraryMapView extends JPanel
 
         private void drawMarker(
                 Graphics2D g2,
-                LibraryLocation location,
+                LibraryLocationData location,
                 boolean matched,
                 int offsetX,
                 int offsetY,
@@ -208,7 +207,10 @@ public class LibraryMapView extends JPanel
 
             Point2D.Double position =
                     LibraryMapPositions.getPosition(
-                            location.getLibrary());
+                            location.libraryId());
+            if (position == null) {
+                return;
+            }
 
             int x = offsetX + (int) (position.x * imageWidth);
             int y = offsetY + (int) (position.y * imageHeight);

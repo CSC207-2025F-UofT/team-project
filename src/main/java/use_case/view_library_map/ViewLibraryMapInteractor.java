@@ -1,8 +1,5 @@
 package use_case.view_library_map;
 
-import entity.Library;
-import entity.LibraryLocation;
-
 import java.util.List;
 
 public class ViewLibraryMapInteractor
@@ -23,17 +20,14 @@ public class ViewLibraryMapInteractor
     public void execute(ViewLibraryMapInputData inputData) {
 
         if (inputData == null ||
-                inputData.getMatchedLibrary() == null) {
+                inputData.getLibraryId() == null) {
 
             presenter.prepareFailView(
                     "No matched library found.");
             return;
         }
 
-        Library matchedLibrary = inputData.getMatchedLibrary();
-
-        LibraryLocation matchedLocation =
-                dao.findByLibrary(matchedLibrary);
+        LibraryLocationData matchedLocation = dao.findByLibrary(inputData.getLibraryId());
 
         if (matchedLocation == null) {
             presenter.prepareFailView(
@@ -41,7 +35,7 @@ public class ViewLibraryMapInteractor
             return;
         }
 
-        List<LibraryLocation> allLocations =
+        List<LibraryLocationData> allLocations =
                 dao.getAllLocations();
 
         ViewLibraryMapOutputData outputData =

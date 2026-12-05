@@ -1,7 +1,7 @@
 package use_case.save_result;
 
-import entity.QuizResult;
+import use_case.QuizResultData;
 
 public interface SaveResultDataAccessInterface {
-    void save(QuizResult result);
+    void save(QuizResultData result);
 }

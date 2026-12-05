@@ -1,26 +1,26 @@
 package use_case.find_matches;
 
-import entity.Match;
-import entity.Library;
-
 import java.util.List;
 
 public class FindMatchesOutputData {
 
-    private final List<Match> matches;
-    private final Library matchedLibrary;
-
-    public FindMatchesOutputData(List<Match> matches,
-                                 Library matchedLibrary) {
-        this.matches = List.copyOf(matches);
-        this.matchedLibrary = matchedLibrary;
+    public record MatchData(String userName, double similarityPercentage) {
     }
 
-    public List<Match> getMatches() {
+    private final List<MatchData> matches;
+    private final String libraryName;
+
+    public FindMatchesOutputData(List<MatchData> matches,
+                                 String libraryName) {
+        this.matches = List.copyOf(matches);
+        this.libraryName = libraryName;
+    }
+
+    public List<MatchData> getMatches() {
         return matches;
     }
 
-    public Library getMatchedLibrary() {
-        return matchedLibrary;
+    public String getLibraryName() {
+        return libraryName;
     }
 }

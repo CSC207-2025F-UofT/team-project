@@ -1,6 +1,6 @@
 package interface_adapter.find_matches;
 
-import entity.QuizResult;
+import use_case.QuizResultData;
 import use_case.find_matches.FindMatchesInputBoundary;
 import use_case.find_matches.FindMatchesInputData;
 
@@ -13,7 +13,7 @@ public class FindMatchesController {
         this.interactor = interactor;
     }
 
-    public void execute(QuizResult currentResult) {
+    public void execute(QuizResultData currentResult) {
         FindMatchesInputData inputData =
                 new FindMatchesInputData(currentResult);
 

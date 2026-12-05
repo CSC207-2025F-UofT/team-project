@@ -1,6 +1,5 @@
 package interface_adapter.save_result;
 
-import entity.Library;
 import java.util.List;
 
 import use_case.save_result.SaveResultInputBoundary;
@@ -14,8 +13,8 @@ public class SaveResultController {
     }
 
     // Call the interactor passing in an InputData object
-    public void execute(String username, List<Integer> chosenIndices, Library matchedLibrary) {
-        SaveResultInputData inputData = new SaveResultInputData(username, chosenIndices, matchedLibrary);
+    public void execute(String username, List<Integer> chosenIndices, String libraryId) {
+        SaveResultInputData inputData = new SaveResultInputData(username, chosenIndices, libraryId);
         interactor.execute(inputData);
     }
 }

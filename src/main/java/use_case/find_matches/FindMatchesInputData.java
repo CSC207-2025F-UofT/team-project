@@ -1,16 +1,16 @@
 package use_case.find_matches;
 
-import entity.QuizResult;
+import use_case.QuizResultData;
 
 public class FindMatchesInputData {
 
-    private final QuizResult currentResult;
+    private final QuizResultData currentResult;
 
-    public FindMatchesInputData(QuizResult currentResult) {
+    public FindMatchesInputData(QuizResultData currentResult) {
         this.currentResult = currentResult;
     }
 
-    public QuizResult getCurrentResult() {
+    public QuizResultData getCurrentResult() {
         return currentResult;
     }
 }

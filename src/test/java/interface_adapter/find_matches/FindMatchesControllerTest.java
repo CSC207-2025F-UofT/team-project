@@ -1,8 +1,7 @@
 package interface_adapter.find_matches;
 
-import entity.Library;
-import entity.QuizResult;
 import org.junit.jupiter.api.Test;
+import use_case.QuizResultData;
 import use_case.find_matches.FindMatchesInputBoundary;
 import use_case.find_matches.FindMatchesInputData;
 
@@ -31,11 +30,11 @@ class FindMatchesControllerTest {
         FindMatchesController controller =
                 new FindMatchesController(interactor);
 
-        QuizResult result = new QuizResult(
+        QuizResultData result = new QuizResultData(
                 "Alice",
                 LocalDate.now(),
                 List.of(0, 1, 2),
-                Library.ROBARTS
+                "ROBARTS"
         );
 
         controller.execute(result);

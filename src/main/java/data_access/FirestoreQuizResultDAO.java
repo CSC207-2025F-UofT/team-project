@@ -9,6 +9,8 @@ import com.google.firebase.FirebaseOptions;
 import com.google.firebase.cloud.FirestoreClient;
 import entity.Library;
 import entity.QuizResult;
+import use_case.QuizResultData;
+import use_case.find_matches.FindMatchesDataAccessInterface;
 import use_case.save_result.SaveResultDataAccessInterface;
 import use_case.view_history.ViewHistoryDataAccessInterface;
 
@@ -20,7 +22,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
-import use_case.find_matches.FindMatchesDataAccessInterface;
 
 /**
  * Saves and loads quiz results in Firebase Firestore (collection "quizResults").
@@ -45,12 +46,12 @@ public class FirestoreQuizResultDAO implements SaveResultDataAccessInterface,
 
     // Save name, result in a DB row
     @Override
-    public void save(QuizResult result) {
+    public void save(QuizResultData result) {
         Map<String, Object> doc = new HashMap<>();
-        doc.put("userName", result.getUserName());
-        doc.put("dateTaken", result.getDateTaken().toString());
-        doc.put("chosenIndices", result.getChosenIndices());
-        doc.put("matchedLibrary", result.getMatchedLibrary().name());
+        doc.put("userName", result.userName());
+        doc.put("dateTaken", result.dateTaken().toString());
+        doc.put("chosenIndices", result.chosenIndices());
+        doc.put("matchedLibrary", result.libraryId());
         try {
             db.collection(COLLECTION).add(doc).get();
         } catch (InterruptedException | ExecutionException e) {
@@ -77,16 +78,16 @@ public class FirestoreQuizResultDAO implements SaveResultDataAccessInterface,
     }
 
     @Override
-    public List<QuizResult> findByLibrary(Library library) {
+    public List<QuizResultData> findByLibrary(String libraryId) {
         try {
             List<QueryDocumentSnapshot> docs = db.collection(COLLECTION)
-                    .whereEqualTo("matchedLibrary", library.name())
+                    .whereEqualTo("matchedLibrary", libraryId)
                     .get().get().getDocuments();
 
-            List<QuizResult> results = new ArrayList<>();
+            List<QuizResultData> results = new ArrayList<>();
 
             for (QueryDocumentSnapshot doc : docs) {
-                results.add(toEntity(doc));
+                results.add(toResultData(doc));
             }
 
             return results;
@@ -98,19 +99,23 @@ public class FirestoreQuizResultDAO implements SaveResultDataAccessInterface,
             throw new RuntimeException("Could not load matching results", e);
         }
     }
-    // Make compiler shut up about unsafe down-casting (Object -> List)
-    @SuppressWarnings("unchecked")
-    // Convert QueryDocumentSnapshot -> QuizResult
     private QuizResult toEntity(DocumentSnapshot doc) {
+        QuizResultData result = toResultData(doc);
+        return new QuizResult(result.userName(), result.dateTaken(), result.chosenIndices(),
+                Library.valueOf(result.libraryId()));
+    }
+
+    @SuppressWarnings("unchecked")
+    private QuizResultData toResultData(DocumentSnapshot doc) {
         List<Long> raw = (List<Long>) doc.get("chosenIndices"); // Firestore stores numbers as Long
         List<Integer> chosenIndices = new ArrayList<>();
         for (Long n : raw) {
             chosenIndices.add(n.intValue());
         }
-        return new QuizResult(
+        return new QuizResultData(
                 doc.getString("userName"),
                 LocalDate.parse(doc.getString("dateTaken")),
                 chosenIndices,
-                Library.valueOf(doc.getString("matchedLibrary")));
+                doc.getString("matchedLibrary"));
     }
 }

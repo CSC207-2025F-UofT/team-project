@@ -1,6 +1,5 @@
 package interface_adapter.view_library_map;
 
-import entity.Library;
 import use_case.view_library_map.ViewLibraryMapInputBoundary;
 import use_case.view_library_map.ViewLibraryMapInputData;
 
@@ -13,9 +12,9 @@ public class ViewLibraryMapController {
         this.interactor = interactor;
     }
 
-    public void execute(Library matchedLibrary) {
+    public void execute(String libraryId) {
         ViewLibraryMapInputData inputData =
-                new ViewLibraryMapInputData(matchedLibrary);
+                new ViewLibraryMapInputData(libraryId);
 
         interactor.execute(inputData);
     }

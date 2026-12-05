@@ -2,7 +2,6 @@ package use_case.view_library_map;
 
 import data_access.LibraryLocationDataAccessObject;
 import entity.Library;
-import entity.LibraryLocation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -44,18 +43,18 @@ class ViewLibraryMapInteractorTest {
     @Test
     void returnsCorrectMatchedLibrary() {
         interactor.execute(
-                new ViewLibraryMapInputData(Library.ROBARTS));
+                new ViewLibraryMapInputData(Library.ROBARTS.name()));
 
         assertNotNull(presenter.outputData);
-        assertEquals(Library.ROBARTS,
-                presenter.outputData.getMatchedLocation().getLibrary());
+        assertEquals(Library.ROBARTS.name(),
+                presenter.outputData.getMatchedLocation().libraryId());
         assertNull(presenter.errorMessage);
     }
 
     @Test
     void returnsAllSixLibraries() {
         interactor.execute(
-                new ViewLibraryMapInputData(Library.EMMANUEL));
+                new ViewLibraryMapInputData(Library.EMMANUEL.name()));
 
         assertEquals(6,
                 presenter.outputData.getAllLocations().size());
@@ -65,11 +64,11 @@ class ViewLibraryMapInteractorTest {
     void supportsEveryLibrary() {
         for (Library library : Library.values()) {
             interactor.execute(
-                    new ViewLibraryMapInputData(library));
+                    new ViewLibraryMapInputData(library.name()));
 
             assertNotNull(presenter.outputData);
-            assertEquals(library,
-                    presenter.outputData.getMatchedLocation().getLibrary());
+            assertEquals(library.name(),
+                    presenter.outputData.getMatchedLocation().libraryId());
             assertNull(presenter.errorMessage);
         }
     }
@@ -77,7 +76,7 @@ class ViewLibraryMapInteractorTest {
     @Test
     void matchedLocationIsIncludedInAllLocations() {
         interactor.execute(
-                new ViewLibraryMapInputData(Library.GRAHAM));
+                new ViewLibraryMapInputData(Library.GRAHAM.name()));
 
         assertTrue(presenter.outputData.getAllLocations()
                 .contains(presenter.outputData.getMatchedLocation()));
@@ -107,12 +106,12 @@ class ViewLibraryMapInteractorTest {
                 new LibraryLocationDataAccessInterface() {
 
                     @Override
-                    public LibraryLocation findByLibrary(Library library) {
+                    public LibraryLocationData findByLibrary(String libraryId) {
                         return null;
                     }
 
                     @Override
-                    public List<LibraryLocation> getAllLocations() {
+                    public List<LibraryLocationData> getAllLocations() {
                         return List.of();
                     }
                 };
@@ -121,7 +120,7 @@ class ViewLibraryMapInteractorTest {
                 new ViewLibraryMapInteractor(presenter, emptyDao);
 
         missingLocationInteractor.execute(
-                new ViewLibraryMapInputData(Library.ROBARTS));
+                new ViewLibraryMapInputData(Library.ROBARTS.name()));
 
         assertEquals("Library location could not be found.",
                 presenter.errorMessage);

@@ -1,13 +1,10 @@
 package interface_adapter.find_matches;
 
-import entity.Library;
-import entity.Match;
-import entity.QuizResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.find_matches.FindMatchesOutputData;
 
-import java.time.LocalDate;
+import use_case.find_matches.FindMatchesOutputData.MatchData;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -23,24 +20,13 @@ class FindMatchesPresenterTest {
         presenter = new FindMatchesPresenter(viewModel);
     }
 
-    private Match createMatch(String username, double similarity) {
-        QuizResult result = new QuizResult(
-                username,
-                LocalDate.now(),
-                List.of(0, 1, 2),
-                Library.ROBARTS
-        );
-
-        return new Match(result, similarity);
-    }
-
     @Test
     void formatsMatchCorrectly() {
-        Match match = createMatch("Alice", 75.0);
+        MatchData match = new MatchData("Alice", 75.0);
 
         presenter.prepareSuccessView(
                 new FindMatchesOutputData(
-                        List.of(match), Library.ROBARTS));
+                        List.of(match), "Robarts Library"));
 
         assertEquals(
                 List.of("Alice — 75.0% similarity"),
@@ -51,21 +37,21 @@ class FindMatchesPresenterTest {
     void displaysCorrectLibraryName() {
         presenter.prepareSuccessView(
                 new FindMatchesOutputData(
-                        List.of(), Library.ROBARTS));
+                        List.of(), "Robarts Library"));
 
         assertEquals(
-                Library.ROBARTS.getDisplayName(),
+                "Robarts Library",
                 viewModel.getLibraryName());
     }
 
     @Test
     void preservesMatchRanking() {
-        Match first = createMatch("Alice", 100.0);
-        Match second = createMatch("Bob", 50.0);
+        MatchData first = new MatchData("Alice", 100.0);
+        MatchData second = new MatchData("Bob", 50.0);
 
         presenter.prepareSuccessView(
                 new FindMatchesOutputData(
-                        List.of(first, second), Library.ROBARTS));
+                        List.of(first, second), "Robarts Library"));
 
         assertEquals(
                 List.of("Alice — 100.0% similarity",
@@ -77,7 +63,7 @@ class FindMatchesPresenterTest {
     void handlesEmptyMatches() {
         presenter.prepareSuccessView(
                 new FindMatchesOutputData(
-                        List.of(), Library.ROBARTS));
+                        List.of(), "Robarts Library"));
 
         assertTrue(viewModel.getRows().isEmpty());
         assertNull(viewModel.getError());
@@ -95,8 +81,8 @@ class FindMatchesPresenterTest {
     void failureClearsPreviousResults() {
         presenter.prepareSuccessView(
                 new FindMatchesOutputData(
-                        List.of(createMatch("Alice", 100.0)),
-                        Library.ROBARTS));
+                        List.of(new MatchData("Alice", 100.0)),
+                        "Robarts Library"));
 
         presenter.prepareFailView("Database error.");
 
@@ -111,7 +97,7 @@ class FindMatchesPresenterTest {
 
         presenter.prepareSuccessView(
                 new FindMatchesOutputData(
-                        List.of(), Library.ROBARTS));
+                        List.of(), "Robarts Library"));
 
         assertNull(viewModel.getError());
     }
@@ -125,7 +111,7 @@ class FindMatchesPresenterTest {
 
         presenter.prepareSuccessView(
                 new FindMatchesOutputData(
-                        List.of(), Library.ROBARTS));
+                        List.of(), "Robarts Library"));
 
         assertTrue(notified[0]);
     }

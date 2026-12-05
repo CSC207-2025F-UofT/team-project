@@ -1,11 +1,10 @@
 package view;
 
-import entity.Library;
-import entity.QuizResult;
 import interface_adapter.save_result.SaveResultController;
 import interface_adapter.save_result.SaveResultViewModel;
 import interface_adapter.view_history.ViewHistoryController;
 import interface_adapter.view_history.ViewHistoryViewModel;
+import use_case.QuizResultData;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -81,12 +80,12 @@ public class SaveResultView extends JPanel implements PropertyChangeListener {
         findMatchesButton.addActionListener(listener);
     }
 
-    public QuizResult getSavedResult() {
+    public QuizResultData getSavedResult() {
         return saveViewModel.getSavedResult();
     }
 
-    public void save(List<Integer> chosenIndices, Library matchedLibrary) {
-        saveController.execute(username, chosenIndices, matchedLibrary);
+    public void save(List<Integer> chosenIndices, String libraryId) {
+        saveController.execute(username, chosenIndices, libraryId);
     }
 
     public void reset() {

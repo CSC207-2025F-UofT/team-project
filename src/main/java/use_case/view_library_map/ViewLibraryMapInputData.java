@@ -1,16 +1,14 @@
 package use_case.view_library_map;
 
-import entity.Library;
-
 public class ViewLibraryMapInputData {
 
-    private final Library matchedLibrary;
+    private final String libraryId;
 
-    public ViewLibraryMapInputData(Library matchedLibrary) {
-        this.matchedLibrary = matchedLibrary;
+    public ViewLibraryMapInputData(String libraryId) {
+        this.libraryId = libraryId;
     }
 
-    public Library getMatchedLibrary() {
-        return matchedLibrary;
+    public String getLibraryId() {
+        return libraryId;
     }
 }

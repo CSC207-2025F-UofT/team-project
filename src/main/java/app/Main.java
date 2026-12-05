@@ -3,8 +3,6 @@ package app;
 import data_access.FirestoreQuizResultDAO;
 import data_access.InMemoryQuizDataAccessObject;
 import data_access.LibraryLocationDataAccessObject;
-import entity.Library;
-import entity.QuizResult;
 import interface_adapter.edit_quiz.EditQuizController;
 import interface_adapter.edit_quiz.EditQuizPresenter;
 import interface_adapter.edit_quiz.EditQuizViewModel;
@@ -23,6 +21,7 @@ import interface_adapter.view_history.ViewHistoryViewModel;
 import interface_adapter.view_library_map.ViewLibraryMapController;
 import interface_adapter.view_library_map.ViewLibraryMapPresenter;
 import interface_adapter.view_library_map.ViewLibraryMapViewModel;
+import use_case.QuizResultData;
 import use_case.edit_quiz.EditQuizInteractor;
 import use_case.find_matches.FindMatchesInteractor;
 import use_case.save_result.SaveResultInteractor;
@@ -119,10 +118,10 @@ public class Main {
 
             // Save my result -> save the answers and matched library under the home page name
             takeQuizView.addContinueListener(e -> saveResultView.save(takeQuizViewModel.getChosenIndices(),
-                    Library.valueOf(takeQuizViewModel.getMatchedLibraryId())));
+                    takeQuizViewModel.getMatchedLibraryId()));
 
             saveResultView.addFindMatchesListener(e -> {
-                QuizResult savedResult = saveResultView.getSavedResult();
+                QuizResultData savedResult = saveResultView.getSavedResult();
                 if (savedResult != null) {
                     findMatchesController.execute(savedResult);
                     cardLayout.show(views, FindMatchesViewModel.VIEW_NAME);
@@ -133,7 +132,7 @@ public class Main {
             takeQuizView.addMapListener(e -> {
                 String libraryId = takeQuizViewModel.getMatchedLibraryId();
                 if (libraryId != null) {
-                    libraryMapController.execute(Library.valueOf(libraryId));
+                    libraryMapController.execute(libraryId);
                     cardLayout.show(views, ViewLibraryMapViewModel.VIEW_NAME);
                 }
             });

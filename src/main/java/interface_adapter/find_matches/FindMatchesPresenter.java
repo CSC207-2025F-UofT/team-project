@@ -1,8 +1,8 @@
 package interface_adapter.find_matches;
 
-import entity.Match;
 import use_case.find_matches.FindMatchesOutputBoundary;
 import use_case.find_matches.FindMatchesOutputData;
+import use_case.find_matches.FindMatchesOutputData.MatchData;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,12 +24,12 @@ public class FindMatchesPresenter
 
         List<String> rows = new ArrayList<>();
 
-        for (Match match : outputData.getMatches()) {
+        for (MatchData match : outputData.getMatches()) {
             String row = String.format(
                     Locale.ROOT,
                     "%s — %.1f%% similarity",
-                    match.getUserName(),
-                    match.getSimilarityPercentage()
+                    match.userName(),
+                    match.similarityPercentage()
             );
 
             rows.add(row);
@@ -38,7 +38,7 @@ public class FindMatchesPresenter
         viewModel.setError(null);
         viewModel.setRows(rows);
         viewModel.setLibraryName(
-                outputData.getMatchedLibrary().getDisplayName());
+                outputData.getLibraryName());
 
         viewModel.firePropertyChanged();
     }

@@ -1,14 +1,11 @@
 package use_case.find_matches;
 
-import entity.Library;
-import entity.QuizResult;
+import use_case.QuizResultData;
 
 import java.util.List;
 
 public interface FindMatchesDataAccessInterface {
-
-    List<QuizResult> findByLibrary(Library library);
-
+    List<QuizResultData> findByLibrary(String libraryId);
 }
 
 // Under Clean Architecture, out interactor should not directly depend on Firebase.

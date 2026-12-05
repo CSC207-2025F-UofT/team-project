@@ -1,7 +1,5 @@
 package view;
 
-import entity.Library;
-
 import java.awt.geom.Point2D;
 
 /**
@@ -12,25 +10,27 @@ public final class LibraryMapPositions {
     private LibraryMapPositions() {
     }
 
-    public static Point2D.Double getPosition(Library library) {
-        return switch (library) {
-            case ROBARTS ->
+    public static Point2D.Double getPosition(String libraryId) {
+        return switch (libraryId) {
+            case "ROBARTS" ->
                     new Point2D.Double(0.090, 0.417);
 
-            case GERSTEIN ->
+            case "GERSTEIN" ->
                     new Point2D.Double(0.470, 0.670);
 
-            case GRAHAM ->
+            case "GRAHAM" ->
                     new Point2D.Double(0.290, 0.383);
 
-            case EMMANUEL ->
+            case "EMMANUEL" ->
                     new Point2D.Double(0.535, 0.211);
 
-            case UC ->
+            case "UC" ->
                     new Point2D.Double(0.386, 0.611);
 
-            case THOMAS_FISHER ->
+            case "THOMAS_FISHER" ->
                     new Point2D.Double(0.130, 0.470);
+
+            default -> null;
         };
     }
 }
