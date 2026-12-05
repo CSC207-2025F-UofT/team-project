@@ -130,6 +130,9 @@ From the Discover screen, choose **Find restaurants nearby** to open Use Case 5.
 3. System uses the mapping table to get the OSM cuisine tags for that country (e.g. Japan → `japanese`, `sushi`, `ramen`), then queries OpenStreetMap (Overpass) for restaurants with any of those tags.
 4. System lists results sorted by distance, with name, address, matching tags, and distance in km.
 
+**Note** 
+Searches wait up to 60 seconds for Overpass. Results are cached in memory for the session, so repeating the same search (same location, radius, and country) is faster.
+
 **Alternative flows**
 - Address left empty → "Address cannot be empty."
 - Radius is not a positive number → "Radius must be greater than 0."
@@ -137,7 +140,9 @@ From the Discover screen, choose **Find restaurants nearby** to open Use Case 5.
 - Address not found → "Address not found."
 - No matching restaurants in range → system suggests increasing the radius.
 - Country has no mapped OSM tags → system says nearby search isn't available for that country.
-- Nominatim or Overpass can't be reached → "Couldn't reach the map service. Please try again later."
+- Overpass takes too long (over about 60 seconds) → "The search took too long. Please try again."
+- Overpass is busy (HTTP 429, 503, or 504) → "The restaurant server is busy right now. Please try again in a minute."
+- Nominatim or Overpass can't be reached for any other reason → "Couldn't reach the map service. Please try again later."
 
 *This use case is for discovery only. It never creates stamps.*
 
@@ -251,7 +256,7 @@ The OSM column below shows the intended tag mappings for nearby restaurant searc
 **Design patterns with a real job to do**
 - **Adapter:** each gateway translates an external API's format (TheMealDB areas, OSM `cuisine` tags) into our own `Dish`, `Country` and `Restaurant` Entities, using the mapping table.
 - In Use Case 5, NominatimGeocodingGateway and OverpassPlacesGateway implement GeocodingGateway and PlacesGateway. FindRestaurantsInteractor depends only on those interfaces, so it is tested with fake gateways and no network.
-- **Decorator:** `CachingDishGateway` / `CachingPlacesGateway` wrap the real gateways. They cut API calls, respect OSM usage limits, and keep the app usable offline.
+- **Decorator:** `CachingPlacesGateway` wraps `OverpassPlacesGateway` and remembers results in memory for the current session, so repeating the same search doesn't call Overpass again. This cuts API calls and respects OSM usage limits. The cache is cleared when the app closes.
 - **Observer:** stamping a dish publishes an event; the map and profile views listen and refresh. (If we reach the badges stretch story, the badge checker listens to the same event.)
 - **Strategy (stretch):** each badge rule is its own class, so adding a badge doesn't touch existing code.
 
