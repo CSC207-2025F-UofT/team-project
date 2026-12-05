@@ -6,10 +6,10 @@ package use_case.algorithm;
 
 public interface AlgorithmInputBoundary {
 
-    /**
-     * Executes the outfit recommendation use case using the provided input data.
-     *
-     * @param inputData the {@link AlgorithmInputData} containing mode and user preferences
-     */
-    void execute(AlgorithmInputData inputData);
+  /**
+   * Executes the outfit recommendation use case using the provided input data.
+   *
+   * @param inputData the {@link AlgorithmInputData} containing mode and user preferences
+   */
+  void execute(AlgorithmInputData inputData);
 }
