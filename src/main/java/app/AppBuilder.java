@@ -248,7 +248,7 @@ public class AppBuilder {
     }
 
 
-    // for evryone so dont change it!
+    // for everyone so dont change it!
     public JFrame build() {
         final JFrame frame = new JFrame("Sweater Weather");
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
