@@ -3,8 +3,10 @@ package view;
 import interfaceadapter.ViewNames;
 import interfaceadapter.buy.BuyConfirmation;
 import interfaceadapter.buy.BuyController;
+import interfaceadapter.buy.BuyPreview;
 import interfaceadapter.buy.BuyState;
 import interfaceadapter.buy.BuyViewModel;
+import interfaceadapter.buy.PreviewBuyController;
 import interfaceadapter.navigation.NavigationController;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -26,6 +28,7 @@ import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import javax.swing.Timer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import view.ui.Formatters;
@@ -59,6 +62,13 @@ public class TradeTicketView extends JPanel {
   final JButton buyButton = Theme.primaryButton("Buy");
   final JLabel errorLabel = Theme.label(" ", 13, false, Theme.DOWN);
 
+  /** Shown in the estimate rows until the order on the form has been priced. */
+  static final String NO_ESTIMATE = "—";
+
+  final JLabel estimatedPriceValue = Theme.body(NO_ESTIMATE);
+  final JLabel estimatedCommissionValue = Theme.body(NO_ESTIMATE);
+  final JLabel estimatedTotalValue = Theme.bodyBold(NO_ESTIMATE);
+
   final JLabel boughtLabel = Theme.body(" ");
   final JLabel priceValue = Theme.body(" ");
   final JLabel commissionValue = Theme.body(" ");
@@ -68,6 +78,18 @@ public class TradeTicketView extends JPanel {
 
   /** The latest background buy, so tests can wait for it. */
   SwingWorker<Void, Void> lastAttempt;
+
+  /** The latest background preview, so tests can wait for it. */
+  SwingWorker<Void, Void> lastPreview;
+
+  /** How long typing must pause before the order is priced, in milliseconds. */
+  private static final int PREVIEW_DELAY_MS = 300;
+
+  /** Prices the order once typing pauses, so each key press doesn't fetch a price. */
+  private final Timer previewTimer = new Timer(PREVIEW_DELAY_MS, e -> requestPreview());
+
+  /** Where the order is sent to be priced; set by the app after the use case is built. */
+  private PreviewBuyController previewController;
 
   private final CardLayout cards = new CardLayout();
   private final JPanel body = new JPanel(cards);
@@ -100,21 +122,22 @@ public class TradeTicketView extends JPanel {
     body.add(successScreen(), SUCCESS_CARD);
     add(body, BorderLayout.CENTER);
 
-    // A changed order is a new order, so it gets a new id (decision 8).
+    // A changed order is a new order, so it gets a new id (decision 8), and a new estimate.
+    previewTimer.setRepeats(false);
     DocumentListener orderChanged = new DocumentListener() {
       @Override
       public void insertUpdate(DocumentEvent e) {
-        orderId = newOrderId();
+        orderChanged();
       }
 
       @Override
       public void removeUpdate(DocumentEvent e) {
-        orderId = newOrderId();
+        orderChanged();
       }
 
       @Override
       public void changedUpdate(DocumentEvent e) {
-        orderId = newOrderId();
+        orderChanged();
       }
     };
     tickerField.getDocument().addDocumentListener(orderChanged);
@@ -139,6 +162,16 @@ public class TradeTicketView extends JPanel {
    */
   public void setBuyController(BuyController buyController) {
     this.buyController = buyController;
+  }
+
+  /**
+   * Sets where the order is sent to be priced, so the fee and estimated total show before
+   * "Buy" is clicked. The app calls this once, after building the preview use case.
+   *
+   * @param previewController the controller to call
+   */
+  public void setPreviewController(PreviewBuyController previewController) {
+    this.previewController = previewController;
   }
 
   /**
@@ -184,6 +217,10 @@ public class TradeTicketView extends JPanel {
     card.add(row(Theme.body("Stock"), sized(tickerField, SwingConstants.LEFT)), 32);
     card.add(row(Theme.body("Shares"), sized(sharesField, SwingConstants.RIGHT)), 16);
     card.add(divider(), 28);
+    card.add(row(Theme.body("Price per share (est.)"), estimatedPriceValue), 20);
+    card.add(row(Theme.body("Commission"), estimatedCommissionValue), 12);
+    card.add(row(Theme.bodyBold("Estimated total"), estimatedTotalValue), 12);
+    card.add(divider(), 20);
     card.add(centred(errorLabel), 20);
     card.add(fullWidth(buyButton), 12);
     card.add(centred(Theme.footnote("Buy is disabled while an order is sent")), 16);
@@ -337,6 +374,7 @@ public class TradeTicketView extends JPanel {
     BuyConfirmation confirmation = state.confirmation();
     if (confirmation == null) {
       errorLabel.setText(state.error() == null ? " " : "! " + state.error());
+      showPreview(state.preview());
       cards.show(body, FORM_CARD);
       return;
     }
@@ -350,6 +388,56 @@ public class TradeTicketView extends JPanel {
     body.revalidate();
     body.repaint();
     cards.show(body, SUCCESS_CARD);
+  }
+
+  /** Starts a new order: a new id, the old estimate hidden, and a new one asked for soon. */
+  private void orderChanged() {
+    orderId = newOrderId();
+    showPreview(buyViewModel.getState().preview());
+    previewTimer.restart();
+  }
+
+  /**
+   * Prices the order on the form in the background. Package-private so tests can run it
+   * without waiting for the timer.
+   */
+  void requestPreview() {
+    previewTimer.stop();
+    if (previewController == null) {
+      return;
+    }
+    String ticker = tickerField.getText();
+    long shares = parseShares(sharesField.getText());
+    PreviewBuyController controller = previewController;
+    lastPreview = new SwingWorker<>() {
+      @Override
+      protected Void doInBackground() {
+        controller.execute(ticker, shares);
+        return null;
+      }
+    };
+    lastPreview.execute();
+  }
+
+  /**
+   * Shows the estimate, but only if it prices the order now on the form; an estimate for an
+   * order the user has since changed shows as {@link #NO_ESTIMATE}.
+   *
+   * @param preview the latest estimate, or {@code null} if there is none
+   */
+  private void showPreview(BuyPreview preview) {
+    boolean current = preview != null
+        && preview.ticker().equalsIgnoreCase(tickerField.getText().strip())
+        && preview.shares() == parseShares(sharesField.getText());
+    if (!current) {
+      estimatedPriceValue.setText(NO_ESTIMATE);
+      estimatedCommissionValue.setText(NO_ESTIMATE);
+      estimatedTotalValue.setText(NO_ESTIMATE);
+      return;
+    }
+    estimatedPriceValue.setText(Formatters.money(preview.pricePerShareCents()));
+    estimatedCommissionValue.setText(Formatters.money(preview.commissionCents()));
+    estimatedTotalValue.setText(Formatters.money(preview.estimatedTotalCents()));
   }
 
   /**

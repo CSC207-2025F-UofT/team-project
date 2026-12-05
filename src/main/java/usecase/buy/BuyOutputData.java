@@ -10,7 +10,7 @@ import entity.Money;
  * @param shares the number of whole shares bought
  * @param pricePerShare the market price each share was bought at
  * @param totalCost everything taken from cash: {@code shares * pricePerShare + commission}
- * @param commission the fee charged for the trade (zero until commissions are added)
+ * @param commission the fee the commission policy charged for the trade
  * @param cashAfter the account's cash balance after the buy, read from the ledger
  */
 public record BuyOutputData(

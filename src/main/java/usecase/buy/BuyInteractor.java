@@ -1,6 +1,7 @@
 package usecase.buy;
 
 import entity.Account;
+import entity.CommissionPolicy;
 import entity.IdGenerator;
 import entity.JournalEntry;
 import entity.JournalEntryFactory;
@@ -66,9 +67,6 @@ public class BuyInteractor implements BuyInputBoundary {
   /** Shown when the account's cash doesn't cover the shares and the commission. */
   public static final String NOT_ENOUGH_CASH = "Not enough cash for this order";
 
-  /** The fee for each trade. Zero until commissions are added in #28. */
-  private static final Money COMMISSION = Money.ZERO;
-
   /** Checks order ids, finds the account and its cash, and saves the buy. */
   private final BuyDataAccessInterface dataAccess;
 
@@ -87,6 +85,9 @@ public class BuyInteractor implements BuyInputBoundary {
   /** Gives the time of the trade, so tests can fix it. */
   private final Clock clock;
 
+  /** Decides the fee for each trade, which is booked as Commission expense. */
+  private final CommissionPolicy commissionPolicy;
+
   /**
    * Creates the interactor.
    *
@@ -96,6 +97,7 @@ public class BuyInteractor implements BuyInputBoundary {
    * @param sessionHolder says who is logged in
    * @param idGenerator gives ids to the new trade and journal entry
    * @param clock gives the time of the trade
+   * @param commissionPolicy decides the fee for each trade
    * @throws NullPointerException if any argument is null
    */
   public BuyInteractor(
@@ -104,13 +106,15 @@ public class BuyInteractor implements BuyInputBoundary {
       StockDataGateway stockData,
       SessionHolder sessionHolder,
       IdGenerator idGenerator,
-      Clock clock) {
+      Clock clock,
+      CommissionPolicy commissionPolicy) {
     this.dataAccess = Objects.requireNonNull(dataAccess, "dataAccess");
     this.presenter = Objects.requireNonNull(presenter, "presenter");
     this.stockData = Objects.requireNonNull(stockData, "stockData");
     this.sessionHolder = Objects.requireNonNull(sessionHolder, "sessionHolder");
     this.idGenerator = Objects.requireNonNull(idGenerator, "idGenerator");
     this.clock = Objects.requireNonNull(clock, "clock");
+    this.commissionPolicy = Objects.requireNonNull(commissionPolicy, "commissionPolicy");
   }
 
   /**
@@ -174,7 +178,8 @@ public class BuyInteractor implements BuyInputBoundary {
     Instant now = clock.instant();
     Trade trade = new Trade(
         ticker, inputData.amount(), quote.price(), now, accountId, idGenerator.nextId());
-    Money totalCost = trade.total().add(COMMISSION);
+    Money commission = commissionPolicy.commissionFor(trade.quantity(), trade.pricePerShare());
+    Money totalCost = trade.total().add(commission);
     Money cash = LedgerBalance.balanceOf(
         LedgerAccount.CASH, dataAccess.findJournalEntries(accountId));
     if (cash.compareTo(totalCost) < 0) {
@@ -192,7 +197,7 @@ public class BuyInteractor implements BuyInputBoundary {
 
     // 6. Fill the order and save everything together.
     order.fillOrder();
-    JournalEntry entry = JournalEntryFactory.forBuy(idGenerator.nextId(), now, trade, COMMISSION);
+    JournalEntry entry = JournalEntryFactory.forBuy(idGenerator.nextId(), now, trade, commission);
     try {
       dataAccess.executeTrade(order, trade, entry);
     } catch (DuplicateOrderException e) {
@@ -202,7 +207,7 @@ public class BuyInteractor implements BuyInputBoundary {
     }
 
     presenter.prepareSuccessView(new BuyOutputData(
-        ticker, trade.quantity(), trade.pricePerShare(), totalCost, COMMISSION,
+        ticker, trade.quantity(), trade.pricePerShare(), totalCost, commission,
         cash.subtract(totalCost)));
   }
 

@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import usecase.buy.BuyOutputData;
+import usecase.buy.PreviewBuyOutputData;
 
 class BuyPresenterTest {
 
@@ -52,6 +53,44 @@ class BuyPresenterTest {
 
     // Assertion
     assertEquals(new BuyState("Not enough cash for this order", null), viewModel.getState());
+  }
+
+  @Test
+  void preparePreviewView_pricedOrder_showsTheFeeInCents() {
+    // Action
+    presenter.preparePreviewView(new PreviewBuyOutputData("AAPL", 10, Money.of("190.00"),
+        Money.of("4.95"), Money.of("1904.95")));
+
+    // Assertion
+    assertEquals(new BuyPreview("AAPL", 10, 19_000, 495, 190_495),
+        viewModel.getState().preview());
+  }
+
+  @Test
+  void prepareFailView_afterPreview_keepsThePreview() {
+    // Inputs
+    presenter.preparePreviewView(new PreviewBuyOutputData("AAPL", 10, Money.of("190.00"),
+        Money.of("4.95"), Money.of("1904.95")));
+
+    // Action
+    presenter.prepareFailView("Not enough cash for this order");
+
+    // Assertion
+    assertEquals("Not enough cash for this order", viewModel.getState().error());
+    assertEquals(495, viewModel.getState().preview().commissionCents());
+  }
+
+  @Test
+  void prepareNoPreviewView_afterPreview_clearsIt() {
+    // Inputs
+    presenter.preparePreviewView(new PreviewBuyOutputData("AAPL", 10, Money.of("190.00"),
+        Money.of("4.95"), Money.of("1904.95")));
+
+    // Action
+    presenter.prepareNoPreviewView();
+
+    // Assertion
+    assertEquals(null, viewModel.getState().preview());
   }
 
   @Test
