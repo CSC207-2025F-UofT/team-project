@@ -147,8 +147,17 @@ public final class Main {
   private static void showWindow(
       JobSource source, String sourceLabel, boolean offline) {
 
-    // Handles Finder, Profile, and Shortlist operations.
+    // Handles local Profile and Shortlist operations.
     ExecutorService worker =
+        Executors.newSingleThreadExecutor(
+            task -> {
+              Thread thread = new Thread(task, "local-actions");
+              thread.setDaemon(true);
+              return thread;
+            });
+
+    // Handles Finder searches independently of local operations.
+    ExecutorService searchWorker =
         Executors.newSingleThreadExecutor(
             task -> {
               Thread thread = new Thread(task, "finder-search");
@@ -198,7 +207,6 @@ public final class Main {
     DesktopLinkOpener links = new DesktopLinkOpener();
 
     // Assemble the AI resume tailoring use case.
-    // AI requests use their own executor.
     TailorResumeApplication tailoring =
         new TailorResumeApplication(
             profiles,
@@ -236,7 +244,8 @@ public final class Main {
               sourceLabel,
               shortlist,
               shortlist,
-              onTailor);
+              onTailor,
+              searchWorker);
     } else {
       tabs =
           ProfileApplication.createLiveTabs(
@@ -252,7 +261,8 @@ public final class Main {
                   .map(JoobleJobSearch::new),
               shortlist,
               shortlist,
-              onTailor);
+              onTailor,
+              searchWorker);
     }
 
     // Preserve the existing Resumes tab.
@@ -271,12 +281,13 @@ public final class Main {
 
     window.add(tabs);
 
-    // Shut down both executors when the window closes.
+    // Shut down all executors when the window closes.
     window.addWindowListener(
         new WindowAdapter() {
           @Override
           public void windowClosed(WindowEvent event) {
             worker.shutdownNow();
+            searchWorker.shutdownNow();
             aiWorker.shutdownNow();
           }
         });

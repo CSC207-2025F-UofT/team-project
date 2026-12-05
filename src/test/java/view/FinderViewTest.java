@@ -650,66 +650,106 @@ class FinderViewTest {
   }
 
   @Test
-  void boardPreviewFiltersRowsAndKeepsTheSelectedPostingWhenFinalOrderChanges() throws Exception {
+  void boardPreviewFiltersRowsAndKeepsTheSelectedPostingWhenFinalOrderChanges()
+      throws Exception {
     onEdt(
         () -> {
           AtomicReference<FinderView> screen = new AtomicReference<>();
           List<String> saved = new ArrayList<>();
+          SearchResultPostingLookup lookup = new SearchResultPostingLookup();
+
           JobPosting first =
               new JobPosting.Builder("greenhouse", "a", "1")
                   .title("Software Intern")
                   .company("A")
                   .applicationUrl("https://example.com/a")
                   .build();
+
           JobPosting fast =
               new JobPosting.Builder("greenhouse", "b", "2")
                   .title("Software Co-op")
                   .company("B")
                   .applicationUrl("https://example.com/b")
                   .build();
+
           JobPosting unrelated =
               new JobPosting.Builder("greenhouse", "b", "3")
                   .title("Software Lead")
                   .company("B")
                   .applicationUrl("https://example.com/c")
                   .build();
+
           JobSource source =
               new JobSource() {
                 @Override
                 public JobFetchResult fetch() {
                   return new JobFetchResult(
-                      List.of(first, fast, unrelated), List.of("a", "b"), List.of());
+                      List.of(first, fast, unrelated),
+                      List.of("a", "b"),
+                      List.of());
                 }
 
                 @Override
                 public JobFetchResult fetch(BoardProgress progress) {
+                  // First board finishes. Finder is still loading.
                   progress.onBoard(List.of(fast, unrelated), 1, 2);
+
                   FinderView view = screen.get();
                   JTable table = components(view, JTable.class).get(0);
+
                   assertEquals(1, table.getRowCount());
                   assertTrue(text(view).contains("Checked 1/2"));
                   assertFalse(button(view, "Search").isEnabled());
+
                   table.getRowSorter().toggleSortOrder(0);
                   table.setRowSelectionInterval(0, 0);
-                  assertFalse(button(view, "Save to Shortlist").isEnabled());
+
+                  // Saving must be possible before the search finishes.
+                  JButton save = button(view, "Save to Shortlist");
+                  assertTrue(save.isEnabled());
+
+                  // The complete posting must already be available.
+                  assertEquals(
+                      fast,
+                      lookup.findById(fast.getStableId()).orElseThrow());
+
+                  save.doClick();
+
+                  assertEquals(List.of(fast.getStableId()), saved);
+
+                  // The remaining board finishes afterward.
                   progress.onBoard(List.of(first), 2, 2);
                   return fetch();
                 }
               };
-          SearchResultPostingLookup lookup = new SearchResultPostingLookup();
+
           FinderView view =
               FinderApplication.createView(
-                  source, Runnable::run, Runnable::run, url -> {}, "Boards", lookup, saved::add);
+                  source,
+                  Runnable::run,
+                  Runnable::run,
+                  url -> {},
+                  "Boards",
+                  lookup,
+                  saved::add);
+
           screen.set(view);
-          fieldWithLabel(view, "Keywords (optional)").setText("software");
+
+          fieldWithLabel(view, "Keywords (optional)")
+              .setText("software");
+
           button(view, "Search").doClick();
+
           JTable table = components(view, JTable.class).get(0);
+
+          // Final results should still appear normally.
           assertEquals(2, table.getRowCount());
           assertEquals(first.getTitle(), table.getModel().getValueAt(0, 0));
-          assertEquals("B", table.getValueAt(table.getSelectedRow(), 1));
-          button(view, "Save to Shortlist").doClick();
+
+          // Saving during loading should not lose the selected posting.
           assertEquals(List.of(fast.getStableId()), saved);
           assertEquals(fast, lookup.findById(saved.get(0)).orElseThrow());
+
           return null;
         });
   }
