@@ -124,6 +124,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         drawShapeViewModel.addListener(() -> updateLayerList(drawShapeViewModel.getState().getLayerNames()));
 
 
+
         setLayout(new BorderLayout());
 
         createCenterPanel();
