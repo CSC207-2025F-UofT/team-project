@@ -67,7 +67,7 @@ public class JobMatchInteractorTest {
     jobs.add(makeJob("Backend Intern"));
 
     final Student[] studentPassedToJobDao = new Student[1];
-    JobMatchUserDataAccessInterface jobRepo =
+    JobMatchJobDataAccessInterface jobRepo =
         s -> {
           studentPassedToJobDao[0] = s;
           return jobs;
@@ -89,7 +89,7 @@ public class JobMatchInteractorTest {
 
   @Test
   public void failureStudentNotFoundTest() {
-    JobMatchUserDataAccessInterface jobRepo =
+    JobMatchJobDataAccessInterface jobRepo =
         s -> {
           fail("Jobs should not be fetched when the student does not exist.");
           return null;
@@ -106,10 +106,10 @@ public class JobMatchInteractorTest {
   }
 
   @Test
-  public void failureJobFetchExceptionTest() {
-    JobMatchUserDataAccessInterface jobRepo =
+  public void failureJobFetchErrorTest() {
+    JobMatchJobDataAccessInterface jobRepo =
         s -> {
-          throw new JobFetchException("Could not reach the job API.");
+          throw new RuntimeException("Could not reach the job API.");
         };
 
     RecordingPresenter presenter = new RecordingPresenter();
@@ -124,7 +124,7 @@ public class JobMatchInteractorTest {
 
   @Test
   public void failureNoMatchingJobsTest() {
-    JobMatchUserDataAccessInterface jobRepo = s -> new ArrayList<>();
+    JobMatchJobDataAccessInterface jobRepo = s -> new ArrayList<>();
 
     RecordingPresenter presenter = new RecordingPresenter();
     JobMatchInputBoundary interactor =
@@ -138,7 +138,7 @@ public class JobMatchInteractorTest {
 
   @Test
   public void switchToLoggedInViewTest() {
-    JobMatchUserDataAccessInterface jobRepo =
+    JobMatchJobDataAccessInterface jobRepo =
         s -> {
           fail("Jobs should not be fetched when switching views.");
           return null;
