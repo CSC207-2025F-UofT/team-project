@@ -228,7 +228,7 @@ public class AppBuilder {
         return this;
     }
     /** Connects Add Clothing's controller, interactor and presenter (call after addAddClothingView)*/
-    private final ClosetData closetData = new ClosetData();
+    private final ClosetData closetData = new ClosetData(userSession);
     public AppBuilder addAddClothingUseCase() {
         final AddClothingOutputBoundary presenter =
             new AddClothingPresenter(addClothingViewModel, viewManagerModel);
