@@ -56,7 +56,7 @@ This use case covers everything tied to the user's account: authentication, acco
 
 **Main flow: sign up and log in**
 1. On launch, the user sees the Log In screen, with a **Go to Sign Up** button.
-2. To sign up, the user enters a username, a password, and the password again (Confirm Password). The system checks that every field is filled in, the passwords match, and the username is free, then creates a `User` with a new user ID and creates an empty passport for them.
+2. To sign up, the user enters a username, a password, and the password again (Confirm Password). The system checks that every field is filled in, the passwords match, and the username is free, then creates a `User` with a new user ID. Their passport starts empty and is saved the first time they stamp a dish.
 3. To log in, the user enters their username and password (pressing Return also logs in). The system checks the password and opens their passport.
 4. The user clicks **Log Out** at any time to return to the Log In screen.
 
