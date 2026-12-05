@@ -36,7 +36,7 @@ public class FindRestaurantsInteractor implements FindRestaurantsInputBoundary {
             return;
         }
         if (radius > MAX_RADIUS_KM) {
-            presenter.prepareFailView("Radius cannot be more than " + (int) MAX_RADIUS_KM + "km.");
+            presenter.prepareFailView("Radius cannot be more than " + (int) MAX_RADIUS_KM + " km.");
             return;
         }
 

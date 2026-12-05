@@ -136,7 +136,7 @@ Searches wait up to 60 seconds for Overpass. Results are cached in memory for th
 **Alternative flows**
 - Address left empty → "Address cannot be empty."
 - Radius is not a positive number → "Radius must be greater than 0."
-- Radius over 50 km → "Radius cannot be more than 50km."
+- Radius over 50 km → "Radius cannot be more than 50 km."
 - Address not found → "Address not found."
 - No matching results in range (radius under 50 km) → "No matching restaurants found. Try increasing the radius."
 - No matching restaurants at the 50 km maximum → "No matching restaurants found within 50 km. Try a different address or country."
