@@ -15,4 +15,5 @@ public interface AddMoodOutputBoundary {
 
     public void prepareSuccessView(AddMoodOutputData moodOutputData);
 
+    public void switchToHomeScreen();
 }

@@ -11,9 +11,15 @@ public class ViewGraphState {
     private List<Object>  xValues;
     private List<Double>  yValues;
 
+    private String username;
+
     private String type;
 
+    private String message;
+
     public void setNeedGraph() { this.needGraph = true; }
+    public void setNotNeedGraph() { this.needGraph = false; }
+    public Boolean needGraph() { return this.needGraph; }
 
     public void setxTitle(String title) { this.xTitle = title; }
     public String getxTitle() { return this.xTitle; }
@@ -34,6 +40,10 @@ public class ViewGraphState {
     public void setType(String type) { this.type = type; }
     public String getType() { return this.type; }
 
-    public Boolean needGraph() { return this.needGraph; }
+    public void setUsername(String username) { this.username = username; }
+    public String getUsername() {return this.username; }
+
+    public void setMessage(String message) { this.message = message; }
+    public String getMessage() { return this.message; }
 
 }

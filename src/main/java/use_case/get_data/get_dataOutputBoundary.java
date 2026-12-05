@@ -13,5 +13,11 @@ public interface get_dataOutputBoundary {
      */
     void prepareFailView(String errorMessage);
 
+    /**
+     * Switch to other use case views
+     */
     void switchToUserViewGraphView();
+    void switchToTestSelectionView();
+    void switchToProductivityInputView();
+    void switchToMoodInputView();
 }
