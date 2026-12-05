@@ -37,8 +37,7 @@ public final class SavedLocationsInteractor implements SavedLocationsInputBounda
             return;
         }
 
-        output.presentLocations(
-                new SavedLocationsOutputData(profile.getSavedLocations()));
+        presentLocations(profile.getSavedLocations());
     }
 
     @Override
@@ -83,8 +82,19 @@ public final class SavedLocationsInteractor implements SavedLocationsInputBounda
         }
 
         // Update the screen only after saving succeeds.
-        output.presentLocations(
-                new SavedLocationsOutputData(updatedProfile.getSavedLocations()));
+        presentLocations(updatedProfile.getSavedLocations());
+    }
+
+    private void presentLocations(List<SavedLocation> savedLocations) {
+        List<SavedLocationsOutputData.LocationData> rows = new ArrayList<>(savedLocations.size());
+        for (SavedLocation location : savedLocations) {
+            rows.add(new SavedLocationsOutputData.LocationData(
+                    location.getId(),
+                    location.getLabel(),
+                    location.getAddress(),
+                    location.getRadiusMetres()));
+        }
+        output.presentLocations(new SavedLocationsOutputData(rows));
     }
 
     private void saveLocation(String locationId, SavedLocationsInputData input, boolean editing) {
