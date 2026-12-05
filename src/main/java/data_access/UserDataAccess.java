@@ -15,18 +15,18 @@ import java.nio.file.Paths;
 import java.nio.file.Path;
 
 
-public class UserDatabase implements SignUpAccessInterface, LoginAccessInterface, ProfileAccessInterface {
+public class UserDataAccess implements SignUpAccessInterface, LoginAccessInterface, ProfileAccessInterface {
 
     private static final String DEFAULT_FILE ="data/users.json";
     private final Path jsonFile;
     private final Map<String, User> users = new HashMap<>();
 
 
-    public UserDatabase() {
+    public UserDataAccess() {
         this(DEFAULT_FILE);
     }
 
-    public UserDatabase(String jsonPath){
+    public UserDataAccess(String jsonPath){
         this.jsonFile = Paths.get(jsonPath);
         load();
     }

@@ -5,7 +5,7 @@ import entity.ClothingItem;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.add_clothing.AddClothingDataAccessInterface;
-import use_case.view_closet.ViewClosetDataAccessInterface;
+import use_case.browse_closet.BrowseClosetDataAccessInterface;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -24,7 +24,7 @@ import java.util.Map;
  * Loads the whole file when created and rewrites it after every change.
  * Also remembers who is logged in, so screens know whose closet to use.
  */
-public class ClosetData implements AddClothingDataAccessInterface, ViewClosetDataAccessInterface {
+public class ClosetData implements AddClothingDataAccessInterface, BrowseClosetDataAccessInterface {
     private static final String DEFAULT_FILE = "data/closet.json";
     private static final String GUEST = "guest";
 

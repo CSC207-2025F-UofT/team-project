@@ -6,9 +6,9 @@
 import entity.Category;
 import entity.ClothingItem;
 import org.junit.jupiter.api.Test;
-import use_case.view_closet.ViewClosetFilter;
-import use_case.view_closet.ViewClosetInputData;
-import use_case.view_closet.ViewClosetInteractor;
+import use_case.browse_closet.BrowseClosetFilter;
+import use_case.browse_closet.BrowseClosetInputData;
+import use_case.browse_closet.BrowseClosetInteractor;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -27,28 +27,28 @@ class ViewClosetInteractorTest {
 
     @Test
     void allFilterReturnsBothItems() {
-        assertEquals(List.of(hoodie, jeans), itemsFor(ViewClosetFilter.ALL));
+        assertEquals(List.of(hoodie, jeans), itemsFor(BrowseClosetFilter.ALL));
     }
 
     @Test
     void topsFilterReturnsOnlyTops() {
-        assertEquals(List.of(hoodie), itemsFor(ViewClosetFilter.TOPS));
+        assertEquals(List.of(hoodie), itemsFor(BrowseClosetFilter.TOPS));
     }
 
     @Test
     void bottomsFilterReturnsOnlyBottoms() {
-        assertEquals(List.of(jeans), itemsFor(ViewClosetFilter.BOTTOMS));
+        assertEquals(List.of(jeans), itemsFor(BrowseClosetFilter.BOTTOMS));
     }
 
-    private List<ClothingItem> itemsFor(ViewClosetFilter filter) {
+    private List<ClothingItem> itemsFor(BrowseClosetFilter filter) {
         AtomicReference<List<ClothingItem>> presentedItems = new AtomicReference<>();
 
-        ViewClosetInteractor interactor = new ViewClosetInteractor(
+        BrowseClosetInteractor interactor = new BrowseClosetInteractor(
                 () -> List.of(hoodie, jeans),
                 outputData -> presentedItems.set(outputData.getItems())
         );
 
-        interactor.execute(new ViewClosetInputData(filter));
+        interactor.execute(new BrowseClosetInputData(filter));
         return presentedItems.get();
     }
 }
