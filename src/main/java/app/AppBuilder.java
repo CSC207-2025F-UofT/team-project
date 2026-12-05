@@ -192,7 +192,7 @@ public class AppBuilder {
 
         final UploadController uploadController = new UploadController(uploadInteractor);
         uploadView.setUploadController(uploadController);
-        return this
+        return this;
     }
   
     /**
