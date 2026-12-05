@@ -67,7 +67,7 @@ public class FindRestaurantsInteractor implements FindRestaurantsInputBoundary {
                     FindRestaurantsOutputData.RestaurantResult::distanceKm));
 
             if (results.isEmpty()) {
-                presenter.prepareFailView("No matching restaurants found. Try increasing the radius.");
+                presenter.prepareFailView(noResultsMessage(radius));
             } else {
                 presenter.prepareSuccessView(new FindRestaurantsOutputData(center.get().displayName(), results));
             }
@@ -84,5 +84,13 @@ public class FindRestaurantsInteractor implements FindRestaurantsInputBoundary {
                     break;
             }
         }
+    }
+    private String noResultsMessage(double radius) {
+        int max = (int) MAX_RADIUS_KM;
+        if (radius >= MAX_RADIUS_KM) {
+            return "No matching restaurants found within " + max
+                    + " km. Try a different address or country.";
+        }
+        return "No matching restaurants found. Try increasing the radius.";
     }
 }

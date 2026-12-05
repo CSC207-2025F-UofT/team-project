@@ -106,4 +106,21 @@ public class FindRestaurantsInteractorTest {
         assertTrue(results.get(0).distanceKm() < results.get(1).distanceKm());
         assertEquals(List.of("japanese"), results.get(0).matchingTags());
     }
+
+    @Test
+    void noResultsUnderMaxRadiusSuggestsLargerRadius() {
+        final RecordingPresenter presenter = new RecordingPresenter();
+        new FindRestaurantsInteractor(JAPAN, FOUND, (c, r, t) -> List.of(), presenter)
+                .execute(new FindRestaurantsInputData("JP", "x", 10));
+        assertEquals("No matching restaurants found. Try increasing the radius.", presenter.error);
+    }
+
+    @Test
+    void noResultsAtMaxRadiusSuggestsDifferentAddressOrCountry() {
+        final RecordingPresenter presenter = new RecordingPresenter();
+        new FindRestaurantsInteractor(JAPAN, FOUND, (c, r, t) -> List.of(), presenter)
+                .execute(new FindRestaurantsInputData("JP", "x", 50));
+        assertEquals("No matching restaurants found within 50km. " +
+                "Try a different address or country.", presenter.error);
+    }
 }
