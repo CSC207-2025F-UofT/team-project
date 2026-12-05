@@ -5,7 +5,11 @@ import interface_adapter.login.LoginViewModel;
 import use_case.open_world_map.CountryStampSummary;
 import use_case.open_world_map.OpenWorldMapOutputBoundary;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public final class OpenWorldMapPresenter implements OpenWorldMapOutputBoundary {
     private final WorldMapViewModel model;
@@ -18,7 +22,9 @@ public final class OpenWorldMapPresenter implements OpenWorldMapOutputBoundary {
 
     @Override
     public void openMap(Map<String, CountryStampSummary> countries) {
-        model.setCountries(countries);
+        Map<String, CountrySummary> shown = new HashMap<>();
+        countries.forEach((code, summary) -> shown.put(code, toView(summary)));
+        model.setCountries(shown);
         show(WorldMapViewModel.VIEW_NAME);
     }
 
@@ -26,6 +32,24 @@ public final class OpenWorldMapPresenter implements OpenWorldMapOutputBoundary {
     public void requireLogin() {
         model.setCountries(Map.of());
         show(LoginViewModel.VIEW_NAME);
+    }
+
+    /** Formats one country's summary as text for the view, so the view never sees a use-case class. */
+    private static CountrySummary toView(CountryStampSummary summary) {
+        if (summary.stamps.isEmpty()) {
+            return CountrySummary.UNTRIED;
+        }
+        List<CountrySummary.StampLine> lines = summary.stamps.stream().map(stamp -> {
+            String place = stamp.placeType.name();
+            return new CountrySummary.StampLine(stamp.dish.name, stamp.date.toString(), stamp.rating + "/5",
+                place.charAt(0) + place.substring(1).toLowerCase(Locale.ROOT),
+                stamp.restaurantName == null ? "" : stamp.restaurantName,
+                stamp.notes == null ? "" : stamp.notes);
+        }).collect(Collectors.toList());
+        return new CountrySummary(lines,
+            String.format(Locale.ROOT, "%.2f / 5", summary.averageRating.orElseThrow()),
+            summary.firstTriedDate.orElseThrow().toString(),
+            summary.lastTriedDate.orElseThrow().toString());
     }
 
     private void show(String screen) {
