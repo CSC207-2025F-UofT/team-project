@@ -1,34 +1,36 @@
 package adapters.login;
 
 import adapters.ViewManagerModel;
-import adapters.browse.BrowseState;
-import adapters.browse.BrowseViewModel;
 import uses.login.LoginOutputBoundary;
 import uses.login.LoginOutputData;
 
 public class LoginPresenter implements LoginOutputBoundary {
     private final LoginViewModel loginViewModel;
-    private final BrowseViewModel browseViewModel;
-    private ViewManagerModel viewManagerModel;
+    private final ViewManagerModel viewManagerModel;
+    private final String nextViewName;
 
-    public LoginPresenter(LoginViewModel loginViewModel, BrowseViewModel browseViewModel, ViewManagerModel viewManagerModel) {
+    public LoginPresenter(LoginViewModel loginViewModel, ViewManagerModel viewManagerModel,
+                          String nextViewName) {
         this.loginViewModel = loginViewModel;
-        this.browseViewModel = browseViewModel;
         this.viewManagerModel = viewManagerModel;
+        this.nextViewName = nextViewName;
     }
 
     @Override
     public void prepareSuccessView(LoginOutputData outputData) {
-        BrowseState browseState = browseViewModel.getState();
-        //TODO: Add browseState logic
-        this.browseViewModel.firePropertyChanged();
-        this.viewManagerModel.setActiveView(browseViewModel.getViewName());
-        this.viewManagerModel.firePropertyChanged();
+        // Tells the view that the request has finished.
+        loginViewModel.setState(new LoginState());
+        loginViewModel.firePropertyChanged();
+        viewManagerModel.setActiveView(nextViewName);
+        viewManagerModel.firePropertyChanged();
     }
+
     @Override
     public void prepareFailView(String error) {
-        LoginState loginState = loginViewModel.getState();
+        // A new state, so that errors from earlier attempts are not shown again.
+        LoginState loginState = new LoginState();
         loginState.setUsernameError(error);
+        loginViewModel.setState(loginState);
         loginViewModel.firePropertyChanged();
     }
 }

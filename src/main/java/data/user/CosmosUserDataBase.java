@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import entity.User;
 import entity.UserFactory;
+import uses.login.LoginDataAccessInterface;
 import uses.signup.SignupDataAccessInterface;
 
 import java.util.HashMap;
@@ -25,7 +26,7 @@ import java.util.Optional;
  * the document id, which works because signup only allows characters Cosmos accepts in ids.
  * All methods throw {@link CosmosException} if the database cannot be reached.
  */
-public final class CosmosUserDataBase implements SignupDataAccessInterface {
+public final class CosmosUserDataBase implements SignupDataAccessInterface, LoginDataAccessInterface {
     private static final int NOT_FOUND = 404;
 
     private final CosmosContainer container;
@@ -67,6 +68,16 @@ public final class CosmosUserDataBase implements SignupDataAccessInterface {
             }
             throw exception;
         }
+    }
+
+    @Override
+    public Optional<User> findByUsername(String username) {
+        return load(username);
+    }
+
+    @Override
+    public boolean verifyPassword(String username, String password) {
+        return load(username).map(user -> user.getPassword().equals(password)).orElse(false);
     }
 
     /** Saves the user, replacing any stored user with the same username. */

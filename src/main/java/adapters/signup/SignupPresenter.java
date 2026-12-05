@@ -18,6 +18,9 @@ public class SignupPresenter implements SignupOutputBoundary {
 
     @Override
     public void prepareSuccessView(SignupOutputData outputData) {
+        // Tells the view that the request has finished.
+        signupViewModel.setState(new SignupState());
+        signupViewModel.firePropertyChanged();
         viewManagerModel.setActiveView(nextViewName);
         viewManagerModel.firePropertyChanged();
     }

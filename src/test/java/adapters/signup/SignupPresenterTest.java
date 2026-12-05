@@ -4,6 +4,9 @@ import adapters.ViewManagerModel;
 import org.junit.jupiter.api.Test;
 import uses.signup.SignupOutputData;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -21,6 +24,18 @@ class SignupPresenterTest {
         presenter.prepareSuccessView(new SignupOutputData("alice"));
 
         assertEquals("next", shown[0]);
+    }
+
+    @Test
+    void successPublishesFreshState() {
+        List<Object> published = new ArrayList<>();
+        signupViewModel.addPropertyChangeListener(event -> published.add(event.getNewValue()));
+        presenter.prepareFailView("Username taken.");
+
+        presenter.prepareSuccessView(new SignupOutputData("alice"));
+
+        assertEquals(2, published.size());
+        assertNull(signupViewModel.getState().getUsernameError());
     }
 
     @Test

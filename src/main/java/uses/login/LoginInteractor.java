@@ -19,19 +19,23 @@ public class LoginInteractor implements LoginInputBoundary {
         String username = loginInputData.getUsername();
         String password = loginInputData.getPassword();
 
-        Optional<User> maybeUser = userRepository.findByUsername(username);
-        if (!userRepository.existsByName(username)) {
-            loginPresenter.prepareFailView("Username does not exist.");
+        LoginOutputData loginOutputData;
+        try {
+            Optional<User> maybeUser = userRepository.findByUsername(username);
+            if (maybeUser.isEmpty()) {
+                loginPresenter.prepareFailView("Username does not exist.");
+                return;
+            }
+            if (!userRepository.verifyPassword(username, password)) {
+                loginPresenter.prepareFailView("Password is incorrect.");
+                return;
+            }
+            User user = maybeUser.get();
+            loginOutputData = new LoginOutputData(user.getUsername(), user.getOutfitList());
+        } catch (RuntimeException exception) {
+            loginPresenter.prepareFailView("Could not log in. Please try again.");
             return;
         }
-
-        User user = maybeUser.get();
-        if (!userRepository.verifyPassword(username, password)) {
-            loginPresenter.prepareFailView("Password is incorrect");
-            return;
-        }
-
-        LoginOutputData loginOutputData = new LoginOutputData(user.getUsername(), user.getOutfitList());
         loginPresenter.prepareSuccessView(loginOutputData);
     }
 }

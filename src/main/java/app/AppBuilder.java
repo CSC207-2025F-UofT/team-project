@@ -4,6 +4,9 @@ import adapters.ViewManagerModel;
 import adapters.browse.BrowseController;
 import adapters.browse.BrowsePresenter;
 import adapters.browse.BrowseViewModel;
+import adapters.login.LoginController;
+import adapters.login.LoginPresenter;
+import adapters.login.LoginViewModel;
 import adapters.signup.SignupController;
 import adapters.signup.SignupPresenter;
 import adapters.signup.SignupViewModel;
@@ -19,9 +22,11 @@ import data.product.ranking.VectorSimilarityRanking;
 import data.user.CosmosUserDataBase;
 import entity.UserFactory;
 import uses.browse.BrowseInteractor;
+import uses.login.LoginInteractor;
 import uses.signup.SignupInteractor;
 import view.BrowseView;
 import view.HomeView;
+import view.LoginView;
 import view.SignupView;
 import view.ViewManager;
 
@@ -81,12 +86,20 @@ public class AppBuilder {
                 signupViewModel, viewManagerModel, viewModel.getViewName());
         SignupInteractor signupInteractor = new SignupInteractor(
                 userDataBase, signupPresenter, userFactory);
+        LoginViewModel loginViewModel = new LoginViewModel();
         SignupView signupView = new SignupView(
-                new SignupController(signupInteractor), signupViewModel);
+                new SignupController(signupInteractor), signupViewModel,
+                loginViewModel.getViewName(), viewManagerModel);
+        LoginPresenter loginPresenter = new LoginPresenter(
+                loginViewModel, viewManagerModel, viewModel.getViewName());
+        LoginInteractor loginInteractor = new LoginInteractor(userDataBase, loginPresenter);
+        LoginView loginView = new LoginView(new LoginController(loginInteractor),
+                loginViewModel, signupViewModel.getViewName(), viewManagerModel);
 
         ViewManager viewManager = new ViewManager(viewManagerModel);
         // The first view added is the one shown at startup.
         viewManager.addView(signupViewModel.getViewName(), signupView);
+        viewManager.addView(loginViewModel.getViewName(), loginView);
         viewManager.addView(viewModel.getViewName(), new HomeView(browseView));
         viewManagerModel.addPropertyChangeListener(event -> {
             if (viewModel.getViewName().equals(event.getNewValue())) {
