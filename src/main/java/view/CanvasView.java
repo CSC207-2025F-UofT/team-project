@@ -76,7 +76,6 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private PublishProjectController publishProjectController = null;
     private UndoRedoController undoRedoController = null;
 //    private SaveProjectController saveProjectController = null;
-    private UndoRedoController undoRedoController = null;
 
     // The Create Colour Palette window, while it's open
     private ColourPaletteDialogView paletteDialog;
@@ -561,10 +560,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
                 manageLayersController));
     }
 
-    public void setUndoRedoController(UndoRedoController controller) {
-        this.undoRedoController = controller;
-    }
-
+   
     @Override
     public void stateChanged() {
         CanvasState canvasState = canvasViewModel.getState();
