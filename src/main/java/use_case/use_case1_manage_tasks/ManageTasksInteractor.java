@@ -18,7 +18,7 @@ public class ManageTasksInteractor implements ManageTasksInputBoundary {
         this.taskStorage = taskStorage;
     }
 
-    // use case methods
+// use case methods
 
     @Override
     public void addTask(ManageTasksInputData input) {
@@ -43,6 +43,11 @@ public class ManageTasksInteractor implements ManageTasksInputBoundary {
             presenter.prepareFailView(TASK_NOT_FOUND);
             return;
         }
+        presentTaskList();
+    }
+
+    @Override
+    public void loadTasks() {
         presentTaskList();
     }
 

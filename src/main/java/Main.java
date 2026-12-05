@@ -1,6 +1,6 @@
+import data_access.FileDataAccessObject;
 import data_access.GoogleCalendarGateway;
 import data_access.IcsCalendarGateway;
-import data_access.InMemoryDataAccessObject;
 import interface_adapters.ViewModel;
 import interface_adapters.import_calendar.ImportCalendarController;
 import interface_adapters.import_calendar.ImportCalendarPresenter;
@@ -28,11 +28,13 @@ import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 
@@ -62,7 +64,7 @@ public class Main {
     // 1. ONE shared storage object: tasks (UC1), events (UC2), the schedule (UC3 and UC4).
     //    Every interactor receives this same object, so what one use case saves,
     //    the others can read. Each interactor only sees it through its own interface.
-    InMemoryDataAccessObject storage = new InMemoryDataAccessObject();
+    FileDataAccessObject storage = new FileDataAccessObject(Path.of("data/storage.json"));
 
     // 2. Use case 1: to-do list
     ViewModel<TaskListState> taskViewModel = new ViewModel<>(TaskListState.empty());
@@ -93,10 +95,17 @@ public class Main {
     //    so no use case has to know about another one.
     //    After a successful Generate, redraw the calendar with the new schedule.
     schedulerViewModel.addPropertyChangeListener(evt -> {
-      if (schedulerViewModel.getState().getError() == null) {
+      if (schedulerViewModel.getState().getError() == null && storage.getSchedule() != null) {
         calendarController.viewSchedule();
       }
     });
+
+    // Populate the views with any previously saved data.
+    taskController.loadTasks();
+    importController.loadEvents();
+    if (storage.getSchedule() != null) {
+      calendarController.viewSchedule();
+    }
 
     // 7. Layout: scheduler | calendar | tasks, with draggable dividers between them.
     JSplitPane schedulerAndCalendar =
@@ -107,15 +116,32 @@ public class Main {
         new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, schedulerAndCalendar, taskView);
     allThree.setResizeWeight(1.0);   // extra width goes to the left side (the calendar), not the task list
 
-    // 8. Top bar: the import button and a reminder of what the colours mean
+    // 8. Top bar: the import button, clear storage button, and a reminder of what the colours mean
     JButton importButton = new JButton("Import calendar...");
     importButton.addActionListener(e -> showImportDialog(owner, importView));
+
+    JButton clearButton = new JButton("Clear all data");
+    clearButton.addActionListener(e -> {
+      int choice = JOptionPane.showConfirmDialog(
+          owner,
+          "Clear all saved tasks, imported events, and the schedule?",
+          "Clear all data",
+          JOptionPane.YES_NO_OPTION);
+      if (choice == JOptionPane.YES_OPTION) {
+        storage.clearAll();
+        taskViewModel.setState(TaskListState.empty());
+        importViewModel.setState(ImportCalendarState.empty());
+        schedulerViewModel.setState(SchedulerState.empty());
+        calendarViewModel.setState(CalenderState.empty());
+      }
+    });
 
     JLabel hint = new JLabel("<html><font color='#4285F4'>Blue</font> = event, "
         + "<font color='#34A853'>green</font> = focus block. Click a block to edit it.</html>");
 
     JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
     topBar.add(importButton);
+    topBar.add(clearButton);
     topBar.add(hint);
 
     JPanel root = new JPanel(new BorderLayout());

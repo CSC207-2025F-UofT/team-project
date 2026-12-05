@@ -26,4 +26,8 @@ public class TaskController {
     public void deleteTask(String taskId) {
         interactor.deleteTask(taskId);
     }
+
+    public void loadTasks() {
+        interactor.loadTasks();
+    }
 }
