@@ -31,13 +31,13 @@ import java.util.List;
 
 public class CanvasView extends JPanel implements ActionListener, CanvasViewModelListener {
 
-    // The sidebar always has this width, so the canvas doesn't change in size when layers or colours change
+    /** The sidebar always has this width, so the canvas doesn't jump when layers or colours change. */
     private static final int SIDEBAR_WIDTH = 240;
 
-    // How many colours a palette has (The Color API is asked for this many)
+    /** How many colours a palette has (The Color API is asked for this many). */
     private static final int PALETTE_SIZE = 6;
 
-    // The width and height of each palette swatch in the sidebar
+    /** The width and height of each palette swatch in the sidebar. */
     private static final int SWATCH_SIZE = 52;
 
     // The size of every toolbar button
@@ -118,12 +118,11 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         // Show the saved palette in the sidebar as soon as it's saved
         colourPaletteViewModel.addListener(this::updatePaletteSwatches);
         canvasViewModel.addListener(this);
+        this.searchViewModel = searchViewModel;
         this.canvasPanel = new DrawingPanel(canvasViewModel, freeDrawViewModel, drawShapeViewModel);
-        // Show new drawing and shape layers in the Layers list as soon as they're created
+        // Show new drawing layers in the Layers list as soon as they're created
         freeDrawViewModel.addListener(() -> updateLayerList(freeDrawViewModel.getState().getLayerNames()));
         drawShapeViewModel.addListener(() -> updateLayerList(drawShapeViewModel.getState().getLayerNames()));
-
-
 
         setLayout(new BorderLayout());
 
@@ -501,6 +500,10 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     public void setFreeDrawController(FreeDrawController freeDrawController) {
         canvasPanel.setFreeDrawController(freeDrawController);
     }
+
+public void setUndoRedoController(UndoRedoController undoRedoController) {
+    this.undoRedoController = undoRedoController;
+}
 
     public void setDrawShapeController(DrawShapeController drawShapeController) {
         canvasPanel.setDrawShapeController(drawShapeController);

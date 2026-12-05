@@ -1,10 +1,9 @@
 package interface_adapter.manage_layers;
 
-import entity.Canvas;
-import entity.Image;
-import entity.Layer;
+import entity.*;
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
+import interface_adapter.canvas.DrawnLayer;
 import use_case.manage_layers.ManageLayersOutputBoundary;
 import use_case.manage_layers.ManageLayersOutputData;
 
@@ -25,18 +24,35 @@ public class ManageLayersPresenter implements ManageLayersOutputBoundary {
         final Canvas canvas = outputData.getUpdatedCanvas();
 
         final List<String> layerNames = new ArrayList<>();
-        final List<CanvasState.DrawnImage> drawnImages = new ArrayList<>();
+        final List<DrawnLayer> drawnLayers = new ArrayList<>();
         for (Layer layer : canvas.getLayers()) {
             layerNames.add(layer.getName());
             if (layer instanceof Image) {
                 final Image image = (Image) layer;
-                drawnImages.add(new CanvasState.DrawnImage(
-                        image.getEditedImage(), image.getX(), image.getY(), image.isVisible()));
+                drawnLayers.add(new CanvasState.DrawnImage(
+                        image.getEditedImage(), image.getX(), image.getY(), image.isVisible(), image.getLayerId()));
+            } else if (layer instanceof Shape) {
+                final Shape shape = (Shape) layer;
+                drawnLayers.add(new CanvasState.DrawnShape(
+                        shape.getLayerId(), shape.getType().toString(), shape.getColour(), shape.getWidth(), shape.getSize(),
+                        shape.getX(), shape.getY(), shape.isVisible()
+                ));
+            } else if (layer instanceof Drawing) {
+                final Drawing drawing = (Drawing) layer;
+                final List<CanvasState.DrawnStroke> strokes = new ArrayList<>();
+                for (Stroke stroke: drawing.getStrokes()) {
+                    strokes.add(new CanvasState.DrawnStroke(
+                            drawing.getLayerId(), stroke.getStrokeId(), stroke.getColour(), stroke.getWidth(), stroke.getPoints()
+                    ));
+                }
+                drawnLayers.add(new CanvasState.DrawnDrawing(
+                        drawing.getLayerId(), drawing.isVisible(), strokes
+                ));
             }
         }
 
         canvasState.setLayerNames(layerNames);
-        canvasState.setImages(drawnImages);
+        canvasState.setLayers(drawnLayers);
         canvasState.setSelectedLayerName(outputData.getSelectedLayerName());
         canvasState.setErrorMessage("");
         canvasViewModel.notifyStateChanged();
