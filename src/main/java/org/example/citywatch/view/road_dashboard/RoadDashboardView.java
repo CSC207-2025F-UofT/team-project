@@ -6,7 +6,7 @@ import java.awt.event.HierarchyEvent;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
-
+import javax.swing.SwingUtilities;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
@@ -26,14 +26,13 @@ import org.example.citywatch.interface_adapter.road_dashboard.RoadDashboardContr
 import org.example.citywatch.interface_adapter.road_dashboard.RoadDashboardViewModel;
 import org.example.citywatch.interface_adapter.road_dashboard.RoadDashboardViewModel.Page;
 import org.example.citywatch.interface_adapter.road_dashboard.RoadDashboardViewModel.Row;
-import org.example.citywatch.use_case.road_dashboard.NearbyRoadRestrictionMatch;
 
 public final class RoadDashboardView extends JPanel {
     private final RoadDashboardController controller;
     private final RoadDashboardViewModel viewModel;
     private final RefreshReportsController refreshController;
     private final RefreshReportsViewModel refreshViewModel;
-    private final Consumer<NearbyRoadRestrictionMatch> onOpen;
+    private final Consumer<String> onOpen;
 
     private final JComboBox<Choice> locations = new JComboBox<>();
     private final JComboBox<Choice> categories = new JComboBox<>();
@@ -51,7 +50,7 @@ public final class RoadDashboardView extends JPanel {
     public RoadDashboardView(RoadDashboardController controller, RoadDashboardViewModel viewModel,
                              RefreshReportsController refreshController,
                              RefreshReportsViewModel refreshViewModel,
-                             Consumer<NearbyRoadRestrictionMatch> onOpen) {
+                             Consumer<String> onOpen) {
         super(new BorderLayout(8, 8));
         this.controller = controller;
         this.viewModel = viewModel;
@@ -96,7 +95,7 @@ public final class RoadDashboardView extends JPanel {
         openButton.addActionListener(event -> {
             Row selected = reports.getSelectedValue();
             if (selected != null) {
-                onOpen.accept(selected.match);
+                onOpen.accept(selected.sourceRecordId);
             }
         });
         refreshButton.addActionListener(event -> startRefresh());
@@ -156,12 +155,14 @@ public final class RoadDashboardView extends JPanel {
                 } catch (ExecutionException exception) {
                     summary.setText("Could not load the dashboard.");
                 } finally {
-                    loading = false;
-                    updateControls();
-                    if (reloadPending) {
-                        reloadPending = false;
-                        loadDashboard();
-                    }
+                    SwingUtilities.invokeLater(() -> {
+                        loading = false;
+                        updateControls();
+                        if (reloadPending) {
+                            reloadPending = false;
+                            loadDashboard();
+                        }
+                    });
                 }
             }
         }.execute();
@@ -176,18 +177,15 @@ public final class RoadDashboardView extends JPanel {
             try {
                 locations.removeAllItems();
                 locations.addItem(Choice.all("All locations"));
-                page.data.locations.forEach(location -> locations.addItem(
-                        new Choice(Optional.of(location.getId()), location.getLabel())));
-                select(locations, page.data.selection.selectedLocationId);
+                page.locations.forEach(location -> locations.addItem(
+                        new Choice(Optional.of(location.id), location.label)));
+                select(locations, page.selectedLocationId);
 
                 categories.removeAllItems();
                 categories.addItem(Choice.all("All types"));
-                page.data.categories.forEach(category ->
+                page.categories.forEach(category ->
                         categories.addItem(new Choice(Optional.of(category), categoryLabel(category))));
-                select(categories, page.data.selection.selectedCategory);
-
-                rows.clear();
-                page.rows.forEach(rows::addElement);
+                select(categories, page.selectedCategory);
             } finally {
                 rendering = false;
             }

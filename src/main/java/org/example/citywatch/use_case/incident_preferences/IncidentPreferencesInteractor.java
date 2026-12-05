@@ -27,8 +27,7 @@ public final class IncidentPreferencesInteractor
 
         try {
             profile = loadProfile();
-        }
-        catch (DataAccessException exception) {
+        } catch (DataAccessException exception) {
             output.presentError(exception.getMessage());
             return;
         }
@@ -49,8 +48,7 @@ public final class IncidentPreferencesInteractor
             UserProfile current = loadProfile();
             updated = current.withPreferences(preferences);
             repository.save(updated);
-        }
-        catch (IllegalArgumentException | DataAccessException exception) {
+        } catch (IllegalArgumentException | DataAccessException exception) {
             output.presentError(exception.getMessage());
             return;
         }
@@ -122,8 +120,7 @@ public final class IncidentPreferencesInteractor
 
         try {
             value = Double.parseDouble(text.strip());
-        }
-        catch (NumberFormatException exception) {
+        } catch (NumberFormatException exception) {
             throw new IllegalArgumentException(
                     field + " must be a number.");
         }

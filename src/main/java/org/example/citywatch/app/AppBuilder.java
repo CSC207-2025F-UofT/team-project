@@ -245,9 +245,13 @@ public final class AppBuilder {
                 profileRepository, incidentCache, filter, new RoadRestrictionRanker(),
                 Clock.systemUTC(), presenter);
 
-        // Open the full details dialog for the dashboard row the user selected.
         return new RoadDashboardView(new RoadDashboardController(interactor), viewModel,
-                refreshController, refreshViewModel, match -> showRoadDetails(window, match));
+                refreshController, refreshViewModel,
+                sourceRecordId -> interactor.findDisplayedMatch(sourceRecordId)
+                        .ifPresentOrElse(
+                                match -> showRoadDetails(window, match),
+                                () -> JOptionPane.showMessageDialog(
+                                        window, "This road restriction is unavailable.")));
     }
 
     private void showRoadDetails(JFrame window, NearbyRoadRestrictionMatch match) {
