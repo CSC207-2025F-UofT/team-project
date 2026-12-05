@@ -8,24 +8,24 @@ public final class Exercise {
     private final String name;
     private final LocalDateTime loggedAt;
     private final int sets;
-    private final double repsOrTime;
-    private final double weightOrPace;
+    private final double repsOrDistance;
+    private final double weightOrTime;
 
-    public Exercise(String name, LocalDateTime loggedAt, int sets, double repsOrTime, double weightOrPace) {
+    public Exercise(String name, LocalDateTime loggedAt, int sets, double repsOrDistance, double weightOrTime) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Exercise name must not be blank");
         }
         if (loggedAt == null) {
             throw new IllegalArgumentException("Exercise loggedAt must not be null");
         }
-        if (sets < 0 || repsOrTime < 0 || weightOrPace < 0) {
+        if (sets < 0 || repsOrDistance < 0 || weightOrTime < 0) {
             throw new IllegalArgumentException("Exercise sets, reps/time and weight/pace must be non-negative");
         }
         this.name = name;
         this.loggedAt = loggedAt;
         this.sets = sets;
-        this.repsOrTime = repsOrTime;
-        this.weightOrPace = weightOrPace;
+        this.repsOrDistance = repsOrDistance;
+        this.weightOrTime = weightOrTime;
     }
 
     public String getName() {
@@ -37,11 +37,11 @@ public final class Exercise {
     public int getSets() {
         return sets;
     }
-    public double getRepsOrTime() {
-        return repsOrTime;
+    public double getRepsOrDistance() {
+        return repsOrDistance;
     }
-    public double getWeightOrPace() {
-        return weightOrPace;
+    public double getWeightOrTime() {
+        return weightOrTime;
     }
 
     @Override
@@ -54,20 +54,20 @@ public final class Exercise {
         }
         Exercise that = (Exercise) o;
         return sets == that.sets
-                && Double.compare(repsOrTime, that.repsOrTime) == 0
-                && Double.compare(weightOrPace, that.weightOrPace) == 0
+                && Double.compare(repsOrDistance, that.repsOrDistance) == 0
+                && Double.compare(weightOrTime, that.weightOrTime) == 0
                 && name.equals(that.name)
                 && loggedAt.equals(that.loggedAt);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, loggedAt, sets, repsOrTime, weightOrPace);
+        return Objects.hash(name, loggedAt, sets, repsOrDistance, weightOrTime);
     }
 
     @Override
     public String toString() {
         return "Exercise{name='" + name + "', loggedAt=" + loggedAt + ", sets=" + sets
-                + ", repsOrTime=" + repsOrTime + ", weightOrPace=" + weightOrPace + '}';
+                + ", repsOrTime=" + repsOrDistance + ", weightOrPace=" + weightOrTime + '}';
     }
 }

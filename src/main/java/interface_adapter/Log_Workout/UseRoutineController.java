@@ -11,8 +11,9 @@ public class UseRoutineController {
         this.useRoutineInteractor = useRoutineInteractor;
     }
 
-    public void execute(String routineId) {
-        UseRoutineInputData inputData = new UseRoutineInputData(routineId);
+    public void execute(String routineId, boolean changeWorkoutName) {
+        UseRoutineInputData inputData =
+                new UseRoutineInputData(routineId, changeWorkoutName);
         useRoutineInteractor.execute(inputData);
     }
 }

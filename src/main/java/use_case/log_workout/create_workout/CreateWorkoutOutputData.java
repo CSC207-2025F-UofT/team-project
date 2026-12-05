@@ -1,20 +1,20 @@
 package use_case.log_workout.create_workout;
 
-import entity.WorkoutDraft;
+import use_case.log_workout.WorkoutDraftData;
 
 /**
  * The Output Data for the Create Workout Use Case.
  */
 public class CreateWorkoutOutputData {
 
-    private final WorkoutDraft workoutDraft;
+    private final WorkoutDraftData workoutDraft;
 
     /**
      * Creates CreateWorkoutOutputData containing the workout draft.
      *
      * @param workoutDraft the workout draft to present
      */
-    public CreateWorkoutOutputData(WorkoutDraft workoutDraft) {
+    public CreateWorkoutOutputData(WorkoutDraftData workoutDraft) {
         this.workoutDraft = workoutDraft;
     }
 
@@ -23,7 +23,7 @@ public class CreateWorkoutOutputData {
      *
      * @return the workout draft
      */
-    public WorkoutDraft getWorkoutDraft() {
+    public WorkoutDraftData getWorkoutDraft() {
         return workoutDraft;
     }
 }

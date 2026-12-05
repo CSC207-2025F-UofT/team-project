@@ -5,6 +5,9 @@ import data_access.WorkoutDraftDataAccessInterface;
 import entity.Exercise;
 import entity.Workout;
 import entity.WorkoutDraft;
+import use_case.log_workout.ExerciseData;
+import use_case.log_workout.WorkoutData;
+import use_case.log_workout.WorkoutDraftData;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,6 +20,12 @@ public class AddExerciseInteractor implements AddExerciseInputBoundary {
     private final WorkoutDraftDataAccessInterface workoutDraftDataAccess;
     private final AddExerciseOutputBoundary workoutPresenter;
 
+    /**
+     * Creates an AddExerciseInteractor with the given dependencies.
+     *
+     * @param workoutDraftDataAccess the data access interface for workout drafts
+     * @param workoutPresenter the output boundary for presenting the result
+     */
     public AddExerciseInteractor(
             WorkoutDraftDataAccessInterface workoutDraftDataAccess,
             AddExerciseOutputBoundary workoutPresenter) {
@@ -87,8 +96,41 @@ public class AddExerciseInteractor implements AddExerciseInputBoundary {
         workoutDraftDataAccess.saveDraft(updatedDraft);
 
         AddExerciseOutputData outputData =
-                new AddExerciseOutputData(updatedDraft);
+                new AddExerciseOutputData(convertToData(updatedDraft));
 
         workoutPresenter.prepareSuccessView(outputData);
+    }
+
+    /**
+     * Converts a WorkoutDraft entity into its corresponding data wrapper.
+     *
+     * @param draft the workout draft entity to convert
+     * @return the workout draft represented as data wrappers
+     */
+    private WorkoutDraftData convertToData(WorkoutDraft draft) {
+
+        Workout workout = draft.getWorkout();
+        List<ExerciseData> exerciseDataList = new ArrayList<>();
+
+        for (Exercise exercise : workout.getExercises()) {
+            exerciseDataList.add(new ExerciseData(
+                    exercise.getName(),
+                    exercise.getSets(),
+                    exercise.getRepsOrDistance(),
+                    exercise.getWeightOrTime()
+            ));
+        }
+
+        WorkoutData workoutData = new WorkoutData(
+                workout.getName(),
+                workout.getLoggedAt(),
+                exerciseDataList
+        );
+
+        return new WorkoutDraftData(
+                workoutData,
+                draft.isNewWorkout(),
+                draft.getOriginalDateTime()
+        );
     }
 }

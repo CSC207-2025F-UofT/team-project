@@ -120,6 +120,7 @@ public class RoutinesAccessView extends JPanel implements MasterViewListener, Ro
                     super.paintComponent(g);
                 }
             };
+
             card.setOpaque(false);
             card.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
             card.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -129,6 +130,7 @@ public class RoutinesAccessView extends JPanel implements MasterViewListener, Ro
             routineContainer.add(card);
             routineContainer.add(Box.createVerticalStrut(12));
         }
+
         routineContainer.revalidate();
         routineContainer.repaint();
     }

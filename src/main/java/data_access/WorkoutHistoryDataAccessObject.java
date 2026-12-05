@@ -117,8 +117,8 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
             exerciseRecord.name = exercise.getName();
             exerciseRecord.loggedAt = exercise.getLoggedAt();
             exerciseRecord.sets = exercise.getSets();
-            exerciseRecord.repsOrTime = exercise.getRepsOrTime();
-            exerciseRecord.weightOrPace = exercise.getWeightOrPace();
+            exerciseRecord.repsOrTime = exercise.getRepsOrDistance();
+            exerciseRecord.weightOrPace = exercise.getWeightOrTime();
 
             record.exercises.add(exerciseRecord);
         }

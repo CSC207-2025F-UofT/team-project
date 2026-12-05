@@ -4,6 +4,9 @@ import data_access.WorkoutDraftDataAccessInterface;
 import entity.Exercise;
 import entity.Workout;
 import entity.WorkoutDraft;
+import use_case.log_workout.ExerciseData;
+import use_case.log_workout.WorkoutData;
+import use_case.log_workout.WorkoutDraftData;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,11 +30,13 @@ public class RemoveExerciseInteractor implements RemoveExerciseInputBoundary {
             RemoveExerciseOutputBoundary workoutPresenter) {
 
         if (workoutDraftDataAccess == null) {
-            throw new IllegalArgumentException("Workout draft data access cannot be null.");
+            throw new IllegalArgumentException(
+                    "Workout draft data access cannot be null.");
         }
 
         if (workoutPresenter == null) {
-            throw new IllegalArgumentException("Workout presenter cannot be null.");
+            throw new IllegalArgumentException(
+                    "Workout presenter cannot be null.");
         }
 
         this.workoutDraftDataAccess = workoutDraftDataAccess;
@@ -59,7 +64,6 @@ public class RemoveExerciseInteractor implements RemoveExerciseInputBoundary {
         }
 
         Workout currentWorkout = draft.getWorkout();
-
         int index = inputData.getExerciseIndex();
 
         List<Exercise> exercises =
@@ -87,7 +91,40 @@ public class RemoveExerciseInteractor implements RemoveExerciseInputBoundary {
         workoutDraftDataAccess.saveDraft(updatedDraft);
 
         workoutPresenter.prepareSuccessView(
-                new RemoveExerciseOutputData(updatedDraft)
+                new RemoveExerciseOutputData(convertToData(updatedDraft))
+        );
+    }
+
+    /**
+     * Converts a WorkoutDraft entity into its corresponding data wrapper.
+     *
+     * @param draft the workout draft entity to convert
+     * @return the workout draft represented as data wrappers
+     */
+    private WorkoutDraftData convertToData(WorkoutDraft draft) {
+
+        Workout workout = draft.getWorkout();
+        List<ExerciseData> exerciseDataList = new ArrayList<>();
+
+        for (Exercise exercise : workout.getExercises()) {
+            exerciseDataList.add(new ExerciseData(
+                    exercise.getName(),
+                    exercise.getSets(),
+                    exercise.getRepsOrDistance(),
+                    exercise.getWeightOrTime()
+            ));
+        }
+
+        WorkoutData workoutData = new WorkoutData(
+                workout.getName(),
+                workout.getLoggedAt(),
+                exerciseDataList
+        );
+
+        return new WorkoutDraftData(
+                workoutData,
+                draft.isNewWorkout(),
+                draft.getOriginalDateTime()
         );
     }
 }

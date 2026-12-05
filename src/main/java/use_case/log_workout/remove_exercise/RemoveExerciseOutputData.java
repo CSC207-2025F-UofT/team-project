@@ -1,20 +1,20 @@
 package use_case.log_workout.remove_exercise;
 
-import entity.WorkoutDraft;
+import use_case.log_workout.WorkoutDraftData;
 
 /**
  * The Output Data for the Remove Exercise Use Case.
  */
 public class RemoveExerciseOutputData {
 
-    private final WorkoutDraft workoutDraft;
+    private final WorkoutDraftData workoutDraft;
 
     /**
      * Creates RemoveExerciseOutputData with the updated workout draft.
      *
      * @param workoutDraft the updated workout draft
      */
-    public RemoveExerciseOutputData(WorkoutDraft workoutDraft) {
+    public RemoveExerciseOutputData(WorkoutDraftData workoutDraft) {
         this.workoutDraft = workoutDraft;
     }
 
@@ -23,7 +23,7 @@ public class RemoveExerciseOutputData {
      *
      * @return the updated workout draft
      */
-    public WorkoutDraft getWorkoutDraft() {
+    public WorkoutDraftData getWorkoutDraft() {
         return workoutDraft;
     }
 }
