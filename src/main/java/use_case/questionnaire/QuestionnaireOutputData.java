@@ -1,15 +1,15 @@
-package use_case.generate_outfit;
+package use_case.questionnaire;
 
 import java.util.List;
 
-public class GenerateOutfitOutputData {
+public class QuestionnaireOutputData {
 
     private final List<String> availableTops;
     private final List<String> availableBottoms;
     private final List<String> availableStyles;
 
 
-    public GenerateOutfitOutputData(
+    public QuestionnaireOutputData(
             List<String> availableTops,
             List<String> availableBottoms,
             List<String> availableStyles) {

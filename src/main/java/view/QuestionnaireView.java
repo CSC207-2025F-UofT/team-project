@@ -5,9 +5,9 @@ import javax.swing.JLabel;
 import java.awt.*;
 import java.util.Objects;
 import interface_adapter.ViewNames;
-import interface_adapter.generate_outfit.GenerateOutfitController;
+import interface_adapter.questionnaire.QuestionnaireController;
 import interface_adapter.algorithm.AlgorithmController;
-import interface_adapter.generate_outfit.GenerateOutfitViewModel;
+import interface_adapter.questionnaire.QuestionnaireViewModel;
 
 /**
  * The Swing screen for checking the weather and picking a valid outfit (random or personalized).
@@ -15,15 +15,15 @@ import interface_adapter.generate_outfit.GenerateOutfitViewModel;
  * and the outfit pictures. Also holds the Save and Regenerate buttons (Issue #4).
  * Only shows things and passes clicks to the Controller; no logic here.
  */
-public class GenerateOutfitView {
+public class QuestionnaireView {
 
-    private final GenerateOutfitViewModel viewModel;
-    public GenerateOutfitView(GenerateOutfitViewModel viewModel) {
+    private final QuestionnaireViewModel viewModel;
+    public QuestionnaireView(QuestionnaireViewModel viewModel) {
         this.viewModel = viewModel;
     }
 
-    private GenerateOutfitController controller;
-    public void setController(GenerateOutfitController controller) {
+    private QuestionnaireController controller;
+    public void setController(QuestionnaireController controller) {
         this.controller = controller;
     }
     private final Color darkest = Color.decode("#d45776");

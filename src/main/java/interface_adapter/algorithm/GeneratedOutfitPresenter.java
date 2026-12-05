@@ -4,7 +4,6 @@ import use_case.algorithm.AlgorithmOutputBoundary;
 import use_case.algorithm.AlgorithmOutputData;
 import interface_adapter.ViewManagerModel;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
