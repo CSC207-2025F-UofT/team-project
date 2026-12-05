@@ -23,9 +23,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.*;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 
 public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessInterface {
     private static final Type WORKOUT_RECORD_LIST_TYPE = new TypeToken<List<WorkoutRecord>>() { }.getType();
@@ -70,7 +67,7 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
         if (record == null) {
             throw new JsonParseException("workout #" + index + " is null");
         }
-        requireField(record.name, "name", "workout #" + index);
+        // name may be missing, in which case a timestamp is used instead.
         requireField(record.loggedAt, "loggedAt", "workout #" + index);
 
         List<Exercise> exercises = new ArrayList<>();

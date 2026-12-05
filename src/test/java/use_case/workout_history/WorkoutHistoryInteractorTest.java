@@ -37,7 +37,7 @@ class WorkoutHistoryInteractorTest {
         };
     }
 
-    // ### Test on requestHistory() ###
+    // ### Test on execute() ###
 
     @Test
     void requestHistoryAscendingSortsOldestFirst() {
@@ -54,7 +54,7 @@ class WorkoutHistoryInteractorTest {
             }
         };
         new WorkoutHistoryInteractor(sampleDao(), presenter)
-                .requestHistory(new WorkoutHistoryInputData("", true));
+                .execute(new WorkoutHistoryInputData("", true));
         assertTrue(called[0], "displayHistory was not called");
     }
 
@@ -72,7 +72,7 @@ class WorkoutHistoryInteractorTest {
             }
         };
         new WorkoutHistoryInteractor(sampleDao(), presenter)
-                .requestHistory(new WorkoutHistoryInputData("", false));
+                .execute(new WorkoutHistoryInputData("", false));
         assertTrue(called[0], "displayHistory was not called");
     }
 
@@ -90,7 +90,7 @@ class WorkoutHistoryInteractorTest {
             }
         };
         new WorkoutHistoryInteractor(sampleDao(), presenter)
-                .requestHistory(new WorkoutHistoryInputData("push", true));
+                .execute(new WorkoutHistoryInputData("push", true));
         assertTrue(called[0], "displayHistory was not called");
     }
 
@@ -107,7 +107,7 @@ class WorkoutHistoryInteractorTest {
             }
         };
         new WorkoutHistoryInteractor(sampleDao(), presenter)
-                .requestHistory(new WorkoutHistoryInputData("TREAD", false));
+                .execute(new WorkoutHistoryInputData("TREAD", false));
         assertTrue(called[0], "displayHistory was not called");
     }
 
@@ -122,7 +122,7 @@ class WorkoutHistoryInteractorTest {
             }
         };
         new WorkoutHistoryInteractor(sampleDao(), presenter)
-                .requestHistory(new WorkoutHistoryInputData("yoga", true));
+                .execute(new WorkoutHistoryInputData("yoga", true));
         assertTrue(called[0], "displayHistory was not called");
     }
 
@@ -139,11 +139,10 @@ class WorkoutHistoryInteractorTest {
                                 new ExerciseEntry("Bench Press", NOV_10.plusMinutes(5), 3, 8, 55.0),
                                 new ExerciseEntry("Overhead Press", NOV_10.plusMinutes(20), 3, 10, 30.0)),
                         oldest.getExercises());
-                assertFalse(outputData.getActivityToModify().isPresent());
             }
         };
         new WorkoutHistoryInteractor(sampleDao(), presenter)
-                .requestHistory(new WorkoutHistoryInputData("", true));
+                .execute(new WorkoutHistoryInputData("", true));
         assertTrue(called[0], "displayHistory was not called");
     }
 
@@ -158,124 +157,11 @@ class WorkoutHistoryInteractorTest {
             }
         };
         new WorkoutHistoryInteractor(failingDao(), presenter)
-                .requestHistory(new WorkoutHistoryInputData("", true));
+                .execute(new WorkoutHistoryInputData("", true));
         assertTrue(called[0], "displayError was not called");
     }
 
-    // ### Test on modifyHistory() ###
-
-    @Test
-    void modifyHistoryFindsWorkoutByExactName() {
-        boolean[] called = {false};
-        WorkoutHistoryOutputBoundary presenter = new FailingPresenter() {
-            @Override
-            public void displayActivityToModify(WorkoutHistoryOutputData outputData) {
-                called[0] = true;
-                ActivityTuple tuple = outputData.getActivityToModify().orElseThrow();
-                assertEquals("Morning Run", tuple.getActivityName());
-                assertEquals(NOV_15, tuple.getDate());
-                assertEquals(ActivityTuple.ACTIVITY_TYPE_WORKOUT, tuple.getActivityType());
-                assertTrue(outputData.getHistory().isEmpty());
-            }
-        };
-        new WorkoutHistoryInteractor(sampleDao(), presenter)
-                .modifyHistory(new WorkoutHistoryInputData("Morning Run", true));
-        assertTrue(called[0], "displayActivityToModify was not called");
-    }
-
-    @Test
-    void modifyHistoryFindsExerciseIgnoringCase() {
-        boolean[] called = {false};
-        WorkoutHistoryOutputBoundary presenter = new FailingPresenter() {
-            @Override
-            public void displayActivityToModify(WorkoutHistoryOutputData outputData) {
-                called[0] = true;
-                assertEquals(new ActivityTuple("Overhead Press", NOV_10.plusMinutes(20), "exercise"),
-                        outputData.getActivityToModify().orElseThrow());
-            }
-        };
-        new WorkoutHistoryInteractor(sampleDao(), presenter)
-                .modifyHistory(new WorkoutHistoryInputData("overhead PRESS", true));
-        assertTrue(called[0], "displayActivityToModify was not called");
-    }
-
-    @Test
-    void modifyHistoryAscendingPicksOldestOfSeveralMatches() {
-        boolean[] called = {false};
-        WorkoutHistoryOutputBoundary presenter = new FailingPresenter() {
-            @Override
-            public void displayActivityToModify(WorkoutHistoryOutputData outputData) {
-                called[0] = true;
-                assertEquals(NOV_10.plusMinutes(5), outputData.getActivityToModify().orElseThrow().getDate());
-            }
-        };
-        new WorkoutHistoryInteractor(sampleDao(), presenter)
-                .modifyHistory(new WorkoutHistoryInputData("Bench Press", true));
-        assertTrue(called[0], "displayActivityToModify was not called");
-    }
-
-    @Test
-    void modifyHistoryDescendingPicksNewestOfSeveralMatches() {
-        boolean[] called = {false};
-        WorkoutHistoryOutputBoundary presenter = new FailingPresenter() {
-            @Override
-            public void displayActivityToModify(WorkoutHistoryOutputData outputData) {
-                called[0] = true;
-                assertEquals(NOV_20, outputData.getActivityToModify().orElseThrow().getDate());
-            }
-        };
-        new WorkoutHistoryInteractor(sampleDao(), presenter)
-                .modifyHistory(new WorkoutHistoryInputData("Push Day", false));
-        assertTrue(called[0], "displayActivityToModify was not called");
-    }
-
-    @Test
-    void modifyHistoryPartialNameIsNotFound() {
-        boolean[] called = {false};
-        WorkoutHistoryOutputBoundary presenter = new FailingPresenter() {
-            @Override
-            public void displayError(String errorMessage) {
-                called[0] = true;
-                assertEquals(String.format(WorkoutHistoryInteractor.NOT_FOUND_MESSAGE_FORMAT, "Bench"), errorMessage);
-            }
-        };
-        new WorkoutHistoryInteractor(sampleDao(), presenter)
-                .modifyHistory(new WorkoutHistoryInputData("Bench", true));
-        assertTrue(called[0], "displayError was not called");
-    }
-
-    @Test
-    void modifyHistoryBlankNameShowsErrorWithoutReadingStorage() {
-        boolean[] called = {false};
-        WorkoutHistoryDataAccessInterface daoThatMustNotBeRead = () -> fail("storage should not be read");
-        WorkoutHistoryOutputBoundary presenter = new FailingPresenter() {
-            @Override
-            public void displayError(String errorMessage) {
-                called[0] = true;
-                assertEquals(WorkoutHistoryInteractor.MISSING_TARGET_MESSAGE, errorMessage);
-            }
-        };
-        new WorkoutHistoryInteractor(daoThatMustNotBeRead, presenter)
-                .modifyHistory(new WorkoutHistoryInputData("   ", true));
-        assertTrue(called[0], "displayError was not called");
-    }
-
-    @Test
-    void modifyHistoryStorageFailureShowsError() {
-        boolean[] called = {false};
-        WorkoutHistoryOutputBoundary presenter = new FailingPresenter() {
-            @Override
-            public void displayError(String errorMessage) {
-                called[0] = true;
-                assertEquals(WorkoutHistoryInteractor.LOAD_FAILED_MESSAGE, errorMessage);
-            }
-        };
-        new WorkoutHistoryInteractor(failingDao(), presenter)
-                .modifyHistory(new WorkoutHistoryInputData("Push Day", true));
-        assertTrue(called[0], "displayError was not called");
-    }
-
-    // ### Test on input and output ###
+    // ### Test on input data ###
 
     @Test
     void inputDataTrimsSearchAndTreatsNullFilterAsDescending() {
@@ -285,27 +171,11 @@ class WorkoutHistoryInteractorTest {
         assertFalse(data.getFilterParameter());
     }
 
-    @Test
-    void activityTuplePrintsAsNameDateType() {
-        assertEquals("([Push Day: 2026-11-20T18:30], workout)",
-                new ActivityTuple("Push Day", NOV_20, "workout").toString());
-    }
-
-    @Test
-    void activityTupleRejectsUnknownType() {
-        assertThrows(IllegalArgumentException.class, () -> new ActivityTuple("Yoga", NOV_10, "stretch"));
-    }
-
     // mock presenter
     private static class FailingPresenter implements WorkoutHistoryOutputBoundary {
         @Override
         public void displayHistory(WorkoutHistoryOutputData outputData) {
             fail("Unexpected call to displayHistory");
-        }
-
-        @Override
-        public void displayActivityToModify(WorkoutHistoryOutputData outputData) {
-            fail("Unexpected call to displayActivityToModify");
         }
 
         @Override
