@@ -5,18 +5,18 @@ import use_case.DishData;
 
 /** Selects up to six matching dishes for a requested page and reports the search outcome. */
 public class DiscoverDishesInteractor implements DiscoverDishesInputBoundary {
-    private final ApiAccessBoundary mealDBObject;
+    private final ApiAccessBoundary mealDbObject;
     private final DiscoverDishesOutputBoundary discoverDishesPresenter;
 
     /**
      * Connects the recipe source to paged result presentation.
      *
-     * @param mealDBObject recipe source for country and dish-name searches
+     * @param mealDbObject recipe source for country and dish-name searches
      * @param discoverDishesPresenter recipient of search results and errors
      */
     public DiscoverDishesInteractor(
-            ApiAccessBoundary mealDBObject, DiscoverDishesOutputBoundary discoverDishesPresenter) {
-        this.mealDBObject = mealDBObject;
+            ApiAccessBoundary mealDbObject, DiscoverDishesOutputBoundary discoverDishesPresenter) {
+        this.mealDbObject = mealDbObject;
         this.discoverDishesPresenter = discoverDishesPresenter;
     }
 
@@ -30,7 +30,7 @@ public class DiscoverDishesInteractor implements DiscoverDishesInputBoundary {
         Boolean isSearchByDish = discoverDishesInputData.getSearchByDish();
         int page = discoverDishesInputData.getPage();
         try {
-            Dish[] dishes = mealDBObject.getDish(searchTarget, isSearchByDish);
+            Dish[] dishes = mealDbObject.getDish(searchTarget, isSearchByDish);
             int dishStartIndex = 6 * (page - 1); // 6 dishes per page;
 
             if (dishes.length == 0) {

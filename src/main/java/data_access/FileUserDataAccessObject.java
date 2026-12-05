@@ -26,8 +26,9 @@ import use_case.view_profile.ViewProfileUserDataAccessInterface;
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
  * Changes: uses entities.User and entities.UserFactory; saves users as JSON
- * (userId, username, password) instead of CSV; creates the parent folder (e.g. data/) if it doesn't exist;
- * implements the Change Password, Change Username, Delete Account, View Profile and Delete Stamp interfaces.
+ * (userId, username, password) instead of CSV; creates the parent folder (e.g. data/) if it
+ * doesn't exist; implements the Change Password, Change Username, Delete Account, View Profile
+ * and Delete Stamp interfaces.
  */
 
 /** DAO for user data implemented using a JSON file to persist the data. */

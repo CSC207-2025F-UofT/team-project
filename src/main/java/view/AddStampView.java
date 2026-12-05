@@ -166,7 +166,7 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
         dateField.setText(LocalDate.now().toString());
         notesArea.setLineWrap(true);
         notesArea.setWrapStyleWord(true);
-        JScrollPane notesScroll = new JScrollPane(notesArea);
+        final JScrollPane notesScroll = new JScrollPane(notesArea);
         countryBox.setRenderer(new HintRenderer(AddStampViewModel.COUNTRY_HINT));
         placeBox.setRenderer(new PlaceRenderer());
 
@@ -215,7 +215,7 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
         content.add(Sections.noStretch(buttonRow));
 
         // Keep the column at its natural width, centred at the top of the screen.
-        JPanel centrer = new JPanel(new GridBagLayout());
+        final JPanel centrer = new JPanel(new GridBagLayout());
         GridBagConstraints centreConstraints = new GridBagConstraints();
         centreConstraints.anchor = GridBagConstraints.NORTH;
         centreConstraints.weightx = 1;
@@ -652,7 +652,7 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
             super(new FlowLayout(FlowLayout.LEFT, 2, 0));
             for (int i = 0; i < MAX; i++) {
                 int starValue = i + 1;
-                JLabel star = new JLabel("\u2605");
+                JLabel star = new JLabel("\u2605"); // black star
                 star.setFont(star.getFont().deriveFont(24f));
                 star.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
                 star.addMouseListener(

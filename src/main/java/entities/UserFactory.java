@@ -5,7 +5,8 @@ import java.util.UUID;
 /*
  * Adapted from the CSC207 ca-login example:
  * https://github.com/annie-yts/ca-login
- * Changes: generates a UUID user ID at sign up; added create(userId, userName, password) for loading saved users.
+ * Changes: generates a UUID user ID at sign up; added create(userId, userName, password) for
+ * loading saved users.
  */
 
 /** Creates users. */

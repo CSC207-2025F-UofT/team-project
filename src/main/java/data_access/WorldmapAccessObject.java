@@ -37,7 +37,7 @@ public class WorldmapAccessObject {
                 if (geometry.getString("type")
                         .equals("MultiPolygon")) { //  the case that a country is multipolygon
 
-                    double[][][][] country2DGraph = new double[jsonCoordinates.length()][][][];
+                    double[][][][] country2dGraph = new double[jsonCoordinates.length()][][][];
 
                     for (int j = 0; j < jsonCoordinates.length(); j++) { // for each shape
 
@@ -48,13 +48,9 @@ public class WorldmapAccessObject {
                                 k < jsonCoordinates.getJSONArray(j).length();
                                 k++) { // for each boundary or holes of a shape
 
-                            double[][] boundaryOrHole =
-                                    new double
-                                            [jsonCoordinates
-                                                    .getJSONArray(j)
-                                                    .getJSONArray(k)
-                                                    .length()]
-                                            [];
+                            final int pointCount =
+                                    jsonCoordinates.getJSONArray(j).getJSONArray(k).length();
+                            double[][] boundaryOrHole = new double[pointCount][];
 
                             for (int l = 0;
                                     l < jsonCoordinates.getJSONArray(j).getJSONArray(k).length();
@@ -78,15 +74,15 @@ public class WorldmapAccessObject {
                             }
                             shape[k] = boundaryOrHole;
                         }
-                        country2DGraph[j] = shape;
+                        country2dGraph[j] = shape;
                     }
 
                     CountryGraph countrygraph =
-                            new CountryGraph(name, isoCode, flagCode, region, country2DGraph);
+                            new CountryGraph(name, isoCode, flagCode, region, country2dGraph);
                     countryGraphs[i] = countrygraph;
                 } else { // the case that the country is single polygon
 
-                    double[][][][] country2DGraph =
+                    double[][][][] country2dGraph =
                             new double[1][][][]; // as single polygon, there's only 1 shape.
 
                     double[][][] shape = new double[jsonCoordinates.length()][][];
@@ -111,9 +107,9 @@ public class WorldmapAccessObject {
                         }
                         shape[j] = boundaryOrHole;
                     }
-                    country2DGraph[0] = shape;
+                    country2dGraph[0] = shape;
                     CountryGraph countrygraph =
-                            new CountryGraph(name, isoCode, flagCode, region, country2DGraph);
+                            new CountryGraph(name, isoCode, flagCode, region, country2dGraph);
                     countryGraphs[i] = countrygraph;
                 }
             }

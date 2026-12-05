@@ -11,8 +11,8 @@ import data_access.FileWorldMapPassportReader;
 import data_access.IpLocationGateway;
 import data_access.NominatimGeocodingGateway;
 import data_access.OverpassPlacesGateway;
-import data_access.PNGStatsExporter;
-import data_access.TheMealDBClient;
+import data_access.PngStatsExporter;
+import data_access.TheMealDbClient;
 import data_access.WorldmapAccessObject;
 import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
@@ -157,7 +157,7 @@ public class AppBuilder {
     private LoginView loginView;
 
     private final CountryMapping countryMapping = new CountryMapping();
-    private final ApiAccessBoundary mealDbClient = new TheMealDBClient(countryMapping);
+    private final ApiAccessBoundary mealDbClient = new TheMealDbClient(countryMapping);
     private final AddStampViewModel addStampViewModel = new AddStampViewModel();
     private DiscoverDishesViewModel discoverDishesViewModel;
     private DiscoverDishesView discoverDishesView;
@@ -474,7 +474,7 @@ public class AppBuilder {
                         userDataAccessObject,
                         passportDataAccessObject,
                         new FileCountryRegionDataAccessObject(countryMapping),
-                        new PNGStatsExporter(),
+                        new PngStatsExporter(),
                         exportStatsOutputBoundary);
 
         final ExportStatsController exportStatsController =

@@ -18,6 +18,7 @@ import use_case.view_profile.ViewProfileOutputData;
  */
 public class ProfilePresenter implements ViewProfileOutputBoundary {
 
+    private static final String SEPARATOR = " \u00b7 "; // middle dot (U+00B7)
     private static final DateTimeFormatter SHORT_DATE =
             DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
     private static final DateTimeFormatter FULL_DATE =
@@ -91,7 +92,7 @@ public class ProfilePresenter implements ViewProfileOutputBoundary {
                             + entry.getKey()
                             + String.format(Locale.ENGLISH, " (%.1f / 5", entry.getValue());
             if (stamps > 0) {
-                line += " \u00b7 " + stamps + (stamps == 1 ? " stamp" : " stamps");
+                line += SEPARATOR + stamps + (stamps == 1 ? " stamp" : " stamps");
             }
             topRatedLines.add(line + ")");
         }
@@ -122,7 +123,7 @@ public class ProfilePresenter implements ViewProfileOutputBoundary {
             for (StampSummary stamp : entry.getValue()) {
                 countryLabels.put(
                         stamp.getStampId(),
-                        stamp.getDishName() + " \u00b7 " + stamp.getDate().format(SHORT_DATE));
+                        stamp.getDishName() + SEPARATOR + stamp.getDate().format(SHORT_DATE));
                 details.put(stamp.getStampId(), detailLines(entry.getKey(), stamp));
             }
             labels.put(entry.getKey(), countryLabels);

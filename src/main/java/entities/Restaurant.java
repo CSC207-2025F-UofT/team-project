@@ -62,14 +62,14 @@ public class Restaurant {
      * @return the distance in km
      */
     public double distanceTo(double lat, double lon) {
-        double dLat = Math.toRadians(lat - latitude);
-        double dLon = Math.toRadians(lon - longitude);
+        double deltaLat = Math.toRadians(lat - latitude);
+        double deltaLon = Math.toRadians(lon - longitude);
         double a =
-                Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                Math.sin(deltaLat / 2) * Math.sin(deltaLat / 2)
                         + Math.cos(Math.toRadians(latitude))
                                 * Math.cos(Math.toRadians(lat))
-                                * Math.sin(dLon / 2)
-                                * Math.sin(dLon / 2);
+                                * Math.sin(deltaLon / 2)
+                                * Math.sin(deltaLon / 2);
         return EARTH_RADIUS_KM * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 }

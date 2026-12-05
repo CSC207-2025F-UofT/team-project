@@ -34,7 +34,7 @@ public final class CountryMapping {
                 String code = row.getString("countryCode");
                 String name = row.getString("name");
                 String area = row.getString("area");
-                String region = row.getString("region");
+                final String region = row.getString("region");
                 namesByCode.put(code, name);
                 areasByCode.put(code, area);
                 codesByName.put(name, code);

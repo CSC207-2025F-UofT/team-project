@@ -19,7 +19,7 @@ import use_case.discover_dishes.ApiAccessBoundary;
 import use_case.discover_dishes.ApiException;
 
 /** Retrieves recipes from TheMealDB and resolves their countries using the bundled mapping. */
-public class TheMealDBClient implements ApiAccessBoundary {
+public class TheMealDbClient implements ApiAccessBoundary {
     private static final URI API_BASE = URI.create("https://www.themealdb.com/api/json/v1/1/");
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(15);
 
@@ -33,7 +33,7 @@ public class TheMealDBClient implements ApiAccessBoundary {
      *
      * @param countries country mapping used to interpret recipe data
      */
-    public TheMealDBClient(CountryMapping countries) {
+    public TheMealDbClient(CountryMapping countries) {
         this(countries, API_BASE);
     }
 
@@ -43,7 +43,7 @@ public class TheMealDBClient implements ApiAccessBoundary {
      * @param countries country mapping used to interpret recipe data
      * @param baseUri base URI against which recipe requests are resolved
      */
-    TheMealDBClient(CountryMapping countries, URI baseUri) {
+    TheMealDbClient(CountryMapping countries, URI baseUri) {
         this.countries = countries;
         this.baseUri = baseUri;
     }

@@ -15,10 +15,10 @@ import org.junit.jupiter.api.Test;
 import use_case.view_profile.ViewProfileOutputData;
 
 /**
- * Tests for PNGStatsExporter: it writes a real PNG image, and reports folders it can't write to.
+ * Tests for PngStatsExporter: it writes a real PNG image, and reports folders it can't write to.
  * Each test uses its own temporary folder.
  */
-class PNGStatsExporterTest {
+class PngStatsExporterTest {
 
     private static ViewProfileOutputData sampleStats() {
         final Map<String, Double> topRated = new LinkedHashMap<>();
@@ -38,7 +38,7 @@ class PNGStatsExporterTest {
     void writesAPngImage() throws IOException {
         final Path file = Files.createTempDirectory("food-passport-test").resolve("card.png");
 
-        new PNGStatsExporter().export(sampleStats(), file.toString());
+        new PngStatsExporter().export(sampleStats(), file.toString());
 
         final BufferedImage image = ImageIO.read(file.toFile());
         assertNotNull(image);
@@ -53,7 +53,7 @@ class PNGStatsExporterTest {
 
         boolean threw = false;
         try {
-            new PNGStatsExporter().export(sampleStats(), file.toString());
+            new PngStatsExporter().export(sampleStats(), file.toString());
         } catch (IOException ex) {
             threw = true;
         }
@@ -76,7 +76,7 @@ class PNGStatsExporterTest {
                         new LinkedHashMap<>(),
                         Map.of());
 
-        new PNGStatsExporter().export(stats, file.toString());
+        new PngStatsExporter().export(stats, file.toString());
 
         assertNotNull(ImageIO.read(file.toFile()));
     }
@@ -87,7 +87,7 @@ class PNGStatsExporterTest {
         final Path file = folder.resolve("card.png");
         Files.writeString(file, "an old file");
 
-        new PNGStatsExporter().export(sampleStats(), file.toString());
+        new PngStatsExporter().export(sampleStats(), file.toString());
 
         assertNotNull(ImageIO.read(file.toFile()));
         try (var files = Files.list(folder)) {
@@ -102,11 +102,11 @@ class PNGStatsExporterTest {
         g.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, 13));
 
         final String fitted =
-                PNGStatsExporter.fitText(g, "1.  Central African Republic and much more", 120);
+                PngStatsExporter.fitText(g, "1.  Central African Republic and much more", 120);
 
         assertTrue(fitted.endsWith("\u2026"));
         assertTrue(g.getFontMetrics().stringWidth(fitted) <= 120);
-        assertEquals("Japan", PNGStatsExporter.fitText(g, "Japan", 120));
+        assertEquals("Japan", PngStatsExporter.fitText(g, "Japan", 120));
     }
 
     @Test
@@ -116,7 +116,7 @@ class PNGStatsExporterTest {
                 java.time.Clock.fixed(
                         java.time.Instant.parse("2026-12-05T17:00:00Z"), java.time.ZoneOffset.UTC);
 
-        new PNGStatsExporter(clock).export(sampleStats(), file.toString());
+        new PngStatsExporter(clock).export(sampleStats(), file.toString());
 
         final String text =
                 new String(Files.readAllBytes(file), java.nio.charset.StandardCharsets.ISO_8859_1);

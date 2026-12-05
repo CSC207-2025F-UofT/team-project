@@ -41,7 +41,7 @@ import use_case.view_profile.ViewProfileOutputData;
  * coverage by continent, top-rated countries, stamps over the last five months and their latest new
  * country.
  */
-public class PNGStatsExporter implements StatsImageExporter {
+public class PngStatsExporter implements StatsImageExporter {
     /** The card is laid out on a 500 x 600 grid and drawn at twice that size, so text is sharp. */
     private static final int WIDTH = 500;
 
@@ -65,7 +65,7 @@ public class PNGStatsExporter implements StatsImageExporter {
     private final Clock clock;
 
     /** Creates an exporter that dates the card with the computer's clock. */
-    public PNGStatsExporter() {
+    public PngStatsExporter() {
         this(Clock.systemDefaultZone());
     }
 
@@ -74,7 +74,7 @@ public class PNGStatsExporter implements StatsImageExporter {
      *
      * @param clock where today's date comes from (a fixed clock makes the card testable)
      */
-    public PNGStatsExporter(Clock clock) {
+    public PngStatsExporter(Clock clock) {
         this.clock = clock;
     }
 
@@ -367,7 +367,7 @@ public class PNGStatsExporter implements StatsImageExporter {
         if (metrics.stringWidth(text) <= maxWidth) {
             return text;
         }
-        final String ellipsis = "\u2026";
+        final String ellipsis = "\u2026"; // horizontal ellipsis
         int end = text.length();
         while (end > 0
                 && metrics.stringWidth(text.substring(0, end).trim() + ellipsis) > maxWidth) {
