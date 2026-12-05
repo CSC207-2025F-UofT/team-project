@@ -6,6 +6,7 @@ import interface_adapter.get_ephemeris.GetEphemerisState;
 import interface_adapter.get_ephemeris.GetEphemerisViewModel;
 import interface_adapter.get_ephemeris.GetEphemerisViewModelListener;
 import interface_adapter.logged_in.LoggedInViewModel;
+import interface_adapter.ViewSwitchController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -29,6 +30,7 @@ public class GetEphemerisView extends JPanel implements GetEphemerisViewModelLis
 
     private final GetEphemerisViewModel ephemerisViewModel;
     private final LoggedInViewModel loggedInViewModel;
+    private ViewSwitchController viewSwitchController;
     private final JLabel selectedObjectLabel = new JLabel("No object selected");
 
     private final JTextField longitudeInputField = new JTextField(15);
@@ -38,6 +40,7 @@ public class GetEphemerisView extends JPanel implements GetEphemerisViewModelLis
 
     private final JTextArea resultsArea = new JTextArea(12, 50);
     private final JButton searchButton = new JButton("Get Ephemeris");
+    private final JButton backButton = new JButton("Back to Main");
 
     private GetEphemerisController ephemerisController;
 
@@ -75,6 +78,7 @@ public class GetEphemerisView extends JPanel implements GetEphemerisViewModelLis
         topPanel.add(title, BorderLayout.NORTH);
         topPanel.add(inputPanel, BorderLayout.CENTER);
         topPanel.add(searchButton, BorderLayout.SOUTH);
+        topPanel.add(backButton, BorderLayout.EAST);
 
         resultsArea.setEditable(false);
         resultsArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
@@ -83,6 +87,7 @@ public class GetEphemerisView extends JPanel implements GetEphemerisViewModelLis
         add(new JScrollPane(resultsArea), BorderLayout.CENTER);
 
         searchButton.addActionListener(evt -> executeSearch());
+        backButton.addActionListener(evt -> viewSwitchController.switchTo(LoggedInViewModel.VIEW_NAME));
 
         updateSelectedObject();
     }
@@ -206,5 +211,9 @@ public class GetEphemerisView extends JPanel implements GetEphemerisViewModelLis
 
     public void setGetEphemerisController(GetEphemerisController controller) {
         this.ephemerisController = controller;
+    }
+
+    public void setViewSwitchController(ViewSwitchController controller) {
+        this.viewSwitchController = controller;
     }
 }
