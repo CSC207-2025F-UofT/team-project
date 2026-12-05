@@ -1,6 +1,5 @@
 package view;
 
-import data_access.WorldmapAccessObject;
 import entities.CountryGraph;
 import interface_adapter.world_map.WorldMapViewModel;
 
