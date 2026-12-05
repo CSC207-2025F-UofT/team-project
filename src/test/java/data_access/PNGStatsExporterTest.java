@@ -69,4 +69,43 @@ class PNGStatsExporterTest {
 
         assertNotNull(ImageIO.read(file.toFile()));
     }
+
+    @Test
+    void exportingOverAnOldCardReplacesItAndLeavesNoTempFiles() throws IOException {
+        final Path folder = Files.createTempDirectory("food-passport-test");
+        final Path file = folder.resolve("card.png");
+        Files.writeString(file, "an old file");
+
+        new PNGStatsExporter().export(sampleStats(), file.toString());
+
+        assertNotNull(ImageIO.read(file.toFile()));
+        try (var files = Files.list(folder)) {
+            assertEquals(List.of(file), files.collect(java.util.stream.Collectors.toList()));
+        }
+    }
+
+    @Test
+    void longCountryAndDishNamesAreShortenedToFit() {
+        final java.awt.Graphics2D g = new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB).createGraphics();
+        g.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, 13));
+
+        final String fitted = PNGStatsExporter.fitText(g, "1.  Central African Republic and much more", 120);
+
+        assertTrue(fitted.endsWith("\u2026"));
+        assertTrue(g.getFontMetrics().stringWidth(fitted) <= 120);
+        assertEquals("Japan", PNGStatsExporter.fitText(g, "Japan", 120));
+    }
+
+    @Test
+    void savedImageRecordsItsTitleAndCreationTime() throws IOException {
+        final Path file = Files.createTempDirectory("food-passport-test").resolve("card.png");
+        final java.time.Clock clock = java.time.Clock.fixed(
+                java.time.Instant.parse("2026-12-05T17:00:00Z"), java.time.ZoneOffset.UTC);
+
+        new PNGStatsExporter(clock).export(sampleStats(), file.toString());
+
+        final String text = new String(Files.readAllBytes(file), java.nio.charset.StandardCharsets.ISO_8859_1);
+        assertTrue(text.contains("Title\u0000Food Passport stats card"));
+        assertTrue(text.contains("Creation Time\u0000Sat, 5 Dec 2026 17:00:00 GMT"));
+    }
 }

@@ -22,7 +22,10 @@ import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -116,13 +119,26 @@ public class PNGStatsExporter implements StatsImageExporter {
         root.appendChild(text);
         metadata.mergeTree("javax_imageio_png_1.0", root);
 
-        Files.deleteIfExists(file.toPath());
-        try (ImageOutputStream output = ImageIO.createImageOutputStream(file)) {
-            writer.setOutput(output);
-            writer.write(null, new IIOImage(image, null, metadata), param);
+        // Write to a temporary file in the same folder first, then move it into place. An old file
+        // with the same name is only replaced once the new image is fully written, and the result
+        // is a brand-new file, so the system records it as created now.
+        final Path target = file.toPath();
+        final Path temp = Files.createTempFile(target.toAbsolutePath().getParent(), ".food-passport-", ".png");
+        try {
+            try (ImageOutputStream output = ImageIO.createImageOutputStream(temp.toFile())) {
+                writer.setOutput(output);
+                writer.write(null, new IIOImage(image, null, metadata), param);
+            }
+            try {
+                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            }
+            catch (AtomicMoveNotSupportedException ex) {
+                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+            }
         }
         finally {
             writer.dispose();
+            Files.deleteIfExists(temp);
         }
     }
 
@@ -216,11 +232,13 @@ public class PNGStatsExporter implements StatsImageExporter {
         int rank = 1;
         for (Map.Entry<String, Double> entry : stats.getTopRatedCountries().entrySet()) {
             g.setFont(font(Font.PLAIN, 13));
+            final String rating = String.format(Locale.ENGLISH, "%.1f", entry.getValue());
+            final int nameRoom = 207 - g.getFontMetrics().stringWidth(rating) - 8 - LEFT;
             g.setColor(TEXT);
-            g.drawString(rank + ".  " + entry.getKey(), LEFT, y);
+            g.drawString(fitText(g, rank + ".  " + entry.getKey(), nameRoom), LEFT, y);
 
             g.setColor(ACCENT);
-            drawRightAligned(g, String.format(Locale.ENGLISH, "%.1f", entry.getValue()), 207, y);
+            drawRightAligned(g, rating, 207, y);
             drawStar(g, 215, y - 9.5, 10);
             y += 24;
             rank++;
@@ -269,7 +287,7 @@ public class PNGStatsExporter implements StatsImageExporter {
             if (stats.getLatestNewCountryDish() != null) {
                 line += " (" + stats.getLatestNewCountryDish() + ")";
             }
-            g.drawString(line, LEFT, 538);
+            g.drawString(fitText(g, line, RIGHT - LEFT), LEFT, 538);
         }
         g.setColor(MUTED);
         g.setFont(font(Font.PLAIN, 10.5f));
@@ -301,6 +319,20 @@ public class PNGStatsExporter implements StatsImageExporter {
         }
         star.closePath();
         g.fill(star);
+    }
+
+    /** Shortens text with "…" so it fits in the given width in the current font. */
+    static String fitText(Graphics2D g, String text, int maxWidth) {
+        final FontMetrics metrics = g.getFontMetrics();
+        if (metrics.stringWidth(text) <= maxWidth) {
+            return text;
+        }
+        final String ellipsis = "\u2026";
+        int end = text.length();
+        while (end > 0 && metrics.stringWidth(text.substring(0, end).trim() + ellipsis) > maxWidth) {
+            end--;
+        }
+        return text.substring(0, end).trim() + ellipsis;
     }
 
     private static void drawRightAligned(Graphics2D g, String text, int right, int y) {

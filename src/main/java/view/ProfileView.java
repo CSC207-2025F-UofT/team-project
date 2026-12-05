@@ -162,7 +162,7 @@ public class ProfileView extends JPanel implements ProfileViewModelListener {
         chooser.setDialogTitle("Save your stats card");
         // A new name each time (with the date and time), so a new export never replaces an old one
         // and shows up as the newest file in the folder
-        final String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm"));
+        final String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss"));
         chooser.setSelectedFile(new File("food-passport-" + profileViewModel.getState().getUsername()
                 + "-" + stamp + ".png"));
         if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {

@@ -32,6 +32,7 @@ public final class ProfileStats {
      */
     public static ViewProfileOutputData compute(String username, Passport passport,
                                                 Map<String, String> names, Map<String, String> regions) {
+        final DishStamp latest = latestFirstStamp(passport);
         return new ViewProfileOutputData(
                 username,
                 passport.countriesTried().size(),
@@ -42,8 +43,8 @@ public final class ProfileStats {
                 topRatedCountries(passport, names),
                 dishesByCountry(passport, names),
                 passport.getStamps().size(),
-                latestNewCountry(passport, names),
-                latestNewCountryDish(passport));
+                latest == null ? null : nameOf(latest.getCountryCode(), names),
+                latest == null ? null : latest.getDish().getName());
     }
 
     /** Counts the countries in each region, regions A to Z. */
@@ -140,16 +141,6 @@ public final class ProfileStats {
             }
         }
         return latest;
-    }
-
-    private static String latestNewCountry(Passport passport, Map<String, String> names) {
-        final DishStamp stamp = latestFirstStamp(passport);
-        return stamp == null ? null : nameOf(stamp.getCountryCode(), names);
-    }
-
-    private static String latestNewCountryDish(Passport passport) {
-        final DishStamp stamp = latestFirstStamp(passport);
-        return stamp == null ? null : stamp.getDish().getName();
     }
 
     private static String nameOf(String code, Map<String, String> names) {
