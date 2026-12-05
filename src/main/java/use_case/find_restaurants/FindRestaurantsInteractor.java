@@ -72,7 +72,17 @@ public class FindRestaurantsInteractor implements FindRestaurantsInputBoundary {
                 presenter.prepareSuccessView(new FindRestaurantsOutputData(center.get().displayName(), results));
             }
         } catch (GatewayException e) {
-            presenter.prepareFailView("Couldn't reach the map service. Please try again later.");
+            switch (e.getReason()) {
+                case TIMEOUT:
+                    presenter.prepareFailView("The search took too long. Please try again.");
+                    break;
+                case SERVER_BUSY:
+                    presenter.prepareFailView("The restaurant server is busy right now. Please try again in a minute.");
+                    break;
+                default:
+                    presenter.prepareFailView("Couldn't reach the map service. Please try again later.");
+                    break;
+            }
         }
     }
 }

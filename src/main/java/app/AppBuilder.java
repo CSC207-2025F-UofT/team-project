@@ -1,6 +1,7 @@
 package app;
 
 import entities.UserFactory;
+import data_access.CachingPlacesGateway;
 import data_access.CountryMapping;
 import data_access.FileCountryListDataAccessObject;
 import data_access.FileUserDataAccessObject;
@@ -368,7 +369,7 @@ public class AppBuilder {
         final FindRestaurantsInteractor interactor = new FindRestaurantsInteractor(
                 new AreaCountryMappingGateway(countryMapping),
                 new NominatimGeocodingGateway(),
-                new OverpassPlacesGateway(),
+                new CachingPlacesGateway(new OverpassPlacesGateway()),
                 presenter);
         final FindRestaurantsController controller = new FindRestaurantsController(interactor);
         findRestaurantsView.setFindRestaurantsController(controller);
