@@ -16,6 +16,9 @@ import interface_adapter.manage_layers.ManageLayersController;
 import interface_adapter.move_shape.MoveShapeController;
 import interface_adapter.move_stroke.MoveStrokeController;
 import interface_adapter.publish_project.PublishProjectController;
+import interface_adapter.search_for_image.SearchForImageController;
+import interface_adapter.search_for_image.SearchForImageViewModel;
+import interface_adapter.undo_redo.UndoRedoController;
 //import interface_adapter.save_project.SaveProjectController;
 
 import javax.swing.*;
@@ -51,13 +54,16 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final JPopupMenu widthMenu = new JPopupMenu();
 
     private final CanvasViewModel canvasViewModel;
+    private final SearchForImageViewModel searchViewModel;
     private final FreeDrawViewModel freeDrawViewModel;
     private final DrawShapeViewModel drawShapeViewModel;
     private final ColourPaletteViewModel colourPaletteViewModel;
     private GeneratePaletteController generatePaletteController = null;
     private SavePaletteController savePaletteController = null;
     private ImportImageController importImageController = null;
+    private SearchForImageController searchForImageController = null;
     private PublishProjectController publishProjectController = null;
+    private UndoRedoController undoRedoController = null;
 //    private SaveProjectController saveProjectController = null;
 
     // The Create Colour Palette window, while it's open
@@ -102,8 +108,10 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
 
 
     public CanvasView(CanvasViewModel canvasViewModel, FreeDrawViewModel freeDrawViewModel,
-                      DrawShapeViewModel drawShapeViewModel, ColourPaletteViewModel colourPaletteViewModel) {
+                      DrawShapeViewModel drawShapeViewModel, ColourPaletteViewModel colourPaletteViewModel,
+                      SearchForImageViewModel searchViewModel) {
         this.canvasViewModel = canvasViewModel;
+        this.searchViewModel = searchViewModel;
         this.freeDrawViewModel = freeDrawViewModel;
         this.drawShapeViewModel = drawShapeViewModel;
         this.colourPaletteViewModel = colourPaletteViewModel;
@@ -114,6 +122,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         // Show new drawing and shape layers in the Layers list as soon as they're created
         freeDrawViewModel.addListener(() -> updateLayerList(freeDrawViewModel.getState().getLayerNames()));
         drawShapeViewModel.addListener(() -> updateLayerList(drawShapeViewModel.getState().getLayerNames()));
+
 
         setLayout(new BorderLayout());
 
@@ -292,9 +301,16 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         if (source == homeButton) {
             // Exit canvas, return to Home view
         } else if (source == undoButton) {
-            // Undo last action
+            // Undo the last edit (only if Undo/Redo is wired up)
+            if (undoRedoController != null) {
+                undoRedoController.undo();
+            }
+
         } else if (source == redoButton) {
-            // Redo last action
+            // Redo the last undone edit (only if Undo/Redo is wired up)
+            if (undoRedoController != null) {
+                undoRedoController.redo();
+            }
 
         } else if (source == importButton) {
             // Import image
@@ -307,7 +323,18 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             }
 
         } else if (source == searchButton) {
-            // Open image search
+            SearchForImageDialogView dialog =
+                    new SearchForImageDialogView(
+                            SwingUtilities.getWindowAncestor(this),
+                            searchViewModel,
+                            canvasViewModel
+                    );
+            dialog.setImportController(importImageController);
+            dialog.setSearchController(searchForImageController);
+
+            dialog.setVisible(true);
+
+
         } else if (source == selectButton) {
             // Switch to select tool
             canvasPanel.setTool(DrawingPanel.Tool.SELECT);
@@ -377,7 +404,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
             );
             dialog.setVisible(true);
 
-            if (dialog.isPublished()) {
+            if (dialog.isPublished() && publishProjectController != null) {
                 publishProjectController.execute(
                         currentState.getProjectId(),
                         dialog.getPublishName(),
@@ -389,6 +416,10 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
 
     public void setImportImageController(ImportImageController importImageController) {
         this.importImageController = importImageController;
+    }
+
+    public void setSearchForImageController(SearchForImageController searchForImageController) {
+        this.searchForImageController = searchForImageController;
     }
 
     public void setPublishProjectController(PublishProjectController publishProjectController) {
@@ -480,6 +511,10 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
 
     public void setMoveStrokeController(MoveStrokeController moveStrokeController) {
         canvasPanel.setMoveStrokeController(moveStrokeController);
+    }
+
+    public void setUndoRedoController(UndoRedoController undoRedoController) {
+        this.undoRedoController = undoRedoController;
     }
 
     public void setManageLayersController(ManageLayersController manageLayersController) {
