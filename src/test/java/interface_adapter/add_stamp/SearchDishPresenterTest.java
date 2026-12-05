@@ -58,4 +58,14 @@ class SearchDishPresenterTest {
 
     assertEquals("", viewModel.getState().getSuccessMessage());
   }
+
+  @Test
+  void resultsDoNotUntickManualModeTheUserPicked() {
+    viewModel.getState().setManualMode(true);
+
+    presenter.prepareSuccessView(new SearchDishOutputData(List.of(
+        new SearchDishOutputData.Suggestion("53191", "Pad Thai", "THA", "Thailand", "Seafood", "img"))));
+
+    assertTrue(viewModel.getState().isManualMode());
+  }
 }
