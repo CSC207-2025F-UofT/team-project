@@ -71,6 +71,8 @@ public class PNGStatsExporter implements StatsImageExporter {
     }
 
     /**
+     * Creates an exporter that dates the card with the given clock.
+     *
      * @param clock where today's date comes from (a fixed clock makes the card testable)
      */
     public PNGStatsExporter(Clock clock) {

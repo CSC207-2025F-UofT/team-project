@@ -9,6 +9,7 @@ public interface ChangePasswordUserDataAccessInterface {
 
     /**
      * Returns the user with the given username.
+     *
      * @param username the username to look up
      * @return the user, or null if there is none
      */
@@ -16,6 +17,7 @@ public interface ChangePasswordUserDataAccessInterface {
 
     /**
      * Saves the user, replacing any saved user with the same username.
+     *
      * @param user the user to save
      */
     void save(User user);

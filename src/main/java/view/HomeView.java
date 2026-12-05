@@ -84,6 +84,7 @@ public class HomeView extends JPanel implements HomeViewModelListener {
 
     /**
      * What happens when Discover is clicked (connected in AppBuilder).
+     *
      * @param action action to invoke when the button is clicked
      */
     public void setOnDiscover(Runnable action) {

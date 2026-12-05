@@ -17,6 +17,7 @@ class FormPanel extends JPanel {
 
     /**
      * Adds one row to the form.
+     *
      * @param label the text shown to the left of the field
      * @param field the text field
      */

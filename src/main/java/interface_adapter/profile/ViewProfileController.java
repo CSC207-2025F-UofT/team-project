@@ -21,6 +21,7 @@ public class ViewProfileController {
 
     /**
      * Opens the Profile screen with the user's latest stats.
+     *
      * @param username the logged-in user's username
      */
     public void execute(String username) {

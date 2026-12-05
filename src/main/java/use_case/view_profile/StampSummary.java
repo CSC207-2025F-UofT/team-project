@@ -16,6 +16,8 @@ public class StampSummary {
     private final String notes;
 
     /**
+     * Creates the summary of one stamp, ready to show in the stamp log.
+     *
      * @param stampId the stamp's ID (used to delete it)
      * @param dishName the dish's name
      * @param date the day the dish was eaten

@@ -12,6 +12,8 @@ public final class EmptyFieldsMessage {
     }
 
     /**
+     * Builds the error message for empty fields, e.g. "Username and Password cannot be empty."
+     *
      * @param emptyFields names of the empty fields, in screen order
      * @return the message, or null if no fields are empty
      */

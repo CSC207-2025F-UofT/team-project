@@ -21,6 +21,7 @@ public class DeleteStampController {
 
     /**
      * Deletes one of the user's stamps.
+     *
      * @param username the logged-in user's username
      * @param stampId the ID of the stamp to delete
      */

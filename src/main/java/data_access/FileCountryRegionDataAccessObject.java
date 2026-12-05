@@ -13,6 +13,8 @@ public class FileCountryRegionDataAccessObject implements ViewProfileCountryData
     private final CountryMapping countryMapping;
 
     /**
+     * Creates the data access object that looks up country names and regions.
+     *
      * @param countryMapping the shared country mapping
      */
     public FileCountryRegionDataAccessObject(CountryMapping countryMapping) {

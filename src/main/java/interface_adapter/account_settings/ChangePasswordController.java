@@ -27,6 +27,7 @@ public class ChangePasswordController {
 
     /**
      * Executes the Change Password Use Case.
+     *
      * @param username the logged-in user's username
      * @param currentPassword the password the user has now
      * @param newPassword the new password

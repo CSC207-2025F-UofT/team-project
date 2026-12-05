@@ -21,6 +21,7 @@ public class ExportStatsController {
 
     /**
      * Saves the user's stats card as a PNG image.
+     *
      * @param username the logged-in user's username
      * @param filePath where the user chose to save the image
      */

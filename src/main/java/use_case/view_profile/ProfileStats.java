@@ -23,6 +23,7 @@ public final class ProfileStats {
 
     /**
      * Works out every stat for one user.
+     *
      * @param username the user's username
      * @param passport the user's passport
      * @param names every country's name, keyed by ISO code
@@ -134,7 +135,6 @@ public final class ProfileStats {
         return tree;
     }
 
-    /** The country's name, or its code if the name is unknown. */
     /**
      * The stamp that first tried the most recently tried new country: for each country, its
      * earliest stamp; then the latest of those. Null if there are no stamps.
@@ -157,6 +157,7 @@ public final class ProfileStats {
         return latest;
     }
 
+    /** The country's name, or its code if the name is unknown. */
     private static String nameOf(String code, Map<String, String> names) {
         return names.getOrDefault(code, code);
     }

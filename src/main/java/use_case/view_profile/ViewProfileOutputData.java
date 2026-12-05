@@ -25,6 +25,7 @@ public class ViewProfileOutputData {
     /**
      * Makes the stats without the stats card extras: the stamp total is worked out from
      * stampsByMonth, there is no latest new country, and there are no stamp details.
+     *
      * @param username the user's username
      * @param countriesTried how many different countries the user has stamped
      * @param totalCountries how many countries there are
@@ -45,6 +46,8 @@ public class ViewProfileOutputData {
     }
 
     /**
+     * Creates the profile stats with every field given.
+     *
      * @param username the user's username
      * @param countriesTried how many different countries the user has stamped
      * @param totalCountries how many countries there are
@@ -129,6 +132,7 @@ public class ViewProfileOutputData {
 
     /**
      * Whether the user has stamped anything yet.
+     *
      * @return true if the user has at least one stamp
      */
     public boolean hasStamps() {

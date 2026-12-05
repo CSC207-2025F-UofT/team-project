@@ -13,6 +13,7 @@ final class Sections {
 
     /**
      * Makes a section heading: a bold label followed by a line across the screen.
+     *
      * @param text the heading text
      * @return the heading panel
      */
@@ -37,6 +38,7 @@ final class Sections {
     /**
      * Stops BoxLayout from stretching a panel taller than it needs to be,
      * so the sections stay together at the top when the window is big.
+     *
      * @param panel the panel
      * @return the same panel
      */

@@ -21,6 +21,7 @@ public class ChangeUsernameController {
 
     /**
      * Executes the Change Username Use Case.
+     *
      * @param currentUsername the logged-in user's username
      * @param newUsername the username to change to
      */

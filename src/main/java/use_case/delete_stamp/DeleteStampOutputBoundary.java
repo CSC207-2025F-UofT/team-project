@@ -7,12 +7,14 @@ public interface DeleteStampOutputBoundary {
 
     /**
      * The stamp was deleted.
+     *
      * @param outputData whose stamp it was and its dish
      */
     void prepareSuccessView(DeleteStampOutputData outputData);
 
     /**
      * The stamp couldn't be deleted.
+     *
      * @param errorMessage why not
      */
     void prepareFailView(String errorMessage);

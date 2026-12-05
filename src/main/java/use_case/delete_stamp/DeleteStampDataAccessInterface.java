@@ -8,12 +8,16 @@ import entities.Passport;
 public interface DeleteStampDataAccessInterface {
 
     /**
+     * Loads a user's passport.
+     *
      * @param userId the user's ID
      * @return the user's passport (empty if they have none yet)
      */
     Passport getPassport(String userId);
 
     /**
+     * Saves a user's passport.
+     *
      * @param passport the passport to save
      */
     void savePassport(Passport passport);

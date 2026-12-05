@@ -14,6 +14,8 @@ public class DeleteStampInteractor implements DeleteStampInputBoundary {
     private final DeleteStampOutputBoundary presenter;
 
     /**
+     * Creates the Delete Stamp interactor.
+     *
      * @param userDataAccessObject finds the user
      * @param passportDataAccessObject loads and saves their passport
      * @param presenter shows the result

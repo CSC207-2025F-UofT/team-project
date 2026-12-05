@@ -11,6 +11,7 @@ public interface StatsImageExporter {
 
     /**
      * Draws the user's stats card and saves it as a PNG image.
+     *
      * @param stats the user's stats
      * @param filePath where to save the image
      * @throws IOException if the image can't be saved
