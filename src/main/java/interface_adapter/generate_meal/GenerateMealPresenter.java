@@ -11,8 +11,6 @@ import java.util.Locale;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
-import entity.NutritionTotals;
-import use_case.meal_generator.generate_meal.GenerateMealInputData.DishSnapshot;
 
 /** Converts meal generator output into text and rows for the Swing view. */
 public final class GenerateMealPresenter implements GenerateMealOutputBoundary {
@@ -114,11 +112,9 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary {
         }
 
         GenerateMealOutputData.MainIngredients main = result.mainIngredients;
-        String saveUnavailableReason = main.saveUnavailableReason();
         List<String> dishPreview = new ArrayList<>();
-        DishSnapshot dishSnapshot = null;
 
-        if (saveUnavailableReason.isEmpty()) {
+        if (result.dishSnapshot != null) {
             for (GenerateMealOutputData.Row row : main.rows) {
                 dishPreview.add(row.ingredient + " — " + format(row.grams) + " g");
             }
@@ -127,14 +123,11 @@ public final class GenerateMealPresenter implements GenerateMealOutputBoundary {
             dishPreview.add("Protein " + format(main.protein) + " g · "
                     + "Carbs " + format(main.carbs) + " g · "
                     + "Fat " + format(main.fat) + " g");
-
-            dishSnapshot = new DishSnapshot(result.title, main.grams,
-                    new NutritionTotals(main.calories, main.protein, main.carbs, main.fat));
         }
 
         return new GenerateMealViewModel.Recipe(result.title, recipeTitle, tableTitle,
                 summary, missingIngredients, rows, result.instructions,
-                dishPreview, dishSnapshot, saveUnavailableReason);
+                dishPreview, result.dishSnapshot, result.saveUnavailableReason);
     }
 
     private void publishResult(List<GenerateMealViewModel.Recipe> recipes, String searchMessage,

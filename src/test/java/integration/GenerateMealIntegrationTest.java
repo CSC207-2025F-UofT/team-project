@@ -204,6 +204,8 @@ class GenerateMealIntegrationTest {
 
         @Test
         void savesGeneratedDishAsOnePortionAndKeepsTheExistingDinner() throws Exception {
+            double targetCalories = 501.23456;
+            double scale = targetCalories / 400.0;
             LocalDate date = LocalDate.of(2026, 12, 5);
             InMemoryFoodDataAccessObject foodBank = new InMemoryFoodDataAccessObject();
             foodBank.addFood(salmon());
@@ -230,10 +232,10 @@ class GenerateMealIntegrationTest {
             viewModel.addMealSlotChoicesListener(event -> mealSlots.set((MealSlotChoices) event.getNewValue()));
             viewModel.addSaveResultListener(event -> saveResult.set((SaveResult) event.getNewValue()));
 
-            searchAndWait(controller, 500);
+            searchAndWait(controller, targetCalories);
             GenerateMealViewModel.Recipe selected = viewModel.getRecipes().get(0);
             assertEquals("", selected.saveUnavailableReason);
-            assertEquals(275.0, selected.dishSnapshot.grams, 0.0001);
+            assertTrue(selected.dishPreview.contains("Main ingredients: 275.68 g · 501.23 kcal"));
 
             controller.loadMealSlots(date);
             SwingUtilities.invokeAndWait(() -> { });
@@ -251,9 +253,14 @@ class GenerateMealIntegrationTest {
             assertEquals(2, portions.size());
             assertEquals("Salmon", portions.get(0).getFoodName());
             assertEquals("Salmon Avocado Salad", portions.get(1).getFoodName());
-            assertEquals(275.0, portions.get(1).getQuantityGrams(), 0.0001);
-            assertEquals(500.0, portions.get(1).getNutrition().getCalories(), 0.0001);
-            assertEquals(600.0, saved.getMealBySlotId("dinner").getTotalNutrition().getCalories(), 0.0001);
+            assertEquals(220.0 * scale, portions.get(1).getQuantityGrams(), 1e-9);
+            NutritionTotals nutrition = portions.get(1).getNutrition();
+            assertEquals(targetCalories, nutrition.getCalories(), 1e-9);
+            assertEquals(26.0 * scale, nutrition.getProtein(), 1e-9);
+            assertEquals(8.8 * scale, nutrition.getCarbs(), 1e-9);
+            assertEquals(27.0 * scale, nutrition.getFat(), 1e-9);
+            assertEquals(100.0 + targetCalories,
+                    saved.getMealBySlotId("dinner").getTotalNutrition().getCalories(), 1e-9);
 
             controller.saveDish(date, "missing-slot", selected.dishSnapshot);
             SwingUtilities.invokeAndWait(() -> { });
@@ -475,13 +482,30 @@ class GenerateMealIntegrationTest {
                 List.of(recipe(new SearchRecipeDataAccessInterface.Ingredient("Avocado", "50 g", null))));
         SearchRecipeInteractor search = new SearchRecipeInteractor(List.of(source), null);
 
-        searchAndWait(controllerWith(search), 500);
+        Executor onEdt = task -> {
+            if (SwingUtilities.isEventDispatchThread()) {
+                task.run();
+            } else {
+                SwingUtilities.invokeLater(task);
+            }
+        };
+        GenerateMealController controller = controllerWith(search, onEdt);
+        AtomicReference<GenerateMealView> view = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> view.set(new GenerateMealView(controller, viewModel)));
+        searchAndWait(controller, 500);
 
         assertEquals("Original recipe amounts", viewModel.getTableTitle());
         assertTrue(viewModel.getStatus().contains("Complete nutrition unavailable."));
         assertEquals("200 g", viewModel.getRows().get(0).amount);
         assertEquals("50 g", viewModel.getRows().get(1).amount);
         assertEquals("—", viewModel.getRows().get(1).calories);
+        assertNull(viewModel.getRecipes().get(0).dishSnapshot);
+        SwingUtilities.invokeAndWait(() -> {
+            find(view.get(), JTabbedPane.class, tabs -> true).setSelectedIndex(0);
+            assertLabel(view.get(), "Main ingredient nutrition is incomplete.");
+            assertFalse(find(view.get(), JButton.class,
+                    button -> "Add Dish to Meal Plan".equals(button.getText())).isEnabled());
+        });
     }
 
     @Test

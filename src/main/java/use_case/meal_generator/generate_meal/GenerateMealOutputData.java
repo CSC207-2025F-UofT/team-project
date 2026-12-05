@@ -1,5 +1,7 @@
 package use_case.meal_generator.generate_meal;
 
+import use_case.meal_generator.generate_meal.GenerateMealInputData.DishSnapshot;
+
 import java.util.List;
 import java.util.Objects;
 import java.time.LocalDate;
@@ -41,6 +43,9 @@ public final class GenerateMealOutputData {
 
     /** Details for one generated recipe. Calories are null when scaling is unavailable. */
     public static final class Recipe {
+        private static final MainIngredients NO_MAIN_INGREDIENTS =
+                new MainIngredients(List.of(), null, null, null, null, null);
+
         public final String source;
         public final String title;
         public final List<String> missingIngredientNames;
@@ -48,16 +53,18 @@ public final class GenerateMealOutputData {
         public final Double calories;
         public final String instructions;
         public final MainIngredients mainIngredients;
+        public final DishSnapshot dishSnapshot;
+        public final String saveUnavailableReason;
 
         public Recipe(String source, String title, List<String> missingIngredientNames,
                       List<Row> rows, Double calories, String instructions) {
             this(source, title, missingIngredientNames, rows, calories, instructions,
-                    new MainIngredients(List.of(), null, null, null, null, null));
+                    NO_MAIN_INGREDIENTS, null, NO_MAIN_INGREDIENTS.saveUnavailableReason());
         }
 
         public Recipe(String source, String title, List<String> missingIngredientNames,
                       List<Row> rows, Double calories, String instructions,
-                      MainIngredients mainIngredients) {
+                      MainIngredients mainIngredients, DishSnapshot dishSnapshot, String saveUnavailableReason) {
             this.source = Objects.requireNonNull(source);
             this.title = Objects.requireNonNull(title);
             this.missingIngredientNames = List.copyOf(missingIngredientNames);
@@ -65,6 +72,8 @@ public final class GenerateMealOutputData {
             this.calories = calories;
             this.instructions = Objects.requireNonNullElse(instructions, "");
             this.mainIngredients = Objects.requireNonNull(mainIngredients);
+            this.dishSnapshot = dishSnapshot;
+            this.saveUnavailableReason = Objects.requireNonNull(saveUnavailableReason);
         }
     }
 

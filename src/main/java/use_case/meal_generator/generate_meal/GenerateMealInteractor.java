@@ -1,6 +1,7 @@
 package use_case.meal_generator.generate_meal;
 
 import entity.FoodItem;
+import entity.NutritionTotals;
 import use_case.food_bank.FoodBankLookup;
 import use_case.meal_generator.generate_meal.GenerateMealOutputBoundary.RecipeFailureReason;
 import use_case.meal_generator.generate_meal.GenerateMealOutputData.Option;
@@ -203,9 +204,17 @@ public final class GenerateMealInteractor implements GenerateMealInputBoundary {
                         mainRows, main.grams, main.calories,
                         main.macros.protein, main.macros.carbs, main.macros.fat);
 
+        String saveUnavailableReason = mainIngredients.saveUnavailableReason();
+        DishSnapshot dishSnapshot = null;
+        if (saveUnavailableReason.isEmpty()) {
+            NutritionTotals nutrition = new NutritionTotals(mainIngredients.calories,
+                    mainIngredients.protein, mainIngredients.carbs, mainIngredients.fat);
+            dishSnapshot = new DishSnapshot(recipe.title, mainIngredients.grams, nutrition);
+        }
+
         return new GenerateMealOutputData.Recipe(recipe.source, recipe.title,
                 recipe.missingIngredientNames, rows, recipe.calories,
-                recipe.instructions, mainIngredients);
+                recipe.instructions, mainIngredients, dishSnapshot, saveUnavailableReason);
     }
 
     private static GenerateMealOutputData.Row toGeneratedRow(SearchRecipeOutputData.Row row) {
