@@ -146,7 +146,7 @@ class ViewProfileInteractorTest {
     }
 
     @Test
-    void topRatedShowsAtMostThreeCountries() {
+    void ratingsRankEveryCountry() {
         stamp("Sushi", "JPN", LocalDate.of(2026, 11, 1), 5);
         stamp("Pad Thai", "THA", LocalDate.of(2026, 11, 2), 4);
         stamp("Pasta", "ITA", LocalDate.of(2026, 11, 3), 3);
@@ -154,7 +154,7 @@ class ViewProfileInteractorTest {
 
         interactor.execute(new ViewProfileInputData("arnab"));
 
-        assertEquals(List.of("Japan", "Thailand", "Italy"),
+        assertEquals(List.of("Japan", "Thailand", "Italy", "Mexico"),
                 List.copyOf(presenter.stats.getTopRatedCountries().keySet()));
     }
 

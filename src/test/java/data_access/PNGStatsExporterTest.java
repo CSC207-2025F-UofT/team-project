@@ -38,8 +38,8 @@ class PNGStatsExporterTest {
 
         final BufferedImage image = ImageIO.read(file.toFile());
         assertNotNull(image);
-        assertEquals(640, image.getWidth());
-        assertEquals(420, image.getHeight());
+        assertEquals(1000, image.getWidth());
+        assertEquals(1200, image.getHeight());
     }
 
     @Test
