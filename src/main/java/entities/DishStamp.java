@@ -2,6 +2,7 @@ package entities;
 
 import java.time.LocalDate;
 
+/** One dish the user has eaten: the dish, when and where, the rating and notes. */
 public class DishStamp {
     private final String id;
     private final Dish dish;

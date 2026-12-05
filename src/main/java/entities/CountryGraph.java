@@ -1,6 +1,6 @@
 package entities;
 
-/** Data structure of the shape of a country */
+/** The shape of a country on the world map, with its name, ISO code, flag and region. */
 public class CountryGraph {
     private final String name;
     private final String isoCode;
@@ -20,10 +20,26 @@ public class CountryGraph {
     // coordinates can form a
     // shape. Each coordinate is written by double[x, y].
 
+    /**
+     * Creates a country shape with no flag or region.
+     *
+     * @param name the country's name
+     * @param isoCode the country's ISO alpha-3 code
+     * @param coordinates the country's polygons, as described above
+     */
     public CountryGraph(String name, String isoCode, double[][][][] coordinates) {
         this(name, isoCode, "", "", coordinates);
     }
 
+    /**
+     * Creates a country shape.
+     *
+     * @param name the country's name
+     * @param isoCode the country's ISO alpha-3 code
+     * @param flagCode the code of the country's flag image
+     * @param region the country's region, e.g. "Asia"
+     * @param coordinates the country's polygons, as described above
+     */
     public CountryGraph(
             String name,
             String isoCode,

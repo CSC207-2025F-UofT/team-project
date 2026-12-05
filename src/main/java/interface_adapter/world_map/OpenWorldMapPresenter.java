@@ -6,10 +6,17 @@ import java.util.Map;
 import use_case.open_world_map.CountryStampSummary;
 import use_case.open_world_map.OpenWorldMapOutputBoundary;
 
+/** Presenter for the Open World Map use case. */
 public final class OpenWorldMapPresenter implements OpenWorldMapOutputBoundary {
     private final WorldMapViewModel model;
     private final ViewManagerModel navigation;
 
+    /**
+     * Creates the presenter.
+     *
+     * @param model the World Map view model
+     * @param navigation switches which screen is shown
+     */
     public OpenWorldMapPresenter(WorldMapViewModel model, ViewManagerModel navigation) {
         this.model = model;
         this.navigation = navigation;

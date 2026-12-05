@@ -208,6 +208,11 @@ public class FindRestaurantsView extends JPanel implements FindRestaurantsViewMo
         backButton.addActionListener(event -> action.run());
     }
 
+    /**
+     * Sets what happens when Back to Discover Dishes is pressed.
+     *
+     * @param action the action to run
+     */
     public void setOnBackToDiscover(Runnable action) {
         backToDiscoverButton.addActionListener(event -> action.run());
     }

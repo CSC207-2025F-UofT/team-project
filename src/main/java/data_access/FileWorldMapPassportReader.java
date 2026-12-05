@@ -12,6 +12,12 @@ public final class FileWorldMapPassportReader implements WorldMapPassportDataAcc
     private final WorldMapUserDataAccessInterface users;
     private final WorldMapUserPassportDataAccessInterface passports;
 
+    /**
+     * Creates the reader.
+     *
+     * @param users looks up the signed-in account
+     * @param passports loads that account's passport
+     */
     public FileWorldMapPassportReader(
             WorldMapUserDataAccessInterface users,
             WorldMapUserPassportDataAccessInterface passports) {

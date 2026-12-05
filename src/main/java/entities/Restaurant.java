@@ -2,6 +2,7 @@ package entities;
 
 import java.util.List;
 
+/** A restaurant found near the user, with its location and cuisine tags. */
 public class Restaurant {
     private static final double EARTH_RADIUS_KM = 6371.0;
 
@@ -11,6 +12,15 @@ public class Restaurant {
     private final List<String> cuisineTags;
     private final String address;
 
+    /**
+     * Creates a restaurant.
+     *
+     * @param name the restaurant's name
+     * @param latitude the restaurant's latitude
+     * @param longitude the restaurant's longitude
+     * @param cuisineTags the restaurant's OpenStreetMap cuisine tags
+     * @param address the restaurant's address
+     */
     public Restaurant(
             String name,
             double latitude,
@@ -44,6 +54,13 @@ public class Restaurant {
         return address;
     }
 
+    /**
+     * Works out the straight-line distance from a point to this restaurant.
+     *
+     * @param lat the point's latitude
+     * @param lon the point's longitude
+     * @return the distance in km
+     */
     public double distanceTo(double lat, double lon) {
         double dLat = Math.toRadians(lat - latitude);
         double dLon = Math.toRadians(lon - longitude);

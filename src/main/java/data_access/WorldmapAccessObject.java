@@ -7,8 +7,15 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
+/** Reads country borders from the bundled GeoJSON file. */
 public class WorldmapAccessObject {
 
+    /**
+     * Reads every country's shape from a GeoJSON resource.
+     *
+     * @param countries the resource path of the GeoJSON file, e.g. "/worldmap.geojson"
+     * @return one shape per country in the file
+     */
     public CountryGraph[] getCountryGraph(String countries) {
         try {
             JSONArray features = readFeatures(countries);

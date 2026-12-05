@@ -17,6 +17,11 @@ public class AreaCountryMappingGateway implements CountryMappingGateway {
 
     private final CountryMapping countryMapping;
 
+    /**
+     * Creates the gateway.
+     *
+     * @param countryMapping the shared country mapping
+     */
     public AreaCountryMappingGateway(CountryMapping countryMapping) {
         this.countryMapping = countryMapping;
     }

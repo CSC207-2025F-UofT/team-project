@@ -17,6 +17,11 @@ public final class CountryMapping {
     private final Map<String, String> codesByArea = new LinkedHashMap<>();
     private final Map<String, String> regionsByCode = new LinkedHashMap<>();
 
+    /**
+     * Loads the bundled country_mapping.json.
+     *
+     * @throws IllegalStateException if the file is missing
+     */
     public CountryMapping() {
         try (InputStream input =
                 CountryMapping.class.getResourceAsStream("/country_mapping.json")) {

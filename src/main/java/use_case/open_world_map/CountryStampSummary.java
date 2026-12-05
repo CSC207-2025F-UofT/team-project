@@ -29,6 +29,7 @@ public final class CountryStampSummary {
         return stamps.size();
     }
 
+    /** One stamp, as the map's side panel needs it. */
     public static final class Stamp {
         public final String id;
         public final DishData dish;

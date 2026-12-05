@@ -17,6 +17,11 @@ public class CachingPlacesGateway implements PlacesGateway {
     private final PlacesGateway delegate;
     private final Map<String, List<Restaurant>> cache = new ConcurrentHashMap<>();
 
+    /**
+     * Wraps a places gateway with a cache.
+     *
+     * @param delegate the gateway that does the real searches
+     */
     public CachingPlacesGateway(PlacesGateway delegate) {
         this.delegate = delegate;
     }

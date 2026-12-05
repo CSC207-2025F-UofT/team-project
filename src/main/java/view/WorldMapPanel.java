@@ -14,16 +14,28 @@ import java.util.Map;
 import java.util.function.Consumer;
 import javax.swing.JPanel;
 
+/** Draws the world map, shading each country by how many stamps it has. */
 public class WorldMapPanel extends JPanel {
 
     private final CountryGraph[] countryGraphs;
     private final WorldMapViewModel viewModel;
     private final Map<CountryGraph, Path2D.Double> countryShapes = new HashMap<>();
 
+    /**
+     * Creates the map with its own view model.
+     *
+     * @param countryGraphs every country's shape
+     */
     public WorldMapPanel(CountryGraph[] countryGraphs) {
         this(countryGraphs, new WorldMapViewModel());
     }
 
+    /**
+     * Creates the map.
+     *
+     * @param countryGraphs every country's shape
+     * @param viewModel the World Map view model
+     */
     public WorldMapPanel(CountryGraph[] countryGraphs, WorldMapViewModel viewModel) {
         this(countryGraphs, viewModel, country -> {});
     }

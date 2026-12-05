@@ -1,5 +1,6 @@
 package entities;
 
+/** A dish, with the country it comes from. */
 public class Dish {
     private final String id;
     private final String name;
@@ -9,6 +10,18 @@ public class Dish {
     private final String instruction;
     private final boolean isManual;
 
+    /**
+     * Creates a dish.
+     *
+     * @param id the dish's ID (TheMealDB ID, or generated for typed-in dishes)
+     * @param name the dish's name
+     * @param countryCode the ISO code of the dish's country
+     * @param category the dish's category, e.g. "Seafood"
+     * @param thumbnailUrl the dish's photo URL
+     * @param instruction the recipe instructions
+     * @param isManual whether the user typed the dish in
+     * @throws NullPointerException if the name or country code is null
+     */
     public Dish(
             String id,
             String name,

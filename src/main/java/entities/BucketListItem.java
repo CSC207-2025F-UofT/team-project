@@ -49,6 +49,7 @@ public class BucketListItem {
         return this.addedOn;
     }
 
+    /** Marks this saved dish as eaten. */
     public void markCompleted() {
         this.completed = true;
     }

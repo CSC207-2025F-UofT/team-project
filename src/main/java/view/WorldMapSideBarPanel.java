@@ -42,6 +42,7 @@ public class WorldMapSideBarPanel extends JPanel {
     private final JTextPane details = detailPane();
     private final JSeparator recordDivider = new JSeparator();
 
+    /** Builds the side panel, empty until a country is selected. */
     public WorldMapSideBarPanel() {
         super(new BorderLayout(0, 8));
         setPreferredSize(new Dimension(220, 450));

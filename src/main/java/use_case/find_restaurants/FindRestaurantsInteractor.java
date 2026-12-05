@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/** Interactor for the Find Restaurants use case. */
 public class FindRestaurantsInteractor implements FindRestaurantsInputBoundary {
     private final CountryMappingGateway mapping;
     private final GeocodingGateway geocoder;
@@ -16,6 +17,14 @@ public class FindRestaurantsInteractor implements FindRestaurantsInputBoundary {
     private final LocationGateway locator; // null if the feature isn't wired
     private static final double MAX_RADIUS_KM = 50;
 
+    /**
+     * Creates the interactor without current-location search.
+     *
+     * @param mapping gives each country's cuisine tags
+     * @param geocoder turns addresses into coordinates
+     * @param places finds nearby restaurants
+     * @param presenter shows the results
+     */
     public FindRestaurantsInteractor(
             CountryMappingGateway mapping,
             GeocodingGateway geocoder,
@@ -24,6 +33,15 @@ public class FindRestaurantsInteractor implements FindRestaurantsInputBoundary {
         this(mapping, geocoder, null, places, presenter);
     }
 
+    /**
+     * Creates the interactor.
+     *
+     * @param mapping gives each country's cuisine tags
+     * @param geocoder turns addresses into coordinates
+     * @param locator finds the user's approximate location, or null
+     * @param places finds nearby restaurants
+     * @param presenter shows the results
+     */
     public FindRestaurantsInteractor(
             CountryMappingGateway mapping,
             GeocodingGateway geocoder,
@@ -106,7 +124,7 @@ public class FindRestaurantsInteractor implements FindRestaurantsInputBoundary {
                 case SERVER_BUSY:
                     presenter.prepareFailView(
                             "The restaurant server is busy right now. Please try again in a"
-                                + " minute.");
+                                    + " minute.");
                     break;
                 default:
                     presenter.prepareFailView(

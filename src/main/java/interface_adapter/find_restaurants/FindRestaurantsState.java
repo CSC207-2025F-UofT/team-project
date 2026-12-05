@@ -3,6 +3,7 @@ package interface_adapter.find_restaurants;
 import java.util.ArrayList;
 import java.util.List;
 
+/** What the Find Restaurants screen shows: the search, the results and any error. */
 public class FindRestaurantsState {
     private String isoCode = "";
     private String address = "";

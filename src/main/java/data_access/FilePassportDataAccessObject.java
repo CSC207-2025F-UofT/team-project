@@ -43,6 +43,8 @@ public class FilePassportDataAccessObject
     private final Map<String, Passport> cache = new HashMap<>();
 
     /**
+     * Creates the data access object.
+     *
      * @param folderPath the folder that holds the passport files, e.g. "data/passports"
      */
     public FilePassportDataAccessObject(String folderPath) {

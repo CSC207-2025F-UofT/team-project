@@ -11,6 +11,11 @@ import javax.swing.JFrame;
 
 /** The entry point of the Food Passport application. */
 public class Main {
+    /**
+     * Builds every screen and use case, then shows the app window.
+     *
+     * @param args command-line arguments (not used)
+     */
     public static void main(String[] args) {
         final AppBuilder appBuilder = new AppBuilder();
         final JFrame application =

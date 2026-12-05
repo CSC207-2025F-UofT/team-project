@@ -6,10 +6,17 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+/** Interactor for the Open World Map use case: groups the signed-in user's stamps by country. */
 public final class OpenWorldMapInteractor implements OpenWorldMapInputBoundary {
     private final WorldMapPassportDataAccessInterface passports;
     private final OpenWorldMapOutputBoundary presenter;
 
+    /**
+     * Creates the interactor.
+     *
+     * @param passports loads the signed-in user's passport
+     * @param presenter shows the map
+     */
     public OpenWorldMapInteractor(
             WorldMapPassportDataAccessInterface passports, OpenWorldMapOutputBoundary presenter) {
         this.passports = passports;

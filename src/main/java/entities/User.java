@@ -41,6 +41,12 @@ public class User {
         return userName;
     }
 
+    /**
+     * Changes the username.
+     *
+     * @param userName the new username
+     * @throws IllegalArgumentException if the username is empty
+     */
     public void setUserName(String userName) {
         if ("".equals(userName)) {
             throw new IllegalArgumentException("Username cannot be empty");
@@ -52,6 +58,12 @@ public class User {
         return password;
     }
 
+    /**
+     * Changes the password.
+     *
+     * @param password the new password
+     * @throws IllegalArgumentException if the password is empty
+     */
     public void setPassword(String password) {
         if ("".equals(password)) {
             throw new IllegalArgumentException("Password cannot be empty");

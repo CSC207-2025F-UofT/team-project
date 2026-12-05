@@ -1,4 +1,4 @@
-/** The View Model for DiscoverDishesView */
+/** The View Model for DiscoverDishesView. */
 package interface_adapter.discover_dishes;
 
 import java.util.ArrayList;

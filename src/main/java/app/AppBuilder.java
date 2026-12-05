@@ -164,11 +164,17 @@ public class AppBuilder {
     private FindRestaurantsViewModel findRestaurantsViewModel;
     private FindRestaurantsView findRestaurantsView;
 
+    /** Creates the builder with an empty card panel that will hold every screen. */
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
         cardPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
     }
 
+    /**
+     * Adds the Sign Up screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addSignupView() {
         signupViewModel = new SignupViewModel();
         signupView = new SignupView(signupViewModel);
@@ -176,6 +182,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the Log In screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addLoginView() {
         loginViewModel = new LoginViewModel();
         loginView = new LoginView(loginViewModel);
@@ -183,6 +194,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the Home screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addHomeView() {
         homeViewModel = new HomeViewModel();
         homeView = new HomeView(homeViewModel);
@@ -191,6 +207,12 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the World Map screen and wires Home's World Map button to the Open World Map use case.
+     * Call this before addDiscoverDishesUseCase so the map gets its Discover Dishes button.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addWorldMapView() { // this method should come first when building in main
         worldMapView =
                 new WorldMapView(
@@ -208,6 +230,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the Profile screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addProfileView() {
         profileViewModel = new ProfileViewModel();
         profileView = new ProfileView(profileViewModel);
@@ -217,6 +244,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the Account Settings screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addAccountSettingsView() {
         accountSettingsViewModel = new AccountSettingsViewModel();
         accountSettingsView = new AccountSettingsView(accountSettingsViewModel);
@@ -225,6 +257,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the Add Stamp screen and wires its search, stamp and open use cases.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addStampView() {
         final CountryListDataAccessInterface countries =
                 new FileCountryListDataAccessObject(countryMapping);
@@ -264,6 +301,11 @@ public class AppBuilder {
         viewManagerModel.notifyViewChanged();
     }
 
+    /**
+     * Wires the Sign Up use case to the Sign Up screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addSignupUseCase() {
         final SignupOutputBoundary signupOutputBoundary =
                 new SignupPresenter(viewManagerModel, signupViewModel, loginViewModel);
@@ -275,6 +317,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Wires the Log In use case to the Log In screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addLoginUseCase() {
         final LoginOutputBoundary loginOutputBoundary =
                 new LoginPresenter(
@@ -492,6 +539,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the Find Restaurants Nearby screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addFindRestaurantsView() {
         findRestaurantsViewModel = new FindRestaurantsViewModel();
         findRestaurantsView =
@@ -503,6 +555,12 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Wires the Find Restaurants use case to its screen, using Nominatim, IP location and a cached
+     * Overpass gateway.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addFindRestaurantsUseCase() {
         final FindRestaurantsPresenter presenter =
                 new FindRestaurantsPresenter(findRestaurantsViewModel);
@@ -518,6 +576,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Creates the app window and opens it on the Log In screen.
+     *
+     * @return the app window, ready to be shown
+     */
     public JFrame build() {
         final JFrame application = new JFrame("Food Passport");
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
