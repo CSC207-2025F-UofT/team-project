@@ -3,9 +3,6 @@
  */
 package interface_adapter.discover_dishes;
 
-import use_case.discover_dishes.ApiException;
-
-import javax.swing.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,15 +38,15 @@ public class DiscoverDishesViewModel {
     }
 
 
-    public void notifyStateChanged(String dishName, String countryCode, String imageUrl, int dishIndex) {
+    public void openForUser(String userId) {
         for (DiscoverDishesViewModelListener listener : listeners) {
-            listener.stateChanged(dishName, countryCode, imageUrl, dishIndex);
+            listener.openForUser(userId);
         }
     }
 
-    public void notifyStateChanged(String dishName, String countryCode, int dishIndex) {
+    public void notifyStateChanged(DishCardData dish, int dishIndex) {
         for (DiscoverDishesViewModelListener listener : listeners) {
-            listener.stateChanged(dishName, countryCode, dishIndex);
+            listener.stateChanged(dish, dishIndex);
         }
     }
 
@@ -65,9 +62,9 @@ public class DiscoverDishesViewModel {
         }
     }
 
-    public void notifyStateChanged(ApiException e) {
+    public void notifyError(String message) {
         for (DiscoverDishesViewModelListener listener : listeners) {
-            listener.stateChanged(e);
+            listener.showError(message);
         }
     }
 

@@ -55,6 +55,10 @@ public final class CountryMapping {
         return areasByCode.get(countryCode);
     }
 
+    String countryNameFor(String countryCode) {
+        return namesByCode.get(countryCode);
+    }
+
     String countryCodeFor(String name, String area) {
         if (!name.isBlank()) {
             return codesByName.get(name);
@@ -62,6 +66,4 @@ public final class CountryMapping {
         String code = codesByArea.getOrDefault(area, "");
         return code.isEmpty() ? null : code;
     }
-
-
 }

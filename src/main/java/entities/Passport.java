@@ -16,6 +16,13 @@ public class Passport {
         this.bucketList = new ArrayList<>();
     }
 
+    /** A working copy for edits that must be persisted before becoming visible. */
+    public Passport(Passport original) {
+        this.userId = original.userId;
+        this.stamps = new ArrayList<>(original.stamps);
+        this.bucketList = new ArrayList<>(original.bucketList);
+    }
+
     public String getUserId() {
         return userId;
     }
@@ -52,6 +59,16 @@ public class Passport {
             result.add(stamp.getCountryCode());
         }
         return result;
+    }
+
+    /**
+     * Removes the stamp with the given id.
+     *
+     * @param stampId the id of the stamp to remove
+     * @return true if a stamp was removed, false if no stamp has that id
+     */
+    public boolean removeStamp(String stampId) {
+        return stamps.removeIf(stamp -> stamp.getId().equals(stampId));
     }
 
     public void addToBucketList(BucketListItem item) {

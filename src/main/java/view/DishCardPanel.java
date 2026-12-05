@@ -1,77 +1,69 @@
 package view;
 
+import interface_adapter.discover_dishes.DishCardData;
 
-import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.net.URL;
+import java.util.function.Consumer;
 
 public class DishCardPanel extends JPanel {
+    private final DishCardData dish;
+    private final JButton star = new JButton();
+    private boolean saved;
 
+    public DishCardPanel(DishCardData dish, String countryName, boolean saved, Consumer<Boolean> saveChange) {
+        this.dish = dish;
+        setLayout(null);
+        setPreferredSize(new Dimension(270, 180));
+        setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
 
-    public DishCardPanel (String dishName, String country, String imageUrl, int distToLeft, int distToTop) {
-        final JLabel title = new JLabel(dishName);
+        JLabel title = new JLabel(dish.name);
         title.setFont(new Font("Arial", Font.BOLD, 15));
-        title.setBounds(15, 0, 255, 50);
+        title.setBounds(15, 0, 245, 50);
+        add(title);
 
-        JLabel imageLabel = new JLabel();
-        try {
-            BufferedImage image = ImageIO.read(new URL(imageUrl));
-            Image scaledImage = image.getScaledInstance(
-                    150, 130, Image.SCALE_SMOOTH);
-            imageLabel.setIcon(new ImageIcon(scaledImage));
-        } catch (IOException e) {
-            imageLabel.setText("Image unavailable");
-        }
-        imageLabel.setBounds(10, 40, 150,130);
+        JLabel photo = new DishImageLabel(dish.imageUrl, 150, 130);
+        photo.setBounds(10, 40, 150, 130);
+        add(photo);
 
-        JLabel countryLabel = new JLabel(country);
-        countryLabel.setBounds(175, 60, 75, 20);
+        JLabel country = new JLabel(countryName);
+        country.setBounds(175, 60, 90, 20);
+        add(country);
 
-        JButton details = new JButton("Details");
-        details.setBounds(175, 90, 75, 20);
-        JButton addToBucketList = new JButton("<html>&nbsp;Want<br>to Try<html>");
-        addToBucketList.setBounds(170, 120, 85, 40);
+        JButton recipe = new JButton("Recipe");
+        recipe.setBounds(175, 90, 75, 20);
+        recipe.addActionListener(event -> new DishDetailsDialog(SwingUtilities.getWindowAncestor(this),
+                dish.name, countryName, dish.imageUrl, dish.instruction).setVisible(true));
+        add(recipe);
 
-
-        this.setLayout(null);
-        this.setBounds(distToLeft, distToTop, 270, 180);
-        this.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
-        this.add(title);
-        this.add(imageLabel);
-        this.add(details);
-        this.add(addToBucketList);
-        this.add(countryLabel);
+        star.setFont(new Font("Arial", Font.BOLD, 30));
+        star.setBorderPainted(false);
+        star.setContentAreaFilled(false);
+        star.setFocusPainted(false);
+        star.setBounds(170, 120, 85, 40);
+        setSaved(saved);
+        star.addActionListener(event -> {
+            boolean requested = !this.saved;
+            try {
+                saveChange.accept(requested);
+                setSaved(requested);
+            } catch (RuntimeException ex) {
+                JOptionPane.showMessageDialog(this, "Could not save your bucket list. Please try again.",
+                        "Bucket List", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+        add(star);
     }
 
-    public DishCardPanel (String dishName, String country, int distToLeft, int distToTop) {
-        final JLabel title = new JLabel(dishName);
-        title.setFont(new Font("Arial", Font.BOLD, 15));
-        title.setBounds(15, 0, 255, 50);
-
-        JLabel imageLabel = new JLabel();
-        imageLabel.setText("No Image");
-        imageLabel.setBounds(10, 40, 150,130);
-
-        JLabel countryLabel = new JLabel(country);
-        countryLabel.setBounds(175, 60, 75, 20);
-
-        JButton details = new JButton("Details");
-        details.setBounds(175, 90, 75, 20);
-        JButton addToBucketList = new JButton("<html>&nbsp;Want<br>to Try<html>");
-        addToBucketList.setBounds(170, 120, 85, 40);
-
-
-        this.setLayout(null);
-        this.setBounds(distToLeft, distToTop, 270, 180);
-        this.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
-        this.add(title);
-        this.add(imageLabel);
-        this.add(details);
-        this.add(addToBucketList);
-        this.add(countryLabel);
+    public DishCardData getDish() {
+        return dish;
     }
 
+    public void setSaved(boolean saved) {
+        this.saved = saved;
+        star.setText(saved ? "★" : "☆");
+        star.setForeground(saved ? new Color(255, 210, 0) : Color.BLACK);
+        star.setToolTipText(saved ? "Remove from my bucket list" : "Add to my bucket list");
+        star.getAccessibleContext().setAccessibleName(star.getToolTipText());
+    }
 }

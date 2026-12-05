@@ -1,22 +1,22 @@
 package app;
 
-import entities.Passport;
-import entities.User;
 import entities.UserFactory;
 import data_access.CountryMapping;
 import data_access.FileCountryListDataAccessObject;
 import data_access.FileUserDataAccessObject;
 import data_access.TheMealDBClient;
 import interface_adapter.ViewManagerModel;
-import interface_adapter.add_stamp.AddStampState;
-import interface_adapter.add_stamp.AddStampViewModel;
-import interface_adapter.add_stamp.SearchDishController;
-import interface_adapter.add_stamp.SearchDishPresenter;
-import interface_adapter.add_stamp.StampDishController;
-import interface_adapter.add_stamp.StampDishPresenter;
+import interface_adapter.add_stamp.*;
+import interface_adapter.bucket_list.BucketListController;
+import interface_adapter.bucket_list.BucketListPresenter;
+import interface_adapter.bucket_list.BucketListViewModel;
+import use_case.bucket_list.BucketListInteractor;
 import interface_adapter.discover_dishes.DiscoverDishesController;
 import interface_adapter.discover_dishes.DiscoverDishesPresenter;
 import interface_adapter.discover_dishes.DiscoverDishesViewModel;
+import interface_adapter.discover_dishes.OpenDiscoverDishesPresenter;
+import use_case.open_discover_dishes.OpenDiscoverDishesInputBoundary;
+import use_case.open_discover_dishes.OpenDiscoverDishesInteractor;
 import interface_adapter.home.HomeViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
@@ -37,6 +37,7 @@ import use_case.login.LoginOutputBoundary;
 import use_case.logout.LogoutInputBoundary;
 import use_case.logout.LogoutInteractor;
 import use_case.logout.LogoutOutputBoundary;
+import use_case.open_add_stamp.OpenAddStampInteractor;
 import use_case.search_dish.SearchDishInteractor;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
@@ -154,9 +155,7 @@ public class AppBuilder {
         homeViewModel = new HomeViewModel();
         homeView = new HomeView(homeViewModel);
 
-        homeView.setOnAddStamp(this::openAddStamp);
         homeView.setOnWorldMap(() -> JOptionPane.showMessageDialog(homeView, "World Map is coming soon."));
-        homeView.setOnDiscover(() -> switchTo(DiscoverDishesViewModel.VIEW_NAME));
 
         cardPanel.add(homeView, HomeViewModel.VIEW_NAME);
         return this;
@@ -184,6 +183,11 @@ public class AppBuilder {
         final AddStampView view = createStampView(addStampViewModel, mealDbClient, countries, passportDataAccessObject);
         view.addBackToHomeButton(() -> switchTo(HomeViewModel.VIEW_NAME));
         cardPanel.add(view, AddStampViewModel.VIEW_NAME);
+        final OpenAddStampInteractor openAddStampInteractor = new OpenAddStampInteractor(
+                userDataAccessObject, passportDataAccessObject, countries,
+                new OpenAddStampPresenter(addStampViewModel, viewManagerModel));
+        final OpenAddStampController openAddStampController = new OpenAddStampController(openAddStampInteractor);
+        homeView.setOnAddStamp(openAddStampController::execute);
         return this;
     }
 
@@ -192,25 +196,6 @@ public class AppBuilder {
         final SearchDishInteractor search = new SearchDishInteractor(api, countries, new SearchDishPresenter(model));
         final StampDishInteractor stamp = new StampDishInteractor(passports, countries, new StampDishPresenter(model));
         return new AddStampView(model, new SearchDishController(search), new StampDishController(stamp));
-    }
-
-    private void openAddStamp() {
-        final User user = userDataAccessObject.get(userDataAccessObject.getCurrentUsername());
-        if (user == null) {
-            switchTo(LoginViewModel.VIEW_NAME);
-            return;
-        }
-        if (!user.getUserId().equals(addStampViewModel.getState().getUserId())) {
-            final Passport passport = passportDataAccessObject.getPassport(user.getUserId());
-            final AddStampState state = new AddStampState();
-            state.setUserId(user.getUserId());
-            state.setCountries(countryMapping.getCountryNamesByCode());
-            state.setPassportSummary(passport.getStamps().size(), passport.countriesTried().size());
-            state.setClearForm(true);
-            addStampViewModel.setState(state);
-            addStampViewModel.notifyStateChanged();
-        }
-        switchTo(AddStampViewModel.VIEW_NAME);
     }
 
     /** Shows the screen with the given view name. */
@@ -342,7 +327,11 @@ public class AppBuilder {
 
     public AppBuilder addDiscoverDishesView() {
         discoverDishesViewModel = new DiscoverDishesViewModel();
-        discoverDishesView = new DiscoverDishesView(discoverDishesViewModel, countryMapping.getCountryNamesByCode());
+        BucketListViewModel bucketModel = new BucketListViewModel();
+        BucketListController bucketList = new BucketListController(
+                new BucketListInteractor(passportDataAccessObject, new BucketListPresenter(bucketModel)));
+        discoverDishesView = new DiscoverDishesView(discoverDishesViewModel,
+                countryMapping.getCountryNamesByCode(), bucketList, bucketModel);
         discoverDishesView.addBackToProfileButton(() -> switchTo(HomeViewModel.VIEW_NAME));
         discoverDishesView.setOnFindRestaurants(countryCode -> {
             findRestaurantsViewModel.showFrom(true, countryCode);
@@ -353,6 +342,9 @@ public class AppBuilder {
     }
 
     public AppBuilder addDiscoverDishesUseCase() {
+        final OpenDiscoverDishesInputBoundary openDiscover = new OpenDiscoverDishesInteractor(
+                userDataAccessObject, new OpenDiscoverDishesPresenter(discoverDishesViewModel, viewManagerModel));
+        homeView.setOnDiscover(openDiscover::execute);
         final DiscoverDishesOutputBoundary presenter =
                 new DiscoverDishesPresenter(discoverDishesViewModel);
         final DiscoverDishesInputBoundary interactor =

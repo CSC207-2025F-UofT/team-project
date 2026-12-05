@@ -1,11 +1,13 @@
 package data_access;
 
 import entities.User;
+import use_case.open_discover_dishes.OpenDiscoverDishesUserDataAccessInterface;
 import entities.UserFactory;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
+import use_case.open_add_stamp.OpenAddStampUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
 import use_case.change_password.ChangePasswordUserDataAccessInterface;
 import use_case.change_username.ChangeUsernameUserDataAccessInterface;
@@ -33,10 +35,12 @@ import java.util.Map;
 public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
         LoginUserDataAccessInterface,
         LogoutUserDataAccessInterface,
+        OpenDiscoverDishesUserDataAccessInterface,
         ChangePasswordUserDataAccessInterface,
         ChangeUsernameUserDataAccessInterface,
         DeleteAccountUserDataAccessInterface,
-        ViewProfileUserDataAccessInterface {
+        ViewProfileUserDataAccessInterface,
+        OpenAddStampUserDataAccessInterface {
 
     private static final String USER_ID = "userId";
     private static final String USERNAME = "username";

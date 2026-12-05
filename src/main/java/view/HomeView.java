@@ -79,7 +79,14 @@ public class HomeView extends JPanel implements HomeViewModelListener {
 
     /** What happens when Discover is clicked (connected in AppBuilder). */
     public void setOnDiscover(Runnable action) {
-        discover.addActionListener(evt -> action.run());
+        discover.addActionListener(evt -> {
+            try {
+                action.run();
+            } catch (RuntimeException ex) {
+                JOptionPane.showMessageDialog(this, "Could not load your passport.",
+                        "Discover Dishes", JOptionPane.ERROR_MESSAGE);
+            }
+        });
     }
 
     /**

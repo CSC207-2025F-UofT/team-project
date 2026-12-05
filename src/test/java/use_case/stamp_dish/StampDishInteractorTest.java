@@ -5,6 +5,9 @@ import entities.PlaceType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -177,5 +180,27 @@ class StampDishInteractorTest {
         var stamp = dataAccess.getPassport("demo-user").getStamps().get(0);
         assertFalse(stamp.getDish().isManual());
         assertEquals("53191", stamp.getDish().getId());
+    }
+
+    /** An interactor whose "today" is always 2026-12-04. */
+    private StampDishInteractor interactorOn20261204() {
+        Clock fixed = Clock.fixed(Instant.parse("2026-12-04T12:00:00Z"), ZoneOffset.UTC);
+        return new StampDishInteractor(dataAccess, new FakeCountryList(), presenter, fixed);
+    }
+
+    @Test
+    void todayIsAllowed() {
+        interactorOn20261204().execute(input("53191", "Pad Thai", "THA", "2026-12-04", 5));
+
+        assertNull(presenter.lastError);
+        assertNotNull(presenter.lastSuccess);
+    }
+
+    @Test
+    void tomorrowIsRejected() {
+        interactorOn20261204().execute(input("53191", "Pad Thai", "THA", "2026-12-05", 5));
+
+        assertNotNull(presenter.lastError);
+        assertNull(presenter.lastSuccess);
     }
 }
