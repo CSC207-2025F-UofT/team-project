@@ -1,17 +1,26 @@
 package trivia.data_access;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
 import trivia.entity.QuizResult;
 import trivia.entity.SubmittedAnswer;
 import trivia.use_case.take_quiz.QuizResultDataAccessInterface;
+import trivia.use_case.view_results.ResultsQuizResultDataAccessInterface;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 /** Saves completed results as one JSON object per line in results.jsonl. */
-public final class JsonFileQuizResultDataAccessObject implements QuizResultDataAccessInterface {
+public final class JsonFileQuizResultDataAccessObject implements QuizResultDataAccessInterface,
+                                                                 ResultsQuizResultDataAccessInterface {
     private final Path file;
 
     public JsonFileQuizResultDataAccessObject(Path file) {
@@ -71,5 +80,50 @@ public final class JsonFileQuizResultDataAccessObject implements QuizResultDataA
             }
         }
         return quoted.append('"').toString();
+    }
+
+    @Override
+    public List<QuizResult> getAllById(String quiz_id) {
+        List<QuizResult> quizzes = new ArrayList<>();
+        try {
+            BufferedReader in = new BufferedReader(new FileReader(file.toFile()));
+            String content;
+            while ((content = in.readLine()) != null) {
+                JSONObject obj = new JSONObject(content);
+                if (Objects.equals(obj.getString("quizId"), quiz_id)){
+                    String resultId = obj.getString("resultId");
+                    String participantName = obj.getString("participantName");
+                    String quizId = obj.getString("quizId");
+                    String quizTitle = obj.getString("quizTitle");
+                    int score = obj.getInt("score");
+                    int totalQuestions = obj.getInt("totalQuestions");
+
+                    JSONArray answerArr = obj.getJSONArray("answers");
+                    List<SubmittedAnswer> submittedAnswers = new ArrayList<>();
+                    for (int j = 0; j < totalQuestions; j++) {
+                        JSONObject answerObj = answerArr.getJSONObject(j);
+
+                        submittedAnswers.add(new SubmittedAnswer(
+                                answerObj.getInt("questionIndex"),
+                                answerObj.getInt("selectedAnswerIndex"),
+                                answerObj.getInt("correctAnswerIndex")
+                        ));
+                    }
+
+                    quizzes.add(new QuizResult(
+                            resultId,
+                            participantName,
+                            quizId,
+                            quizTitle,
+                            score,
+                            totalQuestions,
+                            submittedAnswers));
+                }
+            }
+        } catch (Exception e) {
+            System.out.println(e);
+        }
+
+        return quizzes;
     }
 }

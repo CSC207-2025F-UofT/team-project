@@ -3,6 +3,7 @@ package trivia.data_access;
 import trivia.entity.Question;
 import trivia.entity.Quiz;
 import trivia.use_case.take_quiz.QuizDataAccessInterface;
+import trivia.use_case.view_results.ResultsQuizDataAccessInterface;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,7 +11,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /** An adapter for available quizzes. Replace with the team's quiz storage later. */
-public final class InMemoryQuizDataAccessObject implements QuizDataAccessInterface {
+public final class InMemoryQuizDataAccessObject implements QuizDataAccessInterface,
+                                                           ResultsQuizDataAccessInterface {
     private final Map<String, Quiz> quizzes = new LinkedHashMap<>();
 
     public InMemoryQuizDataAccessObject(List<Quiz> initialQuizzes) {

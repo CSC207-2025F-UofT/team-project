@@ -33,7 +33,7 @@ import java.util.List;
 
 /** Swing view: renders state; never checks answers or modifies scores itself. */
 public final class QuizView extends JFrame implements PropertyChangeListener {
-    private static final String START = "start";
+    private static final String START = "prepareQuizList";
     private static final String PLAY = "play";
     private static final String DONE = "done";
 
