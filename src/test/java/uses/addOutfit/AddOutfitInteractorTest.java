@@ -163,7 +163,6 @@ class AddOutfitInteractorTest {
   void inputDataExposesOutfitName() {
     assertEquals("Summer", new AddOutfitInputData("Summer").getOutfitName());
   }
-t
   private static final class RecordingOutput implements AddOutfitOutputBoundary {
     int successCalls;
     int failCalls;
