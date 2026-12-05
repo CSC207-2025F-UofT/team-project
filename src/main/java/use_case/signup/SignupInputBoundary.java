@@ -3,4 +3,5 @@ package use_case.signup;
 public interface SignupInputBoundary {
     void execute(SignupInputData inputData);
     void switchToLoginView();
+    void switchToDataFetchView();
 }

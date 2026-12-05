@@ -2,32 +2,45 @@ package app;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
+import java.text.ParseException;
 
 public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            final JFrame application = new AppBuilder()
-                    .addSignupView()
-                    .addLoginView()
-                    .addLoggedinView()
-                    .addMoodInputView()
-                    .addProductivityInputView()
-                    .addViewGraphView()
-                    .addMemoryTestView()
-                    .addAttentionTestView()
-                    .addTestSelectionView()
+            final JFrame application;
+                application = new AppBuilder()
+                        .addSignupView()
+                        .addLoginView()
+                        .addLoggedinView()
+                        .addMoodInputView()
+                        .addProductivityInputView()
+                        .addViewGraphView()
+                        .addMemoryTestView()
+                        .addAttentionTestView()
+                        .addTestSelectionView()
 
-                    .addSignupUseCase()
-                    .addLoginUseCase()
-                    .addMoodInputUseCase()
-                    .addProductivityUseCase()
-                    .addViewGraphUseCase()
-                    .addMemoryTestUseCase()
-                    .addAttentionTestUseCase()
-                    .addTestSelectionUseCase()
+                        .addSignupUseCase()
+                        .addLoginUseCase()
+                        .addMoodInputUseCase()
+                        .addProductivityUseCase()
+                        .addViewGraphUseCase()
+                        .addMemoryTestUseCase()
+                        .addAttentionTestUseCase()
+                        .addTestSelectionUseCase()
 
-                    .addGetDataUseCase()
-                    .build();
+                        .addGetDataUseCase()
+
+                        .addDataFetchUseCase()
+                        .addDataFetchView()
+                        .addGraphUseCase()
+                        .addAttentionView()
+                        .addMemoryView()
+                        .addMoodView()
+                        .addGetDataUseCase()
+                        .addGraphNavigation()
+                        .addBackNavigationAtt()
+                        .build();
+
 
             application.pack();
             application.setLocationRelativeTo(null);
