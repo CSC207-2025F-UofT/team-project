@@ -20,11 +20,10 @@ import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
 
 import interface_adapter.ViewNames;
+import interface_adapter.browse_closet.ClosetItemDisplayData;
 import interface_adapter.browse_closet.BrowseClosetController;
 import interface_adapter.browse_closet.BrowseClosetState;
-import use_case.browse_closet.BrowseClosetFilter;
 
-import entity.ClothingItem;
 import interface_adapter.browse_closet.BrowseClosetViewModel;
 import java.util.List;
 import interface_adapter.welcome.WelcomeController;
@@ -59,12 +58,9 @@ public class ClosetView extends JPanel {
         categoryPanel.add(topsButton);
         categoryPanel.add(bottomsButton);
 
-        allButton.addActionListener(
-                event -> viewClosetController.execute(BrowseClosetFilter.ALL));
-        topsButton.addActionListener(
-                event -> viewClosetController.execute(BrowseClosetFilter.TOPS));
-        bottomsButton.addActionListener(
-                event -> viewClosetController.execute(BrowseClosetFilter.BOTTOMS));
+        allButton.addActionListener(e -> viewClosetController.execute(BrowseClosetController.ALL));
+        topsButton.addActionListener(e -> viewClosetController.execute(BrowseClosetController.TOPS));
+        bottomsButton.addActionListener(e -> viewClosetController.execute(BrowseClosetController.BOTTOMS));
 
         headerPanel.add(categoryPanel, BorderLayout.CENTER);
         add(headerPanel, BorderLayout.NORTH);
@@ -113,19 +109,12 @@ public class ClosetView extends JPanel {
         });
     }
 
-    private void updateGrid(List<ClothingItem> items) {
+    private void updateGrid(List<ClosetItemDisplayData> items) {
         itemsPanel.removeAll();
-
-        for (ClothingItem item : items) {
+        for (ClosetItemDisplayData item : items) {
             itemsPanel.add(createItemCard(
-                    item.getName(),
-                    item.getCategory().toString(),
-                    item.getColor(),
-                    item.getImagePath()
-                    )
-            );
+                    item.getName(), item.getCategory(), item.getColor(), item.getImagePath()));
         }
-
         itemsPanel.revalidate();
         itemsPanel.repaint();
     }

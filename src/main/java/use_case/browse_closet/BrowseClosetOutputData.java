@@ -1,21 +1,20 @@
 package use_case.browse_closet;
 
-import entity.ClothingItem;
-import java.util.List;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 /**
  * TODO: RIE
  */
 
 public class BrowseClosetOutputData {
-    private final List<ClothingItem> items;
+    private final List<ClosetItemData> items;
     private final int totalCount;
     private final int topCount;
     private final int bottomCount;
 
-    public BrowseClosetOutputData(List<ClothingItem> items, int totalCount, int topCount, int bottomCount) {
+    public BrowseClosetOutputData(List<ClosetItemData> items, int totalCount, int topCount, int bottomCount) {
         this.items = Collections.unmodifiableList(new ArrayList<>(items));
         this.totalCount = totalCount;
         this.topCount = topCount;
@@ -34,7 +33,7 @@ public class BrowseClosetOutputData {
         return bottomCount;
     }
 
-    public List<ClothingItem> getItems() {
+    public List<ClosetItemData> getItems() {
         return items;
     }
 }
