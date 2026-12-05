@@ -9,7 +9,7 @@ public interface SignUpInputBoundary extends InputBoundary{
     void execute(SignUpInputData inputData);
 
     /**
-     * Executes the switch to login view use case.
+     * Executes the switch to join organization view use case.
      */
-    void switchToLoginView();
+    void switchToJoinOrganizationView(String username);
 }
