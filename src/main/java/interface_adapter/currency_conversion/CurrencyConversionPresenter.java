@@ -28,6 +28,7 @@ public class CurrencyConversionPresenter
 
     @Override
     public void prepareFailView(String errorMessage){
+        viewModel.setResult("");
         viewModel.setError(errorMessage);
         viewModel.firePropertyChanged();
     }

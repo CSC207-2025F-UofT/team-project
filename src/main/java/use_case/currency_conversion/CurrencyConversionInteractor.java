@@ -28,7 +28,7 @@ public class CurrencyConversionInteractor
                     inputData.getToCurrency()
             );
         }catch (RuntimeException e){
-            presenter.prepareFailView("unable to retrieve the exchange rate.");
+            presenter.prepareFailView("Unable to retrieve the exchange rate.");
             return;
         }
 
@@ -45,6 +45,6 @@ public class CurrencyConversionInteractor
 
             CurrencyConversionOutputData outputData =
                     new CurrencyConversionOutputData(convertedAmount,rate,inputData.getToCurrency());
-            presenter.prepareSucccessView(outputData);
+            presenter.prepareSuccessView(outputData);
     }
 }
