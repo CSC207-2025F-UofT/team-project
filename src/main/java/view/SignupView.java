@@ -1,23 +1,37 @@
 package view;
 
+import adapters.ViewManagerModel;
+import adapters.login.LoginState;
+import adapters.login.LoginViewModel;
+import adapters.login.LoginState;
+import adapters.login.LoginViewModel;
 import adapters.signup.SignupController;
 import adapters.signup.SignupState;
 import adapters.signup.SignupViewModel;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.awt.event.KeyListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 
 /**
  * The View for the Signup Use Case.
  */
-public class SignupView extends JPanel implements PropertyChangeListener {
+public class SignupView extends JFrame implements PropertyChangeListener {
+    public final String viewName = "Sign Up";
+
     private final SignupViewModel signupViewModel;
+    private final LoginViewModel loginViewModel;
     private final JTextField usernameInputField = new JTextField(15);
     private final JPasswordField passwordInputField = new JPasswordField(15);
     private final JPasswordField repeatPasswordInputField = new JPasswordField(15);
     private final SignupController signupController;
+    private final ViewManagerModel viewManagerModel;
     private final JButton Signup;
     private final JButton Login;
 
@@ -25,6 +39,8 @@ public class SignupView extends JPanel implements PropertyChangeListener {
     public SignupView(SignupController controller, SignupViewModel signupViewModel) {
         this.signupController = controller;
         this.signupViewModel = signupViewModel;
+        this.loginViewModel = loginViewModel;
+        this.viewManagerModel = viewManagerModel;
         this.signupViewModel.addPropertyChangeListener(this);
         this.setLayout(new GridBagLayout());
         JLabel title = new JLabel(SignupViewModel.TITLE_LABEL);
@@ -57,10 +73,88 @@ public class SignupView extends JPanel implements PropertyChangeListener {
         buttons.add(Signup);
         Login = new JButton(SignupViewModel.Login_BUTTON_LABEL);
         buttons.add(Login);
-        // There is no log-in use case yet.
-        Login.addActionListener(e ->
-                JOptionPane.showMessageDialog(this, "Log in is not available yet. Please sign up."));
-        Signup.addActionListener(e -> submit());
+        Login.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        if (evt.getSource().equals(Login)) {
+                            LoginState loginState = SignupView.this.loginViewModel.getState();
+                            if (loginState.getUsernameError() != null) {
+                                loginState.setUsernameError(null);
+                            }
+                            if (loginState.getPasswordError() != null) {
+                                loginState.setPasswordError(null);
+                            }
+                            SignupView.this.loginViewModel.setState(loginState);
+                            SignupView.this.loginViewModel.firePropertyChanged();
+                            SignupView.this.viewManagerModel.setActiveView(SignupView.this.loginViewModel.getViewName());
+                            SignupView.this.viewManagerModel.firePropertyChanged();
+                        }
+                    }}
+        );
+        Signup.addActionListener(e ->
+                {
+                    if (e.getSource().equals(Signup)) {
+                        SignupState currentState = signupViewModel.getState();
+                        if(currentState.getUsername().isEmpty() || currentState.getPassword().isEmpty() || currentState.getRepeatPassword().isEmpty())
+                        {
+                            JOptionPane.showMessageDialog(this,"Please fill in all fields.");
+                        }
+                        else {
+                            signupController.execute(currentState.getUsername(), currentState.getPassword(), currentState.getRepeatPassword());
+
+                        }
+                    }
+                }
+        );
+        usernameInputField.addKeyListener(
+                new KeyListener() {
+                    @Override
+                    public void keyTyped(KeyEvent e) {
+                        SignupState currentState = SignupView.this.signupViewModel.getState();
+                        String text = usernameInputField.getText() + e.getKeyChar();
+                        currentState.setUsername(text);
+                        SignupView.this.signupViewModel.setState(currentState);
+                    }
+
+                    @Override
+                    public void keyPressed(KeyEvent e) {
+                    }
+
+                    @Override
+                    public void keyReleased(KeyEvent e) {
+                    }
+                });
+
+        passwordInputField.addKeyListener(
+                new KeyListener() {
+                    @Override
+                    public void keyTyped(KeyEvent e) {
+                        SignupState currentState = SignupView.this.signupViewModel.getState();
+                        currentState.setPassword(passwordInputField.getText() + e.getKeyChar());
+                        SignupView.this.signupViewModel.setState(currentState);
+                    }
+
+                    @Override
+                    public void keyPressed(KeyEvent e) {
+
+                    }
+
+                    @Override
+                    public void keyReleased(KeyEvent e) {
+
+                    }
+                }
+        );
+
+        repeatPasswordInputField.addKeyListener(
+                new KeyAdapter() {
+                    @Override
+                    public void keyReleased(KeyEvent e) {
+                        SignupState currentState = SignupView.this.signupViewModel.getState();
+                        currentState.setRepeatPassword(new String(repeatPasswordInputField.getPassword()));
+                    }
+                }
+        );
 
         main.add(title);
         main.add(usernameInput);
@@ -101,4 +195,5 @@ public class SignupView extends JPanel implements PropertyChangeListener {
         usernameInputField.setText("");
         passwordInputField.setText("");
         repeatPasswordInputField.setText("");
-    } }
+    }
+}

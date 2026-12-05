@@ -1,6 +1,8 @@
 package adapters.signup;
 
 import adapters.ViewManagerModel;
+import adapters.login.LoginState;
+import adapters.login.LoginViewModel;
 import uses.signup.SignupOutputBoundary;
 import uses.signup.SignupOutputData;
 
