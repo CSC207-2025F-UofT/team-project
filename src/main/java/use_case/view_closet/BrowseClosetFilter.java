@@ -1,6 +1,6 @@
 package use_case.view_closet;
 
-public enum ViewClosetFilter {
+public enum BrowseClosetFilter {
     ALL,
     TOPS,
     BOTTOMS,

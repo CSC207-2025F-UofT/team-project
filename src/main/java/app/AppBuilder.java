@@ -2,8 +2,6 @@ package app;
 
 import data_access.ClosetData;
 import data_access.UserImages;
-import entity.Category;
-import entity.ClothingItem;
 import entity.user.UserSession;
 import data_access.UserDatabase;
 import data_access.SecurePasswordHasher;
@@ -30,7 +28,7 @@ import interface_adapter.profile.ProfileViewModel;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
-import use_case.view_closet.ViewClosetInteractor;
+import use_case.view_closet.BrowseClosetInteractor;
 import use_case.sign_up.SignUpInputBoundary;
 import use_case.sign_up.SignUpOutputBoundary;
 import use_case.sign_up.SignUpInteractor;
@@ -54,7 +52,6 @@ import view.ProfileView;
 import javax.swing.*;
 import java.awt.*;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.awt.event.HierarchyEvent;
 
@@ -214,7 +211,7 @@ public class AppBuilder {
         final ViewClosetViewModel viewModel = new ViewClosetViewModel();
         final ClosetView view = new ClosetView(viewModel);
         final ViewClosetPresenter presenter = new ViewClosetPresenter(viewModel);
-        final ViewClosetInteractor interactor = new ViewClosetInteractor(
+        final BrowseClosetInteractor interactor = new BrowseClosetInteractor(
                 () -> closetData.getAllItems(closetData.getCurrentUsername()),
                 presenter);
         final ViewClosetController controller = new ViewClosetController(interactor);

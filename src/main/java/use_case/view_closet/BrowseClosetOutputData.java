@@ -8,13 +8,13 @@ import java.util.List;
  * TODO: RIE
  */
 
-public class ViewClosetOutputData {
+public class BrowseClosetOutputData {
     private final List<ClosetItemData> items;
     private final int totalCount;
     private final int topCount;
     private final int bottomCount;
 
-    public ViewClosetOutputData(List<ClosetItemData> items, int totalCount, int topCount, int bottomCount) {
+    public BrowseClosetOutputData(List<ClosetItemData> items, int totalCount, int topCount, int bottomCount) {
         this.items = Collections.unmodifiableList(new ArrayList<>(items));
         this.totalCount = totalCount;
         this.topCount = topCount;

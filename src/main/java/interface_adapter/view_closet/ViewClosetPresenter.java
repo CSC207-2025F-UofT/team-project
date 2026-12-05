@@ -5,10 +5,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import use_case.view_closet.ClosetItemData;
-import use_case.view_closet.ViewClosetOutputBoundary;
-import use_case.view_closet.ViewClosetOutputData;
+import use_case.view_closet.BrowseClosetOutputBoundary;
+import use_case.view_closet.BrowseClosetOutputData;
 
-public class ViewClosetPresenter implements ViewClosetOutputBoundary {
+public class ViewClosetPresenter implements BrowseClosetOutputBoundary {
     private final ViewClosetViewModel viewModel;
 
     public ViewClosetPresenter(ViewClosetViewModel viewModel) {
@@ -16,7 +16,7 @@ public class ViewClosetPresenter implements ViewClosetOutputBoundary {
     }
 
     @Override
-    public void prepareSuccessView(ViewClosetOutputData outputData) {
+    public void prepareSuccessView(BrowseClosetOutputData outputData) {
         final ViewClosetState state = viewModel.getState();
 
         // Convert use case data into view data, so the view never sees use case or entity classes.

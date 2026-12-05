@@ -6,6 +6,6 @@ import java.util.List;
 /**
  * TODO: RIE
  */
-public interface ViewClosetDataAccessInterface {
+public interface BrowseClosetDataAccessInterface {
     List<ClothingItem> getAllItems();
 }

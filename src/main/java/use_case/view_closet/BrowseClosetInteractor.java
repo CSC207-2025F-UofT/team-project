@@ -8,18 +8,18 @@ import entity.ClothingItem;
 /**
  * TODO: RIE
  */
-public class ViewClosetInteractor implements ViewClosetInputBoundary {
-    private final ViewClosetDataAccessInterface wardrobe;
-    private final ViewClosetOutputBoundary presenter;
+public class BrowseClosetInteractor implements BrowseClosetInputBoundary {
+    private final BrowseClosetDataAccessInterface wardrobe;
+    private final BrowseClosetOutputBoundary presenter;
 
-    public ViewClosetInteractor(ViewClosetDataAccessInterface wardrobe,
-                                ViewClosetOutputBoundary presenter) {
+    public BrowseClosetInteractor(BrowseClosetDataAccessInterface wardrobe,
+                                  BrowseClosetOutputBoundary presenter) {
         this.wardrobe = wardrobe;
         this.presenter = presenter;
     }
 
     @Override
-    public void execute(ViewClosetInputData inputData) {
+    public void execute(BrowseClosetInputData inputData) {
         List<ClothingItem> allItems = wardrobe.getAllItems();
 
         int topCount = 0;
@@ -59,6 +59,6 @@ public class ViewClosetInteractor implements ViewClosetInputBoundary {
             }
         } // end of loop
 
-        presenter.prepareSuccessView(new ViewClosetOutputData(visibleItems, allItems.size(), topCount, bottomCount));
+        presenter.prepareSuccessView(new BrowseClosetOutputData(visibleItems, allItems.size(), topCount, bottomCount));
     }
 }
