@@ -1,4 +1,4 @@
-package data_access;
+package database;
 
 import entity.Review;
 import entity.Tutor;

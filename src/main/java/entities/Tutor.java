@@ -1,4 +1,4 @@
-package entity;
+package entities;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -74,7 +74,7 @@ public class Tutor extends User {
     public int getYear() { 
         return this.year; 
     }
-
+    
     public float getRate() { 
         return this.rate; 
     }
@@ -95,5 +95,5 @@ public class Tutor extends User {
         reviews.add(review);
     }
     
-    
+
 }
