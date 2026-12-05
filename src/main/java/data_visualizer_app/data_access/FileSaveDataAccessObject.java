@@ -1,5 +1,5 @@
 package data_visualizer_app.data_access;
-
+import data_visualizer_app.entity.DataTable;
 import data_visualizer_app.use_case.export.SaveDataAccessInterface;
 
 
@@ -18,11 +18,18 @@ import java.util.List;
 public class FileSaveDataAccessObject implements SaveDataAccessInterface {
 
     @Override
-    public void saveCsv(List<List<String>> data, String filePath) {
+    public void saveCsv(DataTable dataTable, String filePath) {
         try (BufferedWriter writer = new BufferedWriter(
                 new OutputStreamWriter(new FileOutputStream(filePath), StandardCharsets.UTF_8))) {
-            for (List<String> row : data) {
-                writer.write(String.join(",", row));
+            writer.write(String.join(",", dataTable.getColumnNames()));
+            writer.newLine();
+            for (List<Double> row : dataTable.getRows()) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < row.size(); i++) {
+                    sb.append(row.get(i));
+                    if (i < row.size() - 1) sb.append(",");
+                }
+                writer.write(sb.toString());
                 writer.newLine();
             }
         } catch (IOException e) {
@@ -42,16 +49,19 @@ public class FileSaveDataAccessObject implements SaveDataAccessInterface {
     }
 
     @Override
-    public void savePdf(List<List<String>> data, BufferedImage chartImage, String filePath) {
+    public void savePdf(DataTable dataTable, BufferedImage chartImage, String filePath) {
         Document document = new Document();
         try {
             PdfWriter.getInstance(document, new FileOutputStream(filePath));
             document.open();
 
             // 1. write the data
-            if (data != null) {
-                for (List<String> row : data) {
-                    document.add(new Paragraph(String.join(" | ", row)));
+            if (dataTable != null) {
+                document.add(new Paragraph(String.join(" | ", dataTable.getColumnNames())));
+                for (List<Double> row : dataTable.getRows()) {
+                    StringBuilder sb = new StringBuilder();
+                    for (Double val : row) sb.append(val).append(" | ");
+                    document.add(new Paragraph(sb.toString()));
                 }
                 document.add(new Paragraph("\n"));
             }

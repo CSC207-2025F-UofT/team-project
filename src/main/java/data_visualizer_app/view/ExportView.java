@@ -1,9 +1,7 @@
 package data_visualizer_app.view;
 
-import data_visualizer_app.interface_adapter.export.SaveDataController;
-import data_visualizer_app.interface_adapter.export.SaveDataState;
-import data_visualizer_app.interface_adapter.export.SaveDataViewModel;
-import data_visualizer_app.interface_adapter.export.SaveDataViewModelListener;
+import data_visualizer_app.entity.DataTable;
+import data_visualizer_app.interface_adapter.export.*;
 import data_visualizer_app.use_case.export.ExportType;
 
 import javax.swing.*;
@@ -12,6 +10,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.util.Arrays;
 import java.util.List;
 
 public class ExportView extends JPanel implements ActionListener, SaveDataViewModelListener {
@@ -22,10 +21,8 @@ public class ExportView extends JPanel implements ActionListener, SaveDataViewMo
     private final JComboBox<ExportType> formatDropdown;
     private final JButton exportButton;
 
-    private final List<List<String>> currentData = List.of(
-            List.of("1", "1"),
-            List.of("1", "1")
-    );
+    private DataTable currentData;
+
 
     // fake photo（100x100 black）
     private final BufferedImage currentImage = new BufferedImage(100, 100, BufferedImage.TYPE_INT_RGB);
@@ -34,22 +31,39 @@ public class ExportView extends JPanel implements ActionListener, SaveDataViewMo
         this.viewModel = viewModel;
         this.viewModel.addListener(this); // listner
 
-        this.setLayout(new FlowLayout());
+        this.currentData = new DataTable(
+                Arrays.asList("Column A", "Column B"),
+                Arrays.asList(Arrays.asList(1.1, 2.2), Arrays.asList(3.3, 4.4))
+        );
 
+        this.setLayout(new BorderLayout(10, 10));
+
+        // 使用 Adapter
+        DataTableAdapter tableAdapter = new DataTableAdapter(currentData);
+        JTable previewTable = new JTable(tableAdapter);
+
+        JPanel controlPanel = new JPanel(new FlowLayout());
         formatDropdown = new JComboBox<>(ExportType.values());
-
-        // export bottom
         exportButton = new JButton("Export");
         exportButton.addActionListener(this);
+        controlPanel.add(new JLabel("Format:"));
+        controlPanel.add(formatDropdown);
+        controlPanel.add(exportButton);
 
-        // add to panel
-        this.add(new JLabel("Format:"));
-        this.add(formatDropdown);
-        this.add(exportButton);
+        this.add(new JLabel("Data Preview:"), BorderLayout.NORTH);
+        this.add(new JScrollPane(previewTable), BorderLayout.CENTER);
+        this.add(controlPanel, BorderLayout.SOUTH);
     }
+
+
 
     public void setController(SaveDataController controller) {
         this.controller = controller;
+    }
+
+    public void updateData(DataTable newData) {
+        this.currentData = newData;
+        ((DataTableAdapter) ((JTable) ((JScrollPane) this.getComponent(1)).getViewport().getView()).getModel()).fireTableDataChanged();
     }
 
     @Override
@@ -59,6 +73,10 @@ public class ExportView extends JPanel implements ActionListener, SaveDataViewMo
             if (fileChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
                 String path = fileChooser.getSelectedFile().getAbsolutePath();
                 ExportType type = (ExportType) formatDropdown.getSelectedItem();
+
+                if (type == ExportType.CSV_DATA && !path.endsWith(".csv")) path += ".csv";
+                if (type == ExportType.JPG_CHART_ONLY && !path.endsWith(".jpg")) path += ".jpg";
+                if (type == ExportType.PDF_WITH_CHART && !path.endsWith(".pdf")) path += ".pdf";
 
                 // call Controller for export
                 if (controller != null) {

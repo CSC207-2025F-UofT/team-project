@@ -17,7 +17,7 @@ public class SaveDataInteractor implements SaveDataInputBoundary {
         }
         // csv or pdf, data cannot be empty
         else if ((saveDataInputData.getExportType() == ExportType.CSV_DATA || saveDataInputData.getExportType() == ExportType.PDF_WITH_CHART)
-                && (saveDataInputData.getCleanedData() == null || saveDataInputData.getCleanedData().isEmpty())) {
+                && (saveDataInputData.getDataTable() == null || saveDataInputData.getDataTable().getRowCount() == 0)) {
             userPresenter.prepareFailView("Export failed: No data to export.");
         }
         // jpg or pdf, chart can not be empty
@@ -28,11 +28,11 @@ public class SaveDataInteractor implements SaveDataInputBoundary {
         // all passed
         else {
             if (saveDataInputData.getExportType() == ExportType.CSV_DATA) {
-                dataAccessObject.saveCsv(saveDataInputData.getCleanedData(), saveDataInputData.getFilepath());
+                dataAccessObject.saveCsv(saveDataInputData.getDataTable(), saveDataInputData.getFilepath());
             } else if (saveDataInputData.getExportType() == ExportType.JPG_CHART_ONLY) {
                 dataAccessObject.saveJpg(saveDataInputData.getChartImage(), saveDataInputData.getFilepath());
             } else if (saveDataInputData.getExportType() == ExportType.PDF_WITH_CHART) {
-                dataAccessObject.savePdf(saveDataInputData.getCleanedData(), saveDataInputData.getChartImage(), saveDataInputData.getFilepath());
+                dataAccessObject.savePdf(saveDataInputData.getDataTable(), saveDataInputData.getChartImage(), saveDataInputData.getFilepath());
             }
 
             userPresenter.prepareSuccessView(new SaveDataOutputData("Export successful!"));
