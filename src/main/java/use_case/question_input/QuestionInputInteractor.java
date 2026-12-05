@@ -8,12 +8,23 @@ public class QuestionInputInteractor implements QuestionInputInputBoundary {
     private final QuestionInputDataAccessInterface questionInputDataAccess;
     private final QuestionInputOutputBoundary  questionInputPresenter;
 
+    /**
+     * Creates the Question Input Interactor.
+     * @param questionInputDataAccess the data access object that holds the board and rounds
+     * @param questionInputPresenter the presenter to send the result to
+     */
     public QuestionInputInteractor(QuestionInputDataAccessInterface questionInputDataAccess,
                                    QuestionInputOutputBoundary questionInputPresenter) {
         this.questionInputDataAccess = questionInputDataAccess;
         this.questionInputPresenter = questionInputPresenter;
     }
 
+    /**
+     * Checks a guess against the current question. Fails if the team already has 3 wrong guesses,
+     * the guess is null or blank, or the game is over. Otherwise awards points for a correct guess,
+     * or adds a wrong guess to the count.
+     * @param questionInputInputData the guess to check
+     */
     @Override
     public void execute(QuestionInputInputData questionInputInputData) {
         final RoundRecord currentRound = questionInputDataAccess.getCurrentRound();
