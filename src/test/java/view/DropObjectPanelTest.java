@@ -153,6 +153,7 @@ class DropObjectPanelTest {
             map.setSize(201, 201);
             JButton clear = findControl(panel, JButton.class, "Clear all balls");
             assertFalse(clear.isEnabled(), "nothing to clear yet");
+            java.awt.Dimension size = panel.getPreferredSize();
 
             click(map, MouseEvent.BUTTON1, 50, 50);
             click(map, MouseEvent.BUTTON1, 150, 150);
@@ -163,6 +164,7 @@ class DropObjectPanelTest {
             click(map, MouseEvent.BUTTON3, 100, 150);
             assertEquals(3, scene.getBalls().size(), "right-clicking empty ground removes nothing");
             assertEquals("No ball there", remove.getStatusMessage());
+            assertEquals(size, panel.getPreferredSize(), "a new hint message must not resize the panel");
 
             click(map, MouseEvent.BUTTON3, 150, 150);
             assertEquals(2, scene.getBalls().size());
@@ -173,6 +175,7 @@ class DropObjectPanelTest {
             assertTrue(scene.getBalls().isEmpty());
             assertTrue(simulation.getState().getBalls().isEmpty());
             assertFalse(clear.isEnabled());
+            assertEquals(size, panel.getPreferredSize());
         });
     }
 

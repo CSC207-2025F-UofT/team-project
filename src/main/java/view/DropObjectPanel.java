@@ -14,6 +14,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSlider;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -36,7 +37,9 @@ public final class DropObjectPanel extends JPanel {
     private final JSlider height = new JSlider(0, 50, 2);
     private static final double REMOVE_PICK_PIXELS = 6;
     private final JButton clearAll = new JButton("Clear all balls");
-    private final JLabel hint = new JLabel(MAP_HINT);
+    private static final int PANEL_WIDTH = 210;
+    private static final int HINT_HEIGHT = 40;
+    private final JLabel hint = new JLabel();
     private final MiniMap map = new MiniMap();
     private SimulationState state;
 
@@ -64,11 +67,15 @@ public final class DropObjectPanel extends JPanel {
         clearAll.setEnabled(false);
         clearAll.addActionListener(event -> {
             remover.removeAll();
-            hint.setText(removeViewModel.getStatusMessage());
+            showHint(removeViewModel.getStatusMessage());
         });
-        JPanel bottom = new JPanel(new GridLayout(0, 1, 0, 4));
-        bottom.add(clearAll);
-        bottom.add(hint);
+        // The hint wraps inside a fixed box, so a longer or shorter message never resizes the panel.
+        hint.setPreferredSize(new Dimension(PANEL_WIDTH, HINT_HEIGHT));
+        hint.setVerticalAlignment(SwingConstants.TOP);
+        showHint(MAP_HINT);
+        JPanel bottom = new JPanel(new BorderLayout(0, 4));
+        bottom.add(clearAll, BorderLayout.NORTH);
+        bottom.add(hint, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
 
         map.addMouseListener(new MouseAdapter() {
@@ -80,16 +87,21 @@ public final class DropObjectPanel extends JPanel {
                     double x = (event.getX() - area.x) / (double) (area.width - 1) * worldWidth();
                     double y = (event.getY() - area.y) / (double) (area.height - 1) * worldDepth();
                     controller.execute(selection, x, y, speed.getValue(), height.getValue());
-                    hint.setText(viewModel.wasLastDropSuccessful() ? MAP_HINT : viewModel.getStatusMessage());
+                    showHint(viewModel.wasLastDropSuccessful() ? MAP_HINT : viewModel.getStatusMessage());
                 } else if (SwingUtilities.isRightMouseButton(event) && area.contains(event.getPoint())) {
                     double x = (event.getX() - area.x) / (double) (area.width - 1) * worldWidth();
                     double y = (event.getY() - area.y) / (double) (area.height - 1) * worldDepth();
                     double tolerance = REMOVE_PICK_PIXELS / (area.width - 1) * worldWidth();
                     remover.removeAt(x, y, tolerance);
-                    hint.setText(removeViewModel.getLastRemovedCount() > 0 ? MAP_HINT : removeViewModel.getStatusMessage());
+                    showHint(removeViewModel.getLastRemovedCount() > 0 ? MAP_HINT : removeViewModel.getStatusMessage());
                 }
             }
         });
+    }
+
+    private void showHint(String text) {
+        String safe = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        hint.setText("<html><div style='width:" + (PANEL_WIDTH - 20) + "px'>" + safe + "</div></html>");
     }
 
     private static void addSlider(JPanel panel, JSlider slider, String name, String unit) {
@@ -111,7 +123,7 @@ public final class DropObjectPanel extends JPanel {
             presets.setEnabled(next.hasTerrain());
             speed.setEnabled(next.hasTerrain());
             height.setEnabled(next.hasTerrain());
-            hint.setText(next.hasTerrain() ? MAP_HINT : "Load terrain to drop a ball.");
+            showHint(next.hasTerrain() ? MAP_HINT : "Load terrain to drop a ball.");
         }
         state = next;
         clearAll.setEnabled(!next.getBalls().isEmpty());
