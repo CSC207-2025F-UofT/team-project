@@ -1,10 +1,13 @@
 package entity;
 
+import lombok.Getter;
+
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+@Getter
 public class User {
 
   private static final String SAVED = "Saved";
@@ -32,19 +35,7 @@ public class User {
     this.outfitList.putIfAbsent(SAVED, new HashSet<>());
   }
 
-  public String getUsername() {
-    return this.username;
-  }
-
-  public String getPassword() {
-    return this.password;
-  }
-
-  public HashMap<String, HashSet<String>> getOutfitList() {
-    return this.outfitList;
-  }
-
-  /**
+    /**
    * Checks whether a product is saved.
    *
    * @param productID the ID of the product to look for

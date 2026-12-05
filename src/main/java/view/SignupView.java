@@ -3,8 +3,6 @@ package view;
 import adapters.ViewManagerModel;
 import adapters.login.LoginState;
 import adapters.login.LoginViewModel;
-import adapters.login.LoginState;
-import adapters.login.LoginViewModel;
 import adapters.signup.SignupController;
 import adapters.signup.SignupState;
 import adapters.signup.SignupViewModel;
@@ -36,7 +34,7 @@ public class SignupView extends JFrame implements PropertyChangeListener {
     private final JButton Login;
 
 
-    public SignupView(SignupController controller, SignupViewModel signupViewModel) {
+    public SignupView(SignupController controller, SignupViewModel signupViewModel, LoginViewModel loginViewModel, ViewManagerModel viewManagerModel) {
         this.signupController = controller;
         this.signupViewModel = signupViewModel;
         this.loginViewModel = loginViewModel;
