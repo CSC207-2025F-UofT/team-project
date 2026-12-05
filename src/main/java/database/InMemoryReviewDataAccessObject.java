@@ -1,8 +1,8 @@
 package database;
 
-import entity.Review;
-import entity.Tutor;
-import entity.User;
+import entities.Review;
+import entities.Tutor;
+import entities.User;
 import use_case.leave_review.LeaveReviewDataAccessInterface;
 
 import java.util.HashMap;

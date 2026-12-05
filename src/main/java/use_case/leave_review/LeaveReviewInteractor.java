@@ -1,8 +1,8 @@
 package use_case.leave_review;
 
-import entity.User;
-import entity.Tutor;
-import entity.Review;
+import entities.User;
+import entities.Tutor;
+import entities.Review;
 import java.time.LocalDate;
 
 public class LeaveReviewInteractor implements LeaveReviewInputBoundary {

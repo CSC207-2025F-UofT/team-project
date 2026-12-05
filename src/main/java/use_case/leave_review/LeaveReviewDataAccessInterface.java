@@ -1,8 +1,8 @@
 package use_case.leave_review;
 
-import entity.Review;
-import entity.Tutor;
-import entity.User;
+import entities.Review;
+import entities.Tutor;
+import entities.User;
 
 public interface LeaveReviewDataAccessInterface {
     
