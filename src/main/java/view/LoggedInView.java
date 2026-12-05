@@ -1,6 +1,9 @@
 package view;
 
+import interface_adapter.ViewManagerModel;
 import interface_adapter.add_course.AddCourseController;
+import interface_adapter.job_grouping.CreateJobGroupController;
+import interface_adapter.job_grouping.CreateJobGroupViewModel;
 import interface_adapter.job_list.JobListController;
 import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.logged_in.LoggedInViewModel;
@@ -34,6 +37,9 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
   private AddCourseController addCourseController;
   private SkillListController skillListController;
   private JobListController jobListController;
+  private ViewManagerModel viewManagerModel;
+  private CreateJobGroupViewModel createJobGroupViewModel;
+  private CreateJobGroupController createJobGroupController;
 
   private final JButton filterJobs = new JButton("Filter Jobs");
   private final JButton logOut = new JButton("Log Out");
@@ -53,6 +59,7 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     final JButton addCourses = new JButton("Add Courses");
     final JButton viewSkills = new JButton("View Skills");
     final JButton viewJobs = new JButton("View Jobs");
+    final JButton jobGroups = new JButton("Job Groups");
 
     logOut.addActionListener(this);
     addCourses.addActionListener(evt -> {
@@ -70,6 +77,17 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
         jobListController.execute(loggedInViewModel.getState().getUsername());
       }
     });
+    jobGroups.addActionListener(evt -> {
+      if (viewManagerModel != null
+          && createJobGroupViewModel != null
+          && createJobGroupController != null) {
+        final String currentUsername = loggedInViewModel.getState().getUsername();
+        createJobGroupViewModel.getState().setUsername(currentUsername);
+        createJobGroupController.viewJobGroups(currentUsername);
+        viewManagerModel.setState(CreateJobGroupViewModel.VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
+      }
+    });
 
     final JPanel column = new JPanel();
     column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
@@ -79,7 +97,7 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     column.add(centered(usernameInfo));
     column.add(centered(username));
     column.add(Box.createVerticalStrut(20));
-    for (JButton button : new JButton[] {viewJobs, filterJobs, viewSkills, addCourses, logOut}) {
+    for (JButton button : new JButton[] {viewJobs, filterJobs, viewSkills, addCourses, jobGroups, logOut}) {
       button.setMaximumSize(new Dimension(Integer.MAX_VALUE, button.getPreferredSize().height));
       column.add(centered(button));
       column.add(Box.createVerticalStrut(8));
@@ -131,6 +149,18 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
 
   public void setLogoutController(LogoutController logoutController) {
     this.logoutController = logoutController;
+  }
+
+  public void setViewManagerModel(ViewManagerModel viewManagerModel) {
+    this.viewManagerModel = viewManagerModel;
+  }
+
+  public void setCreateJobGroupViewModel(CreateJobGroupViewModel createJobGroupViewModel) {
+    this.createJobGroupViewModel = createJobGroupViewModel;
+  }
+
+  public void setCreateJobGroupController(CreateJobGroupController createJobGroupController) {
+    this.createJobGroupController = createJobGroupController;
   }
 
   /** The logged-in state was updated. */

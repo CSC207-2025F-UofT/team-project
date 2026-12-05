@@ -9,4 +9,11 @@ public interface CreateJobGroupInputBoundary {
    * @param createJobGroupInputData the input data
    */
   void execute(CreateJobGroupInputData createJobGroupInputData);
+
+  /**
+   * Retrieves all existing job groups for a student.
+   *
+   * @param username the student's username
+   */
+  void viewJobGroups(String username);
 }

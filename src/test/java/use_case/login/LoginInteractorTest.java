@@ -32,6 +32,11 @@ class LoginInteractorTest {
           public void prepareFailView(String error) {
             fail("Use case failure is unexpected.");
           }
+
+          @Override
+          public void switchToSignUpView() {
+            fail("Switching to the signup view is unexpected.");
+          }
         };
 
     LoginInputBoundary interactor = new LoginInteractor(userRepository, successPresenter);
@@ -63,6 +68,11 @@ class LoginInteractorTest {
           public void prepareFailView(String error) {
             assertEquals("Incorrect password for \"Paul\".", error);
           }
+
+          @Override
+          public void switchToSignUpView() {
+            fail("Switching to the signup view is unexpected.");
+          }
         };
 
     LoginInputBoundary interactor = new LoginInteractor(userRepository, failurePresenter);
@@ -88,6 +98,11 @@ class LoginInteractorTest {
           @Override
           public void prepareFailView(String error) {
             assertEquals("Paul: Account does not exist.", error);
+          }
+
+          @Override
+          public void switchToSignUpView() {
+            fail("Switching to the signup view is unexpected.");
           }
         };
 

@@ -33,4 +33,13 @@ public class CreateJobGroupController {
 
     createJobGroupInteractor.execute(inputData);
   }
+
+  /**
+   * Loads all existing job groups for a student.
+   *
+   * @param username the student's username
+   */
+  public void viewJobGroups(String username) {
+    createJobGroupInteractor.viewJobGroups(username);
+  }
 }
