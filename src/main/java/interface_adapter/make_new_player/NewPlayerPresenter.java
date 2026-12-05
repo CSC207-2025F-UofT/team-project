@@ -9,14 +9,14 @@ import use_case.make_new_player.NewPlayerOutputData;
 /**
  * Presenter for the new make new player use case
  */
-public class NewPlayerPresenter implements NewPlayerOutputBoundary{
+public class NewPlayerPresenter implements NewPlayerOutputBoundary {
     private final NewPlayerViewModel newPlayerViewModel;
     private final WelcomeViewModel welcomeViewModel;
     private final ViewManagerModel viewManagerModel;
 
     public NewPlayerPresenter(ViewManagerModel viewManagerModel,
-                           NewPlayerViewModel newPlayerViewModel,
-                           WelcomeViewModel welcomeViewModel) {
+                              NewPlayerViewModel newPlayerViewModel,
+                              WelcomeViewModel welcomeViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.newPlayerViewModel = newPlayerViewModel;
         this.welcomeViewModel = welcomeViewModel;
@@ -24,7 +24,11 @@ public class NewPlayerPresenter implements NewPlayerOutputBoundary{
 
     @Override
     public void prepareSuccessView(NewPlayerOutputData response) {
-        // On success, switch to the login view.
+        // On success, switch to the welcome view.
+        final NewPlayerState newPlayerState = newPlayerViewModel.getState();
+        newPlayerState.setUsernameError(null);
+        newPlayerViewModel.notifyStateChanged();
+
         final WelcomeState welcomeState = welcomeViewModel.getState();
         welcomeState.setUsername(response.getUsername());
         welcomeViewModel.notifyStateChanged();
@@ -39,11 +43,4 @@ public class NewPlayerPresenter implements NewPlayerOutputBoundary{
         newPlayerState.setUsernameError(error);
         newPlayerViewModel.notifyStateChanged();
     }
-
-    @Override
-    public void switchToWelcomeView() {
-        viewManagerModel.setState(WelcomeViewModel.VIEW_NAME);
-        viewManagerModel.notifyViewChanged();
-    }
-
 }

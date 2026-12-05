@@ -23,12 +23,4 @@ public class NewPlayerController {
 
         newPlayerUseCaseInteractor.execute(newPlayerInputData);
     }
-
-    /**
-     * Executes the "switch to WelcomeView" Use Case.
-     */
-    public void switchToWelcomeView() {
-        newPlayerUseCaseInteractor.switchToWelcomeView();
-    }
-
 }

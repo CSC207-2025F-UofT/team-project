@@ -18,11 +18,4 @@ public class WelcomeController {
     public void startGame(){
         welcomeUseCaseInteractor.startGame();
     }
-
-//    /**
-//     * Switches to the stats view.
-//     */
-//    public void switchToStatsView(){
-//        welcomeUseCaseInteractor.switchToStatsView();
-//    }
 }

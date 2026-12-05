@@ -10,6 +10,8 @@ public class WelcomeViewModel {
     private final List<WelcomeViewModelListener> listeners = new ArrayList<>();
 
     public static final String VIEW_NAME = "welcome";
+    public static final String GREETING_LABEL = "Hello, ";
+    public static final String PUNCTUATION_LABEL = "!";
 
     private WelcomeState state = new WelcomeState();
 

@@ -1,7 +1,6 @@
 package use_case.new_player;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -17,7 +16,9 @@ import use_case.make_new_player.*;
 
 class NewPlayerInteractorTest {
 
-    /** In-memory stand-in for the real file-based DAO, so the test never touches the disk. */
+    /**
+     * In-memory stand-in for the real file-based DAO, so the test never touches the disk.
+     */
     private static class FakeDataAccess implements NewPlayerDataAccessInterface {
         private final Map<String, Player> players = new HashMap<>();
         private int saveCount = 0;
@@ -39,11 +40,12 @@ class NewPlayerInteractorTest {
         }
     }
 
-    /** Records what the interactor tells the presenter, so each test can assert on it afterwards. */
+    /**
+     * Records what the interactor tells the presenter, so each test can assert on it afterwards.
+     */
     private static class RecordingPresenter implements NewPlayerOutputBoundary {
         private NewPlayerOutputData successData;
         private String failMessage;
-        private boolean switchedToWelcome = false;
 
         @Override
         public void prepareSuccessView(NewPlayerOutputData outputData) {
@@ -53,11 +55,6 @@ class NewPlayerInteractorTest {
         @Override
         public void prepareFailView(String errorMessage) {
             failMessage = errorMessage;
-        }
-
-        @Override
-        public void switchToWelcomeView() {
-            switchedToWelcome = true;
         }
     }
 
@@ -106,16 +103,32 @@ class NewPlayerInteractorTest {
         assertNull(presenter.successData);
         assertEquals(0, dao.saveCount);
     }
+    private String failureFor(String username) {
+        final FakeDataAccess dao = new FakeDataAccess();
+        final RecordingPresenter presenter = new RecordingPresenter();
+        new NewPlayerInteractor(dao, presenter, new PlayerFactory())
+                .execute(new NewPlayerInputData(username));
+        assertNull(presenter.successData);
+        assertEquals(0, dao.saveCount);
+        return presenter.failMessage;
+    }
 
     @Test
-    void switchToWelcomeViewIsPassedToPresenter() {
+    void spacesOnlyUsernameFails() {
+        assertEquals("Username cannot only be spaces", failureFor(" "));
+        assertEquals("Username cannot only be spaces", failureFor("     "));
+    }
+
+    @Test
+    void usernameOverTwentyCharactersFails() {
+        assertEquals("Username cannot exceed 20 characters", failureFor("a".repeat(21)));
+    }
+
+    @Test
+    void usernameOfExactlyTwentyCharactersIsAccepted() {
         final RecordingPresenter presenter = new RecordingPresenter();
-        final NewPlayerInteractor interactor =
-                new NewPlayerInteractor(new FakeDataAccess(), presenter, new PlayerFactory());
-
-        assertFalse(presenter.switchedToWelcome);
-        interactor.switchToWelcomeView();
-
-        assertTrue(presenter.switchedToWelcome);
+        new NewPlayerInteractor(new FakeDataAccess(), presenter, new PlayerFactory())
+                .execute(new NewPlayerInputData("a".repeat(20)));
+        assertNull(presenter.failMessage);
     }
 }

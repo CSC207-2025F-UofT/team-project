@@ -9,9 +9,4 @@ public interface NewPlayerInputBoundary {
      * @param newPlayerInputData the input data
      */
     void execute(NewPlayerInputData newPlayerInputData);
-
-    /**
-     * Executes the switch to welcome view.
-     */
-    void switchToWelcomeView();
 }
