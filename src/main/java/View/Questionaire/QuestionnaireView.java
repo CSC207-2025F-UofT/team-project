@@ -1,4 +1,9 @@
-package questionaire;
+package View.Questionaire;
+import View.ProfileSetup.JoinOrg;
+import View.ProfileSetup.Preference;
+import View.Questionaire.ChooseOneQuestion;
+import View.Questionaire.QuestionInterface;
+
 import javax.swing.*;
 import java.awt.*;
 import java.util.List;
@@ -42,12 +47,8 @@ public class QuestionnaireView {
                         return;
                     }
                 }
-
-                StringBuilder summary = new StringBuilder("Submitted Answers:\n");
-                for (QuestionInterface<?> q : questions) {
-                    summary.append(q.getPrompt()).append(" -> ").append(q.getAnswer()).append("\n");
-                }
-                JOptionPane.showMessageDialog(frame, summary.toString());
+                JoinOrg join = new JoinOrg();
+                frame.dispose();
             });
 
             frame.add(new JScrollPane(container), BorderLayout.CENTER);
