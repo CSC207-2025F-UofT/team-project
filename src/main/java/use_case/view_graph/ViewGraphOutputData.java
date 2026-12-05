@@ -35,4 +35,8 @@ public class ViewGraphOutputData {
     public List<Double> getyValues() { return this.yValues; }
 
     public String getType() { return this.type; }
+
+    public Boolean isEmpty() {
+        return xValues.isEmpty() | yValues.isEmpty();
+    }
 }

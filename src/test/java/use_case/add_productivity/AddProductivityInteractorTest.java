@@ -130,6 +130,7 @@ public class AddProductivityInteractorTest {
         public String getInvalidDateErrorMessage() {return invalidDateErrorMessage;}
         public String getExistingRatingMessage() {return existingRatingMessage;}
         public String getInvalidRatingMessage() {return invalidRatingMessage;}
+        public void switchToHomeScreen() {};
     }
 
 }

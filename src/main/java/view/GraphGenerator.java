@@ -7,6 +7,9 @@ import javafx.scene.chart.*;
 
 import java.util.List;
 
+/**
+ * Responsible for generating JavaFX graph
+ */
 public class GraphGenerator {
     public JFXPanel generateGraph(GraphData data) throws IllegalAccessException {
         if(data == null){

@@ -60,6 +60,10 @@ public class get_dataInteractorTest {
         public void switchToUserViewGraphView() {
             switchedToUserViewGraphView = true;
         }
+
+        public void switchToMoodInputView() {}
+        public void switchToTestSelectionView() {}
+        public void switchToProductivityInputView() {}
     }
 
     private FakeDao dao;
