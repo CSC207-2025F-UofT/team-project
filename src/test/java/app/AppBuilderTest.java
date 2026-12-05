@@ -329,6 +329,47 @@ class AppBuilderTest {
   }
 
   @Test
+  void signUpBuyThenSell_thenOpenRealizedGains_showsTheSale() throws Exception {
+    builder.showFirstScreen();
+    signUp("gina");
+
+    // Nothing sold yet
+    onSwingThread(() -> navigateTo(ViewNames.REALIZED_GAINS));
+    waitForLabel(card(ViewNames.REALIZED_GAINS), "0 sales");
+    assertTrue(hasLabel(card(ViewNames.REALIZED_GAINS), "You haven't sold any shares yet."));
+
+    // Buy 5 AAPL, then sell 2
+    onSwingThread(() -> navigateTo(ViewNames.TRADE_TICKET));
+    Component ticket = card(ViewNames.TRADE_TICKET);
+    List<JTextField> ticketFields = textFields(ticket);
+    onSwingThread(() -> {
+      ticketFields.get(0).setText("AAPL");
+      ticketFields.get(1).setText("5");
+      button(ticket, "Buy").doClick();
+    });
+    waitForLabelStartingWith(ticket, "Bought 5 AAPL");
+    onSwingThread(() -> {
+      toggle(ticket, "Sell").doClick();
+      ticketFields.get(1).setText("2");
+      button(ticket, "Sell").doClick();
+    });
+    waitForLabelStartingWith(ticket, "Sold 2 AAPL");
+
+    // The report lists the sale and a Total row
+    onSwingThread(() -> navigateTo(ViewNames.REALIZED_GAINS));
+    JTable table = all(card(ViewNames.REALIZED_GAINS), JTable.class).get(0);
+    waitForRows(table, 2);
+    assertEquals("AAPL", table.getValueAt(0, 1));
+    assertEquals(2L, table.getValueAt(0, 2));
+    assertEquals("Total", table.getValueAt(1, 0));
+    waitForLabel(card(ViewNames.REALIZED_GAINS), "1 sale");
+
+    // Logging out clears it
+    onSwingThread(() -> button(card(ViewNames.REALIZED_GAINS), "Log out").doClick());
+    assertEquals(0, table.getRowCount());
+  }
+
+  @Test
   void ticketSide_followsStockDetailButtonsAndResetsOnLogout() throws Exception {
     builder.showFirstScreen();
     signUp("frank");
@@ -496,6 +537,7 @@ class AppBuilderTest {
         .addSellUseCase()
         .addTradeHistoryUseCase()
         .addPortfolioUseCase()
+        .addRealizedGainsUseCase()
         .addLogoutUseCase();
   }
 

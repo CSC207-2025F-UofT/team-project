@@ -18,6 +18,9 @@ import interfaceadapter.navigation.NavigationController;
 import interfaceadapter.portfolio.PortfolioController;
 import interfaceadapter.portfolio.PortfolioPresenter;
 import interfaceadapter.portfolio.PortfolioViewModel;
+import interfaceadapter.realizedgains.RealizedGainsController;
+import interfaceadapter.realizedgains.RealizedGainsPresenter;
+import interfaceadapter.realizedgains.RealizedGainsViewModel;
 import interfaceadapter.search.SearchController;
 import interfaceadapter.search.SearchPresenter;
 import interfaceadapter.search.SearchViewModel;
@@ -55,6 +58,8 @@ import usecase.login.LoginUserDataAccessInterface;
 import usecase.logout.LogoutInteractor;
 import usecase.portfolio.PortfolioDataAccessInterface;
 import usecase.portfolio.PortfolioInteractor;
+import usecase.realizedgains.RealizedGainsDataAccessInterface;
+import usecase.realizedgains.RealizedGainsInteractor;
 import usecase.search.SearchInputBoundary;
 import usecase.search.SearchInteractor;
 import usecase.search.SearchOutputBoundary;
@@ -71,6 +76,7 @@ import view.DashboardView;
 import view.LoginView;
 import view.PlaceholderView;
 import view.PortfolioView;
+import view.RealizedGainsView;
 import view.SearchView;
 import view.ShellView;
 import view.SidebarItem;
@@ -127,6 +133,7 @@ public class AppBuilder {
   private final SellDataAccessInterface sellDataAccess;
   private final TradeHistoryDataAccessInterface tradeHistoryDataAccess;
   private final PortfolioDataAccessInterface portfolioDataAccess;
+  private final RealizedGainsDataAccessInterface realizedGainsDataAccess;
 
   /**
    * Where every feature gets stock data: the live services in real mode with both API keys, else
@@ -195,6 +202,13 @@ public class AppBuilder {
 
   private PortfolioView portfolioView;
 
+  // ---- Realized gains (US-12) ----
+
+  /** The Realized gains screen's state. */
+  private final RealizedGainsViewModel realizedGainsViewModel = new RealizedGainsViewModel();
+
+  private RealizedGainsView realizedGainsView;
+
   /**
    * Starts an empty app.
    *
@@ -225,6 +239,7 @@ public class AppBuilder {
       sellDataAccess = trading;
       tradeHistoryDataAccess = trading;
       portfolioDataAccess = trading;
+      realizedGainsDataAccess = trading;
       stockData = config.hasApiKeys()
           ? RealStockDataGateway.create(config.finnhubKey(), config.twelveDataKey(),
               Clock.system(MARKET_ZONE), databaseFile.toAbsolutePath().getParent())
@@ -241,6 +256,7 @@ public class AppBuilder {
       sellDataAccess = memory;
       tradeHistoryDataAccess = memory;
       portfolioDataAccess = memory;
+      realizedGainsDataAccess = memory;
       stockData = new FakeStockDataGateway();
       closeData = () -> { };
       cache = null;
@@ -303,7 +319,8 @@ public class AppBuilder {
     List<ClearedOnLogout> screensToClear =
         List.of(
             loggedInViewModel, loginViewModel, signupViewModel, buyViewModel, sellViewModel,
-            tradeHistoryViewModel, searchViewModel, viewStockViewModel, portfolioViewModel);
+            tradeHistoryViewModel, searchViewModel, viewStockViewModel, portfolioViewModel,
+            realizedGainsViewModel);
     LogoutPresenter presenter = new LogoutPresenter(screensToClear, viewManagerModel);
     logoutController = new LogoutController(new LogoutInteractor(sessionHolder, presenter));
     return this;
@@ -546,17 +563,34 @@ public class AppBuilder {
 
   // ---- 10 Realized gains (US-12) ----
 
-  /** Adds the realized gains report. */
+  /** Adds the realized gains report. Each time it's opened it loads the report again. */
   public AppBuilder addRealizedGainsView() {
-    return addScreen(
-        ViewNames.REALIZED_GAINS,
-        SidebarItem.REALIZED_GAINS,
-        new PlaceholderView(
-            "Realized gains",
-            "US-12",
-            "10-realized-gains.svg",
-            navigation,
-            List.of()));
+    realizedGainsView = new RealizedGainsView(realizedGainsViewModel);
+    viewManagerModel.addPropertyChangeListener(event -> {
+      if (ViewNames.REALIZED_GAINS.equals(viewManagerModel.getState())) {
+        realizedGainsView.open();
+      }
+    });
+    return addScreen(ViewNames.REALIZED_GAINS, SidebarItem.REALIZED_GAINS, realizedGainsView);
+  }
+
+  /**
+   * Connects the Realized gains screen to the realized gains use case. It reads the sales and
+   * ledger entries the sell use case saved. Call after {@link #addRealizedGainsView()}.
+   *
+   * @return this builder
+   * @throws IllegalStateException if the realized gains screen hasn't been added
+   */
+  public AppBuilder addRealizedGainsUseCase() {
+    if (realizedGainsView == null) {
+      throw new IllegalStateException(
+          "Call addRealizedGainsView() before addRealizedGainsUseCase()");
+    }
+    RealizedGainsPresenter presenter = new RealizedGainsPresenter(realizedGainsViewModel);
+    RealizedGainsInteractor interactor =
+        new RealizedGainsInteractor(realizedGainsDataAccess, presenter, sessionHolder);
+    realizedGainsView.setController(new RealizedGainsController(interactor));
+    return this;
   }
 
   // ---- Build ----
