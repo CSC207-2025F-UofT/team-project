@@ -15,6 +15,7 @@ import com.google.gson.stream.JsonWriter;
 
 import java.io.IOException;
 import java.io.Reader;
+import java.io.Writer;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -23,9 +24,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.*;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 
 public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessInterface {
     private static final Type WORKOUT_RECORD_LIST_TYPE = new TypeToken<List<WorkoutRecord>>() { }.getType();
@@ -61,7 +59,72 @@ public class WorkoutHistoryDataAccessObject implements WorkoutHistoryDataAccessI
         }
     }
 
+    // Added saveWorkout() method for submit_workout use case
+    @Override
+    public void saveWorkout(Workout workout) {
+        Objects.requireNonNull(workout, "workout");
+
+        List<WorkoutRecord> records = new ArrayList<>();
+
+        if (Files.exists(jsonFile)) {
+            try (Reader reader = Files.newBufferedReader(jsonFile, StandardCharsets.UTF_8)) {
+                List<WorkoutRecord> existingRecords =
+                        gson.fromJson(reader, WORKOUT_RECORD_LIST_TYPE);
+
+                if (existingRecords != null) {
+                    records.addAll(existingRecords);
+                }
+            } catch (IOException | JsonParseException | IllegalArgumentException e) {
+                throw new WorkoutHistoryDataAccessException(
+                        "Failed to read workout history from " + jsonFile + ": " + e.getMessage(), e);
+            }
+        }
+
+        records.add(toRecord(workout));
+
+        try {
+            Path parent = jsonFile.getParent();
+
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+
+            try (Writer writer = Files.newBufferedWriter(jsonFile, StandardCharsets.UTF_8)) {
+                gson.toJson(records, WORKOUT_RECORD_LIST_TYPE, writer);
+            }
+        } catch (IOException | JsonParseException | IllegalArgumentException e) {
+            throw new WorkoutHistoryDataAccessException(
+                    "Failed to save workout history to " + jsonFile + ": " + e.getMessage(), e);
+        }
+    }
+
     // JSON
+
+    // Added toRecord() method for saveDraft() method
+    /**
+     * Converts a Workout object into a WorkoutRecord for JSON storage.
+     */
+    private static WorkoutRecord toRecord(Workout workout) {
+        WorkoutRecord record = new WorkoutRecord();
+
+        record.name = workout.getName();
+        record.loggedAt = workout.getLoggedAt();
+        record.exercises = new ArrayList<>();
+
+        for (Exercise exercise : workout.getExercises()) {
+            ExerciseRecord exerciseRecord = new ExerciseRecord();
+
+            exerciseRecord.name = exercise.getName();
+            exerciseRecord.loggedAt = exercise.getLoggedAt();
+            exerciseRecord.sets = exercise.getSets();
+            exerciseRecord.repsOrTime = exercise.getRepsOrTime();
+            exerciseRecord.weightOrPace = exercise.getWeightOrPace();
+
+            record.exercises.add(exerciseRecord);
+        }
+
+        return record;
+    }
 
     /**
      * converts a WorkoutRecord from the raw JSON file into a Workout object.
