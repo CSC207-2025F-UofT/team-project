@@ -2,7 +2,7 @@ package data_access;
 
 import entity.ApplicationStatus;
 import frameworks.data_access.ApiClient;
-import frameworks.data_access.ApiSubmitApplicationDataAccessObject;
+import frameworks.data_access.ApiApplicationDataAccessObject;
 import org.junit.jupiter.api.Test;
 
 import use_case.submit_application.SubmitApplicationInputData;
@@ -19,8 +19,8 @@ class ApiSubmitApplicationDataAccessObjectTest {
                 "https://b4x2yy34u3.execute-api.us-east-2.amazonaws.com/dev"
         );
 
-        ApiSubmitApplicationDataAccessObject dao =
-                new ApiSubmitApplicationDataAccessObject(apiClient);
+        ApiApplicationDataAccessObject dao =
+                new ApiApplicationDataAccessObject(apiClient);
 
         SubmitApplicationInputData inputData =
                 new SubmitApplicationInputData(
