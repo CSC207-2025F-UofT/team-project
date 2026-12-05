@@ -7,12 +7,35 @@ import javax.swing.*;
 
 public final class SettingsMenu {
 
+    private static final String USER_INSTRUCTIONS = String.join("\n",
+            "GETTING STARTED",
+            "Sign up for an account, or log in if you already have one.",
+            "",
+            "YOUR PET",
+            "- Select a picture and adopt your pet.",
+            "- Use Play, Feed and Give Medicine to look after your pet.",
+            "- Check its hunger, happiness and health " +
+                    "(each out of 10, note that the higher the hunger is, the more your pet feels hungry).",
+            "- You can try to talk with your pet.",
+            "",
+            "YOUR BANK SYSTEM",
+            "- Set a budget to plan your spending.",
+            "- Record your transactions to keep track of your money.",
+            "- View your budget progress and transaction history to see how you are doing with your money.",
+            "- Earn reward coins and visit the pet shop.",
+            "",
+            "GAMBLING",
+            "- You can win reward coins from gambling",
+            "- Note that you can also get broken from it, be careful",
+            "SETTINGS",
+            "- Dark mode changes the colours of the app.",
+            "- Background music turns the music on or off.");
+
     private SettingsMenu() {
     }
 
     public static void install(JFrame window) {
         MusicPlayer player = new MusicPlayer();
-
         JMenuBar menuBar = window.getJMenuBar();
 
         if (menuBar == null) {
@@ -71,8 +94,13 @@ public final class SettingsMenu {
             }.execute();
         });
 
+        JMenuItem instructions = new JMenuItem("User instructions");
+        instructions.addActionListener(event -> showInstructions(window));
+
         settings.add(darkMode);
         settings.add(music);
+        settings.addSeparator();
+        settings.add(instructions);
         menuBar.add(settings);
 
         window.addWindowListener(new WindowAdapter() {
@@ -86,5 +114,19 @@ public final class SettingsMenu {
                 player.close();
             }
         });
+    }
+
+    private static void showInstructions(JFrame window) {
+        JTextArea text = new JTextArea(USER_INSTRUCTIONS, 18, 42);
+        text.setEditable(false);
+        text.setLineWrap(true);
+        text.setWrapStyleWord(true);
+        text.setCaretPosition(0);
+
+        JOptionPane.showMessageDialog(
+                window,
+                new JScrollPane(text),
+                "User instructions",
+                JOptionPane.PLAIN_MESSAGE);
     }
 }

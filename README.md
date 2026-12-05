@@ -49,11 +49,11 @@ As a user, I want to name and customize my pet, such as its appearance or access
 ### Use Case 5
 	Purchase Pet Items
 ### Use Case 6
-	Interact With Pet
+	play, feed (food), heal (medicine) to Pet
 ### Use case 7
 	Get Pet Pictures
 ### Use case 8
-	Setting (extra feature, ex. dark mode, music)
+	Gamble with Coins
 (Add additional use cases as needed.)
 ---
 ## Minimal Viable Product (MVP)
