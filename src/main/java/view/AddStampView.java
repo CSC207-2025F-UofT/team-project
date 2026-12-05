@@ -145,8 +145,6 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
      * so old results can never replace newer ones.
      */
     private void startSearch(String query) {
-        // Enter or Search already searched, so the live-search timer shouldn't search again.
-        searchTimer.stop();
         if (searching) {
             pendingQuery = query;
             return;
@@ -175,10 +173,15 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
             }
         }.execute();
     }
+    /** Enter or Search: search right away, and cancel the live-search timer so it doesn't search a second time. */
+    private void searchNow() {
+        searchTimer.stop();
+        startSearch(searchField.getText());
+    }
 
     private void addListeners() {
-        searchButton.addActionListener(e -> startSearch(searchField.getText()));
-        searchField.addActionListener(e -> startSearch(searchField.getText()));
+        searchButton.addActionListener(e -> searchNow());
+        searchField.addActionListener(e -> searchNow());
 
 
         searchTimer.setRepeats(false);
