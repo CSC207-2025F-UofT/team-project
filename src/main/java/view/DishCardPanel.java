@@ -1,9 +1,16 @@
 package view;
 
 import interface_adapter.discover_dishes.DishCardData;
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
 import java.util.function.Consumer;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 /** Displays a recipe preview with actions to read the recipe and change its saved status. */
 public class DishCardPanel extends JPanel {

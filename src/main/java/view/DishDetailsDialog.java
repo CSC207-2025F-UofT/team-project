@@ -1,7 +1,13 @@
 package view;
 
-import java.awt.*;
-import javax.swing.*;
+import java.awt.Font;
+import java.awt.Window;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.SwingConstants;
+import javax.swing.UIManager;
 
 /** Displays a dish's country, photo when available, and recipe instructions. */
 public class DishDetailsDialog extends JDialog {

@@ -1,6 +1,6 @@
 package interface_adapter.discover_dishes;
 
-import javax.swing.*;
+import javax.swing.JPanel;
 
 /** The state for the DiscoverDishesViewModel. */
 public class DiscoverDishesState {

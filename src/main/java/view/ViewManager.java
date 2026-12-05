@@ -2,8 +2,8 @@ package view;
 
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewManagerModelListener;
-import java.awt.*;
-import javax.swing.*;
+import java.awt.CardLayout;
+import javax.swing.JPanel;
 
 /*
  * Copied from the CSC207 ca-login example (Fall 2025 lab version):

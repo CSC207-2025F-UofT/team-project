@@ -2,14 +2,17 @@ package view;
 
 import entities.CountryGraph;
 import interface_adapter.world_map.WorldMapViewModel;
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Path2D;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
-import javax.swing.*;
+import javax.swing.JPanel;
 
 public class WorldMapPanel extends JPanel {
 

@@ -5,8 +5,16 @@ import interface_adapter.home.HomeViewModel;
 import interface_adapter.home.HomeViewModelListener;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.profile.ViewProfileController;
-import java.awt.*;
-import javax.swing.*;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 
 /**
  * The Home screen: the hub shown after logging in, with a button for each part of the app and a Log

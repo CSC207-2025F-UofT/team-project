@@ -6,8 +6,16 @@ import interface_adapter.account_settings.AccountSettingsViewModelListener;
 import interface_adapter.account_settings.ChangePasswordController;
 import interface_adapter.account_settings.ChangeUsernameController;
 import interface_adapter.account_settings.DeleteAccountController;
-import java.awt.*;
-import javax.swing.*;
+import java.awt.Component;
+import java.awt.Font;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
 
 /*
  * The change password controls are based on LoggedInView in the CSC207 ca-login example:

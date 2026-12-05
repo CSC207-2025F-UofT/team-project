@@ -1,7 +1,12 @@
 package data_access;
 
 import entities.Restaurant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import use_case.find_restaurants.Coordinates;
 import use_case.find_restaurants.GatewayException;

@@ -2,10 +2,17 @@ package view;
 
 import interface_adapter.bucket_list.BucketListController;
 import interface_adapter.bucket_list.SavedDish;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.GridLayout;
+import java.awt.Window;
 import java.util.List;
 import java.util.Map;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 
 /** Shows the active user's saved dishes and their original save dates. */
 public class BucketListDialog extends JDialog {

@@ -1,6 +1,6 @@
 package app;
 
-import javax.swing.*;
+import javax.swing.JFrame;
 
 /*
  * Adapted from the CSC207 ca-login example:
