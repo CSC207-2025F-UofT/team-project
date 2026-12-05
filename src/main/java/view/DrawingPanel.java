@@ -13,10 +13,6 @@ import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.free_draw.FreeDrawViewModelListener;
 import interface_adapter.move_shape.MoveShapeController;
 import interface_adapter.move_stroke.MoveStrokeController;
-import interface_adapter.import_image.ImportImageState;
-import interface_adapter.import_image.ImportImageViewModel;
-import interface_adapter.import_image.ImportImageViewModelListener;
-import use_case.edit_image.EditImageOutputBoundary;
 
 import javax.swing.*;
 import java.awt.*;
@@ -39,7 +35,7 @@ import java.util.function.Consumer;
  * - Select tool: pressing on a shape and dragging moves it.
  * - Eyedropper: pickColourOnce(...) lets the next click pick a colour from the canvas.
  */
-public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, ImportImageViewModelListener {
+public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
 
     public enum Tool {
         SELECT, DRAW, SHAPE, OTHER
@@ -47,7 +43,6 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, I
 
     private final CanvasViewModel canvasViewModel;
     private final FreeDrawViewModel freeDrawViewModel;
-    private final ImportImageViewModel imageViewModel;
     private final DrawShapeViewModel drawShapeViewModel;
     private FreeDrawController freeDrawController;
     private EditImageController editImageController;
@@ -98,7 +93,7 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, I
     private int previewWidth;
     private int previewHeight;
     private static final int HANDLE_SIZE = 10;
-    private ImportImageState.DrawnImage selectedImage;
+    private CanvasState.DrawnImage selectedImage;
 
     // Eyedropper
     private Consumer<Color> colourPickedCallback;
@@ -107,15 +102,12 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, I
     private boolean sampling;
 
     public DrawingPanel(CanvasViewModel canvasViewModel, FreeDrawViewModel freeDrawViewModel,
-                        DrawShapeViewModel drawShapeViewModel,
-                        ImportImageViewModel imageViewModel) {
+                        DrawShapeViewModel drawShapeViewModel) {
         this.canvasViewModel = canvasViewModel;
         this.freeDrawViewModel = freeDrawViewModel;
         this.drawShapeViewModel = drawShapeViewModel;
-        this.imageViewModel = imageViewModel;
         freeDrawViewModel.addListener(this);
         drawShapeViewModel.addListener(this::shapeStateChanged);
-        imageViewModel.addListener(this);
 
         final MouseAdapter mouseHandler = new MouseAdapter() {
             @Override
@@ -145,7 +137,7 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, I
                     repaint();   // show the selection box
                 }
 
-                ImportImageState.DrawnImage clickedImage = getImageAt(e.getX(), e.getY());
+                CanvasState.DrawnImage clickedImage = getImageAt(e.getX(), e.getY());
 
                 if (clickedImage == null) {
                     selectedImage = null;
@@ -243,9 +235,6 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, I
                     return;
                 }
 
-                if (!drawingEnabled || currentPoints.isEmpty()) {
-                    return;
-                }
                 addPointIfMoved(e.getX(), e.getY());
                 repaint();
             }
@@ -269,12 +258,12 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, I
                 if (selectedImage != null && (movingImage || resizingImage)) {
 
                     if (movingImage) {
-                        editImageController.move(selectedImage.getImageId(), previewX,
+                        editImageController.move(selectedImage.getLayerId(), previewX,
                                 previewY, previewWidth, previewHeight);
                     }
 
                     if (resizingImage) {
-                        editImageController.scale(selectedImage.getImageId(), previewX, previewY,
+                        editImageController.scale(selectedImage.getLayerId(), previewX, previewY,
                                             previewWidth, previewHeight);
                     }
 
@@ -300,6 +289,10 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, I
                 }
             }
         });
+    }
+
+    public void setEditImageController(EditImageController editImageController) {
+        this.editImageController = editImageController;
     }
 
     public void setFreeDrawController(FreeDrawController freeDrawController) {
@@ -347,12 +340,6 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, I
         }
     }
 
-    /**
-     * Makes the next stroke start a new drawing layer, this is called when the Draw tool is selected
-     */
-    public void startNewDrawing() {
-        freeDrawViewModel.getState().setActiveLayerId(null);
-    }
 
     // Eyedropper
 
@@ -410,23 +397,6 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, I
         freeDrawViewModel.getState().setActiveLayerId(null);
     }
 
-    public void setFreeDrawController(FreeDrawController freeDrawController) {
-        this.freeDrawController = freeDrawController;
-    }
-
-    public void setEditImageController(EditImageController editImageController) {
-        this.editImageController = editImageController;
-    }
-
-    /**
-     * Turns drawing on or off, e.g. when the user picks the Draw tool or another tool.
-     */
-    public void setDrawingEnabled(boolean drawingEnabled) {
-        this.drawingEnabled = drawingEnabled;
-        setCursor(drawingEnabled
-                ? Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR)
-                : Cursor.getDefaultCursor());
-    }
 
     /**
      * Sends the finished stroke to the use case. If it succeeds, the presenter adds it to the
@@ -607,9 +577,13 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, I
                 final boolean dragging = shape == draggedShape;
                 paintShape(g2, shape, dragging ? dragX : shape.getX(), dragging ? dragY : shape.getY());
             } else if (layer instanceof CanvasState.DrawnImage) {
-                // Imported images, from the canvas state
                 CanvasState.DrawnImage image = (CanvasState.DrawnImage) layer;
-                g2.drawImage(image.getImage(), image.getX(), image.getY(), this);
+                if (image == selectedImage) {
+                    g2.drawImage(image.getImage(), previewX, previewY, previewWidth, previewHeight, this);
+
+                } else {
+                    g2.drawImage(image.getImage(), image.getX(), image.getY(), this);
+                }
             }
         }
 
@@ -862,11 +836,18 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, I
     }
 
     // Image editing helpers
-    private ImportImageState.DrawnImage getImageAt(int x, int y) {
-        List<ImportImageState.DrawnImage> images = imageViewModel.getState().getImages();
+    private CanvasState.DrawnImage getImageAt(int x, int y) {
+        List<DrawnLayer> layers = canvasViewModel.getState().getLayers();
+        List<CanvasState.DrawnImage> images = new ArrayList<>();
+
+        for (DrawnLayer layer : layers) {
+            if (layer instanceof CanvasState.DrawnImage) {
+                images.add((CanvasState.DrawnImage) layer);
+            }
+        }
 
         for (int i = images.size() - 1; i >= 0; i--) {
-            ImportImageState.DrawnImage image = images.get(i);
+            CanvasState.DrawnImage image = images.get(i);
 
             if (!image.isVisible()) {
                 continue;
@@ -882,7 +863,7 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener, I
         return null;
     }
 
-    private boolean isOnResizeHandle(ImportImageState.DrawnImage image, int x, int y) {
+    private boolean isOnResizeHandle(CanvasState.DrawnImage image, int x, int y) {
 
         int handleX = image.getX() + image.getImage().getWidth() - HANDLE_SIZE;
         int handleY = image.getY() + image.getImage().getHeight() - HANDLE_SIZE;

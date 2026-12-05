@@ -19,7 +19,6 @@ import interface_adapter.free_draw.FreeDrawPresenter;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
 import interface_adapter.import_image.ImportImagePresenter;
-import interface_adapter.import_image.ImportImageViewModel;
 import interface_adapter.publish_project.PublishProjectController;
 import interface_adapter.publish_project.PublishProjectPresenter;
 import interface_adapter.search_for_image.SearchForImageController;
@@ -36,7 +35,6 @@ import interface_adapter.move_stroke.MoveStrokePresenter;
 import use_case.draw_shape.DrawShapeInputBoundary;
 import use_case.draw_shape.DrawShapeInteractor;
 import use_case.draw_shape.DrawShapeOutputBoundary;
-import use_case.InMemoryProjectDataAccessInterface;
 import use_case.edit_image.EditImageInputBoundary;
 import use_case.edit_image.EditImageInteractor;
 import use_case.edit_image.EditImageOutputBoundary;
@@ -138,11 +136,9 @@ public class CanvasViewPreview {
             SearchForImageInteractor searchInteractor = new SearchForImageInteractor(searchDAO, searchPresenter);
             SearchForImageController searchController = new SearchForImageController(searchInteractor);
 
-            // Import Image
-            ImportImageViewModel imageViewModel = new ImportImageViewModel();
             SavedProjectsDataAccess loadedProjects = new SavedProjectsDataAccess();
             loadedProjects.saveProject(project);
-            ImportImageOutputBoundary importImagePresenter = new ImportImagePresenter(imageViewModel);
+            ImportImageOutputBoundary importImagePresenter = new ImportImagePresenter(viewModel);
             ImageDataAccessObject imageDAO = new ImageDataAccessObject(Paths.get("local_data", "projects"));
             ImportImageInputBoundary importImageInteractor = new ImportImageInteractor(imageDAO, loadedProjects,
                     searchDAO, editHistory, importImagePresenter);
@@ -156,21 +152,14 @@ public class CanvasViewPreview {
                     new GeneratePaletteInteractor(new ColorApiDataAccessObject(), generatePalettePresenter);
             GeneratePaletteController generatePaletteController =
                     new GeneratePaletteController(generatePaletteInteractor);
+
             // Edit Images
-            EditImageOutputBoundary editImagePresenter = new EditImagePresenter(imageViewModel);
+            EditImageOutputBoundary editImagePresenter = new EditImagePresenter(viewModel);
             EditImageInputBoundary editImageInteractor = new EditImageInteractor(projectDataAccessObject,
                     editImagePresenter,
                     editHistory);
             EditImageController editImageController = new EditImageController(editImageInteractor);
 
-// Generate Colour Palette
-ColourPaletteViewModel colourPaletteViewModel = new ColourPaletteViewModel();
-GeneratePaletteOutputBoundary generatePalettePresenter =
-        new GeneratePalettePresenter(colourPaletteViewModel);
-GeneratePaletteInputBoundary generatePaletteInteractor =
-        new GeneratePaletteInteractor(new ColorApiDataAccessObject(), generatePalettePresenter);
-GeneratePaletteController generatePaletteController =
-        new GeneratePaletteController(generatePaletteInteractor);
 
             // Save Palette
             SavePaletteOutputBoundary savePalettePresenter =

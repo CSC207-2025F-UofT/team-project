@@ -1,39 +1,39 @@
 package interface_adapter.edit_image;
 
-import interface_adapter.import_image.ImportImageState;
-import interface_adapter.import_image.ImportImageViewModel;
+import interface_adapter.canvas.CanvasState;
+import interface_adapter.canvas.CanvasViewModel;
 import use_case.edit_image.EditImageOutputBoundary;
 import use_case.edit_image.MoveImageOutputData;
 import use_case.edit_image.ScaleImageOutputData;
 
 public class EditImagePresenter implements EditImageOutputBoundary {
 
-    private final ImportImageViewModel viewModel;
+    private final CanvasViewModel viewModel;
 
-    public EditImagePresenter(ImportImageViewModel viewModel) {
+    public EditImagePresenter(CanvasViewModel viewModel) {
         this.viewModel = viewModel;
     }
 
     @Override
     public void prepareSuccessView(MoveImageOutputData outputData) {
-        final ImportImageState imageState = viewModel.getState();
-        imageState.moveDrawnImage(outputData.getImageId(), outputData.getX(), outputData.getY());
-        imageState.setErrorMessage(null);
+        final CanvasState canvasState = viewModel.getState();
+        canvasState.moveDrawnImage(outputData.getImageId(), outputData.getX(), outputData.getY());
+        canvasState.setErrorMessage(null);
         viewModel.notifyStateChanged();
     }
 
     @Override
     public void prepareSuccessView(ScaleImageOutputData outputData) {
-        final ImportImageState imageState = viewModel.getState();
-        imageState.scaleDrawnImage(outputData.getImageId(), outputData.getImage());
-        imageState.setErrorMessage(null);
+        final CanvasState canvasState = viewModel.getState();
+        canvasState.scaleDrawnImage(outputData.getImageId(), outputData.getImage());
+        canvasState.setErrorMessage(null);
         viewModel.notifyStateChanged();
     }
 
     @Override
     public void prepareFailView(String errorMessage) {
-        final ImportImageState imageState = viewModel.getState();
-        imageState.setErrorMessage(errorMessage);
+        final CanvasState canvasState = viewModel.getState();
+        canvasState.setErrorMessage(errorMessage);
         viewModel.notifyStateChanged();
     }
 }

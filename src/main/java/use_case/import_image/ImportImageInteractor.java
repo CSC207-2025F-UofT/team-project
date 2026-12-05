@@ -1,6 +1,7 @@
 package use_case.import_image;
 
 import entity.Image;
+import entity.Layer;
 import entity.Project;
 import use_case.LoadedProjectDataAccessInterface;
 import use_case.search_for_image.SearchForImageDataAccessInterface;
@@ -11,6 +12,8 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ImportImageInteractor implements ImportImageInputBoundary {
     private final ImportImageDataAccessInterface imageDataAccessObject;
@@ -51,7 +54,13 @@ public class ImportImageInteractor implements ImportImageInputBoundary {
                 CreateLayerCommand command = new CreateLayerCommand(currentProject.getCanvas(), image);
                 editHistory.execute(command);
 
-                ImportImageOutputData outputData = new ImportImageOutputData(image.getLayerId(), image.getEditedImage());
+                final List<String> layerNames = new ArrayList<>();
+                for (Layer layer : currentProject.getCanvas().getLayers()) {
+                    layerNames.add(layer.getName());
+                }
+
+                ImportImageOutputData outputData = new ImportImageOutputData(image.getLayerId(), image.getEditedImage(),
+                        layerNames);
                 importImagePresenter.prepareSuccessView(outputData);
 
             } catch (IOException e) {
@@ -80,7 +89,13 @@ public class ImportImageInteractor implements ImportImageInputBoundary {
             CreateLayerCommand command = new CreateLayerCommand(currentProject.getCanvas(), image);
             editHistory.execute(command);
 
-            ImportImageOutputData outputData = new ImportImageOutputData(image.getLayerId(), image.getEditedImage());
+            final List<String> layerNames = new ArrayList<>();
+            for (Layer layer : currentProject.getCanvas().getLayers()) {
+                layerNames.add(layer.getName());
+            }
+
+            ImportImageOutputData outputData = new ImportImageOutputData(image.getLayerId(), image.getEditedImage(),
+                    layerNames);
             importImagePresenter.prepareSuccessView(outputData);
 
         } catch (IOException e) {importImagePresenter.prepareFailView("Unable to save the imported image.");

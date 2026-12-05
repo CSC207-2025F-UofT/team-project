@@ -3,7 +3,6 @@ package view;
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
 import interface_adapter.canvas.CanvasViewModelListener;
-import interface_adapter.colour_palette.ColourPaletteState;
 import interface_adapter.colour_palette.ColourPaletteViewModel;
 import interface_adapter.colour_palette.GeneratePaletteController;
 import interface_adapter.colour_palette.SavePaletteController;
@@ -13,7 +12,6 @@ import interface_adapter.edit_image.EditImageController;
 import interface_adapter.free_draw.FreeDrawController;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
-import interface_adapter.import_image.ImportImageViewModel;
 import interface_adapter.manage_layers.ManageLayersController;
 import interface_adapter.move_shape.MoveShapeController;
 import interface_adapter.move_stroke.MoveStrokeController;
@@ -60,8 +58,6 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private final FreeDrawViewModel freeDrawViewModel;
     private final DrawShapeViewModel drawShapeViewModel;
     private final ColourPaletteViewModel colourPaletteViewModel;
-    private final ImportImageViewModel imageViewModel;
-
 
     private GeneratePaletteController generatePaletteController = null;
     private SavePaletteController savePaletteController = null;
@@ -115,11 +111,9 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
 
     public CanvasView(CanvasViewModel canvasViewModel, FreeDrawViewModel freeDrawViewModel,
                       DrawShapeViewModel drawShapeViewModel, ColourPaletteViewModel colourPaletteViewModel,
-                      SearchForImageViewModel searchViewModel,
-                      ImportImageViewModel imageViewModel) {
+                      SearchForImageViewModel searchViewModel) {
         this.canvasViewModel = canvasViewModel;
         this.searchViewModel = searchViewModel;
-        this.imageViewModel = imageViewModel;
         this.freeDrawViewModel = freeDrawViewModel;
         this.drawShapeViewModel = drawShapeViewModel;
         this.colourPaletteViewModel = colourPaletteViewModel;
@@ -519,6 +513,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     public void setMoveStrokeController(MoveStrokeController moveStrokeController) {
         canvasPanel.setMoveStrokeController(moveStrokeController);
     }
+
 
     public void setUndoRedoController(UndoRedoController undoRedoController) {
         this.undoRedoController = undoRedoController;
