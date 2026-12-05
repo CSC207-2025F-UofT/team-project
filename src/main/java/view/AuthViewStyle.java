@@ -38,7 +38,7 @@ final class AuthViewStyle {
 
     static void styleButton(JButton button, boolean primary) {
         button.setFont(FontLoader.loadAdlam(14f));
-        button.setForeground(primary ? Theme.pillText() : Theme.textColor());
+        button.setForeground(primary ? Theme.pillText() : Theme.inputText());
         button.setBackground(primary ? Theme.pill() : Theme.containerFill());
         button.setOpaque(true);
         button.setFocusPainted(false);
