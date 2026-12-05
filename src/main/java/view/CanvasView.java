@@ -64,7 +64,6 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
     private SearchForImageController searchForImageController = null;
     private PublishProjectController publishProjectController = null;
     private UndoRedoController undoRedoController = null;
-    private SaveProjectController saveProjectController = null;
 
     // The Create Colour Palette window, while it's open
     private ColourPaletteDialogView paletteDialog;
@@ -118,7 +117,7 @@ public class CanvasView extends JPanel implements ActionListener, CanvasViewMode
         colourPaletteViewModel.addListener(this::updatePaletteSwatches);
         canvasViewModel.addListener(this);
         this.searchViewModel = searchViewModel;
-        this.canvasPanel = new DrawingPanel(canvasViewModel, freeDrawViewModel);
+        this.canvasPanel = new DrawingPanel(canvasViewModel, freeDrawViewModel, drawShapeViewModel);
         // Show new drawing layers in the Layers list as soon as they're created
         freeDrawViewModel.addListener(() -> updateLayerList(freeDrawViewModel.getState().getLayerNames()));
         drawShapeViewModel.addListener(() -> updateLayerList(drawShapeViewModel.getState().getLayerNames()));
@@ -499,13 +498,6 @@ public void setUndoRedoController(UndoRedoController undoRedoController) {
     this.undoRedoController = undoRedoController;
 }
 
-public void setManageLayersController(ManageLayersController manageLayersController) {
-    this.manageLayersController = manageLayersController;
-    layerList.setTransferHandler(new LayerTransferHandler(
-            layerList,
-            () -> canvasViewModel.getState().getProjectId(),
-            manageLayersController));
-}
     public void setDrawShapeController(DrawShapeController drawShapeController) {
         canvasPanel.setDrawShapeController(drawShapeController);
     }

@@ -1,10 +1,6 @@
 package interface_adapter;
 
-import data_access.ColorApiDataAccessObject;
-import data_access.ImageDataAccessObject;
-import data_access.InMemoryProjectDataAccessObject;
-import data_access.SavedProjectsDataAccess;
-import data_access.SearchForImageDataAccessObject;
+import data_access.*;
 import entity.Project;
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
@@ -21,6 +17,8 @@ import interface_adapter.free_draw.FreeDrawPresenter;
 import interface_adapter.free_draw.FreeDrawViewModel;
 import interface_adapter.import_image.ImportImageController;
 import interface_adapter.import_image.ImportImagePresenter;
+import interface_adapter.publish_project.PublishProjectController;
+import interface_adapter.publish_project.PublishProjectPresenter;
 import interface_adapter.search_for_image.SearchForImageController;
 import interface_adapter.search_for_image.SearchForImagePresenter;
 import interface_adapter.search_for_image.SearchForImageViewModel;
@@ -44,7 +42,13 @@ import use_case.generate_palette.GeneratePaletteOutputBoundary;
 import use_case.import_image.ImportImageInputBoundary;
 import use_case.import_image.ImportImageInteractor;
 import use_case.import_image.ImportImageOutputBoundary;
+import use_case.publish_project.LocalDataAccessInterface;
+import use_case.publish_project.PublishProjectInputBoundary;
+import use_case.publish_project.PublishProjectInteractor;
+import use_case.publish_project.PublishProjectOutputBoundary;
+import use_case.search_for_image.SearchForImageInputBoundary;
 import use_case.search_for_image.SearchForImageInteractor;
+import use_case.search_for_image.SearchForImageOutputBoundary;
 import use_case.undo_redo.EditHistory;
 import use_case.undo_redo.UndoRedoInteractor;
 import use_case.move_shape.MoveShapeInputBoundary;
@@ -61,6 +65,7 @@ import use_case.manage_layers.ManageLayersInteractor;               // <- ADD
 import use_case.manage_layers.ManageLayersOutputBoundary;           // <- ADD
 import use_case.undo_redo.EditHistory;
 import view.CanvasView;
+import view.PublishProjectDialogView;
 
 import javax.swing.*;
 import java.awt.*;
@@ -111,7 +116,6 @@ public class CanvasViewPreview {
             SearchForImageInteractor interactor = new SearchForImageInteractor(searchDAO, presenter);
             SearchForImageController searchController = new SearchForImageController(interactor);
 
-
             // Draw Shape
             DrawShapeViewModel drawShapeViewModel = new DrawShapeViewModel();
             DrawShapeOutputBoundary drawShapePresenter = new DrawShapePresenter(drawShapeViewModel, viewModel);
@@ -140,34 +144,54 @@ public class CanvasViewPreview {
                     searchDAO, editHistory, importImagePresenter);
             ImportImageController importImageController = new ImportImageController(importImageInteractor);
 
-// Generate Colour Palette
-ColourPaletteViewModel colourPaletteViewModel = new ColourPaletteViewModel();
-GeneratePaletteOutputBoundary generatePalettePresenter =
-        new GeneratePalettePresenter(colourPaletteViewModel);
-GeneratePaletteInputBoundary generatePaletteInteractor =
-        new GeneratePaletteInteractor(new ColorApiDataAccessObject(), generatePalettePresenter);
-GeneratePaletteController generatePaletteController =
-        new GeneratePaletteController(generatePaletteInteractor);
+            // Generate Colour Palette
+            ColourPaletteViewModel colourPaletteViewModel = new ColourPaletteViewModel();
+            GeneratePaletteOutputBoundary generatePalettePresenter =
+                    new GeneratePalettePresenter(colourPaletteViewModel);
+            GeneratePaletteInputBoundary generatePaletteInteractor =
+                    new GeneratePaletteInteractor(new ColorApiDataAccessObject(), generatePalettePresenter);
+            GeneratePaletteController generatePaletteController =
+                    new GeneratePaletteController(generatePaletteInteractor);
 
-// Save Palette
-SavePaletteOutputBoundary savePalettePresenter =
-        new SavePalettePresenter(colourPaletteViewModel);
-SavePaletteInputBoundary savePaletteInteractor =
-        new SavePaletteInteractor(projectDataAccessObject, savePalettePresenter);
-SavePaletteController savePaletteController =
-        new SavePaletteController(savePaletteInteractor);
+            // Save Palette
+            SavePaletteOutputBoundary savePalettePresenter =
+                    new SavePalettePresenter(colourPaletteViewModel);
+            SavePaletteInputBoundary savePaletteInteractor =
+                    new SavePaletteInteractor(projectDataAccessObject, savePalettePresenter);
+            SavePaletteController savePaletteController =
+                    new SavePaletteController(savePaletteInteractor);
 
-// Manage Layers
-ManageLayersOutputBoundary manageLayersPresenter =
-        new ManageLayersPresenter(viewModel);
-ManageLayersInputBoundary manageLayersInteractor =
-        new ManageLayersInteractor(loadedProjects, editHistory, manageLayersPresenter);
-ManageLayersController manageLayersController =
-        new ManageLayersController(manageLayersInteractor);
+            // Publish Project
+            CommunitySaveDataAccess communitySaveDataAccessObject = new CommunitySaveDataAccess();
+            PublishProjectOutputBoundary publishProjectPresenter =
+                    new PublishProjectPresenter(viewModel);
+            PublishProjectInputBoundary publishProjectInteractor =
+                    new PublishProjectInteractor(loadedProjects, communitySaveDataAccessObject, publishProjectPresenter);
+            PublishProjectController publishProjectController =
+                    new PublishProjectController(publishProjectInteractor);
+
+            // Manage Layers
+            ManageLayersOutputBoundary manageLayersPresenter =
+                    new ManageLayersPresenter(viewModel);
+            ManageLayersInputBoundary manageLayersInteractor =
+                    new ManageLayersInteractor(loadedProjects, editHistory, manageLayersPresenter);
+            ManageLayersController manageLayersController =
+                    new ManageLayersController(manageLayersInteractor);
+
+            // Image Search
+            SearchForImageDataAccessObject searchForImageDataAccessObject =
+                    new SearchForImageDataAccessObject();
+            SearchForImageViewModel searchForImageViewModel = new SearchForImageViewModel();
+            SearchForImageOutputBoundary searchForImagePresenter =
+                    new SearchForImagePresenter(searchForImageViewModel);
+            SearchForImageInputBoundary searchForImageInteractor =
+                    new SearchForImageInteractor(searchForImageDataAccessObject, searchForImagePresenter);
+            SearchForImageController searchForImageController =
+                    new SearchForImageController(searchForImageInteractor);
 
             // Create the view
             CanvasView canvasView = new CanvasView(viewModel, freeDrawViewModel, drawShapeViewModel,
-                    colourPaletteViewModel);
+                    colourPaletteViewModel, searchViewModel);
             canvasView.setFreeDrawController(freeDrawController);
             canvasView.setDrawShapeController(drawShapeController);
             canvasView.setMoveShapeController(moveShapeController);
@@ -176,16 +200,8 @@ ManageLayersController manageLayersController =
             canvasView.setGeneratePaletteController(generatePaletteController);
             canvasView.setSavePaletteController(savePaletteController);
             canvasView.setManageLayersController(manageLayersController);
-// Create the view
-CanvasView canvasView = new CanvasView(
-        viewModel, freeDrawViewModel, colourPaletteViewModel, searchViewModel);
-canvasView.setFreeDrawController(freeDrawController);
-canvasView.setImportImageController(importImageController);
-canvasView.setSearchForImageController(searchController);
-canvasView.setUndoRedoController(undoRedoController);
-canvasView.setGeneratePaletteController(generatePaletteController);
-canvasView.setSavePaletteController(savePaletteController);
-canvasView.setManageLayersController(manageLayersController);
+            canvasView.setPublishProjectController(publishProjectController);
+            canvasView.setSearchForImageController(searchForImageController);
 
             JFrame frame = new JFrame("Canvas Preview");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
