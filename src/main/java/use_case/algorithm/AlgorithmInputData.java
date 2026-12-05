@@ -37,7 +37,7 @@ public class AlgorithmInputData {
                               String zipCode,
                               String countryCode) {
         this.isRandomMode = isRandomMode;
-        this.username = this.username;
+        this.username = username;
         this.style = style;
         this.topColor = topColor;
         this.bottomColor = bottomColor;
@@ -53,7 +53,7 @@ public class AlgorithmInputData {
                               String topColor,
                               String bottomColor,
                               String layeringPreference) {
-        this(isRandomMode,null, style, topColor, bottomColor, layeringPreference, null, null);
+        this(isRandomMode,username, style, topColor, bottomColor, layeringPreference, null, null);
     }
 
     /**

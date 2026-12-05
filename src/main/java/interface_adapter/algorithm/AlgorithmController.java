@@ -41,7 +41,9 @@ public class AlgorithmController {
                 null,
                 null,
                 null,
-                "Either"
+                "Either",
+                null,
+                null
         );
         algorithmInteractor.execute(inputData);
     }
@@ -83,9 +85,12 @@ public class AlgorithmController {
                         String layeringPreference,
                         String zipCode,
                         String countryCode) {
+        String effectiveUsername = (username != null && !username.isBlank())
+                ? username.trim()
+                : resolveUsername();
         AlgorithmInputData inputData = new AlgorithmInputData(
                 isRandomMode,
-                username,
+                effectiveUsername,
                 style,
                 topColor,
                 bottomColor,
