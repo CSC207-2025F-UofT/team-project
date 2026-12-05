@@ -41,7 +41,7 @@ public class StartView extends JPanel {
         bookAppointment.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                viewManagerModel.setState("book appointment");
+                viewManagerModel.setState("patient calendar");
                 viewManagerModel.notifyViewChanged();
             }
         });
