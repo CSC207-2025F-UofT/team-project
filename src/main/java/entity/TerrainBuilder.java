@@ -88,9 +88,7 @@ public final class TerrainBuilder {
         double y = feature.getY() * cellSize;
         double halfWidth = feature.getWidth() * cellSize / 2;
         double halfDepth = feature.getDepth() * cellSize / 2;
-        double base = Math.min(ground.heightAt(x, y), Math.min(
-                Math.min(ground.heightAt(x - halfWidth, y - halfDepth), ground.heightAt(x + halfWidth, y - halfDepth)),
-                Math.min(ground.heightAt(x - halfWidth, y + halfDepth), ground.heightAt(x + halfWidth, y + halfDepth))));
+        double base = lowestGroundUnder(ground, x - halfWidth, x + halfWidth, y - halfDepth, y + halfDepth);
         return new Obstacle(Obstacle.Kind.BUILDING, x, y, halfWidth * 2, halfDepth * 2, base, feature.getHeight());
     }
 
@@ -98,6 +96,29 @@ public final class TerrainBuilder {
         double x = feature.getX() * cellSize;
         double y = feature.getY() * cellSize;
         double canopy = feature.getSize() * cellSize;
-        return new Obstacle(Obstacle.Kind.TREE, x, y, canopy, canopy, ground.heightAt(x, y), feature.getHeight());
+        double base = lowestGroundUnder(ground, x - Obstacle.TRUNK_RADIUS, x + Obstacle.TRUNK_RADIUS,
+                y - Obstacle.TRUNK_RADIUS, y + Obstacle.TRUNK_RADIUS);
+        return new Obstacle(Obstacle.Kind.TREE, x, y, canopy, canopy, base, feature.getHeight());
+    }
+
+    /**
+     * The lowest ground height anywhere under a footprint, checking every grid point the footprint
+     * touches rather than just its corners. A dip between two corners would otherwise leave the
+     * surface below the obstacle's base, so a ball could fall into the gap at the edge of the wall
+     * instead of bouncing off it.
+     */
+    private static double lowestGroundUnder(Terrain ground, double minX, double maxX, double minY, double maxY) {
+        double cell = ground.getCellSize();
+        int colStart = Math.max(0, (int) Math.floor(minX / cell));
+        int colEnd = Math.min(ground.getCols() - 1, (int) Math.ceil(maxX / cell));
+        int rowStart = Math.max(0, (int) Math.floor(minY / cell));
+        int rowEnd = Math.min(ground.getRows() - 1, (int) Math.ceil(maxY / cell));
+        double lowest = Double.POSITIVE_INFINITY;
+        for (int row = rowStart; row <= rowEnd; row++) {
+            for (int col = colStart; col <= colEnd; col++) {
+                lowest = Math.min(lowest, ground.getHeight(row, col));
+            }
+        }
+        return lowest;
     }
 }

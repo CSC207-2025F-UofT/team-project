@@ -94,6 +94,32 @@ class TerrainBuilderTest {
     }
 
     @Test
+    void buildingBaseAccountsForADipBetweenTheSampledCorners() {
+        // A valley sits under the middle of the building's south wall, dipping the ground to 0
+        // there, while every corner and the centre stay at the ground level of 5. A base picked
+        // from only those five points would float above the dip and leave a gap under the wall.
+        Terrain terrain = new TerrainBuilder("Notch").gridSize(40, 40).cellSize(1).ground(5)
+                .addFeature(new TerrainFeature(Kind.VALLEY, 20, 12, 3, 5, null))
+                .addFeature(new TerrainFeature(Kind.BLOCK, 20, 16, 8, 6, null))
+                .build();
+        Obstacle building = terrain.getObstacles().get(0);
+        assertEquals(0, building.getBase(), DELTA,
+                "the dip under the wall should not leave a gap below the building's base");
+    }
+
+    @Test
+    void treeBaseAccountsForADipNearTheTrunkThatMissesItsCentre() {
+        // The dip sits just beside the trunk's centre point, close enough that the trunk still
+        // touches it, but a single sample taken exactly at the centre would miss it entirely.
+        Terrain terrain = new TerrainBuilder("Notch").gridSize(40, 40).cellSize(1).ground(5)
+                .addFeature(new TerrainFeature(Kind.VALLEY, 20, 21, 0.5, 5, null))
+                .addFeature(new TerrainFeature(Kind.TREE, 20, 20, 2, 8, null))
+                .build();
+        Obstacle tree = terrain.getObstacles().get(0);
+        assertEquals(0, tree.getBase(), DELTA);
+    }
+
+    @Test
     void usesRequestedGridSize() {
         Terrain terrain = new TerrainBuilder("Small").gridSize(4, 6).build();
         assertEquals(4, terrain.getRows());
