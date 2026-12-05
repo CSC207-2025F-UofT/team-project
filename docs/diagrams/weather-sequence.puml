@@ -1,0 +1,47 @@
+@startuml
+title Apply a selected city from the displayed matches (W1, steps 2–4)
+
+actor Student
+participant "panel: WeatherPanel\n(Swing EDT)" as Panel
+participant "controller: WeatherController" as Controller
+participant "weather worker: Executor" as Worker
+participant "interactor: WeatherInteractor" as Interactor
+participant "gateway: OpenMeteoWeatherGateway" as Gateway
+participant "store: PropertiesWeatherCityStore" as Store
+participant "presenter: WeatherPresenter" as Presenter
+participant "UI executor" as Edt
+participant "model: WeatherViewModel" as Model
+participant "room: CompanionPanel" as Room
+
+Student -> Panel : Use City
+Panel -> Controller : select(city)
+Controller -> Worker : execute(task)
+Controller --> Panel : returns without waiting
+Worker -> Interactor : select(city)
+Interactor -> Gateway : currentWeather(city)
+alt weather is available
+  Gateway --> Interactor : WeatherReading
+  Interactor -> Store : save(city)
+  alt save succeeds
+    Store --> Interactor : preferences replaced
+    Interactor -> Presenter : showWeather(result)
+  else save fails
+    Store --> Interactor : IOException
+    Interactor -> Presenter : showFailure(message)
+  end
+else gateway failed
+  Gateway --> Interactor : WeatherGateway.Failure
+  Interactor -> Presenter : showFailure(message)
+  note over Interactor, Store : No preferences write
+end
+Presenter -> Edt : execute(state publication)
+Edt -> Model : update(state)
+Model -> Panel : state change event
+Panel -> Panel : render(state)
+Panel -> Room : setSceneBackground(image or null)
+note over Panel, Room
+  WeatherAssembly's listener maps the
+  semantic scene to an Image.
+  Failure (or unknown conditions) uses null.
+end note
+@enduml

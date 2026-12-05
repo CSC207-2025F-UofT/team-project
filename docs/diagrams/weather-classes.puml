@@ -1,0 +1,108 @@
+@startuml
+title Weather CA — selected relationships
+hide empty members
+skinparam classAttributeIconSize 0
+
+class WeatherPanel <<Swing view>> {
+  -controller: WeatherController
+  -model: WeatherViewModel
+  +restoreSavedCity(): void
+}
+class WeatherController <<controller>> {
+  -input: WeatherInputBoundary
+  -worker: Executor
+  +search(query: String): void
+  +select(city: WeatherCity): void
+  +restore(): void
+}
+interface WeatherInputBoundary {
+  +search(input: WeatherInputData): void
+  +select(city: WeatherCity): void
+  +restore(): void
+}
+class WeatherInputData {
+  -query: String
+  +getQuery(): String
+}
+class WeatherInteractor {
+  -gateway: WeatherGateway
+  -store: WeatherCityStore
+  -output: WeatherOutputBoundary
+}
+interface WeatherGateway {
+  +findCities(query: String): List<WeatherCity>
+  +currentWeather(city: WeatherCity): WeatherReading
+}
+interface WeatherCityStore {
+  +load(): Optional<WeatherCity>
+  +save(city: WeatherCity): void
+}
+interface WeatherOutputBoundary {
+  +showChoices(cities: List<WeatherCity>): void
+  +showWeather(result: WeatherOutputData): void
+  +showDefault(): void
+  +showFailure(message: String): void
+}
+class WeatherOutputData {
+  -city: WeatherCity
+  -reading: WeatherReading
+  -scene: WeatherScene
+}
+class WeatherCity <<entity>> {
+  -name: String
+  -region: String
+  -country: String
+  -latitude: double
+  -longitude: double
+}
+class WeatherReading <<entity>> {
+  -condition: Condition
+  -celsius: double
+}
+class WeatherPresenter <<presenter>> {
+  -model: WeatherViewModel
+  -ui: Executor
+}
+class WeatherViewModel {
+  -changes: PropertyChangeSupport
+  -state: State
+  +getState(): State
+}
+class OpenMeteoWeatherGateway <<HTTP/JSON adapter>>
+class PropertiesWeatherCityStore <<file adapter>>
+class WeatherAssembly <<composition>>
+class WeatherBackgrounds {
+  +imageFor(scene: WeatherScene): Image
+}
+abstract class StudyRoomBackdrop {
+  ~paint(graphics: Graphics2D, width: int, height: int): void {final}
+  #{abstract} paintOutdoors(sky: Graphics2D, width: int, height: int): void
+}
+class "WeatherBackgrounds.Sunny" as Sunny <<example variant>>
+class CompanionPanel {
+  +setSceneBackground(background: Image): void
+}
+
+WeatherPanel --> WeatherController
+WeatherPanel --> WeatherViewModel : listens
+WeatherController --> WeatherInputBoundary
+WeatherController ..> WeatherInputData : creates
+WeatherInteractor ..|> WeatherInputBoundary
+WeatherInteractor --> WeatherOutputBoundary
+WeatherInteractor --> WeatherGateway
+WeatherInteractor --> WeatherCityStore
+WeatherInteractor ..> WeatherOutputData : creates
+WeatherOutputData --> WeatherCity
+WeatherOutputData --> WeatherReading
+WeatherPresenter ..|> WeatherOutputBoundary
+WeatherPresenter --> WeatherViewModel : publishes state
+OpenMeteoWeatherGateway ..|> WeatherGateway
+PropertiesWeatherCityStore ..|> WeatherCityStore
+WeatherAssembly ..> WeatherInteractor : creates
+WeatherAssembly ..> OpenMeteoWeatherGateway : creates
+WeatherAssembly ..> PropertiesWeatherCityStore : creates
+WeatherAssembly ..> WeatherBackgrounds : chooses image
+WeatherAssembly ..> CompanionPanel : supplies image
+WeatherBackgrounds --> StudyRoomBackdrop
+Sunny --|> StudyRoomBackdrop
+@enduml
