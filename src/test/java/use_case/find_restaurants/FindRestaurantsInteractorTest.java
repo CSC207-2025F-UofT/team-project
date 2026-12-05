@@ -51,7 +51,7 @@ public class FindRestaurantsInteractorTest {
         interactor.execute(new FindRestaurantsInputData("JP", "x", 0));
         assertEquals("Radius must be greater than 0.", presenter.error);
         interactor.execute(new FindRestaurantsInputData("JP", "x", 51));
-        assertEquals("Radius cannot be more than 50km.", presenter.error);
+        assertEquals("Radius cannot be more than 50 km.", presenter.error);
     }
 
     @Test
