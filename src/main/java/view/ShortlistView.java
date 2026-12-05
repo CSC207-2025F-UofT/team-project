@@ -9,6 +9,7 @@ import java.awt.Font;
 import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -28,7 +29,10 @@ public final class ShortlistView extends JPanel {
   private final JButton refresh = new JButton("Refresh shortlist");
   private final JButton open = new JButton("Open application page");
   private final JButton remove = new JButton("Remove from Shortlist");
+  private final JButton tailor = new JButton("Tailor Resume");
+
   private final Consumer<String> onRemove;
+  private final BiConsumer<String, String> onTailor;
 
   private final DefaultTableModel tableModel =
       new DefaultTableModel(new String[] {"Title", "Company", "Location"}, 0) {
@@ -69,6 +73,24 @@ public final class ShortlistView extends JPanel {
       LinkOpener links,
       Runnable reload,
       Consumer<String> onRemove) {
+    this(viewModel, links, reload, onRemove, null);
+  }
+
+  /**
+   * Constructs the Shortlist page with optional removal and tailoring.
+   *
+   * @param viewModel the View Shortlist view model
+   * @param links the application link opener
+   * @param reload action for requesting the latest saved postings
+   * @param onRemove action for removing a posting by stable ID
+   * @param onTailor action receiving the posting ID and title
+   */
+  public ShortlistView(
+      ViewShortlistViewModel viewModel,
+      LinkOpener links,
+      Runnable reload,
+      Consumer<String> onRemove,
+      BiConsumer<String, String> onTailor) {
     super(new BorderLayout(12, 12));
 
     Objects.requireNonNull(viewModel);
@@ -76,6 +98,7 @@ public final class ShortlistView extends JPanel {
     Objects.requireNonNull(reload);
 
     this.onRemove = onRemove;
+    this.onTailor = onTailor;
 
     setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
 
@@ -122,6 +145,10 @@ public final class ShortlistView extends JPanel {
       actions.add(remove);
     }
 
+    if (onTailor != null) {
+      actions.add(tailor);
+    }
+
     footer.add(address, BorderLayout.NORTH);
     footer.add(actions, BorderLayout.SOUTH);
 
@@ -148,7 +175,14 @@ public final class ShortlistView extends JPanel {
 
           try {
             links.open(applicationUrl);
-            updateStatus(viewModel.getState());
+
+            // Clear any previous browser error after a successful open.
+            int count = displayed.size();
+            status.setText(
+                count + " saved internship "
+                    + (count == 1 ? "posting." : "postings."));
+            status.setForeground(getForeground());
+
           } catch (IOException | RuntimeException exception) {
             status.setText(
                 "Could not open the browser. Copy the application URL instead.");
@@ -181,6 +215,31 @@ public final class ShortlistView extends JPanel {
           onRemove.accept(postingId);
         });
 
+    tailor.addActionListener(
+        event -> {
+          if (onTailor == null || loading) {
+            return;
+          }
+
+          int selected = table.getSelectedRow();
+          if (selected < 0) {
+            return;
+          }
+
+          int index = table.convertRowIndexToModel(selected);
+          if (index < 0 || index >= displayed.size()) {
+            return;
+          }
+
+          ViewShortlistState.Row row = displayed.get(index);
+
+          if (row.getId() == null || row.getId().isBlank()) {
+            return;
+          }
+
+          onTailor.accept(row.getId(), row.getTitle());
+        });
+
     viewModel.addPropertyChangeListener(
         event -> {
           if (ViewShortlistViewModel.STATE_PROPERTY.equals(
@@ -208,13 +267,6 @@ public final class ShortlistView extends JPanel {
           });
     }
 
-    updateStatus(state);
-
-    refresh.setEnabled(!loading);
-    updateSelection();
-  }
-
-  private void updateStatus(ViewShortlistState state) {
     if (!state.getMessage().isEmpty()) {
       status.setText(state.getMessage());
     } else if (displayed.isEmpty()) {
@@ -228,6 +280,9 @@ public final class ShortlistView extends JPanel {
 
     status.setForeground(
         state.isError() ? new Color(160, 30, 30) : getForeground());
+
+    refresh.setEnabled(!loading);
+    updateSelection();
   }
 
   private void updateSelection() {
@@ -247,6 +302,11 @@ public final class ShortlistView extends JPanel {
 
     remove.setEnabled(
         onRemove != null && valid && !loading
+            && displayed.get(index).getId() != null
+            && !displayed.get(index).getId().isBlank());
+
+    tailor.setEnabled(
+        onTailor != null && valid && !loading
             && displayed.get(index).getId() != null
             && !displayed.get(index).getId().isBlank());
   }
