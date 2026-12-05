@@ -40,8 +40,8 @@ public final class BookmarksView extends JPanel {
     private final JLabel messageLabel = new JLabel(" ");
     private final JTextArea errorArea = new JTextArea(2, 40);
 
-    private BiConsumer<IncidentSource, String> onOpen = (source, id) -> { };
-    private BiConsumer<IncidentSource, String> onRemove = (source, id) -> { };
+    private BiConsumer<String, String> onOpen = (source, id) -> { };
+    private BiConsumer<String, String> onRemove = (source, id) -> { };
     private boolean busy;
 
     public BookmarksView(BookmarksController controller, BookmarksViewModel viewModel) {
@@ -92,7 +92,7 @@ public final class BookmarksView extends JPanel {
         openButton.addActionListener(event -> {
             BookmarkItem selected = bookmarks.getSelectedValue();
             if (selected != null) {
-                onOpen.accept(selected.source, selected.sourceRecordId);
+                onOpen.accept(selected.source.name(), selected.sourceRecordId);
             }
         });
         removeButton.addActionListener(event -> {
@@ -113,7 +113,7 @@ public final class BookmarksView extends JPanel {
                 //tell listeners about every bookmark that was shown before but is gone now
                 for (BookmarkItem old : before) {
                     if (!contains(viewModel.getBookmarks(), old)) {
-                        onRemove.accept(old.source, old.sourceRecordId);
+                        onRemove.accept(old.source.name(), old.sourceRecordId);
                     }
                 }
                 messageLabel.setText(viewModel.getMessage().isEmpty()
@@ -137,14 +137,14 @@ public final class BookmarksView extends JPanel {
      * Sets what happens when the user opens a bookmark,
      * e.g. showing update history(not implemented yet, to do for UC8).
      */
-    public void setOnOpen(BiConsumer<IncidentSource, String> onOpen) {
+    public void setOnOpen(BiConsumer<String, String> onOpen) {
         this.onOpen = Objects.requireNonNull(onOpen);
     }
 
     /**
      * Sets what happens when a bookmark disappears from the list, e.g. clearing its details panel.
      */
-    public void setOnRemove(BiConsumer<IncidentSource, String> onRemove) {
+    public void setOnRemove(BiConsumer<String, String> onRemove) {
         this.onRemove = Objects.requireNonNull(onRemove);
     }
 

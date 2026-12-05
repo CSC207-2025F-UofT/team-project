@@ -5,15 +5,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import org.example.citywatch.entity.IncidentSource;
-import org.example.citywatch.entity.IncidentUpdate;
-
-
 public class BookmarkUpdatesOutputData {
     public enum Outcome {OPENED, MARKED_REVIEWED}
 
     public final Outcome outcome;
-    public final IncidentSource source;
+    public final String source;
     public final String sourceRecordId;
     public final Optional<Details> details;
     //false when the report is missing from its source's latest complete snapshot
@@ -21,7 +17,7 @@ public class BookmarkUpdatesOutputData {
     public final List<UpdateRow> updates;
     public final int unreadCount;
 
-    public BookmarkUpdatesOutputData(Outcome outcome, IncidentSource source,
+    public BookmarkUpdatesOutputData(Outcome outcome, String source,
                                      String sourceRecordId, Optional<Details> details,
                                      boolean listed, List<UpdateRow> updates) {
         this.outcome = Objects.requireNonNull(outcome);
@@ -66,13 +62,13 @@ public class BookmarkUpdatesOutputData {
      */
     public static final class UpdateRow {
         public final String id;
-        public final IncidentUpdate.Kind kind;
+        public final String kind;
         public final Instant observedAt;
         public final boolean unread;
         //empty unless kind is CHANGED
         public final List<ChangeRow> changes;
 
-        public UpdateRow(String id, IncidentUpdate.Kind kind, Instant observedAt,
+        public UpdateRow(String id, String kind, Instant observedAt,
                          boolean unread, List<ChangeRow> changes) {
             this.id = Objects.requireNonNull(id);
             this.kind = Objects.requireNonNull(kind);

@@ -113,7 +113,7 @@ public class BookmarkUpdatesView extends JPanel {
     /**
      * Shows a bookmark's details and update history. Called when the user opens a bookmark.
      */
-    public void open(IncidentSource source, String sourceRecordId) {
+    public void open(String source, String sourceRecordId) {
         runAsync(() -> controller.open(source, sourceRecordId));
     }
 
@@ -127,9 +127,9 @@ public class BookmarkUpdatesView extends JPanel {
     /**
      * Clears the panel if it is showing this report, e.g. after its bookmark was removed.
      */
-    public void close(IncidentSource source, String sourceRecordId) {
+    public void close(String source, String sourceRecordId) {
         viewModel.getReport()
-                .filter(report -> report.source == source
+                .filter(report -> report.source.equals(source)
                         && report.sourceRecordId.equals(sourceRecordId))
                 .ifPresent(report -> viewModel.clear());
     }

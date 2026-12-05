@@ -116,15 +116,15 @@ public final class BookmarkUpdatesPresenter implements BookmarkUpdatesOutputBoun
         return data.unreadCount == 1 ? "1 unread update." : data.unreadCount + " unread updates.";
     }
 
-    private static String kindText(IncidentUpdate.Kind kind) {
+    private static String kindText(String kind) {
         switch (kind) {
-            case NEWLY_OBSERVED:
+            case "NEWLY_OBSERVED":
                 return "First observed";
-            case CHANGED:
+            case "CHANGED":
                 return "Changed";
-            case NO_LONGER_LISTED:
+            case "NO_LONGER_LISTED":
                 return NO_LONGER_LISTED;
-            case RELISTED:
+            case "RELISTED":
             default:
                 return "Listed again";
         }
@@ -162,11 +162,11 @@ public final class BookmarkUpdatesPresenter implements BookmarkUpdatesOutputBoun
         }
     }
 
-    private static String sourceName(IncidentSource source) {
+    private static String sourceName(String source) {
         switch (source) {
-            case TTC:
+            case "TTC":
                 return "TTC";
-            case TORONTO_ROAD:
+            case "TORONTO_ROAD":
             default:
                 return "Road restriction";
         }

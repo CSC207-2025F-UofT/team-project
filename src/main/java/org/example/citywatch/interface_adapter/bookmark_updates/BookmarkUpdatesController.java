@@ -13,14 +13,14 @@ public class BookmarkUpdatesController {
         this.interactor = Objects.requireNonNull(interactor);
     }
 
-    public void open(IncidentSource source, String sourceRecordId) {
+    public void open(String source, String sourceRecordId) {
         interactor.open(new BookmarkUpdatesInputData(source, sourceRecordId));
     }
 
     /**
      * Marks updates reviewed up to and including updateId, the newest update the view showed.
      */
-    public void markReviewed(IncidentSource source, String sourceRecordId, String updateId) {
+    public void markReviewed(String source, String sourceRecordId, String updateId) {
         interactor.markReviewed(new BookmarkUpdatesInputData(source, sourceRecordId, updateId));
     }
 }
