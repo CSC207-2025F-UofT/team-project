@@ -6,21 +6,12 @@ import interface_adapter.welcome.WelcomeState;
 import interface_adapter.welcome.WelcomeViewModel;
 //import interface_adapter.algorithm.AlgorithmController;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.GridLayout;
+import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.SwingConstants;
+import java.util.Objects;
+import javax.swing.*;
+
 /** buttons for My Profile, Add Item and My Closet */
 
 public class WelcomeView extends JPanel implements PropertyChangeListener {
@@ -54,18 +45,51 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createEmptyBorder(32, 40, 32, 40));
 
-        helloLabel.setFont(helloLabel.getFont().deriveFont(Font.BOLD, 28f));
+        Color lightest = Color.decode("#fffcfd");
+        Color darkest = Color.decode("#d45776");
+
+        temperatureLabel.setForeground(darkest);
+        descriptionLabel.setForeground(darkest);
+        locationLabel.setForeground(darkest);
+        profileButton.setForeground(darkest);
+        addItemButton.setForeground(darkest);
+        closetButton.setForeground(darkest);
+        personalizeOutfitGeneratorButton.setForeground(darkest);
+        randomOutfitGenerateButton.setForeground(darkest);
+
+        helloLabel.setFont(new Font("Apple Chancery", Font.BOLD, 30));
+        helloLabel.setForeground(darkest);
         add(centered(helloLabel));
         add(Box.createVerticalStrut(24));
 
-        add(centered(sectionLabel("Weather Today")));
-        add(Box.createVerticalStrut(6));
-        add(centered(buildWeatherBox()));
+        JPanel firstBox = new JPanel();
+        firstBox.setLayout(new BoxLayout(firstBox, BoxLayout.Y_AXIS));
+        firstBox.add(Box.createVerticalStrut(24));
+        firstBox.add(centered(sectionLabel("Weather Today")));
+        firstBox.add(Box.createVerticalStrut(6));
+        firstBox.add(centered(buildWeatherBox()));
+        firstBox.add(Box.createVerticalStrut(24));
+        firstBox.setBackground(lightest);
+        firstBox.setMaximumSize(new java.awt.Dimension(
+                Integer.MAX_VALUE, firstBox.getPreferredSize().height));
+        firstBox.setBorder(BorderFactory.createLineBorder(darkest, 3, true));
+        add(firstBox);
+
         add(Box.createVerticalStrut(24));
 
-        add(centered(sectionLabel("Quick Actions")));
-        add(Box.createVerticalStrut(8));
-        add(centered(buildButtons()));
+        JPanel secondBox = new JPanel();
+        secondBox.setLayout(new BoxLayout(secondBox, BoxLayout.Y_AXIS));
+        secondBox.add(Box.createVerticalStrut(24));
+        secondBox.add(centered(sectionLabel("Quick Actions")));
+        secondBox.add(Box.createVerticalStrut(8));
+        secondBox.add(centered(buildButtons()));
+        secondBox.add(Box.createVerticalStrut(24));
+
+        secondBox.setMaximumSize(new java.awt.Dimension(
+                Integer.MAX_VALUE, secondBox.getPreferredSize().height));
+        secondBox.setBorder(BorderFactory.createLineBorder(darkest, 3, true));
+        secondBox.setBackground(lightest);
+        add(secondBox);
 
         profileButton.addActionListener(e -> controller.switchTo(ViewNames.PROFILE));
         addItemButton.addActionListener(e -> controller.switchTo(ViewNames.ADD_CLOTHING));
@@ -106,7 +130,7 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
     private JPanel buildWeatherBox() {
         final JPanel box = new JPanel(new BorderLayout(16, 0));
         box.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(0xC2, 0xC7, 0xD0), 1, true),
+                BorderFactory.createLineBorder(Color.decode("#d45776"), 1, true),
                 BorderFactory.createEmptyBorder(14, 20, 14, 20)));
         temperatureLabel.setFont(temperatureLabel.getFont().deriveFont(Font.BOLD, 24f));
         box.add(temperatureLabel, BorderLayout.WEST);
@@ -117,6 +141,7 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
         locationLabel.setForeground(MUTED);
         text.add(locationLabel);
         box.add(text, BorderLayout.CENTER);
+        box.setBackground(Color.decode("#fcf2f6"));
 
         box.setMaximumSize(new Dimension(320, 80));
         return box;
@@ -153,7 +178,8 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
     private static JLabel sectionLabel(String text) {
         final JLabel label = new JLabel(text);
         label.setFont(label.getFont().deriveFont(Font.BOLD, 14f));
-        label.setForeground(MUTED);
+//        label.setForeground(MUTED);
+        label.setForeground(Color.decode("#d45776"));
         return label;
     }
 
@@ -161,4 +187,15 @@ public class WelcomeView extends JPanel implements PropertyChangeListener {
         component.setAlignmentX(Component.CENTER_ALIGNMENT);
         return component;
     }
+
+    private final Image background = new ImageIcon(
+            Objects.requireNonNull(getClass().getResource("/background.JPEG"))
+    ).getImage();
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        g.drawImage(background, 0, 0, getWidth(), getHeight(), this);
+    }
+
 }

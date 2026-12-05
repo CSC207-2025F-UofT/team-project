@@ -2,22 +2,23 @@ package app;
 
 import data_access.ClosetData;
 import data_access.UserImages;
-import entity.Category;
-import entity.ClothingItem;
 import entity.user.UserSession;
-import data_access.UserDatabase;
+import data_access.UserDataAccess;
 import data_access.SecurePasswordHasher;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewNames;
 import interface_adapter.add_clothing.AddClothingController;
 import interface_adapter.add_clothing.AddClothingPresenter;
 import interface_adapter.add_clothing.AddClothingViewModel;
-import interface_adapter.view_closet.ViewClosetController;
-import interface_adapter.view_closet.ViewClosetPresenter;
-import interface_adapter.view_closet.ViewClosetViewModel;
+import interface_adapter.algorithm.AlgorithmController;
+import interface_adapter.generate_outfit.GenerateOutfitViewModel;
+import interface_adapter.browse_closet.BrowseClosetController;
+import interface_adapter.browse_closet.BrowseClosetPresenter;
+import interface_adapter.browse_closet.BrowseClosetViewModel;
 import interface_adapter.welcome.WelcomeController;
 import interface_adapter.welcome.WelcomeViewModel;
 import interface_adapter.generate_outfit.GenerateOutfitController;
+import interface_adapter.generate_outfit.GenerateOutfitPresenter;
 import interface_adapter.SignUp.SignUpController;
 import interface_adapter.SignUp.SignUpPresenter;
 import interface_adapter.SignUp.SignUpViewModel;
@@ -30,8 +31,9 @@ import interface_adapter.profile.ProfileViewModel;
 import use_case.add_clothing.AddClothingInputBoundary;
 import use_case.add_clothing.AddClothingInteractor;
 import use_case.add_clothing.AddClothingOutputBoundary;
-import use_case.view_closet.ViewClosetFilter;
-import use_case.view_closet.ViewClosetInteractor;
+import use_case.generate_outfit.GenerateOutfitOutputData;
+import use_case.browse_closet.BrowseClosetFilter;
+import use_case.browse_closet.BrowseClosetInteractor;
 import use_case.sign_up.SignUpInputBoundary;
 import use_case.sign_up.SignUpOutputBoundary;
 import use_case.sign_up.SignUpInteractor;
@@ -42,6 +44,11 @@ import use_case.login.LoginInteractor;
 import use_case.profile.ProfileInputBoundary;
 import use_case.profile.ProfileOutputBoundary;
 import use_case.profile.ProfileInteractor;
+import use_case.generate_outfit.GenerateOutfitInputBoundary;
+import use_case.generate_outfit.GenerateOutfitInteractor;
+import use_case.generate_outfit.GenerateOutfitOutputBoundary;
+import use_case.algorithm.AlgorithmInputBoundary;
+import use_case.algorithm.AlgorithmInteractor;
 import interface_adapter.generate_outfit.GeneratedOutfitPresenter;
 import interface_adapter.generate_outfit.GeneratedOutfitViewModel;
 
@@ -59,9 +66,13 @@ import view.GeneratedOutfitView;
 import javax.swing.*;
 import java.awt.*;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.awt.event.HierarchyEvent;
+
+import data_access.OpenWeatherData;
+import interface_adapter.welcome.WelcomePresenter;
+import use_case.welcome.WelcomeInteractor;
+
 
 /**
  * Builds the whole app: creates each screen and connects its
@@ -83,15 +94,20 @@ public class AppBuilder {
     private SignUpViewModel signUpViewModel;
     private SignUpView signUpView;
 
-    private final UserDatabase userDatabase = new UserDatabase();
+    private final UserDataAccess userDatabase = new UserDataAccess();
     private final PasswordHasher passwordHasher = new SecurePasswordHasher();
 
     public AppBuilder addSignUpView(){
         signUpViewModel = new SignUpViewModel();
         signUpView = new SignUpView(signUpViewModel);
 
-        cardPanel.add(signUpView, signUpView.getViewName());
+        signUpView.setLoginAction(() -> {
+            viewManagerModel.setState(ViewNames.LOGIN);
+            viewManagerModel.firePropertyChanged();
+        });
 
+        cardPanel.add(signUpView, signUpView.getViewName());
+        windowSizes.put(ViewNames.SIGN_UP, new Dimension(465, 610));
         return this;
     }
 
@@ -119,7 +135,7 @@ public class AppBuilder {
             viewManagerModel.setState(ViewNames.SIGN_UP);
             viewManagerModel.firePropertyChanged();
         });
-
+        windowSizes.put(ViewNames.LOGIN, new Dimension(465, 610));
         return this;
     }
 
@@ -149,7 +165,7 @@ public class AppBuilder {
             viewManagerModel.setState(ViewNames.WELCOME);
             viewManagerModel.firePropertyChanged();
         });
-
+        windowSizes.put(ViewNames.PROFILE, new Dimension(465, 610));
         return this;
     }
 
@@ -174,12 +190,29 @@ public class AppBuilder {
 //     welcome screen
     private WelcomeViewModel welcomeViewModel;
     private WelcomeView welcomeView;
+    private WelcomeController welcomeController;
     public AppBuilder addWelcomeView() {
         welcomeViewModel = new WelcomeViewModel();
         welcomeView = new WelcomeView(welcomeViewModel);
-        welcomeView.setWelcomeController(new WelcomeController(viewManagerModel));
+
+        final WelcomePresenter presenter = new WelcomePresenter(welcomeViewModel, viewManagerModel);
+        final WelcomeInteractor interactor =
+            new WelcomeInteractor(userDatabase, new OpenWeatherData(), presenter, userSession);
+        welcomeController = new WelcomeController(interactor);
+        welcomeView.setWelcomeController(welcomeController);
+
+        // every time the welcome screen appears, load the user's name + weather
+        welcomeView.addHierarchyListener(event -> {
+            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
+                && welcomeView.isShowing()) {
+                welcomeController.loadHome();
+            }
+        });
+
         cardPanel.add(welcomeView, welcomeView.getViewName());
+        windowSizes.put(ViewNames.WELCOME, new Dimension(465, 610));
         return this;
+
     }
     // ginni: add clothing
     private AddClothingViewModel addClothingViewModel;
@@ -200,12 +233,20 @@ public class AppBuilder {
         addClothingView.setAddClothingController(new AddClothingController(interactor));
         return this;
     }
-    public AppBuilder addGenerateOutfitView() {
-        GenerateOutfitController controller =
-                new GenerateOutfitController(viewManagerModel, closetData);
-//        AlgorithmController algorithmController = new AlgorithmController();
 
-        GenerateOutfitView generateOutfitView = new GenerateOutfitView();
+    // questionnaire
+    public AppBuilder addGenerateOutfitView() {
+
+        final GenerateOutfitViewModel viewModel = new GenerateOutfitViewModel();
+        final GenerateOutfitOutputBoundary presenter = new GenerateOutfitPresenter(viewModel);
+        final GenerateOutfitInputBoundary interactor = new GenerateOutfitInteractor(closetData, presenter);
+
+        final GenerateOutfitController controller =
+                new GenerateOutfitController(viewManagerModel, interactor);
+//        final AlgorithmInputBoundary algorithmInteractor = new AlgorithmInteractor();
+//        final AlgorithmController algorithmController = new AlgorithmController(algorithmInteractor);
+
+        GenerateOutfitView generateOutfitView = new GenerateOutfitView(viewModel);
         generateOutfitView.setController(controller);
 //        generateOutfitView.setAlgorithmController(algorithmController);
         cardPanel.add(generateOutfitView.GeneratePage(), ViewNames.QUESTIONNAIRE);
@@ -225,21 +266,21 @@ public class AppBuilder {
     public AppBuilder addSetStyleView() {return this;}
     public AppBuilder addSaveOutfitView() {return this;}
     public AppBuilder addViewClosetView() {
-        final ViewClosetViewModel viewModel = new ViewClosetViewModel();
+        final BrowseClosetViewModel viewModel = new BrowseClosetViewModel();
         final ClosetView view = new ClosetView(viewModel);
-        final ViewClosetPresenter presenter = new ViewClosetPresenter(viewModel);
-        final ViewClosetInteractor interactor = new ViewClosetInteractor(
+        final BrowseClosetPresenter presenter = new BrowseClosetPresenter(viewModel);
+        final BrowseClosetInteractor interactor = new BrowseClosetInteractor(
                 () -> closetData.getAllItems(closetData.getCurrentUsername()),
                 presenter);
-        final ViewClosetController controller = new ViewClosetController(interactor);
+        final BrowseClosetController controller = new BrowseClosetController(interactor);
 
         view.setViewClosetController(controller);
-        view.setNavigationController(new WelcomeController(viewManagerModel));
+        view.setNavigationController(welcomeController);
 
         view.addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
                     && view.isShowing()) {
-                controller.execute(ViewClosetFilter.ALL);
+                controller.execute(BrowseClosetFilter.ALL);
             }
         });
 

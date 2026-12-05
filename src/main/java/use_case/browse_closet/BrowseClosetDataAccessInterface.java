@@ -1,4 +1,4 @@
-package use_case.view_closet;
+package use_case.browse_closet;
 
 import entity.ClothingItem;
 import java.util.List;
@@ -6,6 +6,6 @@ import java.util.List;
 /**
  * TODO: RIE
  */
-public interface ViewClosetDataAccessInterface {
+public interface BrowseClosetDataAccessInterface {
     List<ClothingItem> getAllItems();
 }
