@@ -41,15 +41,12 @@ public class DrawShapeState {
         this.currentWidth = currentWidth;
     }
 
-    public void clearDrawnShapes() { drawnShapes.clear(); }
-
     public List<DrawnShape> getDrawnShapes() {
         return Collections.unmodifiableList(drawnShapes);
     }
 
     public void addDrawnShape(String layerId, String shapeType, String colour, double width,
                               double size, double x, double y) {
-        drawnShapes.removeIf(shape -> shape.getLayerId().equals(layerId));
         drawnShapes.add(new DrawnShape(layerId, shapeType, colour, width, size, x, y));
     }
 

@@ -14,7 +14,7 @@ public class PublishProjectInputData {
         this.description = description;
     }
 
-    public String getProjectId() {
+    public String getId() {
         return projectId;
     }
 

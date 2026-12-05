@@ -34,15 +34,6 @@ public class Stroke {
         }
     }
 
-    public void replacePoints(List<Point2D.Double> replacement) {
-        List<Point2D.Double> copy = new ArrayList<>();
-        for (Point2D.Double point : replacement) {
-            copy.add(new Point2D.Double(point.x, point.y));
-        }
-        points.clear();
-        points.addAll(copy);
-    }
-
     public String getStrokeId() {
         return strokeId;
     }

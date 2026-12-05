@@ -13,7 +13,7 @@ import data_access.InMemoryUserDataAccessObject;
 import data_access.InMemoryUserSession;
 import data_access.Pbkdf2PasswordHasher;
 import entity.User;
-import interface_adapter.home.HomeViewModel;
+import interface_adapter.HomeViewModel;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;

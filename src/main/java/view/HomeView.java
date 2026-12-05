@@ -2,9 +2,6 @@ package view;
 
 import entity.Project;
 import entity.User;
-import interface_adapter.ViewManagerModel;
-import interface_adapter.browse_community.BrowseCommunityController;
-import interface_adapter.browse_community.CommunityViewModel;
 import interface_adapter.home.HomeViewModel;
 import interface_adapter.home.HomeViewModelListener;
 
@@ -15,10 +12,7 @@ import java.awt.event.ActionListener;
 
 public class HomeView extends JPanel implements ActionListener, HomeViewModelListener {
     private final HomeViewModel homeViewModel;
-    private ViewManagerModel viewManagerModel = null;
-
     // add controllers
-    private BrowseCommunityController browseCommunityController = null;
 
     // Main panels
     private final JPanel headerPanel = new JPanel();
@@ -140,10 +134,7 @@ public class HomeView extends JPanel implements ActionListener, HomeViewModelLis
             // Connect to create project use case
 
         } else if (source == exploreCommunityButton) {
-            if (browseCommunityController != null) {
-                browseCommunityController.loadCommunity();
-            }
-            navigateTo(CommunityViewModel.VIEW_NAME);
+            // Connect to explore community use case
 
         } else if (source instanceof JButton) {
             // Extract the project ID from the button
@@ -159,18 +150,4 @@ public class HomeView extends JPanel implements ActionListener, HomeViewModelLis
         updateProjectList();
     }
 
-    public void setViewManagerModel(ViewManagerModel viewManagerModel) {
-        this.viewManagerModel = viewManagerModel;
-    }
-
-    public void setBrowseCommunityController(BrowseCommunityController browseCommunityController) {
-        this.browseCommunityController = browseCommunityController;
-    }
-
-    private void navigateTo(String viewName) {
-        if (viewManagerModel != null) {
-            viewManagerModel.setState(viewName);
-            viewManagerModel.notifyViewChanged();
-        }
-    }
 }
