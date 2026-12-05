@@ -7,6 +7,10 @@ import interface_adapter.game_summary.GameSummaryViewModelListener;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * The View shown at the end of the game: the result, the number of questions played,
+ * and every guess grouped by round.
+ */
 public class GameSummaryView extends JPanel implements GameSummaryViewModelListener {
 
     // Positions of each value in a row: {round, question, team, guess, correct, points}
@@ -24,6 +28,10 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
     private final JLabel questionCountLabel = new JLabel("[Questions Played]");
     private final JPanel roundsPanel = new JPanel();
 
+    /**
+     * Creates the Game Summary View and registers it as a listener on the view model.
+     * @param gameSummaryViewModel the view model this view displays
+     */
     public GameSummaryView(GameSummaryViewModel gameSummaryViewModel) {
         this.gameSummaryViewModel = gameSummaryViewModel;
         gameSummaryViewModel.addListener(this);
@@ -31,6 +39,9 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
         this.setUpDisplay();
     }
 
+    /**
+     * Builds the layout: logo, result panel, and the scrollable list of rounds.
+     */
     private void setUpDisplay() {
         this.setSize(1000, 600);
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -69,6 +80,10 @@ public class GameSummaryView extends JPanel implements GameSummaryViewModelListe
 
     }
 
+    /**
+     * Redraws the whole summary from the current state. Rows arrive in the order they were played,
+     * so a new round heading is added whenever the round number changes.
+     */
     @Override
     public void stateChanged() {
         GameSummaryState state = gameSummaryViewModel.getState();

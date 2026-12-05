@@ -14,11 +14,21 @@ public class LogInputInteractor implements LogInputInputBoundary {
     private final LogInputDataAccessInterface logInputDataAccess;
     private final LogInputOutputBoundary logInputPresenter;
 
+    /**
+     * Creates the Log Input Interactor.
+     * @param logInputDataAccess the data access object that stores the rounds
+     * @param logInputPresenter the presenter to send the result to
+     */
     public LogInputInteractor(LogInputDataAccessInterface logInputDataAccess, LogInputOutputBoundary logInputPresenter) {
         this.logInputDataAccess = logInputDataAccess;
         this.logInputPresenter = logInputPresenter;
     }
 
+    /**
+     * Logs a guess into the current round. Starts a new round first if there isn't one yet,
+     * or if the question has changed since the last guess.
+     * @param logInputInputData the guess to log
+     */
     @Override
     public void execute(LogInputInputData logInputInputData) {
         final String teamName = logInputInputData.getTeamName();

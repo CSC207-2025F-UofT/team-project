@@ -6,6 +6,7 @@ package use_case.log_input;
 public interface LogInputOutputBoundary {
     /**
      * Prepares the success view for the Log Input Use Case.
+     * @param outputData the logged guess, along with its round number
      */
     void prepareSuccessView(LogInputOutputData outputData);
 

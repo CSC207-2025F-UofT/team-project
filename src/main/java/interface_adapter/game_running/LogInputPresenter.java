@@ -8,17 +8,27 @@ import use_case.log_input.LogInputOutputData;
 
 /**
  * The Presenter for the Log Input Use Case.
- * Logging is entirely back end, so nothing in the view changes.
+ * Nothing on the game running screen changes. Each logged guess is added as a row to the
+ * Game Summary state, so the summary is already filled in by the time it's shown.
  */
 public class LogInputPresenter implements LogInputOutputBoundary {
     private final GameSummaryViewModel gameSummaryViewModel;
     private final ViewManagerModel viewManagerModel;
 
+    /**
+     * Creates the Log Input Presenter.
+     * @param gameSummaryViewModel the view model for the game summary screen
+     * @param viewManagerModel the model that controls which screen is shown
+     */
     public LogInputPresenter(GameSummaryViewModel gameSummaryViewModel, ViewManagerModel viewManagerModel) {
         this.gameSummaryViewModel = gameSummaryViewModel;
         this.viewManagerModel = viewManagerModel;
     }
 
+    /**
+     * Adds the logged guess as a row to the Game Summary state and updates the question count.
+     * @param outputData the logged guess, along with its round number
+     */
     @Override
     public void prepareSuccessView(LogInputOutputData outputData) {
         final GameSummaryState state = gameSummaryViewModel.getState();
@@ -40,6 +50,10 @@ public class LogInputPresenter implements LogInputOutputBoundary {
         gameSummaryViewModel.notifyStateChanged();
     }
 
+    /**
+     * Prints the failure to the console, since logging doesn't show anything on screen.
+     * @param errorMessage the explanation of the failure
+     */
     @Override
     public void prepareFailView(String errorMessage) {
         System.out.println("Log failed: " + errorMessage);

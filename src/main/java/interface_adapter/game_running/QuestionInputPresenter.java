@@ -4,10 +4,18 @@ import interface_adapter.ViewManagerModel;
 import use_case.question_input.QuestionInputOutputBoundary;
 import use_case.question_input.QuestionInputOutputData;
 
+/**
+ * The Presenter for the Question Input Use Case.
+ */
 public class QuestionInputPresenter implements QuestionInputOutputBoundary {
     private final GameRunningViewModel gameRunningViewModel;
     private final ViewManagerModel viewManagerModel;
 
+    /**
+     * Creates the Question Input Presenter.
+     * @param viewManagerModel the model that controls which screen is shown
+     * @param gameRunningViewModel the view model for the game running screen
+     */
     public QuestionInputPresenter(ViewManagerModel viewManagerModel, GameRunningViewModel gameRunningViewModel) {
         this.gameRunningViewModel = gameRunningViewModel;
         this.viewManagerModel = viewManagerModel;
