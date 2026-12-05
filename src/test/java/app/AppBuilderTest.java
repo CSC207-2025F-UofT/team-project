@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import dataaccess.FakeStockDataGateway;
+import dataaccess.InMemoryStockDataGateway;
 import dataaccess.RealStockDataGateway;
 import interfaceadapter.ViewNames;
 import java.awt.Component;
@@ -286,7 +287,7 @@ class AppBuilderTest {
     AppBuilder app = new AppBuilder(
         new AppConfig(AppConfig.DataMode.REAL, "fh", "td"), folder.resolve("papertrade.db"));
 
-    assertInstanceOf(RealStockDataGateway.class, app.getStockData());
+    assertInstanceOf(InMemoryStockDataGateway.class, app.getStockData());
     app.close();
   }
 
