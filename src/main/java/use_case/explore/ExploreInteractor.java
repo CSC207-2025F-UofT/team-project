@@ -42,13 +42,13 @@ public class ExploreInteractor implements ExploreInputBoundary {
   @Override
   public void execute(ExploreInputData inputData) {
     if (inputData == null) {
-      presenter.prepareFailView(BLANK_QUERY_MESSAGE);
+      presenter.prepareFailView(BLANK_QUERY_MESSAGE, "");
       return;
     }
 
     final String query = inputData.getQuery();
     if (query == null || query.trim().isEmpty()) {
-      presenter.prepareFailView(BLANK_QUERY_MESSAGE);
+      presenter.prepareFailView(BLANK_QUERY_MESSAGE, query);
       return;
     }
 
@@ -56,25 +56,28 @@ public class ExploreInteractor implements ExploreInputBoundary {
     try {
       final List<Movie> movies = dataAccess.searchMovies(trimmedQuery);
       final List<ExploreOutputData.MovieData> movieData = new ArrayList<>();
-      for (Movie movie : movies) {
-        movieData.add(
-            new ExploreOutputData.MovieData(
-                movie.getMovieID(),
-                movie.getTitle(),
-                movie.getReleaseYear(),
-                movie.getGenres(),
-                movie.getDirector(),
-                movie.getOverview(),
-                movie.getPosterURL()));
+      if (movies != null) {
+        for (Movie movie : movies) {
+          movieData.add(
+              new ExploreOutputData.MovieData(
+                  movie.getMovieID(),
+                  movie.getTitle(),
+                  movie.getReleaseYear(),
+                  movie.getGenres(),
+                  movie.getDirector(),
+                  movie.getOverview(),
+                  movie.getPosterURL()));
+        }
       }
       presenter.prepareSuccessView(new ExploreOutputData(trimmedQuery, movieData));
     } catch (IOException exception) {
       presenter.prepareFailView(
           SEARCH_FAILED_MESSAGE
-              + (exception.getMessage() == null ? "request failed" : exception.getMessage()));
+              + (exception.getMessage() == null ? "request failed" : exception.getMessage()),
+          trimmedQuery);
     } catch (InterruptedException exception) {
       Thread.currentThread().interrupt();
-      presenter.prepareFailView(SEARCH_FAILED_MESSAGE + "request was interrupted");
+      presenter.prepareFailView(SEARCH_FAILED_MESSAGE + "request was interrupted", trimmedQuery);
     }
   }
 }

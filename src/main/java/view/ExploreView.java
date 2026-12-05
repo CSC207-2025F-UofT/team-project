@@ -129,10 +129,6 @@ public class ExploreView extends JPanel implements ExploreViewModelListener {
         }
 
         final String query = queryField.getText();
-        final ExploreState pendingState = exploreViewModel.getState();
-        pendingState.setQuery(query);
-        pendingState.setErrorMessage(null);
-        exploreViewModel.setState(pendingState);
         searchButton.setEnabled(false);
         statusLabel.setText("Searching...");
 

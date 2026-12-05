@@ -1,7 +1,7 @@
 package app;
 
-import data_access.MovieService;
 import data_access.JsonMovieDataAccessObject;
+import data_access.TmdbExploreDataAccessObject;
 import data_access.TmdbRecommendationsDataAccessObject;
 import entity.Movie;
 import entity.Review;
@@ -174,8 +174,9 @@ public class AppBuilder {
             throw new IllegalStateException("Call addExploreView() before addExploreUseCase().");
         }
 
-        final ExploreOutputBoundary presenter = new ExplorePresenter(viewManagerModel, exploreViewModel);
-        final ExploreInputBoundary interactor = new ExploreInteractor(new MovieService(), presenter);
+        final ExploreOutputBoundary presenter = new ExplorePresenter(exploreViewModel);
+        final ExploreInputBoundary interactor = new ExploreInteractor(
+                new TmdbExploreDataAccessObject(), presenter);
         final ExploreController controller = new ExploreController(interactor);
         exploreView.setExploreController(controller);
         return this;

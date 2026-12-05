@@ -13,6 +13,7 @@ public interface ExploreOutputBoundary {
    * Presents a search failure.
    *
    * @param errorMessage message to display to the user
+   * @param query query that produced the error
    */
-  void prepareFailView(String errorMessage);
+  void prepareFailView(String errorMessage, String query);
 }

@@ -9,6 +9,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ExploreInteractorTest {
@@ -37,6 +38,7 @@ class ExploreInteractorTest {
     private static class RecordingPresenter implements ExploreOutputBoundary {
         private ExploreOutputData success;
         private String error;
+        private String errorQuery;
 
         @Override
         public void prepareSuccessView(ExploreOutputData outputData) {
@@ -44,8 +46,9 @@ class ExploreInteractorTest {
         }
 
         @Override
-        public void prepareFailView(String errorMessage) {
+        public void prepareFailView(String errorMessage, String query) {
             error = errorMessage;
+            errorQuery = query;
         }
     }
 
@@ -82,12 +85,44 @@ class ExploreInteractorTest {
     }
 
     @Test
+    void emptySearchResultIsReportedAsSuccessful() {
+        final FakeMovieDataAccess dataAccess = new FakeMovieDataAccess();
+        final RecordingPresenter presenter = new RecordingPresenter();
+
+        new ExploreInteractor(dataAccess, presenter).execute(new ExploreInputData("Arrival"));
+
+        assertNull(presenter.error);
+        assertEquals("Arrival", presenter.success.getQuery());
+        assertTrue(presenter.success.getMovies().isEmpty());
+    }
+
+    @Test
+    void nullSearchResultIsReportedAsSuccessfulEmptyResult() {
+        final FakeMovieDataAccess dataAccess = new FakeMovieDataAccess();
+        dataAccess.movies = null;
+        final RecordingPresenter presenter = new RecordingPresenter();
+
+        new ExploreInteractor(dataAccess, presenter).execute(new ExploreInputData("Arrival"));
+
+        assertNull(presenter.error);
+        assertTrue(presenter.success.getMovies().isEmpty());
+    }
+
+    @Test
     void nullAndBlankInputsFailWithoutSearching() {
         final FakeMovieDataAccess dataAccess = new FakeMovieDataAccess();
         final RecordingPresenter presenter = new RecordingPresenter();
         final ExploreInteractor interactor = new ExploreInteractor(dataAccess, presenter);
 
         interactor.execute(null);
+
+        assertEquals(ExploreInteractor.BLANK_QUERY_MESSAGE, presenter.error);
+        assertNull(presenter.success);
+        assertEquals(0, dataAccess.searchCount);
+        assertEquals("", presenter.errorQuery);
+
+        presenter.error = null;
+        interactor.execute(new ExploreInputData(null));
 
         assertEquals(ExploreInteractor.BLANK_QUERY_MESSAGE, presenter.error);
         assertNull(presenter.success);
@@ -112,6 +147,20 @@ class ExploreInteractorTest {
         assertEquals(1, dataAccess.searchCount);
         assertEquals(ExploreInteractor.SEARCH_FAILED_MESSAGE + "TMDB unavailable", presenter.error);
         assertNull(presenter.success);
+        assertEquals("Arrival", presenter.errorQuery);
+    }
+
+    @Test
+    void ioFailureWithoutMessageUsesFallback() {
+        final FakeMovieDataAccess dataAccess = new FakeMovieDataAccess();
+        dataAccess.ioException = new IOException();
+        final RecordingPresenter presenter = new RecordingPresenter();
+
+        new ExploreInteractor(dataAccess, presenter).execute(new ExploreInputData("Arrival"));
+
+        assertEquals(ExploreInteractor.SEARCH_FAILED_MESSAGE + "request failed", presenter.error);
+        assertEquals("Arrival", presenter.errorQuery);
+        assertNull(presenter.success);
     }
 
     @Test
@@ -133,5 +182,14 @@ class ExploreInteractorTest {
         finally {
             Thread.interrupted();
         }
+    }
+
+    @Test
+    void constructorRejectsNullDependencies() {
+        final RecordingPresenter presenter = new RecordingPresenter();
+        final FakeMovieDataAccess dataAccess = new FakeMovieDataAccess();
+
+        assertThrows(IllegalArgumentException.class, () -> new ExploreInteractor(null, presenter));
+        assertThrows(IllegalArgumentException.class, () -> new ExploreInteractor(dataAccess, null));
     }
 }
