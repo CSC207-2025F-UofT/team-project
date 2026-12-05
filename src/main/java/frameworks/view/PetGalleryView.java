@@ -79,6 +79,7 @@ public class PetGalleryView extends JPanel {
         leftPanel.add(sizeFilterDropdown);
         leftPanel.add(ageFilterDropdown);
         leftPanel.add(genderFilterDropdown);
+        leftPanel.add(addPetButton);
 
         // portal button on the right top corner
         JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));

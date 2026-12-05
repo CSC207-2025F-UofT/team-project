@@ -35,7 +35,7 @@ public class GuiPreviewMain {
 
         JFrame frame = new JFrame("Pet Gallery GUI Testing");
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        frame.setSize(750, 620);
+        frame.setSize(850, 620);
 
         PetGalleryView galleryView = new PetGalleryView();
         galleryView.setFilterPetsController(controller);
