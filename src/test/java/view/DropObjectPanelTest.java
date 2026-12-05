@@ -9,12 +9,17 @@ import entity.Terrain;
 import interface_adapter.drop_object.DropObjectController;
 import interface_adapter.drop_object.DropObjectPresenter;
 import interface_adapter.drop_object.DropObjectViewModel;
+import interface_adapter.remove_object.RemoveObjectController;
+import interface_adapter.remove_object.RemoveObjectPresenter;
+import interface_adapter.remove_object.RemoveObjectViewModel;
 import interface_adapter.simulation.SimulationState;
 import interface_adapter.simulation.SimulationViewModel;
 import org.junit.jupiter.api.Test;
 import use_case.drop_object.DropObjectInteractor;
+import use_case.remove_object.RemoveObjectInteractor;
 import use_case.scene.SceneViewData;
 
+import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JList;
 import javax.swing.JPanel;
@@ -45,9 +50,13 @@ class DropObjectPanelTest {
             Scene scene = new Scene(terrain);
             InMemorySceneDataAccess scenes = new InMemorySceneDataAccess(scene);
             DropObjectViewModel drop = new DropObjectViewModel();
+            SimulationViewModel simulation =
+                    new SimulationViewModel(SimulationState.from(SceneViewData.from(scene), ""));
+            RemoveObjectViewModel remove = new RemoveObjectViewModel();
             DropObjectPanel panel = new DropObjectPanel(new DropObjectController(new DropObjectInteractor(
-                    new BallFactory(), new DropObjectPresenter(drop,
-                    new SimulationViewModel(SimulationState.from(SceneViewData.from(scene), ""))), scenes)), drop);
+                    new BallFactory(), new DropObjectPresenter(drop, simulation), scenes)), drop,
+                    new RemoveObjectController(new RemoveObjectInteractor(
+                            new RemoveObjectPresenter(remove, simulation), scenes)), remove);
             panel.setSimulationState(SimulationState.from(SceneViewData.from(scene), ""));
             JPanel map = findControl(panel, JPanel.class, "Drop location");
             map.setSize(201, 201);
@@ -74,7 +83,9 @@ class DropObjectPanelTest {
             DropObjectViewModel drop = new DropObjectViewModel();
             DropObjectController controller = new DropObjectController(new DropObjectInteractor(
                     new BallFactory(), new DropObjectPresenter(drop, simulation), scenes));
-            DropObjectPanel panel = new DropObjectPanel(controller, drop);
+            RemoveObjectViewModel remove = new RemoveObjectViewModel();
+            DropObjectPanel panel = new DropObjectPanel(controller, drop, new RemoveObjectController(
+                    new RemoveObjectInteractor(new RemoveObjectPresenter(remove, simulation), scenes)), remove);
             simulation.setListener((state, camera) -> panel.setSimulationState(state));
 
             JPanel map = findControl(panel, JPanel.class, "Drop location");
@@ -116,6 +127,52 @@ class DropObjectPanelTest {
             Ball second = scene.getBalls().get(1);
             assertEquals(ground + second.getPreset().getRadius(), second.getPosition().getZ(), 1e-9);
             assertEquals(8, ball.getPosition().getZ() - second.getPosition().getZ(), 1e-9);
+        });
+    }
+
+    @Test
+    void rightClickingABallRemovesItAndTheClearButtonRemovesTheRest() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Terrain terrain = new Terrain("Flat", 2, new double[11][11]);
+            Scene scene = new Scene(terrain);
+            InMemorySceneDataAccess scenes = new InMemorySceneDataAccess(scene);
+            SimulationViewModel simulation = new SimulationViewModel(SimulationState.from(SceneViewData.from(scene), ""));
+            DropObjectViewModel drop = new DropObjectViewModel();
+            RemoveObjectViewModel remove = new RemoveObjectViewModel();
+            DropObjectPanel panel = new DropObjectPanel(
+                    new DropObjectController(new DropObjectInteractor(
+                            new BallFactory(), new DropObjectPresenter(drop, simulation), scenes)),
+                    drop,
+                    new RemoveObjectController(new RemoveObjectInteractor(
+                            new RemoveObjectPresenter(remove, simulation), scenes)),
+                    remove);
+            simulation.setListener((state, camera) -> panel.setSimulationState(state));
+            simulation.setState(SimulationState.from(SceneViewData.from(scene), ""));
+
+            JPanel map = findControl(panel, JPanel.class, "Drop location");
+            map.setSize(201, 201);
+            JButton clear = findControl(panel, JButton.class, "Clear all balls");
+            assertFalse(clear.isEnabled(), "nothing to clear yet");
+
+            click(map, MouseEvent.BUTTON1, 50, 50);
+            click(map, MouseEvent.BUTTON1, 150, 150);
+            click(map, MouseEvent.BUTTON1, 150, 50);
+            assertEquals(3, scene.getBalls().size());
+            assertTrue(clear.isEnabled());
+
+            click(map, MouseEvent.BUTTON3, 100, 150);
+            assertEquals(3, scene.getBalls().size(), "right-clicking empty ground removes nothing");
+            assertEquals("No ball there", remove.getStatusMessage());
+
+            click(map, MouseEvent.BUTTON3, 150, 150);
+            assertEquals(2, scene.getBalls().size());
+            assertEquals(2, simulation.getState().getBalls().size());
+            assertEquals("Ball removed", remove.getStatusMessage());
+
+            clear.doClick();
+            assertTrue(scene.getBalls().isEmpty());
+            assertTrue(simulation.getState().getBalls().isEmpty());
+            assertFalse(clear.isEnabled());
         });
     }
 

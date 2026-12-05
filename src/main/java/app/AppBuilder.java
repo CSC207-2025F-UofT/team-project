@@ -11,6 +11,9 @@ import entity.SimplePhysicsEngine;
 import interface_adapter.drop_object.DropObjectController;
 import interface_adapter.drop_object.DropObjectPresenter;
 import interface_adapter.drop_object.DropObjectViewModel;
+import interface_adapter.remove_object.RemoveObjectController;
+import interface_adapter.remove_object.RemoveObjectPresenter;
+import interface_adapter.remove_object.RemoveObjectViewModel;
 import interface_adapter.generate_terrain.GenerateTerrainController;
 import interface_adapter.generate_terrain.GenerateTerrainPresenter;
 import interface_adapter.load_scene.LoadSceneController;
@@ -23,6 +26,7 @@ import use_case.generate_terrain.GenerateTerrainInteractor;
 import use_case.generate_terrain.TerrainSource;
 import use_case.load_scene.LoadSceneInteractor;
 import use_case.drop_object.DropObjectInteractor;
+import use_case.remove_object.RemoveObjectInteractor;
 import use_case.save_scene.SaveSceneInteractor;
 import use_case.scene.SceneViewData;
 import use_case.simulation.PlayInteractor;
@@ -50,7 +54,10 @@ public final class AppBuilder {
         DropObjectController dropController = new DropObjectController(
                 new DropObjectInteractor(new BallFactory(),
                         new DropObjectPresenter(dropViewModel, viewModel), scenes));
-        app = new ScenePanel(presenter, dropController, dropViewModel);
+        RemoveObjectViewModel removeViewModel = new RemoveObjectViewModel();
+        RemoveObjectController removeController = new RemoveObjectController(
+                new RemoveObjectInteractor(new RemoveObjectPresenter(removeViewModel, viewModel), scenes));
+        app = new ScenePanel(presenter, dropController, dropViewModel, removeController, removeViewModel);
         SaveSceneController save = new SaveSceneController(new SaveSceneInteractor(files, presenter));
         LoadSceneController load = new LoadSceneController(new LoadSceneInteractor(files, presenter));
         SimulationController simulation = new SimulationController(

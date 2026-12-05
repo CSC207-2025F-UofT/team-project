@@ -2,9 +2,12 @@ package view;
 
 import interface_adapter.drop_object.DropObjectController;
 import interface_adapter.drop_object.DropObjectViewModel;
+import interface_adapter.remove_object.RemoveObjectController;
+import interface_adapter.remove_object.RemoveObjectViewModel;
 import interface_adapter.simulation.SimulationState;
 
 import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
@@ -24,18 +27,21 @@ import java.awt.image.BufferedImage;
 
 /** Selects a sphere and sends top-down map clicks to the drop use case. */
 public final class DropObjectPanel extends JPanel {
-    private static final String MAP_HINT = "Click the map to drop a ball.";
+    private static final String MAP_HINT = "Left-click the map to drop a ball, right-click a ball to remove it.";
     private static final Color BUILDING = new Color(132, 134, 140);
     private static final Color BUILDING_EDGE = new Color(70, 72, 78);
     private static final Color TREE = new Color(46, 92, 52);
     private final JList<String> presets;
     private final JSlider speed = new JSlider(0, 50, 0);
     private final JSlider height = new JSlider(0, 50, 2);
+    private static final double REMOVE_PICK_PIXELS = 6;
+    private final JButton clearAll = new JButton("Clear all balls");
     private final JLabel hint = new JLabel(MAP_HINT);
     private final MiniMap map = new MiniMap();
     private SimulationState state;
 
-    public DropObjectPanel(DropObjectController controller, DropObjectViewModel viewModel) {
+    public DropObjectPanel(DropObjectController controller, DropObjectViewModel viewModel,
+                           RemoveObjectController remover, RemoveObjectViewModel removeViewModel) {
         super(new BorderLayout(0, 8));
         setBorder(BorderFactory.createTitledBorder("Drop object"));
 
@@ -54,7 +60,16 @@ public final class DropObjectPanel extends JPanel {
         controls.add(sliders, BorderLayout.SOUTH);
         add(controls, BorderLayout.NORTH);
         add(map, BorderLayout.CENTER);
-        add(hint, BorderLayout.SOUTH);
+        clearAll.getAccessibleContext().setAccessibleName("Clear all balls");
+        clearAll.setEnabled(false);
+        clearAll.addActionListener(event -> {
+            remover.removeAll();
+            hint.setText(removeViewModel.getStatusMessage());
+        });
+        JPanel bottom = new JPanel(new GridLayout(0, 1, 0, 4));
+        bottom.add(clearAll);
+        bottom.add(hint);
+        add(bottom, BorderLayout.SOUTH);
 
         map.addMouseListener(new MouseAdapter() {
             @Override
@@ -66,6 +81,12 @@ public final class DropObjectPanel extends JPanel {
                     double y = (event.getY() - area.y) / (double) (area.height - 1) * worldDepth();
                     controller.execute(selection, x, y, speed.getValue(), height.getValue());
                     hint.setText(viewModel.wasLastDropSuccessful() ? MAP_HINT : viewModel.getStatusMessage());
+                } else if (SwingUtilities.isRightMouseButton(event) && area.contains(event.getPoint())) {
+                    double x = (event.getX() - area.x) / (double) (area.width - 1) * worldWidth();
+                    double y = (event.getY() - area.y) / (double) (area.height - 1) * worldDepth();
+                    double tolerance = REMOVE_PICK_PIXELS / (area.width - 1) * worldWidth();
+                    remover.removeAt(x, y, tolerance);
+                    hint.setText(removeViewModel.getLastRemovedCount() > 0 ? MAP_HINT : removeViewModel.getStatusMessage());
                 }
             }
         });
@@ -93,6 +114,7 @@ public final class DropObjectPanel extends JPanel {
             hint.setText(next.hasTerrain() ? MAP_HINT : "Load terrain to drop a ball.");
         }
         state = next;
+        clearAll.setEnabled(!next.getBalls().isEmpty());
         map.repaint();
     }
 
