@@ -2,6 +2,7 @@ package view;
 
 import interface_adapter.canvas.CanvasState;
 import interface_adapter.canvas.CanvasViewModel;
+import interface_adapter.canvas.DrawnLayer;
 import interface_adapter.draw_shape.DrawShapeController;
 import interface_adapter.draw_shape.DrawShapeState;
 import interface_adapter.draw_shape.DrawShapeViewModel;
@@ -62,14 +63,14 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
     private Point2D.Double shapeEnd;
 
     // The shape the user is dragging with the Select tool
-    private DrawShapeState.DrawnShape draggedShape;
+    private CanvasState.DrawnShape draggedShape;
     private double dragOffsetX;
     private double dragOffsetY;
     private double dragX;
     private double dragY;
 
     // The stroke the user is dragging with the Select tool
-    private FreeDrawState.DrawnStroke draggedStroke;
+    private CanvasState.DrawnStroke draggedStroke;
     private double strokePressX;
     private double strokePressY;
     private double strokeDx;
@@ -358,7 +359,13 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
      * Picks up the top-most shape under the mouse.
      */
     private void startDraggingShapeAt(double x, double y) {
-        final List<DrawShapeState.DrawnShape> shapes = drawShapeViewModel.getState().getDrawnShapes();
+        final List<DrawnLayer> layers = canvasViewModel.getState().getLayers();
+        final List<CanvasState.DrawnShape> shapes = new ArrayList<>();
+        for (DrawnLayer layer : layers) {
+            if (layer instanceof CanvasState.DrawnShape) {
+                shapes.add((CanvasState.DrawnShape) layer);
+            }
+        }
         draggedShape = null;
         for (int i = shapes.size() - 1; i >= 0; i--) {
             if (shapes.get(i).contains(x, y)) {
@@ -376,7 +383,7 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
      * Sends the shape's new position to the Move Shape use case.
      */
     private void finishDraggingShape() {
-        final DrawShapeState.DrawnShape shape = draggedShape;
+        final CanvasState.DrawnShape shape = draggedShape;
         draggedShape = null;
         final boolean moved = dragX != shape.getX() || dragY != shape.getY();
         if (moved && moveShapeController != null) {
@@ -391,7 +398,14 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
      * Picks up the top-most stroke under the mouse.
      */
     private void startDraggingStrokeAt(double x, double y) {
-        final List<FreeDrawState.DrawnStroke> strokes = freeDrawViewModel.getState().getDrawnStrokes();
+        final List<DrawnLayer> layers = canvasViewModel.getState().getLayers();
+        final List<CanvasState.DrawnStroke> strokes = new ArrayList<>();
+        for (DrawnLayer layer : layers) {
+            if (layer instanceof CanvasState.DrawnDrawing) {
+                CanvasState.DrawnDrawing drawing = (CanvasState.DrawnDrawing) layer;
+                strokes.addAll(drawing.getStrokes());
+            }
+        }
         draggedStroke = null;
         for (int i = strokes.size() - 1; i >= 0; i--) {
             if (strokes.get(i).isNear(x, y)) {
@@ -409,7 +423,7 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
      * Sends how far the stroke was dragged to the Move Stroke use case.
      */
     private void finishDraggingStroke() {
-        final FreeDrawState.DrawnStroke stroke = draggedStroke;
+        final CanvasState.DrawnStroke stroke = draggedStroke;
         draggedStroke = null;
         final boolean moved = strokeDx != 0 || strokeDy != 0;
         if (moved && moveStrokeController != null) {
@@ -437,26 +451,31 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
         final Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        // Imported images, from the canvas state
-        for (CanvasState.DrawnImage image : canvasViewModel.getState().getImages()) {
-            if (image.isVisible()) {
+        final FreeDrawState freeDrawState = freeDrawViewModel.getState();
+        final CanvasState canvasState = canvasViewModel.getState();
+
+        for (DrawnLayer layer : canvasState.getLayers()) {
+            if (!layer.isVisible()) {
+                continue;
+            }
+            if (layer instanceof CanvasState.DrawnDrawing) {
+                // Strokes that have been saved by the use case
+                CanvasState.DrawnDrawing drawing = (CanvasState.DrawnDrawing) layer;
+                for (CanvasState.DrawnStroke stroke : drawing.getStrokes()) {
+                    final List<Point2D.Double> points = stroke == draggedStroke
+                            ? shiftedPoints(stroke.getPoints(), strokeDx, strokeDy) : stroke.getPoints();
+                    paintStroke(g2, stroke.getColour(), stroke.getWidth(), points);
+                }
+            } else if (layer instanceof CanvasState.DrawnShape) {
+                // Shapes (with the one being dragged drawn at the mouse position)
+                CanvasState.DrawnShape shape = (CanvasState.DrawnShape) layer;
+                final boolean dragging = shape == draggedShape;
+                paintShape(g2, shape, dragging ? dragX : shape.getX(), dragging ? dragY : shape.getY());
+            } else if (layer instanceof CanvasState.DrawnImage) {
+                // Imported images, from the canvas state
+                CanvasState.DrawnImage image = (CanvasState.DrawnImage) layer;
                 g2.drawImage(image.getImage(), image.getX(), image.getY(), this);
             }
-        }
-
-        final FreeDrawState freeDrawState = freeDrawViewModel.getState();
-
-        // Strokes that have been saved by the use case
-        for (FreeDrawState.DrawnStroke stroke : freeDrawState.getDrawnStrokes()) {
-            final List<Point2D.Double> points = stroke == draggedStroke
-                    ? shiftedPoints(stroke.getPoints(), strokeDx, strokeDy) : stroke.getPoints();
-            paintStroke(g2, stroke.getColour(), stroke.getWidth(), points);
-        }
-
-        // Shapes (with the one being dragged drawn at the mouse position)
-        for (DrawShapeState.DrawnShape shape : drawShapeViewModel.getState().getDrawnShapes()) {
-            final boolean dragging = shape == draggedShape;
-            paintShape(g2, shape, dragging ? dragX : shape.getX(), dragging ? dragY : shape.getY());
         }
 
         // A dashed box around the shape being dragged (select tool)
@@ -499,7 +518,7 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
             if (box[2] >= MIN_DRAG_SIZE) {
                 final DrawShapeState shapeState = drawShapeViewModel.getState();
                 paintShapeOutline(g2, shapeState.getSelectedShapeType(), shapeState.getCurrentColour(),
-                        previewWidth(shapeState.getCurrentWidth()), box[0], box[1], box[2]);
+                        previewWidth(shapeState.getCurrentWidth()), box[0], box[1], box[2], true);
                 // Shows a light dashed box for the area that is being dragged out
                 final Graphics2D guide = (Graphics2D) g2.create();
                 guide.setColor(new Color(150, 150, 150));
@@ -581,15 +600,15 @@ public class DrawingPanel extends JPanel implements FreeDrawViewModelListener {
     /**
      * Draws the outline of a circle, square, star or heart
      */
-    private void paintShape(Graphics2D g2, DrawShapeState.DrawnShape shape, double x, double y) {
-        paintShapeOutline(g2, shape.getShapeType(), shape.getColour(), shape.getWidth(), x, y, shape.getSize());
+    private void paintShape(Graphics2D g2, CanvasState.DrawnShape shape, double x, double y) {
+        paintShapeOutline(g2, shape.getShapeType(), shape.getColour(), shape.getWidth(), x, y, shape.getSize(), shape.isVisible());
     }
 
     /**
      * Draws the outline of the given shape type
      */
     private void paintShapeOutline(Graphics2D g2, String shapeType, String colour, double width,
-                                   double x, double y, double size) {
+                                   double x, double y, double size, boolean visible) {
         final java.awt.Shape outline;
         switch (shapeType) {
             case "CIRCLE":

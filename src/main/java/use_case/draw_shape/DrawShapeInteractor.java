@@ -58,7 +58,7 @@ public class DrawShapeInteractor implements DrawShapeInputBoundary {
 
                 final DrawShapeOutputData drawShapeOutputData = new DrawShapeOutputData(
                         shape.getLayerId(), shape.getType().name(), shape.getColour(), shape.getWidth(),
-                        shape.getSize(), shape.getX(), shape.getY(), layerNames);
+                        shape.getSize(), shape.getX(), shape.getY(), shape.isVisible(), layerNames);
                 drawShapePresenter.prepareSuccessView(drawShapeOutputData);
             }
             catch (IllegalArgumentException ex) {

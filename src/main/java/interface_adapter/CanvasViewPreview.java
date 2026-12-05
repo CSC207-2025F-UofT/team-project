@@ -84,26 +84,26 @@ public class CanvasViewPreview {
             projectDataAccessObject.setCurrentProject(project);
 
             FreeDrawViewModel freeDrawViewModel = new FreeDrawViewModel();
-            FreeDrawOutputBoundary freeDrawPresenter = new FreeDrawPresenter(freeDrawViewModel);
+            FreeDrawOutputBoundary freeDrawPresenter = new FreeDrawPresenter(freeDrawViewModel, viewModel);
             FreeDrawInputBoundary freeDrawInteractor =
                     new FreeDrawInteractor(projectDataAccessObject, freeDrawPresenter);
             FreeDrawController freeDrawController = new FreeDrawController(freeDrawInteractor);
 
             // Draw Shape
             DrawShapeViewModel drawShapeViewModel = new DrawShapeViewModel();
-            DrawShapeOutputBoundary drawShapePresenter = new DrawShapePresenter(drawShapeViewModel);
+            DrawShapeOutputBoundary drawShapePresenter = new DrawShapePresenter(drawShapeViewModel, viewModel);
             DrawShapeInputBoundary drawShapeInteractor =
                     new DrawShapeInteractor(projectDataAccessObject, drawShapePresenter);
             DrawShapeController drawShapeController = new DrawShapeController(drawShapeInteractor);
 
             // Move Shape (Select tool)
-            MoveShapeOutputBoundary moveShapePresenter = new MoveShapePresenter(drawShapeViewModel);
+            MoveShapeOutputBoundary moveShapePresenter = new MoveShapePresenter(drawShapeViewModel, viewModel);
             MoveShapeInputBoundary moveShapeInteractor =
                     new MoveShapeInteractor(projectDataAccessObject, moveShapePresenter);
             MoveShapeController moveShapeController = new MoveShapeController(moveShapeInteractor);
 
             // Move Stroke (Select tool)
-            MoveStrokeOutputBoundary moveStrokePresenter = new MoveStrokePresenter(freeDrawViewModel);
+            MoveStrokeOutputBoundary moveStrokePresenter = new MoveStrokePresenter(freeDrawViewModel, viewModel);
             MoveStrokeInputBoundary moveStrokeInteractor =
                     new MoveStrokeInteractor(projectDataAccessObject, moveStrokePresenter);
             MoveStrokeController moveStrokeController = new MoveStrokeController(moveStrokeInteractor);
