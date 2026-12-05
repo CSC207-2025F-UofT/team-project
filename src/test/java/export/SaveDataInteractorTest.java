@@ -1,5 +1,6 @@
 package export;
 
+import data_visualizer_app.entity.DataTable;
 import data_visualizer_app.use_case.export.SaveDataInteractor;
 import data_visualizer_app.use_case.export.SaveDataInputData;
 import data_visualizer_app.use_case.export.SaveDataAccessInterface;
@@ -10,6 +11,7 @@ import data_visualizer_app.use_case.export.SaveDataOutputData;
 import org.junit.jupiter.api.Test;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -22,8 +24,9 @@ public class SaveDataInteractorTest {
         boolean jpgSaved = false;
         boolean pdfSaved = false;
 
+
         @Override
-        public void saveCsv(List<List<String>> data, String filePath) {
+        public void saveCsv(DataTable dataTable, String filePath) {
             csvSaved = true;
         }
 
@@ -33,16 +36,23 @@ public class SaveDataInteractorTest {
         }
 
         @Override
-        public void savePdf(List<List<String>> data, BufferedImage chartImage, String filePath) {
+        public void savePdf(DataTable dataTable, BufferedImage chartImage, String filePath) {
             pdfSaved = true;
         }
+    }
+
+    private DataTable createMockData() {
+        List<String> columns = Arrays.asList("Col1", "Col2");
+        List<List<Double>> rows = new ArrayList<>();
+        rows.add(Arrays.asList(1.1, 2.2));
+        return new DataTable(columns, rows);
     }
 
     @Test
     public void successTestCsv() {
         // Fake data and DAO
         FakeSaveDataAccessObject fakeDao = new FakeSaveDataAccessObject();
-        List<List<String>> data = List.of(List.of("1", "1"));
+        DataTable data = new DataTable(Arrays.asList("A", "B"), Arrays.asList(Arrays.asList(1.0, 2.0)));
 
         SaveDataOutputBoundary successPresenter = new SaveDataOutputBoundary() {
             @Override
@@ -58,7 +68,7 @@ public class SaveDataInteractorTest {
         };
 
         SaveDataInteractor interactor = new SaveDataInteractor(fakeDao, successPresenter);
-        SaveDataInputData inputData = new SaveDataInputData(data, "test.csv", null, ExportType.CSV_DATA);
+        SaveDataInputData inputData = new SaveDataInputData(createMockData(), "test.csv", null, ExportType.CSV_DATA);
 
         interactor.excute(inputData);
     }
@@ -106,7 +116,7 @@ public class SaveDataInteractorTest {
 
         SaveDataInteractor interactor = new SaveDataInteractor(fakeDao, failurePresenter);
         // empty filepath
-        SaveDataInputData inputData = new SaveDataInputData(data, "", null, ExportType.CSV_DATA);
+        SaveDataInputData inputData = new SaveDataInputData(createMockData(), "", null, ExportType.CSV_DATA);
 
         interactor.excute(inputData);
     }
@@ -129,7 +139,8 @@ public class SaveDataInteractorTest {
 
         SaveDataInteractor interactor = new SaveDataInteractor(fakeDao, failurePresenter);
         // empty data list
-        SaveDataInputData inputData = new SaveDataInputData(new ArrayList<>(), "test.csv", null, ExportType.CSV_DATA);
+        DataTable emptyData = new DataTable(Arrays.asList("Col1", "Col2"), new ArrayList<>());
+        SaveDataInputData inputData = new SaveDataInputData(emptyData, "test.csv", null, ExportType.CSV_DATA);
 
         interactor.excute(inputData);
     }

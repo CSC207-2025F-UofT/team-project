@@ -1,23 +1,24 @@
 package data_visualizer_app.use_case.export;
 import java.util.List;
 import java.awt.image.BufferedImage;
+import data_visualizer_app.entity.DataTable;
 
 public class SaveDataInputData {
-    private final List<List<String>> cleanedData;
+    private final DataTable dataTable;
     private final String filepath;
     private final BufferedImage chartImage;
     private final ExportType exportType;
 
-    public SaveDataInputData(List<List<String>> cleanedData, String filepath, BufferedImage chartImage, ExportType exportType) {
-        this.cleanedData = cleanedData;
+    public SaveDataInputData(DataTable dataTable, String filepath, BufferedImage chartImage, ExportType exportType) {
+        this.dataTable = dataTable;
         this.filepath = filepath;
         this.chartImage = chartImage;
         this.exportType = exportType;
     }
 
-    public List<List<String>> getCleanedData() {
+    public DataTable getDataTable() {
 
-        return cleanedData;
+        return dataTable;
     }
     public String getFilepath() {
         return filepath;
