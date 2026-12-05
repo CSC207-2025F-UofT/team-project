@@ -10,7 +10,9 @@ import use_case.add_course.MemoryCourseDataAccessInterface;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import java.time.Duration;
@@ -30,6 +32,7 @@ import javax.xml.parsers.ParserConfigurationException;
 import org.w3c.dom.NodeList;
 import org.w3c.dom.Document;
 import java.io.ByteArrayInputStream;
+import java.util.stream.Collectors;
 
 /**
  * In-memory implementation of the DAO for storing user data. This implementation does NOT persist
@@ -105,48 +108,107 @@ public class InMemoryStudentDataAccessObject
   }
 
   @Override
-  public String getSkill(String description) {
+  public ArrayList<String> getSkill(String description) {
 
     String BASE_URL =
-        "https://generativelanguage.googleapis.com/v1/models/gemini-3.1-flash-lite:generateContent";
+            "https://generativelanguage.googleapis.com/v1/models/gemini-3.1-flash-lite:generateContent";
+
+    Path csvPath = Path.of("adzuna_1000_job_skills.csv");
 
     HttpClient client = HttpClient.newHttpClient();
 
-    String safePrompt =
-        description.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
 
-    String jsonPayload =
-        String.format(
-            "{%n"
-                + "  \"contents\": [{%n"
-                + "    \"parts\": [{%n"
-                + "      \"text\": \"%s\"%n"
-                + "    }]%n"
-                + "  }]%n"
-                + "}%n",
-            safePrompt);
 
     String apiKey = readEnv("API_KEY");
     if (apiKey == null) {
       throw new IllegalStateException("Set API_KEY in the .env file.");
     }
 
-    HttpRequest request =
-        HttpRequest.newBuilder()
-            .uri(URI.create(BASE_URL))
-            .header("x-goog-api-key", apiKey)
-            .header("Content-Type", "application/json")
-            .timeout(Duration.ofSeconds(10))
-            .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
-            .build();
-
     try {
+
+      List<String> allowed =
+              Files.readAllLines(csvPath).stream()
+                      .skip(1)
+                      .map(line -> line.split(",", -1))
+                      .filter(cols -> cols.length > 1)
+                      .map(cols -> cols[1].trim())
+                      .filter(s -> !s.isEmpty())
+                      .distinct()
+                      .collect(Collectors.toList());
+
+      String prompt =
+              "Here is a description of a course:" +
+              description.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") +
+              "Please analyze it and match it to the skills in this list:" +
+              String.join("\n", allowed) +
+              "Format your response precisely as a string of skills separated by a ;, with no spaces between items" +
+              "Each item must be copied exactly as it appears, with no changes to spelling, casing, or punctuation." +
+              "Do not invent items that are not in the CSV, pick at most 3 skills out of any given description," +
+              "and do not include any other words or symbols in your response other than the specified format.";
+
+      String jsonPayload =
+              "{\"contents\":[{\"parts\":[{\"text\":\"" + escapeJson(prompt) + "\"}]}]}";
+
+
+      HttpRequest request =
+              HttpRequest.newBuilder()
+                      .uri(URI.create(BASE_URL))
+                      .header("x-goog-api-key", apiKey)
+                      .header("Content-Type", "application/json")
+                      .timeout(Duration.ofSeconds(10))
+                      .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
+                      .build();
+
       HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
-      return response.body();
+      if (response.statusCode() != 200) {
+        throw new RuntimeException("API error " + response.statusCode() + ": " + response.body());
+      }
+
+      System.out.println(extractText(response.body()));
+      return extractText(response.body());
+
     } catch (IOException | InterruptedException e) {
       throw new RuntimeException(e);
     }
+  }
+
+  private static String escapeJson(String s) {
+    StringBuilder sb = new StringBuilder();
+    for (char c : s.toCharArray()) {
+      switch (c) {
+        case '\\' -> sb.append("\\\\");
+        case '"' -> sb.append("\\\"");
+        case '\n' -> sb.append("\\n");
+        case '\r' -> sb.append("\\r");
+        case '\t' -> sb.append("\\t");
+        default -> {
+          if (c < 0x20) sb.append(String.format("\\u%04x", (int) c));
+          else sb.append(c);
+        }
+      }
+    }
+    return sb.toString();
+  }
+
+  private static ArrayList<String> extractText(String body) {
+    String marker = "\"text\": \"";
+    int start = body.indexOf(marker);
+    if (start < 0) {
+      throw new RuntimeException("No text in response: " + body);
+    }
+    start += marker.length();
+    int end = body.indexOf('"', start);
+
+    String raw = body.substring(start, end).trim();
+    ArrayList<String> skills = new ArrayList<>();
+    for (String item : raw.split(";")) {
+      String trimmed = item.trim();
+      if (!trimmed.isEmpty()) {
+        skills.add(trimmed);
+      }
+    }
+    return skills;
   }
 
   /**
@@ -159,12 +221,12 @@ public class InMemoryStudentDataAccessObject
     String prefix = name + "=";
     try {
       return Files.readAllLines(Path.of(".env"), StandardCharsets.UTF_8).stream()
-          .map(String::trim)
-          .filter(line -> line.startsWith(prefix))
-          .map(line -> line.substring(prefix.length()).trim().replace("\"", ""))
-          .filter(value -> !value.isEmpty())
-          .findFirst()
-          .orElse(null);
+        .map(String::trim)
+        .filter(line -> line.startsWith(prefix))
+        .map(line -> line.substring(prefix.length()).trim().replace("\"", ""))
+        .filter(value -> !value.isEmpty())
+        .findFirst()
+        .orElse(null);
     } catch (IOException e) {
       return null;
     }

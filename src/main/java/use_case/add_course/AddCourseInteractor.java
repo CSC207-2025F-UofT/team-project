@@ -65,7 +65,8 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
 
     if (addedCourses.isEmpty()) {
       if (rejectedCourses.isEmpty()) {
-        addCoursePresenter.prepareFailView("Please enter at least one course code.");
+        addCoursePresenter.prepareSuccessView(
+                new AddCourseOutputData(addedCourses, rejectedCourses, student.getCourses()));
       } else {
         addCoursePresenter.prepareFailView(
             "No courses were added: " + String.join(", ", rejectedCourses));

@@ -29,10 +29,4 @@ public class LoggedInViewModel {
       listener.stateChanged();
     }
   }
-
-  public void notifyPasswordChangeUpdate() {
-    for (LoggedInViewModelListener listener : listeners) {
-      listener.passwordChanged();
-    }
-  }
 }
