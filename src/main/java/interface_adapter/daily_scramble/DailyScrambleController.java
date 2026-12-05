@@ -25,4 +25,12 @@ public class DailyScrambleController {
         submitSolveInteractor.execute(new SubmitSolveInputData(puzzleType, solveTimeMillis));
     }
 
+    public void switchToDailyScrambleView() {
+        loadScrambleInteractor.switchToDailyScrambleView();
+    }
+
+    public void switchToLoggedInView() {
+        loadScrambleInteractor.switchToLoggedInView();
+    }
+
 }

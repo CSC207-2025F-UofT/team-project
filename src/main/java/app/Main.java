@@ -13,9 +13,11 @@ public class Main {
                     .addLoginUseCase()
                     .addSignupUseCase()
                     .addLogoutUseCase()
+                    .addDailyScrambleUseCase()
                     .addLoginView()
                     .addSignupView()
                     .addLoggedInView()
+                    .addDailyScrambleView()
                     .build();
             frame.setVisible(true);
         });

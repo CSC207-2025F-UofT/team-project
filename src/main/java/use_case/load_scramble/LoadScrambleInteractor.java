@@ -62,4 +62,15 @@ public class LoadScrambleInteractor implements LoadScrambleInputBoundary{
                 puzzleType, scramble.getMoves(), LoadScrambleOutputData.NO_PREVIOUS_TIME));
 
     }
+
+    @Override
+    public void switchToDailyScrambleView() {
+        presenter.switchToDailyScrambleView();
+    }
+
+    @Override
+    public void switchToLoggedInView() {
+        presenter.switchToLoggedInView();
+    }
+
 }

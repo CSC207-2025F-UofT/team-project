@@ -10,6 +10,9 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+
 
 /**
  * The Daily Scramble screen: choose a challenge, see today's scramble,
@@ -45,6 +48,7 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
     private final JTextArea scrambleArea;
     private final JLabel timerLabel;
     private final JLabel messageLabel;
+    private final JButton backButton;
     private final Color defaultTextColor;
 
     private final Timer holdTimer;
@@ -124,6 +128,11 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
         messageLabel.setFont(messageLabel.getFont().deriveFont(16f));
         messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
+        backButton = new JButton("Back");
+        backButton.setFocusable(false);
+        backButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        backButton.addActionListener(e -> controller.switchToLoggedInView());
+
         add(title);
         add(Box.createVerticalStrut(16));
         add(dropdownRow);
@@ -133,6 +142,8 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
         add(timerLabel);
         add(Box.createVerticalStrut(12));
         add(messageLabel);
+        add(Box.createVerticalStrut(24));
+        add(backButton);
 
         // Timers, from javax.swing.Timer
         holdTimer = new Timer(HOLD_MILLIS, e -> armTimer());
@@ -157,6 +168,14 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
             }
         });
 
+        // Take keyboard focus whenever this screen is shown, so SPACE works straight away
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentShown(ComponentEvent e) {
+                requestFocusInWindow();
+            }
+        });
+
         // Show the initial (nothing selected) state
         onStateChanged(viewModel.getState());
 
@@ -177,6 +196,7 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
 
         switch (state.getStatus()) {
             case NOTHING_SELECTED:
+                puzzleDropdown.setSelectedIndex(-1);
                 scrambleArea.setText("");
                 timerLabel.setText(" ");
                 messageLabel.setText(SELECT_PROMPT);
@@ -208,6 +228,7 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
                 break;
         }
         puzzleDropdown.setEnabled(true);
+        backButton.setEnabled(true);
     }
 
     // SPACEBAR time logic
@@ -226,6 +247,7 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
             timerLabel.setForeground(Color.RED);
             messageLabel.setText("Keep holding...");
             puzzleDropdown.setEnabled(false);
+            backButton.setEnabled(false);
             holdTimer.restart();
         }
     }
@@ -240,6 +262,7 @@ public class DailyScrambleView extends JPanel implements DailyScrambleViewModelL
             timerLabel.setForeground(defaultTextColor);
             messageLabel.setText(HOLD_PROMPT);
             puzzleDropdown.setEnabled(true);
+            backButton.setEnabled(true);
         }
 
         else if (phase == TimerPhase.ARMED){

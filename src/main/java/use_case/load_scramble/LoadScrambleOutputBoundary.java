@@ -10,4 +10,11 @@ public interface LoadScrambleOutputBoundary {
     void prepareAlreadySolvedView(LoadScrambleOutputData outputData);
 
     void prepareFailView(String errorMessage);
+
+    /** Show the Daily Scramble screen, reset so that nothing is selected. */
+    void switchToDailyScrambleView();
+
+    /** Show the logged-in screen. */
+    void switchToLoggedInView();
+
 }
