@@ -44,7 +44,7 @@ public class EditImageInteractor implements EditImageInputBoundary {
             MoveLayerCommand command = new MoveLayerCommand(image, x, y);
             editHistory.execute(command);
 
-            MoveImageOutputData outputData = new MoveImageOutputData(imageId, x, y, image.isVisible());
+            MoveImageOutputData outputData = new MoveImageOutputData(imageId, x, y);
             editImagePresenter.prepareSuccessView(outputData);
         }
     }
@@ -65,7 +65,7 @@ public class EditImageInteractor implements EditImageInputBoundary {
         } else {
             BufferedImage scaledImage = scaleImage(image.getEditedImage(), width, height);
             image.setEditedImage(scaledImage);
-            ScaleImageOutputData outputData = new ScaleImageOutputData(imageId, scaledImage, image.isVisible());
+            ScaleImageOutputData outputData = new ScaleImageOutputData(imageId, scaledImage);
             editImagePresenter.prepareSuccessView(outputData);
         }
 
