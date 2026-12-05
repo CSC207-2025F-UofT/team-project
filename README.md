@@ -11,10 +11,11 @@ Lo-Fi Companion is a single-user Java Swing study room built by the CSC207 team:
 | T | As a student, I want to manage my to-do list, so that I can plan work and see what remains. | Baoer Yuan | T1 |
 | F | As a student, I want to time a study session and review completed sessions, so that I can track my focus time. | Baoer Yuan | F1, F2 |
 | L | As a student, I want to interact with Luna and see progress from completed focus sessions, so that I feel encouraged while studying. | Yizhen He | L1, L2, L3 |
+| S — Personalized Study Room | As a student, I want to access all study features within a unified and personalized study room, so that I can focus on studying without switching between separate interfaces. | Yizhen He (with team integration) | S1, S2 |
 | M | As a student, I want to choose built-in or local WAV music, so that I can listen while studying. | Junwei Xu | M1, M2 |
 | W | As a student, I want to see current weather for a chosen city and have the room reflect it, so that the study space feels connected to that place. | Zhe Qian | W1, W2 |
 
-The owners above identify team responsibilities, not PR approval or completed course credit. Shared-window and cross-module changes are reviewed together.
+The owners above identify team responsibilities, not PR approval or completed course credit. Shared-window and cross-module changes are reviewed together. Yizhen He contributed Luna companion development; shared study-room GUI design and implementation; first-run setup and the personalized interface; application-level integration of existing modules; focus timer–Luna reward integration; and room artwork and weather-scene UI integration. Task management, core focus-timer logic, music playback and the weather API remain with their existing owners. Subsequent integration and improvements are shared team work.
 
 ## MVP use cases
 
@@ -89,6 +90,32 @@ The owners above identify team responsibilities, not PR approval or completed co
   3. Show progress and encouragement.
 - **Extensions:** 1a. A repeated ID adds no point, including after restart. 2a. On Luna save failure, keep the previous companion state. Use Retry rewards or reopen to recover an uncredited eligible session. Viewing history or completing a task never triggers a reward.
 - **Success outcome:** The new saved ID earns one point. Saved eligible IDs can be recovered after a failure; previously processed IDs and legacy history are not rewarded again. The two files are not a single transaction.
+
+### S1 — Personalize the study room (Yizhen He)
+
+- **Primary actor:** Student.
+- **Preconditions:** The shared application is launching or the study room is open.
+- **Trigger:** The welcome setup appears for missing preferences, or the student opens Settings.
+- **Main success scenario:**
+  1. In the welcome setup, enter a local display name.
+  2. Search for a city and select a result identified by city, region and country.
+  3. Enter the study room after the name and selected city are saved.
+  4. On later launches, the saved preferences are restored; use Settings to change them.
+- **Extensions:** 1a. A blank name is rejected with feedback. 2a. Set city later saves the name and continues without clearing an existing city. 2b. Search or weather lookup fails: show feedback, allow retry or setting the city later, and use the default room. 3a. A save failure is reported and setup remains open; the name and city are saved separately, so the name may already have been saved.
+- **Success outcome:** The room uses the saved display name and, when available, the selected city; preferences remain available after reopening.
+
+### S2 — Access an integrated study workspace (Yizhen He, with team integration)
+
+- **Primary actor:** Student.
+- **Preconditions:** The shared study room is open.
+- **Trigger:** The student uses a study-room control.
+- **Main success scenario:**
+  1. Open Tasks or use the circular focus timer HUD and its session history.
+  2. Interact with Luna and use the compact music dock while studying.
+  3. See city weather reflected in the room scenery when available.
+  4. Complete a focus session; after it is successfully saved, Luna shows progress and encouragement for the eligible session.
+- **Extensions:** 3a. Missing city, unknown conditions or weather failure shows status and the default scene. 4a. A focus or reward save failure is reported and can be retried; duplicate session IDs do not earn another point. Individual feature details are described in T1, F1–F2, L1–L3, M1–M2 and W1–W2.
+- **Success outcome:** The student can use the available features within one study-room interface and see eligible focus progress reflected by Luna.
 
 ### M1 — Import and select a local track (Junwei Xu)
 
