@@ -137,9 +137,12 @@ public class User {
    * Adds a new, empty outfit.
    *
    * @param outfitName the name of the outfit being added
-   * @throws IllegalArgumentException if outfit already exists
+   * @throws IllegalArgumentException if outfit already exists or outfitName is blank or null
    */
   public void addOutfit(String outfitName) {
+    if (outfitName == null || outfitName.isBlank()) {
+      throw new IllegalArgumentException("Outfit name cannot be empty");
+    }
     if (outfitList.containsKey(outfitName)) {
       throw new IllegalArgumentException("Outfit already exists: " + outfitName);
     }
