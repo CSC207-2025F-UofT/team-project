@@ -23,6 +23,11 @@ public class CreateJobGroupPresenter implements CreateJobGroupOutputBoundary {
 
     state.setGroupName(outputData.getGroupName());
     state.setJobGroups(outputData.getJobGroups());
+    // Creating a group does not reload the jobs, so keep the ones already shown.
+    if (outputData.getAvailableJobs() != null) {
+      state.setAvailableJobs(outputData.getAvailableJobs());
+      state.setJobsError(outputData.getJobsError());
+    }
     state.setErrorMessage(null);
     state.setSuccess(true);
 

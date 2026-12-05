@@ -34,7 +34,11 @@ public class AnalysisInteractor implements AnalysisInputBoundary {
       ArrayList<String> skills = new ArrayList<>();
       for (String code : student.getCourses()) {
         String description = userDataAccessObject.getCourseDescription(code);
-        skills.add(userDataAccessObject.getSkill(description));
+        for (String skill : userDataAccessObject.getSkill(description)) {
+          if (!skills.contains(skill)) {
+            skills.add(skill);
+          }
+        }
       }
 
       final Student updatedStudent =

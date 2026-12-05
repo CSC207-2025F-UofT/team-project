@@ -6,6 +6,8 @@ import entity.Student;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import use_case.job_grouping.CreateJobGroupJobDataAccessInterface;
+import use_case.job_filter.JobFilterJobDataAccessInterface;
 import use_case.job_match.JobMatchJobDataAccessInterface;
 
 import java.io.IOException;
@@ -40,15 +42,15 @@ import java.util.regex.Pattern;
  * <p>The Adzuna credentials are read from {@code ADZUNA_APP_ID} and {@code ADZUNA_APP_KEY} in the
  * {@code .env} file.
  */
-public class JobDataAccessObject implements JobMatchJobDataAccessInterface {
+public class JobDataAccessObject
+    implements JobMatchJobDataAccessInterface,
+        CreateJobGroupJobDataAccessInterface,
+        JobFilterJobDataAccessInterface {
 
   private static final String BASE_URL = "https://api.adzuna.com/v1/api/jobs/";
   private static final String APP_ID_NAME = "ADZUNA_APP_ID";
   private static final String APP_KEY_NAME = "ADZUNA_APP_KEY";
   private static final int RESULTS_PER_PAGE = 50;
-
-  /** How many jobs to show a student who has no skills yet. */
-  private static final int NO_SKILLS_RESULTS = 5;
 
   private static final int DATE_LENGTH = 10;
 
@@ -96,13 +98,7 @@ public class JobDataAccessObject implements JobMatchJobDataAccessInterface {
       return new ArrayList<>(cached);
     }
 
-    final int resultsWanted;
-    if (skills.isEmpty()) {
-      resultsWanted = NO_SKILLS_RESULTS;
-    } else {
-      resultsWanted = RESULTS_PER_PAGE;
-    }
-    final ArrayList<Job> results = search(skills, resultsWanted);
+    final ArrayList<Job> results = search(skills, RESULTS_PER_PAGE);
     // Jobs that mention more of the student's skills come first.
     results.sort(Comparator.comparingInt((Job job) -> job.getSkillsNeeded().size()).reversed());
     resultsBySkills.put(cacheKey, results);

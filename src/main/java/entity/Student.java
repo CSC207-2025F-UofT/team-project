@@ -85,4 +85,19 @@ public class Student {
   public void addJobGroup(JobGroup jobGroup) {
     this.jobGroups.add(jobGroup);
   }
+
+  /**
+   * Returns the job group with the given name, ignoring case.
+   *
+   * @param groupName the name to look for
+   * @return the job group, or null if the student has no group with that name
+   */
+  public JobGroup getJobGroup(String groupName) {
+    for (JobGroup jobGroup : jobGroups) {
+      if (jobGroup.getName().equalsIgnoreCase(groupName.trim())) {
+        return jobGroup;
+      }
+    }
+    return null;
+  }
 }

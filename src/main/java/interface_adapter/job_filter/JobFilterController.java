@@ -1,6 +1,5 @@
 package interface_adapter.job_filter;
 
-import entity.Student;
 import java.util.List;
 import use_case.job_filter.JobFilterInputBoundary;
 import use_case.job_filter.JobFilterInputData;
@@ -11,6 +10,15 @@ public class JobFilterController {
 
   public JobFilterController(JobFilterInputBoundary jobFilterUseCaseInteractor) {
     this.jobFilterUseCaseInteractor = jobFilterUseCaseInteractor;
+  }
+
+  /**
+   * Shows every job for the student (saved and matching their skills), without any filters.
+   *
+   * @param username the student's username
+   */
+  public void showAllJobs(String username) {
+    execute(List.of(), "", "", "", "", "", "", "", "", "", "", username);
   }
 
   public void execute(
@@ -25,7 +33,7 @@ public class JobFilterController {
       String location,
       String maxSalary,
       String minSalary,
-      Student student) {
+      String username) {
     JobFilterInputData input =
         new JobFilterInputData(
             skillsNeeded,
@@ -39,7 +47,7 @@ public class JobFilterController {
             location,
             maxSalary,
             minSalary,
-            student);
+            username);
     jobFilterUseCaseInteractor.execute(input);
   }
 }
