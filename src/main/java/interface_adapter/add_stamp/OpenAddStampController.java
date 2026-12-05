@@ -2,9 +2,7 @@ package interface_adapter.add_stamp;
 
 import use_case.open_add_stamp.OpenAddStampInputBoundary;
 
-/**
- * Called when the user clicks Add Stamp on the Home screen.
- */
+/** Called when the user clicks Add Stamp on the Home screen. */
 public class OpenAddStampController {
     private final OpenAddStampInputBoundary interactor;
 
@@ -17,9 +15,7 @@ public class OpenAddStampController {
         this.interactor = interactor;
     }
 
-    /**
-     * Opens the Add Stamp screen for whoever is logged in.
-     */
+    /** Opens the Add Stamp screen for whoever is logged in. */
     public void execute() {
         interactor.execute();
     }

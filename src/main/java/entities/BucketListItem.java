@@ -11,6 +11,7 @@ public class BucketListItem {
 
     /**
      * Records a newly saved dish with its own entry ID and save date.
+     *
      * @param id identifier of the saved entry in the passport
      * @param dish recipe associated with this operation
      * @param addedOn date the user saved the dish
@@ -23,33 +24,37 @@ public class BucketListItem {
 
     /**
      * Identifies this saved entry.
+     *
      * @return the saved entry identifier
      */
-    public String getId(){
+    public String getId() {
         return this.id;
     }
 
     /**
      * Supplies the recipe associated with this saved entry.
+     *
      * @return the associated recipe
      */
-    public Dish getDish(){
+    public Dish getDish() {
         return this.dish;
     }
 
     /**
      * Identifies when the user saved the dish.
+     *
      * @return the original save date
      */
-    public LocalDate getAddedOn(){
+    public LocalDate getAddedOn() {
         return this.addedOn;
     }
 
-    public void markCompleted(){
+    /** Marks this saved dish as eaten. */
+    public void markCompleted() {
         this.completed = true;
     }
 
-    public boolean isCompleted(){
+    public boolean isCompleted() {
         return this.completed;
     }
 }

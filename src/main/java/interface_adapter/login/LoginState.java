@@ -5,9 +5,7 @@ package interface_adapter.login;
  * https://github.com/annie-yts/ca-login
  */
 
-/**
- * The state for the Login View Model.
- */
+/** The state for the Login View Model. */
 public class LoginState {
     private String username = "";
     private String loginError;
@@ -36,5 +34,4 @@ public class LoginState {
     public void setPassword(String password) {
         this.password = password;
     }
-
 }

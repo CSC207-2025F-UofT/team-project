@@ -8,9 +8,7 @@ import interface_adapter.profile.ProfileViewModel;
 import use_case.change_username.ChangeUsernameOutputBoundary;
 import use_case.change_username.ChangeUsernameOutputData;
 
-/**
- * The Presenter for the Change Username Use Case.
- */
+/** The Presenter for the Change Username Use Case. */
 public class ChangeUsernamePresenter implements ChangeUsernameOutputBoundary {
 
     private final ViewManagerModel viewManagerModel;
@@ -26,10 +24,11 @@ public class ChangeUsernamePresenter implements ChangeUsernameOutputBoundary {
      * @param profileViewModel the Profile screen's view model
      * @param accountSettingsViewModel the Account Settings screen's view model
      */
-    public ChangeUsernamePresenter(ViewManagerModel viewManagerModel,
-                                   HomeViewModel homeViewModel,
-                                   ProfileViewModel profileViewModel,
-                                   AccountSettingsViewModel accountSettingsViewModel) {
+    public ChangeUsernamePresenter(
+            ViewManagerModel viewManagerModel,
+            HomeViewModel homeViewModel,
+            ProfileViewModel profileViewModel,
+            AccountSettingsViewModel accountSettingsViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.homeViewModel = homeViewModel;
         this.profileViewModel = profileViewModel;

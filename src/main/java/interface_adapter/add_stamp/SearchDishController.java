@@ -2,9 +2,7 @@ package interface_adapter.add_stamp;
 
 import use_case.search_dish.SearchDishInputBoundary;
 
-/**
- * Takes what the user typed in the search box and passes it to the Search Dish use case.
- */
+/** Takes what the user typed in the search box and passes it to the Search Dish use case. */
 public class SearchDishController {
     private final SearchDishInputBoundary interactor;
 

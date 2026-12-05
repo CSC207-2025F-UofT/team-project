@@ -1,15 +1,15 @@
 package interface_adapter.login;
 
 import interface_adapter.ViewManagerModel;
+import interface_adapter.account_settings.AccountSettingsState;
+import interface_adapter.account_settings.AccountSettingsViewModel;
 import interface_adapter.home.HomeState;
 import interface_adapter.home.HomeViewModel;
 import interface_adapter.profile.ProfileState;
 import interface_adapter.profile.ProfileViewModel;
+import interface_adapter.signup.SignupViewModel;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginOutputData;
-import interface_adapter.signup.SignupViewModel;
-import interface_adapter.account_settings.AccountSettingsState;
-import interface_adapter.account_settings.AccountSettingsViewModel;
 
 /*
  * Adapted from the CSC207 ca-login example:
@@ -19,9 +19,7 @@ import interface_adapter.account_settings.AccountSettingsViewModel;
  * adds switchToSignupView().
  */
 
-/**
- * The Presenter for the Login Use Case.
- */
+/** The Presenter for the Login Use Case. */
 public class LoginPresenter implements LoginOutputBoundary {
 
     private final LoginViewModel loginViewModel;
@@ -39,11 +37,12 @@ public class LoginPresenter implements LoginOutputBoundary {
      * @param accountSettingsViewModel the Account Settings screen's view model
      * @param loginViewModel the Login screen's view model
      */
-    public LoginPresenter(ViewManagerModel viewManagerModel,
-                          HomeViewModel homeViewModel,
-                          ProfileViewModel profileViewModel,
-                          AccountSettingsViewModel accountSettingsViewModel,
-                          LoginViewModel loginViewModel) {
+    public LoginPresenter(
+            ViewManagerModel viewManagerModel,
+            HomeViewModel homeViewModel,
+            ProfileViewModel profileViewModel,
+            AccountSettingsViewModel accountSettingsViewModel,
+            LoginViewModel loginViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.homeViewModel = homeViewModel;
         this.profileViewModel = profileViewModel;

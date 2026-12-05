@@ -1,12 +1,12 @@
 package interface_adapter.account_settings;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import interface_adapter.ViewManagerModel;
 import interface_adapter.home.HomeViewModel;
 import interface_adapter.profile.ProfileViewModel;
 import org.junit.jupiter.api.Test;
 import use_case.change_username.ChangeUsernameOutputData;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests for ChangeUsernamePresenter: the new name shows everywhere and the right screen is shown.
@@ -16,9 +16,11 @@ class ChangeUsernamePresenterTest {
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private final HomeViewModel homeViewModel = new HomeViewModel();
     private final ProfileViewModel profileViewModel = new ProfileViewModel();
-    private final AccountSettingsViewModel accountSettingsViewModel = new AccountSettingsViewModel();
-    private final ChangeUsernamePresenter presenter = new ChangeUsernamePresenter(
-            viewManagerModel, homeViewModel, profileViewModel, accountSettingsViewModel);
+    private final AccountSettingsViewModel accountSettingsViewModel =
+            new AccountSettingsViewModel();
+    private final ChangeUsernamePresenter presenter =
+            new ChangeUsernamePresenter(
+                    viewManagerModel, homeViewModel, profileViewModel, accountSettingsViewModel);
 
     @Test
     void successShowsNewUsernameOnEveryScreen() {

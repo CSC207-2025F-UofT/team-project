@@ -1,23 +1,22 @@
 package use_case.bucket_list;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import data_access.FilePassportDataAccessObject;
 import entities.BucketListItem;
 import entities.Dish;
 import entities.DishStamp;
 import entities.Passport;
 import entities.PlaceType;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import use_case.DishData;
-
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import use_case.DishData;
 
 class BucketListInteractorTest implements BucketListOutputBoundary {
     private List<Boolean> savedStatuses;
@@ -45,19 +44,36 @@ class BucketListInteractorTest implements BucketListOutputBoundary {
 
     @TempDir Path directory;
 
-    private final DishData dish = new DishData(new Dish("100", "Soup", "ITA", "Starter",
-            "https://example.org/soup.jpg", "Simmer gently.", false));
+    private final DishData dish =
+            new DishData(
+                    new Dish(
+                            "100",
+                            "Soup",
+                            "ITA",
+                            "Starter",
+                            "https://example.org/soup.jpg",
+                            "Simmer gently.",
+                            false));
 
     private BucketListInteractor open() {
-        return new BucketListInteractor(new FilePassportDataAccessObject(directory.toString()), this);
+        return new BucketListInteractor(
+                new FilePassportDataAccessObject(directory.toString()), this);
     }
 
     @Test
     void saveAndRemoveSurviveRestartAndKeepOtherUsersAndStamps() {
-        FilePassportDataAccessObject storage = new FilePassportDataAccessObject(directory.toString());
+        FilePassportDataAccessObject storage =
+                new FilePassportDataAccessObject(directory.toString());
         Passport passport = storage.getPassport("andy");
-        passport.addStamp(new DishStamp("stamp1", dish.toDish(), LocalDate.of(2025, 3, 4),
-                PlaceType.HOME, 5, "Excellent", null));
+        passport.addStamp(
+                new DishStamp(
+                        "stamp1",
+                        dish.toDish(),
+                        LocalDate.of(2025, 3, 4),
+                        PlaceType.HOME,
+                        5,
+                        "Excellent",
+                        null));
         storage.savePassport(passport);
 
         BucketListInteractor bucketList = new BucketListInteractor(storage, this);
@@ -90,7 +106,8 @@ class BucketListInteractorTest implements BucketListOutputBoundary {
 
     @Test
     void distinctMealIdsAndOlderEntriesKeepTheirIdentityAndDate() {
-        FilePassportDataAccessObject storage = new FilePassportDataAccessObject(directory.toString());
+        FilePassportDataAccessObject storage =
+                new FilePassportDataAccessObject(directory.toString());
         Passport passport = storage.getPassport("andy");
         Dish legacy = new Dish(null, "Pasta", "ITA", null, null, "Boil water.", false);
         LocalDate originalDate = LocalDate.of(2024, 2, 1);
@@ -102,7 +119,8 @@ class BucketListInteractorTest implements BucketListOutputBoundary {
         assertEquals(originalDate, items(bucketList, "andy").get(0).addedOn);
         assertTrue(isSaved(bucketList, "andy", refreshed));
         bucketList.setSaved(new BucketListInputData("andy", dish, true));
-        DishData other = new DishData(new Dish("300", dish.name, dish.countryCode, null, null, null, false));
+        DishData other =
+                new DishData(new Dish("300", dish.name, dish.countryCode, null, null, null, false));
         assertFalse(isSaved(bucketList, "andy", other));
         assertEquals(2, items(bucketList, "andy").size());
     }
@@ -110,8 +128,12 @@ class BucketListInteractorTest implements BucketListOutputBoundary {
     @Test
     void failedSaveLeavesCachedMembershipUnchanged() throws IOException {
         Path unavailable = Files.createFile(directory.resolve("file-not-directory"));
-        BucketListInteractor bucketList = new BucketListInteractor(new FilePassportDataAccessObject(unavailable.toString()), this);
-        assertThrows(UncheckedIOException.class, () -> bucketList.setSaved(new BucketListInputData("andy", dish, true)));
+        BucketListInteractor bucketList =
+                new BucketListInteractor(
+                        new FilePassportDataAccessObject(unavailable.toString()), this);
+        assertThrows(
+                UncheckedIOException.class,
+                () -> bucketList.setSaved(new BucketListInputData("andy", dish, true)));
         assertFalse(isSaved(bucketList, "andy", dish));
     }
 }

@@ -1,8 +1,6 @@
 package use_case.stamp_dish;
 
-/**
- * The result of a saved stamp, passed from the interactor to the presenter.
- */
+/** The result of a saved stamp, passed from the interactor to the presenter. */
 public class StampDishOutputData {
     private final String dishName;
     private final String country;
@@ -19,7 +17,12 @@ public class StampDishOutputData {
      * @param totalStamps how many stamps the passport has now
      * @param totalCountries how many different countries those stamps cover now
      */
-    public StampDishOutputData(String dishName, String country, boolean newCountry, int totalStamps, int totalCountries) {
+    public StampDishOutputData(
+            String dishName,
+            String country,
+            boolean newCountry,
+            int totalStamps,
+            int totalCountries) {
         this.dishName = dishName;
         this.country = country;
         this.newCountry = newCountry;

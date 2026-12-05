@@ -14,22 +14,40 @@ public class WorldMapView extends JPanel {
     private final JPanel navigation = new JPanel(new FlowLayout(FlowLayout.LEADING));
     private String selectedCountryCode;
 
+    /**
+     * Builds the World Map screen with its own view model.
+     *
+     * @param countries every country's shape
+     * @param backToHome what to run when Back to Home is clicked
+     */
     public WorldMapView(CountryGraph[] countries, Runnable backToHome) {
         this(countries, new WorldMapViewModel(), backToHome);
     }
 
+    /**
+     * Builds the World Map screen.
+     *
+     * @param countries every country's shape
+     * @param model the World Map view model
+     * @param backToHome what to run when Back to Home is clicked
+     */
     public WorldMapView(CountryGraph[] countries, WorldMapViewModel model, Runnable backToHome) {
         super(new BorderLayout(10, 10));
         final WorldMapSideBarPanel sidebar = new WorldMapSideBarPanel();
-        final WorldMapPanel map = new WorldMapPanel(countries, model, country -> {
-            selectedCountryCode = country.getIsoCode();
-            sidebar.showCountry(country, model.summaryFor(selectedCountryCode));
-        });
-        model.addPassportListener(() -> {
-            selectedCountryCode = null;
-            sidebar.clearSelection();
-            map.repaint();
-        });
+        final WorldMapPanel map =
+                new WorldMapPanel(
+                        countries,
+                        model,
+                        country -> {
+                            selectedCountryCode = country.getIsoCode();
+                            sidebar.showCountry(country, model.summaryFor(selectedCountryCode));
+                        });
+        model.addPassportListener(
+                () -> {
+                    selectedCountryCode = null;
+                    sidebar.clearSelection();
+                    map.repaint();
+                });
         add(new WorldMapArea(map), BorderLayout.CENTER);
         add(sidebar, BorderLayout.EAST);
 
@@ -39,6 +57,11 @@ public class WorldMapView extends JPanel {
         add(navigation, BorderLayout.SOUTH);
     }
 
+    /**
+     * Adds a Discover Dishes button that ignores the selected country.
+     *
+     * @param openDiscover what to run when the button is clicked
+     */
     public void addDiscoverDishesButton(Runnable openDiscover) {
         addDiscoverDishesButton(countryCode -> openDiscover.run());
     }

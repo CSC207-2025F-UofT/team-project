@@ -1,22 +1,19 @@
 package use_case.delete_stamp;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import entities.Dish;
 import entities.DishStamp;
 import entities.Passport;
 import entities.PlaceType;
 import entities.User;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-/**
- * Tests for the Delete Stamp use case, with in-memory fakes for storage and the presenter.
- */
+/** Tests for the Delete Stamp use case, with in-memory fakes for storage and the presenter. */
 class DeleteStampInteractorTest {
 
     /** Fake user storage holding one user, "arnab". */

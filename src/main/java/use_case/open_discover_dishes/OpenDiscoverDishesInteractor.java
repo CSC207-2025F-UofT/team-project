@@ -9,11 +9,13 @@ public class OpenDiscoverDishesInteractor implements OpenDiscoverDishesInputBoun
 
     /**
      * Connects the current session lookup to the Discover navigation decision.
+     *
      * @param users lookup for the current session and its account
      * @param presenter recipient of the use case's outcome
      */
-    public OpenDiscoverDishesInteractor(OpenDiscoverDishesUserDataAccessInterface users,
-                                        OpenDiscoverDishesOutputBoundary presenter) {
+    public OpenDiscoverDishesInteractor(
+            OpenDiscoverDishesUserDataAccessInterface users,
+            OpenDiscoverDishesOutputBoundary presenter) {
         this.users = users;
         this.presenter = presenter;
     }

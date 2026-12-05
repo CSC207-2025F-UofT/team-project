@@ -1,8 +1,6 @@
 package use_case.delete_account;
 
-/**
- * The input boundary for the Delete Account use case.
- */
+/** The input boundary for the Delete Account use case. */
 public interface DeleteAccountInputBoundary {
 
     /**

@@ -1,8 +1,6 @@
 package use_case.delete_stamp;
 
-/**
- * Input data for the Delete Stamp use case: whose stamp, and which one.
- */
+/** Input data for the Delete Stamp use case: whose stamp, and which one. */
 public class DeleteStampInputData {
 
     private final String username;

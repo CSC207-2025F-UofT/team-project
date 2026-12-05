@@ -1,14 +1,13 @@
 package use_case.delete_account;
 
 import entities.User;
-import use_case.EmptyFieldsMessage;
-
 import java.util.ArrayList;
 import java.util.List;
+import use_case.EmptyFieldsMessage;
 
 /**
- * The Delete Account Interactor. The user must type their username and password
- * before their account and passport are deleted.
+ * The Delete Account Interactor. The user must type their username and password before their
+ * account and passport are deleted.
  */
 public class DeleteAccountInteractor implements DeleteAccountInputBoundary {
 
@@ -50,7 +49,8 @@ public class DeleteAccountInteractor implements DeleteAccountInputBoundary {
 
         if (!emptyFields.isEmpty()) {
             presenter.prepareFailView(EmptyFieldsMessage.of(emptyFields));
-        } else if (user == null || !enteredUsername.equals(currentUsername)
+        } else if (user == null
+                || !enteredUsername.equals(currentUsername)
                 || !password.equals(user.getPassword())) {
             presenter.prepareFailView("Incorrect username or password.");
         } else if (!inputData.isConfirmed()) {

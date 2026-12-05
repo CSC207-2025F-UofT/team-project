@@ -3,9 +3,7 @@ package interface_adapter.add_stamp;
 import use_case.stamp_dish.StampDishOutputBoundary;
 import use_case.stamp_dish.StampDishOutputData;
 
-/**
- * Turns the result of saving a stamp into what the Add Stamp screen shows.
- */
+/** Turns the result of saving a stamp into what the Add Stamp screen shows. */
 public class StampDishPresenter implements StampDishOutputBoundary {
     private final AddStampViewModel viewModel;
 
@@ -31,8 +29,9 @@ public class StampDishPresenter implements StampDishOutputBoundary {
 
         state.setSuccessMessage(message);
         state.setErrorMessage("");
-        state.setPassportSummary(AddStampViewModel.passportSummary(
-                outputData.getTotalStamps(), outputData.getTotalCountries()));
+        state.setPassportSummary(
+                AddStampViewModel.passportSummary(
+                        outputData.getTotalStamps(), outputData.getTotalCountries()));
         state.setClearForm(true);
 
         viewModel.notifyStateChanged();

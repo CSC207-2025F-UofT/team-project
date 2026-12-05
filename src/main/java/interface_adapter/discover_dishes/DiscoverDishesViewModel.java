@@ -1,6 +1,3 @@
-/**
- * The View Model for DiscoverDishesView
- */
 package interface_adapter.discover_dishes;
 
 import java.util.ArrayList;
@@ -23,14 +20,13 @@ public class DiscoverDishesViewModel {
 
     public static final String VIEW_NAME = "Discover Dishes";
 
-
     private final List<DiscoverDishesViewModelListener> listeners = new ArrayList<>();
-
 
     private DiscoverDishesState state = new DiscoverDishesState();
 
     /**
      * Supplies the search and display state shared with the Discover view.
+     *
      * @return the current Discover state
      */
     public DiscoverDishesState getState() {
@@ -39,6 +35,7 @@ public class DiscoverDishesViewModel {
 
     /**
      * Replaces the search and display state shared with the Discover view.
+     *
      * @param state replacement Discover state
      */
     public void setState(DiscoverDishesState state) {
@@ -47,15 +44,16 @@ public class DiscoverDishesViewModel {
 
     /**
      * Registers a recipient of Discover events.
+     *
      * @param listener recipient of discovery events
      */
     public void addListener(DiscoverDishesViewModelListener listener) {
         listeners.add(listener);
     }
 
-
     /**
      * Associates the Discover screen with the owner of the active bucket list.
+     *
      * @param userId stable ID of the passport owner
      */
     public void openForUser(String userId) {
@@ -66,6 +64,7 @@ public class DiscoverDishesViewModel {
 
     /**
      * Delivers a matching recipe for the indicated result slot.
+     *
      * @param dish recipe associated with this operation
      * @param dishIndex zero-based card position within the results page
      */
@@ -77,6 +76,7 @@ public class DiscoverDishesViewModel {
 
     /**
      * Reports that the search returned no matching dishes.
+     *
      * @param info feedback text from the search use case
      */
     public void notifyStateChanged(String info) {
@@ -87,6 +87,7 @@ public class DiscoverDishesViewModel {
 
     /**
      * Reports the available page count after an out-of-range request.
+     *
      * @param info feedback text from the search use case
      * @param pages total number of available results pages
      */
@@ -98,6 +99,7 @@ public class DiscoverDishesViewModel {
 
     /**
      * Notifies listeners of an error to display.
+     *
      * @param message message describing the failure
      */
     public void notifyError(String message) {
@@ -105,6 +107,4 @@ public class DiscoverDishesViewModel {
             listener.showError(message);
         }
     }
-
-
 }

@@ -5,14 +5,9 @@ package interface_adapter.login;
  * https://github.com/annie-yts/ca-login
  */
 
-/**
- * Listens for changes to the Login screen's state.
- */
+/** Listens for changes to the Login screen's state. */
 public interface LoginViewModelListener {
 
-    /**
-     * The login state was updated.
-     */
+    /** The login state was updated. */
     void stateChanged();
-
 }

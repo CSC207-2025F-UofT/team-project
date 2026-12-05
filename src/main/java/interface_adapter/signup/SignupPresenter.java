@@ -12,9 +12,7 @@ import use_case.signup.SignupOutputData;
  * Changes: clears the sign up screen after a successful sign up.
  */
 
-/**
- * The Presenter for the Signup Use Case.
- */
+/** The Presenter for the Signup Use Case. */
 public class SignupPresenter implements SignupOutputBoundary {
 
     private final SignupViewModel signupViewModel;
@@ -28,9 +26,10 @@ public class SignupPresenter implements SignupOutputBoundary {
      * @param signupViewModel the Signup screen's view model
      * @param loginViewModel the Login screen's view model
      */
-    public SignupPresenter(ViewManagerModel viewManagerModel,
-                           SignupViewModel signupViewModel,
-                           LoginViewModel loginViewModel) {
+    public SignupPresenter(
+            ViewManagerModel viewManagerModel,
+            SignupViewModel signupViewModel,
+            LoginViewModel loginViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.signupViewModel = signupViewModel;
         this.loginViewModel = loginViewModel;

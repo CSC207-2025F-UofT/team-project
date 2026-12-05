@@ -2,9 +2,7 @@ package use_case.open_add_stamp;
 
 import java.util.Map;
 
-/**
- * What the Add Stamp screen needs when it opens.
- */
+/** What the Add Stamp screen needs when it opens. */
 public class OpenAddStampOutputData {
     private final String userId;
     private final Map<String, String> countryNamesByCode;
@@ -19,8 +17,11 @@ public class OpenAddStampOutputData {
      * @param totalStamps how many stamps the user's passport has
      * @param totalCountries how many different countries those stamps cover
      */
-    public OpenAddStampOutputData(String userId, Map<String, String> countryNamesByCode,
-                                  int totalStamps, int totalCountries) {
+    public OpenAddStampOutputData(
+            String userId,
+            Map<String, String> countryNamesByCode,
+            int totalStamps,
+            int totalCountries) {
         this.userId = userId;
         this.countryNamesByCode = countryNamesByCode;
         this.totalStamps = totalStamps;

@@ -2,9 +2,7 @@ package use_case.view_profile;
 
 import java.util.Map;
 
-/**
- * The country data the View Profile use case needs.
- */
+/** The country data the View Profile use case needs. */
 public interface ViewProfileCountryDataAccessInterface {
 
     /**

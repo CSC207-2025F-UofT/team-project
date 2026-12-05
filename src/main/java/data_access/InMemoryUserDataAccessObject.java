@@ -1,17 +1,16 @@
 package data_access;
 
 import entities.User;
-import use_case.open_discover_dishes.OpenDiscoverDishesUserDataAccessInterface;
-import use_case.login.LoginUserDataAccessInterface;
-import use_case.logout.LogoutUserDataAccessInterface;
-import use_case.signup.SignupUserDataAccessInterface;
+import java.util.HashMap;
+import java.util.Map;
 import use_case.change_password.ChangePasswordUserDataAccessInterface;
 import use_case.change_username.ChangeUsernameUserDataAccessInterface;
 import use_case.delete_account.DeleteAccountUserDataAccessInterface;
+import use_case.login.LoginUserDataAccessInterface;
+import use_case.logout.LogoutUserDataAccessInterface;
+import use_case.open_discover_dishes.OpenDiscoverDishesUserDataAccessInterface;
+import use_case.signup.SignupUserDataAccessInterface;
 import use_case.view_profile.ViewProfileUserDataAccessInterface;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /*
  * Adapted from the CSC207 ca-login example:
@@ -21,17 +20,18 @@ import java.util.Map;
  */
 
 /**
- * In-memory implementation of the DAO for storing user data. This implementation does
- * NOT persist data between runs of the program.
+ * In-memory implementation of the DAO for storing user data. This implementation does NOT persist
+ * data between runs of the program.
  */
-public class InMemoryUserDataAccessObject implements SignupUserDataAccessInterface,
-        LoginUserDataAccessInterface,
-        LogoutUserDataAccessInterface,
-        OpenDiscoverDishesUserDataAccessInterface,
-        ChangePasswordUserDataAccessInterface,
-        ChangeUsernameUserDataAccessInterface,
-        DeleteAccountUserDataAccessInterface,
-        ViewProfileUserDataAccessInterface {
+public class InMemoryUserDataAccessObject
+        implements SignupUserDataAccessInterface,
+                LoginUserDataAccessInterface,
+                LogoutUserDataAccessInterface,
+                OpenDiscoverDishesUserDataAccessInterface,
+                ChangePasswordUserDataAccessInterface,
+                ChangeUsernameUserDataAccessInterface,
+                DeleteAccountUserDataAccessInterface,
+                ViewProfileUserDataAccessInterface {
 
     private final Map<String, User> users = new HashMap<>();
 

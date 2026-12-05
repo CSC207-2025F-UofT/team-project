@@ -1,13 +1,11 @@
 package interface_adapter.profile;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.Test;
 import use_case.delete_stamp.DeleteStampInputData;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-/**
- * Tests for DeleteStampController: it passes the username and stamp ID to the use case.
- */
+/** Tests for DeleteStampController: it passes the username and stamp ID to the use case. */
 class DeleteStampControllerTest {
 
     private DeleteStampInputData received;

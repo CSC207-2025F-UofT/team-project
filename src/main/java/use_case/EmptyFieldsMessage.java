@@ -3,13 +3,12 @@ package use_case;
 import java.util.List;
 
 /**
- * Builds a message naming every empty field, e.g.
- * "Username, Password and Confirm Password cannot be empty."
+ * Builds a message naming every empty field, e.g. "Username, Password and Confirm Password cannot
+ * be empty."
  */
 public final class EmptyFieldsMessage {
 
-    private EmptyFieldsMessage() {
-    }
+    private EmptyFieldsMessage() {}
 
     /**
      * Builds the error message for empty fields, e.g. "Username and Password cannot be empty."

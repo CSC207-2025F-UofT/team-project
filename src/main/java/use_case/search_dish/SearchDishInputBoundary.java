@@ -1,8 +1,6 @@
 package use_case.search_dish;
 
-/**
- * Input boundary for searching TheMealDB for dishes by name.
- */
+/** Input boundary for searching TheMealDB for dishes by name. */
 public interface SearchDishInputBoundary {
 
     /**

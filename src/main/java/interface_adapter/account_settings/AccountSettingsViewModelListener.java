@@ -5,13 +5,9 @@ package interface_adapter.account_settings;
  * https://github.com/annie-yts/ca-login
  */
 
-/**
- * Listens for changes to the Account Settings screen's state.
- */
+/** Listens for changes to the Account Settings screen's state. */
 public interface AccountSettingsViewModelListener {
 
-    /**
-     * The account settings state was updated.
-     */
+    /** The account settings state was updated. */
     void stateChanged();
 }

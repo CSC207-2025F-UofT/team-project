@@ -1,24 +1,23 @@
 package use_case.view_profile;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import entities.Dish;
 import entities.DishStamp;
 import entities.Passport;
 import entities.PlaceType;
-import org.junit.jupiter.api.Test;
-
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-/**
- * Tests for the stats card extras in ProfileStats: the stamp total and the latest new country.
- */
+/** Tests for the stats card extras in ProfileStats: the stamp total and the latest new country. */
 class ProfileStatsTest {
 
-    private static final Map<String, String> NAMES = Map.of("JPN", "Japan", "ITA", "Italy", "MAR", "Morocco");
-    private static final Map<String, String> REGIONS = Map.of("JPN", "Asia", "ITA", "Europe", "MAR", "Africa");
+    private static final Map<String, String> NAMES =
+            Map.of("JPN", "Japan", "ITA", "Italy", "MAR", "Morocco");
+    private static final Map<String, String> REGIONS =
+            Map.of("JPN", "Asia", "ITA", "Europe", "MAR", "Africa");
 
     private final Passport passport = new Passport("user-1");
 
@@ -28,7 +27,8 @@ class ProfileStatsTest {
 
     private void stamp(String dishName, String countryCode, LocalDate date, int rating) {
         final Dish dish = new Dish(null, dishName, countryCode, null, null, null, true);
-        passport.addStamp(new DishStamp(dishName + date, dish, date, PlaceType.HOME, rating, null, null));
+        passport.addStamp(
+                new DishStamp(dishName + date, dish, date, PlaceType.HOME, rating, null, null));
     }
 
     private ViewProfileOutputData stats() {
@@ -109,8 +109,15 @@ class ProfileStatsTest {
     @Test
     void stampsAreListedPerCountryOldestFirstWithTheirDetails() {
         final Dish ramen = new Dish(null, "Ramen", "JPN", null, null, null, true);
-        passport.addStamp(new DishStamp("s2", ramen, LocalDate.of(2026, 11, 2), PlaceType.RESTAURANT, 4,
-                "Spicy miso", "Kinton Ramen"));
+        passport.addStamp(
+                new DishStamp(
+                        "s2",
+                        ramen,
+                        LocalDate.of(2026, 11, 2),
+                        PlaceType.RESTAURANT,
+                        4,
+                        "Spicy miso",
+                        "Kinton Ramen"));
         stamp("Sushi", "JPN", LocalDate.of(2026, 9, 1), 5);
         stamp("Pizza", "ITA", LocalDate.of(2026, 10, 5), 3);
 

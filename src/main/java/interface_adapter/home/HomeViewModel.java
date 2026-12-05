@@ -3,9 +3,7 @@ package interface_adapter.home;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The View Model for the Home View, the hub shown after logging in.
- */
+/** The View Model for the Home View, the hub shown after logging in. */
 public class HomeViewModel {
 
     public static final String VIEW_NAME = "home";
@@ -31,9 +29,7 @@ public class HomeViewModel {
         listeners.add(listener);
     }
 
-    /**
-     * Tells every listener that the state has changed.
-     */
+    /** Tells every listener that the state has changed. */
     public void notifyStateChanged() {
         for (HomeViewModelListener listener : listeners) {
             listener.stateChanged();

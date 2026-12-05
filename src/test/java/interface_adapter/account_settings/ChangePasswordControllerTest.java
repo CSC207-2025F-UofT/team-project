@@ -1,12 +1,13 @@
 package interface_adapter.account_settings;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.Test;
 import use_case.change_password.ChangePasswordInputData;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 /**
- * Tests for ChangePasswordController: it packs the four fields into the input data in the right order.
+ * Tests for ChangePasswordController: it packs the four fields into the input data in the right
+ * order.
  */
 class ChangePasswordControllerTest {
 

@@ -1,8 +1,6 @@
 package use_case.export_stats;
 
-/**
- * The output data for the Export Stats use case.
- */
+/** The output data for the Export Stats use case. */
 public class ExportStatsOutputData {
 
     private final String filePath;

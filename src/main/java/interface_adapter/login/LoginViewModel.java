@@ -8,9 +8,7 @@ import java.util.List;
  * https://github.com/annie-yts/ca-login
  */
 
-/**
- * The View Model for the Login View.
- */
+/** The View Model for the Login View. */
 public class LoginViewModel {
 
     private final List<LoginViewModelListener> listeners = new ArrayList<>();
@@ -36,13 +34,10 @@ public class LoginViewModel {
         listeners.add(listener);
     }
 
-    /**
-     * Tells every listener that the state has changed.
-     */
+    /** Tells every listener that the state has changed. */
     public void notifyStateChanged() {
         for (LoginViewModelListener listener : listeners) {
             listener.stateChanged();
         }
     }
-
 }

@@ -1,9 +1,5 @@
 package view;
 
-import javax.imageio.ImageIO;
-import javax.swing.ImageIcon;
-import javax.swing.JLabel;
-import javax.swing.SwingWorker;
 import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -11,6 +7,10 @@ import java.io.InputStream;
 import java.net.URL;
 import java.net.URLConnection;
 import java.util.concurrent.ExecutionException;
+import javax.imageio.ImageIO;
+import javax.swing.ImageIcon;
+import javax.swing.JLabel;
+import javax.swing.SwingWorker;
 
 /** Loads a recipe photo while its card or details window is on screen. */
 final class DishImageLabel extends JLabel {
@@ -23,6 +23,7 @@ final class DishImageLabel extends JLabel {
 
     /**
      * Sets the preview dimensions and initial placeholder before a photo is loaded.
+     *
      * @param imageUrl recipe photo URL when available
      * @param imageWidth target photo width in pixels
      * @param imageHeight target photo height in pixels
@@ -42,42 +43,49 @@ final class DishImageLabel extends JLabel {
             return;
         }
         setText("Loading image…");
-        imageLoader = new SwingWorker<>() {
-            /**
-             * Downloads and scales the recipe photo off the Swing event thread.
-             * @return the scaled recipe icon
-             * @throws IOException if the photo cannot be read or decoded
-             */
-            @Override
-            protected ImageIcon doInBackground() throws IOException {
-                URLConnection connection = new URL(imageUrl).openConnection();
-                connection.setConnectTimeout(TIMEOUT_MILLIS);
-                connection.setReadTimeout(TIMEOUT_MILLIS);
-                try (InputStream input = connection.getInputStream()) {
-                    BufferedImage image = ImageIO.read(input);
-                    if (image == null) {
-                        throw new IOException("Unsupported image");
+        imageLoader =
+                new SwingWorker<>() {
+                    /**
+                     * Downloads and scales the recipe photo off the Swing event thread.
+                     *
+                     * @return the scaled recipe icon
+                     * @throws IOException if the photo cannot be read or decoded
+                     */
+                    @Override
+                    protected ImageIcon doInBackground() throws IOException {
+                        URLConnection connection = new URL(imageUrl).openConnection();
+                        connection.setConnectTimeout(TIMEOUT_MILLIS);
+                        connection.setReadTimeout(TIMEOUT_MILLIS);
+                        try (InputStream input = connection.getInputStream()) {
+                            BufferedImage image = ImageIO.read(input);
+                            if (image == null) {
+                                throw new IOException("Unsupported image");
+                            }
+                            return new ImageIcon(
+                                    image.getScaledInstance(
+                                            imageWidth, imageHeight, Image.SCALE_SMOOTH));
+                        }
                     }
-                    return new ImageIcon(image.getScaledInstance(imageWidth, imageHeight, Image.SCALE_SMOOTH));
-                }
-            }
 
-            /** Displays the loaded image or a failure message if the request still belongs to this label. */
-            @Override
-            protected void done() {
-                if (isCancelled() || imageLoader != this) {
-                    return;
-                }
-                try {
-                    setIcon(get());
-                    setText(null);
-                } catch (InterruptedException ex) {
-                    Thread.currentThread().interrupt();
-                } catch (ExecutionException ex) {
-                    setText("Image unavailable");
-                }
-            }
-        };
+                    /**
+                     * Displays the loaded image or a failure message if the request still belongs
+                     * to this label.
+                     */
+                    @Override
+                    protected void done() {
+                        if (isCancelled() || imageLoader != this) {
+                            return;
+                        }
+                        try {
+                            setIcon(get());
+                            setText(null);
+                        } catch (InterruptedException ex) {
+                            Thread.currentThread().interrupt();
+                        } catch (ExecutionException ex) {
+                            setText("Image unavailable");
+                        }
+                    }
+                };
         imageLoader.execute();
     }
 

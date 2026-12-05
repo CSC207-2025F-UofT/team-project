@@ -5,9 +5,7 @@ package use_case.signup;
  * https://github.com/annie-yts/ca-login
  */
 
-/**
- * The output boundary for the Signup Use Case.
- */
+/** The output boundary for the Signup Use Case. */
 public interface SignupOutputBoundary {
 
     /**
@@ -24,8 +22,6 @@ public interface SignupOutputBoundary {
      */
     void prepareFailView(String errorMessage);
 
-    /**
-     * Switches to the Login View.
-     */
+    /** Switches to the Login View. */
     void switchToLoginView();
 }

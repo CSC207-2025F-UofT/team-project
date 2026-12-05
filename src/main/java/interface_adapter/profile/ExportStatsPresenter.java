@@ -4,8 +4,8 @@ import use_case.export_stats.ExportStatsOutputBoundary;
 import use_case.export_stats.ExportStatsOutputData;
 
 /**
- * The Presenter for the Export Stats Use Case. Shows a popup on the Profile
- * screen saying where the image was saved, or why it wasn't.
+ * The Presenter for the Export Stats Use Case. Shows a popup on the Profile screen saying where the
+ * image was saved, or why it wasn't.
  */
 public class ExportStatsPresenter implements ExportStatsOutputBoundary {
 

@@ -1,8 +1,6 @@
 package use_case.delete_account;
 
-/**
- * The input data for the Delete Account use case.
- */
+/** The input data for the Delete Account use case. */
 public class DeleteAccountInputData {
 
     private final String currentUsername;
@@ -18,8 +16,8 @@ public class DeleteAccountInputData {
      * @param password the password typed to confirm
      * @param confirmed whether the user said yes in the confirmation dialog
      */
-    public DeleteAccountInputData(String currentUsername, String enteredUsername, String password,
-                                  boolean confirmed) {
+    public DeleteAccountInputData(
+            String currentUsername, String enteredUsername, String password, boolean confirmed) {
         this.currentUsername = currentUsername;
         this.enteredUsername = enteredUsername;
         this.password = password;

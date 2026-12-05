@@ -1,8 +1,6 @@
 package use_case.search_dish;
 
-/**
- * Output boundary for the Search Dish use case.
- */
+/** Output boundary for the Search Dish use case. */
 public interface SearchDishOutputBoundary {
 
     /**

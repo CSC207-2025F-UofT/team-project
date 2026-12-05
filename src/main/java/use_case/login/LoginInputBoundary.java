@@ -6,9 +6,7 @@ package use_case.login;
  * Changes: added switchToSignupView().
  */
 
-/**
- * Input Boundary for actions which are related to logging in.
- */
+/** Input Boundary for actions which are related to logging in. */
 public interface LoginInputBoundary {
 
     /**
@@ -18,8 +16,6 @@ public interface LoginInputBoundary {
      */
     void execute(LoginInputData loginInputData);
 
-    /**
-     * Executes the switch to sign up view use case.
-     */
+    /** Executes the switch to sign up view use case. */
     void switchToSignupView();
 }

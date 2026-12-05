@@ -1,8 +1,6 @@
 package use_case.change_username;
 
-/**
- * The output boundary for the Change Username use case.
- */
+/** The output boundary for the Change Username use case. */
 public interface ChangeUsernameOutputBoundary {
 
     /**

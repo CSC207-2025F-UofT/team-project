@@ -1,8 +1,6 @@
 package use_case.open_add_stamp;
 
-/**
- * Output boundary for the Open Add Stamp use case.
- */
+/** Output boundary for the Open Add Stamp use case. */
 public interface OpenAddStampOutputBoundary {
 
     /**
@@ -12,8 +10,6 @@ public interface OpenAddStampOutputBoundary {
      */
     void prepareSuccessView(OpenAddStampOutputData outputData);
 
-    /**
-     * Nobody is logged in, so send the user to the login screen.
-     */
+    /** Nobody is logged in, so send the user to the login screen. */
     void prepareNotLoggedInView();
 }

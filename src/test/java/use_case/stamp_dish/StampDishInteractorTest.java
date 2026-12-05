@@ -1,17 +1,16 @@
 package use_case.stamp_dish;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import entities.Passport;
 import entities.PlaceType;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class StampDishInteractorTest {
 
@@ -66,10 +65,20 @@ class StampDishInteractorTest {
     }
 
     /** Builds an input with sensible defaults, so each test only changes what it cares about. */
-    private StampDishInputData input(String dishId, String dishName, String country,
-                                     String date, int rating) {
-        return new StampDishInputData("demo-user", dishId, dishName, country,
-                null, null, date, PlaceType.HOME, rating, "", "");
+    private StampDishInputData input(
+            String dishId, String dishName, String country, String date, int rating) {
+        return new StampDishInputData(
+                "demo-user",
+                dishId,
+                dishName,
+                country,
+                null,
+                null,
+                date,
+                PlaceType.HOME,
+                rating,
+                "",
+                "");
     }
 
     @Test

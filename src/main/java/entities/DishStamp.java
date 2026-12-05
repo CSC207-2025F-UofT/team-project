@@ -2,6 +2,7 @@ package entities;
 
 import java.time.LocalDate;
 
+/** One dish the user has eaten: the dish, when and where, the rating and notes. */
 public class DishStamp {
     private final String id;
     private final Dish dish;
@@ -22,9 +23,14 @@ public class DishStamp {
      * @param notes additional notes
      * @param restaurantName the restaurant name (optional)
      */
-    public DishStamp(String id, Dish dish, LocalDate date,
-                     PlaceType placeType, int rating,
-                     String notes, String restaurantName) {
+    public DishStamp(
+            String id,
+            Dish dish,
+            LocalDate date,
+            PlaceType placeType,
+            int rating,
+            String notes,
+            String restaurantName) {
 
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("ID cannot be empty");
@@ -78,7 +84,6 @@ public class DishStamp {
     public String getRestaurantName() {
         return restaurantName;
     }
-
 
     public String getCountryCode() {
         return dish.getCountryCode();

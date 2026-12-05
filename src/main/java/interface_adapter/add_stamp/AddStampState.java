@@ -5,9 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Everything the Add Stamp screen needs to draw itself.
- */
+/** Everything the Add Stamp screen needs to draw itself. */
 public class AddStampState {
     private String userId = "";
     private List<DishSuggestion> suggestions = new ArrayList<>();

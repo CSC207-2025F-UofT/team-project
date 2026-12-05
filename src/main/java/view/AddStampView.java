@@ -1,12 +1,26 @@
 package view;
 
 import entities.PlaceType;
-import interface_adapter.add_stamp.*;
-
-import javax.swing.*;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import java.awt.*;
+import interface_adapter.add_stamp.AddStampState;
+import interface_adapter.add_stamp.AddStampViewModel;
+import interface_adapter.add_stamp.AddStampViewModelListener;
+import interface_adapter.add_stamp.DishSuggestion;
+import interface_adapter.add_stamp.SearchDishController;
+import interface_adapter.add_stamp.StampDishController;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.LocalDate;
@@ -14,10 +28,32 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.Timer;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
 /**
- * The Add Stamp screen: search for a dish (or enter one manually), fill in the
- * details, and save it as a stamp in the user's passport.
+ * The Add Stamp screen: search for a dish (or enter one manually), fill in the details, and save it
+ * as a stamp in the user's passport.
  */
 public class AddStampView extends JPanel implements AddStampViewModelListener {
     private static final Color ERROR_COLOUR = new Color(180, 30, 30);
@@ -36,7 +72,8 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
     private final JList<String> suggestionList = new JList<>(suggestionListModel);
 
     private final JCheckBox manualCheckBox = new JCheckBox(AddStampViewModel.MANUAL_LABEL);
-    private final JTextField dishNameField = new HintTextField(AddStampViewModel.DISH_NAME_HINT, 20);
+    private final JTextField dishNameField =
+            new HintTextField(AddStampViewModel.DISH_NAME_HINT, 20);
     private final JComboBox<String> countryBox = new JComboBox<>();
     // ISO codes in the same order as the names in countryBox, so the selected index gives the code.
     private final List<String> countryCodes = new ArrayList<>();
@@ -44,7 +81,8 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
     private final JTextField dateField = new JTextField(10);
     private final JComboBox<PlaceType> placeBox = new JComboBox<>(PlaceType.values());
     private final JLabel restaurantLabel = new JLabel(AddStampViewModel.RESTAURANT_LABEL);
-    private final JTextField restaurantField = new HintTextField(AddStampViewModel.RESTAURANT_HINT, 20);
+    private final JTextField restaurantField =
+            new HintTextField(AddStampViewModel.RESTAURANT_HINT, 20);
     private final StarRating ratingStars = new StarRating(5);
     private final JTextArea notesArea = new JTextArea(3, 20);
 
@@ -53,7 +91,8 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
     private final JLabel statusLabel = new JLabel(" ");
     private final JLabel summaryLabel = new JLabel(" ");
 
-    // Waits until the user stops typing for 300 ms before searching, so we don't call the API on every key.
+    // Waits until the user stops typing for 300 ms before searching, so we don't call the API on
+    // every key.
     private final Timer searchTimer = new Timer(300, e -> runLiveSearch());
     // True while a search is running in the background.
     private boolean searching;
@@ -69,9 +108,10 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
      * @param searchController sends searches to the Search Dish use case
      * @param stampController sends stamps to the Stamp Dish use case
      */
-    public AddStampView(AddStampViewModel viewModel,
-                        SearchDishController searchController,
-                        StampDishController stampController) {
+    public AddStampView(
+            AddStampViewModel viewModel,
+            SearchDishController searchController,
+            StampDishController stampController) {
         this.viewModel = viewModel;
         this.searchController = searchController;
         this.stampController = stampController;
@@ -84,19 +124,20 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
     }
 
     /**
-     * Adds a "Back" button next to Save Stamp at the bottom of the screen. If the form has
-     * unsaved input, asks the user to confirm before leaving.
+     * Adds a "Back" button next to Save Stamp at the bottom of the screen. If the form has unsaved
+     * input, asks the user to confirm before leaving.
      *
      * @param onBack what to run when the user leaves the screen
      */
     public void addBackToHomeButton(Runnable onBack) {
         JButton back = new JButton(AddStampViewModel.BACK_BUTTON_LABEL);
-        back.addActionListener(e -> {
-            if (hasUnsavedInput() && !confirmLeave()) {
-                return;
-            }
-            onBack.run();
-        });
+        back.addActionListener(
+                e -> {
+                    if (hasUnsavedInput() && !confirmLeave()) {
+                        return;
+                    }
+                    onBack.run();
+                });
         buttonRow.add(back);
     }
 
@@ -125,16 +166,26 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
         dateField.setText(LocalDate.now().toString());
         notesArea.setLineWrap(true);
         notesArea.setWrapStyleWord(true);
-        JScrollPane notesScroll = new JScrollPane(notesArea);
+        final JScrollPane notesScroll = new JScrollPane(notesArea);
         countryBox.setRenderer(new HintRenderer(AddStampViewModel.COUNTRY_HINT));
         placeBox.setRenderer(new PlaceRenderer());
 
         JPanel form = new JPanel(new GridBagLayout());
         int formRow = 0;
-        addFormRow(form, formRow++, new JLabel(AddStampViewModel.DISH_NAME_LABEL), fixedWidth(dishNameField));
-        addFormRow(form, formRow++, new JLabel(AddStampViewModel.COUNTRY_LABEL), fixedWidth(countryBox));
-        addFormRow(form, formRow++, new JLabel(AddStampViewModel.DATE_LABEL), fixedWidth(dateField));
-        addFormRow(form, formRow++, new JLabel(AddStampViewModel.PLACE_LABEL), fixedWidth(placeBox));
+        addFormRow(
+                form,
+                formRow++,
+                new JLabel(AddStampViewModel.DISH_NAME_LABEL),
+                fixedWidth(dishNameField));
+        addFormRow(
+                form,
+                formRow++,
+                new JLabel(AddStampViewModel.COUNTRY_LABEL),
+                fixedWidth(countryBox));
+        addFormRow(
+                form, formRow++, new JLabel(AddStampViewModel.DATE_LABEL), fixedWidth(dateField));
+        addFormRow(
+                form, formRow++, new JLabel(AddStampViewModel.PLACE_LABEL), fixedWidth(placeBox));
         addFormRow(form, formRow++, restaurantLabel, fixedWidth(restaurantField));
         addFormRow(form, formRow++, new JLabel(AddStampViewModel.RATING_LABEL), ratingStars);
         notesScroll.setPreferredSize(new Dimension(FIELD_WIDTH, 70));
@@ -164,7 +215,7 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
         content.add(Sections.noStretch(buttonRow));
 
         // Keep the column at its natural width, centred at the top of the screen.
-        JPanel centrer = new JPanel(new GridBagLayout());
+        final JPanel centrer = new JPanel(new GridBagLayout());
         GridBagConstraints centreConstraints = new GridBagConstraints();
         centreConstraints.anchor = GridBagConstraints.NORTH;
         centreConstraints.weightx = 1;
@@ -183,8 +234,10 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
         GridBagConstraints labelConstraints = new GridBagConstraints();
         labelConstraints.gridx = 0;
         labelConstraints.gridy = row;
-        labelConstraints.anchor = field instanceof JScrollPane
-            ? GridBagConstraints.FIRST_LINE_END : GridBagConstraints.LINE_END;
+        labelConstraints.anchor =
+                field instanceof JScrollPane
+                        ? GridBagConstraints.FIRST_LINE_END
+                        : GridBagConstraints.LINE_END;
         labelConstraints.insets = new Insets(5, 5, 5, 8);
         form.add(label, labelConstraints);
 
@@ -238,9 +291,9 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
     }
 
     /**
-     * Runs a search in the background so the screen doesn't freeze while TheMealDB answers.
-     * Only one search runs at a time: if the user keeps typing, the newest query waits and runs next,
-     * so old results can never replace newer ones.
+     * Runs a search in the background so the screen doesn't freeze while TheMealDB answers. Only
+     * one search runs at a time: if the user keeps typing, the newest query waits and runs next, so
+     * old results can never replace newer ones.
      */
     private void startSearch(String query) {
         if (searching) {
@@ -267,7 +320,8 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
                     pendingQuery = null;
                     startSearch(next);
                 } else if (boxText.length() < 2 && !boxText.equals(query)) {
-                    // The box was cleared while this search ran (e.g. after a save), so its results are out of date.
+                    // The box was cleared while this search ran (e.g. after a save), so its results
+                    // are out of date.
                     viewModel.getState().setSuggestions(new ArrayList<>());
                     viewModel.notifyStateChanged();
                 }
@@ -280,7 +334,10 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
         }.execute();
     }
 
-    /** Enter or Search: search right away, and cancel the live-search timer so it doesn't search a second time. */
+    /**
+     * Enter or Search: search right away, and cancel the live-search timer so it doesn't search a
+     * second time.
+     */
     private void searchNow() {
         searchTimer.stop();
         startSearch(searchField.getText().trim());
@@ -291,27 +348,32 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
         searchField.addActionListener(e -> searchNow());
 
         searchTimer.setRepeats(false);
-        searchField.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                searchTimer.restart();
-            }
+        searchField
+                .getDocument()
+                .addDocumentListener(
+                        new DocumentListener() {
+                            @Override
+                            public void insertUpdate(DocumentEvent e) {
+                                searchTimer.restart();
+                            }
 
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                searchTimer.restart();
-            }
+                            @Override
+                            public void removeUpdate(DocumentEvent e) {
+                                searchTimer.restart();
+                            }
 
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                // Only fires for style changes, which a plain text field doesn't have.
-            }
-        });
+                            @Override
+                            public void changedUpdate(DocumentEvent e) {
+                                // Only fires for style changes, which a plain text field doesn't
+                                // have.
+                            }
+                        });
 
-        manualCheckBox.addActionListener(e -> {
-            viewModel.getState().setManualMode(manualCheckBox.isSelected());
-            updateEnabledFields();
-        });
+        manualCheckBox.addActionListener(
+                e -> {
+                    viewModel.getState().setManualMode(manualCheckBox.isSelected());
+                    updateEnabledFields();
+                });
         suggestionList.addListSelectionListener(e -> updateEnabledFields());
         placeBox.addActionListener(e -> updateEnabledFields());
 
@@ -356,14 +418,24 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
             restaurantName = "";
         }
 
-        stampController.stamp(state.getUserId(), dishId, dishName, country, category, thumbnailUrl, dateField.getText(),
-            (PlaceType) placeBox.getSelectedItem(), ratingStars.getValue(), notesArea.getText(),
-            restaurantName);
+        stampController.stamp(
+                state.getUserId(),
+                dishId,
+                dishName,
+                country,
+                category,
+                thumbnailUrl,
+                dateField.getText(),
+                (PlaceType) placeBox.getSelectedItem(),
+                ratingStars.getValue(),
+                notesArea.getText(),
+                restaurantName);
     }
 
     @Override
     public void stateChanged() {
-        // The search presenter calls this from the background thread; Swing must only be touched on its own thread.
+        // The search presenter calls this from the background thread; Swing must only be touched on
+        // its own thread.
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(this::stateChanged);
             return;
@@ -391,7 +463,8 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
                 countryCodes.add(entry.getKey());
                 countryBox.addItem(entry.getValue());
             }
-            // addItem picks the first country automatically; start with none picked so the hint shows.
+            // addItem picks the first country automatically; start with none picked so the hint
+            // shows.
             countryBox.setSelectedIndex(-1);
         }
 
@@ -419,7 +492,10 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
         statusLabel.setText(message);
     }
 
-    /** Turns fields on or off depending on manual mode and the selected dish, and shows Restaurant Name only for restaurants. */
+    /**
+     * Turns fields on or off depending on manual mode and the selected dish, and shows Restaurant
+     * Name only for restaurants.
+     */
     private void updateEnabledFields() {
         boolean manual = manualCheckBox.isSelected();
         DishSuggestion selected = getSelectedSuggestion();
@@ -472,20 +548,26 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
     /** True if the user has typed or picked anything that isn't a default. */
     private boolean hasUnsavedInput() {
         return !searchField.getText().isBlank()
-            || !dishNameField.getText().isBlank()
-            || !notesArea.getText().isBlank()
-            || !restaurantField.getText().isBlank()
-            || suggestionList.getSelectedIndex() >= 0
-            || manualCheckBox.isSelected();
+                || !dishNameField.getText().isBlank()
+                || !notesArea.getText().isBlank()
+                || !restaurantField.getText().isBlank()
+                || suggestionList.getSelectedIndex() >= 0
+                || manualCheckBox.isSelected();
     }
 
     /** Asks the user whether to leave; true means Leave. */
     private boolean confirmLeave() {
         Object[] options = {"Leave", "Stay"};
-        int choice = JOptionPane.showOptionDialog(this,
-            "Leave without saving? Your stamp won't be saved.",
-            "Unsaved stamp", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE,
-            null, options, options[1]);
+        int choice =
+                JOptionPane.showOptionDialog(
+                        this,
+                        "Leave without saving? Your stamp won't be saved.",
+                        "Unsaved stamp",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE,
+                        null,
+                        options,
+                        options[1]);
         return choice == 0;
     }
 
@@ -505,13 +587,16 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
                 return;
             }
             Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2.setRenderingHint(
+                    RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g2.setFont(getFont());
             g2.setColor(HINT_COLOUR);
             Insets insets = getInsets();
             FontMetrics metrics = g2.getFontMetrics();
-            int y = insets.top + (getHeight() - insets.top - insets.bottom - metrics.getHeight()) / 2
-                + metrics.getAscent();
+            int y =
+                    insets.top
+                            + (getHeight() - insets.top - insets.bottom - metrics.getHeight()) / 2
+                            + metrics.getAscent();
             g2.drawString(hint, insets.left, y);
             g2.dispose();
         }
@@ -526,8 +611,8 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
         }
 
         @Override
-        public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                                                      boolean isSelected, boolean cellHasFocus) {
+        public Component getListCellRendererComponent(
+                JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
             super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
             if (value == null) {
                 setText(hint);
@@ -540,8 +625,8 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
     /** Shows places as "Home", "Restaurant", ... instead of the enum's HOME, RESTAURANT, ... */
     private static class PlaceRenderer extends DefaultListCellRenderer {
         @Override
-        public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                                                      boolean isSelected, boolean cellHasFocus) {
+        public Component getListCellRendererComponent(
+                JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
             super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
             if (value instanceof PlaceType) {
                 String name = ((PlaceType) value).name();
@@ -551,7 +636,9 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
         }
     }
 
-    /** Five clickable stars and an "x / 5" label. Clicking a star fills it and every star before it. */
+    /**
+     * Five clickable stars and an "x / 5" label. Clicking a star fills it and every star before it.
+     */
     private static class StarRating extends JPanel {
         private static final Color FILLED = new Color(230, 150, 40);
         private static final Color EMPTY = new Color(200, 200, 200);
@@ -565,15 +652,16 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
             super(new FlowLayout(FlowLayout.LEFT, 2, 0));
             for (int i = 0; i < MAX; i++) {
                 int starValue = i + 1;
-                JLabel star = new JLabel("\u2605");
+                JLabel star = new JLabel("\u2605"); // black star
                 star.setFont(star.getFont().deriveFont(24f));
                 star.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-                star.addMouseListener(new MouseAdapter() {
-                    @Override
-                    public void mouseClicked(MouseEvent e) {
-                        setValue(starValue);
-                    }
-                });
+                star.addMouseListener(
+                        new MouseAdapter() {
+                            @Override
+                            public void mouseClicked(MouseEvent e) {
+                                setValue(starValue);
+                            }
+                        });
                 stars[i] = star;
                 add(star);
             }

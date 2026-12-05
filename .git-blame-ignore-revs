@@ -1,0 +1,6 @@
+# Auto-format with google-java-format (whitespace only)
+551caf9b10e2fcc06acda5bc09d223086ab2a3b9
+# Replace wildcard imports with explicit imports (mechanical)
+9c8379181556e223a7b2e847906cc4efad9a716d
+# Format the files from #57 (mechanical)
+37a403ee8cb7e248eb5abda8a08e9c816a5ac476

@@ -5,9 +5,7 @@ package use_case.login;
  * https://github.com/annie-yts/ca-login
  */
 
-/**
- * The Input Data for the Login Use Case.
- */
+/** The Input Data for the Login Use Case. */
 public class LoginInputData {
 
     private final String username;
@@ -31,5 +29,4 @@ public class LoginInputData {
     String getPassword() {
         return password;
     }
-
 }

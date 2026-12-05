@@ -10,6 +10,7 @@ public class DiscoverDishesController {
 
     /**
      * Connects search requests from the view to the discovery input boundary.
+     *
      * @param discoverDishesInteractor input boundary for dish searches
      */
     public DiscoverDishesController(DiscoverDishesInputBoundary discoverDishesInteractor) {
@@ -18,6 +19,7 @@ public class DiscoverDishesController {
 
     /**
      * Requests the specified page of recipes for a country or dish-name search.
+     *
      * @param searchTarget dish name or country code, according to search mode
      * @param isSearchByDish true for a dish-name query, false for a country-code query
      * @param page one-based results page number
@@ -27,5 +29,4 @@ public class DiscoverDishesController {
                 new DiscoverDishesInputData(searchTarget, isSearchByDish, page);
         discoverDishesInteractor.execute(discoverDishesInputData);
     }
-
 }

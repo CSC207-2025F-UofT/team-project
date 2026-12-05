@@ -1,8 +1,6 @@
 package use_case.change_password;
 
-/**
- * The output boundary for the Change Password use case.
- */
+/** The output boundary for the Change Password use case. */
 public interface ChangePasswordOutputBoundary {
 
     /**

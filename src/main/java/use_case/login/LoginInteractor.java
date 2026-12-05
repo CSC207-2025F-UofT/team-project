@@ -1,11 +1,9 @@
 package use_case.login;
 
 import entities.User;
-
-import use_case.EmptyFieldsMessage;
-
 import java.util.ArrayList;
 import java.util.List;
+import use_case.EmptyFieldsMessage;
 
 /*
  * Adapted from the CSC207 ca-login example:
@@ -15,9 +13,7 @@ import java.util.List;
  * added switchToSignupView(); names each empty field before checking the account.
  */
 
-/**
- * The Login Interactor.
- */
+/** The Login Interactor. */
 public class LoginInteractor implements LoginInputBoundary {
     private final LoginUserDataAccessInterface userDataAccessObject;
     private final LoginOutputBoundary loginPresenter;
@@ -28,8 +24,9 @@ public class LoginInteractor implements LoginInputBoundary {
      * @param userDataAccessInterface looks up accounts and remembers who is logged in
      * @param loginOutputBoundary shows the result of logging in
      */
-    public LoginInteractor(LoginUserDataAccessInterface userDataAccessInterface,
-                           LoginOutputBoundary loginOutputBoundary) {
+    public LoginInteractor(
+            LoginUserDataAccessInterface userDataAccessInterface,
+            LoginOutputBoundary loginOutputBoundary) {
         this.userDataAccessObject = userDataAccessInterface;
         this.loginPresenter = loginOutputBoundary;
     }

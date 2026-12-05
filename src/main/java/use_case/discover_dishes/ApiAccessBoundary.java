@@ -6,6 +6,7 @@ import entities.Dish;
 public interface ApiAccessBoundary {
     /**
      * Searches for recipes by dish name or country code.
+     *
      * @param target dish name or country code, according to search mode
      * @param isSearchByDish true for a dish-name query, false for a country-code query
      * @return matching recipes, or an empty array for no matches

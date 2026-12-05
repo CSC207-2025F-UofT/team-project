@@ -1,8 +1,7 @@
 package data_access;
 
-import use_case.view_profile.ViewProfileCountryDataAccessInterface;
-
 import java.util.Map;
+import use_case.view_profile.ViewProfileCountryDataAccessInterface;
 
 /**
  * Gives the View Profile use case the country names and regions from the shared

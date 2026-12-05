@@ -2,9 +2,7 @@ package use_case.change_password;
 
 import entities.User;
 
-/**
- * The data access methods the Change Password use case needs.
- */
+/** The data access methods the Change Password use case needs. */
 public interface ChangePasswordUserDataAccessInterface {
 
     /**

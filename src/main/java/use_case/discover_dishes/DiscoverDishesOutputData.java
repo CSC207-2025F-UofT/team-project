@@ -9,6 +9,7 @@ public final class DiscoverDishesOutputData {
 
     /**
      * Assigns a recipe to a result slot on the requested page.
+     *
      * @param dish recipe associated with this operation
      * @param indexOfDish zero-based position on the results page
      */
@@ -19,6 +20,7 @@ public final class DiscoverDishesOutputData {
 
     /**
      * Supplies the recipe associated with this result slot.
+     *
      * @return the associated recipe
      */
     public DishData getDish() {
@@ -27,6 +29,7 @@ public final class DiscoverDishesOutputData {
 
     /**
      * Identifies where to place the search result.
+     *
      * @return the zero-based slot on the requested page
      */
     public int getIndexOfDish() {

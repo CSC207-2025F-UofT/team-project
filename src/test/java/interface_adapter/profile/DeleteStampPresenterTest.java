@@ -1,13 +1,11 @@
 package interface_adapter.profile;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.Test;
 import use_case.delete_stamp.DeleteStampOutputData;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-/**
- * Tests for DeleteStampPresenter: it confirms the deletion and asks the Profile to reload.
- */
+/** Tests for DeleteStampPresenter: it confirms the deletion and asks the Profile to reload. */
 class DeleteStampPresenterTest {
 
     private final ProfileViewModel profileViewModel = new ProfileViewModel();

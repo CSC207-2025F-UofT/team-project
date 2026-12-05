@@ -3,14 +3,19 @@ package view;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginState;
 import interface_adapter.login.LoginViewModel;
-
 import interface_adapter.login.LoginViewModelListener;
-import javax.swing.*;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import java.awt.*;
+import java.awt.Component;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
 /*
  * Adapted from the CSC207 ca-login example:
@@ -21,9 +26,7 @@ import java.awt.event.ActionListener;
  * Fields laid out with FormPanel so they line up
  */
 
-/**
- * The View for when the user is logging into the program.
- */
+/** The View for when the user is logging into the program. */
 public class LoginView extends JPanel implements ActionListener, LoginViewModelListener {
 
     private final LoginViewModel loginViewModel;
@@ -66,68 +69,72 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
                             final LoginState currentState = loginViewModel.getState();
 
                             loginController.execute(
-                                    currentState.getUsername(),
-                                    currentState.getPassword()
-                            );
+                                    currentState.getUsername(), currentState.getPassword());
                         }
                     }
-                }
-        );
+                });
 
         toSignup.addActionListener(evt -> loginController.switchToSignupView());
         // Pressing Enter in either field clicks Log In
         usernameInputField.addActionListener(evt -> logIn.doClick());
         passwordInputField.addActionListener(evt -> logIn.doClick());
 
-        usernameInputField.getDocument().addDocumentListener(new DocumentListener() {
+        usernameInputField
+                .getDocument()
+                .addDocumentListener(
+                        new DocumentListener() {
 
-            private void documentListenerHelper() {
-                final LoginState currentState = loginViewModel.getState();
-                currentState.setUsername(usernameInputField.getText());
-                loginViewModel.setState(currentState);
-            }
+                            private void documentListenerHelper() {
+                                final LoginState currentState = loginViewModel.getState();
+                                currentState.setUsername(usernameInputField.getText());
+                                loginViewModel.setState(currentState);
+                            }
 
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                documentListenerHelper();
-            }
+                            @Override
+                            public void insertUpdate(DocumentEvent e) {
+                                documentListenerHelper();
+                            }
 
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                documentListenerHelper();
-            }
+                            @Override
+                            public void removeUpdate(DocumentEvent e) {
+                                documentListenerHelper();
+                            }
 
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                documentListenerHelper();
-            }
-        });
+                            @Override
+                            public void changedUpdate(DocumentEvent e) {
+                                documentListenerHelper();
+                            }
+                        });
 
         this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 
-        passwordInputField.getDocument().addDocumentListener(new DocumentListener() {
+        passwordInputField
+                .getDocument()
+                .addDocumentListener(
+                        new DocumentListener() {
 
-            private void documentListenerHelper() {
-                final LoginState currentState = loginViewModel.getState();
-                currentState.setPassword(new String(passwordInputField.getPassword()));
-                loginViewModel.setState(currentState);
-            }
+                            private void documentListenerHelper() {
+                                final LoginState currentState = loginViewModel.getState();
+                                currentState.setPassword(
+                                        new String(passwordInputField.getPassword()));
+                                loginViewModel.setState(currentState);
+                            }
 
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                documentListenerHelper();
-            }
+                            @Override
+                            public void insertUpdate(DocumentEvent e) {
+                                documentListenerHelper();
+                            }
 
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                documentListenerHelper();
-            }
+                            @Override
+                            public void removeUpdate(DocumentEvent e) {
+                                documentListenerHelper();
+                            }
 
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                documentListenerHelper();
-            }
-        });
+                            @Override
+                            public void changedUpdate(DocumentEvent e) {
+                                documentListenerHelper();
+                            }
+                        });
 
         this.add(title);
         this.add(form);
@@ -139,8 +146,7 @@ public class LoginView extends JPanel implements ActionListener, LoginViewModelL
      *
      * @param evt the ActionEvent to react to
      */
-    public void actionPerformed(ActionEvent evt) {
-    }
+    public void actionPerformed(ActionEvent evt) {}
 
     @Override
     public void stateChanged() {

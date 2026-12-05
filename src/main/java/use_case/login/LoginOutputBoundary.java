@@ -6,9 +6,7 @@ package use_case.login;
  * Changes: added switchToSignupView().
  */
 
-/**
- * The output boundary for the Login Use Case.
- */
+/** The output boundary for the Login Use Case. */
 public interface LoginOutputBoundary {
     /**
      * Prepares the success view for the Login Use Case.
@@ -24,8 +22,6 @@ public interface LoginOutputBoundary {
      */
     void prepareFailView(String errorMessage);
 
-    /**
-     * Switches to the Sign Up View.
-     */
+    /** Switches to the Sign Up View. */
     void switchToSignupView();
 }

@@ -1,14 +1,12 @@
 package use_case.signup;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import data_access.InMemoryUserDataAccessObject;
 import entities.UserFactory;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-/**
- * Tests for the Sign Up use case: the main flow and every alternative flow in the README.
- */
+/** Tests for the Sign Up use case: the main flow and every alternative flow in the README. */
 class SignupInteractorTest {
 
     /** A fake presenter that records what the interactor told it. */

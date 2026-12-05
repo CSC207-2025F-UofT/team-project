@@ -1,8 +1,6 @@
 package interface_adapter.account_settings;
 
-/**
- * The state for the Account Settings View Model.
- */
+/** The state for the Account Settings View Model. */
 public class AccountSettingsState {
     private String username = "";
     private String error;

@@ -10,9 +10,7 @@ import java.util.List;
  * removed notifyPasswordChangeUpdate() (change password is on the Account Settings screen).
  */
 
-/**
- * The View Model for the Logged In View.
- */
+/** The View Model for the Logged In View. */
 public class ProfileViewModel {
 
     private final List<ProfileViewModelListener> listeners = new ArrayList<>();
@@ -38,13 +36,10 @@ public class ProfileViewModel {
         listeners.add(listener);
     }
 
-    /**
-     * Tells every listener that the state has changed.
-     */
+    /** Tells every listener that the state has changed. */
     public void notifyStateChanged() {
         for (ProfileViewModelListener listener : listeners) {
             listener.stateChanged();
         }
     }
-
 }

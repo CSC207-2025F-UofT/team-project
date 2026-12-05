@@ -1,12 +1,9 @@
 package use_case.export_stats;
 
+import java.io.IOException;
 import use_case.view_profile.ViewProfileOutputData;
 
-import java.io.IOException;
-
-/**
- * Draws a stats card and saves it as an image file.
- */
+/** Draws a stats card and saves it as an image file. */
 public interface StatsImageExporter {
 
     /**

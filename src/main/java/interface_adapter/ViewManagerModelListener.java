@@ -5,13 +5,9 @@ package interface_adapter;
  * https://github.com/annie-yts/ca-login
  */
 
-/**
- * Listens for changes to which screen is shown.
- */
+/** Listens for changes to which screen is shown. */
 public interface ViewManagerModelListener {
 
-    /**
-     * Update which view is currently being displayed.
-     */
+    /** Update which view is currently being displayed. */
     void viewChanged();
 }

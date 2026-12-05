@@ -3,9 +3,7 @@ package interface_adapter.add_stamp;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The view model for the Add Stamp screen.
- */
+/** The view model for the Add Stamp screen. */
 public class AddStampViewModel {
     public static final String VIEW_NAME = "add stamp";
     public static final String TITLE_LABEL = "Add Stamp";
@@ -59,14 +57,13 @@ public class AddStampViewModel {
         listeners.add(listener);
     }
 
-    /**
-     * Tells every listener that the state has changed.
-     */
+    /** Tells every listener that the state has changed. */
     public void notifyStateChanged() {
         for (AddStampViewModelListener listener : listeners) {
             listener.stateChanged();
         }
     }
+
     /**
      * Formats the passport summary line shown under the form.
      *

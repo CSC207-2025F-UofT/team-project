@@ -6,6 +6,7 @@ import entities.Passport;
 public interface BucketListDataAccessInterface {
     /**
      * Retrieves the user's passport, starting with an empty passport for a new user.
+     *
      * @param userId stable ID of the passport owner
      * @return the passport for the given user
      */
@@ -13,6 +14,7 @@ public interface BucketListDataAccessInterface {
 
     /**
      * Stores the supplied passport under its owner's ID.
+     *
      * @param passport passport whose stamps and saved dishes are used
      */
     void savePassport(Passport passport);

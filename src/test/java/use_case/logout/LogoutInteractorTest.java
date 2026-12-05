@@ -1,13 +1,11 @@
 package use_case.logout;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import data_access.InMemoryUserDataAccessObject;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-/**
- * Tests for the Log Out use case.
- */
+/** Tests for the Log Out use case. */
 class LogoutInteractorTest {
 
     /** A fake presenter that records what the interactor told it. */

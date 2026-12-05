@@ -12,6 +12,7 @@ public final class DishCardData {
 
     /**
      * Collects the recipe fields needed to display and save a card.
+     *
      * @param id recipe identifier
      * @param name recipe name
      * @param countryCode ISO alpha-3 country code
@@ -20,8 +21,14 @@ public final class DishCardData {
      * @param instruction recipe preparation steps when available
      * @param manual whether the user entered the recipe manually
      */
-    public DishCardData(String id, String name, String countryCode, String category, String imageUrl,
-                        String instruction, boolean manual) {
+    public DishCardData(
+            String id,
+            String name,
+            String countryCode,
+            String category,
+            String imageUrl,
+            String instruction,
+            boolean manual) {
         this.id = id;
         this.name = name;
         this.countryCode = countryCode;

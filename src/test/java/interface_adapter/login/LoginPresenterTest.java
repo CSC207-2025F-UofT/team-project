@@ -1,5 +1,7 @@
 package interface_adapter.login;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import interface_adapter.ViewManagerModel;
 import interface_adapter.account_settings.AccountSettingsViewModel;
 import interface_adapter.home.HomeViewModel;
@@ -8,20 +10,22 @@ import interface_adapter.signup.SignupViewModel;
 import org.junit.jupiter.api.Test;
 import use_case.login.LoginOutputData;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-/**
- * Tests for LoginPresenter: which screen is shown and what each screen's state holds.
- */
+/** Tests for LoginPresenter: which screen is shown and what each screen's state holds. */
 class LoginPresenterTest {
 
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private final HomeViewModel homeViewModel = new HomeViewModel();
     private final ProfileViewModel profileViewModel = new ProfileViewModel();
-    private final AccountSettingsViewModel accountSettingsViewModel = new AccountSettingsViewModel();
+    private final AccountSettingsViewModel accountSettingsViewModel =
+            new AccountSettingsViewModel();
     private final LoginViewModel loginViewModel = new LoginViewModel();
-    private final LoginPresenter presenter = new LoginPresenter(viewManagerModel, homeViewModel,
-            profileViewModel, accountSettingsViewModel, loginViewModel);
+    private final LoginPresenter presenter =
+            new LoginPresenter(
+                    viewManagerModel,
+                    homeViewModel,
+                    profileViewModel,
+                    accountSettingsViewModel,
+                    loginViewModel);
 
     @Test
     void successGoesToHome() {

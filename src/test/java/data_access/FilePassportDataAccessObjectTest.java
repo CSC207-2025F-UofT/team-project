@@ -1,23 +1,22 @@
 package data_access;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import entities.BucketListItem;
 import entities.Dish;
 import entities.DishStamp;
 import entities.Passport;
 import entities.PlaceType;
-import org.junit.jupiter.api.Test;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 /**
- * Tests for FilePassportDataAccessObject: each user's passport is saved to its own JSON file and loaded back.
- * JSON file and loaded back. Each test uses its own temporary folder, so the real data/passports folder is never
- * touched.
+ * Tests for FilePassportDataAccessObject: each user's passport is saved to its own JSON file and
+ * loaded back. JSON file and loaded back. Each test uses its own temporary folder, so the real
+ * data/passports folder is never touched.
  */
 class FilePassportDataAccessObjectTest {
 
@@ -28,13 +27,20 @@ class FilePassportDataAccessObjectTest {
     }
 
     private static Dish sushi() {
-        return new Dish("52771", "Sushi", "JPN", "Seafood",
-                "https://example.com/sushi.jpg", "Roll the rice.", false);
+        return new Dish(
+                "52771",
+                "Sushi",
+                "JPN",
+                "Seafood",
+                "https://example.com/sushi.jpg",
+                "Roll the rice.",
+                false);
     }
 
     @Test
     void userWithNoFileGetsEmptyPassport() throws IOException {
-        final FilePassportDataAccessObject dao = new FilePassportDataAccessObject(newPassportsFolder());
+        final FilePassportDataAccessObject dao =
+                new FilePassportDataAccessObject(newPassportsFolder());
 
         final Passport passport = dao.getPassport("user-1");
 
@@ -47,8 +53,15 @@ class FilePassportDataAccessObjectTest {
     void savedStampIsLoadedBackWithEveryField() throws IOException {
         final String folder = newPassportsFolder();
         final Passport passport = new Passport("user-1");
-        passport.addStamp(new DishStamp("stamp-1", sushi(), LocalDate.of(2026, 11, 1),
-                PlaceType.RESTAURANT, 5, "Amazing", "Sushi Kaji"));
+        passport.addStamp(
+                new DishStamp(
+                        "stamp-1",
+                        sushi(),
+                        LocalDate.of(2026, 11, 1),
+                        PlaceType.RESTAURANT,
+                        5,
+                        "Amazing",
+                        "Sushi Kaji"));
         new FilePassportDataAccessObject(folder).savePassport(passport);
 
         // a new DAO has an empty cache, so this really reads the file
@@ -78,12 +91,19 @@ class FilePassportDataAccessObjectTest {
         final String folder = newPassportsFolder();
         final Dish manualDish = new Dish(null, "Mum's curry", "IND", null, null, null, true);
         final Passport passport = new Passport("user-1");
-        passport.addStamp(new DishStamp("stamp-1", manualDish, LocalDate.of(2026, 10, 5),
-                PlaceType.HOME, 4, null, null));
+        passport.addStamp(
+                new DishStamp(
+                        "stamp-1",
+                        manualDish,
+                        LocalDate.of(2026, 10, 5),
+                        PlaceType.HOME,
+                        4,
+                        null,
+                        null));
         new FilePassportDataAccessObject(folder).savePassport(passport);
 
-        final DishStamp stamp = new FilePassportDataAccessObject(folder)
-                .getPassport("user-1").getStamps().get(0);
+        final DishStamp stamp =
+                new FilePassportDataAccessObject(folder).getPassport("user-1").getStamps().get(0);
 
         assertNull(stamp.getNotes());
         assertNull(stamp.getRestaurantName());
@@ -118,8 +138,15 @@ class FilePassportDataAccessObjectTest {
         final String folder = newPassportsFolder();
         final FilePassportDataAccessObject dao = new FilePassportDataAccessObject(folder);
         final Passport first = new Passport("user-1");
-        first.addStamp(new DishStamp("stamp-1", sushi(), LocalDate.of(2026, 11, 1),
-                PlaceType.HOME, 3, null, null));
+        first.addStamp(
+                new DishStamp(
+                        "stamp-1",
+                        sushi(),
+                        LocalDate.of(2026, 11, 1),
+                        PlaceType.HOME,
+                        3,
+                        null,
+                        null));
         dao.savePassport(first);
         dao.savePassport(new Passport("user-2"));
 
@@ -136,20 +163,32 @@ class FilePassportDataAccessObjectTest {
         final String folder = newPassportsFolder();
         final FilePassportDataAccessObject dao = new FilePassportDataAccessObject(folder);
         final Passport passport = new Passport("user-1");
-        passport.addStamp(new DishStamp("stamp-1", sushi(), LocalDate.of(2026, 11, 1),
-                PlaceType.HOME, 3, null, null));
+        passport.addStamp(
+                new DishStamp(
+                        "stamp-1",
+                        sushi(),
+                        LocalDate.of(2026, 11, 1),
+                        PlaceType.HOME,
+                        3,
+                        null,
+                        null));
         dao.savePassport(passport);
 
         dao.deletePassport("user-1");
 
         assertFalse(Files.exists(Path.of(folder, "user-1.json")));
         assertTrue(dao.getPassport("user-1").getStamps().isEmpty());
-        assertTrue(new FilePassportDataAccessObject(folder).getPassport("user-1").getStamps().isEmpty());
+        assertTrue(
+                new FilePassportDataAccessObject(folder)
+                        .getPassport("user-1")
+                        .getStamps()
+                        .isEmpty());
     }
 
     @Test
     void deletingPassportWithNoFileDoesNothing() throws IOException {
-        final FilePassportDataAccessObject dao = new FilePassportDataAccessObject(newPassportsFolder());
+        final FilePassportDataAccessObject dao =
+                new FilePassportDataAccessObject(newPassportsFolder());
 
         dao.deletePassport("user-without-stamps");
 

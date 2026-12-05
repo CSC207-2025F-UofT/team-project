@@ -3,6 +3,7 @@ package interface_adapter.find_restaurants;
 import java.util.ArrayList;
 import java.util.List;
 
+/** What the Find Restaurants screen shows: the search, the results and any error. */
 public class FindRestaurantsState {
     private String isoCode = "";
     private String address = "";
@@ -12,24 +13,59 @@ public class FindRestaurantsState {
     private boolean openedFromDiscover = false;
     private String matchedLocation = "";
 
-    public String getIsoCode() { return isoCode; }
-    public void setIsoCode(String isoCode) { this.isoCode = isoCode; }
+    public String getIsoCode() {
+        return isoCode;
+    }
 
-    public String getAddress() { return address; }
-    public void setAddress(String address) { this.address = address; }
+    public void setIsoCode(String isoCode) {
+        this.isoCode = isoCode;
+    }
 
-    public double getRadiusKm() { return radiusKm; }
-    public void setRadiusKm(double radiusKm) { this.radiusKm = radiusKm; }
+    public String getAddress() {
+        return address;
+    }
 
-    public List<String> getResultLines() { return resultLines; }
-    public void setResultLines(List<String> resultLines) { this.resultLines = resultLines; }
+    public void setAddress(String address) {
+        this.address = address;
+    }
 
-    public String getErrorMessage() { return errorMessage; }
-    public void setErrorMessage(String errorMessage) { this.errorMessage = errorMessage; }
+    public double getRadiusKm() {
+        return radiusKm;
+    }
 
-    public boolean isOpenedFromDiscover() { return openedFromDiscover; }
-    public void setOpenedFromDiscover(boolean openedFromDiscover) { this.openedFromDiscover = openedFromDiscover; }
+    public void setRadiusKm(double radiusKm) {
+        this.radiusKm = radiusKm;
+    }
 
-    public String getMatchedLocation() { return matchedLocation; }
-    public void setMatchedLocation(String matchedLocation) { this.matchedLocation = matchedLocation; }
+    public List<String> getResultLines() {
+        return resultLines;
+    }
+
+    public void setResultLines(List<String> resultLines) {
+        this.resultLines = resultLines;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
+    }
+
+    public void setErrorMessage(String errorMessage) {
+        this.errorMessage = errorMessage;
+    }
+
+    public boolean isOpenedFromDiscover() {
+        return openedFromDiscover;
+    }
+
+    public void setOpenedFromDiscover(boolean openedFromDiscover) {
+        this.openedFromDiscover = openedFromDiscover;
+    }
+
+    public String getMatchedLocation() {
+        return matchedLocation;
+    }
+
+    public void setMatchedLocation(String matchedLocation) {
+        this.matchedLocation = matchedLocation;
+    }
 }

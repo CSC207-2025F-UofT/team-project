@@ -1,5 +1,6 @@
 package entities;
 
+/** A country, with its region, subregion and flag. */
 public class Country {
     private String isoCode;
     private String name;

@@ -11,24 +11,26 @@ public class DiscoverDishesPresenter implements DiscoverDishesOutputBoundary {
 
     /**
      * Connects discovery results and feedback to the Discover view model.
+     *
      * @param discoverDishesViewModel model that delivers Discover screen updates
      */
-    public DiscoverDishesPresenter (DiscoverDishesViewModel discoverDishesViewModel) {
+    public DiscoverDishesPresenter(DiscoverDishesViewModel discoverDishesViewModel) {
         this.discoverDishesViewModel = discoverDishesViewModel;
     }
 
     /**
      * Reports that the search produced no matching dishes.
+     *
      * @param info feedback text from the search use case
      */
     @Override
     public void prepareNoDishFoundView(String info) {
         discoverDishesViewModel.notifyStateChanged(info);
-
     }
 
     /**
      * Reports that the requested page exceeds the available results.
+     *
      * @param info feedback text from the search use case
      * @param pages total number of available results pages
      */
@@ -39,15 +41,18 @@ public class DiscoverDishesPresenter implements DiscoverDishesOutputBoundary {
 
     /**
      * Presents a matching recipe in its slot on the current page.
+     *
      * @param outputData matching recipe and its position on the page
      */
     @Override
     public void prepareSuccessView(DiscoverDishesOutputData outputData) {
-        discoverDishesViewModel.notifyStateChanged(DishCardMapper.toCard(outputData.getDish()), outputData.getIndexOfDish());
+        discoverDishesViewModel.notifyStateChanged(
+                DishCardMapper.toCard(outputData.getDish()), outputData.getIndexOfDish());
     }
 
     /**
      * Reports a failure while retrieving recipes.
+     *
      * @param e failure reported by the recipe source
      */
     @Override

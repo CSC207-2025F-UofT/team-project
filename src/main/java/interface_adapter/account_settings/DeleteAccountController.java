@@ -3,9 +3,7 @@ package interface_adapter.account_settings;
 import use_case.delete_account.DeleteAccountInputBoundary;
 import use_case.delete_account.DeleteAccountInputData;
 
-/**
- * The controller for the Delete Account Use Case.
- */
+/** The controller for the Delete Account Use Case. */
 public class DeleteAccountController {
 
     private final DeleteAccountInputBoundary deleteAccountInteractor;

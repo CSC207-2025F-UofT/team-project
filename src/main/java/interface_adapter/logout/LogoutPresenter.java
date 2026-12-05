@@ -1,6 +1,8 @@
 package interface_adapter.logout;
 
 import interface_adapter.ViewManagerModel;
+import interface_adapter.account_settings.AccountSettingsState;
+import interface_adapter.account_settings.AccountSettingsViewModel;
 import interface_adapter.find_restaurants.FindRestaurantsViewModel;
 import interface_adapter.home.HomeState;
 import interface_adapter.home.HomeViewModel;
@@ -10,8 +12,6 @@ import interface_adapter.profile.ProfileState;
 import interface_adapter.profile.ProfileViewModel;
 import use_case.logout.LogoutOutputBoundary;
 import use_case.logout.LogoutOutputData;
-import interface_adapter.account_settings.AccountSettingsState;
-import interface_adapter.account_settings.AccountSettingsViewModel;
 
 /*
  * Adapted from the CSC207 ca-login example:
@@ -20,9 +20,7 @@ import interface_adapter.account_settings.AccountSettingsViewModel;
  * (clears the home, profile and account settings state and clears the login screen).
  */
 
-/**
- * The Presenter for the Logout Use Case.
- */
+/** The Presenter for the Logout Use Case. */
 public class LogoutPresenter implements LogoutOutputBoundary {
 
     private final HomeViewModel homeViewModel;
@@ -42,12 +40,13 @@ public class LogoutPresenter implements LogoutOutputBoundary {
      * @param loginViewModel the Login screen's view model
      * @param findRestaurantsViewModel the Find Restaurants screen's view model, cleared on logout
      */
-    public LogoutPresenter(ViewManagerModel viewManagerModel,
-                           HomeViewModel homeViewModel,
-                           ProfileViewModel profileViewModel,
-                           AccountSettingsViewModel accountSettingsViewModel,
-                           LoginViewModel loginViewModel,
-                           FindRestaurantsViewModel findRestaurantsViewModel) {
+    public LogoutPresenter(
+            ViewManagerModel viewManagerModel,
+            HomeViewModel homeViewModel,
+            ProfileViewModel profileViewModel,
+            AccountSettingsViewModel accountSettingsViewModel,
+            LoginViewModel loginViewModel,
+            FindRestaurantsViewModel findRestaurantsViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.homeViewModel = homeViewModel;
         this.profileViewModel = profileViewModel;

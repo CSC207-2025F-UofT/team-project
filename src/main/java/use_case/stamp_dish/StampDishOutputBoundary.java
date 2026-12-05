@@ -1,8 +1,6 @@
 package use_case.stamp_dish;
 
-/**
- * How the Stamp Dish use case reports its result to the presenter.
- */
+/** How the Stamp Dish use case reports its result to the presenter. */
 public interface StampDishOutputBoundary {
     /**
      * Shows that the stamp was saved.

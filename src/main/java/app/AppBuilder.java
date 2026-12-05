@@ -1,45 +1,91 @@
 package app;
 
-import data_access.*;
-import entities.UserFactory;
+import data_access.AreaCountryMappingGateway;
 import data_access.CachingPlacesGateway;
 import data_access.CountryMapping;
 import data_access.FileCountryListDataAccessObject;
+import data_access.FileCountryRegionDataAccessObject;
+import data_access.FilePassportDataAccessObject;
 import data_access.FileUserDataAccessObject;
-import data_access.TheMealDBClient;
-import data_access.WorldmapAccessObject;
 import data_access.FileWorldMapPassportReader;
-import interface_adapter.world_map.OpenWorldMapController;
-import interface_adapter.world_map.OpenWorldMapPresenter;
-import interface_adapter.world_map.WorldMapViewModel;
-import use_case.open_world_map.WorldMapPassportDataAccessInterface;
-import use_case.open_world_map.OpenWorldMapInteractor;
+import data_access.IpLocationGateway;
+import data_access.NominatimGeocodingGateway;
+import data_access.OverpassPlacesGateway;
+import data_access.PngStatsExporter;
+import data_access.TheMealDbClient;
+import data_access.WorldmapAccessObject;
+import entities.UserFactory;
 import interface_adapter.ViewManagerModel;
-import interface_adapter.add_stamp.*;
+import interface_adapter.account_settings.AccountSettingsViewModel;
+import interface_adapter.account_settings.ChangePasswordController;
+import interface_adapter.account_settings.ChangePasswordPresenter;
+import interface_adapter.account_settings.ChangeUsernameController;
+import interface_adapter.account_settings.ChangeUsernamePresenter;
+import interface_adapter.account_settings.DeleteAccountController;
+import interface_adapter.account_settings.DeleteAccountPresenter;
+import interface_adapter.add_stamp.AddStampViewModel;
+import interface_adapter.add_stamp.OpenAddStampController;
+import interface_adapter.add_stamp.OpenAddStampPresenter;
+import interface_adapter.add_stamp.SearchDishController;
+import interface_adapter.add_stamp.SearchDishPresenter;
+import interface_adapter.add_stamp.StampDishController;
+import interface_adapter.add_stamp.StampDishPresenter;
 import interface_adapter.bucket_list.BucketListController;
 import interface_adapter.bucket_list.BucketListPresenter;
 import interface_adapter.bucket_list.BucketListViewModel;
-import use_case.bucket_list.BucketListInteractor;
 import interface_adapter.discover_dishes.DiscoverDishesController;
 import interface_adapter.discover_dishes.DiscoverDishesPresenter;
 import interface_adapter.discover_dishes.DiscoverDishesViewModel;
 import interface_adapter.discover_dishes.OpenDiscoverDishesPresenter;
-import use_case.open_discover_dishes.OpenDiscoverDishesInputBoundary;
-import use_case.open_discover_dishes.OpenDiscoverDishesInteractor;
+import interface_adapter.find_restaurants.FindRestaurantsController;
+import interface_adapter.find_restaurants.FindRestaurantsPresenter;
+import interface_adapter.find_restaurants.FindRestaurantsViewModel;
 import interface_adapter.home.HomeViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.logout.LogoutPresenter;
+import interface_adapter.profile.DeleteStampController;
+import interface_adapter.profile.DeleteStampPresenter;
+import interface_adapter.profile.ExportStatsController;
+import interface_adapter.profile.ExportStatsPresenter;
+import interface_adapter.profile.ProfilePresenter;
 import interface_adapter.profile.ProfileViewModel;
+import interface_adapter.profile.ViewProfileController;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
+import interface_adapter.world_map.OpenWorldMapController;
+import interface_adapter.world_map.OpenWorldMapPresenter;
+import interface_adapter.world_map.WorldMapViewModel;
+import java.awt.CardLayout;
+import java.util.function.Consumer;
+import javax.swing.BorderFactory;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.WindowConstants;
+import use_case.bucket_list.BucketListInteractor;
+import use_case.change_password.ChangePasswordInputBoundary;
+import use_case.change_password.ChangePasswordInteractor;
+import use_case.change_password.ChangePasswordOutputBoundary;
+import use_case.change_username.ChangeUsernameInputBoundary;
+import use_case.change_username.ChangeUsernameInteractor;
+import use_case.change_username.ChangeUsernameOutputBoundary;
+import use_case.delete_account.DeleteAccountInputBoundary;
+import use_case.delete_account.DeleteAccountInteractor;
+import use_case.delete_account.DeleteAccountOutputBoundary;
+import use_case.delete_stamp.DeleteStampInputBoundary;
+import use_case.delete_stamp.DeleteStampInteractor;
+import use_case.delete_stamp.DeleteStampOutputBoundary;
 import use_case.discover_dishes.ApiAccessBoundary;
 import use_case.discover_dishes.DiscoverDishesInputBoundary;
 import use_case.discover_dishes.DiscoverDishesInteractor;
 import use_case.discover_dishes.DiscoverDishesOutputBoundary;
+import use_case.export_stats.ExportStatsInputBoundary;
+import use_case.export_stats.ExportStatsInteractor;
+import use_case.export_stats.ExportStatsOutputBoundary;
+import use_case.find_restaurants.FindRestaurantsInteractor;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
 import use_case.login.LoginOutputBoundary;
@@ -47,53 +93,30 @@ import use_case.logout.LogoutInputBoundary;
 import use_case.logout.LogoutInteractor;
 import use_case.logout.LogoutOutputBoundary;
 import use_case.open_add_stamp.OpenAddStampInteractor;
+import use_case.open_discover_dishes.OpenDiscoverDishesInputBoundary;
+import use_case.open_discover_dishes.OpenDiscoverDishesInteractor;
+import use_case.open_world_map.OpenWorldMapInteractor;
+import use_case.open_world_map.WorldMapPassportDataAccessInterface;
 import use_case.search_dish.SearchDishInteractor;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
-import interface_adapter.find_restaurants.FindRestaurantsController;
-import interface_adapter.find_restaurants.FindRestaurantsPresenter;
-import interface_adapter.find_restaurants.FindRestaurantsViewModel;
-import use_case.find_restaurants.FindRestaurantsInteractor;
 import use_case.stamp_dish.CountryListDataAccessInterface;
 import use_case.stamp_dish.StampDishDataAccessInterface;
 import use_case.stamp_dish.StampDishInteractor;
-import view.*;
-import interface_adapter.account_settings.AccountSettingsViewModel;
-import interface_adapter.account_settings.ChangePasswordController;
-import interface_adapter.account_settings.ChangePasswordPresenter;
-import use_case.change_password.ChangePasswordInputBoundary;
-import use_case.change_password.ChangePasswordInteractor;
-import use_case.change_password.ChangePasswordOutputBoundary;
-import interface_adapter.account_settings.ChangeUsernameController;
-import interface_adapter.account_settings.ChangeUsernamePresenter;
-import use_case.change_username.ChangeUsernameInputBoundary;
-import use_case.change_username.ChangeUsernameInteractor;
-import use_case.change_username.ChangeUsernameOutputBoundary;
-import interface_adapter.account_settings.DeleteAccountController;
-import interface_adapter.account_settings.DeleteAccountPresenter;
-import use_case.delete_account.DeleteAccountInputBoundary;
-import use_case.delete_account.DeleteAccountInteractor;
-import use_case.delete_account.DeleteAccountOutputBoundary;
-import interface_adapter.profile.ExportStatsController;
-import interface_adapter.profile.ExportStatsPresenter;
-import use_case.export_stats.ExportStatsInputBoundary;
-import use_case.export_stats.ExportStatsInteractor;
-import use_case.export_stats.ExportStatsOutputBoundary;
-import interface_adapter.profile.ProfilePresenter;
-import interface_adapter.profile.ViewProfileController;
-import interface_adapter.profile.DeleteStampController;
-import interface_adapter.profile.DeleteStampPresenter;
-import use_case.delete_stamp.DeleteStampInputBoundary;
-import use_case.delete_stamp.DeleteStampInteractor;
-import use_case.delete_stamp.DeleteStampOutputBoundary;
 import use_case.view_profile.ViewProfileInputBoundary;
 import use_case.view_profile.ViewProfileInteractor;
 import use_case.view_profile.ViewProfileOutputBoundary;
-
-import javax.swing.*;
-import java.awt.*;
-import java.util.function.Consumer;
+import view.AccountSettingsView;
+import view.AddStampView;
+import view.DiscoverDishesView;
+import view.FindRestaurantsView;
+import view.HomeView;
+import view.LoginView;
+import view.ProfileView;
+import view.SignupView;
+import view.ViewManager;
+import view.WorldMapView;
 
 /*
  * Adapted from the CSC207 ca-login example:
@@ -105,9 +128,7 @@ import java.util.function.Consumer;
  * Home screen after log in; Profile shows passport stats with Export.
  */
 
-/**
- * Builds the application by creating each view and wiring up its use cases.
- */
+/** Builds the application by creating each view and wiring up its use cases. */
 public class AppBuilder {
     private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
@@ -136,18 +157,24 @@ public class AppBuilder {
     private LoginView loginView;
 
     private final CountryMapping countryMapping = new CountryMapping();
-    private final ApiAccessBoundary mealDbClient = new TheMealDBClient(countryMapping);
+    private final ApiAccessBoundary mealDbClient = new TheMealDbClient(countryMapping);
     private final AddStampViewModel addStampViewModel = new AddStampViewModel();
     private DiscoverDishesViewModel discoverDishesViewModel;
     private DiscoverDishesView discoverDishesView;
     private FindRestaurantsViewModel findRestaurantsViewModel;
     private FindRestaurantsView findRestaurantsView;
 
+    /** Creates the builder with an empty card panel that will hold every screen. */
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
         cardPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
     }
 
+    /**
+     * Adds the Sign Up screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addSignupView() {
         signupViewModel = new SignupViewModel();
         signupView = new SignupView(signupViewModel);
@@ -155,6 +182,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the Log In screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addLoginView() {
         loginViewModel = new LoginViewModel();
         loginView = new LoginView(loginViewModel);
@@ -162,6 +194,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the Home screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addHomeView() {
         homeViewModel = new HomeViewModel();
         homeView = new HomeView(homeViewModel);
@@ -170,21 +207,34 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the World Map screen and wires Home's World Map button to the Open World Map use case.
+     * Call this before addDiscoverDishesUseCase so the map gets its Discover Dishes button.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addWorldMapView() { // this method should come first when building in main
-        worldMapView = new WorldMapView(
-                new WorldmapAccessObject().getCountryGraph("/worldmap.geojson"),
-                worldMapViewModel,
-                () -> switchTo(HomeViewModel.VIEW_NAME));
+        worldMapView =
+                new WorldMapView(
+                        new WorldmapAccessObject().getCountryGraph("/worldmap.geojson"),
+                        worldMapViewModel,
+                        () -> switchTo(HomeViewModel.VIEW_NAME));
         cardPanel.add(worldMapView, WorldMapView.VIEW_NAME);
-        final OpenWorldMapPresenter presenter = new OpenWorldMapPresenter(worldMapViewModel, viewManagerModel);
+        final OpenWorldMapPresenter presenter =
+                new OpenWorldMapPresenter(worldMapViewModel, viewManagerModel);
         final WorldMapPassportDataAccessInterface passports =
                 new FileWorldMapPassportReader(userDataAccessObject, passportDataAccessObject);
-        final OpenWorldMapController controller = new OpenWorldMapController(
-                new OpenWorldMapInteractor(passports, presenter));
+        final OpenWorldMapController controller =
+                new OpenWorldMapController(new OpenWorldMapInteractor(passports, presenter));
         homeView.setOnWorldMap(controller::execute);
         return this;
     }
 
+    /**
+     * Adds the Profile screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addProfileView() {
         profileViewModel = new ProfileViewModel();
         profileView = new ProfileView(profileViewModel);
@@ -194,6 +244,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the Account Settings screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addAccountSettingsView() {
         accountSettingsViewModel = new AccountSettingsViewModel();
         accountSettingsView = new AccountSettingsView(accountSettingsViewModel);
@@ -202,24 +257,42 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the Add Stamp screen and wires its search, stamp and open use cases.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addStampView() {
-        final CountryListDataAccessInterface countries = new FileCountryListDataAccessObject(countryMapping);
-        final AddStampView view = createStampView(addStampViewModel, mealDbClient, countries, passportDataAccessObject);
+        final CountryListDataAccessInterface countries =
+                new FileCountryListDataAccessObject(countryMapping);
+        final AddStampView view =
+                createStampView(
+                        addStampViewModel, mealDbClient, countries, passportDataAccessObject);
         view.addBackToHomeButton(() -> switchTo(HomeViewModel.VIEW_NAME));
         cardPanel.add(view, AddStampViewModel.VIEW_NAME);
-        final OpenAddStampInteractor openAddStampInteractor = new OpenAddStampInteractor(
-                userDataAccessObject, passportDataAccessObject, countries,
-                new OpenAddStampPresenter(addStampViewModel, viewManagerModel));
-        final OpenAddStampController openAddStampController = new OpenAddStampController(openAddStampInteractor);
+        final OpenAddStampInteractor openAddStampInteractor =
+                new OpenAddStampInteractor(
+                        userDataAccessObject,
+                        passportDataAccessObject,
+                        countries,
+                        new OpenAddStampPresenter(addStampViewModel, viewManagerModel));
+        final OpenAddStampController openAddStampController =
+                new OpenAddStampController(openAddStampInteractor);
         homeView.setOnAddStamp(openAddStampController::execute);
         return this;
     }
 
-    static AddStampView createStampView(AddStampViewModel model, ApiAccessBoundary api,
-                                        CountryListDataAccessInterface countries, StampDishDataAccessInterface passports) {
-        final SearchDishInteractor search = new SearchDishInteractor(api, countries, new SearchDishPresenter(model));
-        final StampDishInteractor stamp = new StampDishInteractor(passports, countries, new StampDishPresenter(model));
-        return new AddStampView(model, new SearchDishController(search), new StampDishController(stamp));
+    static AddStampView createStampView(
+            AddStampViewModel model,
+            ApiAccessBoundary api,
+            CountryListDataAccessInterface countries,
+            StampDishDataAccessInterface passports) {
+        final SearchDishInteractor search =
+                new SearchDishInteractor(api, countries, new SearchDishPresenter(model));
+        final StampDishInteractor stamp =
+                new StampDishInteractor(passports, countries, new StampDishPresenter(model));
+        return new AddStampView(
+                model, new SearchDishController(search), new StampDishController(stamp));
     }
 
     /** Shows the screen with the given view name. */
@@ -228,22 +301,37 @@ public class AppBuilder {
         viewManagerModel.notifyViewChanged();
     }
 
+    /**
+     * Wires the Sign Up use case to the Sign Up screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addSignupUseCase() {
-        final SignupOutputBoundary signupOutputBoundary = new SignupPresenter(viewManagerModel,
-                signupViewModel, loginViewModel);
-        final SignupInputBoundary userSignupInteractor = new SignupInteractor(
-                userDataAccessObject, signupOutputBoundary, userFactory);
+        final SignupOutputBoundary signupOutputBoundary =
+                new SignupPresenter(viewManagerModel, signupViewModel, loginViewModel);
+        final SignupInputBoundary userSignupInteractor =
+                new SignupInteractor(userDataAccessObject, signupOutputBoundary, userFactory);
 
         final SignupController controller = new SignupController(userSignupInteractor);
         signupView.setSignupController(controller);
         return this;
     }
 
+    /**
+     * Wires the Log In use case to the Log In screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addLoginUseCase() {
-        final LoginOutputBoundary loginOutputBoundary = new LoginPresenter(viewManagerModel, homeViewModel,
-                profileViewModel, accountSettingsViewModel, loginViewModel);
-        final LoginInputBoundary loginInteractor = new LoginInteractor(
-                userDataAccessObject, loginOutputBoundary);
+        final LoginOutputBoundary loginOutputBoundary =
+                new LoginPresenter(
+                        viewManagerModel,
+                        homeViewModel,
+                        profileViewModel,
+                        accountSettingsViewModel,
+                        loginViewModel);
+        final LoginInputBoundary loginInteractor =
+                new LoginInteractor(userDataAccessObject, loginOutputBoundary);
 
         final LoginController loginController = new LoginController(loginInteractor);
         loginView.setLoginController(loginController);
@@ -252,11 +340,18 @@ public class AppBuilder {
 
     /**
      * Adds the Logout Use Case to the application.
+     *
      * @return this builder
      */
     public AppBuilder addLogoutUseCase() {
-        final LogoutOutputBoundary logoutOutputBoundary = new LogoutPresenter(viewManagerModel, homeViewModel,
-                profileViewModel, accountSettingsViewModel, loginViewModel, findRestaurantsViewModel);
+        final LogoutOutputBoundary logoutOutputBoundary =
+                new LogoutPresenter(
+                        viewManagerModel,
+                        homeViewModel,
+                        profileViewModel,
+                        accountSettingsViewModel,
+                        loginViewModel,
+                        findRestaurantsViewModel);
 
         final LogoutInputBoundary logoutInteractor =
                 new LogoutInteractor(userDataAccessObject, logoutOutputBoundary);
@@ -268,6 +363,7 @@ public class AppBuilder {
 
     /**
      * Adds the Change Password Use Case to the application.
+     *
      * @return this builder
      */
     public AppBuilder addChangePasswordUseCase() {
@@ -284,14 +380,21 @@ public class AppBuilder {
 
     /**
      * Adds the Delete Account Use Case to the application.
+     *
      * @return this builder
      */
     public AppBuilder addDeleteAccountUseCase() {
         final DeleteAccountOutputBoundary deleteAccountOutputBoundary =
-                new DeleteAccountPresenter(viewManagerModel, homeViewModel,
-                        profileViewModel, accountSettingsViewModel, loginViewModel);
+                new DeleteAccountPresenter(
+                        viewManagerModel,
+                        homeViewModel,
+                        profileViewModel,
+                        accountSettingsViewModel,
+                        loginViewModel);
         final DeleteAccountInputBoundary deleteAccountInteractor =
-                new DeleteAccountInteractor(userDataAccessObject, passportDataAccessObject,
+                new DeleteAccountInteractor(
+                        userDataAccessObject,
+                        passportDataAccessObject,
                         deleteAccountOutputBoundary);
 
         final DeleteAccountController deleteAccountController =
@@ -302,12 +405,16 @@ public class AppBuilder {
 
     /**
      * Adds the Change Username Use Case to the application.
+     *
      * @return this builder
      */
     public AppBuilder addChangeUsernameUseCase() {
         final ChangeUsernameOutputBoundary changeUsernameOutputBoundary =
-                new ChangeUsernamePresenter(viewManagerModel, homeViewModel,
-                        profileViewModel, accountSettingsViewModel);
+                new ChangeUsernamePresenter(
+                        viewManagerModel,
+                        homeViewModel,
+                        profileViewModel,
+                        accountSettingsViewModel);
         final ChangeUsernameInputBoundary changeUsernameInteractor =
                 new ChangeUsernameInteractor(userDataAccessObject, changeUsernameOutputBoundary);
 
@@ -319,16 +426,21 @@ public class AppBuilder {
 
     /**
      * Adds the View Profile Use Case to the application.
+     *
      * @return this builder
      */
     public AppBuilder addViewProfileUseCase() {
         final ViewProfileOutputBoundary viewProfileOutputBoundary =
                 new ProfilePresenter(viewManagerModel, profileViewModel);
-        final ViewProfileInputBoundary viewProfileInteractor = new ViewProfileInteractor(
-                userDataAccessObject, passportDataAccessObject,
-                new FileCountryRegionDataAccessObject(countryMapping), viewProfileOutputBoundary);
+        final ViewProfileInputBoundary viewProfileInteractor =
+                new ViewProfileInteractor(
+                        userDataAccessObject,
+                        passportDataAccessObject,
+                        new FileCountryRegionDataAccessObject(countryMapping),
+                        viewProfileOutputBoundary);
 
-        final ViewProfileController viewProfileController = new ViewProfileController(viewProfileInteractor);
+        final ViewProfileController viewProfileController =
+                new ViewProfileController(viewProfileInteractor);
         homeView.setViewProfileController(viewProfileController);
         profileView.setViewProfileController(viewProfileController);
         return this;
@@ -336,63 +448,84 @@ public class AppBuilder {
 
     /**
      * Adds the Delete Stamp Use Case to the application (the Delete stamp button on the Profile).
+     *
      * @return this builder
      */
     public AppBuilder addDeleteStampUseCase() {
-        final DeleteStampOutputBoundary deleteStampOutputBoundary = new DeleteStampPresenter(profileViewModel);
-        final DeleteStampInputBoundary deleteStampInteractor = new DeleteStampInteractor(
-                userDataAccessObject, passportDataAccessObject, deleteStampOutputBoundary);
+        final DeleteStampOutputBoundary deleteStampOutputBoundary =
+                new DeleteStampPresenter(profileViewModel);
+        final DeleteStampInputBoundary deleteStampInteractor =
+                new DeleteStampInteractor(
+                        userDataAccessObject, passportDataAccessObject, deleteStampOutputBoundary);
         profileView.setDeleteStampController(new DeleteStampController(deleteStampInteractor));
         return this;
     }
 
     /**
      * Adds the Export Stats Use Case to the application.
+     *
      * @return this builder
      */
     public AppBuilder addExportStatsUseCase() {
-        final ExportStatsOutputBoundary exportStatsOutputBoundary = new ExportStatsPresenter(profileViewModel);
-        final ExportStatsInputBoundary exportStatsInteractor = new ExportStatsInteractor(
-                userDataAccessObject, passportDataAccessObject,
-                new FileCountryRegionDataAccessObject(countryMapping),
-                new PNGStatsExporter(), exportStatsOutputBoundary);
+        final ExportStatsOutputBoundary exportStatsOutputBoundary =
+                new ExportStatsPresenter(profileViewModel);
+        final ExportStatsInputBoundary exportStatsInteractor =
+                new ExportStatsInteractor(
+                        userDataAccessObject,
+                        passportDataAccessObject,
+                        new FileCountryRegionDataAccessObject(countryMapping),
+                        new PngStatsExporter(),
+                        exportStatsOutputBoundary);
 
-        final ExportStatsController exportStatsController = new ExportStatsController(exportStatsInteractor);
+        final ExportStatsController exportStatsController =
+                new ExportStatsController(exportStatsInteractor);
         profileView.setExportStatsController(exportStatsController);
         return this;
     }
 
     /**
      * Registers the discover dishes screen with the application.
+     *
      * @return this builder for further configuration
      */
     public AppBuilder addDiscoverDishesView() {
         discoverDishesViewModel = new DiscoverDishesViewModel();
         BucketListViewModel bucketModel = new BucketListViewModel();
-        BucketListController bucketList = new BucketListController(
-                new BucketListInteractor(passportDataAccessObject, new BucketListPresenter(bucketModel)));
-        discoverDishesView = new DiscoverDishesView(discoverDishesViewModel,
-                countryMapping.getCountryNamesByCode(), bucketList, bucketModel);
+        BucketListController bucketList =
+                new BucketListController(
+                        new BucketListInteractor(
+                                passportDataAccessObject, new BucketListPresenter(bucketModel)));
+        discoverDishesView =
+                new DiscoverDishesView(
+                        discoverDishesViewModel,
+                        countryMapping.getCountryNamesByCode(),
+                        bucketList,
+                        bucketModel);
         discoverDishesView.addBackToProfileButton(() -> switchTo(HomeViewModel.VIEW_NAME));
-        discoverDishesView.setOnFindRestaurants(countryCode -> {
-            findRestaurantsViewModel.showFrom(true, countryCode);
-            switchTo(FindRestaurantsViewModel.VIEW_NAME);
-        });
+        discoverDishesView.setOnFindRestaurants(
+                countryCode -> {
+                    findRestaurantsViewModel.showFrom(true, countryCode);
+                    switchTo(FindRestaurantsViewModel.VIEW_NAME);
+                });
         cardPanel.add(discoverDishesView, DiscoverDishesViewModel.VIEW_NAME);
         return this;
     }
 
     /**
      * Connects the discover dishes controls to their use case.
+     *
      * @return this builder for further configuration
      */
     public AppBuilder addDiscoverDishesUseCase() {
-        final OpenDiscoverDishesInputBoundary openDiscover = new OpenDiscoverDishesInteractor(
-                userDataAccessObject, new OpenDiscoverDishesPresenter(discoverDishesViewModel, viewManagerModel));
-        final Consumer<String> openForCountry = countryCode -> {
-            discoverDishesView.resetSearch(countryCode);
-            openDiscover.execute();
-        };
+        final OpenDiscoverDishesInputBoundary openDiscover =
+                new OpenDiscoverDishesInteractor(
+                        userDataAccessObject,
+                        new OpenDiscoverDishesPresenter(discoverDishesViewModel, viewManagerModel));
+        final Consumer<String> openForCountry =
+                countryCode -> {
+                    discoverDishesView.resetSearch(countryCode);
+                    openDiscover.execute();
+                };
         homeView.setOnDiscover(() -> openForCountry.accept(null));
         if (worldMapView != null) {
             worldMapView.addDiscoverDishesButton(openForCountry);
@@ -406,28 +539,48 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the Find Restaurants Nearby screen.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addFindRestaurantsView() {
         findRestaurantsViewModel = new FindRestaurantsViewModel();
-        findRestaurantsView = new FindRestaurantsView(findRestaurantsViewModel, countryMapping.getCountryNamesByCode());
+        findRestaurantsView =
+                new FindRestaurantsView(
+                        findRestaurantsViewModel, countryMapping.getCountryNamesByCode());
         findRestaurantsView.setOnBack(() -> switchTo(HomeViewModel.VIEW_NAME));
         findRestaurantsView.setOnBackToDiscover(() -> switchTo(DiscoverDishesViewModel.VIEW_NAME));
         cardPanel.add(findRestaurantsView, FindRestaurantsViewModel.VIEW_NAME);
         return this;
     }
 
+    /**
+     * Wires the Find Restaurants use case to its screen, using Nominatim, IP location and a cached
+     * Overpass gateway.
+     *
+     * @return this builder, for chaining
+     */
     public AppBuilder addFindRestaurantsUseCase() {
-        final FindRestaurantsPresenter presenter = new FindRestaurantsPresenter(findRestaurantsViewModel);
-        final FindRestaurantsInteractor interactor = new FindRestaurantsInteractor(
-                new AreaCountryMappingGateway(countryMapping),
-                new NominatimGeocodingGateway(),
-                new IpLocationGateway(),
-                new CachingPlacesGateway(new OverpassPlacesGateway()),
-                presenter);
+        final FindRestaurantsPresenter presenter =
+                new FindRestaurantsPresenter(findRestaurantsViewModel);
+        final FindRestaurantsInteractor interactor =
+                new FindRestaurantsInteractor(
+                        new AreaCountryMappingGateway(countryMapping),
+                        new NominatimGeocodingGateway(),
+                        new IpLocationGateway(),
+                        new CachingPlacesGateway(new OverpassPlacesGateway()),
+                        presenter);
         final FindRestaurantsController controller = new FindRestaurantsController(interactor);
         findRestaurantsView.setFindRestaurantsController(controller);
         return this;
     }
 
+    /**
+     * Creates the app window and opens it on the Log In screen.
+     *
+     * @return the app window, ready to be shown
+     */
     public JFrame build() {
         final JFrame application = new JFrame("Food Passport");
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);

@@ -1,8 +1,6 @@
 package use_case.delete_account;
 
-/**
- * The passport data access method the Delete Account use case needs.
- */
+/** The passport data access method the Delete Account use case needs. */
 public interface DeleteAccountPassportDataAccessInterface {
 
     /**

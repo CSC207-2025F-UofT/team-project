@@ -9,6 +9,7 @@ public class BucketListViewModel {
 
     /**
      * Supplies star states for the most recent membership lookup.
+     *
      * @return saved flags in the order dishes were requested
      */
     public List<Boolean> getSavedStatuses() {
@@ -17,6 +18,7 @@ public class BucketListViewModel {
 
     /**
      * Stores a snapshot of membership flags for the displayed cards.
+     *
      * @param saved membership flags in request order
      */
     void setSavedStatuses(List<Boolean> saved) {
@@ -25,6 +27,7 @@ public class BucketListViewModel {
 
     /**
      * Supplies cards for the bucket-list dialog.
+     *
      * @return the most recently loaded saved dishes
      */
     public List<SavedDish> getItems() {
@@ -33,6 +36,7 @@ public class BucketListViewModel {
 
     /**
      * Stores a snapshot of the saved dishes for display.
+     *
      * @param items saved recipes with their original save dates
      */
     void setItems(List<SavedDish> items) {

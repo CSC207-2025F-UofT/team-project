@@ -4,9 +4,7 @@ import entities.PlaceType;
 import use_case.stamp_dish.StampDishInputBoundary;
 import use_case.stamp_dish.StampDishInputData;
 
-/**
- * Takes what the user entered in the Add Stamp form and passes it to the use case.
- */
+/** Takes what the user entered in the Add Stamp form and passes it to the use case. */
 public class StampDishController {
     private final StampDishInputBoundary interactor;
 
@@ -34,11 +32,31 @@ public class StampDishController {
      * @param notes any notes
      * @param restaurantName the restaurant, if eaten at one
      */
-    public void stamp(String userId, String dishId, String dishName, String country,
-                      String category, String thumbnailUrl, String dateText,
-                      PlaceType placeType, int rating, String notes, String restaurantName) {
-        StampDishInputData inputData = new StampDishInputData(userId, dishId, dishName, country, category, thumbnailUrl,
-                dateText, placeType, rating, notes, restaurantName);
+    public void stamp(
+            String userId,
+            String dishId,
+            String dishName,
+            String country,
+            String category,
+            String thumbnailUrl,
+            String dateText,
+            PlaceType placeType,
+            int rating,
+            String notes,
+            String restaurantName) {
+        StampDishInputData inputData =
+                new StampDishInputData(
+                        userId,
+                        dishId,
+                        dishName,
+                        country,
+                        category,
+                        thumbnailUrl,
+                        dateText,
+                        placeType,
+                        rating,
+                        notes,
+                        restaurantName);
         interactor.execute(inputData);
     }
 }

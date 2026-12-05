@@ -3,10 +3,7 @@ package interface_adapter.find_restaurants;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The view model for the Find Restaurants screen.
- */
-
+/** The view model for the Find Restaurants screen. */
 public class FindRestaurantsViewModel {
     public static final String VIEW_NAME = "find restaurants";
     public static final String TITLE_LABEL = "Find Restaurants Nearby";
@@ -42,16 +39,16 @@ public class FindRestaurantsViewModel {
         listeners.add(listener);
     }
 
-    /**
-     * Tells every listener that the state has changed.
-     */
+    /** Tells every listener that the state has changed. */
     public void notifyStateChanged() {
         for (FindRestaurantsViewModelListener listener : listeners) {
             listener.stateChanged();
         }
     }
 
-    /** Changes the country; old results and error belong to the old country, so they are cleared. */
+    /**
+     * Changes the country; old results and error belong to the old country, so they are cleared.
+     */
     public void selectCountry(String isoCode) {
         if (isoCode != null && !isoCode.equals(state.getIsoCode())) {
             state.setIsoCode(isoCode);

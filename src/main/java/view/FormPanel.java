@@ -1,11 +1,15 @@
 package view;
 
-import javax.swing.*;
-import java.awt.*;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
 
 /**
- * A panel that lays out labelled text fields in rows, with the labels in one
- * column and the fields in another, so the fields always line up.
+ * A panel that lays out labelled text fields in rows, with the labels in one column and the fields
+ * in another, so the fields always line up.
  */
 class FormPanel extends JPanel {
 

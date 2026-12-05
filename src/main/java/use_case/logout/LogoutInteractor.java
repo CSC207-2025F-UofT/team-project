@@ -6,9 +6,7 @@ package use_case.logout;
  * Changes: made fields final.
  */
 
-/**
- * The Logout Interactor.
- */
+/** The Logout Interactor. */
 public class LogoutInteractor implements LogoutInputBoundary {
     private final LogoutUserDataAccessInterface userDataAccessObject;
     private final LogoutOutputBoundary logoutPresenter;
@@ -19,8 +17,9 @@ public class LogoutInteractor implements LogoutInputBoundary {
      * @param userDataAccessInterface forgets who is logged in
      * @param logoutOutputBoundary shows the result of logging out
      */
-    public LogoutInteractor(LogoutUserDataAccessInterface userDataAccessInterface,
-                            LogoutOutputBoundary logoutOutputBoundary) {
+    public LogoutInteractor(
+            LogoutUserDataAccessInterface userDataAccessInterface,
+            LogoutOutputBoundary logoutOutputBoundary) {
         this.userDataAccessObject = userDataAccessInterface;
         this.logoutPresenter = logoutOutputBoundary;
     }

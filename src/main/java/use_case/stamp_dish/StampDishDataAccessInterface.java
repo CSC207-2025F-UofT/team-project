@@ -2,9 +2,7 @@ package use_case.stamp_dish;
 
 import entities.Passport;
 
-/**
- * Loads and saves passports for the Stamp Dish use case.
- */
+/** Loads and saves passports for the Stamp Dish use case. */
 public interface StampDishDataAccessInterface {
 
     /**
