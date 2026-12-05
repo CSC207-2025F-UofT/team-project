@@ -29,18 +29,21 @@ public class Presenter implements EditEventsOutputBoundary {
                     formatTime(b.getTime()), b.isFixed()));
         }
 
+        int dayStartMinute = output.getDayStart().getHour() * 60 + output.getDayStart().getMinute();
+        int dayEndMinute = output.getDayEnd().getHour() * 60 + output.getDayEnd().getMinute();
+
         EventData e = output.getEvent();
         if (e == null) {
             // only the schedule was viewed, so keep showing whichever event was selected before
             CalenderState old = viewModel.getState();
             viewModel.setState(new CalenderState(old.getEventId(), old.getTitle(), old.getDescription(),
                     old.getWeekdayLabel(), old.getTimeLabel(), old.getDurationLabel(),
-                    old.getDurationMinutes(), blocks, null));
+                    old.getDurationMinutes(), blocks, dayStartMinute, dayEndMinute, null));
             return;
         }
         viewModel.setState(new CalenderState(e.getId(), e.getTitle(), e.getDescription(),
                 formatWeekday(e.getWeekday()), formatTime(e.getTime()),
-                formatMinutes(e.getDurationMinutes()), e.getDurationMinutes(), blocks, null));
+                formatMinutes(e.getDurationMinutes()), e.getDurationMinutes(), blocks, dayStartMinute, dayEndMinute, null));
     }
 
     // displays the old CalenderState but with an errorMessage added

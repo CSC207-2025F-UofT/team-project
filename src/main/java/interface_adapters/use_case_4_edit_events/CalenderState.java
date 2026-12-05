@@ -66,11 +66,13 @@ public class CalenderState {
     private final String durationLabel;
     private final int durationMinutes;
     private final List<BlockRow> blocks;
+    private final int dayStartMinute; // minutes after midnight when each day starts
+    private final int dayEndMinute;   // minutes after midnight when each day ends
     private final String error;
 
     public CalenderState(String eventId, String title, String description, String weekdayLabel,
                          String timeLabel, String durationLabel, int durationMinutes,
-                         List<BlockRow> blocks, String error) {
+                         List<BlockRow> blocks, int dayStartMinute, int dayEndMinute, String error) {
         this.eventId = eventId; // null if no event has been viewed yet
         this.title = title;
         this.description = description;
@@ -79,18 +81,20 @@ public class CalenderState {
         this.durationLabel = durationLabel;
         this.durationMinutes = durationMinutes;
         this.blocks = List.copyOf(blocks);
+        this.dayStartMinute = dayStartMinute;
+        this.dayEndMinute = dayEndMinute;
         this.error = error; // null if last action worked
     }
 
     // What screen shows before student has done anything
     public static CalenderState empty() {
-        return new CalenderState(null, "", "", "", "", "", 0, List.of(), null);
+        return new CalenderState(null, "", "", "", "", "", 0, List.of(), 9 * 60, 21 * 60, null);
     }
 
     // creates a new object with values same as old CalenderState but with an errorMessage
     public CalenderState withError(String message) {
         return new CalenderState(eventId, title, description, weekdayLabel,
-                timeLabel, durationLabel, durationMinutes, blocks, message);
+                timeLabel, durationLabel, durationMinutes, blocks, dayStartMinute, dayEndMinute, message);
     }
 
     // getters
@@ -124,6 +128,14 @@ public class CalenderState {
 
     public List<BlockRow> getBlocks() {
         return blocks;
+    }
+
+    public int getDayStartMinute() {
+        return dayStartMinute;
+    }
+
+    public int getDayEndMinute() {
+        return dayEndMinute;
     }
 
     // returns null if no error to show
