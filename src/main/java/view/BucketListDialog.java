@@ -10,6 +10,15 @@ import java.util.Map;
 
 /** Shows the active user's saved dishes and their original save dates. */
 public class BucketListDialog extends JDialog {
+    /**
+     * Builds the active user's saved-dish dialog and wires removal notifications.
+     * @param owner window that owns the dialog
+     * @param userId stable ID of the passport owner
+     * @param controller controller for bucket-list operations
+     * @param countries country code lookup used by the view
+     * @param items saved recipes with their original save dates
+     * @param onChange callback to refresh the calling view after a removal
+     */
     public BucketListDialog(Window owner, String userId, BucketListController controller,
                             Map<String, String> countries, List<SavedDish> items, Runnable onChange) {
         super(owner, "My Bucket List", ModalityType.APPLICATION_MODAL);
@@ -19,6 +28,15 @@ public class BucketListDialog extends JDialog {
         setLocationRelativeTo(owner);
     }
 
+    /**
+     * Builds dated rows whose stars remove dishes from the saved list.
+     * @param userId stable ID of the passport owner
+     * @param controller controller for bucket-list operations
+     * @param countries country code lookup used by the view
+     * @param items saved recipes with their original save dates
+     * @param onChange callback to refresh the calling view after a removal
+     * @return the scrollable list of saved dishes
+     */
     static JScrollPane createList(String userId, BucketListController controller, Map<String, String> countries,
                                   List<SavedDish> items, Runnable onChange) {
         JPanel rows = new JPanel(new GridLayout(0, 1, 0, 8));
@@ -47,6 +65,10 @@ public class BucketListDialog extends JDialog {
         return scroll;
     }
 
+    /**
+     * Adds an empty-list message when the final saved row has been removed.
+     * @param rows container holding the saved-dish rows
+     */
     private static void showEmptyStateIfNeeded(JPanel rows) {
         if (rows.getComponentCount() == 0) {
             rows.add(new JLabel("Your bucket list is empty."));

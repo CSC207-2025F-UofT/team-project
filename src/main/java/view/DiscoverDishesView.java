@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /* The View when user discover dishes*/
+/** Provides the country and dish-name search controls, paged results and access to saved dishes. */
 public class DiscoverDishesView extends JPanel implements DiscoverDishesViewModelListener {
 
     private final DiscoverDishesViewModel discoverDishesViewModel;
@@ -44,6 +45,13 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
     private final BucketListViewModel bucketModel;
     private String userId;
 
+    /**
+     * Builds the search form, page controls and bucket-list actions and subscribes to discovery events.
+     * @param discoverDishesViewModel model that delivers Discover screen updates
+     * @param countryNamesByCode display names indexed by ISO alpha-3 code
+     * @param bucketList entry point for saved-dish operations
+     * @param bucketModel model holding saved cards and star states
+     */
     public DiscoverDishesView(DiscoverDishesViewModel discoverDishesViewModel, Map<String, String> countryNamesByCode,
                               BucketListController bucketList, BucketListViewModel bucketModel) {
         this.bucketModel = bucketModel;
@@ -82,6 +90,10 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         //add the pop menu into selectCountry
         selectCountry.addActionListener(
                 new ActionListener() {
+                    /**
+                     * Opens the country picker beneath its button.
+                     * @param evt button or text-field action event
+                     */
                     public void actionPerformed(ActionEvent evt) {
                         popupCountries.show(selectCountry, 0, selectCountry.getHeight());
                     }
@@ -91,6 +103,10 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         // let the countryList being selectable
         countryList.addListSelectionListener(
                 new ListSelectionListener() {
+                    /**
+                     * Uses the selected country's code as the search target and clears the dish-name input.
+                     * @param e country list selection event
+                     */
                     @Override
                     public void valueChanged(ListSelectionEvent e) {
                         int index = countryList.getSelectedIndex();
@@ -111,6 +127,10 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
         search.addActionListener(
                 new ActionListener() {
+                    /**
+                     * Applies the current search inputs and requests matching recipes.
+                     * @param evt button or text-field action event
+                     */
                     public void actionPerformed(ActionEvent evt) {
                         if (!dishInputField.getText().equals(DiscoverDishesViewModel.DISH_INPUT_LABEL)) {
                             countryList.clearSelection();
@@ -163,6 +183,10 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
         apply.addActionListener(
                 new ActionListener() {
+                    /**
+                     * Requests the currently selected results page.
+                     * @param evt button or text-field action event
+                     */
                     public void actionPerformed(ActionEvent evt) {
 
                         DiscoverDishesState currentState = discoverDishesViewModel.getState();
@@ -184,6 +208,10 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
         prevPage.addActionListener(
                 new ActionListener() {
+                    /**
+                     * Moves the page selector back when a previous page exists.
+                     * @param evt button or text-field action event
+                     */
                     public void actionPerformed(ActionEvent evt) {
                         DiscoverDishesState currentState = discoverDishesViewModel.getState();
                         if (currentState.getPage() > 1) {
@@ -211,6 +239,10 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         );
         nextPage.addActionListener(
                 new ActionListener() {
+                    /**
+                     * Advances the page selector to the next page.
+                     * @param evt button or text-field action event
+                     */
                     public void actionPerformed(ActionEvent evt) {
                         DiscoverDishesState currentState = discoverDishesViewModel.getState();
                         int newPage = currentState.getPage() + 1;
@@ -236,6 +268,15 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         ((AbstractDocument) currPage.getDocument())
                 .setDocumentFilter(new DocumentFilter() {
 
+                    /**
+                     * Validates the proposed page text and updates the selected page for accepted edits.
+                     * @param fb document filter bypass used to apply accepted edits
+                     * @param offset zero-based character offset of the edit
+                     * @param length number of characters affected by the edit
+                     * @param text text to insert
+                     * @param attrs attributes for inserted text
+                     * @throws BadLocationException if the edit refers to an invalid document position
+                     */
                     @Override
                     public void replace(FilterBypass fb, int offset,
                                         int length, String text, AttributeSet attrs)
@@ -275,6 +316,14 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                         }
                     }
 
+                    /**
+                     * Applies page-number validation to inserted text.
+                     * @param fb document filter bypass used to apply accepted edits
+                     * @param offset zero-based character offset of the edit
+                     * @param text text to insert
+                     * @param attrs attributes for inserted text
+                     * @throws BadLocationException if the edit refers to an invalid document position
+                     */
                     @Override
                     public void insertString(FilterBypass fb, int offset,
                                              String text, AttributeSet attrs)
@@ -282,6 +331,13 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                         replace(fb, offset, 0, text, attrs);
                     }
 
+                    /**
+                     * Applies page-number validation to a deletion.
+                     * @param fb document filter bypass used to apply accepted edits
+                     * @param offset zero-based character offset of the edit
+                     * @param length number of characters affected by the edit
+                     * @throws BadLocationException if the edit refers to an invalid document position
+                     */
                     @Override
                     public void remove(FilterBypass fb, int offset, int length)
                             throws BadLocationException {
@@ -312,13 +368,17 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
     }
 
 
-    /** The same Discover screen is reused after another user logs in. */
+    /**
+     * The same Discover screen is reused after another user logs in.
+     * @param userId stable ID of the passport owner
+     */
     @Override
     public void openForUser(String userId) {
         this.userId = userId;
         refreshStars();
     }
 
+    /** Synchronizes recipe-card stars with the active user's bucket list. */
     private void refreshStars() {
         List<DishCardPanel> cards = new ArrayList<>();
         for (Component component : getComponents()) {
@@ -329,6 +389,10 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         refreshStars(cards);
     }
 
+    /**
+     * Synchronizes recipe-card stars with the active user's bucket list.
+     * @param cards visible recipe cards whose stars need updating
+     */
     private void refreshStars(List<DishCardPanel> cards) {
         if (cards.isEmpty()) {
             return;
@@ -340,6 +404,7 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         }
     }
 
+    /** Loads the active user's saved dishes and opens their list dialog. */
     private void openBucketList() {
         try {
             bucketList.loadItems(userId);
@@ -353,6 +418,11 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         }
     }
 
+    /**
+     * Delivers a matching recipe for the indicated result slot.
+     * @param dish recipe associated with this operation
+     * @param dishIndex zero-based card position within the results page
+     */
     @Override
     public void stateChanged(DishCardData dish, int dishIndex) {
         if (dishIndex == 0) {
@@ -373,6 +443,10 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
         repaint();
     }
 
+    /**
+     * Reports that the search returned no matching dishes.
+     * @param info feedback text from the search use case
+     */
     @Override
     public void stateChanged(String info) {
         JOptionPane.showMessageDialog(
@@ -382,6 +456,11 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
                 JOptionPane.INFORMATION_MESSAGE
         );
     }
+    /**
+     * Reports the available page count after an out-of-range request.
+     * @param info feedback text from the search use case
+     * @param pages total number of available results pages
+     */
     @Override
     public void stateChanged(String info, int pages) {
         JPanel outOfScopePanel = new JPanel();
@@ -401,6 +480,10 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
 
 
     }
+    /**
+     * Displays a dish search error to the user.
+     * @param message message describing the failure
+     */
     @Override
     public void showError(String message) {
         JOptionPane.showMessageDialog(
@@ -412,10 +495,18 @@ public class DiscoverDishesView extends JPanel implements DiscoverDishesViewMode
     }
 
 
+    /**
+     * Connects the search controls to the dish search use case.
+     * @param discoverDishesController controller that handles recipe searches
+     */
     public void setDiscoverDishesController(DiscoverDishesController discoverDishesController) {
         this.discoverDishesController = discoverDishesController;
     }
 
+    /**
+     * Adds the Back to Home button and connects its navigation action.
+     * @param onClick navigation action invoked by the button
+     */
     public void addBackToProfileButton(Runnable onClick) {
         JButton backButton = new JButton("Back to Home");
         backButton.setBounds(260, 20, 150, 30);

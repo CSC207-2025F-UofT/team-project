@@ -326,6 +326,10 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Registers the discover dishes screen with the application.
+     * @return this builder for further configuration
+     */
     public AppBuilder addDiscoverDishesView() {
         discoverDishesViewModel = new DiscoverDishesViewModel();
         BucketListViewModel bucketModel = new BucketListViewModel();
@@ -342,6 +346,10 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Connects the discover dishes controls to their use case.
+     * @return this builder for further configuration
+     */
     public AppBuilder addDiscoverDishesUseCase() {
         final OpenDiscoverDishesInputBoundary openDiscover = new OpenDiscoverDishesInteractor(
                 userDataAccessObject, new OpenDiscoverDishesPresenter(discoverDishesViewModel, viewManagerModel));

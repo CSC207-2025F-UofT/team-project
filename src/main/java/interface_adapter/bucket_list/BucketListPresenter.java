@@ -7,18 +7,31 @@ import use_case.bucket_list.BucketListOutputBoundary;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/** Converts saved dishes and membership flags into data the views can display. */
 public class BucketListPresenter implements BucketListOutputBoundary {
     private final BucketListViewModel model;
 
+    /**
+     * Connects bucket-list results to the model used by cards and the saved list.
+     * @param model view model that receives the presented data
+     */
     public BucketListPresenter(BucketListViewModel model) {
         this.model = model;
     }
 
+    /**
+     * Publishes a membership flag for each dish in the original request order.
+     * @param saved membership flags in request order
+     */
     @Override
     public void presentSavedStatuses(List<Boolean> saved) {
         model.setSavedStatuses(saved);
     }
 
+    /**
+     * Publishes the saved dishes with their original save dates.
+     * @param items saved recipes with their original save dates
+     */
     @Override
     public void presentItems(List<BucketListEntry> items) {
         model.setItems(items.stream()

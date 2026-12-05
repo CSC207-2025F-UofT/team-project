@@ -21,6 +21,12 @@ final class DishImageLabel extends JLabel {
     private final int imageHeight;
     private SwingWorker<ImageIcon, Void> imageLoader;
 
+    /**
+     * Sets the preview dimensions and initial placeholder before a photo is loaded.
+     * @param imageUrl recipe photo URL when available
+     * @param imageWidth target photo width in pixels
+     * @param imageHeight target photo height in pixels
+     */
     DishImageLabel(String imageUrl, int imageWidth, int imageHeight) {
         super(imageUrl == null || imageUrl.isBlank() ? "No Image" : "Loading image…");
         this.imageUrl = imageUrl;
@@ -28,6 +34,7 @@ final class DishImageLabel extends JLabel {
         this.imageHeight = imageHeight;
     }
 
+    /** Starts loading the recipe image when the label becomes displayable. */
     @Override
     public void addNotify() {
         super.addNotify();
@@ -36,6 +43,11 @@ final class DishImageLabel extends JLabel {
         }
         setText("Loading image…");
         imageLoader = new SwingWorker<>() {
+            /**
+             * Downloads and scales the recipe photo off the Swing event thread.
+             * @return the scaled recipe icon
+             * @throws IOException if the photo cannot be read or decoded
+             */
             @Override
             protected ImageIcon doInBackground() throws IOException {
                 URLConnection connection = new URL(imageUrl).openConnection();
@@ -50,6 +62,7 @@ final class DishImageLabel extends JLabel {
                 }
             }
 
+            /** Displays the loaded image or a failure message if the request still belongs to this label. */
             @Override
             protected void done() {
                 if (isCancelled() || imageLoader != this) {
@@ -68,6 +81,7 @@ final class DishImageLabel extends JLabel {
         imageLoader.execute();
     }
 
+    /** Cancels the pending image request when the label leaves the display. */
     @Override
     public void removeNotify() {
         if (imageLoader != null) {

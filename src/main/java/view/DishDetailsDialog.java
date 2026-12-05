@@ -3,8 +3,17 @@ package view;
 import javax.swing.*;
 import java.awt.*;
 
+/** Displays a dish's country, photo when available, and recipe instructions. */
 public class DishDetailsDialog extends JDialog {
 
+    /**
+     * Builds a recipe window with scrollable instructions and an optional photo.
+     * @param owner window that owns the dialog
+     * @param dishName recipe title
+     * @param country country label to display
+     * @param imageUrl recipe photo URL when available
+     * @param dishInstruction recipe steps to display
+     */
     public DishDetailsDialog(Window owner, String dishName,
                              String country,
                              String imageUrl,
@@ -44,6 +53,11 @@ public class DishDetailsDialog extends JDialog {
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
     }
 
+    /**
+     * Normalizes recipe line endings and lays out the instructions for reading.
+     * @param recipe recipe instructions, possibly null
+     * @return a read-only, wrapping text area
+     */
     static JTextArea instructionText(String recipe) {
         String text = recipe == null ? "" : recipe.replace("\r\n", "\n").replace('\r', '\n');
         JTextArea instructions = new JTextArea(text);
