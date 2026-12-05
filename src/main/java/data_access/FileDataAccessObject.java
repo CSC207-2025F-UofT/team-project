@@ -11,12 +11,12 @@ import entity.TimeBlock;
 import use_case.EventDataAccessInterface;
 import use_case.ScheduleDataAccessInterface;
 import use_case.TaskDataAccessInterface;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -225,11 +225,41 @@ public class FileDataAccessObject implements TaskDataAccessInterface,
                     LocalDateTime.parse(start), LocalDateTime.parse(end));
         }
     }
+//    private static class ScheduleDto {
+//        String id;
+//        String start;
+//        String end;
+//        List<TimeBlockDto> timeBlocks = new ArrayList<>();
+//
+//        private static FileDataAccessObject.ScheduleDto toScheduleDto(Schedule schedule) {
+//            FileDataAccessObject.ScheduleDto dto = new FileDataAccessObject.ScheduleDto();
+//            dto.id = schedule.getId();
+//            dto.start = schedule.getStart().toString();
+//            dto.end = schedule.getEnd().toString();
+//            for (TimeBlock block : schedule.getTimeBlocks()) {
+//                dto.timeBlocks.add(TimeBlockDto.toTimeBlockDto(block));
+//            }
+//            return dto;
+//        }
+//
+//        private Schedule toSchedule() {
+//            Schedule result = new Schedule(id, LocalDateTime.parse(start), LocalDateTime.parse(end));
+//            if (timeBlocks != null) {
+//                for (TimeBlockDto blockDto : timeBlocks) {
+//                    result.addTimeBlock(blockDto.toTimeBlock());
+//                }
+//            }
+//            return result;
+//        }
+//
+//    }
 
     private static class ScheduleDto {
         String id;
         String start;
         String end;
+        String dayStart;   // e.g. "09:00"
+        String dayEnd;     // e.g. "21:00"
         List<TimeBlockDto> timeBlocks = new ArrayList<>();
 
         private static ScheduleDto toScheduleDto(Schedule schedule) {
@@ -237,6 +267,8 @@ public class FileDataAccessObject implements TaskDataAccessInterface,
             dto.id = schedule.getId();
             dto.start = schedule.getStart().toString();
             dto.end = schedule.getEnd().toString();
+            dto.dayStart = schedule.getDayStart().toString();
+            dto.dayEnd = schedule.getDayEnd().toString();
             for (TimeBlock block : schedule.getTimeBlocks()) {
                 dto.timeBlocks.add(TimeBlockDto.toTimeBlockDto(block));
             }
@@ -244,50 +276,67 @@ public class FileDataAccessObject implements TaskDataAccessInterface,
         }
 
         private Schedule toSchedule() {
-            Schedule result = new Schedule(id, LocalDateTime.parse(start), LocalDateTime.parse(end));
-            if (timeBlocks != null) {
-                for (TimeBlockDto blockDto : timeBlocks) {
-                    result.addTimeBlock(blockDto.toTimeBlock());
-                }
+            LocalDateTime scheduleStart = LocalDateTime.parse(start);
+            LocalDateTime scheduleEnd = LocalDateTime.parse(end);
+            LocalTime workdayStart = parseTimeOrDefault(dayStart, Schedule.DEFAULT_DAY_START);
+            LocalTime workdayEnd = parseTimeOrDefault(dayEnd, Schedule.DEFAULT_DAY_END);
+
+            Schedule result = new Schedule(id, scheduleStart, scheduleEnd, workdayStart, workdayEnd);
+
+            if (timeBlocks == null) {
+                return result;   // a schedule with no blocks yet
+            }
+            for (TimeBlockDto blockDto : timeBlocks) {
+                result.addTimeBlock(blockDto.toTimeBlock());
             }
             return result;
         }
     }
 
-    private static class TimeBlockDto {
-        String type;
-        String id;
-        String taskId;
-        String title;
-        String description;
-        String start;
-        String end;
-
-        private static TimeBlockDto toTimeBlockDto(TimeBlock block) {
-            TimeBlockDto dto = new TimeBlockDto();
-            dto.id = block.getId();
-            dto.title = block.getTitle();
-            dto.description = block.getDescription();
-            dto.start = block.getStart().toString();
-            dto.end = block.getEnd().toString();
-            if (block instanceof Event) {
-                dto.type = TYPE_EVENT;
-            } else if (block instanceof FocusBlock) {
-                dto.type = TYPE_FOCUS_BLOCK;
-                dto.taskId = ((FocusBlock) block).getTaskId();
+        // Files saved before dayStart/dayEnd were added have no value, so use the default.
+        private static LocalTime parseTimeOrDefault(String text, LocalTime defaultTime) {
+            if (text == null) {
+                return defaultTime;
             }
-            return dto;
+            return LocalTime.parse(text);
         }
 
-        private TimeBlock toTimeBlock() {
-            if (TYPE_EVENT.equals(type)) {
-                return new Event(id, title, description,
-                        LocalDateTime.parse(start), LocalDateTime.parse(end));
-            } else if (TYPE_FOCUS_BLOCK.equals(type)) {
-                return new FocusBlock(id, taskId, title, description,
-                        LocalDateTime.parse(start), LocalDateTime.parse(end));
+
+        private static class TimeBlockDto {
+            String type;
+            String id;
+            String taskId;
+            String title;
+            String description;
+            String start;
+            String end;
+
+            private static TimeBlockDto toTimeBlockDto(TimeBlock block) {
+                TimeBlockDto dto = new TimeBlockDto();
+                dto.id = block.getId();
+                dto.title = block.getTitle();
+                dto.description = block.getDescription();
+                dto.start = block.getStart().toString();
+                dto.end = block.getEnd().toString();
+                if (block instanceof Event) {
+                    dto.type = TYPE_EVENT;
+                } else if (block instanceof FocusBlock) {
+                    dto.type = TYPE_FOCUS_BLOCK;
+                    dto.taskId = ((FocusBlock) block).getTaskId();
+                }
+                return dto;
             }
-            throw new IllegalArgumentException("Unknown time block type: " + type);
+
+            private TimeBlock toTimeBlock() {
+                if (TYPE_EVENT.equals(type)) {
+                    return new Event(id, title, description,
+                            LocalDateTime.parse(start), LocalDateTime.parse(end));
+                } else if (TYPE_FOCUS_BLOCK.equals(type)) {
+                    return new FocusBlock(id, taskId, title, description,
+                            LocalDateTime.parse(start), LocalDateTime.parse(end));
+                }
+                throw new IllegalArgumentException("Unknown time block type: " + type);
+            }
         }
     }
-}
+
