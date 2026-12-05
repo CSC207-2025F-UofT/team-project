@@ -2,6 +2,18 @@ package app;
 
 import data_access.*;
 import entities.UserFactory;
+import data_access.CachingPlacesGateway;
+import data_access.CountryMapping;
+import data_access.FileCountryListDataAccessObject;
+import data_access.FileUserDataAccessObject;
+import data_access.TheMealDBClient;
+import data_access.WorldmapAccessObject;
+import data_access.FileWorldMapPassportReader;
+import interface_adapter.world_map.OpenWorldMapController;
+import interface_adapter.world_map.OpenWorldMapPresenter;
+import interface_adapter.world_map.WorldMapViewModel;
+import use_case.open_world_map.WorldMapPassportDataAccessInterface;
+import use_case.open_world_map.OpenWorldMapInteractor;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_stamp.*;
 import interface_adapter.bucket_list.BucketListController;
@@ -70,12 +82,18 @@ import use_case.export_stats.ExportStatsInteractor;
 import use_case.export_stats.ExportStatsOutputBoundary;
 import interface_adapter.profile.ProfilePresenter;
 import interface_adapter.profile.ViewProfileController;
+import interface_adapter.profile.DeleteStampController;
+import interface_adapter.profile.DeleteStampPresenter;
+import use_case.delete_stamp.DeleteStampInputBoundary;
+import use_case.delete_stamp.DeleteStampInteractor;
+import use_case.delete_stamp.DeleteStampOutputBoundary;
 import use_case.view_profile.ViewProfileInputBoundary;
 import use_case.view_profile.ViewProfileInteractor;
 import use_case.view_profile.ViewProfileOutputBoundary;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.function.Consumer;
 
 /*
  * Adapted from the CSC207 ca-login example:
@@ -109,6 +127,8 @@ public class AppBuilder {
     private LoginViewModel loginViewModel;
     private HomeViewModel homeViewModel;
     private HomeView homeView;
+    private final WorldMapViewModel worldMapViewModel = new WorldMapViewModel();
+    private WorldMapView worldMapView;
     private ProfileViewModel profileViewModel;
     private ProfileView profileView;
     private AccountSettingsViewModel accountSettingsViewModel;
@@ -146,9 +166,22 @@ public class AppBuilder {
         homeViewModel = new HomeViewModel();
         homeView = new HomeView(homeViewModel);
 
-        homeView.setOnWorldMap(() -> JOptionPane.showMessageDialog(homeView, "World Map is coming soon."));
-
         cardPanel.add(homeView, HomeViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addWorldMapView() { // this method should come first when building in main
+        worldMapView = new WorldMapView(
+                new WorldmapAccessObject().getCountryGraph("/worldmap.geojson"),
+                worldMapViewModel,
+                () -> switchTo(HomeViewModel.VIEW_NAME));
+        cardPanel.add(worldMapView, WorldMapView.VIEW_NAME);
+        final OpenWorldMapPresenter presenter = new OpenWorldMapPresenter(worldMapViewModel, viewManagerModel);
+        final WorldMapPassportDataAccessInterface passports =
+                new FileWorldMapPassportReader(userDataAccessObject, passportDataAccessObject);
+        final OpenWorldMapController controller = new OpenWorldMapController(
+                new OpenWorldMapInteractor(passports, presenter));
+        homeView.setOnWorldMap(controller::execute);
         return this;
     }
 
@@ -297,6 +330,19 @@ public class AppBuilder {
 
         final ViewProfileController viewProfileController = new ViewProfileController(viewProfileInteractor);
         homeView.setViewProfileController(viewProfileController);
+        profileView.setViewProfileController(viewProfileController);
+        return this;
+    }
+
+    /**
+     * Adds the Delete Stamp Use Case to the application (the Delete stamp button on the Profile).
+     * @return this builder
+     */
+    public AppBuilder addDeleteStampUseCase() {
+        final DeleteStampOutputBoundary deleteStampOutputBoundary = new DeleteStampPresenter(profileViewModel);
+        final DeleteStampInputBoundary deleteStampInteractor = new DeleteStampInteractor(
+                userDataAccessObject, passportDataAccessObject, deleteStampOutputBoundary);
+        profileView.setDeleteStampController(new DeleteStampController(deleteStampInteractor));
         return this;
     }
 
@@ -316,6 +362,10 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Registers the discover dishes screen with the application.
+     * @return this builder for further configuration
+     */
     public AppBuilder addDiscoverDishesView() {
         discoverDishesViewModel = new DiscoverDishesViewModel();
         BucketListViewModel bucketModel = new BucketListViewModel();
@@ -332,10 +382,21 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Connects the discover dishes controls to their use case.
+     * @return this builder for further configuration
+     */
     public AppBuilder addDiscoverDishesUseCase() {
         final OpenDiscoverDishesInputBoundary openDiscover = new OpenDiscoverDishesInteractor(
                 userDataAccessObject, new OpenDiscoverDishesPresenter(discoverDishesViewModel, viewManagerModel));
-        homeView.setOnDiscover(openDiscover::execute);
+        final Consumer<String> openForCountry = countryCode -> {
+            discoverDishesView.resetSearch(countryCode);
+            openDiscover.execute();
+        };
+        homeView.setOnDiscover(() -> openForCountry.accept(null));
+        if (worldMapView != null) {
+            worldMapView.addDiscoverDishesButton(openForCountry);
+        }
         final DiscoverDishesOutputBoundary presenter =
                 new DiscoverDishesPresenter(discoverDishesViewModel);
         final DiscoverDishesInputBoundary interactor =

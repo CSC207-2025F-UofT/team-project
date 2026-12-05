@@ -8,10 +8,11 @@ import use_case.bucket_list.BucketListDataAccessInterface;
 import entities.PlaceType;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import use_case.open_add_stamp.OpenAddStampUserDataAccessInterface;
 import use_case.open_add_stamp.OpenAddStampPassportDataAccessInterface;
+import use_case.open_world_map.WorldMapUserPassportDataAccessInterface;
 import use_case.stamp_dish.StampDishDataAccessInterface;
 import use_case.delete_account.DeleteAccountPassportDataAccessInterface;
+import use_case.delete_stamp.DeleteStampDataAccessInterface;
 import use_case.view_profile.ViewProfileDataAccessInterface;
 
 import java.io.File;
@@ -33,7 +34,9 @@ import java.util.Map;
 public class FilePassportDataAccessObject implements BucketListDataAccessInterface, StampDishDataAccessInterface,
         DeleteAccountPassportDataAccessInterface,
         ViewProfileDataAccessInterface,
-        OpenAddStampPassportDataAccessInterface {
+        OpenAddStampPassportDataAccessInterface,
+        DeleteStampDataAccessInterface,
+        WorldMapUserPassportDataAccessInterface {
 
     private final File folder;
     private final Map<String, Passport> cache = new HashMap<>();
@@ -131,6 +134,11 @@ public class FilePassportDataAccessObject implements BucketListDataAccessInterfa
                 json.optString("restaurantName", null));
     }
 
+    /**
+     * Restores a saved dish, including its original save date and completion flag.
+     * @param json stored JSON representation
+     * @return the restored bucket-list item
+     */
     private static BucketListItem bucketItemFromJson(JSONObject json) {
         final BucketListItem item = new BucketListItem(
                 json.getString("id"),

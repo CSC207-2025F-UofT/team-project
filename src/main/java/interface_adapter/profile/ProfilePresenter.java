@@ -2,11 +2,13 @@ package interface_adapter.profile;
 
 import interface_adapter.ViewManagerModel;
 import use_case.view_profile.ViewProfileOutputBoundary;
+import use_case.view_profile.StampSummary;
 import use_case.view_profile.ViewProfileOutputData;
 
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -17,6 +19,8 @@ import java.util.Map;
  */
 public class ProfilePresenter implements ViewProfileOutputBoundary {
 
+    private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
+    private static final DateTimeFormatter FULL_DATE = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
     private static final DateTimeFormatter MONTH_FORMAT =
             DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
 
@@ -55,14 +59,22 @@ public class ProfilePresenter implements ViewProfileOutputBoundary {
         }
         state.setMonthLines(monthLines);
 
+        // Every rated country, best first, with how many stamps its average comes from
         final List<String> topRatedLines = new ArrayList<>();
         for (Map.Entry<String, Double> entry : outputData.getTopRatedCountries().entrySet()) {
-            topRatedLines.add((topRatedLines.size() + 1) + ". " + entry.getKey()
-                    + String.format(Locale.ENGLISH, " (%.1f / 5)", entry.getValue()));
+            final List<String> dishes = outputData.getDishesByCountry().get(entry.getKey());
+            final int stamps = dishes == null ? 0 : dishes.size();
+            String line = (topRatedLines.size() + 1) + ". " + entry.getKey()
+                    + String.format(Locale.ENGLISH, " (%.1f / 5", entry.getValue());
+            if (stamps > 0) {
+                line += " \u00b7 " + stamps + (stamps == 1 ? " stamp" : " stamps");
+            }
+            topRatedLines.add(line + ")");
         }
         state.setTopRatedLines(topRatedLines);
 
         state.setDishesByCountry(outputData.getDishesByCountry());
+        showStamps(state, outputData.getStampsByCountry());
         profileViewModel.notifyStateChanged();
 
         viewManagerModel.setState(ProfileViewModel.VIEW_NAME);
@@ -74,5 +86,41 @@ public class ProfilePresenter implements ViewProfileOutputBoundary {
         final ProfileState state = profileViewModel.getState();
         state.setError(errorMessage);
         profileViewModel.notifyStateChanged();
+    }
+
+    /** Turns each country's stamps into tree labels and detail lines for the stamp log. */
+    private static void showStamps(ProfileState state, Map<String, List<StampSummary>> stampsByCountry) {
+        final Map<String, Map<String, String>> labels = new LinkedHashMap<>();
+        final Map<String, List<String>> details = new LinkedHashMap<>();
+        for (Map.Entry<String, List<StampSummary>> entry : stampsByCountry.entrySet()) {
+            final Map<String, String> countryLabels = new LinkedHashMap<>();
+            for (StampSummary stamp : entry.getValue()) {
+                countryLabels.put(stamp.getStampId(),
+                        stamp.getDishName() + " \u00b7 " + stamp.getDate().format(SHORT_DATE));
+                details.put(stamp.getStampId(), detailLines(entry.getKey(), stamp));
+            }
+            labels.put(entry.getKey(), countryLabels);
+        }
+        state.setStampLabelsByCountry(labels);
+        state.setStampDetails(details);
+    }
+
+    /** The lines shown when a stamp is selected: dish, country, then each field that has a value. */
+    private static List<String> detailLines(String country, StampSummary stamp) {
+        final List<String> lines = new ArrayList<>();
+        lines.add(stamp.getDishName());
+        lines.add(country);
+        lines.add("Date: " + stamp.getDate().format(FULL_DATE));
+        if (stamp.getPlace() != null) {
+            lines.add("Place: " + stamp.getPlace().charAt(0) + stamp.getPlace().substring(1).toLowerCase(Locale.ENGLISH));
+        }
+        if (stamp.getRestaurantName() != null && !stamp.getRestaurantName().isBlank()) {
+            lines.add("Restaurant: " + stamp.getRestaurantName());
+        }
+        lines.add("Rating: " + stamp.getRating() + " / 5");
+        if (stamp.getNotes() != null && !stamp.getNotes().isBlank()) {
+            lines.add("Notes: " + stamp.getNotes());
+        }
+        return lines;
     }
 }

@@ -42,6 +42,7 @@ public class SearchDishInteractor implements SearchDishInputBoundary {
         try {
             dishes = api.getDish(query.trim(), true);
         } catch (ApiException e) {
+            // API down or bad response: let the user stamp the dish manually instead.
             presenter.prepareApiUnavailableView("Couldn't reach TheMealDB. Enter the dish manually.");
             return;
         }
@@ -58,6 +59,7 @@ public class SearchDishInteractor implements SearchDishInputBoundary {
                 countryCode = dish.getCountryCode();
                 countryName = countryNames.get(countryCode);
             } else {
+                // Country not in our mapping: leave it empty so the view asks the user to pick one.
                 countryCode = null;
                 countryName = null;
             }

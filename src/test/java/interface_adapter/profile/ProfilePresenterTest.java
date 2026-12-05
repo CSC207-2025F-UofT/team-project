@@ -66,10 +66,11 @@ class ProfilePresenterTest {
     }
 
     @Test
-    void topRatedLinesAreNumberedWithOneDecimal() {
+    void ratingLinesAreNumberedWithOneDecimalAndStampCount() {
         presenter.prepareSuccessView(sampleStats());
 
-        assertEquals(List.of("1. Japan (4.5 / 5)", "2. Thailand (4.0 / 5)"),
+        // Japan has 2 dishes in the tree; Thailand has none there, so it shows no count
+        assertEquals(List.of("1. Japan (4.5 / 5 \u00b7 2 stamps)", "2. Thailand (4.0 / 5)"),
                 profileViewModel.getState().getTopRatedLines());
     }
 

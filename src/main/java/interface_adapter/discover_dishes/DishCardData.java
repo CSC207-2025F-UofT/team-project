@@ -10,6 +10,16 @@ public final class DishCardData {
     public final String instruction;
     public final boolean manual;
 
+    /**
+     * Collects the recipe fields needed to display and save a card.
+     * @param id recipe identifier
+     * @param name recipe name
+     * @param countryCode ISO alpha-3 country code
+     * @param category recipe category when available
+     * @param imageUrl recipe photo URL when available
+     * @param instruction recipe preparation steps when available
+     * @param manual whether the user entered the recipe manually
+     */
     public DishCardData(String id, String name, String countryCode, String category, String imageUrl,
                         String instruction, boolean manual) {
         this.id = id;

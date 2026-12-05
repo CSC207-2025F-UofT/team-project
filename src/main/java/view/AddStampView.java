@@ -4,6 +4,8 @@ import entities.PlaceType;
 import interface_adapter.add_stamp.*;
 
 import javax.swing.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -12,6 +14,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 
 /**
  * The Add Stamp screen: search for a dish (or enter one manually), fill in the
@@ -33,6 +36,7 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
     private final JCheckBox manualCheckBox = new JCheckBox(AddStampViewModel.MANUAL_LABEL);
     private final JTextField dishNameField = new JTextField(20);
     private final JComboBox<String> countryBox = new JComboBox<>();
+    // ISO codes in the same order as the names in countryBox, so the selected index gives the code.
     private final List<String> countryCodes = new ArrayList<>();
 
     private final JTextField dateField = new JTextField(10);
@@ -44,6 +48,13 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
     private final JButton saveButton = new JButton(AddStampViewModel.SAVE_BUTTON_LABEL);
     private final JLabel statusLabel = new JLabel(" ");
     private final JLabel summaryLabel = new JLabel(" ");
+
+    // Waits until the user stops typing for 300 ms before searching, so we don't call the API on every key.
+    private final Timer searchTimer = new Timer(300, e -> runLiveSearch());
+    // True while a search is running in the background.
+    private boolean searching;
+    // The newest query typed while a search was running; it runs once that search finishes.
+    private String pendingQuery;
 
     /**
      * Builds the screen and connects it to its view model and controllers.
@@ -66,6 +77,12 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
         stateChanged();
     }
 
+    /**
+     * Adds a "Back to Home" button at the top of the screen. If the form has
+     * unsaved input, asks the user to confirm before leaving.
+     *
+     * @param onBack what to run when the user leaves the screen
+     */
     public void addBackToHomeButton(Runnable onBack) {
         JButton back = new JButton("Back to Home");
         back.addActionListener(e -> {
@@ -121,9 +138,76 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
         return panel;
     }
 
+    /** Searches for what the user has typed so far, once it is at least 2 letters long. */
+    private void runLiveSearch() {
+        String text = searchField.getText().trim();
+        if (text.length() >= 2) {
+            startSearch(text);
+        }
+    }
+
+    /**
+     * Runs a search in the background so the screen doesn't freeze while TheMealDB answers.
+     * Only one search runs at a time: if the user keeps typing, the newest query waits and runs next,
+     * so old results can never replace newer ones.
+     */
+    private void startSearch(String query) {
+        if (searching) {
+            pendingQuery = query;
+            return;
+        }
+        searching = true;
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                searchController.search(query);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                searching = false;
+                try {
+                    get();
+                } catch (InterruptedException | ExecutionException ex) {
+                    showError("Something went wrong with the search. Please try again.");
+                }
+                if (pendingQuery != null) {
+                    String next = pendingQuery;
+                    pendingQuery = null;
+                    startSearch(next);
+                }
+            }
+        }.execute();
+    }
+    /** Enter or Search: search right away, and cancel the live-search timer so it doesn't search a second time. */
+    private void searchNow() {
+        searchTimer.stop();
+        startSearch(searchField.getText());
+    }
+
     private void addListeners() {
-        searchButton.addActionListener(e -> searchController.search(searchField.getText()));
-        searchField.addActionListener(e -> searchController.search(searchField.getText()));
+        searchButton.addActionListener(e -> searchNow());
+        searchField.addActionListener(e -> searchNow());
+
+
+        searchTimer.setRepeats(false);
+        searchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                searchTimer.restart();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                searchTimer.restart();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                // Only fires for style changes, which a plain text field doesn't have.
+            }
+        });
 
         manualCheckBox.addActionListener(e -> {
             viewModel.getState().setManualMode(manualCheckBox.isSelected());
@@ -180,6 +264,12 @@ public class AddStampView extends JPanel implements AddStampViewModelListener {
 
     @Override
     public void stateChanged() {
+        // The search presenter calls this from the background thread; Swing must only be touched on its own thread.
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(this::stateChanged);
+            return;
+        }
+
         AddStampState state = viewModel.getState();
 
         suggestionListModel.clear();

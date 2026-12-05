@@ -77,7 +77,10 @@ public class HomeView extends JPanel implements HomeViewModelListener {
         worldMap.addActionListener(evt -> action.run());
     }
 
-    /** What happens when Discover is clicked (connected in AppBuilder). */
+    /**
+     * What happens when Discover is clicked (connected in AppBuilder).
+     * @param action action to invoke when the button is clicked
+     */
     public void setOnDiscover(Runnable action) {
         discover.addActionListener(evt -> {
             try {

@@ -19,6 +19,7 @@ public class Main {
                 .addLoginView()
                 .addSignupView()
                 .addHomeView()
+                .addWorldMapView()
                 .addStampView()
                 .addProfileView()
                 .addAccountSettingsView()
@@ -32,6 +33,7 @@ public class Main {
                 .addDeleteAccountUseCase()
                 .addViewProfileUseCase()
                 .addExportStatsUseCase()
+                .addDeleteStampUseCase()
                 .addDiscoverDishesUseCase()
                 .addFindRestaurantsUseCase()
                 .build();

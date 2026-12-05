@@ -40,8 +40,7 @@ public class SearchDishPresenter implements SearchDishOutputBoundary {
     public void prepareNoResultsView(String query) {
         AddStampState state = viewModel.getState();
         state.setSuggestions(new ArrayList<>());
-        state.setManualMode(true);
-        state.setErrorMessage("No dishes found for '" + query + "'. Enter it manually.");
+        state.setErrorMessage("No matches for '" + query + "'. Keep typing, or tick Enter manually.");
         state.setSuccessMessage("");
         viewModel.notifyStateChanged();
     }

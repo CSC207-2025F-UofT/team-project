@@ -43,6 +43,10 @@ public final class CountryMapping {
         }
     }
 
+    /**
+     * Supplies country labels for selection and display.
+     * @return a read-only map from ISO alpha-3 code to country name
+     */
     public Map<String, String> getCountryNamesByCode() {
         return Collections.unmodifiableMap(namesByCode);
     }
@@ -55,10 +59,21 @@ public final class CountryMapping {
         return areasByCode.get(countryCode);
     }
 
+    /**
+     * Looks up the display name for a country.
+     * @param countryCode ISO alpha-3 country code
+     * @return the country name, or null for an unknown code
+     */
     String countryNameFor(String countryCode) {
         return namesByCode.get(countryCode);
     }
 
+    /**
+     * Uses the explicit country name when present. A blank name permits lookup by an unambiguous area.
+     * @param name explicit country name from the recipe, or a blank string
+     * @param area TheMealDB area label used when the country name is blank
+     * @return the mapped country code, or null if the lookup fails
+     */
     String countryCodeFor(String name, String area) {
         if (!name.isBlank()) {
             return codesByName.get(name);

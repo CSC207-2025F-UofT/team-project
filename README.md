@@ -20,7 +20,7 @@ Food & lifestyle / personal data tracking
 ### Specification
 Food Passport is a desktop app for people who want to explore the world through food. Each time a user eats a dish, whether at a restaurant, at a friend's place, or while travelling, they **log it as a dish stamp**: the dish, the country it comes from, where and when they had it, a rating, and notes.
 
-Countries are never stamped directly. A country counts as "tried" when the user has at least one dish stamp from it. A **world map** colours every country by how many dish stamps it has, and clicking a country shows those dishes. Users can **discover dishes** from countries they haven't tried yet and save them to a **bucket list**. From Discover, users can choose **Find restaurants nearby** to look for places serving that country’s cuisine. Each user has their own **account**, and a **profile** page shows their world and continent coverage, top-rated countries, and a country → dish breakdown, with an option to export a stats card to share.
+Countries are never stamped directly. A country counts as "tried" when the user has at least one dish stamp from it. A **world map** colours every country by how many dish stamps it has, and clicking a country shows those dishes. Users can **discover dishes** from countries they haven't tried yet and save them to a **bucket list**. From Discover, users can choose **Find restaurants nearby** to look for places serving that country’s cuisine. Each user has their own **account**, and a **profile** page shows their world and continent coverage, a ranking of the countries they've tried by rating, and a log of every stamp (which they can open and delete), with an option to export a stats card to share.
 
 Our two food data sources classify food differently. TheMealDB labels each dish with an *area* (e.g. `Japanese`, `Mexican`). OpenStreetMap labels each restaurant with free-form *cuisine tags* (e.g. `sushi`, `italian;pizza`, `ice_cream`). Neither source knows about the other, so we use our own **country mapping table** to translate both into one shared list of countries. Tags we can't map confidently to a country (e.g. `ice_cream`, `burger`) are excluded.
 
@@ -29,7 +29,7 @@ Our two food data sources classify food differently. TheMealDB labels each dish 
 ## User Stories
 
 ### User Story 1: Account and profile
-As a user, I want my own account (sign up, log in, log out, and manage my username, password, or account) and a profile page with my stats, so that my passport is private to me, I can see my coverage of the world and of each continent, my top-rated countries, and which dishes I've had from each country, and I can export a summary to share with friends.
+As a user, I want my own account (sign up, log in, log out, and manage my username, password, or account) and a profile page with my stats, so that my passport is private to me, I can see my coverage of the world and of each continent, how I've rated each country, and every dish I've stamped (with the option to delete a stamp), and I can export a summary to share with friends.
 
 ### User Story 2: Stamp a dish
 As a food lover, I want to log a dish I've eaten (country, date, place, rating, notes) so that it's added to my passport.
@@ -62,9 +62,10 @@ This use case covers everything tied to the user's account: authentication, acco
 
 **Main flow: profile and stats**
 1. The user opens their Profile.
-2. The system shows their username and calculates: countries tried / total, % per continent, dish stamps per month, and top-rated countries (by average rating).
-3. The system shows a **country → dish tree**: each tried country, expandable to the dishes stamped there.
-4. The user clicks **Export**. The system generates a stats card (username, countries tried, continent coverage, top-rated countries) and saves it as a PNG image the user can send to friends.
+2. The system shows their username and calculates: countries tried / total, % per continent, dish stamps per month, and **Your ratings**: every tried country ranked by average rating, with how many stamps each has.
+3. The system shows **Your stamps**: each tried country, expandable to its stamps (e.g. "Biryani · Nov 3"). Selecting a stamp shows its details (date, place, restaurant, rating, notes) next to the tree.
+4. To delete a stamp, the user selects it and clicks **Delete stamp**, then confirms in a popup. The system removes the stamp from the passport and refreshes the profile. If it was the country's only stamp, the country no longer counts as tried.
+5. The user clicks **Export**. The system generates a stats card (username, countries tried and % of the world, continent coverage, top 3 rated countries, stamps over the last 5 months, latest new country) and saves it as a new PNG image the user can send to friends.
 
 **Main flow: account settings** (from the Profile)
 - **Change username:** user enters a new username. The system checks it's free and saves it. The user ID stays the same, so the passport is unaffected.
@@ -79,6 +80,7 @@ This use case covers everything tied to the user's account: authentication, acco
 - Wrong password at log in → "Incorrect password." is shown.
 - Wrong current password (change password) or wrong username/password (delete account) → error is shown and nothing changes.
 - User says No to the "Are you sure?" popup → nothing is deleted.
+- User cancels the "Delete this stamp?" popup → the stamp is kept.
 - New user with no stamps → the profile shows an empty state with a prompt to stamp a first dish. Export is disabled.
 - Image can't be saved (e.g. no write permission) → error is shown and the profile stays open.
 
@@ -104,14 +106,15 @@ This use case covers everything tied to the user's account: authentication, acco
 2. System draws world country borders and shades each country by number of dish stamps (0, 1, 2–4, 5+).
 3. User clicks a country.
 4. System shows a side panel with the flag, name, region, number of dishes tried, average rating, first-tried date, and the list of dish stamps.
+5. Click **Discover Dishes** next to **Back to Home** to open Discover Dishes usecase with the input country setting as what user selects in the WorldMap.
 
 **Alternative flows**
 - Click lands on ocean → nothing happens.
-- Country with no stamps → the panel shows "Not tried yet" and a button that opens **Discover** for that country.
+- Country with no stamps → the panel shows "Not tried yet".
 
 ### Use Case 4: Discover Dishes and Manage Bucket List
 **Main flow**
-1. From Home, open **Discover**. Select a country or enter a dish name, then click **Search**. You can also open Discover for a country with no stamps from its panel on the world map.
+1. From Home, open **Discover**, or choose **Discover Dishes** on the world map. Select a country or enter a dish name, then click **Search**.
 2. Discover shows up to six matching dishes per page. Each card displays the dish name, country and photo when available.
 3. Choose **Recipe** to read the instructions, or click the star to save the dish.
 4. Open **View my bucket list** to see saved dishes and the date each was added. Each saved card offers the recipe and a star to remove it.
