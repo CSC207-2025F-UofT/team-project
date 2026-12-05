@@ -36,12 +36,14 @@ public record TradeHistoryState(List<Row> rows, String error, String emptyMessag
    * One trade on screen.
    *
    * @param ticker the stock ticker
+   * @param side "Buy" or "Sell"
    * @param quantity the number of shares
    * @param priceCents the price of one share, in cents
    * @param totalCents the quantity times the price, in cents
    * @param soldAt the trade time, already formatted
    */
   public record Row(
-      String ticker, long quantity, long priceCents, long totalCents, String soldAt) {
+      String ticker, String side, long quantity, long priceCents, long totalCents,
+      String soldAt) {
   }
 }

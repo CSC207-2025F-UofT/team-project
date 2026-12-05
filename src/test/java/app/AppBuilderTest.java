@@ -26,6 +26,7 @@ import javax.swing.JLabel;
 import javax.swing.JPasswordField;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -220,7 +221,121 @@ class AppBuilderTest {
     JTable table = all(card(ViewNames.TRADE_HISTORY), JTable.class).get(0);
     waitForRows(table, 1);
     assertEquals("AAPL", table.getValueAt(0, 1));
-    assertEquals(2L, table.getValueAt(0, 2));
+    assertEquals("Buy", table.getValueAt(0, 2));
+    assertEquals(2L, table.getValueAt(0, 3));
+  }
+
+  @Test
+  void signUpBuyThenSell_throughTheTradeTicket_showsTheSaleAndBothTrades() throws Exception {
+    builder.showFirstScreen();
+
+    // Sign up, which logs the new user in with $100,000.00
+    List<JTextField> usernames = textFields(card(ViewNames.LOGIN));
+    List<JPasswordField> passwords = all(card(ViewNames.LOGIN), JPasswordField.class);
+    onSwingThread(() -> {
+      usernames.get(1).setText("erin");
+      passwords.get(1).setText(PASSWORD);
+      passwords.get(2).setText(PASSWORD);
+      button(card(ViewNames.LOGIN), "Create account").doClick();
+    });
+    waitForScreen(ViewNames.DASHBOARD);
+
+    // Buy 5 AAPL
+    onSwingThread(() -> navigateTo(ViewNames.TRADE_TICKET));
+    Component ticket = card(ViewNames.TRADE_TICKET);
+    List<JTextField> ticketFields = textFields(ticket);
+    onSwingThread(() -> {
+      ticketFields.get(0).setText("AAPL");
+      ticketFields.get(1).setText("5");
+      button(ticket, "Buy").doClick();
+    });
+    waitForLabelStartingWith(ticket, "Bought 5 AAPL");
+
+    // Switch the ticket to Sell, and try to sell more than is held
+    onSwingThread(() -> {
+      toggle(ticket, "Sell").doClick();
+      ticketFields.get(1).setText("6");
+      button(ticket, "Sell").doClick();
+    });
+    waitForLabel(ticket, "! You only own 5 shares of AAPL");
+    waitUntilEnabled(button(ticket, "Sell"));
+
+    // Sell 2, which leaves 3
+    onSwingThread(() -> {
+      ticketFields.get(1).setText("2");
+      button(ticket, "Sell").doClick();
+    });
+    waitForLabelStartingWith(ticket, "Sold 2 AAPL");
+    assertTrue(hasLabel(ticket, "Realized gain"));
+    assertTrue(hasLabel(ticket, "3"));
+
+    // Trade history shows the buy and the sell
+    onSwingThread(() -> navigateTo(ViewNames.TRADE_HISTORY));
+    JTable table = all(card(ViewNames.TRADE_HISTORY), JTable.class).get(0);
+    waitForRows(table, 2);
+  }
+
+  @Test
+  void ticketSide_followsStockDetailButtonsAndResetsOnLogout() throws Exception {
+    builder.showFirstScreen();
+    signUp("frank");
+
+    // Stock detail's Sell button opens the ticket on Sell
+    openAppleStockDetail();
+    AbstractButton sell = button(card(ViewNames.STOCK_DETAIL), "Sell AAPL");
+    waitUntilEnabled(sell);
+    onSwingThread(sell::doClick);
+    waitForScreen(ViewNames.TRADE_TICKET);
+    Component ticket = card(ViewNames.TRADE_TICKET);
+    assertTrue(hasLabel(ticket, "Sell shares"));
+
+    // Its Buy button opens the ticket on Buy again
+    onSwingThread(() -> navigateTo(ViewNames.STOCK_DETAIL));
+    AbstractButton buy = button(card(ViewNames.STOCK_DETAIL), "Buy AAPL");
+    onSwingThread(buy::doClick);
+    waitForScreen(ViewNames.TRADE_TICKET);
+    assertTrue(hasLabel(ticket, "Buy shares"));
+    assertTrue(toggle(ticket, "Buy").isSelected());
+
+    // Leave it on Sell, log out, and the next user's ticket starts on Buy
+    onSwingThread(() -> toggle(ticket, "Sell").doClick());
+    assertTrue(hasLabel(ticket, "Sell shares"));
+    onSwingThread(() -> button(ticket, "Log out").doClick());
+    waitForScreen(ViewNames.LOGIN);
+    signUp("grace");
+    onSwingThread(() -> navigateTo(ViewNames.TRADE_TICKET));
+    assertTrue(hasLabel(ticket, "Buy shares"));
+    assertTrue(toggle(ticket, "Buy").isSelected());
+  }
+
+  /** Searches for AAPL and clicks the result, which opens Stock detail on Apple. */
+  private void openAppleStockDetail() throws Exception {
+    onSwingThread(() -> navigateTo(ViewNames.SEARCH));
+    JTextField query = textFields(card(ViewNames.SEARCH)).get(0);
+    onSwingThread(() -> {
+      query.setText("AAPL");
+      query.postActionEvent();
+    });
+    AbstractButton result = all(card(ViewNames.SEARCH), AbstractButton.class).stream()
+        .filter(b -> b.getAccessibleContext().getAccessibleName() != null
+            && b.getAccessibleContext().getAccessibleName().startsWith("AAPL,"))
+        .findFirst()
+        .orElseThrow();
+    onSwingThread(result::doClick);
+    waitForLabelStartingWith(card(ViewNames.STOCK_DETAIL), "Apple");
+  }
+
+  /** Signs up a new user through the login screen, which logs them in. */
+  private void signUp(String username) throws Exception {
+    List<JTextField> usernames = textFields(card(ViewNames.LOGIN));
+    List<JPasswordField> passwords = all(card(ViewNames.LOGIN), JPasswordField.class);
+    onSwingThread(() -> {
+      usernames.get(1).setText(username);
+      passwords.get(1).setText(PASSWORD);
+      passwords.get(2).setText(PASSWORD);
+      button(card(ViewNames.LOGIN), "Create account").doClick();
+    });
+    waitForScreen(ViewNames.DASHBOARD);
   }
 
   @Test
@@ -265,7 +380,8 @@ class AppBuilderTest {
     JTable table = all(card(ViewNames.TRADE_HISTORY), JTable.class).get(0);
     waitForRows(table, 1);
     assertEquals("AAPL", table.getValueAt(0, 1));
-    assertEquals(2L, table.getValueAt(0, 2));
+    assertEquals("Buy", table.getValueAt(0, 2));
+    assertEquals(2L, table.getValueAt(0, 3));
     builder.close();
   }
 
@@ -394,6 +510,7 @@ class AppBuilderTest {
         .addSignupUseCase()
         .addLoginUseCase()
         .addBuyUseCase()
+        .addSellUseCase()
         .addTradeHistoryUseCase()
         .addWatchlistUseCase()
         .addLogoutUseCase();
@@ -522,8 +639,20 @@ class AppBuilderTest {
     return all(root, JLabel.class).stream().anyMatch(label -> text.equals(label.getText()));
   }
 
+  /**
+   * The first button with this text. Toggle buttons are skipped, because the trade ticket's
+   * Buy/Sell toggle has the same text as its Buy and Sell buttons.
+   */
   private static AbstractButton button(Component root, String text) {
     return all(root, AbstractButton.class).stream()
+        .filter(b -> !(b instanceof JToggleButton))
+        .filter(b -> text.equals(b.getText()))
+        .findFirst()
+        .orElseThrow();
+  }
+
+  private static AbstractButton toggle(Component root, String text) {
+    return all(root, JToggleButton.class).stream()
         .filter(b -> text.equals(b.getText()))
         .findFirst()
         .orElseThrow();

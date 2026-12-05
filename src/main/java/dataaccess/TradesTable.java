@@ -1,6 +1,7 @@
 package dataaccess;
 
 import entity.Money;
+import entity.OrderSide;
 import entity.Trade;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -15,7 +16,7 @@ import usecase.tradehistory.TradeHistoryFilter;
 final class TradesTable {
 
   /**
-   * Saves a trade. Its account, ticker and quantity aren't saved again: they are its order's.
+   * Saves a trade. Its account, side, ticker and quantity aren't saved again: they are its order's.
    *
    * @param connection the connection of the current transaction
    * @param trade the trade to save
@@ -48,7 +49,7 @@ final class TradesTable {
     // (?1, ?2, ...) let each value be used twice.
     String sql =
         "SELECT t.id, t.price_per_share_cents, t.sold_at_millis, "
-            + "o.account_id, o.ticker, o.quantity "
+            + "o.account_id, o.ticker, o.side, o.quantity "
             + "FROM trades t JOIN orders o ON o.id = t.order_id "
             + "WHERE o.account_id = ?1 "
             + "AND (?2 IS NULL OR o.ticker = ?2) "
@@ -73,6 +74,7 @@ final class TradesTable {
   private static Trade readTrade(ResultSet rows) throws SQLException {
     return new Trade(
         rows.getString("ticker"),
+        OrderSide.valueOf(rows.getString("side")),
         rows.getLong("quantity"),
         Money.ofCents(rows.getLong("price_per_share_cents")),
         Instant.ofEpochMilli(rows.getLong("sold_at_millis")),

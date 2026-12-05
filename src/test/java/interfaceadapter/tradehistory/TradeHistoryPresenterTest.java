@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import entity.Money;
+import entity.OrderSide;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,7 @@ class TradeHistoryPresenterTest {
 
     TradeHistoryState.Row row = viewModel.getState().rows().get(0);
     assertEquals("AAPL", row.ticker());
+    assertEquals("Buy", row.side());
     assertEquals(10, row.quantity());
     assertEquals(23_140, row.priceCents());
     assertEquals(231_400, row.totalCents());
@@ -48,9 +50,19 @@ class TradeHistoryPresenterTest {
   void prepareSuccessView_tradeWithNoTime_showsBlankTime() {
     presenter.prepareSuccessView(new TradeHistoryOutputData(List.of(
         new TradeHistoryOutputData.Row(
-            "t-1", "AAPL", 1, Money.ofCents(100), Money.ofCents(100), null)), false));
+            "t-1", "AAPL", OrderSide.BUY, 1, Money.ofCents(100), Money.ofCents(100), null)),
+        false));
 
     assertEquals("", viewModel.getState().rows().get(0).soldAt());
+  }
+
+  @Test
+  void prepareSuccessView_sell_showsSell() {
+    presenter.prepareSuccessView(new TradeHistoryOutputData(List.of(
+        new TradeHistoryOutputData.Row("t-2", "AAPL", OrderSide.SELL, 5, Money.ofCents(100),
+            Money.ofCents(500), Instant.parse("2026-11-02T10:30:00Z"))), false));
+
+    assertEquals("Sell", viewModel.getState().rows().get(0).side());
   }
 
   @Test
@@ -69,7 +81,7 @@ class TradeHistoryPresenterTest {
 
   private static TradeHistoryOutputData oneRow() {
     return new TradeHistoryOutputData(List.of(new TradeHistoryOutputData.Row(
-        "t-1", "AAPL", 10, Money.ofCents(23_140), Money.ofCents(231_400),
+        "t-1", "AAPL", OrderSide.BUY, 10, Money.ofCents(23_140), Money.ofCents(231_400),
         Instant.parse("2026-11-01T10:30:00Z"))), false);
   }
 }

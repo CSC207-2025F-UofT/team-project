@@ -123,13 +123,25 @@ class AccountTest {
   }
 
   @Test
-  void addPosition_accountIsNotBuyer_throws() {
+  void addPosition_otherAccountsTrade_throws() {
+    // Inputs
+    Account account = emptyAccount();
+    Trade trade = new Trade(
+        "AAPL", OrderSide.BUY, 10, Money.of("100.00"), NOW, OTHER_ACCOUNT_ID, TRADE_ID);
+
+    // Action and assertion
+    assertReason(TradeException.Reason.ACCOUNT_ID_DOESNT_MATCH, () -> account.addPosition(trade));
+    assertEquals(0L, account.getTotalTicketHeld("AAPL"));
+  }
+
+  @Test
+  void addPosition_sellTrade_throws() {
     // Inputs
     Account account = emptyAccount();
     Trade trade = sellTrade("AAPL", 10);
 
     // Action and assertion
-    assertReason(TradeException.Reason.BUYER_ID_DOESNT_MATCH, () -> account.addPosition(trade));
+    assertReason(TradeException.Reason.WRONG_SIDE, () -> account.addPosition(trade));
     assertEquals(0L, account.getTotalTicketHeld("AAPL"));
   }
 
@@ -177,6 +189,29 @@ class AccountTest {
   }
 
   @Test
+  void popPosition_otherAccountsTrade_throws() {
+    // Inputs
+    Account account = accountHolding("AAPL", 10, "100.00");
+    Trade trade = new Trade(
+        "AAPL", OrderSide.SELL, 5, Money.of("100.00"), NOW, OTHER_ACCOUNT_ID, TRADE_ID);
+
+    // Action and assertion
+    assertReason(TradeException.Reason.ACCOUNT_ID_DOESNT_MATCH, () -> account.popPosition(trade));
+    assertEquals(10L, account.getTotalTicketHeld("AAPL"));
+  }
+
+  @Test
+  void popPosition_buyTrade_throws() {
+    // Inputs
+    Account account = accountHolding("AAPL", 10, "100.00");
+
+    // Action and assertion
+    assertReason(TradeException.Reason.WRONG_SIDE,
+        () -> account.popPosition(buyTrade("AAPL", 5, "100.00")));
+    assertEquals(10L, account.getTotalTicketHeld("AAPL"));
+  }
+
+  @Test
   void popPosition_tickerNotHeld_throws() {
     // Inputs
     Account account = emptyAccount();
@@ -203,12 +238,13 @@ class AccountTest {
 
   /** A trade where the test account is the buyer. */
   private static Trade buyTrade(String ticker, long quantity, String price) {
-    return new Trade(ticker, quantity, Money.of(price), NOW, ACCOUNT_ID, TRADE_ID);
+    return new Trade(ticker, OrderSide.BUY, quantity, Money.of(price), NOW, ACCOUNT_ID, TRADE_ID);
   }
 
   /** A trade where the test account is the seller. */
   private static Trade sellTrade(String ticker, long quantity) {
-    return new Trade(ticker, quantity, Money.of("100.00"), NOW, OTHER_ACCOUNT_ID, TRADE_ID);
+    return new Trade(
+        ticker, OrderSide.SELL, quantity, Money.of("100.00"), NOW, ACCOUNT_ID, TRADE_ID);
   }
 
   private static void assertReason(TradeException.Reason expected, Executable action) {

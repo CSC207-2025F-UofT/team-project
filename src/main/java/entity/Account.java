@@ -68,13 +68,10 @@ public class Account {
      *
      * @param trade The trade record to add shares from.
      * @return A long representing the updated number of held shares from the traded ticker.
-     * @throws TradeException If this account is not the trade's buyer.
+     * @throws TradeException If the trade isn't this account's, or isn't a buy.
      */
     public synchronized Long addPosition(Trade trade){
-        if (!trade.buyerId().equals(id)) {
-            throw new TradeException(TradeException.Reason.BUYER_ID_DOESNT_MATCH,
-                    "Buyer's id differs from buyerId in trade");
-        }
+        requireOwnTrade(trade, OrderSide.BUY);
 
         Position pos = positions.get(trade.ticker());
         if (pos == null){
@@ -93,9 +90,11 @@ public class Account {
      *
      * @param trade The trade record to remove shares by.
      * @return The updated number of held shares of the same ticker.
-     * @throws TradeException If the account doesn't hold the ticker or doesn't hold enough shares.
+     * @throws TradeException If the trade isn't this account's or isn't a sell, or the account
+     *     doesn't hold the ticker or doesn't hold enough shares.
      */
     public synchronized Long popPosition(Trade trade){
+        requireOwnTrade(trade, OrderSide.SELL);
         Position pos = positions.get(trade.ticker());
 
         if (pos == null){
@@ -113,6 +112,57 @@ public class Account {
         }
         return getTotalTicketHeld(trade.ticker());
         // make sure account's money is updated somehow
+    }
+
+    /**
+     * Removes the shares sold in a trade, taking off exactly the cost the sale's ledger entry
+     * records. If no shares are left, the position is removed. Nothing changes if it throws.
+     *
+     * @param trade The trade record to remove shares by.
+     * @param costRemoved The cost of the shares sold, as recorded in the ledger.
+     * @return The updated number of held shares of the same ticker.
+     * @throws TradeException If the trade isn't this account's sell, the account doesn't hold
+     *     the ticker or enough shares, or the cost doesn't fit the position.
+     */
+    public synchronized Long popPosition(Trade trade, Money costRemoved) {
+        requireOwnTrade(trade, OrderSide.SELL);
+        Position pos = positions.get(trade.ticker());
+        if (pos == null) {
+            throw new TradeException(TradeException.Reason.SELLER_DOES_NOT_HOLD_TICKER,
+                    "Seller does not hold any positions with ticker.");
+        }
+        if (pos.getQuantity() < trade.quantity()) {
+            throw new TradeException(TradeException.Reason.SELL_LESS_THAN_HELD,
+                    "Seller does not hold enough stocks");
+        }
+        try {
+            pos.removeSharesAtCost(trade.quantity(), costRemoved);
+        } catch (IllegalArgumentException e) {
+            throw new TradeException(TradeException.Reason.COST_DOESNT_MATCH, e.getMessage());
+        }
+        if (pos.isEmpty()) {
+            positions.remove(trade.ticker());
+        }
+        return getTotalTicketHeld(trade.ticker());
+    }
+
+    /**
+     * Refuses a trade made by another account, or on the wrong side.
+     *
+     * @param trade the trade to check
+     * @param side the side the trade must be on
+     * @throws TradeException if the trade isn't this account's or isn't on {@code side}
+     */
+    private void requireOwnTrade(Trade trade, OrderSide side){
+        if (!trade.accountId().equals(id)) {
+            throw new TradeException(TradeException.Reason.ACCOUNT_ID_DOESNT_MATCH,
+                    "Trade " + trade.id() + " belongs to account " + trade.accountId()
+                            + ", not " + id);
+        }
+        if (trade.side() != side) {
+            throw new TradeException(TradeException.Reason.WRONG_SIDE,
+                    "Trade " + trade.id() + " is a " + trade.side() + ", not a " + side);
+        }
     }
 
     /**
