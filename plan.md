@@ -363,7 +363,7 @@ Whoever needs it first creates it. Others add their methods in their own PR.
 ## 9. Physics (we keep it simple)
 
 - Every object is a sphere. No boxes and no spinning.
-- Balls bounce off each other. The push is shared by mass (a bowling ball barely notices a marble), and the lower bounciness of the two decides how lively the hit is.
+- Balls bounce off each other. The push is shared by mass (a bowling ball barely notices a marble), and the bounciness of the two materials is blended (geometric mean), so two marbles bounce like marbles, two bowling balls like bowling balls, and a marble off a bowling ball in between. A dead ball (bounciness 0) never bounces anything.
 - In the air: gravity pulls it down.
 - On the ground: it speeds up along the slope under it. Steeper slope means faster.
 - Friction (from the preset) slows it down so it stops in valleys.
