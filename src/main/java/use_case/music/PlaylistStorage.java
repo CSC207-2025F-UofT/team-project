@@ -7,7 +7,10 @@ import java.util.List;
 public interface PlaylistStorage {
 
   // 保存选中曲目的标识以及当前所有导入 WAV 文件的路径。
-  void savePlaylist(String selectedTrack, List<String> trackPaths) throws IOException;
+  void savePlaylist(
+      String selectedTrack,
+      List<String> trackPaths
+  ) throws IOException;
 
   // 第一行是选中曲目标识，后续各行是导入的 WAV 文件路径。
   List<String> loadPlaylist() throws IOException;

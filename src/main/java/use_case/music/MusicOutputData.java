@@ -13,18 +13,26 @@ public class MusicOutputData {
   private final String message;
   private final String storageWarning;
 
-  public MusicOutputData(List<MusicTrack> tracks, int selectedIndex,
-                         boolean playing, String message) {
+  public MusicOutputData(List<MusicTrack> tracks,
+                         int selectedIndex,
+                         boolean playing,
+                         String message) {
     this(tracks, selectedIndex, selectedIndex, playing, message);
   }
 
-  public MusicOutputData(List<MusicTrack> tracks, int selectedIndex, int loadedIndex,
-                         boolean playing, String message) {
+  public MusicOutputData(List<MusicTrack> tracks,
+                         int selectedIndex, int loadedIndex,
+                         boolean playing,
+                         String message) {
     this(tracks, selectedIndex, loadedIndex, playing, message, "");
   }
 
-  public MusicOutputData(List<MusicTrack> tracks, int selectedIndex, int loadedIndex,
-                         boolean playing, String message, String storageWarning) {
+  public MusicOutputData(List<MusicTrack> tracks,
+                         int selectedIndex,
+                         int loadedIndex,
+                         boolean playing,
+                         String message,
+                         String storageWarning) {
     this.tracks = new ArrayList<>(tracks);
     this.selectedIndex = selectedIndex;
     this.loadedIndex = loadedIndex;
