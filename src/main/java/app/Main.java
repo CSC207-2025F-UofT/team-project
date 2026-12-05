@@ -27,6 +27,7 @@ public class Main {
                     .addRoutineAddExerciseView()
                     .addRoutineAccessUseCase()
                     .addRoutineCreationUseCase()
+                    .addUseRoutineUseCase()
                     .build();
 
             application.setVisible(true);
