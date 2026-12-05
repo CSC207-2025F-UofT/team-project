@@ -18,12 +18,12 @@ public final class LoadTextLayerInputData {
     this.page = pageNumber;
   }
 
-  /** @return the path of the open PDF */
+  /** Returns the path of the open PDF. */
   public String getFilePath() {
     return filePath;
   }
 
-  /** @return the one-based page number */
+  /** Returns the one-based page number. */
   public int getPage() {
     return page;
   }

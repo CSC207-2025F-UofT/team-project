@@ -14,7 +14,7 @@ public final class CopySelectionOutputData {
     this.text = cleanedText;
   }
 
-  /** @return the cleaned plain text */
+  /** Returns the cleaned plain text. */
   public String getText() {
     return text;
   }

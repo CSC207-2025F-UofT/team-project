@@ -60,52 +60,52 @@ public final class NavigatePageOutputData {
     this.notice = pageNotice;
   }
 
-  /** @return the path of the PDF */
+  /** Returns the path of the PDF. */
   public String getFilePath() {
     return filePath;
   }
 
-  /** @return the one-based page shown */
+  /** Returns the one-based page shown. */
   public int getPage() {
     return page;
   }
 
-  /** @return the number of pages */
+  /** Returns the number of pages. */
   public int getPageCount() {
     return pageCount;
   }
 
-  /** @return the zoom shown */
+  /** Returns the zoom shown. */
   public double getZoom() {
     return zoom;
   }
 
-  /** @return whether the page is fitted to the width */
+  /** Returns whether the page is fitted to the width. */
   public boolean isFitWidth() {
     return fitWidth;
   }
 
-  /** @return the display width in logical pixels */
+  /** Returns the display width in logical pixels. */
   public int getDisplayWidth() {
     return displayWidth;
   }
 
-  /** @return the display height in logical pixels */
+  /** Returns the display height in logical pixels. */
   public int getDisplayHeight() {
     return displayHeight;
   }
 
-  /** @return the rendered page at screen resolution */
+  /** Returns the rendered page at screen resolution. */
   public RenderedPage getImage() {
     return image;
   }
 
-  /** @return the available width the fit was computed for */
+  /** Returns the available width the fit was computed for. */
   public int getFittedWidth() {
     return fittedWidth;
   }
 
-  /** @return why the requested page was not shown exactly, or null */
+  /** Returns why the requested page was not shown exactly, or null. */
   public String getNotice() {
     return notice;
   }

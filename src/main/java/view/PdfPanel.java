@@ -33,7 +33,7 @@ public final class PdfPanel extends JPanel {
     setOpaque(true);
   }
 
-  /** @return the one-based page this panel was last told it shows */
+  /** Returns the one-based page this panel was last told it shows. */
   public int getPage() {
     return page;
   }

@@ -27,22 +27,22 @@ public final class CopySelectionInputData {
     this.focusIndex = focus;
   }
 
-  /** @return the path of the open PDF */
+  /** Returns the path of the open PDF. */
   public String getFilePath() {
     return filePath;
   }
 
-  /** @return the one-based page number */
+  /** Returns the one-based page number. */
   public int getPage() {
     return page;
   }
 
-  /** @return the index of the glyph where the selection started */
+  /** Returns the index of the glyph where the selection started. */
   public int getAnchorIndex() {
     return anchorIndex;
   }
 
-  /** @return the index of the glyph where the selection ended */
+  /** Returns the index of the glyph where the selection ended. */
   public int getFocusIndex() {
     return focusIndex;
   }

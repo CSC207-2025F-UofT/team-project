@@ -32,17 +32,17 @@ public final class RenderedPage {
     this.pixels = rgbPixels;
   }
 
-  /** @return the width in pixels */
+  /** Returns the width in pixels. */
   public int getWidth() {
     return width;
   }
 
-  /** @return the height in pixels */
+  /** Returns the height in pixels. */
   public int getHeight() {
     return height;
   }
 
-  /** @return the packed 0xRRGGBB pixels, row by row; do not modify */
+  /** Returns the packed 0xRRGGBB pixels, row by row; do not modify. */
   public int[] getPixels() {
     return pixels;
   }

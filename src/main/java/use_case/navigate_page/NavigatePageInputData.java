@@ -62,42 +62,42 @@ public final class NavigatePageInputData {
     this.deviceScale = scale;
   }
 
-  /** @return the path of the open PDF */
+  /** Returns the path of the open PDF. */
   public String getFilePath() {
     return filePath;
   }
 
-  /** @return the number of pages in the open PDF */
+  /** Returns the number of pages in the open PDF. */
   public int getPageCount() {
     return pageCount;
   }
 
-  /** @return the requested one-based page */
+  /** Returns the requested one-based page. */
   public int getTargetPage() {
     return targetPage;
   }
 
-  /** @return how the zoom should change */
+  /** Returns how the zoom should change. */
   public ZoomChange getZoomChange() {
     return zoomChange;
   }
 
-  /** @return the zoom currently shown */
+  /** Returns the zoom currently shown. */
   public double getCurrentZoom() {
     return currentZoom;
   }
 
-  /** @return whether the page is currently fitted to the width */
+  /** Returns whether the page is currently fitted to the width. */
   public boolean isFitWidth() {
     return fitWidth;
   }
 
-  /** @return the width available for the page, in logical pixels */
+  /** Returns the width available for the page, in logical pixels. */
   public int getAvailableWidth() {
     return availableWidth;
   }
 
-  /** @return screen pixels per logical pixel */
+  /** Returns screen pixels per logical pixel. */
   public double getDeviceScale() {
     return deviceScale;
   }

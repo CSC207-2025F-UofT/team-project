@@ -11,9 +11,9 @@ public final class TextLayerViewModelState {
    */
   public static final class TextBox {
     /** Left edge as a page fraction. */
-    private final double x;
+    private final double left;
     /** Top edge as a page fraction. */
-    private final double y;
+    private final double top;
     /** Width as a page fraction. */
     private final double width;
     /** Height as a page fraction. */
@@ -40,40 +40,40 @@ public final class TextLayerViewModelState {
         final double boxHeight,
         final boolean canSelect,
         final boolean isLineBreak) {
-      this.x = left;
-      this.y = top;
+      this.left = left;
+      this.top = top;
       this.width = boxWidth;
       this.height = boxHeight;
       this.selectable = canSelect;
       this.lineBreak = isLineBreak;
     }
 
-    /** @return the left edge as a page fraction */
+    /** Returns the left edge as a page fraction. */
     public double getX() {
-      return x;
+      return left;
     }
 
-    /** @return the top edge as a page fraction */
+    /** Returns the top edge as a page fraction. */
     public double getY() {
-      return y;
+      return top;
     }
 
-    /** @return the width as a page fraction */
+    /** Returns the width as a page fraction. */
     public double getWidth() {
       return width;
     }
 
-    /** @return the height as a page fraction */
+    /** Returns the height as a page fraction. */
     public double getHeight() {
       return height;
     }
 
-    /** @return whether the glyph can be hit and highlighted */
+    /** Returns whether the glyph can be hit and highlighted. */
     public boolean isSelectable() {
       return selectable;
     }
 
-    /** @return whether the glyph is a line or paragraph break */
+    /** Returns whether the glyph is a line or paragraph break. */
     public boolean isLineBreak() {
       return lineBreak;
     }
@@ -100,22 +100,22 @@ public final class TextLayerViewModelState {
     this.boxes = Collections.unmodifiableList(glyphBoxes);
   }
 
-  /** @return the path of the PDF */
+  /** Returns the path of the PDF. */
   public String getFilePath() {
     return filePath;
   }
 
-  /** @return the one-based page number */
+  /** Returns the one-based page number. */
   public int getPage() {
     return page;
   }
 
-  /** @return the glyph boxes in reading order */
+  /** Returns the glyph boxes in reading order. */
   public List<TextBox> getBoxes() {
     return boxes;
   }
 
-  /** @return whether the page has any selectable text */
+  /** Returns whether the page has any selectable text. */
   public boolean hasSelectableText() {
     for (TextBox box : boxes) {
       if (box.isSelectable()) {

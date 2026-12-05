@@ -86,67 +86,67 @@ public final class NavigatePageViewModelState {
         false, error, null, 0, 0, 1.0, true, -1, 0, 0, 0, 0, null);
   }
 
-  /** @return whether a page was produced */
+  /** Returns whether a page was produced. */
   public boolean isSuccess() {
     return success;
   }
 
-  /** @return the status or error message */
+  /** Returns the status or error message. */
   public String getMessage() {
     return message;
   }
 
-  /** @return the path of the PDF, or null on failure */
+  /** Returns the path of the PDF, or null on failure. */
   public String getFilePath() {
     return filePath;
   }
 
-  /** @return the one-based page shown */
+  /** Returns the one-based page shown. */
   public int getPage() {
     return page;
   }
 
-  /** @return the number of pages */
+  /** Returns the number of pages. */
   public int getPageCount() {
     return pageCount;
   }
 
-  /** @return the zoom shown */
+  /** Returns the zoom shown. */
   public double getZoom() {
     return zoom;
   }
 
-  /** @return whether the page is fitted to the width */
+  /** Returns whether the page is fitted to the width. */
   public boolean isFitWidth() {
     return fitWidth;
   }
 
-  /** @return the available width the fit was computed for, or -1 */
+  /** Returns the available width the fit was computed for, or -1. */
   public int getFittedWidth() {
     return fittedWidth;
   }
 
-  /** @return the display width in logical pixels */
+  /** Returns the display width in logical pixels. */
   public int getDisplayWidth() {
     return displayWidth;
   }
 
-  /** @return the display height in logical pixels */
+  /** Returns the display height in logical pixels. */
   public int getDisplayHeight() {
     return displayHeight;
   }
 
-  /** @return the image width in pixels */
+  /** Returns the image width in pixels. */
   public int getImageWidth() {
     return imageWidth;
   }
 
-  /** @return the image height in pixels */
+  /** Returns the image height in pixels. */
   public int getImageHeight() {
     return imageHeight;
   }
 
-  /** @return the packed 0xRRGGBB pixels, row by row; do not modify */
+  /** Returns the packed 0xRRGGBB pixels, row by row; do not modify. */
   public int[] getPixels() {
     return pixels;
   }

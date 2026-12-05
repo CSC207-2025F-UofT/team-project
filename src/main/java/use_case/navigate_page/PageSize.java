@@ -21,12 +21,12 @@ public final class PageSize {
     this.height = heightPoints;
   }
 
-  /** @return the width in points */
+  /** Returns the width in points. */
   public double getWidth() {
     return width;
   }
 
-  /** @return the height in points */
+  /** Returns the height in points. */
   public double getHeight() {
     return height;
   }

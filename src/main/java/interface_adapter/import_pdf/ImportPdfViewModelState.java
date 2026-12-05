@@ -50,32 +50,32 @@ public final class ImportPdfViewModelState {
     return new ImportPdfViewModelState(false, error, null, null, null, 0);
   }
 
-  /** @return whether the import succeeded */
+  /** Returns whether the import succeeded. */
   public boolean isSuccess() {
     return success;
   }
 
-  /** @return the status or error message */
+  /** Returns the status or error message. */
   public String getMessage() {
     return message;
   }
 
-  /** @return the document id, or null on failure */
+  /** Returns the document id, or null on failure. */
   public String getDocumentId() {
     return documentId;
   }
 
-  /** @return the document title, or null on failure */
+  /** Returns the document title, or null on failure. */
   public String getTitle() {
     return title;
   }
 
-  /** @return the file path, or null on failure */
+  /** Returns the file path, or null on failure. */
   public String getFilePath() {
     return filePath;
   }
 
-  /** @return the page count, or zero on failure */
+  /** Returns the page count, or zero on failure. */
   public int getPageCount() {
     return pageCount;
   }

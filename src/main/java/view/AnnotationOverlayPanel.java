@@ -42,9 +42,9 @@ public final class AnnotationOverlayPanel extends JPanel {
     /** One-based page the annotation belongs to. */
     private final int page;
     /** Normalized horizontal position in the range [0, 1]. */
-    private final double x;
+    private final double pageX;
     /** Normalized vertical position in the range [0, 1]. */
-    private final double y;
+    private final double pageY;
     /** Annotation content as entered by the user. */
     private final String content;
     /** Whether the content should be rendered as LaTeX by the future renderer. */
@@ -66,33 +66,33 @@ public final class AnnotationOverlayPanel extends JPanel {
         final String text,
         final boolean isLatex) {
       this.page = pageNumber;
-      this.x = normalizedX;
-      this.y = normalizedY;
+      this.pageX = normalizedX;
+      this.pageY = normalizedY;
       this.content = text;
       this.latex = isLatex;
     }
 
-    /** @return the one-based page */
+    /** Returns the one-based page. */
     public int getPage() {
       return page;
     }
 
-    /** @return the normalized x coordinate */
+    /** Returns the normalized x coordinate. */
     public double getX() {
-      return x;
+      return pageX;
     }
 
-    /** @return the normalized y coordinate */
+    /** Returns the normalized y coordinate. */
     public double getY() {
-      return y;
+      return pageY;
     }
 
-    /** @return the annotation content */
+    /** Returns the annotation content. */
     public String getContent() {
       return content;
     }
 
-    /** @return whether the content is LaTeX */
+    /** Returns whether the content is LaTeX. */
     public boolean isLatex() {
       return latex;
     }
@@ -226,7 +226,7 @@ public final class AnnotationOverlayPanel extends JPanel {
     }
   }
 
-  /** @return what mouse gestures currently do */
+  /** Returns what mouse gestures currently do. */
   public Mode getMode() {
     return mode;
   }
@@ -280,17 +280,17 @@ public final class AnnotationOverlayPanel extends JPanel {
     relayoutMarkers();
   }
 
-  /** @return the pending normalized x coordinate, or null if no position was chosen */
+  /** Returns the pending normalized x coordinate, or null if no position was chosen. */
   public Double getPendingX() {
     return pendingX;
   }
 
-  /** @return the pending normalized y coordinate, or null if no position was chosen */
+  /** Returns the pending normalized y coordinate, or null if no position was chosen. */
   public Double getPendingY() {
     return pendingY;
   }
 
-  /** @return whether a pending click position exists */
+  /** Returns whether a pending click position exists. */
   public boolean hasPendingPosition() {
     return pendingX != null && pendingY != null;
   }

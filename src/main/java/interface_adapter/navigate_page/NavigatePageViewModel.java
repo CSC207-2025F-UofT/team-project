@@ -13,7 +13,7 @@ public final class NavigatePageViewModel {
   /** State change event support. */
   private final PropertyChangeSupport propertyChangeSupport = new PropertyChangeSupport(this);
 
-  /** @return the current state */
+  /** Returns the current state. */
   public NavigatePageViewModelState getState() {
     return state;
   }

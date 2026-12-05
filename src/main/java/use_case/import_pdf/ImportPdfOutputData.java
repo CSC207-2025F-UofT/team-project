@@ -35,27 +35,27 @@ public final class ImportPdfOutputData {
     this.previouslyImported = reopened;
   }
 
-  /** @return the document identifier */
+  /** Returns the document identifier. */
   public String getDocumentId() {
     return documentId;
   }
 
-  /** @return the display title */
+  /** Returns the display title. */
   public String getTitle() {
     return title;
   }
 
-  /** @return the path of the PDF file */
+  /** Returns the path of the PDF file. */
   public String getFilePath() {
     return filePath;
   }
 
-  /** @return the number of pages */
+  /** Returns the number of pages. */
   public int getPageCount() {
     return pageCount;
   }
 
-  /** @return whether this file had been imported before */
+  /** Returns whether this file had been imported before. */
   public boolean isPreviouslyImported() {
     return previouslyImported;
   }

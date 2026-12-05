@@ -27,9 +27,9 @@ public final class TextGlyph {
   /** The kind of text unit. */
   private final Kind kind;
   /** Left edge as a fraction of the page width. */
-  private final double x;
+  private final double left;
   /** Top edge as a fraction of the page height. */
-  private final double y;
+  private final double top;
   /** Width as a fraction of the page width. */
   private final double width;
   /** Height as a fraction of the page height. */
@@ -63,8 +63,8 @@ public final class TextGlyph {
     }
     this.text = glyphText;
     this.kind = glyphKind;
-    this.x = left;
-    this.y = top;
+    this.left = left;
+    this.top = top;
     this.width = glyphWidth;
     this.height = glyphHeight;
   }
@@ -116,42 +116,42 @@ public final class TextGlyph {
     return new TextGlyph(text, kind, left, top, glyphWidth, glyphHeight);
   }
 
-  /** @return the glyph text, empty for line and paragraph breaks */
+  /** Returns the glyph text, empty for line and paragraph breaks. */
   public String getText() {
     return text;
   }
 
-  /** @return the kind of glyph */
+  /** Returns the kind of glyph. */
   public Kind getKind() {
     return kind;
   }
 
-  /** @return the left edge as a page fraction */
+  /** Returns the left edge as a page fraction. */
   public double getX() {
-    return x;
+    return left;
   }
 
-  /** @return the top edge as a page fraction */
+  /** Returns the top edge as a page fraction. */
   public double getY() {
-    return y;
+    return top;
   }
 
-  /** @return the width as a page fraction */
+  /** Returns the width as a page fraction. */
   public double getWidth() {
     return width;
   }
 
-  /** @return the height as a page fraction */
+  /** Returns the height as a page fraction. */
   public double getHeight() {
     return height;
   }
 
-  /** @return whether the glyph occupies an area on the page */
+  /** Returns whether the glyph occupies an area on the page. */
   public boolean hasBox() {
     return width > 0 && height > 0;
   }
 
-  /** @return whether the glyph is a line or paragraph break */
+  /** Returns whether the glyph is a line or paragraph break. */
   public boolean isBreak() {
     return kind == Kind.LINE_BREAK || kind == Kind.PARAGRAPH_BREAK;
   }

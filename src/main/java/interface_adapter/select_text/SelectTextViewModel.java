@@ -21,7 +21,7 @@ public final class SelectTextViewModel {
   /** Most recently loaded text layer, or null. */
   private TextLayerViewModelState textLayer;
 
-  /** @return the most recently loaded text layer, or null */
+  /** Returns the most recently loaded text layer, or null. */
   public TextLayerViewModelState getTextLayer() {
     return textLayer;
   }

@@ -14,7 +14,7 @@ public final class ImportPdfInputData {
     this.filePath = selectedFilePath;
   }
 
-  /** @return the path of the selected file */
+  /** Returns the path of the selected file. */
   public String getFilePath() {
     return filePath;
   }

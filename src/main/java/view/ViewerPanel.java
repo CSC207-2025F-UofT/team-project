@@ -132,7 +132,7 @@ public final class ViewerPanel extends JPanel {
     scrollPane.getViewport().setViewPosition(new Point(0, 0));
   }
 
-  /** @return the width available for the page, excluding the margin */
+  /** Returns the width available for the page, excluding the margin. */
   public int getAvailablePageWidth() {
     return scrollPane.getViewport().getExtentSize().width - 2 * PAGE_MARGIN - 2;
   }
@@ -168,17 +168,17 @@ public final class ViewerPanel extends JPanel {
     overlay.getActionMap().put("selectAllText", action(selectAll));
   }
 
-  /** @return the page image panel */
+  /** Returns the page image panel. */
   public PdfPanel getPdfPanel() {
     return pdfPanel;
   }
 
-  /** @return the text selection layer */
+  /** Returns the text selection layer. */
   public TextSelectionLayer getTextLayer() {
     return textLayer;
   }
 
-  /** @return the annotation overlay */
+  /** Returns the annotation overlay. */
   public AnnotationOverlayPanel getOverlay() {
     return overlay;
   }

@@ -67,8 +67,8 @@ public final class MainFrame extends JFrame
   /** The most recent add request, kept so the success callback can place its marker. */
   private static final class PendingRequest {
     private final int page;
-    private final double x;
-    private final double y;
+    private final double pageX;
+    private final double pageY;
     private final String content;
     private final boolean latex;
 
@@ -79,8 +79,8 @@ public final class MainFrame extends JFrame
         final String text,
         final boolean isLatex) {
       this.page = pageNumber;
-      this.x = normalizedX;
-      this.y = normalizedY;
+      this.pageX = normalizedX;
+      this.pageY = normalizedY;
       this.content = text;
       this.latex = isLatex;
     }
@@ -575,8 +575,8 @@ public final class MainFrame extends JFrame
       overlay.addMarker(
           new AnnotationOverlayPanel.PlacedAnnotation(
               pendingRequest.page,
-              pendingRequest.x,
-              pendingRequest.y,
+              pendingRequest.pageX,
+              pendingRequest.pageY,
               pendingRequest.content,
               pendingRequest.latex));
       final String prefix = pendingRequest.latex ? "[LaTeX] " : "";

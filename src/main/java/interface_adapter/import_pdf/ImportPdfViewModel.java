@@ -13,7 +13,7 @@ public final class ImportPdfViewModel {
   /** State change event support. */
   private final PropertyChangeSupport propertyChangeSupport = new PropertyChangeSupport(this);
 
-  /** @return the current state */
+  /** Returns the current state. */
   public ImportPdfViewModelState getState() {
     return state;
   }

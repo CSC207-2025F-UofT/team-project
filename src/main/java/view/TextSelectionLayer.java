@@ -55,12 +55,12 @@ public final class TextSelectionLayer extends JComponent {
     clearSelection();
   }
 
-  /** @return whether the page's text has been loaded */
+  /** Returns whether the page's text has been loaded. */
   public boolean isLoaded() {
     return boxes != null;
   }
 
-  /** @return whether the page has any selectable text */
+  /** Returns whether the page has any selectable text. */
   public boolean hasText() {
     if (boxes == null) {
       return false;
@@ -120,22 +120,22 @@ public final class TextSelectionLayer extends JComponent {
     repaint();
   }
 
-  /** @return whether some text is selected */
+  /** Returns whether some text is selected. */
   public boolean hasSelection() {
     return dragged && anchorIndex >= 0 && focusIndex >= 0;
   }
 
-  /** @return the index where the selection started */
+  /** Returns the index where the selection started. */
   public int getAnchorIndex() {
     return anchorIndex;
   }
 
-  /** @return the index where the selection ends */
+  /** Returns the index where the selection ends. */
   public int getFocusIndex() {
     return focusIndex;
   }
 
-  /** @return how many characters, including spaces, are highlighted */
+  /** Returns how many characters, including spaces, are highlighted. */
   public int selectedBoxCount() {
     if (!hasSelection()) {
       return 0;
