@@ -23,7 +23,7 @@ public class ClosetPreview {
             BrowseClosetController controller = new BrowseClosetController(interactor);
 
             closetView.setViewClosetController(controller);
-            controller.execute(BrowseClosetFilter.ALL);
+            controller.execute(BrowseClosetController.ALL);
 
             JFrame frame = new JFrame("Closet Preview");
             frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
