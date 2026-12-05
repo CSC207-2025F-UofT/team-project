@@ -12,14 +12,14 @@ import interface_adapter.add_clothing.AddClothingController;
 import interface_adapter.add_clothing.AddClothingPresenter;
 import interface_adapter.add_clothing.AddClothingViewModel;
 import interface_adapter.algorithm.AlgorithmController;
-import interface_adapter.generate_outfit.GenerateOutfitViewModel;
+import interface_adapter.questionnaire.QuestionnaireViewModel;
 import interface_adapter.browse_closet.BrowseClosetController;
 import interface_adapter.browse_closet.BrowseClosetPresenter;
 import interface_adapter.browse_closet.BrowseClosetViewModel;
 import interface_adapter.welcome.WelcomeController;
 import interface_adapter.welcome.WelcomeViewModel;
-import interface_adapter.generate_outfit.GenerateOutfitController;
-import interface_adapter.generate_outfit.GenerateOutfitPresenter;
+import interface_adapter.questionnaire.QuestionnaireController;
+import interface_adapter.questionnaire.QuestionnairePresenter;
 import interface_adapter.SignUp.SignUpController;
 import interface_adapter.SignUp.SignUpPresenter;
 import interface_adapter.SignUp.SignUpViewModel;
@@ -51,18 +51,18 @@ import use_case.login.LoginInteractor;
 import use_case.profile.ProfileInputBoundary;
 import use_case.profile.ProfileOutputBoundary;
 import use_case.profile.ProfileInteractor;
-import use_case.generate_outfit.GenerateOutfitInputBoundary;
-import use_case.generate_outfit.GenerateOutfitInteractor;
-import use_case.generate_outfit.GenerateOutfitOutputBoundary;
-import interface_adapter.generate_outfit.GeneratedOutfitPresenter;
-import interface_adapter.generate_outfit.GeneratedOutfitViewModel;
+import use_case.questionnaire.QuestionnaireInputBoundary;
+import use_case.questionnaire.QuestionnaireInteractor;
+import use_case.questionnaire.QuestionnaireOutputBoundary;
+import interface_adapter.algorithm.GeneratedOutfitPresenter;
+import interface_adapter.algorithm.GeneratedOutfitViewModel;
 
 
 import view.AddClothingView;
 import view.ClosetView;
 import view.ViewManager;
 import view.WelcomeView;
-import view.GenerateOutfitView;
+import view.QuestionnaireView;
 import view.SignUpView;
 import view.LoginView;
 import view.ProfileView;
@@ -239,25 +239,25 @@ public class AppBuilder {
     }
 
 
-    private GenerateOutfitView generateOutfitView;
+    private QuestionnaireView questionnaireView;
     private AlgorithmController algorithmController;
 
 
     // questionnaire
-    public AppBuilder addGenerateOutfitView() {
-        final GenerateOutfitViewModel viewModel = new GenerateOutfitViewModel();
-        final GenerateOutfitOutputBoundary presenter = new GenerateOutfitPresenter(viewModel);
-        final GenerateOutfitInputBoundary interactor = new GenerateOutfitInteractor(closetData, presenter);
+    public AppBuilder addQuestionnaireView() {
+        final QuestionnaireViewModel viewModel = new QuestionnaireViewModel();
+        final QuestionnaireOutputBoundary presenter = new QuestionnairePresenter(viewModel);
+        final QuestionnaireInputBoundary interactor = new QuestionnaireInteractor(closetData, presenter);
 
-        final GenerateOutfitController controller =
-            new GenerateOutfitController(viewManagerModel, interactor);
+        final QuestionnaireController controller =
+            new QuestionnaireController(viewManagerModel, interactor);
 //        final AlgorithmInputBoundary algorithmInteractor = new AlgorithmInteractor();
 //        final AlgorithmController algorithmController = new AlgorithmController(algorithmInteractor);
 
-        generateOutfitView = new GenerateOutfitView(viewModel);
-        generateOutfitView.setController(controller);
+        questionnaireView = new QuestionnaireView(viewModel);
+        questionnaireView.setController(controller);
 //        generateOutfitView.setAlgorithmController(algorithmController);
-        cardPanel.add(generateOutfitView.GeneratePage(), ViewNames.QUESTIONNAIRE);
+        cardPanel.add(questionnaireView.GeneratePage(), ViewNames.QUESTIONNAIRE);
         windowSizes.put(ViewNames.QUESTIONNAIRE, new Dimension(465, 610));
         return this;
     }
@@ -299,7 +299,7 @@ public class AppBuilder {
         );
         this.algorithmController = new AlgorithmController(interactor);
         // the questionnaire's Generate button calls the algorithm
-        generateOutfitView.setAlgorithmController(this.algorithmController);
+        questionnaireView.setAlgorithmController(this.algorithmController);
         return this;
     }
     public AppBuilder addSaveOutfitView() {return this;}

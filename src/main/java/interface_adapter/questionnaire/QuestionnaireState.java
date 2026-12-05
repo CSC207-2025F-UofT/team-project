@@ -1,9 +1,9 @@
-package interface_adapter.generate_outfit;
+package interface_adapter.questionnaire;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class GenerateOutfitState {
+public class QuestionnaireState {
 
     private List<String> availableTops = new ArrayList<>();
     private List<String> availableBottoms = new ArrayList<>();

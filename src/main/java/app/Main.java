@@ -1,7 +1,6 @@
 package app;
 
 import javax.swing.JFrame;
-import java.awt.*;
 
 /**
  * Starts Sweater Weather: builds every screen with AppBuilder and opens the window.
@@ -21,7 +20,7 @@ public class Main {
                 .addProfileUseCase()
                 .addAddClothingView()
                 .addAddClothingUseCase()
-                .addGenerateOutfitView()
+                .addQuestionnaireView()
                 .addGeneratedOutfitResultsView()
                 .addAlgorithmUseCase()
                 .addSaveOutfitView()

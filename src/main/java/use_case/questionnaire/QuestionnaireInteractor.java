@@ -1,4 +1,4 @@
-package use_case.generate_outfit;
+package use_case.questionnaire;
 
 import entity.Category;
 import entity.ClothingItem;
@@ -6,14 +6,14 @@ import entity.ClothingItem;
 import java.util.ArrayList;
 import java.util.List;
 
-public class GenerateOutfitInteractor implements GenerateOutfitInputBoundary {
+public class QuestionnaireInteractor implements QuestionnaireInputBoundary {
 
-    private final GenerateOutfitDataAccessInterface closetData;
-    private final GenerateOutfitOutputBoundary presenter;
+    private final QuestionnaireDataAccessInterface closetData;
+    private final QuestionnaireOutputBoundary presenter;
 
-    public GenerateOutfitInteractor(
-            GenerateOutfitDataAccessInterface closetData,
-            GenerateOutfitOutputBoundary presenter) {
+    public QuestionnaireInteractor(
+            QuestionnaireDataAccessInterface closetData,
+            QuestionnaireOutputBoundary presenter) {
         this.closetData = closetData;
         this.presenter = presenter;
     }
@@ -43,7 +43,7 @@ public class GenerateOutfitInteractor implements GenerateOutfitInputBoundary {
             }
         }
 
-        GenerateOutfitOutputData outputData = new GenerateOutfitOutputData(
+        QuestionnaireOutputData outputData = new QuestionnaireOutputData(
                 availableTops, availableBottoms, availableStyles);
 
         presenter.presentOptions(outputData);
