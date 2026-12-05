@@ -4,7 +4,7 @@ import entity.Round;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.check_stats.CheckStatsController;
 import interface_adapter.finish_round.FinishRoundController;
-import interface_adapter.welcomeMenu.WelcomeController;
+import interface_adapter.start_round.StartRoundController;
 import interface_adapter.welcomeMenu.WelcomeViewModel;
 
 /**
@@ -13,7 +13,7 @@ import interface_adapter.welcomeMenu.WelcomeViewModel;
 public class GameFlowMediator implements GameMediator {
     private final ViewManagerModel viewManagerModel;
     private final WelcomeViewModel welcomeViewModel;
-    private final WelcomeController welcomeController;
+    private final StartRoundController startRoundController;
     private final FinishRoundController finishRoundController;
     private final CheckStatsController checkStatsController;
 
@@ -22,20 +22,19 @@ public class GameFlowMediator implements GameMediator {
 
     public GameFlowMediator(ViewManagerModel viewManagerModel,
                             WelcomeViewModel welcomeViewModel,
-                            WelcomeController welcomeController,
+                            StartRoundController startRoundController,
                             FinishRoundController finishRoundController,
                             CheckStatsController checkStatsController) {
         this.viewManagerModel = viewManagerModel;
         this.welcomeViewModel = welcomeViewModel;
-        this.welcomeController = welcomeController;
+        this.startRoundController = startRoundController;
         this.finishRoundController = finishRoundController;
         this.checkStatsController = checkStatsController;
     }
 
     @Override
     public void playRequested() {
-        // Starts a round, then shows the game screen.
-        welcomeController.startGame();
+        startRoundController.execute();
     }
 
     @Override

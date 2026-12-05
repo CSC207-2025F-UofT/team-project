@@ -108,7 +108,7 @@ public class Main {
 
             // Mediator: decides what happens next between the use cases and screens
             final GameMediator mediator = new GameFlowMediator(viewManagerModel, welcomeViewModel,
-                    welcomeController, finishRoundController, checkStatsController);
+                    startRoundController, finishRoundController, checkStatsController);
 
             // Use case 3: submit guess (tells the mediator when the round is over)
             final SubmitGuessPresenter guessPresenter =
