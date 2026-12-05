@@ -17,10 +17,7 @@ public class WorldMapView extends JPanel {
 
     public WorldMapView(CountryGraph[] countries, WorldMapViewModel model, Runnable backToHome) {
         super(new BorderLayout(10, 10));
-        final JPanel mapArea = new JPanel(new BorderLayout());
-        mapArea.add(new WorldMapPanel(countries, model), BorderLayout.CENTER);
-        mapArea.add(new WorldMapLegend(), BorderLayout.SOUTH);
-        add(mapArea, BorderLayout.CENTER);
+        add(new WorldMapArea(new WorldMapPanel(countries, model)), BorderLayout.CENTER);
         add(new WorldMapSideBarPanel(), BorderLayout.EAST);
 
         final JButton back = new JButton("Back to Home");

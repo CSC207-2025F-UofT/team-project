@@ -28,6 +28,25 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class WorldMapColorTest {
     @Test
+    void resizingKeepsTheMapAtTheUpperLeftAndTheLegendImmediatelyBelow() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            WorldMapPanel map = new WorldMapPanel(new CountryGraph[0]);
+            WorldMapArea area = new WorldMapArea(map);
+            java.awt.Component legend = area.getComponent(1);
+            for (int width : new int[]{600, 1200}) {
+                area.setSize(width, 500);
+                area.doLayout();
+                assertEquals(0, map.getX());
+                assertEquals(0, map.getY());
+                assertEquals(Math.min(width / 2, 500 - legend.getHeight()), map.getHeight());
+                assertEquals(2 * map.getHeight(), map.getWidth());
+                assertEquals(0, legend.getX());
+                assertEquals(map.getHeight(), legend.getY());
+            }
+        });
+    }
+
+    @Test
     void renderedCountryMatchesLegendAsStampsAndAccountsChange() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             double[][] ring = {{-20, -20}, {20, -20}, {20, 20}, {-20, 20}};
@@ -35,9 +54,8 @@ class WorldMapColorTest {
             WorldMapViewModel model = new WorldMapViewModel();
             WorldMapView view = new WorldMapView(new CountryGraph[]{country}, model, () -> { });
             JPanel area = (JPanel) ((BorderLayout) view.getLayout()).getLayoutComponent(BorderLayout.CENTER);
-            BorderLayout layout = (BorderLayout) area.getLayout();
-            WorldMapPanel map = (WorldMapPanel) layout.getLayoutComponent(BorderLayout.CENTER);
-            WorldMapLegend legend = (WorldMapLegend) layout.getLayoutComponent(BorderLayout.SOUTH);
+            WorldMapPanel map = (WorldMapPanel) area.getComponent(0);
+            WorldMapLegend legend = (WorldMapLegend) area.getComponent(1);
             Map<String, Color> colors = legendColors(legend);
             assertEquals(4, new HashSet<>(colors.values()).size());
 

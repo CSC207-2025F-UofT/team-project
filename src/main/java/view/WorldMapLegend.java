@@ -10,7 +10,7 @@ import javax.swing.JPanel;
 /** Key for the country fill colors used by WorldMapPanel. */
 final class WorldMapLegend extends JPanel {
     WorldMapLegend() {
-        super(new FlowLayout(FlowLayout.CENTER, 12, 2));
+        super(new FlowLayout(FlowLayout.LEADING, 12, 2));
         add(new JLabel("Dish stamps per country"));
         for (StampCountBand band : StampCountBand.values()) {
             JPanel item = new JPanel(new FlowLayout(FlowLayout.LEADING, 4, 0));
